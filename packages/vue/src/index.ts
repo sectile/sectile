@@ -474,6 +474,7 @@ export {
   type FeedPartProps,
   type FeedRootProps,
   type FeedRootSlotProps,
+  type FeedWindowRequest,
 } from './feed.js'
 export { ToastProvider, ToastViewport, ToastRoot, ToastTitle, ToastDescription, ToastClose, useToast, type ToastProviderProps, type ToastProviderSlotProps, type UseToastReturn, type ToastPartProps, type ToastRootProps, type ToastRootSlotProps } from './toast.js'
 export { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerPartProps, type TimerRootProps, type TimerSlotProps } from './timer.js'
@@ -485,6 +486,7 @@ export {
   GridEditor,
   GridRoot,
   GridRow,
+  type GridCellProps,
   type GridCellSlotProps,
   type GridEditorProps,
   type GridPartProps,
@@ -497,6 +499,7 @@ export {
   TreeViewItem,
   TreeViewRoot,
   type TreeViewGroupProps,
+  type TreeViewItemProps,
   type TreeViewItemSlotProps,
   type TreeViewPartProps,
   type TreeViewRootProps,
@@ -521,6 +524,7 @@ export {
   type TreeGridRootProps,
   type TreeGridRootSlotProps,
   type TreeGridRowSlotProps,
+  type TreeGridShownRow,
 } from './tree-grid.js'
 
 export type {

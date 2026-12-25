@@ -1,23 +1,27 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, provide, watch,
+  type ComputedRef, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { tryCreateGrid, type Grid } from '@sectile/core/grid'
+import { tryCreateTreeGridModelFromRows, type TreeGridState, type TreeGridValues } from '@sectile/core/tree-grid'
 import {
-  createTreeGrid,
+  connectTreeGrid,
+  createTreeGridController,
   getDisclosureAccessibilityAttributes,
   getTreeGridCellAttributes,
   getTreeGridRootAttributes,
   getTreeGridRowAttributes,
+  type TreeGridConfiguration,
   type TreeGridConnection,
+  type TreeGridController,
   type TreeGridEditMode,
   type TreeGridPolicies,
   type TreeGridRowInput,
 } from '@sectile/dom/tree-grid'
-import { replaceConnection } from '@sectile/dom/connection'
+import { useHostDirection } from './host-provider.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { captureCollectionSlot, collectionBranchIDs, projectActiveItem, projectItemMembership, reconcileCollectionState, sameIDs } from './internal/collection.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { captureCollectionSlot, expect, keepIDs, projectActiveItem, projectItemMembership, useAccepted } from './internal/collection.js'
+import { keepCells, keepNodes, keepRules, ownedCellValues, ownedIDs, useCompositeControl } from './internal/composite-control.js'
+import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -25,11 +29,15 @@ import {
 } from './presence/conditional-presence.js'
 
 export interface TreeGridRootProps {
+  /** The rows in any order. They are shown in the order of the tree. */
   readonly rows: readonly TreeGridRowInput<string, string>[]
-  /** Column labels rendered by TreeGridHeader; data row indexes remain one-based. */
+  /** Column labels rendered by TreeGridHeader, which counts as the first row of the grid. */
   readonly headers?: readonly string[]
-  readonly getCellValue: (id: string) => string
-  readonly setCellValue: (id: string, value: string) => void
+  /** The text of a cell, which fills its TreeGridEditor and comes back when an edit is cancelled. */
+  readonly getCellValue?: (id: string) => string
+  /** Saves what is typed in a TreeGridEditor. */
+  readonly setCellValue?: (id: string, value: string) => void
+  /** A cell that is not there yet stays in the value and shows once it comes, until a person chooses another one. */
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
   readonly expandedValue?: readonly string[]
@@ -38,8 +46,12 @@ export interface TreeGridRootProps {
   readonly defaultHighlightedValue?: string | null
   readonly editMode?: TreeGridEditMode
   readonly defaultEditMode?: TreeGridEditMode
+  /** The cells that nobody can use. The keys pass them. */
+  readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
+  readonly label?: string
+  /** New functions are asked for every cell, so keep the same ones while their answers stay the same. */
   readonly policies?: TreeGridPolicies<string>
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -47,9 +59,22 @@ export interface TreeGridRootProps {
 
 export type TreeGridCellValueResolver = NonNullable<TreeGridRootProps['getCellValue']>
 export type TreeGridCellValueSetter = NonNullable<TreeGridRootProps['setCellValue']>
-export interface TreeGridRootSlotProps { readonly value: string | null; readonly expandedValue: readonly string[]; readonly highlightedValue: string | null; readonly editMode: TreeGridEditMode; readonly disabled: boolean; readonly: boolean }
-export interface TreeGridRowSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly expanded: boolean }
-export interface TreeGridCellSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly editing: boolean }
+/** A row as the tree shows it now. */
+export interface TreeGridShownRow {
+  readonly id: string
+  /** One-based depth in the tree. */
+  readonly level: number
+  /** Whether the row has rows under it. */
+  readonly expandable: boolean
+  readonly expanded: boolean
+}
+export interface TreeGridRootSlotProps {
+  /** The rows whose parents are all open, in the order in which they are shown. */
+  readonly rows: readonly TreeGridShownRow[]
+  readonly value: string | null; readonly expandedValue: readonly string[]; readonly highlightedValue: string | null; readonly editMode: TreeGridEditMode; readonly disabled: boolean; readonly: boolean
+}
+export interface TreeGridRowSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly level: number; readonly expandable: boolean; readonly expanded: boolean }
+export interface TreeGridCellSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly editing: boolean; readonly disabled: boolean }
 export interface TreeGridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface TreeGridHeaderCellProps extends TreeGridPartProps { readonly columnIndex: number }
 export interface TreeGridHeaderCellSlotProps { readonly columnIndex: number; readonly label: string }
@@ -61,26 +86,19 @@ interface Context {
   isSelected(id: string): boolean
   isHighlighted(id: string): boolean
   isExpanded(id: string): boolean
+  isDisabled(id: string): boolean
+  /** The place of a row among the shown ones, which the header row comes before. */
+  rowIndexOf(id: string): number | undefined
+  placeOf(id: string): Pick<TreeGridShownRow, 'level' | 'expandable'>
+  columnIndexOf(id: string): number | null
+  textOf(id: string): string | undefined
   readonly headers: ComputedRef<readonly string[]>
-  readonly headerCount: ComputedRef<number>
-  registerRow(element: HTMLElement, rowIndex: number, level: number, expanded: boolean | undefined): void
-  registerCell(element: HTMLElement, id: string, columnIndex: number): void
-  registerDisclosure(element: HTMLElement, id: string): void
-  registerEditor(element: HTMLInputElement, id: string, label: string | undefined): void
-  unregisterEditor(element: HTMLInputElement): void
-  setEditorFocused(element: HTMLInputElement, focused: boolean): void
-  setEditorComposing(element: HTMLInputElement, composing: boolean): void
-  handleEditorKeydown(event: KeyboardEvent): void
+  readonly rows: ElementRegistry
+  readonly cells: ElementRegistry
+  readonly disclosures: ElementRegistry
+  readonly editors: ElementRegistry
 }
-interface TreeGridConnectionOwner {
-  readonly rows: readonly TreeGridRowInput<string, string>[]
-  readonly disabled: boolean
-  readonly readonly: boolean
-  readonly eligible: TreeGridPolicies<string>['eligible']
-  readonly boundary: TreeGridPolicies<string>['boundary']
-  readonly maxScan: number | undefined
-}
-const key = Symbol('SectileTreeGridRoot')
+const key: InjectionKey<Context> = Symbol('SectileTreeGridRoot')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
 export const TreeGridRoot = defineComponent({
@@ -88,206 +106,127 @@ export const TreeGridRoot = defineComponent({
   props: {
     rows: { type: Array as PropType<readonly TreeGridRowInput<string, string>[]>, required: true },
     headers: { type: Array as PropType<readonly string[]>, default: () => [] },
-    getCellValue: { type: Function as PropType<TreeGridCellValueResolver>, required: true }, setCellValue: { type: Function as PropType<TreeGridCellValueSetter>, required: true },
+    getCellValue: { type: Function as PropType<TreeGridCellValueResolver>, default: undefined }, setCellValue: { type: Function as PropType<TreeGridCellValueSetter>, default: undefined },
     modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
     expandedValue: { type: Array as PropType<readonly string[]>, default: undefined }, defaultExpandedValue: { type: Array as PropType<readonly string[]>, default: () => [] },
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
     editMode: { type: String as PropType<TreeGridEditMode>, default: undefined }, defaultEditMode: { type: String as PropType<TreeGridEditMode>, default: 'navigation' },
-    disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, policies: { type: Object as PropType<TreeGridPolicies<string>>, default: undefined },
+    disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
+    label: { type: String, default: undefined }, policies: { type: Object as PropType<TreeGridPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:expandedValue': (_value: readonly string[]): boolean => true, 'update:highlightedValue': (_value: string | null): boolean => true, 'update:editMode': (_value: TreeGridEditMode): boolean => true },
   slots: Object as SlotsType<{ default: (props: TreeGridRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
-    const dataColumnCount = computed(() => maxTreeGridColumnCount(props.rows))
-    const headers = computed(() => props.headers)
-    const headerCount = computed(() => headers.value.length === 0 ? 0 : 1)
-    const columnCount = computed(() => {
-      if (headerCount.value && headers.value.length < dataColumnCount.value) {
-        throw new TypeError('TreeGrid headers must label every data column.')
-      }
-      return Math.max(dataColumnCount.value, headers.value.length)
+  setup(props, { attrs, emit, slots, expose }) {
+    type State = TreeGridState<string, string>
+    type Configuration = TreeGridConfiguration<string, string>
+    const direction = useHostDirection()
+    const nodes = computed<ReturnType<typeof keepNodes>>((previous) => keepNodes(previous, props.rows))
+    const cells = computed<ReturnType<typeof keepCells>>((previous) => keepCells(previous, props.rows.map((row) => row.cells)))
+    const created = computed(() => tryCreateTreeGridModelFromRows(
+      nodes.value.map((node, index) => ({ ...node, cells: cells.value[index]! }))))
+    const headers = computed<readonly string[]>((previous) => keepIDs(previous, props.headers))
+    const headerRows = computed(() => headers.value.length === 0 ? 0 : 1)
+    const model = useAccepted(() => {
+      const next = expect(created.value)
+      if (headerRows.value > 0 && headers.value.length < next.grid.columnCount) throw new TypeError('TreeGrid headers must label every data column.')
+      return next
     })
-    const element = shallowRef<HTMLElement>(); const connection = shallowRef<TreeGridConnection<string, string>>()
-    let connectionOwner: TreeGridConnectionOwner | undefined
-    const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
-    const localExpanded = shallowRef<readonly string[]>(props.expandedValue !== undefined ? props.expandedValue : props.defaultExpandedValue)
-    const localHighlight = shallowRef<string | null>(props.highlightedValue !== undefined ? props.highlightedValue : props.defaultHighlightedValue)
-    const localEditMode = shallowRef<TreeGridEditMode>(props.editMode ?? props.defaultEditMode)
-    const controlled = {
-      value: useControlledStateInvariant('TreeGridRoot', 'modelValue', () => props.modelValue),
-      expanded: useControlledStateInvariant('TreeGridRoot', 'expandedValue', () => props.expandedValue),
-      highlighted: useControlledStateInvariant('TreeGridRoot', 'highlightedValue', () => props.highlightedValue),
-      editMode: useControlledStateInvariant('TreeGridRoot', 'editMode', () => props.editMode),
+    const columnCount = computed(() => Math.max(model.value.grid.columnCount, headers.value.length))
+    const disabledItems = computed<readonly string[]>((previous) =>
+      keepIDs(previous, props.disabledItems.filter((id) => model.value.grid.positionOf(id) !== null)))
+    const policies = computed<TreeGridPolicies<string> | undefined>((previous) => keepRules(previous, props.policies))
+    const { controller, state: accepted, configuration, connected } = useCompositeControl<State, Configuration, TreeGridValues<string, string>, TreeGridController<string, string>, TreeGridConnection<string, string>>({
+      configuration: computed<Configuration>(() => ({
+        model: model.value, disabledItems: disabledItems.value, disabled: props.disabled, readOnly: props.readonly, direction: direction.value,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+      })),
+      values: {
+        ...ownedCellValues<State, Configuration>('TreeGridRoot', props, {
+          emit, has: ({ model: { grid } }, id) => grid.positionOf(id) !== null,
+        }),
+        expandedValue: ownedIDs<State, Configuration>({
+          name: ['TreeGridRoot', 'expandedValue'], read: () => props.expandedValue, initial: props.defaultExpandedValue,
+          kept: (state) => state.expansion.ids, has: ({ model: { tree } }, id) => tree.isLeaf(id) === false,
+          tell: (value) => { emit('update:expandedValue', value) },
+        }),
+      },
+      create: (options) => createTreeGridController<string, string>({
+        ...options,
+        ...(props.getCellValue === undefined ? {} : { getCellValue: (id) => props.getCellValue?.(id) ?? '' }),
+        ...(props.setCellValue === undefined ? {} : { setCellValue: (id, value) => { props.setCellValue?.(id, value) } }),
+      }),
+      connect: (control, root, onUpdate) => {
+        const connection = connectTreeGrid({ controller: control, root, onUpdate })
+        connection.setGridAttributes(gridAttributes.value)
+        return connection
+      },
+    })
+    const gridAttributes = computed(() => ({
+      headerRows: headerRows.value, columnCount: columnCount.value, ...(props.label === undefined ? {} : { label: props.label }),
+    }))
+    watch(gridAttributes, (attributes) => { connected.current()?.setGridAttributes(attributes) })
+
+    const disabled = computed(() => configuration.value.disabled === true || !connected.active.value)
+    const disabledSet = computed(() => new Set(configuration.value.disabledItems))
+    const isDisabled = (id: string): boolean => disabled.value || disabledSet.value.has(id) || configuration.value.policies?.eligible?.(id) === false
+    const placeOf = (id: string): Pick<TreeGridShownRow, 'level' | 'expandable'> => {
+      const { tree } = configuration.value.model
+      return { level: (tree.depthOf(id) ?? 0) + 1, expandable: tree.isLeaf(id) === false }
     }
-    const state = computed<TreeGridRootSlotProps>(() => Object.freeze({
-      value: props.modelValue !== undefined ? props.modelValue : localValue.value,
-      expandedValue: props.expandedValue !== undefined ? props.expandedValue : localExpanded.value,
-      highlightedValue: props.highlightedValue !== undefined ? props.highlightedValue : localHighlight.value,
-      editMode: props.editMode ?? localEditMode.value, disabled: props.disabled, readonly: props.readonly,
+    // Core gives the same sequence for as long as neither the rows nor the open branches change.
+    const shown = computed(() => { void configuration.value; void accepted.value; return controller.rows() })
+    const rows = computed(() => {
+      const { expansion } = controller.getSnapshot().state
+      return Object.freeze(shown.value.ids.map((id): TreeGridShownRow => Object.freeze({ id, ...placeOf(id), expanded: expansion.has(id) })))
+    })
+    const state = computed<TreeGridRootSlotProps>(() => ({
+      rows: rows.value, value: accepted.value.selection.selected[0] ?? null, expandedValue: accepted.value.expansion.ids,
+      highlightedValue: accepted.value.cursor.current, editMode: accepted.value.editMode, disabled: disabled.value, readonly: props.readonly,
     }))
     const slot = captureCollectionSlot(() => state.value)
-    // One cell index per rows identity lets server rendering find the current cell in O(1).
-    const structure = computed((): Grid<string> | undefined => {
-      const result = tryCreateGrid(props.rows.map((row) => row.cells))
-      return result.ok ? result.value : undefined
-    })
     // A boolean keeps root rendering independent of ordinary highlight movement.
     const currentAvailable = computed(() => {
       const current = state.value.highlightedValue
-      return current !== null && structure.value?.positionOf(current) != null && !props.disabled
+      return current !== null && !isDisabled(current)
     })
-    const refreshParts = (): void => {
-      if (element.value === undefined || connection.value === undefined) return
-      connection.value.setGridAttributes(
-        props.rows.length + headerCount.value,
-        columnCount.value,
-      )
-      element.value.querySelectorAll<HTMLElement>('[data-sectile-tree-grid-row]').forEach((node) => connection.value?.setRowAttributes(node, { rowIndex: numberData(node.dataset['rowIndex'], 1) + headerCount.value, level: numberData(node.dataset['level'], 1), ...(node.dataset['expandable'] === undefined ? {} : { expanded: node.dataset['expanded'] !== undefined }) }))
-      element.value.querySelectorAll<HTMLElement>('[data-sectile-tree-grid-cell]').forEach((node) => { const id = node.dataset['sectileTreeGridCell']; if (id !== undefined) connection.value?.setCellAttributes(node, { id, columnIndex: numberData(node.dataset['columnIndex'], 1) }) })
-      element.value.querySelectorAll<HTMLElement>('[data-sectile-tree-grid-disclosure]').forEach((node) => { const id = node.dataset['sectileTreeGridDisclosure']; if (id !== undefined) connection.value?.setDisclosureAttributes(node, id) })
-      element.value.querySelectorAll<HTMLInputElement>('[data-sectile-tree-grid-editor]').forEach((node) => { const id = node.dataset['sectileTreeGridEditor']; if (id !== undefined) connection.value?.bindEditor(node, { id, ...(node.getAttribute('aria-label') === null ? {} : { label: node.getAttribute('aria-label') as string }) }) })
-    }
-    const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return; localValue.value = snapshot.selection.selected[0] ?? null; localExpanded.value = snapshot.expansion.ids; localHighlight.value = snapshot.cursor.current; localEditMode.value = snapshot.editMode; refreshParts() }
-    const connect = (): void => replaceConnection(() => {
-      const nextOwner = snapshotTreeGridConnectionOwner(props)
-      if (
-        connection.value !== undefined
-        && connectionOwner !== undefined
-        && sameTreeGridConnectionOwner(connectionOwner, nextOwner)
-      ) return
-      connection.value?.disconnect(); if (element.value === undefined) return
-      const cells = nextOwner.rows.flatMap((row) => row.cells.filter((id): id is string => id !== null))
-      const branches = collectionBranchIDs(nextOwner.rows)
-      const requestedValue = controlled.value ? props.modelValue as string | null : localValue.value
-      const requestedExpanded = controlled.expanded ? props.expandedValue as readonly string[] : localExpanded.value
-      const requestedHighlight = controlled.highlighted ? props.highlightedValue as string | null : localHighlight.value
-      const reconciled = reconcileCollectionState(
-        cells,
-        requestedValue === null ? [] : [requestedValue],
-        requestedHighlight,
-        [],
-        'single',
-        { preserveNullCurrent: true },
-      )
-      const expanded = reconcileCollectionState(
-        branches,
-        requestedExpanded,
-        null,
-        [],
-        'multiple',
-        { preserveNullCurrent: true },
-      ).selected
-      const value = reconciled.selected[0] ?? null
-      const requestedEditMode = controlled.editMode ? props.editMode as TreeGridEditMode : localEditMode.value
-      const editMode = reconciled.current === null && requestedEditMode === 'editing'
-        ? 'navigation'
-        : requestedEditMode
-      localValue.value = value
-      localExpanded.value = expanded
-      localHighlight.value = reconciled.current
-      localEditMode.value = editMode
-      if (controlled.value && requestedValue !== value) emit('update:modelValue', value)
-      if (controlled.expanded && !sameIDs(requestedExpanded, expanded)) emit('update:expandedValue', expanded)
-      if (controlled.highlighted && requestedHighlight !== reconciled.current) emit('update:highlightedValue', reconciled.current)
-      if (controlled.editMode && props.editMode !== editMode) emit('update:editMode', editMode)
-      connection.value = createTreeGrid({
-        root: element.value,
-        rows: nextOwner.rows,
-        getCellValue: (id) => props.getCellValue(id),
-        setCellValue: (id, value) => props.setCellValue(id, value),
-        ...(controlled.value ? { value } : { defaultValue: value }),
-        ...(controlled.expanded ? { expandedValue: expanded } : { defaultExpandedValue: expanded }),
-        ...(controlled.highlighted ? { highlightedValue: reconciled.current } : { defaultHighlightedValue: reconciled.current }),
-        ...(controlled.editMode ? { editMode } : { defaultEditMode: editMode }),
-        disabled: nextOwner.disabled, readOnly: nextOwner.readonly, ...(props.policies === undefined ? {} : { policies: props.policies }),
-        onValueChange: ({ value }) => { localValue.value = value; emit('update:modelValue', value) }, onExpandedValueChange: ({ value }) => { localExpanded.value = value; emit('update:expandedValue', value) },
-        onHighlightedValueChange: ({ value }) => { localHighlight.value = value; emit('update:highlightedValue', value) }, onEditModeChange: ({ value }) => { localEditMode.value = value; emit('update:editMode', value) }, onUpdate: refresh,
-      })
-      connectionOwner = nextOwner
-      refreshParts(); refresh()
-    })
-    let mounted = false
-    let editorFocused: HTMLInputElement | undefined
-    let editorComposing: HTMLInputElement | undefined
-    let reconnectPending = false
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-    const editorActive = (): boolean => editorFocused !== undefined || editorComposing !== undefined
-    const requestConnect = (): void => {
-      if (editorActive()) {
-        reconnectPending = true
-        return
-      }
-      connect()
-    }
-    const schedulePendingConnect = (): void => {
-      if (editorActive() || !reconnectPending || reconnectTimer !== null) return
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
-        if (!mounted || editorActive()) return
-        reconnectPending = false
-        connect()
-      }, 0)
-    }
-    const setEditorFocused = (node: HTMLInputElement, focused: boolean): void => {
-      if (focused) editorFocused = node
-      else if (editorFocused === node) editorFocused = undefined
-      schedulePendingConnect()
-    }
-    const setEditorComposing = (node: HTMLInputElement, composing: boolean): void => {
-      if (composing) editorComposing = node
-      else if (editorComposing === node) editorComposing = undefined
-      schedulePendingConnect()
-    }
-    provide<Context>(key, {
-      slot, headers, headerCount,
+    provide(key, {
+      slot, headers, isDisabled, placeOf,
       isSelected: projectActiveItem(() => state.value.value),
       isHighlighted: projectActiveItem(() => state.value.highlightedValue),
       isExpanded: projectItemMembership(() => state.value.expandedValue),
-      registerRow: (node, rowIndex, level, expanded) => connection.value?.setRowAttributes(node, { rowIndex: rowIndex + headerCount.value, level, ...(expanded === undefined ? {} : { expanded }) }),
-      registerCell: (node, id, columnIndex) => connection.value?.setCellAttributes(node, { id, columnIndex }), registerDisclosure: (node, id) => connection.value?.setDisclosureAttributes(node, id),
-      registerEditor: (node, id, label) => connection.value?.bindEditor(node, { id, ...(label === undefined ? {} : { label }) }),
-      unregisterEditor: (node) => {
-        connection.value?.unbindEditor(node)
-        setEditorFocused(node, false)
-        setEditorComposing(node, false)
+      rowIndexOf: (id) => {
+        const index = shown.value.indexOf(id)
+        return index === null ? undefined : index + 1 + headerRows.value
       },
-      setEditorFocused,
-      setEditorComposing,
-      handleEditorKeydown: (event) => {
-        if (connection.value?.handleKeyboardEvent(event) !== true) return
-        event.preventDefault()
-        event.stopPropagation()
+      columnIndexOf: (id) => {
+        const position = configuration.value.model.grid.positionOf(id)
+        return position === null ? null : position.column + 1
       },
+      textOf: (id) => props.getCellValue?.(id),
+      rows: connected.registry((connection, element, id) => { connection.setRowAttributes(element, id) },
+        (connection, element, id) => { connection.releaseRow(element, id) }),
+      cells: connected.registry((connection, element, id) => { connection.setCellAttributes(element, id) },
+        (connection, element, id) => { connection.releaseCell(element, id) }),
+      disclosures: connected.registry((connection, element, id) => { connection.setDisclosureAttributes(element, id) },
+        (connection, element, id) => { connection.releaseDisclosure(element, id) }),
+      editors: connected.registry((connection, element, id) => { connection.bindEditor(element as HTMLInputElement, { id }) },
+        (connection, element) => { connection.unbindEditor(element as HTMLInputElement) }),
     })
-    onMounted(() => {
-      mounted = true
-      connect()
-    })
-    onBeforeUnmount(() => {
-      mounted = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      reconnectPending = false
-      editorFocused = undefined
-      editorComposing = undefined
-      connection.value?.disconnect()
-    })
-    watch([() => props.rows, () => props.getCellValue, () => props.setCellValue, () => props.disabled, () => props.readonly, () => props.policies], requestConnect)
-    watch(headers, refreshParts, { flush: 'post' })
-    watch([() => props.modelValue, () => props.expandedValue, () => props.highlightedValue, () => props.editMode], () => {
-      if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({ ...(controlled.value ? { value: props.modelValue } : {}), ...(controlled.expanded ? { expandedValue: props.expandedValue } : {}), ...(controlled.highlighted ? { highlightedValue: props.highlightedValue } : {}), ...(controlled.editMode ? { editMode: props.editMode } : {}) })
-      if (!result.ok) throw new TypeError(result.error.message); refresh()
-    })
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined },
-      ...getTreeGridRootAttributes({
-        rowCount: props.rows.length + headerCount.value, columnCount: columnCount.value,
-        disabled: props.disabled, readOnly: props.readonly, currentAvailable: currentAvailable.value,
-      }),
-      'data-column-count': columnCount.value,
-      'data-scope': 'tree-grid', 'data-part': 'root', 'data-edit-mode': slot.value.editMode,
-    }), { default: () => slots['default']?.(slot.live) })
+    expose(connected.handle)
+    return (): VNodeChild => {
+      const label = props.label ?? attrs['aria-label'] as string | undefined
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef: connected.setElement,
+        ...getTreeGridRootAttributes({
+          rowCount: shown.value.size + headerRows.value, columnCount: columnCount.value, direction: direction.value,
+          disabled: disabled.value, readOnly: props.readonly, currentAvailable: currentAvailable.value,
+          ...(label === undefined ? {} : { label }),
+        }),
+        'data-column-count': columnCount.value,
+        'data-scope': 'tree-grid', 'data-part': 'root', 'data-edit-mode': slot.live.editMode,
+      }), { default: () => slots['default']?.(slot.live) })
+    }
   },
 })
 
@@ -296,14 +235,14 @@ export type TreeGridExpandedValueChangeHandler = (value: readonly string[]) => v
 export type TreeGridHighlightedValueChangeHandler = (value: string | null) => void
 export type TreeGridEditModeChangeHandler = (value: TreeGridEditMode) => void
 
-/** Authored alongside data rows; the root owns the count and data-index offset. */
+/** The row of column labels, authored beside the data rows. */
 export const TreeGridHeader = defineComponent({
   name: 'SectileTreeGridHeader', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: { readonly headers: readonly string[] }) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('TreeGridHeader')
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, role: 'row', 'aria-rowindex': 1, hidden: root.headerCount.value === 0,
+      as: props.as, asChild: props.asChild, role: 'row', 'aria-rowindex': 1, hidden: root.headers.value.length === 0,
       'data-scope': 'tree-grid', 'data-part': 'header',
     }), { default: () => slots['default']?.({ headers: root.headers.value })
       ?? root.headers.value.map((_label, index) => h(TreeGridHeaderCell, { key: index, columnIndex: index + 1 })) })
@@ -326,19 +265,36 @@ export const TreeGridHeaderCell = defineComponent({
   },
 })
 
+/** What a row says of itself, and the same object while that does not change. */
+function useRow(root: Context, id: () => string): ComputedRef<TreeGridShownRow> {
+  return computed<TreeGridShownRow>((previous) => {
+    const next = { id: id(), ...root.placeOf(id()), expanded: root.isExpanded(id()) }
+    return previous !== undefined && previous.id === next.id && previous.level === next.level
+      && previous.expandable === next.expandable && previous.expanded === next.expanded ? previous : next
+  })
+}
+const rowSlot = (root: Context, { id, ...row }: TreeGridShownRow): TreeGridRowSlotProps => root.slot.with({ ...row, value: id })
+
 export const TreeGridRow = defineComponent({
   name: 'SectileTreeGridRow', inheritAttrs: false,
-  props: { value: { type: String, required: true }, rowIndex: { type: Number, required: true }, level: { type: Number, default: 1 }, expandable: { type: Boolean, default: false }, ...partProps },
+  props: { value: { type: String, required: true }, ...partProps },
   slots: Object as SlotsType<{ default: (props: TreeGridRowSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('TreeGridRow'); const expanded = computed(() => root.isExpanded(props.value)); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerRow(node, props.rowIndex, props.level, props.expandable ? expanded.value : undefined) },
-    ...getTreeGridRowAttributes({
-      rowIndex: props.rowIndex + root.headerCount.value, level: props.level,
-      ...(props.expandable ? { expanded: expanded.value } : {}),
-    }),
-    'data-sectile-tree-grid-row': props.value, 'data-row-index': props.rowIndex, 'data-level': props.level, 'data-expandable': props.expandable ? '' : undefined,
-    'data-expanded': props.expandable && expanded.value ? '' : undefined, 'data-scope': 'tree-grid', 'data-part': 'row',
-  }), { default: () => slots['default']?.(root.slot.with({ value: props.value, expanded: expanded.value })) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('TreeGridRow'), row = useRow(root, () => props.value)
+    const rowIndex = computed(() => root.rowIndexOf(props.value))
+    const elementRef = useItemElement(() => props.value, root.rows)
+    return (): VNodeChild => {
+      const { level, expandable, expanded } = row.value
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef,
+        ...getTreeGridRowAttributes({
+          level, ...(rowIndex.value === undefined ? {} : { rowIndex: rowIndex.value }), ...(expandable ? { expanded } : {}),
+        }),
+        'data-sectile-tree-grid-row': props.value, 'data-level': level, 'data-expandable': expandable ? '' : undefined,
+        'data-expanded': expanded ? '' : undefined, 'data-scope': 'tree-grid', 'data-part': 'row',
+      }), { default: () => slots['default']?.(rowSlot(root, row.value)) })
+    }
+  },
 })
 
 /** Rowgroup visibility borrows the root expansion owner and the shared Presence lifecycle. */
@@ -357,24 +313,37 @@ export const TreeGridGroup = defineComponent({
   },
 })
 
+type CellState = Pick<TreeGridCellSlotProps, 'value' | 'selected' | 'highlighted' | 'editing' | 'disabled'>
+
 export const TreeGridCell = defineComponent({
   name: 'SectileTreeGridCell', inheritAttrs: false,
-  props: { value: { type: String, required: true }, columnIndex: { type: Number, required: true }, ...partProps },
+  props: { value: { type: String, required: true }, ...partProps },
   slots: Object as SlotsType<{ default: (props: TreeGridCellSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('TreeGridCell')
-    const state = computed(() => {
-      const highlighted = root.isHighlighted(props.value)
-      return { value: props.value, selected: root.isSelected(props.value), highlighted, editing: highlighted && root.slot.value.editMode === 'editing' }
+    const elementRef = useItemElement(() => props.value, root.cells)
+    const state = computed<CellState>((previous) => {
+      const { value } = props, highlighted = root.isHighlighted(value)
+      const next = {
+        value, highlighted, selected: root.isSelected(value), disabled: root.isDisabled(value),
+        editing: highlighted && root.slot.live.editMode === 'editing',
+      }
+      return previous !== undefined && previous.value === value && previous.selected === next.selected && previous.highlighted === highlighted
+        && previous.editing === next.editing && previous.disabled === next.disabled ? previous : next
     })
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value, props.columnIndex) },
-    ...getTreeGridCellAttributes({
-      columnIndex: props.columnIndex, selected: state.value.selected, current: state.value.highlighted, disabled: root.slot.value.disabled,
-    }),
-    'data-sectile-tree-grid-cell': props.value, 'data-column-index': props.columnIndex, 'data-scope': 'tree-grid', 'data-part': 'cell',
-    'data-selected': state.value.selected ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined, 'data-editing': state.value.editing ? '' : undefined,
-    }), { default: () => slots['default']?.(root.slot.with(state.value)) })
+    const columnIndex = computed(() => root.columnIndexOf(props.value))
+    return (): VNodeChild => {
+      const { value, selected, highlighted, editing, disabled } = state.value
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef,
+        ...(columnIndex.value === null
+          ? { role: 'gridcell', 'aria-selected': 'false' }
+          : getTreeGridCellAttributes({ columnIndex: columnIndex.value, selected, current: highlighted, disabled })),
+        'data-sectile-tree-grid-cell': value, 'data-scope': 'tree-grid', 'data-part': 'cell',
+        'data-selected': selected ? '' : undefined, 'data-highlighted': highlighted ? '' : undefined,
+        'data-editing': editing ? '' : undefined, 'data-disabled': disabled ? '' : undefined,
+      }), { default: () => slots['default']?.(root.slot.with(state.value)) })
+    }
   },
 })
 
@@ -383,128 +352,54 @@ export const TreeGridDisclosure = defineComponent({
   props: { for: { type: String, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: TreeGridRowSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('TreeGridDisclosure')
-    const expanded = computed(() => root.isExpanded(props.for))
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-      disabled: props.as === 'button' ? root.slot.value.disabled : undefined,
-      ...getDisclosureAccessibilityAttributes({ button: props.as === 'button', expanded: expanded.value, disabled: root.slot.value.disabled }),
-      elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerDisclosure(node, props.for) },
-      'data-sectile-tree-grid-disclosure': props.for, 'data-scope': 'tree-grid', 'data-part': 'disclosure',
-      'data-state': expanded.value ? 'open' : 'closed',
-    }), { default: () => slots['default']?.(root.slot.with({ value: props.for, expanded: expanded.value })) })
+    const root = useRoot('TreeGridDisclosure'), row = useRow(root, () => props.for)
+    const elementRef = useItemElement(() => props.for, root.disclosures)
+    return (): VNodeChild => {
+      const { expanded } = row.value, { disabled } = root.slot.live, button = props.as === 'button'
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, type: button ? 'button' : undefined, disabled: button ? disabled : undefined, elementRef,
+        ...getDisclosureAccessibilityAttributes({ button, expanded, disabled }),
+        'data-sectile-tree-grid-disclosure': props.for, 'data-scope': 'tree-grid', 'data-part': 'disclosure',
+        'data-state': expanded ? 'open' : 'closed',
+      }), { default: () => slots['default']?.(rowSlot(root, row.value)) })
+    }
   },
 })
 
+/**
+ * The input that edits the text of its cell. It is present while its cell is highlighted in editing mode, takes the
+ * focus when a person begins to edit, and keeps text that an input method still composes.
+ */
 export const TreeGridEditor = defineComponent({
   name: 'SectileTreeGridEditor', inheritAttrs: false,
   props: { for: { type: String, required: true }, label: { type: String, default: undefined }, ...conditionalPresenceProps },
   setup(props, { attrs }) {
     const root = useRoot('TreeGridEditor')
-    const editing = computed(() => root.isHighlighted(props.for) && root.slot.value.editMode === 'editing')
-    const forcePresent = computed(() => props.forcePresent)
-    const presence = useConditionalPresence(editing, forcePresent)
-    let registeredInput: HTMLInputElement | undefined
+    const editing = computed(() => root.isHighlighted(props.for) && root.slot.live.editMode === 'editing')
+    const presence = useConditionalPresence(editing, computed(() => props.forcePresent))
+    const bind = useItemElement(() => props.for, root.editors)
     const register = (node: unknown): void => {
       const element = presence.register(node)
-      const input = element?.tagName === 'INPUT' ? element as HTMLInputElement : undefined
-      if (registeredInput !== undefined && registeredInput !== input) root.unregisterEditor(registeredInput)
-      registeredInput = input
-      if (input !== undefined) root.registerEditor(input, props.for, props.label)
+      bind(element?.tagName === 'INPUT' ? element : null)
     }
-    const setFocused = (focused: boolean): void => {
-      if (registeredInput !== undefined) root.setEditorFocused(registeredInput, focused)
-    }
-    const setComposing = (composing: boolean): void => {
-      if (registeredInput !== undefined) root.setEditorComposing(registeredInput, composing)
-    }
-    onBeforeUnmount(() => {
-      if (registeredInput !== undefined) root.unregisterEditor(registeredInput)
-      registeredInput = undefined
-    })
     return (): VNodeChild => {
-      const inactivePresent = !editing.value && presence.present.value
+      const inactivePresent = !editing.value && presence.present.value, { disabled, readonly } = root.slot.live
+      // Every render fills the input again, so a new text of the cell has to cause one.
+      void root.textOf(props.for)
       return h('input', mergeProps(attrs, {
         ref: register,
         hidden: presence.hidden.value,
         tabindex: inactivePresent ? -1 : undefined,
-        onKeydown: root.handleEditorKeydown,
-        onFocus: () => setFocused(true),
-        onBlur: () => setFocused(false),
-        onCompositionstart: () => setComposing(true),
-        onCompositionend: () => setComposing(false),
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
-        disabled: root.slot.value.disabled,
-        readonly: root.slot.value.readonly,
+        disabled, readonly,
         ...(attrs['aria-labelledby'] === undefined
           ? { 'aria-label': props.label ?? attrs['aria-label'] ?? `Edit ${props.for}` } : {}),
         'data-sectile-tree-grid-editor': props.for,
-        'data-scope': 'tree-grid',
-        'data-part': 'editor',
-        'data-state': editing.value ? 'editing' : 'idle',
+        'data-scope': 'tree-grid', 'data-part': 'editor', 'data-state': editing.value ? 'editing' : 'idle',
       }))
     }
   },
 })
 
-function numberData(value: string | undefined, fallback: number): number { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : fallback }
-function maxTreeGridColumnCount(
-  rows: readonly TreeGridRowInput<string, string>[],
-): number {
-  let maximum = 0
-  for (const row of rows) maximum = Math.max(maximum, row.cells.length)
-  return maximum
-}
-function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside TreeGridRoot.`); return root }
-
-function snapshotTreeGridConnectionOwner(
-  props: Readonly<{
-    rows: readonly TreeGridRowInput<string, string>[]
-    getCellValue: TreeGridCellValueResolver
-    setCellValue: TreeGridCellValueSetter
-    disabled: boolean
-    readonly: boolean
-    policies: TreeGridPolicies<string> | undefined
-  }>,
-): TreeGridConnectionOwner {
-  return Object.freeze({
-    rows: Object.freeze(props.rows.map((row) => Object.freeze({
-      id: row.id,
-      parentID: row.parentID,
-      cells: Object.freeze([...row.cells]),
-    }))),
-    disabled: props.disabled,
-    readonly: props.readonly,
-    eligible: props.policies?.eligible,
-    boundary: props.policies?.boundary,
-    maxScan: props.policies?.maxScan,
-  })
-}
-
-function sameTreeGridConnectionOwner(
-  left: TreeGridConnectionOwner,
-  right: TreeGridConnectionOwner,
-): boolean {
-  if (
-    left.rows.length !== right.rows.length
-    || left.disabled !== right.disabled
-    || left.readonly !== right.readonly
-    || left.eligible !== right.eligible
-    || left.boundary !== right.boundary
-    || left.maxScan !== right.maxScan
-  ) return false
-  for (let rowIndex = 0; rowIndex < left.rows.length; rowIndex += 1) {
-    const leftRow = left.rows[rowIndex]!
-    const rightRow = right.rows[rowIndex]!
-    if (
-      leftRow.id !== rightRow.id
-      || leftRow.parentID !== rightRow.parentID
-      || leftRow.cells.length !== rightRow.cells.length
-    ) return false
-    for (let column = 0; column < leftRow.cells.length; column += 1) {
-      if (leftRow.cells[column] !== rightRow.cells[column]) return false
-    }
-  }
-  return true
-}
+function useRoot(part: string): Context { const root = inject(key, undefined); if (root === undefined) throw new TypeError(`${part} must be used inside TreeGridRoot.`); return root }
 export type { TreeGridEditMode, TreeGridPolicies, TreeGridRowInput }

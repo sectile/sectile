@@ -6,6 +6,7 @@ assert.equal(contract.schemaVersion, 1, 'Unsupported controlled reconciliation c
 assert.deepEqual(contract.policy, {
   selection: 'prune-to-domain-order',
   current: 'retain-eligible-else-selected-else-first-eligible',
+  hiddenCurrent: 'nearest-shown-above',
   disabledSelection: 'preserve',
   awaitedSelection: 'keep-with-owner',
   controlledNotification: 'emit-update-proposal',
@@ -20,13 +21,12 @@ const sourceFiles = (await readdir('src', { withFileTypes: true }))
   .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
   .map((entry) => `src/${entry.name}`)
 const actual = []
-// The choice controls reconcile through the owner that they share.
+// The choice controls reconcile through the owner that they share, and so do the trees and grids, whose values it also guards.
 const reconcilers = ['reconcileCollectionState', 'useChoiceControl']
+const owners = ['useCompositeControl', 'useOwnedControl']
 for (const sourcePath of sourceFiles) {
-  const source = await readFile(sourcePath, 'utf8')
-  if (reconcilers.some((name) => source.includes(name)) && source.includes('useControlledStateInvariant')) {
-    actual.push(sourcePath)
-  }
+  const source = await readFile(sourcePath, 'utf8'), uses = (name) => source.includes(name)
+  if (owners.some(uses) || reconcilers.some(uses) && uses('useControlledStateInvariant')) actual.push(sourcePath)
 }
 assert.deepEqual(
   [...entries.map((entry) => entry.source), ...contract.excluded.map((entry) => entry.source)].sort(),

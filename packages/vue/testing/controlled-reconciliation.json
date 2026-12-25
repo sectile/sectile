@@ -3,6 +3,7 @@
   "policy": {
     "selection": "prune-to-domain-order",
     "current": "retain-eligible-else-selected-else-first-eligible",
+    "hiddenCurrent": "nearest-shown-above",
     "disabledSelection": "preserve",
     "awaitedSelection": "keep-with-owner",
     "controlledNotification": "emit-update-proposal",
@@ -13,6 +14,8 @@
     "tests/choice-controls.dom.test.mjs",
     "tests/dynamic-collections.dom.test.mjs",
     "tests/listbox.test.mjs",
+    "tests/tree-and-grid.dom.test.mjs",
+    "tests/tree-grid.dom.test.mjs",
     "tests/tree-view.dom.test.mjs",
     "tests/checkbox-tree.dom.test.mjs",
     "tests/tree-select.dom.test.mjs",

@@ -148,7 +148,7 @@ test('TreeSelect keeps a live IME composition through unrelated Vue updates and 
     assert.equal(searches.length, 1); assert.equal(searches[0].query, '가')
   } finally { mounted.close() }
 })
-test('TreeSelect defers source replacement until native composition commits on the same input', async () => {
+test('TreeSelect leaves a composition alone while its nodes change, and goes on with the last nodes that fit together', async () => {
   const domain=shallowRef(nodes), query=shallowRef(''), proposals=[]
   const mounted=mount(()=>h(Root,{nodes:domain.value,query:query.value,position:false,'onUpdate:query':next=>{proposals.push(next);query.value=next}},{default:parts}))
   const errors=[];mounted.app.config.errorHandler=error=>errors.push(error)
@@ -163,29 +163,72 @@ test('TreeSelect defers source replacement until native composition commits on t
     await drain();await new Promise(resolve=>setTimeout(resolve,0));await drain()
     assert.equal(mounted.host.querySelector('input'),input);assert.equal(document.activeElement,input);assert.equal(query.value,'한글');assert.deepEqual(proposals,['한글']);assert.deepEqual(writes,[])
     input.dispatchEvent(new Event('compositionstart',{bubbles:true}));input.value='한글다';writes.length=0
-    input.dispatchEvent(new Event('input',{bubbles:true}));domain.value=[{id:'orphan',parentID:'missing'}];await drain();assert.deepEqual(errors,[])
+    input.dispatchEvent(new Event('input',{bubbles:true}));domain.value=[{id:'orphan',parentID:'missing'}];await drain()
+    assert.deepEqual(errors.map(({message})=>message),['Every non-root parent must exist.']);assert.equal(input.value,'한글다');assert.deepEqual(writes,[])
     input.dispatchEvent(new Event('compositionend',{bubbles:true}));await drain();await new Promise(resolve=>setTimeout(resolve,0));await drain()
     assert.equal(errors.length,1);assert.equal(input.value,'한글다');assert.equal(query.value,'한글다');assert.deepEqual(writes,[])
-    domain.value=nodes;await drain();assert.equal(mounted.host.querySelector('input'),input);assert.equal(input.value,'한글다')
-    input.dispatchEvent(new Event('compositionstart',{bubbles:true}));domain.value=[...nodes];await drain()
-    const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout,timers=new Set()
-    globalThis.setTimeout=(...args)=>{const timer=originalSet(...args);timers.add(timer);return timer}
-    globalThis.clearTimeout=timer=>{timers.delete(timer);originalClear(timer)}
-    try {
-      input.dispatchEvent(new Event('compositionend',{bubbles:true}));assert.equal(timers.size,1)
-      mounted.app.unmount();assert.equal(timers.size,0);await Promise.resolve();assert.deepEqual(writes,[])
-    } finally {globalThis.setTimeout=originalSet;globalThis.clearTimeout=originalClear}
+    domain.value=nodes;await drain();assert.equal(mounted.host.querySelector('input'),input);assert.equal(input.value,'한글다');assert.equal(errors.length,1)
+    input.dispatchEvent(new Event('compositionstart',{bubbles:true}));input.value='한글다라';writes.length=0;proposals.length=0
+    domain.value=[...nodes,{id:'extra',parentID:null}];await drain();mounted.app.unmount()
+    input.dispatchEvent(new Event('compositionend',{bubbles:true}));await drain();await new Promise(resolve=>setTimeout(resolve,0))
+    assert.deepEqual([writes,proposals],[[],[]],'an input that has left says nothing')
   } finally {if(mounted.host.hasChildNodes())mounted.app.unmount();mounted.host.remove()}
 })
-test('TreeSelect source replacement invalidates old requests without rebuilding on query results or Host suspension', async () => {
+test('TreeSelect keeps its request while nodes, content and Host change, and takes a later answer to it', async () => {
   const domain = shallowRef(nodes), active = shallowRef(true), contentKey = shallowRef(0), root = shallowRef(), requests = []
   const mounted = mount(() => h(HostProvider, { active: active.value }, () => h(Root, { ref: root, nodes: domain.value, defaultQuery: 'delivery', position: false,
     onSearch: request => requests.push(request) }, { default: () => [h(Input), h(Content, { key: contentKey.value }, { default: () => domain.value.map(node => h(Item, { value: node.id, key: node.id }, () => node.id)) })] })))
   try {
     await drain(); assert.equal(requests.length, 1); assert.equal(root.value.resolveSearch(requests[0], ['a']), true); await drain()
     active.value = false; await drain(); active.value = true; await drain(); contentKey.value++; await drain(); assert.equal(requests.length, 1)
-    domain.value = [{ id: 'other', parentID: null }]; await drain(); assert.equal(requests.length, 2)
-    assert.equal(root.value.resolveSearch(requests[0], ['a']), false); assert.equal(root.value.resolveSearch(requests[1], ['other']), true)
+    const shown = () => domain.value.map(({ id }) => id).filter(id => !row(mounted.host, id).hidden)
+    assert.deepEqual(shown(), ['root', 'a'])
+    domain.value = [...nodes, { id: 'other', parentID: null }]; await drain()
+    assert.equal(requests.length, 1, 'new nodes ask for nothing'); assert.deepEqual(shown(), ['root', 'a'], 'and the answer stays')
+    assert.equal(root.value.resolveSearch(requests[0], ['other']), true); await drain(); assert.deepEqual(shown(), ['other'])
+    assert.equal(root.value.resolveSearch({ query: 'delivery', revision: 99 }, ['a']), false); assert.deepEqual(shown(), ['other'])
+  } finally { mounted.close() }
+})
+test('TreeSelect searches once however often its owner renders, also while the owner holds where the person is', async () => {
+  const requests = [], highlighted = shallowRef(null), renders = shallowRef(0)
+  let state
+  const mounted = mount(() => h(Root, { 'data-renders': renders.value, nodes: nodes.map(node => ({ ...node })), disabledItems: ['b'], policies: { selectable: () => true },
+    highlightedValue: highlighted.value, 'onUpdate:highlightedValue': next => { highlighted.value = next; renders.value++ },
+    position: false, onSearch: request => { requests.push(request); renders.value++ } }, { default: current => { state = current; return parts() } }))
+  try {
+    await drain(); const input = mounted.host.querySelector('input'); input.focus()
+    input.value = 'a'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
+    assert.deepEqual(requests.map(({ query }) => query), ['a']); assert.equal(state.pending, true)
+    for (let turn = 0; turn < 3; turn++) { renders.value++; await drain() }
+    assert.equal(requests.length, 1)
+  } finally { mounted.close() }
+})
+test('TreeSelect asks for nothing while its owner says what matches, and an answer may come before its nodes', async () => {
+  for (const controlled of [false, true]) {
+    const domain = shallowRef(nodes), query = shallowRef(''), requests = []
+    let state
+    const mounted = mount(() => h(Root, { nodes: domain.value, position: false, defaultOpen: true, ...(controlled ? { query: query.value } : {}),
+      'onUpdate:query': next => { query.value = next }, matches: domain.value.filter(({ id }) => id.includes(query.value)).map(({ id }) => id),
+      onSearch: request => requests.push(request) }, { default: current => { state = current; return parts() } }))
+    try {
+      await drain(); const input = mounted.host.querySelector('input'); input.focus()
+      input.value = 'b'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
+      assert.deepEqual([state.query, state.pending, state.getChildren('root')], ['b', false, ['b']])
+      domain.value = [...nodes, { id: 'bb', parentID: 'root' }]; await drain()
+      assert.deepEqual(state.getChildren('root'), ['b', 'bb'], 'nodes that come later are found as well')
+      input.value = 'a'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
+      assert.deepEqual([state.query, state.pending, state.getChildren('root')], ['a', false, ['a']])
+      assert.deepEqual(requests, [])
+    } finally { mounted.close() }
+  }
+  const domain = shallowRef(nodes), response = shallowRef()
+  let state
+  const mounted = mount(() => h(Root, { nodes: domain.value, results: response.value, defaultQuery: 'late', position: false, defaultOpen: true,
+    onSearch: request => { response.value = { request, results: ['a', 'late'] } } }, { default: current => { state = current; return parts() } }))
+  try {
+    await drain(); assert.deepEqual([state.pending, state.getChildren('root')], [false, ['a']])
+    domain.value = [...nodes, { id: 'late', parentID: 'root' }]; await drain()
+    assert.deepEqual(state.getChildren('root'), ['a', 'late'])
   } finally { mounted.close() }
 })
 test('controlled expansion repairs an uncontrolled descendant highlight without host-side cursor rules', async () => {

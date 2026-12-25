@@ -1,37 +1,30 @@
-import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, provide,
+import { computed, defineComponent, h, inject, mergeProps, provide,
   type ComputedRef, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import type { CheckboxValue } from '@sectile/core/checkbox'
+import type { Tree } from '@sectile/core/tree'
+import type { TreeViewState } from '@sectile/core/tree-view'
 import { getDisclosureAccessibilityAttributes } from '@sectile/dom/tree-view'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import type { TreeViewGroupSlotProps, TreeViewRootSlotProps, TreeViewItemSlotProps } from '../tree-view.js'
 import { conditionalPresenceProps, useConditionalPresence } from '../presence/conditional-presence.js'
 import { projectActiveItem, projectItemMembership } from './collection.js'
+import { ownedCursor, ownedIDs } from './composite-control.js'
+import { useItemElement, type ElementRegistry } from './element-connection.js'
 
 export interface TreePartContext {
   readonly scope: 'tree-view' | 'checkbox-tree' | 'tree-select'
   readonly state: ComputedRef<TreeViewRootSlotProps>
   slot(): TreeViewRootSlotProps
-  readonly disabledItems: ComputedRef<Pick<ReadonlySet<string>, 'has'>>
-  readonly checking?: {
-    getChecked(id: string): CheckboxValue | null
-    isDisabled(id: string): boolean | null
-    levelOf(id: string): number
-    isLeaf(id: string): boolean
-  }
-  readonly selecting?: {
-    levelOf(id: string): number
-    isLeaf(id: string): boolean
-    isVisible(id: string): boolean
-    elementID(id: string): string
-  }
-  /** Tree-view item accessibility supplied by the DOM attribute owner. */
-  readonly viewing?: {
-    itemAttributes(id: string, state: TreeItemState): Readonly<Record<string, string | number | undefined>>
-  }
-  registerItem(element: HTMLElement, id: string, disabled: boolean): void
-  unregisterItem?(element: HTMLElement, id: string): void
-  registerDisclosure(element: HTMLElement, id: string): void
-  unregisterDisclosure?(element: HTMLElement, id: string): void
+  readonly items: ElementRegistry
+  readonly disclosures: ElementRegistry
+  /** Whether the row cannot be used, by itself or with the whole tree. */
+  isDisabled(id: string): boolean
+  /** Whether the branch of the row cannot be opened or closed. Defaults to {@link isDisabled}. */
+  isFixed?(id: string): boolean
+  /** The state of its checkbox, for a tree whose rows have one. */
+  getChecked?(id: string): CheckboxValue
+  /** What the row shows, from the DOM owner of these attributes. */
+  itemAttributes(id: string, state: TreeItemState): Readonly<Record<string, unknown>>
 }
 
 const key = /* @__PURE__ */ Symbol('SectileTreeParts')
@@ -54,22 +47,70 @@ function useRoot(part: string, scope: TreePartContext['scope']): ProjectedTreePa
   if (!root || root.scope !== scope) throw new TypeError(`${part.replace(/^Sectile/u, '')} must be used inside ${scope === 'tree-view' ? 'TreeViewRoot' : scope === 'checkbox-tree' ? 'CheckboxTreeRoot' : 'TreeSelectRoot'}.`)
   return root
 }
+
+const noChildren: readonly string[] = /* @__PURE__ */ Object.freeze([])
+
+/** What a tree tells its own slot of its rows. The functions stay the same ones while the rows change. */
+export function treeSlotAccess(read: () => Tree<string> | undefined): Pick<TreeViewRootSlotProps, 'getChildren' | 'isBranch'> {
+  return {
+    getChildren: (parent) => (parent === null ? read()?.roots.ids : read()?.childrenOf(parent)?.ids) ?? noChildren,
+    isBranch: (id) => read()?.isLeaf(id) === false,
+  }
+}
+
+/** The place of a row in its tree. A row that the tree does not have shows as one without children. */
+export function treeRowPlace(tree: Tree<string>, id: string): { readonly level: number; readonly leaf: boolean } {
+  return { level: (tree.depthOf(id) ?? 0) + 1, leaf: tree.isLeaf(id) !== false }
+}
+
+interface TreeValueProps {
+  readonly modelValue?: readonly string[] | undefined; readonly defaultValue: readonly string[]
+  readonly expandedValues?: readonly string[] | undefined; readonly defaultExpandedValues: readonly string[]
+  readonly highlightedValue?: string | null | undefined; readonly defaultHighlightedValue: string | null
+}
+type TreeValueEmit =
+  & ((event: 'update:modelValue', value: readonly string[]) => void)
+  & ((event: 'update:expandedValues', value: readonly string[]) => void)
+  & ((event: 'update:highlightedValue', value: string | null) => void)
+
+/** The values that the owner of a tree may hold: what is chosen, which branches are open and where the person is. */
+export function ownedTreeValues<State extends Pick<TreeViewState<string>, 'selection' | 'expansion'>, Configuration extends { readonly tree: Tree<string> }>(
+  component: string, props: TreeValueProps,
+  { emit, current, single = () => false, holds = (tree, id) => tree.has(id) }: {
+    readonly emit: TreeValueEmit
+    /** The row where the person is. */
+    readonly current: (state: State) => string | null
+    readonly single?: () => boolean
+    /** Whether the row has a value of its own. */
+    readonly holds?: (tree: Tree<string>, id: string) => boolean
+  },
+) {
+  return {
+    value: ownedIDs<State, Configuration>({
+      name: [component, 'modelValue'], read: () => props.modelValue, initial: props.defaultValue, single,
+      kept: (state) => state.selection.selected, has: ({ tree }, id) => holds(tree, id), tell: (value) => { emit('update:modelValue', value) },
+    }),
+    expandedValues: ownedIDs<State, Configuration>({
+      name: [component, 'expandedValues'], read: () => props.expandedValues, initial: props.defaultExpandedValues,
+      kept: (state) => state.expansion.ids, has: ({ tree }, id) => tree.isLeaf(id) === false, tell: (value) => { emit('update:expandedValues', value) },
+    }),
+    highlightedValue: ownedCursor<State, Configuration>({
+      name: [component, 'highlightedValue'], read: () => props.highlightedValue, initial: props.defaultHighlightedValue,
+      kept: current, has: ({ tree }, id) => tree.has(id), tell: (value) => { emit('update:highlightedValue', value) },
+    }),
+  }
+}
+
 export interface TreeItemState {
+  readonly value: string
   readonly selected: boolean
   readonly expanded: boolean
   readonly highlighted: boolean
   readonly disabled: boolean
-}
-function itemState(root: ProjectedTreeParts, id: string, disabled = false) {
-  return {
-    value: id, selected: root.isSelected(id),
-    expanded: root.isExpanded(id), highlighted: root.isHighlighted(id),
-    disabled: root.slot().disabled || (root.checking ? root.checking.isDisabled(id) !== false : disabled || root.disabledItems.value.has(id)),
-    ...(root.checking ? { checked: root.checking.getChecked(id) ?? false } : {}),
-  }
+  readonly checked?: CheckboxValue
 }
 
-function itemSlot(root: ProjectedTreeParts, local: ReturnType<typeof itemState>): TreeViewItemSlotProps {
+function itemSlot(root: ProjectedTreeParts, local: TreeItemState): TreeViewItemSlotProps {
   const state = root.slot()
   return {
     get expandedValues() { return state.expandedValues },
@@ -80,9 +121,13 @@ function itemSlot(root: ProjectedTreeParts, local: ReturnType<typeof itemState>)
   }
 }
 
-function projectTreeItem(root: ProjectedTreeParts, id: () => string, disabled: () => boolean = () => false) {
-  return computed<ReturnType<typeof itemState>>((previous) => {
-    const next = itemState(root, id(), disabled())
+function projectTreeItem(root: ProjectedTreeParts, readID: () => string): ComputedRef<TreeItemState> {
+  return computed<TreeItemState>((previous) => {
+    const id = readID()
+    const next: TreeItemState = {
+      value: id, selected: root.isSelected(id), expanded: root.isExpanded(id), highlighted: root.isHighlighted(id),
+      disabled: root.isDisabled(id), ...(root.getChecked === undefined ? {} : { checked: root.getChecked(id) }),
+    }
     return previous !== undefined
       && previous.value === next.value && previous.selected === next.selected && previous.expanded === next.expanded
       && previous.highlighted === next.highlighted && previous.disabled === next.disabled && previous.checked === next.checked
@@ -112,36 +157,22 @@ export function createTreeGroup(name: string, scope: TreePartContext['scope']) {
 export function createTreeItem(name: string, scope: TreePartContext['scope']) {
   return defineComponent({
     name, inheritAttrs: false,
-    props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, ...partProps },
+    props: { value: { type: String, required: true }, disabled: { type: null as unknown as PropType<never> }, ...partProps },
     slots: Object as SlotsType<{ default: (props: TreeViewItemSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const root = useRoot(name, scope), state = projectTreeItem(root, () => props.value, () => props.disabled)
-      let element: HTMLElement | undefined, registeredID: string | undefined
-      const release = (): void => {
-        if (element && registeredID !== undefined) root.unregisterItem?.(element, registeredID)
-        element = undefined; registeredID = undefined
+      const root = useRoot(name, scope), state = projectTreeItem(root, () => props.value)
+      const elementRef = useItemElement(() => props.value, root.items)
+      return (): VNodeChild => {
+        const { checked, selected, expanded, highlighted, disabled } = state.value
+        return h(Primitive, mergeProps(attrs, {
+          as: props.as, asChild: props.asChild, elementRef,
+          [`data-sectile-${scope}-item`]: props.value, 'data-scope': scope, 'data-part': 'item',
+          'data-selected': selected ? '' : undefined, 'data-expanded': expanded ? '' : undefined,
+          'data-highlighted': highlighted ? '' : undefined, 'data-disabled': disabled ? '' : undefined,
+          ...root.itemAttributes(props.value, state.value),
+          ...(checked === undefined ? {} : { 'data-state': checked === 'mixed' ? 'indeterminate' : checked ? 'checked' : 'unchecked' }),
+        }), { default: () => slots['default']?.(itemSlot(root, state.value)) })
       }
-      onBeforeUnmount(release)
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild,
-        elementRef: (node: unknown) => {
-          if (node !== element || registeredID !== props.value) release()
-          if (typeof HTMLElement !== 'undefined' && node instanceof HTMLElement) {
-            element = node; registeredID = props.value; root.registerItem(node, props.value, props.disabled)
-          }
-        },
-        [`data-sectile-${scope}-item`]: props.value, 'data-scope': scope, 'data-part': 'item',
-        'data-selected': state.value.selected ? '' : undefined, 'data-expanded': state.value.expanded ? '' : undefined,
-        'data-highlighted': state.value.highlighted ? '' : undefined, 'data-disabled': state.value.disabled ? '' : undefined,
-        ...(root.viewing ? root.viewing.itemAttributes(props.value, state.value) : root.checking || root.selecting ? {
-          role: 'treeitem', 'aria-level': (root.checking ?? root.selecting)!.levelOf(props.value),
-          ...(root.selecting ? { id: root.selecting.elementID(props.value), hidden: !root.selecting.isVisible(props.value), 'aria-selected': state.value.selected } : { 'aria-checked': state.value.checked }),
-          'aria-expanded': (root.checking ?? root.selecting)!.isLeaf(props.value) ? undefined : state.value.expanded,
-          'aria-disabled': state.value.disabled ? 'true' : undefined,
-          tabindex: !root.selecting && state.value.highlighted && !state.value.disabled ? 0 : -1,
-          ...(root.checking ? { 'data-state': state.value.checked === 'mixed' ? 'indeterminate' : state.value.checked ? 'checked' : 'unchecked' } : {}),
-        } : {}),
-      }), { default: () => slots['default']?.(itemSlot(root, state.value)) })
     },
   })
 }
@@ -153,25 +184,18 @@ export function createTreeDisclosure(name: string, scope: TreePartContext['scope
     slots: Object as SlotsType<{ default: (props: TreeViewItemSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name, scope), state = projectTreeItem(root, () => props.for)
-      let element: HTMLElement | undefined, registeredID: string | undefined
-      const release = (): void => {
-        if (element && registeredID !== undefined) root.unregisterDisclosure?.(element, registeredID)
-        element = undefined; registeredID = undefined
+      const elementRef = useItemElement(() => props.for, root.disclosures)
+      return (): VNodeChild => {
+        const { expanded } = state.value, button = props.as === 'button'
+        const disabled = root.isFixed?.(props.for) ?? state.value.disabled
+        return h(Primitive, mergeProps(attrs, {
+          as: props.as, asChild: props.asChild, type: button ? 'button' : undefined, disabled: button ? disabled : undefined,
+          elementRef,
+          [`data-sectile-${scope}-disclosure`]: props.for, 'data-scope': scope, 'data-part': 'disclosure',
+          'data-state': expanded ? 'open' : 'closed',
+          ...getDisclosureAccessibilityAttributes({ button, expanded, disabled }),
+        }), { default: () => slots['default']?.(itemSlot(root, state.value)) })
       }
-      onBeforeUnmount(release)
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-        disabled: props.as === 'button' ? state.value.disabled : undefined,
-        elementRef: (node: unknown) => {
-          if (node !== element || registeredID !== props.for) release()
-          if (typeof HTMLElement !== 'undefined' && node instanceof HTMLElement) {
-            element = node; registeredID = props.for; root.registerDisclosure(node, props.for)
-          }
-        },
-        [`data-sectile-${scope}-disclosure`]: props.for, 'data-scope': scope, 'data-part': 'disclosure',
-        'data-state': state.value.expanded ? 'open' : 'closed',
-        ...getDisclosureAccessibilityAttributes({ button: props.as === 'button', expanded: state.value.expanded, disabled: state.value.disabled }),
-      }), { default: () => slots['default']?.(itemSlot(root, state.value)) })
     },
   })
 }

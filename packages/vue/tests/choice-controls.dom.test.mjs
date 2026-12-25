@@ -17,12 +17,17 @@ const { AccordionContent, AccordionItem, AccordionRoot, AccordionTrigger } = awa
 const { CascadeListColumn, CascadeListItem, CascadeListRoot } = await import('../.verification-dist/cascade-list.js')
 const { CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectRoot, CascadeSelectTrigger } = await import('../.verification-dist/cascade-select.js')
 const { CheckboxGroupItem, CheckboxGroupRoot } = await import('../.verification-dist/checkbox-group.js')
+const { CheckboxTreeItem, CheckboxTreeRoot } = await import('../.verification-dist/checkbox-tree.js')
+const { GridCell, GridRoot, GridRow } = await import('../.verification-dist/grid.js')
 const { ListboxItem, ListboxRoot } = await import('../.verification-dist/listbox.js')
 const { RadioGroupItem, RadioGroupRoot } = await import('../.verification-dist/radio-group.js')
 const { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectViewport } = await import('../.verification-dist/select.js')
 const { TabsList, TabsRoot, TabsTrigger } = await import('../.verification-dist/tabs.js')
 const { ToggleGroupItem, ToggleGroupRoot } = await import('../.verification-dist/toggle-group.js')
 const { ToolbarItem, ToolbarRoot } = await import('../.verification-dist/toolbar.js')
+const { TreeGridCell, TreeGridRoot, TreeGridRow } = await import('../.verification-dist/tree-grid.js')
+const { TreeSelectContent, TreeSelectInput, TreeSelectItem, TreeSelectRoot } = await import('../.verification-dist/tree-select.js')
+const { TreeViewItem, TreeViewRoot } = await import('../.verification-dist/tree-view.js')
 
 const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await nextTick() }
 const probes = (Item, items) => items.map(id => h(Item, { key: id, value: id, 'data-probe': id }, () => id))
@@ -30,7 +35,7 @@ const columns = (Column, Item) => state => state.columns.map((_, depth) =>
   h(Column, { key: depth, depth }, { default: ({ items }) => probes(Item, items) }))
 const flat = items => items.map(id => ({ id, parentID: null }))
 
-/** Each control under one shape. `several` holds a list, the others one value and `empty` for none. */
+/** Each control under one shape. `several` holds a list, `list` a list of one, the others one value and `empty` for none. */
 const CONTROLS = {
   'radio group': { empty: '', state: 'aria-checked', render: (props, items) => h(RadioGroupRoot, { items, ...props }, () => probes(RadioGroupItem, items)) },
   tabs: { empty: '', state: 'aria-selected', always: true, render: (props, items) => h(TabsRoot, { items, activationMode: 'manual', ...props }, () => h(TabsList, null, () => probes(TabsTrigger, items))) },
@@ -57,9 +62,26 @@ const CONTROLS = {
     render: (props, items) => h(AccordionRoot, { items, type: 'multiple', ...props }, () => items.map(id =>
       h(AccordionItem, { key: id, value: id }, () => h(AccordionTrigger, { 'data-probe': id }, () => id)))),
   },
+  'tree view': { list: true, state: 'aria-selected', render: (props, items) => h(TreeViewRoot, { nodes: flat(items), ...props }, () => probes(TreeViewItem, items)) },
+  'tree view of several': { several: true, state: 'aria-selected', render: (props, items) => h(TreeViewRoot, { nodes: flat(items), selectionMode: 'multiple', ...props }, () => probes(TreeViewItem, items)) },
+  'checkbox tree': { several: true, state: 'aria-checked', render: (props, items) => h(CheckboxTreeRoot, { nodes: flat(items), ...props }, () => probes(CheckboxTreeItem, items)) },
+  'tree select': { list: true, state: 'aria-selected', popup: true, render: (props, items) => treeSelect(props, items) },
+  'tree select of several': { several: true, state: 'aria-selected', popup: true, render: (props, items) => treeSelect({ selectionMode: 'multiple', ...props }, items) },
+  grid: { empty: null, state: 'aria-selected', render: (props, items) => h(GridRoot, { rows: [items], ...props }, () => h(GridRow, null, () => probes(GridCell, items))) },
+  'tree grid': {
+    empty: null, state: 'aria-selected',
+    render: (props, items) => h(TreeGridRoot, { rows: items.map(id => ({ id: `row ${id}`, parentID: null, cells: [id] })), ...props }, {
+      default: ({ rows }) => rows.map(({ id }) => h(TreeGridRow, { key: id, value: id }, () => probes(TreeGridCell, [id.slice(4)]))),
+    }),
+  },
+}
+function treeSelect(props, items) {
+  return h(TreeSelectRoot, { nodes: flat(items), position: false, unmountOnExit: false, defaultOpen: true, ...props }, () => [
+    h(TreeSelectInput), h(TreeSelectContent, null, () => probes(TreeSelectItem, items)),
+  ])
 }
 const ALL = Object.entries(CONTROLS)
-const held = (control, ...ids) => control.several ? ids : ids[0] ?? control.empty
+const held = (control, ...ids) => control.several || control.list ? ids : ids[0] ?? control.empty
 
 async function mount(render) {
   const host = document.createElement('div'), outside = document.createElement('button'), errors = []
@@ -126,7 +148,7 @@ for (const [name, control] of ALL) {
     try {
       view.probe('b').click()
       await settle()
-      assert.deepEqual(view.told, [control.several ? ['b', 'late'] : 'b'])
+      assert.deepEqual(view.told, [control.several ? ['b', 'late'] : held(control, 'b')])
       assert.deepEqual(view.chosen(), ['b'])
       view.list.value = ['a', 'b', 'late']
       await settle()

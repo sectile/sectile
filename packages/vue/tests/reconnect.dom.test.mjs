@@ -16,10 +16,10 @@ Object.assign(globalThis, {
 const { createApp, h, nextTick, shallowRef } = await import('vue')
 const load = (name) => import(`../.verification-dist/${name}.js`)
 const [carousel, cascade, checkboxTree, combobox, feed, grid, menu, menubar, multi, number, pagination, pin, quantity, reorder,
-  slider, spin, splitter, tags, toolbar, transfer, treeGrid, treeView, dateField, dateRange] = await Promise.all([
+  slider, spin, splitter, tags, toolbar, transfer, treeGrid, treeSelect, treeView, dateField, dateRange] = await Promise.all([
   'carousel', 'cascade-list', 'checkbox-tree', 'combobox', 'feed', 'grid', 'menu', 'menubar', 'multi-thumb-slider', 'number-field',
   'pagination', 'pin-input', 'quantity-field', 'reorder', 'slider', 'spin-button', 'window-splitter', 'tags-input', 'toolbar',
-  'transfer', 'tree-grid', 'tree-view', 'temporal/date-field', 'temporal/date-range-field',
+  'transfer', 'tree-grid', 'tree-select', 'tree-view', 'temporal/date-field', 'temporal/date-range-field',
 ].map(load))
 
 const ids = ['A', 'B', 'C']
@@ -32,11 +32,15 @@ const members = () => [{ id: 'src', parentID: null }, { id: 'dst', parentID: nul
 /** Every view builds its options anew, as an inline object or function in a template does. */
 const views = {
   Toolbar: () => h(toolbar.ToolbarRoot, { items: [...ids], label: 'Tools' }, each(toolbar.ToolbarItem)),
-  Grid: () => h(grid.GridRoot, { rows: [[...ids]], policies: {} }, () => h(grid.GridRow, null, each(grid.GridCell))),
-  TreeGrid: () => h(treeGrid.TreeGridRoot, { rows: ids.map((id) => ({ id, parentID: null, cells: [`${id}c`] })), getCellValue: () => '', policies: {} }, () =>
-    ids.map((id) => h(treeGrid.TreeGridRow, { key: id, value: id }, () => h(treeGrid.TreeGridCell, { value: `${id}c` }, () => id)))),
-  TreeView: () => h(treeView.TreeViewRoot, { nodes: nodes() }, each(treeView.TreeViewItem)),
-  CheckboxTree: () => h(checkboxTree.CheckboxTreeRoot, { nodes: nodes() }, each(checkboxTree.CheckboxTreeItem)),
+  Grid: () => h(grid.GridRoot, { rows: [[...ids]], disabledItems: ['B'], policies: { eligible: () => true } }, () => h(grid.GridRow, null, each(grid.GridCell))),
+  TreeGrid: () => h(treeGrid.TreeGridRoot, {
+    rows: ids.map((id) => ({ id, parentID: null, cells: [`${id}c`] })), getCellValue: () => '', disabledItems: ['Bc'], policies: { eligible: () => true },
+  }, () => ids.map((id) => h(treeGrid.TreeGridRow, { key: id, value: id }, () => h(treeGrid.TreeGridCell, { value: `${id}c` }, () => id)))),
+  TreeView: () => h(treeView.TreeViewRoot, { nodes: nodes(), disabledItems: ['B'], policies: { eligible: () => true } }, each(treeView.TreeViewItem)),
+  CheckboxTree: () => h(checkboxTree.CheckboxTreeRoot, { nodes: nodes(), disabledItems: ['B'] }, each(checkboxTree.CheckboxTreeItem)),
+  TreeSelect: () => h(treeSelect.TreeSelectRoot, {
+    nodes: nodes(), disabledItems: ['B'], matches: [...ids], policies: { selectable: () => true }, defaultOpen: true, position: false,
+  }, () => [h(treeSelect.TreeSelectInput), h(treeSelect.TreeSelectContent, null, each(treeSelect.TreeSelectItem))]),
   CascadeList: () => h(cascade.CascadeListRoot, { nodes: nodes() }, () => h(cascade.CascadeListColumn, { depth: 0 }, each(cascade.CascadeListItem))),
   Menu: () => h(menu.MenuRoot, { items: nodes(), label: 'Menu' }, each(menu.MenuItem)),
   Menubar: () => h(menubar.MenubarRoot, { items: nodes(), label: 'Menu' }, each(menubar.MenuItem ?? menu.MenuItem)),

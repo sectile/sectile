@@ -20,7 +20,7 @@ import {
 } from '@sectile/core/cascade-list'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { expect, keepIDs } from './collection.js'
+import { expect, keepIDs, useAccepted } from './collection.js'
 import {
   conditionalPresenceProps,
   type ConditionalPresenceProps,
@@ -279,7 +279,7 @@ export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): Casca
       ? previous
       : Object.freeze(next.map(({ id, parentID }) => ({ id, parentID })))
   })
-  const tree = computed(() => expect(tryCreateTree(nodes.value)))
+  const tree = useAccepted(() => expect(tryCreateTree(nodes.value)))
   const local = shallowRef(options.initial)
   const controlled = options.owned() !== undefined
   const held = computed(() => controlled ? options.owned() as string | null : local.value)

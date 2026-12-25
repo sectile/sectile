@@ -895,7 +895,7 @@ window.sectileProbe = {
       {default:()=>[h(EditablePreview),input(EditableInput),h(EditableEditTrigger,{id:'activate-editor'},()=> 'Edit')]})
     else if(id==='treegrid') render=()=>h(TreeGridRoot,{...config.value,rows:[{id:'root',parentID:null,cells:['name']}],getCellValue:()=>value.value,
       setCellValue:(_id,next)=>update(next),defaultHighlightedValue:'name',defaultEditMode:'editing'},
-      {default:()=>h(TreeGridRow,{value:'root',rowIndex:1},{default:()=>h(TreeGridCell,{value:'name',columnIndex:1},{default:()=>h(TreeGridEditor,{for:'name',id})})})})
+      {default:()=>h(TreeGridRow,{value:'root'},{default:()=>h(TreeGridCell,{value:'name'},{default:()=>h(TreeGridEditor,{for:'name',id})})})})
     else if(id.startsWith('tree-select')) render=()=>h(TreeSelectRoot,{nodes:treeNodes.value,position:false,...config.value,
       ...(id==='tree-select'?{query:value.value}:{defaultValue:['root'],selectedLabel:()=> 'Selected root'}),
       'onUpdate:query':update},()=>[input(TreeSelectInput),h(TreeSelectContent),...(id==='tree-select-uncontrolled'?[h(TreeSelectValue)]:[])])

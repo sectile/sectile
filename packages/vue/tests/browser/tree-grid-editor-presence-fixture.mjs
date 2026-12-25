@@ -18,8 +18,8 @@ export async function runTreeGridEditorPresenceScenario() {
       editMode: editMode.value,
       'onUpdate:editMode': (value) => { editMode.value = value },
     }, {
-      default: () => h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
-        default: () => h(TreeGridCell, { value: 'root-name', columnIndex: 1 }, {
+      default: () => h(TreeGridRow, { value: 'root' }, {
+        default: () => h(TreeGridCell, { value: 'root-name' }, {
           default: () => h(TreeGridEditor, {
             for: 'root-name',
             label: 'Root name',

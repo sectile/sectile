@@ -1287,8 +1287,8 @@ test('tree-grid editor retains visual exit without retaining focus or edit seman
     'onUpdate:editMode': (value) => { editMode.value = value },
     getCellValue: (id) => values.get(id) ?? '',
     setCellValue: (id, value) => values.set(id, value),
-  }, { default: () => h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
-    default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }, {
+  }, { default: () => h(TreeGridRow, { value: 'root' }, {
+    default: () => h(TreeGridCell, { value: 'name' }, {
       default: () => h(TreeGridEditor, { for: 'name', style: motion }),
     }),
   }) }) })

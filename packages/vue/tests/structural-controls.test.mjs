@@ -179,7 +179,7 @@ test('Vue grid and tree view expose their semantic compound parts', async () => 
   const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }]
   const tree = await render(() => h(TreeViewRoot, { nodes, defaultExpandedValues: ['root'] }, { default: () => [h(TreeViewItem, { value: 'root' }, { default: () => h(TreeViewDisclosure, { for: 'root' }) }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }))
   const collapsedTree = await render(() => h(TreeViewRoot, { nodes }, { default: () => [h(TreeViewItem, { value: 'root' }), h(TreeViewGroup, { for: 'root' }, { default: () => h(TreeViewItem, { value: 'leaf' }) })] }))
-  assert.match(grid, /^<div role="grid" aria-rowcount="1" aria-colcount="2" aria-label="Cells" aria-readonly="true" tabindex="0"[^>]*><div role="row"/)
+  assert.match(grid, /^<div role="grid" aria-rowcount="1" aria-colcount="2" aria-label="Cells" aria-readonly="true" dir="ltr" tabindex="0"[^>]*><div role="row"/)
   assert.match(grid, /role="gridcell" aria-rowindex="1" aria-colindex="1" aria-selected="true" tabindex="-1"[^>]*data-sectile-grid-cell="a"/)
   assert.match(grid, /role="gridcell" aria-rowindex="1" aria-colindex="2" aria-selected="false" aria-disabled="true" tabindex="-1"[^>]*data-sectile-grid-cell="b"/)
   const highlighted = await render(() => h(GridRoot, { rows: [['a', 'b']], label: 'Cells', defaultHighlightedValue: 'b' }, {
@@ -211,8 +211,8 @@ test('Vue column Reorder SSR owns cards in populated lists and names empty drop 
 test('Vue tree grid keeps editor mounted while navigation mode owns visibility', async () => {
   const rows = [{ id: 'root', parentID: null, cells: ['name', 'status'] }]
   const values = new Map([['name', 'Root'], ['status', 'Ready']])
-  const html = await render(() => h(TreeGridRoot, { rows, getCellValue: (id) => values.get(id) ?? '', setCellValue: (id, value) => values.set(id, value) }, { default: () => h(TreeGridRow, { value: 'root', rowIndex: 1, expandable: true }, { default: () => [
-    h(TreeGridDisclosure, { for: 'root' }), h(TreeGridCell, { value: 'name', columnIndex: 1 }, { default: () => h(TreeGridEditor, { for: 'name' }) }), h(TreeGridCell, { value: 'status', columnIndex: 2 }),
+  const html = await render(() => h(TreeGridRoot, { rows, getCellValue: (id) => values.get(id) ?? '', setCellValue: (id, value) => values.set(id, value) }, { default: () => h(TreeGridRow, { value: 'root' }, { default: () => [
+    h(TreeGridDisclosure, { for: 'root' }), h(TreeGridCell, { value: 'name' }, { default: () => h(TreeGridEditor, { for: 'name' }) }), h(TreeGridCell, { value: 'status' }),
   ] }) }))
   assert.match(html, /data-part="row"/)
   assert.match(html, /<span[^>]+data-part="disclosure"/)
@@ -226,11 +226,20 @@ test('Vue tree grid headers expose complete columns and shifted data rows in SSR
   assert.match(empty, /aria-rowcount="1"/); assert.match(empty, /aria-colcount="2"/)
   assert.equal((empty.match(/role="columnheader"/g) ?? []).length, 2)
   assert.match(empty, /aria-colindex="1"[^>]*>Name/); assert.match(empty, /aria-colindex="2"[^>]*>Status/)
-  const rows = [{ id: 'root', parentID: null, cells: ['name', 'status'] }]
-  const html = await render(() => h(TreeGridRoot, { rows, headers, getCellValue, setCellValue }, { default: () => [
-    h(TreeGridHeader), h(TreeGridRow, { value: 'root', rowIndex: 1 }, { default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }) }),
+  const rows = [
+    { id: 'root', parentID: null, cells: ['name', 'status'] },
+    { id: 'closed', parentID: 'root', cells: ['closed-name', 'closed-status'] },
+    { id: 'last', parentID: null, cells: ['last-name', 'last-status'] },
+  ]
+  const html = await render(() => h(TreeGridRoot, { rows, headers }, { default: ({ rows: shown }) => [
+    h(TreeGridHeader), shown.map(({ id }) => h(TreeGridRow, { value: id }, {
+      default: () => h(TreeGridCell, { value: rows.find((row) => row.id === id).cells[0] }),
+    })),
   ] }))
-  assert.match(html, /role="row" aria-rowindex="2" aria-level="1"/)
+  // The header row counts, and a row in a closed branch does not.
+  assert.match(html, /aria-rowcount="3"/)
+  assert.deepEqual([...html.matchAll(/role="row" aria-rowindex="(\d)" aria-level="(\d)"/g)].map(([, index, level]) => [index, level]), [['2', '1'], ['3', '1']])
+  assert.match(html, /aria-rowindex="3"[^>]*data-sectile-tree-grid-row="last"/)
   assert.match(html, /role="gridcell" aria-colindex="1" aria-selected="false"/)
   await assert.rejects(render(() => h(TreeGridRoot, { rows, headers: ['Name'], getCellValue, setCellValue })), /label every data column/)
 })

@@ -43,14 +43,8 @@ test('Vue tree-grid preserves the active native editor across reactive reconfigu
       defaultEditMode: 'editing',
       readonly: readonly.value,
     }, {
-      default: () => h(TreeGridRow, {
-        value: 'root',
-        rowIndex: 1,
-      }, {
-        default: () => h(TreeGridCell, {
-          value: 'root-name',
-          columnIndex: 1,
-        }, {
+      default: () => h(TreeGridRow, { value: 'root' }, {
+        default: () => h(TreeGridCell, { value: 'root-name' }, {
           default: () => h(TreeGridEditor, {
             for: 'root-name',
             forcePresent: true,
@@ -104,8 +98,8 @@ test('Vue tree-grid lazy editors release removed inputs and pending reconfigurat
   const getCellValue = () => value, setCellValue = (_id, next) => { value = next }
   const app = createApp({ render: () => h(TreeGridRoot, {
     rows, getCellValue, setCellValue, defaultHighlightedValue: 'name', readonly: readonly.value,
-  }, { default: () => h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
-    default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }, {
+  }, { default: () => h(TreeGridRow, { value: 'root' }, {
+    default: () => h(TreeGridCell, { value: 'name' }, {
       default: state => shown.value && state.editing ? h(TreeGridEditor, { for: 'name' }) : value,
     }),
   }) }) }); app.config.errorHandler = error => errors.push(error)
@@ -140,8 +134,8 @@ test('Vue tree-grid headers update counts without replacing an active editor', a
   const app = createApp({ render: () => h(TreeGridRoot, {
     rows, headers: headers.value, getCellValue: () => value, setCellValue: (_id, next) => { value = next },
     defaultHighlightedValue: 'name', defaultEditMode: 'editing',
-  }, { default: () => [h(TreeGridHeader), h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
-    default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }, { default: () => h(TreeGridEditor, { for: 'name' }) }),
+  }, { default: () => [h(TreeGridHeader), h(TreeGridRow, { value: 'root' }, {
+    default: () => h(TreeGridCell, { value: 'name' }, { default: () => h(TreeGridEditor, { for: 'name' }) }),
   })] }) }); app.config.errorHandler = error => errors.push(error)
   app.mount(host); await nextTick()
   const root = host.querySelector('[role=treegrid]'), row = host.querySelector('[data-part=row]'), input = host.querySelector('input')
@@ -165,10 +159,10 @@ test('Vue tree-grid group borrows controlled expansion and updates native column
   const getCellValue = () => '', setCellValue = () => {}
   const app = createApp({ render: () => h(TreeGridRoot, { rows: rows.value, expandedValue: expanded.value, getCellValue, setCellValue,
     'onUpdate:expandedValue': next => proposals.push(next),
-  }, { default: () => [h(TreeGridRow, { value: 'root', rowIndex: 1, expandable: true }, {
-    default: () => h(TreeGridCell, { value: 'r-name', columnIndex: 1 }, { default: () => h(TreeGridDisclosure, { for: 'root', as: 'button', 'aria-label': '배송 펼치기' }) }),
-  }), h(TreeGridGroup, { for: 'root' }, { default: () => h(TreeGridRow, { value: 'child', rowIndex: 2, level: 2 }, {
-    default: () => h(TreeGridCell, { value: 'c-name', columnIndex: 1 }),
+  }, { default: () => [h(TreeGridRow, { value: 'root' }, {
+    default: () => h(TreeGridCell, { value: 'r-name' }, { default: () => h(TreeGridDisclosure, { for: 'root', as: 'button', 'aria-label': '배송 펼치기' }) }),
+  }), h(TreeGridGroup, { for: 'root' }, { default: () => h(TreeGridRow, { value: 'child' }, {
+    default: () => h(TreeGridCell, { value: 'c-name' }),
   }) })] }) }); app.config.errorHandler = error => errors.push(error)
   app.mount(host); await nextTick(); await nextTick()
   const root = host.querySelector('[role=treegrid]'), group = host.querySelector('[role=rowgroup]'), button = host.querySelector('button')
@@ -194,8 +188,8 @@ test('Vue tree-grid: Escape restores the cell when the edit-mode prop opened edi
     rows, getCellValue: () => value, setCellValue: (_id, next) => { value = next },
     defaultHighlightedValue: 'name', editMode: editMode.value,
     'onUpdate:editMode': (next) => proposals.push(next),
-  }, { default: () => h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
-    default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }, {
+  }, { default: () => h(TreeGridRow, { value: 'root' }, {
+    default: () => h(TreeGridCell, { value: 'name' }, {
       default: (state) => state.editing ? h(TreeGridEditor, { for: 'name' }) : value,
     }),
   }) }) }); app.config.errorHandler = (error) => errors.push(error)
@@ -220,9 +214,9 @@ test('Vue tree grid server render carries the hydrated focus entry and disclosur
       rows: [{ id: 'root', parentID: null, cells: ['root-name'] }, { id: 'child', parentID: 'root', cells: ['child-name'] }],
       getCellValue: (id) => id, setCellValue: () => {}, defaultExpandedValue: ['root'], readonly: true,
     }, () => [
-      h(TreeGridRow, { value: 'root', rowIndex: 1, level: 1, expandable: true }, () => h(TreeGridCell, { value: 'root-name', columnIndex: 1 },
+      h(TreeGridRow, { value: 'root' }, () => h(TreeGridCell, { value: 'root-name' },
         () => h(TreeGridDisclosure, { for: 'root', as: 'button' }, () => 'Toggle'))),
-      h(TreeGridRow, { value: 'child', rowIndex: 2, level: 2 }, () => h(TreeGridCell, { value: 'child-name', columnIndex: 1 }, () => 'Child')),
+      h(TreeGridRow, { value: 'child' }, () => h(TreeGridCell, { value: 'child-name' }, () => 'Child')),
     ]),
   }))
   const root = container.querySelector('[role="treegrid"]')

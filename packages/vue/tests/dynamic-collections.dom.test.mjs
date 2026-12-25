@@ -666,8 +666,8 @@ test('Vue choice and tree cursor changes run only the old and new item slots', a
       }), 'input', 'prime'],
       ['CheckboxTree', () => h(CheckboxTreeRoot, { nodes, defaultHighlightedValue: ids[0] }, () => options(CheckboxTreeItem)), '[role=treeitem]'],
       ['TreeGrid', () => h(TreeGridRoot, { rows: gridRows, defaultHighlightedValue: gridRows[0].cells[0], getCellValue: () => '', setCellValue: () => undefined }, {
-        default: () => gridRows.map((row, index) => h(TreeGridRow, { key: row.id, value: row.id, rowIndex: index + 1 }, () => (
-          h(TreeGridCell, { value: row.cells[0], columnIndex: 1 }, () => label(row.id))
+        default: () => gridRows.map((row) => h(TreeGridRow, { key: row.id, value: row.id }, () => (
+          h(TreeGridCell, { value: row.cells[0] }, () => label(row.id))
         ))),
       }), '[role=gridcell]'],
       ['RadioGroup', () => h(RadioGroupRoot, { items: ids, defaultValue: ids[0] }, () => options(RadioGroupItem)), '[role=radio]', 'focus'],
@@ -794,12 +794,12 @@ test('Vue Grid cell refs preserve disabled changes, recycled identities, removal
   const disabled = ref(true)
   const visible = ref(true)
   let snapshot
-  const { app, host } = mount(() => h(GridRoot, { rows, defaultHighlightedValue: 'a' }, {
+  const { app, host } = mount(() => h(GridRoot, { rows, defaultHighlightedValue: 'a', disabledItems: disabled.value ? [id.value] : [] }, {
     default: (state) => {
       snapshot = state
       return h(GridRow, null, { default: () => [
         h(GridCell, { key: 'a', value: 'a' }),
-        visible.value ? h(GridCell, { key: 'recycled', value: id.value, disabled: disabled.value }) : null,
+        visible.value ? h(GridCell, { key: 'recycled', value: id.value }) : null,
       ] })
     },
   }))
@@ -826,8 +826,6 @@ test('Vue Grid cell refs preserve disabled changes, recycled identities, removal
     cell.click()
     await settle()
     assert.equal(snapshot.value, 'c')
-    disabled.value = true
-    await settle()
     visible.value = false
     await settle()
     assert.equal(cell.tabIndex, -1, 'removed host releases its roving tab stop')
@@ -838,9 +836,18 @@ test('Vue Grid cell refs preserve disabled changes, recycled identities, removal
     assert.equal(snapshot.highlightedValue, 'b')
     gridKey(root, 'ArrowRight')
     await settle()
-    assert.equal(snapshot.highlightedValue, 'c', 'unmounted disabled host releases its local eligibility state')
+    assert.equal(snapshot.highlightedValue, 'c', 'a cell counts whether or not it is on the page')
     assert.equal(detachedFocus, 0)
+    disabled.value = true
+    await settle()
+    gridKey(root, 'ArrowLeft')
+    await settle()
+    gridKey(root, 'ArrowRight')
+    await settle()
+    assert.equal(snapshot.highlightedValue, 'b', 'a disabled cell counts as disabled also while it is not on the page')
     disabled.value = false
+    await settle()
+    gridKey(root, 'ArrowRight')
     visible.value = true
     await settle()
     const remounted = host.querySelector('[data-sectile-grid-cell="c"]')
@@ -1528,7 +1535,7 @@ test('Vue Feed retains a request when the parent replaces equivalent ordered IDs
   try {
     host.querySelector('button').click()
     await settle()
-    assert.deepEqual(request, ['before', 'a', 0, 1])
+    assert.deepEqual(request, [{ direction: 'before', anchor: 'a', revision: 0, requestGeneration: 1 }])
     items.value = [...items.value]
     await settle()
     assert.deepEqual([state.pending, state.requestGeneration], ['before', 1])

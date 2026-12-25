@@ -7,7 +7,7 @@ import {
 import type { Result } from '@sectile/core'
 import { sameStableIDOrder } from '@sectile/core/identity'
 import { tryCreateTree } from '@sectile/core/tree'
-import { shallowReactive, watch } from 'vue'
+import { computed, shallowReactive, watch, type ComputedRef } from 'vue'
 
 export type { CollectionSelectionMode } from '@sectile/core/adapter-runtime'
 
@@ -51,6 +51,23 @@ export function keepIDs(previous: readonly string[] | undefined, next: readonly 
 export function expect<Value>(result: Result<Value>): Value {
   if (!result.ok) throw new TypeError(result.error.message)
   return result.value
+}
+
+/**
+ * What a control makes of the props of the application. Props that do not fit together keep it from starting. Later it
+ * goes on with what fitted last, and the mistake reaches the application without breaking off the update of its page.
+ */
+export function useAccepted<Value>(derive: () => Value): ComputedRef<Value> {
+  const outcome = computed<{ readonly value: Value; readonly refused?: unknown }>((previous) => {
+    try { return { value: derive() } }
+    catch (refused) {
+      if (previous === undefined) throw refused
+      return { value: previous.value, refused }
+    }
+  })
+  const accepted = computed(() => outcome.value.value)
+  watch(() => outcome.value.refused, (refused) => { if (refused !== undefined) throw refused })
+  return accepted
 }
 
 export function invalidateItemProjection(

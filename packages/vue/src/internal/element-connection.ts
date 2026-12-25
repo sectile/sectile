@@ -1,0 +1,129 @@
+/** Connects a control to the element that shows it, and gives it the elements of its items. */
+import { onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
+import { holdsFocus } from '@sectile/dom/interaction'
+import { useHostActive } from '../host-provider.js'
+import { resolvePresenceElement } from '../presence/conditional-presence.js'
+
+interface ElementConnection {
+  focusCurrent(options?: FocusOptions): void
+  disconnect(): void
+}
+
+/** The elements that show one kind of item. They stay known while the control has no connection. */
+export interface ElementRegistry {
+  readonly register: (element: HTMLElement, id: string) => void
+  readonly release: (element: HTMLElement, id: string) => void
+  /** Gives every element to the connection again, after something changed that the control does not know of. */
+  readonly refresh: () => void
+}
+
+/** Keeps the elements of one kind of item, and gives them to the connection that is there. */
+export function createElementRegistry<Connection>(
+  current: () => Connection | undefined,
+  bind: (connection: Connection, element: HTMLElement, id: string) => void,
+  free: (connection: Connection, element: HTMLElement, id: string) => void,
+): ElementRegistry {
+  const elements = new Map<HTMLElement, string>()
+  return {
+    refresh: () => {
+      const connection = current()
+      if (connection !== undefined) for (const [element, id] of elements) bind(connection, element, id)
+    },
+    register: (element, id) => {
+      elements.set(element, id)
+      const connection = current()
+      if (connection !== undefined) bind(connection, element, id)
+    },
+    release: (element, id) => {
+      if (elements.get(element) !== id) return
+      elements.delete(element)
+      const connection = current()
+      if (connection !== undefined) free(connection, element, id)
+    },
+  }
+}
+
+/** What a component gives to the one that renders it. */
+export interface ElementHandle {
+  readonly element: HTMLElement | null
+  /** Moves the focus to where the person is in the control. */
+  focus(options?: FocusOptions): void
+}
+
+export interface ConnectedElement<Connection> {
+  readonly handle: ElementHandle
+  readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
+  /** False while the component is kept alive without being shown. It has no connection then. */
+  readonly active: ComputedRef<boolean>
+  readonly setElement: (node: unknown) => void
+  current(): Connection | undefined
+  /** Puts a new connection in the place of the present one, for a control that was made again. */
+  reconnect(): void
+  registry(
+    bind: (connection: Connection, element: HTMLElement, id: string) => void,
+    free: (connection: Connection, element: HTMLElement, id: string) => void,
+  ): ElementRegistry
+}
+
+export function useConnectedElement<Connection extends ElementConnection>(
+  connect: (root: HTMLElement) => Connection,
+): ConnectedElement<Connection> {
+  const element = shallowRef<HTMLElement>(), active = useHostActive()
+  const registries: (() => void)[] = []
+  let connection: Connection | undefined, alive = true, mounted = false
+  const reconnect = (): void => replaceConnection(() => {
+    connection?.disconnect()
+    connection = undefined
+    const root = element.value
+    if (!alive || !mounted || !active.value || root === undefined) return
+    connection = connect(root)
+    for (const refresh of registries) refresh()
+  })
+  onMounted(() => { mounted = true; reconnect() })
+  watch([active, element], reconnect, { flush: 'sync' })
+
+  // An element that is rendered as another one loses the focus, which belongs to the control all the same.
+  let left: HTMLElement | undefined
+  onBeforeUpdate(() => { left = element.value !== undefined && holdsFocus(element.value) ? element.value : undefined })
+  onUpdated(() => {
+    if (left !== undefined && left !== element.value) connection?.focusCurrent()
+    left = undefined
+  })
+  onBeforeUnmount(() => {
+    alive = false
+    element.value = undefined
+  })
+  return {
+    element, active, reconnect,
+    handle: {
+      get element() { return element.value ?? null },
+      focus: (options) => { connection?.focusCurrent(options) },
+    },
+    setElement: (node) => { if (alive) element.value = resolvePresenceElement(node) },
+    current: () => connection,
+    registry: (bind, free) => {
+      const registry = createElementRegistry(() => connection, bind, free)
+      registries.push(registry.refresh)
+      return registry
+    },
+  }
+}
+
+/** Follows the element of a rendered item, and lets go of it once it shows another item or nothing. */
+export function useItemElement(id: () => string, { register, release }: Pick<ElementRegistry, 'register' | 'release'>): (node: unknown) => void {
+  let element: HTMLElement | undefined, shown: string | undefined
+  const leave = (): void => {
+    if (element !== undefined && shown !== undefined) release(element, shown)
+    element = shown = undefined
+  }
+  onBeforeUnmount(leave)
+  return (node) => {
+    const next = resolvePresenceElement(node)
+    if (next !== element || id() !== shown) leave()
+    if (next === undefined) return
+    element = next
+    shown = id()
+    register(next, shown)
+  }
+}

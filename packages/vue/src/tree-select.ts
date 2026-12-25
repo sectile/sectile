@@ -1,10 +1,11 @@
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, provide, shallowRef, ssrContextKey, useId, watch,
   type ComputedRef, type DefineSetupFnComponent, type EmitsToProps, type PropType, type PublicProps, type ShallowRef, type SlotsType, type VNodeChild } from 'vue'
-import { createTree, type TreeNodeInput } from '@sectile/core/tree'
-import { unwrap } from '@sectile/core/result'
-import type { TreeSelectSearchRequest, TreeSelectPolicies, TreeSelectState } from '@sectile/core/tree-select'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { connectTreeSelect, createTreeSelectController, type PopupOpenChangeRequestDetails, type TreeSelectConnection, type TreeSelectController, type TreeSelectControlledValues } from '@sectile/dom/tree-select'
+import { tryCreateTree, type TreeNodeInput } from '@sectile/core/tree'
+import { okResult } from '@sectile/core/result'
+import type { TreeSelectResults, TreeSelectSearchRequest, TreeSelectPolicies, TreeSelectState } from '@sectile/core/tree-select'
+import { connectTreeSelect, createTreeSelectController, type PopupOpenChangeRequestDetails, type TreeSelectConfiguration, type TreeSelectConnection,
+  type TreeSelectController, type TreeSelectControlledValues } from '@sectile/dom/tree-select'
+import { getTreeViewItemAttributes } from '@sectile/dom/tree-view'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
@@ -13,8 +14,10 @@ import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type Choice
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
-import { captureCollectionSlot, reconcileCollectionState, sameIDs } from './internal/collection.js'
-import { createTreeGroup, createTreeItem, createTreeDisclosure, provideTreeParts } from './internal/tree-parts.js'
+import { captureCollectionSlot, expect, keepIDs, sameIDs, useAccepted } from './internal/collection.js'
+import { givenValue, keepNodes, keepRules, useOwnedControl } from './internal/composite-control.js'
+import { createElementRegistry } from './internal/element-connection.js'
+import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
 import { hiddenSelectSubmissionCapabilities, provideFormControlOwner, useCompositeFormControl, useFormControlFlags, useFormSubmissionProps } from './form/control.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TreeViewGroupProps, TreeViewItemSlotProps, TreeViewPartProps } from './tree-view.js'
@@ -25,15 +28,26 @@ export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/d
 export { requestOpenChange } from '@sectile/dom/dialog'
 export type TreeSelectOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
 export interface TreeSelectRootProps<ID extends string = string> extends TreeViewPartProps, ChoicePopupRootProps {
+  /**
+   * New nodes keep the query and the part of its answer that is still there, and ask for nothing. An owner that searches
+   * its own nodes gives {@link matches}, or answers the same request again.
+   */
   readonly nodes: readonly TreeNodeInput<ID>[]
   readonly selectionMode?: 'single' | 'multiple'
+  /** A value whose node is not there yet shows as not chosen and stays, until a person chooses another single one. */
   readonly modelValue?: readonly NoInfer<ID>[]; readonly defaultValue?: readonly NoInfer<ID>[]
   readonly selectedLabel?: (selected: readonly NoInfer<ID>[]) => string | null
   readonly expandedValues?: readonly NoInfer<ID>[]; readonly defaultExpandedValues?: readonly NoInfer<ID>[]
   readonly highlightedValue?: NoInfer<ID> | null; readonly defaultHighlightedValue?: NoInfer<ID> | null
   readonly query?: string; readonly defaultQuery?: string
+  /**
+   * The nodes that match the query, from an owner that finds them as the query changes. It is not asked by `search`. One
+   * that has to wait for them uses `results`.
+   */
   readonly matches?: readonly NoInfer<ID>[]
+  /** The answer to a request of `search`. An answer to an older request changes nothing. */
   readonly results?: TreeSelectControlledValues<NoInfer<ID>>['results']
+  /** A new function in `policies` is asked for every node, so keep the same one while its answers stay the same. */
   readonly disabledItems?: readonly NoInfer<ID>[]; readonly policies?: TreeSelectPolicies<NoInfer<ID>>
   readonly disabled?: boolean; readonly?: boolean; readonly label?: string
   readonly name?: string; readonly form?: string; readonly required?: boolean
@@ -64,15 +78,17 @@ export interface TreeSelectValueSlotProps { readonly label: string | null; reado
 interface Context {
   readonly state: ComputedRef<TreeSelectRootSlotProps>
   slot(): TreeSelectRootSlotProps
-  readonly snapshot: ComputedRef<TreeSelectState<string>>
+  readonly multiple: ComputedRef<boolean>
   readonly inputID: string; readonly overlay: OverlayContext
   readonly controlProps: ComputedRef<Readonly<Record<string, unknown>>>
   readonly required: ComputedRef<boolean>
   readonly selectedLabel: ComputedRef<string | null>
   readonly display: ComputedRef<'selection' | 'query' | undefined>
   registerInput(element: unknown): void
-  setInputComposing(composing: boolean): void
   elementID(id: string): string
+}
+function matchedIDs(results: NonNullable<TreeSelectControlledValues<string>['matches']>): readonly string[] {
+  return Array.isArray(results) ? results as readonly string[] : (results as TreeSelectResults<string>).matches
 }
 const key = /* @__PURE__ */ Symbol('SectileTreeSelect')
 const empty: readonly string[] = /* @__PURE__ */ Object.freeze([])
@@ -100,151 +116,139 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     ...choicePopupEmits, search: (_request: TreeSelectSearchRequest): boolean => true },
   slots: Object as SlotsType<TreeSelectSlots>,
   setup(props, { attrs, emit, slots, expose }) {
+    type State = TreeSelectState<string>
+    type Configuration = TreeSelectConfiguration<string>
+    type Values = TreeSelectControlledValues<string>
     const input = shallowRef<HTMLInputElement>(), submission = shallowRef<HTMLSelectElement>()
-    const controller = shallowRef<TreeSelectController<string>>(), accepted = shallowRef<RevisionSnapshot<TreeSelectState<string>>>()
-    const editing = shallowRef(false)
-    const hasSelectedLabel = computed(() => props.selectedLabel !== undefined)
     const flags = useFormControlFlags(props)
     const disabled = computed(() => flags.value.disabled), readonly = computed(() => flags.value.readonly)
     const required = computed(() => flags.value.required)
     const inputID = `sectile-tree-select-${useId()}`
-    const items = new Map<HTMLElement, string>(), disclosures = new Map<HTMLElement, string>()
-    let alive = true, generation = 0
-    /** True while the controller still has the tree or policies of an earlier render. */
-    let sourceStale = false
-    const controlled = {
-      value: useControlledStateInvariant('TreeSelectRoot', 'modelValue', () => props.modelValue),
-      expansion: useControlledStateInvariant('TreeSelectRoot', 'expandedValues', () => props.expandedValues),
-      cursor: useControlledStateInvariant('TreeSelectRoot', 'highlightedValue', () => props.highlightedValue),
-      query: useControlledStateInvariant('TreeSelectRoot', 'query', () => props.query), open: useControlledStateInvariant('TreeSelectRoot', 'open', () => props.open),
-    }
-    const initial = { value: props.defaultValue, expansion: props.defaultExpandedValues, cursor: props.defaultHighlightedValue, query: props.defaultQuery, open: props.defaultOpen }
-    const snapshot = computed(() => accepted.value!.state)
-    const selectedIDs = computed<readonly string[]>((previous) => {
-      const ids = snapshot.value.selection.selected
-      return previous !== undefined && (previous === ids || sameIDs(previous, ids)) ? previous : ids
-    })
-    const selectedLabel = computed(() => !hasSelectedLabel.value || selectedIDs.value.length === 0 ? null : props.selectedLabel?.(selectedIDs.value) || null)
-    const navigationTree = computed(() => snapshot.value.results?.tree ?? controller.value!.tree)
-    const expandedIDs = computed(() => snapshot.value.view.expansion.ids)
-    const navigation = computed(() => navigationTree.value.visible(expandedIDs.value))
-    const publish = (): void => { if (alive && controller.value) accepted.value = controller.value.getSnapshot() }
-    const refreshParts = (connection: TreeSelectConnection<string>): void => {
-      for (const [element, id] of items) connection.setItemAttributes(element, { id })
-      for (const [element, id] of disclosures) connection.setDisclosureAttributes(element, id)
-    }
-    const refresh = (): void => {
-      publish()
-      const connection = popup.connection(); if (!connection) return
-      refreshParts(connection); connection.render()
-    }
-    // The controller also serves SSR and outlives the connection of the input to it.
+
+    /** Whether the overlay root passes the open state on, after what else an attached popup takes over first. */
+    let opening = false
+    /** Whether the connection has not been given the rows yet. */
+    let unfilled = false
+    const editing = shallowRef(false)
     const popup: EditableChoicePopup<TreeSelectConnection<string>> = useEditableChoicePopup<TreeSelectConnection<string>>({
       ...listPopupOperations,
       scope: 'tree-select', disabled: () => disabled.value,
-      prepare: () => { if (sourceStale) { sourceStale = false; build() } },
-      connect: list => !alive || !input.value || !controller.value ? undefined : connectTreeSelect({ ...list, controller: controller.value, input: input.value,
-        ...(hasSelectedLabel.value ? { onInputEditingChange: (value: boolean) => { editing.value = value } } : {}),
-        getItemElementID: elementID, onUpdate: popup.update }),
-      // Only the open state is due here; the watcher below takes the other props over once the tree matches them.
-      syncOpen: (connection, open) => {
-        const { state } = connection.getSnapshot()
-        return connection.syncControlledValues({ ...(controlled.value ? { value: state.selection.selected } : {}), ...(controlled.expansion ? { expandedValues: state.expansion.ids } : {}),
-          ...(controlled.cursor ? { highlightedValue: state.view.cursor.current } : {}), ...(controlled.query ? { query: state.request.query } : {}), open })
+      connect: (list) => {
+        if (input.value === undefined) return undefined
+        unfilled = true
+        return connectTreeSelect({ ...list, controller, input: input.value, getItemElementID: elementID, onUpdate: popup.update,
+          onInputEditingChange: (value) => { editing.value = value } })
       },
-      publish: connection => { publish(); refreshParts(connection) },
+      syncOpen: () => {
+        opening = true
+        try { control.update() } finally { opening = false }
+        return okResult(undefined)
+      },
+      publish: () => {
+        control.publish()
+        if (!unfilled) return
+        unfilled = false
+        items.refresh(); disclosures.refresh()
+      },
     }, props as typeof props & { readonly disabled: boolean }, emit as unknown as OverlayRootEmit)
     const { active, open } = popup.context
     const elementID = (id: string): string => `${popup.context.contentID}-${stableIDElementToken(id)}`
-    const display = computed(() => !hasSelectedLabel.value ? undefined : !open.value && !editing.value && selectedLabel.value !== null ? 'selection' : 'query')
-    const values = (): TreeSelectControlledValues<string> => ({
-      ...(controlled.value ? { value: props.modelValue as readonly string[] } : {}),
-      ...(controlled.expansion ? { expandedValues: props.expandedValues as readonly string[] } : {}),
-      ...(controlled.cursor ? { highlightedValue: props.highlightedValue as string | null } : {}),
-      ...(controlled.query ? { query: props.query as string } : {}), ...(controlled.open ? { open: props.open as boolean } : {}),
-      ...(props.results === undefined ? {} : { results: props.results }),
+
+    const nodes = computed<readonly TreeNodeInput<string>[]>((previous) => keepNodes(previous, props.nodes))
+    const tree = useAccepted(() => expect(tryCreateTree(nodes.value)))
+    const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, props.disabledItems.filter((id) => tree.value.has(id))))
+    const policies = computed<TreeSelectPolicies<string> | undefined>((previous) => keepRules(previous, props.policies))
+    const matches = computed<readonly string[] | undefined>((previous) => props.matches === undefined ? undefined : keepIDs(previous, props.matches))
+    const initialQuery = props.defaultQuery, initialOpen = props.defaultOpen, controlledOpen = props.open !== undefined
+    // The controller also serves SSR and outlives the connection of the input to it.
+    const control = useOwnedControl<State, Configuration, Values, TreeSelectController<string>, TreeSelectConnection<string>>({
+      configuration: computed<Configuration>(() => ({
+        tree: tree.value, selectionMode: props.selectionMode, disabledItems: disabledItems.value, disabled: disabled.value, readOnly: readonly.value,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+      })),
+      values: {
+        ...ownedTreeValues<State, Configuration>('TreeSelectRoot', props, {
+          emit, current: (state) => state.view.cursor.current, single: () => props.selectionMode === 'single',
+        }),
+        query: {
+          controlled: useControlledStateInvariant('TreeSelectRoot', 'query', () => props.query), source: computed(() => props.query),
+          take: ({ state }) => props.query ?? (state === null ? initialQuery : undefined),
+          hear: (query) => { emit('update:query', query) },
+        },
+        open: {
+          controlled: controlledOpen, source: computed(() => props.open),
+          take: ({ state }) => state === null ? props.open ?? initialOpen
+            : !controlledOpen ? undefined : popup.attached() && !opening ? state.open : props.open,
+          // The overlay root hears of it, together with what the person did.
+          hear: () => {},
+        },
+        // An answer to an older request came too late, and rows may come later than an answer that names them.
+        results: givenValue(computed(() => props.results), ({ request, results }, { next, state }) =>
+          state === null || request !== state.request || (props.query ?? request.query) !== request.query ? undefined
+            : { request, results: matchedIDs(results).filter((id) => next.tree.has(id)) }),
+        matches: givenValue(matches, (ids, { next }) => ids.filter((id) => next.tree.has(id))),
+      },
+      create: (options) => createTreeSelectController({
+        ...options, onOpenChangeRequest: popup.overlay.openChange.request, onOpenChange: popup.overlay.openChange.change,
+        // An owner that finds the rows itself is asked for nothing.
+        onSearch: (request) => { if (props.matches === undefined) emit('search', request) }, onUpdate: () => { control.publish() },
+      }),
+      connection: () => popup.connection(),
     })
-    const build = (reset = false): void => {
-      if (!alive) return
-      const prior = controller.value?.getSnapshot().state, previous = reset ? undefined : prior, tree = createTree(props.nodes)
-      const requested = controlled.value ? props.modelValue as readonly string[] : previous?.selection.selected ?? initial.value
-      const value = prior ? reconcileCollectionState(tree.preorder().ids, requested, null, empty, props.selectionMode, { preserveNullCurrent: true }).selected : requested
-      const expanded = tree.normalizeExpansion(controlled.expansion ? props.expandedValues as readonly string[] : previous?.expansion.ids ?? initial.expansion).ids
-      const query = controlled.query ? props.query as string : previous?.request.query ?? initial.query
-      const requestedCursor = controlled.cursor ? props.highlightedValue as string | null : previous?.view.cursor.current ?? initial.cursor
-      const visible = tree.visible(expanded).ids
-      const cursor = !prior ? requestedCursor : query === ''
-        ? reconcileCollectionState(visible, empty, requestedCursor, props.disabledItems, 'multiple', { preserveNullCurrent: true }).current
-        : controlled.cursor ? requestedCursor : null
-      const nextGeneration = generation + 1, current = (): boolean => alive && generation === nextGeneration
-      const next = unwrap(createTreeSelectController({ tree, selectionMode: props.selectionMode, disabled: disabled.value, readOnly: readonly.value, disabledItems: props.disabledItems,
-        ...(props.policies === undefined ? {} : { policies: props.policies }), ...(props.matches === undefined ? {} : { matches: props.matches }),
-        ...(controlled.value ? { value } : { defaultValue: value }), ...(controlled.expansion ? { expandedValues: expanded } : { defaultExpandedValues: expanded }),
-        ...(controlled.cursor ? { highlightedValue: cursor } : { defaultHighlightedValue: cursor }), ...(controlled.query ? { query } : { defaultQuery: query }),
-        ...(controlled.open ? { open: props.open as boolean } : { defaultOpen: previous?.open ?? initial.open }),
-        onValueChange: value => { if (current()) emit('update:modelValue', value) }, onExpandedValuesChange: value => { if (current()) emit('update:expandedValues', value) },
-        onHighlightedValueChange: value => { if (current()) emit('update:highlightedValue', value) }, onQueryChange: value => { if (current()) emit('update:query', value) },
-        onOpenChangeRequest: details => { if (current()) popup.overlay.openChange.request(details) },
-        onOpenChange: (value, details) => { if (current()) popup.overlay.openChange.change(value, details) }, onSearch: request => { if (current()) emit('search', request) },
-        onUpdate: () => { if (current()) refresh() },
-      }))
-      const old = controller.value; if (old && !reset) popup.drop()
-      generation = nextGeneration; controller.value = next; old?.dispose(); publish()
-      if (previous && !sameIDs(requested, value)) emit('update:modelValue', value)
-      if (previous && requestedCursor !== cursor) emit('update:highlightedValue', cursor)
-    }
-    build()
-    const getChildren = (parent: string | null): readonly string[] => {
-      if (!alive || !controller.value) return empty
-      const tree = snapshot.value.results?.tree ?? controller.value!.tree
-      return parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? empty
-    }
-    const isBranch = (id: string): boolean => alive && controller.value?.tree.isLeaf(id) === false
-    const state = computed<TreeSelectRootSlotProps>(() => ({ value: snapshot.value.selection.selected, expandedValues: snapshot.value.view.expansion.ids,
-      highlightedValue: snapshot.value.view.cursor.current, query: snapshot.value.request.query, open: open.value, pending: snapshot.value.pending,
-      request: snapshot.value.request, disabled: disabled.value || !active.value, readonly: readonly.value, getChildren, isBranch }))
+    const { controller, configuration, state: accepted } = control
+    // An owner that finds the rows itself has them ready once it has heard of the query.
+    watch(() => accepted.value.pending && matches.value !== undefined, (due) => { if (due) control.update() })
+
+    const selectedIDs = computed<readonly string[]>((previous) => keepIDs(previous, accepted.value.selection.selected))
+    const selectedLabel = computed(() => selectedIDs.value.length === 0 ? null : props.selectedLabel?.(selectedIDs.value) || null)
+    const display = computed(() => props.selectedLabel === undefined ? undefined
+      : !open.value && !editing.value && selectedLabel.value !== null ? 'selection' : 'query')
+    const shownTree = computed(() => accepted.value.results?.tree ?? configuration.value.tree)
+    const shownBranches = computed(() => accepted.value.view.expansion)
+    const shownRows = computed(() => shownTree.value.visible(shownBranches.value))
+    const pending = computed(() => accepted.value.pending)
+    const access = treeSlotAccess(() => shownTree.value)
+    const state = computed<TreeSelectRootSlotProps>(() => ({ value: accepted.value.selection.selected, expandedValues: accepted.value.view.expansion.ids,
+      highlightedValue: accepted.value.view.cursor.current, query: accepted.value.request.query, open: open.value, pending: accepted.value.pending,
+      request: accepted.value.request, disabled: disabled.value || !active.value, readonly: readonly.value, ...access }))
     const slot = captureCollectionSlot(() => state.value)
-    const readSlot = () => slot.live
-    const resetTask = useNextTickTask(() => { if (alive) { sourceStale = false; popup.reset(initial.open, () => build(true)) } })
+    const resetTask = useNextTickTask(() => { popup.reset(initialOpen, control.reset) })
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenSelectSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({ root: input, focusTarget: input, validationTarget: submission, labelMode: 'for',
       submissions: [{ element: submission, capabilities: hiddenSelectSubmissionCapabilities }],
-      getValue: () => snapshot.value.selection.selected, isValueEqual: (left, right) => Array.isArray(left) && Array.isArray(right) && sameIDs(left, right),
+      getValue: () => accepted.value.selection.selected, isValueEqual: (left, right) => Array.isArray(left) && Array.isArray(right) && sameIDs(left, right),
       reset: resetTask.schedule,
     })
     provideFormControlOwner()
-    provide<Context>(key, { state, slot: readSlot, snapshot, inputID, overlay: popup.context, elementID, controlProps: participation.controlProps, required,
-      selectedLabel, display, setInputComposing: popup.setEditing,
+    provide<Context>(key, { state, slot: () => slot.live, multiple: computed(() => accepted.value.selectionMode === 'multiple'), inputID, overlay: popup.context,
+      elementID, controlProps: participation.controlProps, required, selectedLabel, display,
       registerInput: node => { const next = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; if (input.value !== next) { input.value = next; popup.replaceInput() } },
     })
-    provideTreeParts({ scope: 'tree-select', state, slot: readSlot,
-      disabledItems: computed(() => ({ has: (id: string) => slot.value.pending || controller.value?.isDisabled(id) !== false })),
-      selecting: { levelOf: id => (controller.value!.tree.depthOf(id) ?? 0) + 1, isLeaf: id => controller.value!.tree.isLeaf(id) !== false,
-        isVisible: id => navigation.value.contains(id), elementID },
-      registerItem: (element, id) => { items.set(element, id); popup.connection()?.setItemAttributes(element, { id }) },
-      unregisterItem: (element, id) => { if (items.get(element) === id) { items.delete(element); popup.connection()?.releaseItem(element, id) } },
-      registerDisclosure: (element, id) => { disclosures.set(element, id); popup.connection()?.setDisclosureAttributes(element, id) },
-      unregisterDisclosure: (element, id) => { if (disclosures.get(element) === id) disclosures.delete(element) },
+    const items = createElementRegistry(() => popup.connection(), (connection, element, id) => { connection.setItemAttributes(element, { id }) },
+      (connection, element, id) => { connection.releaseItem(element, id) })
+    const disclosures = createElementRegistry(() => popup.connection(), (connection, element, id) => { connection.setDisclosureAttributes(element, id) },
+      (connection, element, id) => { connection.releaseDisclosure(element, id) })
+    provideTreeParts({
+      scope: 'tree-select', state, slot: () => slot.value, items, disclosures,
+      isDisabled: (id) => { void configuration.value; return pending.value || controller.isDisabled(id) !== false },
+      itemAttributes: (id, { selected, expanded, disabled }) => ({
+        ...getTreeViewItemAttributes({ ...treeRowPlace(configuration.value.tree, id), selected, expanded, disabled, current: false }),
+        id: elementID(id), hidden: !shownRows.value.contains(id),
+      }),
     })
-    expose({ get element() { return input.value ?? null }, focus(options?: FocusOptions) { if (alive && active.value) input.value?.focus(options) },
+    expose({
+      get element() { return input.value ?? null },
+      focus(options?: FocusOptions) { if (active.value) input.value?.focus(options) },
       requestClose: popup.requestClose,
-      resolveSearch(request: TreeSelectSearchRequest, matches: readonly string[]): boolean { return alive && !!controller.value?.resolveSearch(request, matches).ok } })
-    onBeforeUnmount(() => {
-      alive = false; generation++; resetTask.cancel()
-      try { controller.value?.dispose() } finally { controller.value = undefined; items.clear(); disclosures.clear() }
+      // An answer counts also while the component is kept alive without being shown.
+      resolveSearch(request: TreeSelectSearchRequest, matches: readonly string[]): boolean {
+        const { ok } = controller.resolveSearch(request, matches)
+        if (ok) popup.connection()?.render()
+        return ok
+      },
     })
-    watch([() => props.nodes, () => props.disabledItems, () => props.selectionMode, () => props.policies, () => props.matches], () => { sourceStale = true; popup.rebuild() })
-    watch([disabled, readonly], () => { if (controller.value) unwrap(controller.value.syncInteraction({ disabled: disabled.value, readOnly: readonly.value })) })
-    watch([() => props.modelValue, () => props.expandedValues, () => props.highlightedValue, () => props.query, () => props.open, () => props.results], () => {
-      if (!alive || !controller.value) return
-      const supplied = values(), result = controller.value.syncControlledValues(supplied)
-      if (!result.ok && result.error.code === 'tree-select-stale-results') {
-        const { results: _stale, ...controls } = supplied
-        unwrap(controller.value.syncControlledValues(controls))
-      } else unwrap(result)
-    }, { flush: 'post' })
-    watch(hasSelectedLabel, popup.rebuild)
-    const selected = computed(() => snapshot.value.selection), sourceIDs = computed(() => controller.value!.tree.preorder().ids)
+    onBeforeUnmount(() => { controller.dispose() })
+    const selected = computed(() => accepted.value.selection), sourceIDs = computed(() => configuration.value.tree.preorder().ids)
     const submissionOptions = computed(() => [ ...(props.selectionMode === 'single' ? [h('option', { value: '', selected: selected.value.size === 0 })] : []),
       ...sourceIDs.value.map(id => h('option', { key: id, value: id, selected: selected.value.has(id) }, id)) ])
     // A ref needs the rendering owner, and Vue can evaluate a computed value before the render starts.
@@ -265,12 +269,9 @@ export const TreeSelectInput = /* @__PURE__ */ defineComponent({
   name: 'SectileTreeSelectInput', inheritAttrs: false, props: { asChild: { type: Boolean, default: false } },
   setup(props, { attrs, slots }) {
     const root = useRoot('TreeSelectInput'), server = inject(ssrContextKey, undefined) !== undefined, element = shallowRef<HTMLInputElement>()
-    watch(element, () => root.setInputComposing(false))
-    onBeforeUnmount(() => root.setInputComposing(false))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, root.controlProps.value, {
     as: 'input', asChild: props.asChild, elementRef: (node: unknown) => { element.value = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; root.registerInput(node) },
     id: attrs['id'] ?? root.controlProps.value['id'] ?? root.inputID, name: undefined, required: false, type: 'text', ...(server ? { value: root.state.value.query } : {}),
-    onCompositionstart: () => root.setInputComposing(true), onCompositionend: () => root.setInputComposing(false),
     // The text input never carries native `required`: the hidden select owns submission validity.
     role: 'combobox', 'aria-autocomplete': 'list', ...overlayTriggerAttributes(root.overlay.active.value && root.overlay.open.value, { haspopup: 'tree', controls: root.overlay.controls.value }),
     'aria-required': root.required.value ? 'true' : undefined,
@@ -298,12 +299,11 @@ export const TreeSelectContent = /* @__PURE__ */ defineComponent({
   name: 'SectileTreeSelectContent', inheritAttrs: false, props: partProps, slots: Object as SlotsType<TreeSelectSlots>,
   setup(props, { attrs, slots }) {
     const root = useRoot('TreeSelectContent'), { overlay } = root
-    const selectionMode = computed(() => root.snapshot.value.selectionMode)
     const { mounted, elementRef, attributes } = useOverlayContent(overlay)
     return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild,
       elementRef: (node: unknown) => { elementRef(node) },
       role: 'tree', tabindex: -1, ...(overlay.label.value === undefined ? {} : { 'aria-label': overlay.label.value }), 'aria-busy': root.slot().pending,
-      'aria-multiselectable': selectionMode.value === 'multiple' ? 'true' : undefined,
+      'aria-multiselectable': root.multiple.value ? 'true' : undefined,
       ...attributes(),
     }), { default: () => slots.default?.(root.slot()) })
   },

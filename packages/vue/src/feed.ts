@@ -1,20 +1,35 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch,
+  type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { createFeed, getFeedItemAttributes, getFeedRootAttributes, type FeedConnection, type FeedDirection } from '@sectile/dom/feed'
-import { replaceConnection } from '@sectile/dom/connection'
+import {
+  connectFeed, createFeedController, getFeedItemAttributes, getFeedRootAttributes,
+  type FeedConnection, type FeedController, type FeedDirection, type FeedWindowRequest,
+} from '@sectile/dom/feed'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { reconcileCollectionState } from './internal/collection.js'
+import { captureCollectionSlot, expect, keepIDs, projectActiveItem } from './internal/collection.js'
+import { useConnectedElement, useItemElement, type ElementRegistry } from './internal/element-connection.js'
 
 export interface FeedRootProps {
   readonly items: readonly string[]
+  /** Counts the windows. Items that answer a request need a higher one, and a lower one starts another feed. */
   readonly revision?: number
-  readonly requestGeneration?: number
+  /**
+   * The last request that was answered, either with items of a new revision or, when it failed, with nothing new.
+   * New items leave a request open that this does not name; `null` names none.
+   */
+  readonly requestGeneration?: number | null
+  /** The place of the first item in the whole collection. Defaults to 0. */
+  readonly start?: number
+  /** How many items the whole collection has, or `null` while that is unknown. A known total ends the requests. */
+  readonly total?: number | null
+  /** Where Tab enters first. Defaults to the first item; `null` starts at the feed itself. */
   readonly defaultHighlightedValue?: string | null
   readonly disabled?: boolean
   readonly label?: string
+  /** The number of items that assistive technology hears in the place of the total. */
   readonly setSize?: number
+  /** The one-based position that assistive technology hears in the place of the one in the window. */
   readonly getPosition?: (id: string) => number
   /** Kept in place after an earlier window; omitted, the nearest scrolling ancestor; `null` opts out. */
   readonly scrollport?: HTMLElement | null
@@ -23,14 +38,22 @@ export interface FeedRootProps {
 }
 
 export type FeedPositionResolver = NonNullable<FeedRootProps['getPosition']>
-export interface FeedRootSlotProps { readonly highlightedValue: string | null; readonly pending: FeedDirection | null; readonly revision: number; readonly requestGeneration: number; readonly disabled: boolean }
+export interface FeedRootSlotProps {
+  readonly highlightedValue: string | null
+  readonly pending: FeedDirection | null
+  readonly revision: number
+  readonly requestGeneration: number
+  readonly disabled: boolean
+}
 export interface FeedItemSlotProps extends FeedRootSlotProps { readonly value: string; readonly highlighted: boolean }
 export interface FeedPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 interface Context {
-  readonly state: ComputedRef<FeedRootSlotProps>
-  registerItem(element: HTMLElement, id: string): void
-  itemAttributes(id: string, current: boolean): ReturnType<typeof getFeedItemAttributes>
+  readonly slot: ReturnType<typeof captureCollectionSlot<FeedRootSlotProps>>
+  readonly items: ElementRegistry
+  isHighlighted(id: string): boolean
+  itemAttributes(id: string): ReturnType<typeof getFeedItemAttributes>
+  canRequest(direction: FeedDirection): boolean
   request(direction: FeedDirection): void
 }
 const key = Symbol('SectileFeedRoot')
@@ -38,85 +61,153 @@ const key = Symbol('SectileFeedRoot')
 export const FeedRoot = defineComponent({
   name: 'SectileFeedRoot', inheritAttrs: false,
   props: {
-    items: { type: Array as PropType<readonly string[]>, required: true }, revision: { type: Number, default: 0 }, requestGeneration: { type: Number, default: undefined },
-    defaultHighlightedValue: { type: String as PropType<string | null>, default: null }, disabled: { type: Boolean, default: false },
+    items: { type: Array as PropType<readonly string[]>, required: true }, revision: { type: Number, default: 0 },
+    requestGeneration: { type: Number as PropType<number | null>, default: undefined },
+    start: { type: Number, default: 0 }, total: { type: Number as PropType<number | null>, default: null },
+    defaultHighlightedValue: { type: String as PropType<string | null>, default: undefined }, disabled: { type: Boolean, default: false },
     label: { type: String, default: undefined }, setSize: { type: Number, default: undefined }, getPosition: { type: Function as PropType<FeedPositionResolver>, default: undefined },
     scrollport: { type: Object as PropType<HTMLElement | null>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { highlight: (_value: string | null): boolean => true, requestWindow: (_direction: FeedDirection, _anchor: string | null, _revision: number, _requestGeneration: number): boolean => true },
+  emits: { highlight: (_value: string | null): boolean => true, requestWindow: (_request: FeedWindowRequest<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: FeedRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
-    const element = shallowRef<HTMLElement>(); const connection = shallowRef<FeedConnection<string>>()
-    const highlighted = shallowRef<string | null>(props.defaultHighlightedValue ?? props.items[0] ?? null); const pending = shallowRef<FeedDirection | null>(null); const currentRevision = shallowRef(props.revision); const currentRequestGeneration = shallowRef(props.requestGeneration ?? 0)
-    const state = computed<FeedRootSlotProps>(() => Object.freeze({ highlightedValue: highlighted.value, pending: pending.value, revision: currentRevision.value, requestGeneration: currentRequestGeneration.value, disabled: props.disabled }))
-    const refreshParts = (): void => {
-      if (element.value === undefined || connection.value === undefined) return
-      element.value.querySelectorAll<HTMLElement>('[data-sectile-feed-item]').forEach((node) => { const id = node.dataset['sectileFeedItem']; if (id !== undefined) connection.value?.setItemAttributes(node, id) })
-    }
-    const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return; highlighted.value = snapshot.cursor.current; pending.value = snapshot.pending; currentRevision.value = snapshot.revision; currentRequestGeneration.value = snapshot.requestGeneration; refreshParts() }
-    const connect = (): void => replaceConnection(() => {
-      connection.value?.disconnect(); if (element.value === undefined) return
-      const reconciled = reconcileCollectionState(props.items, [], highlighted.value, [], 'single')
-      if (highlighted.value !== reconciled.current) emit('highlight', reconciled.current)
-      highlighted.value = reconciled.current
-      connection.value = createFeed({
-        root: element.value, items: props.items, revision: props.revision, defaultHighlightedValue: highlighted.value,
-        disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }), ...(props.setSize === undefined ? {} : { setSize: props.setSize }),
-        ...(props.scrollport === undefined ? {} : { scrollport: props.scrollport }),
-        ...(props.getPosition === undefined ? {} : { getPosition: props.getPosition }), onHighlightedValueChange: (value) => { highlighted.value = value; emit('highlight', value) },
-        onRequestWindow: (direction, anchor, revision, requestGeneration) => { pending.value = direction; currentRequestGeneration.value = requestGeneration; emit('requestWindow', direction, anchor, revision, requestGeneration) }, onUpdate: refresh,
-      })
-      refreshParts(); refresh()
-    })
-    const itemAttributes = (id: string, current: boolean): ReturnType<typeof getFeedItemAttributes> => {
-      const position = props.getPosition?.(id)
-      return getFeedItemAttributes({ current, ...(props.setSize === undefined ? {} : { setSize: props.setSize }), ...(position === undefined ? {} : { position }) })
-    }
-    provide<Context>(key, { state, itemAttributes, registerItem: (node, id) => connection.value?.setItemAttributes(node, id), request: (direction) => { connection.value?.handleEvent(direction === 'before' ? 'request-before' : 'request-after'); refresh() } })
-    onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
-    watch([() => props.disabled, () => props.label, () => props.setSize, () => props.getPosition, () => props.scrollport], connect)
-    watch([() => props.items, () => props.revision, () => props.requestGeneration], ([items, revision], [previousItems]) => {
-      if (connection.value === undefined) return
-      if (revision <= currentRevision.value) {
-        if (revision === currentRevision.value && items.length === previousItems.length && items.every((id, index) => id === previousItems[index])) return
-        connect()
+  setup(props, { attrs, emit, slots, expose }) {
+    const items = computed<readonly string[]>((previous) => keepIDs(previous, props.items))
+    const connected = useConnectedElement((root): FeedConnection<string> =>
+      connectFeed({ controller: controller.value, root, ...presentation(), onUpdate: publish }))
+    const disabled = computed(() => props.disabled || !connected.active.value)
+    const presentation = () => ({ label: props.label, setSize: props.setSize, scrollport: props.scrollport, getPosition })
+
+    /** An earlier feed leaves its number of requests, so a late answer to one of them answers none of this one. */
+    const create = (highlighted: string | null | undefined, requestGeneration: number): FeedController<string> =>
+      expect(createFeedController<string>({
+        items: items.value, revision: props.revision, requestGeneration, start: props.start, total: props.total,
+        disabled: disabled.value,
+        ...(highlighted === null || (highlighted !== undefined && items.value.includes(highlighted)) ? { defaultHighlightedValue: highlighted } : {}),
+        onHighlightedValueChange: (value) => { publish(); emit('highlight', value) },
+        onRequestWindow: (request) => { publish(); emit('requestWindow', request) },
+      }))
+    const controller = shallowRef(create(props.defaultHighlightedValue, props.requestGeneration ?? 0))
+    const snapshot = shallowRef(controller.value.getSnapshot())
+    const publish = (): void => { snapshot.value = controller.value.getSnapshot() }
+    const target = (): FeedConnection<string> | FeedController<string> => connected.current() ?? controller.value
+
+    const replaceWindow = (): void => {
+      const { revision, requestGeneration } = props
+      const { state } = controller.value.getSnapshot()
+      if (revision < state.revision) {
+        controller.value = create(state.cursor.current ?? undefined, Math.max(state.requestGeneration, requestGeneration ?? 0))
+        connected.reconnect()
         return
       }
-      const previousHighlight = highlighted.value
-      const reconciled = reconcileCollectionState(items, [], previousHighlight, [], 'single')
-      const owner = connection.value
-      const result = owner.syncWindow({ items, revision, ...(props.requestGeneration === undefined ? {} : { requestGeneration: props.requestGeneration }), highlightedValue: reconciled.current })
-      if (!result.ok) throw new TypeError(result.error.message)
-      if (previousHighlight !== reconciled.current) emit('highlight', reconciled.current)
-      refresh()
-      void nextTick(() => { if (connection.value === owner) owner.restoreScrollAnchor() })
+      const answered = state.pending !== null && requestGeneration === state.requestGeneration
+      const renewed = revision > state.revision
+      expect(target().syncWindow({
+        items: items.value, revision, start: props.start, total: props.total,
+        // Core asks for the request that new items answer while one is open, so leaving it out does not pass unnoticed.
+        requestGeneration: renewed && (answered || requestGeneration === undefined) ? requestGeneration : null,
+      }))
+      if (answered && !renewed) target().handleEvent({ type: 'clear-request', requestGeneration: state.requestGeneration })
+      void nextTick(() => { connected.current()?.restoreScrollAnchor() })
+    }
+    watch([items, () => props.revision, () => props.requestGeneration, () => props.start, () => props.total], () => {
+      const { current } = controller.value.getSnapshot().state.cursor
+      replaceWindow()
+      publish()
+      const next = snapshot.value.state.cursor.current
+      if (next !== current) emit('highlight', next)
     })
+    watch([disabled, () => props.label, () => props.setSize, () => props.scrollport], () => {
+      const connection = connected.current()
+      expect(connection === undefined
+        ? controller.value.configure({ disabled: disabled.value })
+        : connection.configure({ ...presentation(), disabled: disabled.value }))
+      publish()
+    })
+
+    const state = computed(() => snapshot.value.state)
+    const shown = computed(() => { void snapshot.value; return controller.value.items })
+    const start = computed(() => state.value.start), total = computed(() => state.value.total)
+    const getPosition = (id: string): number => props.getPosition?.(id) ?? start.value + (shown.value.indexOf(id) ?? 0) + 1
+    const isHighlighted = projectActiveItem(() => state.value.cursor.current)
+    const vacant = computed(() => state.value.cursor.current === null)
+    const pending = computed(() => state.value.pending)
+    const requestable = computed(() => {
+      void snapshot.value
+      return { before: controller.value.canRequest('before'), after: controller.value.canRequest('after') }
+    })
+    const slot = captureCollectionSlot<FeedRootSlotProps>(() => ({
+      highlightedValue: state.value.cursor.current, pending: state.value.pending, revision: state.value.revision,
+      requestGeneration: state.value.requestGeneration, disabled: disabled.value,
+    }))
+    provide<Context>(key, {
+      slot, isHighlighted,
+      items: connected.registry((connection, element, id) => { connection.setItemAttributes(element, id) },
+        (connection, element, id) => { connection.releaseItem(element, id) }),
+      itemAttributes: (id) => getFeedItemAttributes({
+        current: isHighlighted(id) && !disabled.value, setSize: props.setSize ?? total.value,
+        ...(shown.value.contains(id) ? { position: getPosition(id) } : {}),
+      }),
+      canRequest: (direction) => requestable.value[direction],
+      request: (direction) => { target().handleEvent(direction === 'before' ? 'request-before' : 'request-after') },
+    })
+    expose(connected.handle)
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined },
-      ...getFeedRootAttributes({ disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
-      'data-scope': 'feed', 'data-part': 'root', 'aria-busy': state.value.pending === null ? undefined : 'true',
-    }), { default: () => slots['default']?.(state.value) })
+      as: props.as, asChild: props.asChild, elementRef: connected.setElement,
+      ...getFeedRootAttributes({
+        disabled: disabled.value, busy: pending.value !== null, currentAvailable: !vacant.value,
+        ...(props.label === undefined ? {} : { label: props.label }),
+      }),
+      'data-scope': 'feed', 'data-part': 'root',
+    }), { default: () => slots['default']?.(slot.live) })
   },
 })
 
 export type FeedHighlightHandler = (value: string | null) => void
-export type FeedRequestWindowHandler = (direction: FeedDirection, anchor: string | null, revision: number, requestGeneration: number) => void
+export type FeedRequestWindowHandler = (request: FeedWindowRequest<string>) => void
 
 export const FeedItem = defineComponent({
   name: 'SectileFeedItem', inheritAttrs: false,
   props: { value: { type: String, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'article' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: FeedItemSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('FeedItem'); const state = computed<FeedItemSlotProps>(() => ({ ...root.state.value, value: props.value, highlighted: root.state.value.highlightedValue === props.value })); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerItem(node, props.value) },
-    ...root.itemAttributes(props.value, state.value.highlighted),
-    'data-sectile-feed-item': props.value, 'data-scope': 'feed', 'data-part': 'item', 'data-highlighted': state.value.highlighted ? '' : undefined,
-  }), { default: () => slots['default']?.(state.value) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('FeedItem')
+    const elementRef = useItemElement(() => props.value, root.items)
+    return (): VNodeChild => {
+      const highlighted = root.isHighlighted(props.value)
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef, ...root.itemAttributes(props.value),
+        'data-sectile-feed-item': props.value, 'data-scope': 'feed', 'data-part': 'item', 'data-highlighted': highlighted ? '' : undefined,
+      }), { default: () => slots['default']?.(root.slot.with({ value: props.value, highlighted })) })
+    }
+  },
 })
 
 export const FeedLoadEarlier = requestPart('SectileFeedLoadEarlier', 'before', 'load-earlier')
 export const FeedLoadNewer = requestPart('SectileFeedLoadNewer', 'after', 'load-newer')
 
-function requestPart(name: string, direction: FeedDirection, dataPart: string) { return defineComponent({ name, inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } }, slots: Object as SlotsType<{ default: (props: FeedRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled || root.state.value.pending !== null, onClick: () => root.request(direction), 'data-scope': 'feed', 'data-part': dataPart }), { default: () => slots['default']?.(root.state.value) }) } }) }
-function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside FeedRoot.`); return root }
-export type { FeedDirection }
+function requestPart(name: string, direction: FeedDirection, dataPart: string) {
+  return defineComponent({
+    name, inheritAttrs: false,
+    props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+    slots: Object as SlotsType<{ default: (props: FeedRootSlotProps) => VNodeChild }>,
+    setup(props, { attrs, slots }) {
+      const root = useRoot(name)
+      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+        // Only a disabled feed disables the button. While a request is open or nothing is left it stays, with the focus.
+        disabled: root.slot.live.disabled,
+        'aria-disabled': root.canRequest(direction) ? undefined : 'true',
+        onClick: (event: MouseEvent) => { if (!event.defaultPrevented) root.request(direction) },
+        'data-scope': 'feed', 'data-part': dataPart,
+      }), { default: () => slots['default']?.(root.slot.value) })
+    },
+  })
+}
+
+function useRoot(part: string): Context {
+  const root = inject<Context>(key)
+  if (root === undefined) throw new TypeError(`${part.replace(/^Sectile/u, '')} must be used inside FeedRoot.`)
+  return root
+}
+export type { FeedDirection, FeedWindowRequest }
