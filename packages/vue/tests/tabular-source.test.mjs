@@ -4,7 +4,8 @@ import { createTestWindow } from './happy-dom.mjs'
 
 const browserWindow = createTestWindow({ url: 'https://sectile.dev/' })
 Object.assign(globalThis, { window: browserWindow, document: browserWindow.document, Node: browserWindow.Node, Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement, HTMLTableElement: browserWindow.HTMLTableElement, HTMLTableCellElement: browserWindow.HTMLTableCellElement, HTMLInputElement: browserWindow.HTMLInputElement, HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement, SVGElement: browserWindow.SVGElement, Event: browserWindow.Event, MouseEvent: browserWindow.MouseEvent, KeyboardEvent: browserWindow.KeyboardEvent, AbortController: browserWindow.AbortController, MutationObserver: browserWindow.MutationObserver, ResizeObserver: browserWindow.ResizeObserver })
-const { createApp, h, nextTick } = await import('vue')
+const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
+const { renderToString } = await import('@vue/server-renderer')
 const { useDataTable, createDataTableComponents } = await import('../.verification-dist/tabular/data-table.js')
 
 const columns = [{ id: 'name', capabilities: ['edit'] }]
@@ -60,6 +61,58 @@ test('Vue Tabular source is owned by the controller and starts only after mount'
   assert.equal(calls, 1); assert.equal(source.status.value, 'ready'); assert.equal(source.error.value, null)
   app.unmount(); host.remove()
 })
+
+for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  const schema = { columns: [{ id: 'name', capabilities: ['sort', 'filter'] }, { id: 'channel', capabilities: ['filter'] }], headers: [] }
+  const query = { sort: [], groups: [], aggregates: [], pivots: [], filters: [{ id: 'channel', scope: 'column', columnID: 'channel', predicate: 'equals', value: 'email', enabled: true }] }
+  const answer = request => ({ ...response(request), rows: [{ kind: 'leaf', id: 'r1', cells: { name: 'Ada', channel: 'email' } }], columnSchema: { revision: request.columnSchemaRevision, ...schema } })
+
+  test(`${name} starts with a query and a column state for the columns its source names, and reads once`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), requests = []
+    const source = Object.assign(async (request) => { requests.push(request); return answer(request) }, { columnSchema: schema })
+    let controller
+    const component = { setup() {
+      controller = api[`use${name}`]({ source, query: shallowRef(query), defaultColumnState: { order: ['channel', 'name'], hidden: [], pinnedStart: [], pinnedEnd: [] } })
+      const Members = api[`create${name}Components`](controller)
+      return () => h(Members.Provider, null, { default: () => h(Members.Root, null, { default: ({ columnState }) => [
+        h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () => columnState.order.map(column => h(Members.ColumnHeader, { key: column, column }, () => column)) }) }),
+        h(Members.Body, null, { default: ({ row }) => h(Members.Cell, { column: 'name' }, () => row.cells.name), loading: () => 'Loading', empty: () => 'Empty' }),
+      ] }) })
+    } }
+    const html = await renderToString(createSSRApp(component))
+    assert.equal(requests.length, 0)
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host)
+    const text = host.textContent, warnings = [], app = createSSRApp(component)
+    app.config.warnHandler = message => warnings.push(message)
+    try {
+      app.mount(host)
+      assert.equal(host.textContent, text)
+      assert.match(text, /channelname.*Loading/)
+      await waitFor(() => controller.status.value, 'ready'); await nextTick()
+      assert.deepEqual(warnings, [])
+      assert.equal(requests.length, 1); assert.deepEqual(requests[0].query.filters.map(filter => [filter.columnID, filter.value]), [['channel', 'email']])
+      assert.deepEqual([...host.querySelectorAll('[data-part="column-header"]')].map(header => header.textContent), ['channel', 'name'])
+      assert.match(host.textContent, /Ada/)
+    } finally { app.unmount(); host.remove() }
+  })
+
+  test(`${name} takes an initial view for its first answer and its columns, also without rows`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`)
+    let calls = 0, controller
+    const initial = { protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, viewRevision: 1,
+      access: { kind: 'page', page: 1, itemsPerPage: 25, cursor: null }, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 },
+      rows: [], columnSchema: { revision: 0, ...schema }, removedRowIDs: [] }
+    const app = createApp({ setup() {
+      controller = api[`use${name}`]({ initialView: initial, defaultQuery: query, source: Object.assign(request => { calls += 1; return answer(request) }, { columnSchema: { columns, headers: [] } }) })
+      return () => h('div')
+    } })
+    app.mount(document.createElement('div'))
+    try {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      assert.equal(calls, 0); assert.equal(controller.status.value, 'empty-no-matches')
+    } finally { app.unmount() }
+  })
+}
 
 test('Vue Tabular source cancellation during setup abandons the queued initial request', async () => {
   let calls = 0; let source; let setupRequestKind; let setupPending

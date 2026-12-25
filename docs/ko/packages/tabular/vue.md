@@ -60,6 +60,8 @@ Provider를 중첩하면 각 part가 가장 가까운 matching Provider를 사�
 
 `useData*`는 source executor 하나를 직접 소유하고 mount 뒤에 시작합니다. 반환된 controller가 reactive `status`(`not-loaded`, `loading-initial`, `refetching`, `ready`, `stale`, `empty-no-data`, `empty-no-matches`, `error-initial`, `error-refetch` 중 하나)와 `error`를 제공하고 교체된 작업을 취소하며 stale 완료를 무시합니다. `timeoutMs`를 주면 끝나지 않은 request를 다시 시도할 수 있는 `TimeoutError`로 실패시킵니다. resolver는 transport만 소유합니다. 자동 `Body`는 행 대신 `#loading`, `#empty="{ status }"`, `#error="{ error, retryable, retry, status }"` slot을 렌더링하고, Root는 `data-state`와 `aria-busy`를 설정하며 `announce`를 받으면 live region을 둡니다. cache와 suspense 화면은 응용 프로그램이 정합니다.
 
+표는 첫 응답을 받아야 열을 압니다. 첫 응답보다 먼저 query나 column state를 정하거나 header를 표시하려면 열을 미리 알려야 합니다. `initialView`는 열과 첫 응답을 함께 전달하므로 source를 읽지 않습니다. `Object.assign(read, { columnSchema })`처럼 source에 `columnSchema: { columns, headers }`를 두면 열만 전달합니다. 표는 그 열로 시작해 `loading-initial`을 표시하고 mount 뒤에 source를 한 번 읽습니다. 이후 응답에서 열이 사라져도 그 열에 걸린 query 규칙은 응용 프로그램이 지울 때까지 남고, 그 열에 새 규칙을 거는 것만 거부합니다.
+
 SSR에서는 resolver를 실행하지 않습니다. hydration은 같은 accepted view에서 시작해야 합니다. `sourceKey`는 semantic source generation을 교체하고 `replaceResolver`는 controller를 바꾸지 않은 채 transport logic만 바꿉니다.
 
 [비동기 source](./data-source.md) 페이지에는 정렬, 검색, 페이지 이동이 실제 resolver request로 전달되는 예제와 loading, stale, error, retry 구성이 있습니다.

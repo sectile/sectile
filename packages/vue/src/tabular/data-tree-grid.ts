@@ -29,7 +29,7 @@ export type DataTreeGridCellReloadDetails = TabularCellReloadDetails
 export type DataTreeGridCellReloadHandler = (details: DataTreeGridCellReloadDetails) => void
 export type { TabularCellSlotState as DataTreeGridCellSlotState, TabularGroupSlotState as DataTreeGridGroupSlotState } from './tabular.parts.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
+import { startingColumnSchema, useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 import type { TabularValueCommitHandler } from '@sectile/dom/tabular'
 import type { TabularEditorSlotState } from './tabular.parts.js'
 export type { TabularEditorSlotState as DataTreeGridEditorSlotState } from './tabular.parts.js'
@@ -102,7 +102,7 @@ const hosts = new WeakMap<object, TabularHost>()
 export function useDataTreeGrid<const Source extends SourceResolver, LeafCells extends object = DataTableLeafCellsFromSource<Source>, GroupCells extends object = DataTableGroupCellsFromSource<Source>>(options: UseDataTreeGridOptions<Source>): DataTreeGridController<LeafCells, GroupCells> {
   for (const property of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion', 'cursor', 'editState', 'columnSizeState']) assertExclusive(options, property)
   const semantic = createDataTreeGrid({
-    columns: options.initialView?.columnSchema.columns ?? [], headers: options.initialView?.columnSchema.headers ?? [], ...(options.limits === undefined ? {} : { limits: options.limits }), ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }), ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }), ...(options.isRowSelectable === undefined ? {} : { isRowSelectable: options.isRowSelectable }), ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }), ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }), ...(options.sortRuleLimit === undefined ? {} : { sortRuleLimit: options.sortRuleLimit }), ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
+    ...startingColumnSchema(options), ...(options.limits === undefined ? {} : { limits: options.limits }), ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }), ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }), ...(options.isRowSelectable === undefined ? {} : { isRowSelectable: options.isRowSelectable }), ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }), ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }), ...(options.sortRuleLimit === undefined ? {} : { sortRuleLimit: options.sortRuleLimit }), ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
     ...(options.cellSelection === undefined ? {} : { cellSelection: options.cellSelection }),
     ...(options.onCellRangeChange === undefined ? {} : { onCellRangeChange: options.onCellRangeChange }),
     controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: options.expansion !== undefined, detailExpansion: options.detailExpansion !== undefined, cursor: options.cursor !== undefined, edit: options.editState !== undefined },

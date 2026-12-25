@@ -28,7 +28,7 @@ export type DataGridCellReloadDetails = TabularCellReloadDetails
 export type DataGridCellReloadHandler = (details: DataGridCellReloadDetails) => void
 export type { TabularCellSlotState as DataGridCellSlotState, TabularGroupSlotState as DataGridGroupSlotState } from './tabular.parts.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
+import { startingColumnSchema, useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 import type { TabularValueCommitHandler } from '@sectile/dom/tabular'
 import type { TabularEditorSlotState } from './tabular.parts.js'
 export type { TabularEditorSlotState as DataGridEditorSlotState } from './tabular.parts.js'
@@ -127,8 +127,7 @@ const hosts = new WeakMap<object, TabularHost>()
 export function useDataGrid<const Source extends SourceResolver, LeafCells extends object = DataTableLeafCellsFromSource<Source>, GroupCells extends object = DataTableGroupCellsFromSource<Source>>(options: UseDataGridOptions<Source>): DataGridController<LeafCells, GroupCells> {
   for (const property of ['query', 'rowSelection', 'columnState', 'accessState', 'detailExpansion', 'cursor', 'editState', 'columnSizeState']) assertExclusive(options, property)
   const semantic = createDataGrid({
-    columns: options.initialView?.columnSchema.columns ?? [],
-    headers: options.initialView?.columnSchema.headers ?? [],
+    ...startingColumnSchema(options),
     ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }),
     ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }),

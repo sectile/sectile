@@ -38,12 +38,17 @@ export function createInitialTabularView<Row extends TabularRow>({ access, schem
   return createInitialTabularViewResponse(access, { ...schema, ...result })
 }
 
+/**
+ * A resolver that answers with the declared columns and the rows `source` reads. It names those columns as its
+ * `columnSchema`, so a table can start with a filter, a sort or a column state and still reads its first rows itself.
+ */
 export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: TabularSourceOptions<Row>) {
-  return (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
+  const resolve = (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
     const result = source.read(request, context)
     return isThenable(result) ? Promise.resolve(result).then(result => createTabularViewResponse(request, { columns, headers, ...result }))
       : createTabularViewResponse(request, { columns, headers, ...result })
   }
+  return Object.assign(resolve, { columnSchema: { columns, headers } })
 }
 
 /**
@@ -59,11 +64,8 @@ export function createClientTabularResolver<Record>(options: TabularClientSource
     return { ...result.value, viewRevision: request.requestID }
   }
   return Object.assign(resolve, {
-    /**
-     * The response to a new controller's first request, for its `initialView`. A controller validates its
-     * `defaultQuery` against the columns it already knows, so a table that starts grouped needs the schema
-     * from this view.
-     */
+    columnSchema: options.columnSchema,
+    /** The response to a new controller's first request, for its `initialView`. A table that has it renders its rows at once. */
     initialView: ({ access, query, expansion }: TabularClientInitialViewInput): TabularViewResponse => resolve({
       protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
       access, query: query ?? EMPTY_QUERY, expansion: expansion ?? [],

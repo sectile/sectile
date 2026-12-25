@@ -780,10 +780,17 @@ export interface TabularAbortSignal {
  * or times out; a resolver that ignores it only wastes work, because stale answers are rejected.
  * Hosts that own a real signal name it, as `TabularResolver<AbortSignal>`.
  */
-export type TabularResolver<
+export interface TabularResolver<
   Signal extends TabularAbortSignal = TabularAbortSignal,
   Response extends TabularViewResponse = TabularViewResponse,
-> = (request: TabularRequest, context: { readonly signal: Signal }) => Response | Promise<Response>
+> {
+  (request: TabularRequest, context: { readonly signal: Signal }): Response | Promise<Response>
+  /**
+   * The columns the resolver will answer with. A controller that knows them can start with a query, a column
+   * state or a header before its first answer; they are not an answer, so the first request is still made.
+   */
+  readonly columnSchema?: Pick<TabularColumnSchema, 'columns' | 'headers'>
+}
 
 export type TabularAcceptedViewState<Row extends TabularRow = TabularRow> =
   | { readonly kind: 'none' }

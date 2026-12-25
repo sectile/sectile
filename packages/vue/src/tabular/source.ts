@@ -1,10 +1,19 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type ComputedRef } from 'vue'
 import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget, type TabularValueCommitHandler } from '@sectile/dom/tabular'
-import type { TabularLoadStatus } from '@sectile/tabular'
+import type { TabularColumnSchema, TabularLoadStatus, TabularViewResponse } from '@sectile/tabular'
 import { getTabularLoadStatus, getTabularPageNavigation, type TabularPageNavigation } from '@sectile/tabular/model'
 import { rememberProfileResolver, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
 
 export type SourceResolver = TabularSourceResolver
+
+/**
+ * The columns a controller starts with: those of its initial view, and without one those its source names. A
+ * controller that only shows its initial view may have been made without a source.
+ */
+export function startingColumnSchema(options: { readonly source?: SourceResolver; readonly initialView?: TabularViewResponse }): Pick<TabularColumnSchema, 'columns' | 'headers'> {
+  const { columns = [], headers = [] } = options.initialView?.columnSchema ?? options.source?.columnSchema ?? {}
+  return { columns, headers }
+}
 
 export interface SourceOptions {
   /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */

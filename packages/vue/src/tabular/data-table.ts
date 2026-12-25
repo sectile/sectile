@@ -64,7 +64,7 @@ import {
 import { controlledValues, aliasVueProfileController, createVueProfileController, exportProfileRows, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
 import type { TabularExportAdapter, TabularExportOptions } from '@sectile/tabular/interchange'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
+import { startingColumnSchema, useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 import type { TabularValueCommitHandler } from '@sectile/dom/tabular'
 import type { TabularEditorSlotState } from './tabular.parts.js'
 export type { TabularEditorSlotState as DataTableEditorSlotState } from './tabular.parts.js'
@@ -194,8 +194,7 @@ export function useDataTable<
     ...(options.detailExpansion === undefined && options.defaultDetailExpansion === undefined ? {} : { detailExpansion: options.detailExpansion?.value ?? options.defaultDetailExpansion }),
   })
   const semanticOptions: SemanticDataTableOptions = {
-    columns: options.initialView?.columnSchema.columns ?? [],
-    headers: options.initialView?.columnSchema.headers ?? [],
+    ...startingColumnSchema(options),
     ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }),
     ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }),
