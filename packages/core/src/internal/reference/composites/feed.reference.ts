@@ -96,9 +96,9 @@ export function synchronizeReferenceFeed<ID extends StableID>(
   }
   const start = window.start ?? 0
   if (total !== null && ids.some((_, index) => start + index >= total)) {
-    return rejected('collection-window-total-invalid', 'construction')
+    return rejected('collection-window-total-invalid')
   }
-  if (total !== null && start > total) return rejected('collection-window-total-invalid', 'construction')
+  if (total !== null && start > total) return rejected('collection-window-total-invalid')
   let current = window.current
   if (current === undefined) {
     const place = state.cursor.current === null ? -1 : previousIDs.indexOf(state.cursor.current)
@@ -123,6 +123,6 @@ function accepted<ID extends StableID>(
   return { ok: true, value: { state, commands } }
 }
 
-function rejected(errorCode: string, errorClass = 'transition-rejection'): ReferenceFeedResult<never> {
-  return { ok: false, errorClass, errorCode }
+function rejected(errorCode: string): ReferenceFeedResult<never> {
+  return { ok: false, errorClass: 'transition-rejection', errorCode }
 }

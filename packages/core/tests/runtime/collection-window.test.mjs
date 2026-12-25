@@ -99,3 +99,36 @@ test('WIN-04: known collection bounds suppress impossible requests', () => {
     type: 'request-window', direction: 'after', anchor: '',
   }).ok, false)
 })
+
+test('WIN-05: a window keeps its own copy of a pending request', () => {
+  const pending = { generation: 1, direction: 'after', anchor: 'b', revision: 2 }
+  const state = createCollectionWindowState({ revision: 2, requestGeneration: 1, start: 0, size: 2, pending })
+  pending.generation = 9
+  pending.anchor = ''
+  assert.deepEqual(state.pending, { generation: 1, direction: 'after', anchor: 'b', revision: 2 })
+  assert.equal(Object.isFrozen(state.pending), true)
+})
+
+test('a request stands on every id that the collection of its owner may hold', () => {
+  const anchor = 'long '.repeat(500)
+  const asked = applyCollectionWindowEvent(createCollectionWindowState({ size: 1 }), { type: 'request-window', direction: 'after', anchor })
+  assert.equal(asked.value.state.pending.anchor, anchor)
+  assert.equal(createCollectionWindowState(asked.value.state).pending.anchor, anchor)
+})
+
+test('WIN-04: a window that leaves the total out keeps the one that is known', () => {
+  const state = createCollectionWindowState({ revision: 1, start: 0, size: 2, total: 4 })
+  assert.equal(synchronizeCollectionWindow(state, { revision: 2, start: 2, size: 2 }).value.total, 4)
+  assert.equal(synchronizeCollectionWindow(state, { revision: 2, start: 2, size: 2, total: null }).value.total, null)
+  assert.equal(synchronizeCollectionWindow(state, { revision: 2, start: 2, size: 2, total: 5 }).value.total, 5)
+})
+
+test('a window and an event that cannot be taken are refused as transitions', () => {
+  const state = createCollectionWindowState({ revision: 1, start: 0, size: 2, total: 4 })
+  const refused = synchronizeCollectionWindow(state, { revision: 2, start: 4, size: 2 })
+  assert.deepEqual([refused.error.class, refused.error.code], ['transition-rejection', 'collection-window-total-invalid'])
+  for (const event of [{ type: 'other' }, { type: 'other', direction: 'after', anchor: null }]) {
+    const { error } = applyCollectionWindowEvent(state, event)
+    assert.deepEqual([error.class, error.code], ['transition-rejection', 'invalid-collection-window-event'])
+  }
+})

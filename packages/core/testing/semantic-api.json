@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "aee937965d7e0b47c9a4122311d17e6b59508ab265db41ba86fac870b6a78137",
+    "publicSignatureFingerprint": "faba3434e7abce26a61fdae5bb41cf7954dbc2e605a21486239118f3513899c5",
     "subpaths": [
       ".",
       "./accordion",
@@ -219,6 +219,8 @@
       "invalid-calculator-number",
       "invalid-candidate-label",
       "invalid-canonical-quantity",
+      "invalid-carousel-event",
+      "invalid-carousel-pause",
       "invalid-cascade-event",
       "invalid-cascade-list-path",
       "invalid-cascade-select-open",
@@ -226,6 +228,7 @@
       "invalid-checkbox-group-event",
       "invalid-checked-event",
       "invalid-checked-value",
+      "invalid-collection-window-event",
       "invalid-column-count",
       "invalid-combobox-boundary",
       "invalid-combobox-event",
@@ -241,9 +244,11 @@
       "invalid-disabled-state",
       "invalid-drawer-open",
       "invalid-drawer-side",
+      "invalid-editable-event",
       "invalid-editable-text",
       "invalid-eligibility-policy",
       "invalid-expected-revision",
+      "invalid-feed-event",
       "invalid-filter-policy",
       "invalid-grid-boundary",
       "invalid-grid-edit-mode",
@@ -328,6 +333,7 @@
       "invalid-tabs-activation",
       "invalid-tags-input-current",
       "invalid-tags-input-draft",
+      "invalid-tags-input-event",
       "invalid-tags-input-value",
       "invalid-text-composition",
       "invalid-text-event",
@@ -583,6 +589,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A tree, a grid, a tree grid and a feed have one controller each, which takes the values and the items of an owner in one step and places a cursor whose row or cell is gone. Unknown chosen values are refused as in every choice, so the separate codes for them are gone."
+    "reason": "A carousel, a tags input and an editable have one controller that keeps them with their owner; their events for typing, leaving, clearing and moving by a person are new, and events that nobody defined are refused under their own codes."
   }
 }

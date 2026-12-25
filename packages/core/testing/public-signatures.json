@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "aee937965d7e0b47c9a4122311d17e6b59508ab265db41ba86fac870b6a78137",
+  "fingerprint": "faba3434e7abce26a61fdae5bb41cf7954dbc2e605a21486239118f3513899c5",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -327,7 +327,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "745fceca4b3d0c544fdc7ea1adf92983976fe220731d1d3f935c9fcdaa0f8468"
+      "sha256": "74e2580cf21fa8993a28d69f86a2498a6f5f79d1c66617029870538aab09ab71"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -355,7 +355,7 @@
     },
     {
       "path": "dist/collection-window.d.ts",
-      "sha256": "e5084658222bcb85fc48c41bf390b4fa88f204792f713693398b718d5edf8d40"
+      "sha256": "b4b3e2bb07d3ceec0e8e60a6d5dead356fb117a23b8b3b8c7c3fa83a9aefa3c5"
     },
     {
       "path": "dist/color-picker.d.ts",
@@ -383,7 +383,7 @@
     },
     {
       "path": "dist/editable.d.ts",
-      "sha256": "99371a1d211e702be6f7ab231a3ec27302743da77a9716c8e1e47741c7eeb96e"
+      "sha256": "062d7052a7f402249b815ddcd31ecd776ba4b1b082dc316c57c9ff3b9ac4000a"
     },
     {
       "path": "dist/editing/color-text.d.ts",
@@ -403,7 +403,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "9429fc637f921a8cce4727379006a47299b41ada46ec86e56616b898acd60437"
+      "sha256": "4c036d321cf740116ef8f6c4ff0bdcc0fb37246277dcf2c48f9e2911b42659ea"
     },
     {
       "path": "dist/feed.d.ts",
@@ -575,7 +575,7 @@
     },
     {
       "path": "dist/owned-controller.d.ts",
-      "sha256": "d578ce69e9f214165202cf3cba38ec4f2c7abdb3832f9a7a91e70ae7c59b6bb9"
+      "sha256": "bb431a5877129a51acf2e3a21c28da706e92a9e97aac80f7950b8643310fb070"
     },
     {
       "path": "dist/page-source.d.ts",
@@ -691,7 +691,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "5e100418eac5c13f12eaa18be0f022664447db85cb7fb60a82bf52688f7ec969"
+      "sha256": "4beab979c02f967549ece4df26c1543f81b396df92050919f86863b213411f52"
     },
     {
       "path": "dist/text-match.d.ts",

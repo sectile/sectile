@@ -162,6 +162,9 @@ export function applyFeedEvent<ID extends StableID>(
     return updated.ok ? createMachineUpdate(fromWindow(state.cursor, updated.value.state)) : updated
   }
 
+  if (event !== 'next' && event !== 'previous' && (typeof event !== 'object' || event.type !== 'focus')) {
+    return fail('transition-rejection', 'invalid-feed-event', 'Feed event must be a move, a focus, a request or the end of one.', { event })
+  }
   let id: ID | null
   if (typeof event === 'object') {
     if (!items.contains(event.id)) {

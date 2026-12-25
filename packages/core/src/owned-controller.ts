@@ -218,7 +218,7 @@ export interface OwnerPresence {
 
 /** A control whose owner can put other items and rules in the place of the old ones. */
 export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, Values extends object>
-  extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'intent' | 'execute' | 'report'> {
+  extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'intent' | 'execute' | 'report' | 'refine'> {
   /** Checks a configuration and makes from it what the rules need. */
   readonly prepare: (configuration: Configuration) => Result<Setup>
   readonly create: (setup: Setup) => Result<State>
@@ -268,6 +268,7 @@ export function createConfiguredController<
     intent: machine.intent,
     execute: machine.execute,
     report: machine.report,
+    refine: machine.refine,
   }, configuration, host)
   if (!created.ok) return created
   const { getInteraction, getSnapshot, handleEvent, handleKeyboardInput, take } = created.value

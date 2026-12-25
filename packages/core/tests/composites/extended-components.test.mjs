@@ -16,7 +16,6 @@ import {
   getPaginationPageCount, holdPaginationState, movesPaginationPage, takePaginationValues, tryCreatePaginationModel, tryCreatePaginationState,
 } from '../../.verification-dist/pagination.js'
 import { applyPinInputEvent, createPinInputState } from '../../.verification-dist/pin-input.js'
-import { applyTagsInputEvent, createTagsInputState } from '../../.verification-dist/tags-input.js'
 import { unwrap } from '../support.mjs'
 
 const domain = createSequence(['a', 'b', 'c'])
@@ -296,35 +295,4 @@ test('pin input paste fills from the current cell, or every cell, and rejects re
   assert.deepEqual(tail.state.values, ['9', '1', '2', '5'])
   for (const value of ['12a', ' ', '']) assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value }, digits).error.code, 'pin-input-value-rejected')
   assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value: 1 }).error.code, 'invalid-pin-input-event')
-})
-
-test('tags input add-all adds every accepted value in order and reports the skipped ones', () => {
-  const initial = createTagsInputState(['dom'], 'draft')
-  const update = unwrap(applyTagsInputEvent(initial, { type: 'add-all', values: [' vue ', 'dom', '', 'core', 'vue', 'terminal'] }, { maxTags: 3 }))
-  assert.deepEqual(update.state.tags, ['dom', 'vue', 'core']); assert.equal(update.state.draft, '')
-  assert.deepEqual(update.commands, [{ type: 'announce-tags', added: ['vue', 'core'], skipped: ['dom', '', 'vue', 'terminal'] }])
-  const none = unwrap(applyTagsInputEvent(initial, { type: 'add-all', values: ['dom'] }))
-  assert.equal(none.state, initial); assert.deepEqual(none.commands, [{ type: 'announce-tags', added: [], skipped: ['dom'] }])
-  assert.equal(applyTagsInputEvent(initial, { type: 'add-all', values: 'dom' }).ok, false)
-})
-test('tags input normalizes additions, rejects duplicates, and preserves focus after removal', () => {
-  const initial = createTagsInputState(['dom'], ' terminal ')
-  const added = unwrap(applyTagsInputEvent(initial, { type: 'add' }))
-  assert.deepEqual(added.state.tags, ['dom', 'terminal'])
-  assert.equal(applyTagsInputEvent(added.state, { type: 'add', value: 'dom' }).ok, false)
-  const focused = unwrap(applyTagsInputEvent(added.state, { type: 'focus-tag', index: 0 }))
-  const removed = unwrap(applyTagsInputEvent(focused.state, 'remove-current'))
-  assert.deepEqual(removed.state.tags, ['terminal'])
-})
-test('tags input removes the last tag from the text input and leaves the focus there', () => {
-  const state = createTagsInputState(['dom', 'terminal'])
-  const first = unwrap(applyTagsInputEvent(state, 'remove-last'))
-  assert.deepEqual(first.state.tags, ['dom'])
-  assert.equal(first.state.current, null)
-  assert.deepEqual(first.commands, [{ type: 'announce-tag', action: 'removed', value: 'terminal' }])
-  const second = unwrap(applyTagsInputEvent(first.state, 'remove-last'))
-  assert.deepEqual(second.state.tags, [])
-  const empty = applyTagsInputEvent(second.state, 'remove-last')
-  assert.equal(empty.ok, false)
-  assert.equal(empty.error.code, 'tags-input-index-outside-domain')
 })

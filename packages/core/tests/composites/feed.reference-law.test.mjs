@@ -55,6 +55,14 @@ test('every event of a feed matches an independent reference, also at the known 
   assert.deepEqual([...seen].sort(), ['collection-window-request-stale', 'feed-target-unavailable', 'focus', 'nothing', 'request-window'])
 })
 
+test('a feed refuses an event that it does not know, and moves nothing', () => {
+  const items = createSequence(['a', 'b'])
+  for (const event of ['first', 'nxt', undefined, 1, { type: 'other', id: 'b' }, {}]) {
+    const { error } = applyFeedEvent(items, createFeedState(items, 'a'), event)
+    assert.deepEqual([error.class, error.code], ['transition-rejection', 'invalid-feed-event'], JSON.stringify(event))
+  }
+})
+
 test('every other window of a feed matches an independent reference', () => {
   let windows = 0
   const seen = new Set()

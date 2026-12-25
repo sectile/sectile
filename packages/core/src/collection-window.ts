@@ -1,7 +1,7 @@
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { fail, ok, validateStableID } from './internal/kernel/foundation.js'
 import { unwrap } from './result.js'
-import type { Result, StableID } from './shared.js'
+import type { Result, SectileError, StableID } from './shared.js'
 
 export type CollectionWindowDirection = 'before' | 'after'
 
@@ -56,6 +56,7 @@ export interface CollectionWindowReplacement {
   readonly requestGeneration?: number | null
   readonly start: number
   readonly size: number
+  /** Null for an unknown total. Left out, it stays as it was. */
   readonly total?: number | null
 }
 
@@ -99,9 +100,13 @@ export function tryCreateCollectionWindowState<ID extends StableID = StableID>(
       { start, size, total },
     )
   }
-  const pending = input.pending ?? null
+  const given = input.pending ?? null
+  // A copy, because the object of the caller can still change.
+  const pending = given === null ? null : Object.freeze({
+    generation: given.generation, direction: given.direction, anchor: given.anchor, revision: given.revision,
+  })
   if (pending !== null) {
-    const anchorError = pending.anchor === null ? null : validateStableID(pending.anchor)
+    const anchorError = checkAnchor(pending.anchor)
     if (anchorError !== null) return { ok: false, error: anchorError }
     if (
       pending.generation !== requestGeneration
@@ -136,10 +141,13 @@ export function applyCollectionWindowEvent<ID extends StableID>(
       ? createMachineUpdate(state)
       : createMachineUpdate(Object.freeze({ ...state, pending: null }))
   }
+  if (event.type !== 'request-window') {
+    return fail('transition-rejection', 'invalid-collection-window-event', 'Collection window event must be a request or the end of one.', { event })
+  }
   if (event.direction !== 'before' && event.direction !== 'after') {
     return fail('transition-rejection', 'collection-window-direction-invalid', 'Window direction is invalid.')
   }
-  const anchorError = event.anchor === null ? null : validateStableID(event.anchor)
+  const anchorError = checkAnchor(event.anchor)
   if (anchorError !== null) {
     return fail('transition-rejection', anchorError.code, anchorError.message, anchorError.details)
   }
@@ -207,16 +215,15 @@ export function synchronizeCollectionWindow<ID extends StableID>(
       },
     )
   }
-  return tryCreateCollectionWindowState({
+  const next = tryCreateCollectionWindowState({
     revision: replacement.revision,
     requestGeneration: state.requestGeneration,
     start: replacement.start,
     size: replacement.size,
-    total: replacement.total ?? null,
-    pending: answersNone && state.pending !== null
-      ? Object.freeze({ ...state.pending, revision: replacement.revision })
-      : null,
+    total: replacement.total === undefined ? state.total : replacement.total,
+    pending: answersNone && state.pending !== null ? { ...state.pending, revision: replacement.revision } : null,
   })
+  return next.ok ? next : transitionFailure(next)
 }
 
 /** Whether the collection can have more items on that side. An unknown total leaves both sides open. */
@@ -226,6 +233,11 @@ export function canRequestCollectionWindow(
 ): boolean {
   if (direction === 'before') return state.total === null || state.start > 0
   return state.total === null || state.start + state.size < state.total
+}
+
+/** An anchor comes from the items of its owner, which have a limit of their own for the length of an identity. */
+function checkAnchor(anchor: StableID | null): SectileError | null {
+  return anchor === null ? null : validateStableID(anchor, Number.MAX_SAFE_INTEGER)
 }
 
 function transitionFailure<T>(result: Result<T>): Result<never> {
