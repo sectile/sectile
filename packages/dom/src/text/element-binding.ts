@@ -6,6 +6,8 @@ export interface DOMTextElementBindingOptions {
   readonly element: TextElement
   readonly getState: () => TextEditingState
   readonly dispatch: (input: TextInput) => boolean
+  /** A text that the element shows instead of that of the state, or null. */
+  readonly shown?: () => string | null
   readonly observeSelection?: boolean
   readonly keydown?: (event: KeyboardEvent) => void
   readonly blur?: (event: FocusEvent) => void
@@ -34,6 +36,9 @@ export class DOMTextElementBinding implements EventListenerObject {
   readonly #element: TextElement
   readonly #getState: () => TextEditingState
   readonly #dispatch: (input: TextInput) => boolean
+  readonly #readShown: (() => string | null) | undefined
+  /** What the element shows instead of the text of the state since the last render. */
+  #shown: string | null = null
   readonly #observeSelection: boolean
   readonly #keydown: ((event: KeyboardEvent) => void) | undefined
   readonly #blur: ((event: FocusEvent) => void) | undefined
@@ -53,6 +58,7 @@ export class DOMTextElementBinding implements EventListenerObject {
     this.#element = options.element
     this.#getState = options.getState
     this.#dispatch = options.dispatch
+    this.#readShown = options.shown
     this.#observeSelection = options.observeSelection === true
     this.#keydown = options.keydown; this.#blur = options.blur
     try {
@@ -109,7 +115,7 @@ export class DOMTextElementBinding implements EventListenerObject {
     // A rejected IME update can still be visible after the composition ends.
     // Date and time input types can normalize the assigned canonical text.
     return this.#getState().snapshot.text !== committedText
-      || (this.#element.type === 'text' && this.#element.value !== committedText)
+      || (this.#element.type === 'text' && this.#element.value !== (this.#shown ?? committedText))
   }
 
   public handleBeforeInput(_event: InputEvent): boolean {
@@ -138,9 +144,12 @@ export class DOMTextElementBinding implements EventListenerObject {
   public render(): void {
     if (!this.#active || this.isComposing) return
     const snapshot = this.#getState().snapshot
-    const replaced = this.#element.value !== snapshot.text
-    if (replaced) this.#element.value = snapshot.text
+    const shown = this.#shown = this.#readShown?.() ?? null, text = shown ?? snapshot.text
+    const replaced = this.#element.value !== text
+    if (replaced) this.#element.value = text
     this.#lastObservedText = this.#element.value
+    // The selection of the state belongs to its own text.
+    if (shown !== null) return
     const selection = selectionFromElement(this.#element), observed = this.#lastObservedSelection
     // A state that repeats the last observed selection is older than another one on the element, whose event is still to
     // come: Chromium announces the focus of `select()` before it selects.
@@ -224,7 +233,9 @@ export class DOMTextElementBinding implements EventListenerObject {
   #reconcileNativeInput(inputType: string): void {
     const currentText = this.#element.value
     if (currentText === this.#lastObservedText) return
-    const replacement = deriveNativeReplacement(this.#lastObservedText, currentText)
+    // An edit of another text than that of the state replaces all of it, as an autofill of a field at rest does.
+    const replacement = this.#shown === null ? deriveNativeReplacement(this.#lastObservedText, currentText)
+      : { startCodeUnitOffset: 0, endCodeUnitOffset: this.#getState().snapshot.text.length, text: currentText, inspectedCodeUnits: 0 }
     const selection = selectionFromElement(this.#element)
       ?? collapsedSelection(nativeSelectionFallback(inputType, replacement, currentText.length))
     const accepted = this.#dispatch({

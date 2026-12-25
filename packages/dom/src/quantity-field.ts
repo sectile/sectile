@@ -23,6 +23,7 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.
 import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
 import { FieldTextSettlement } from './text/controlled-input.js'
+import { FormattedText } from './text/formatted-text.js'
 import { toTextEvent, type TextInput } from './text.js'
 import {
   createImperialUnitSystem,
@@ -70,6 +71,10 @@ export interface QuantityFieldOptions extends DraftMessageOptions {
   readonly unitSelect?: HTMLSelectElement
   /** False when a rendering host owns the select's option nodes. Defaults to true. */
   readonly manageUnitOptions?: boolean
+  /**
+   * With a `format` the input shows a settled number in it, and the text to edit while it has the focus. Its form still
+   * submits the number as plain decimal text, in the display unit.
+   */
   readonly policies: QuantityFieldPolicies
   readonly quantity?: QuantityValue | null
   readonly defaultQuantity?: QuantityValue | null
@@ -161,6 +166,7 @@ class DOMQuantityField implements QuantityFieldConnection {
   readonly #displayUnitControlled: boolean
   readonly #inputControlled: boolean
   readonly #settlement: FieldTextSettlement
+  readonly #formatted: FormattedText | undefined
   readonly #binding: DOMTextElementBinding
   readonly #validity: DraftValidity
   readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
@@ -172,8 +178,8 @@ class DOMQuantityField implements QuantityFieldConnection {
     }
   }
   readonly #blur = (): void => {
-    if (this.#binding.isComposing || !this.#hasDraft()) return
-    settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+    if (!this.#binding.isComposing && this.#hasDraft()) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+    this.#formatted?.leave()
   }
   #hasDraft(): boolean { return this.#binding.hasDraft(this.#committedText()) }
   /** The quantity the field holds, in the unit it shows. */
@@ -203,14 +209,20 @@ class DOMQuantityField implements QuantityFieldConnection {
     this.#displayUnitControlled = displayUnitControlled
     this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    const { format } = options.policies
     // The bounds are canonical, and a converted one can be rounded, so they are named only beside the canonical unit.
     this.#validity = new DraftValidity(options.input, options, () => draftDetails(
-      this.getDisplayUnit() === options.policies.canonicalUnit ? options.policies : undefined, value => value,
+      this.getDisplayUnit() === options.policies.canonicalUnit ? options.policies : undefined, value => format?.format(value) ?? value,
     ))
+    if (format !== undefined) this.#formatted = new FormattedText({
+      element: options.input, format, editable: () => this.#editable(),
+      getText: () => this.getText(), getCommittedText: () => this.#committedText(), render: () => this.#binding.render(),
+    }, this.#listeners)
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
       dispatch: (input) => this.#handleTextInput(input),
+      shown: () => this.#formatted?.shown ?? null,
     })
     this.#listeners.add(options.input, 'keydown', this.#keydown)
     this.#listeners.add(options.input, 'blur', this.#blur)
@@ -298,6 +310,7 @@ class DOMQuantityField implements QuantityFieldConnection {
     if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
     this.#binding.render()
     if (this.#editable()) this.#submission(input.form)
+    this.#formatted?.refresh()
     const select = this.#options.unitSelect
     if (select !== undefined) {
       if (this.#options.manageUnitOptions !== false) this.#populateUnits()
@@ -317,6 +330,7 @@ class DOMQuantityField implements QuantityFieldConnection {
 
   public disconnect(): void {
     this.#submission()
+    this.#formatted?.disconnect()
     this.#validity.settle()
     this.#binding.disconnect()
     this.#listeners.remove()

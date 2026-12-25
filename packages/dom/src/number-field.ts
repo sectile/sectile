@@ -20,6 +20,7 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.
 import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
 import { FieldTextSettlement } from './text/controlled-input.js'
+import { FormattedText } from './text/formatted-text.js'
 import { toTextEvent, type TextInput } from './text.js'
 
 export interface NumberFieldValueChangeDetails {
@@ -34,6 +35,10 @@ export interface NumberFieldInputStateChangeDetails {
 
 export interface NumberFieldOptions extends DraftMessageOptions {
   readonly input: HTMLInputElement
+  /**
+   * With a `format` the input shows a settled value in it, and the text to edit while it has the focus. Its form still
+   * submits plain decimal text.
+   */
   readonly policies?: NumberFieldPolicies
   readonly value?: string | null
   readonly defaultValue?: string | null
@@ -90,6 +95,7 @@ function tryCreateNumberFieldConnection(options: NumberFieldOptions): Result<Num
     initial: tryCreateNumberFieldState(
       options.value !== undefined ? options.value : options.defaultValue ?? null,
       options.inputState !== undefined ? options.inputState : options.defaultInputState,
+      policies.format,
     ),
     reducer: (state, event) => applyNumberFieldEvent(state, event, policies),
     reconcile: (previous, proposed) => tryCreateNumberFieldState(
@@ -119,6 +125,7 @@ class DOMNumberField implements NumberFieldConnection {
   readonly #valueControlled: boolean
   readonly #inputControlled: boolean
   readonly #settlement: FieldTextSettlement
+  readonly #formatted: FormattedText | undefined
   readonly #binding: DOMTextElementBinding
   readonly #validity: DraftValidity
   readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
@@ -132,12 +139,15 @@ class DOMNumberField implements NumberFieldConnection {
     }
   }
   readonly #blur = (): void => {
-    if (this.#binding.isComposing || !this.#hasDraft()) return
-    settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+    if (!this.#binding.isComposing && this.#hasDraft()) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+    this.#formatted?.leave()
   }
 
   #hasDraft(): boolean { return this.#binding.hasDraft(this.#committedText()) }
-  #committedText(): string { return this.getValue() ?? '' }
+  #committedText(): string {
+    const value = this.getValue()
+    return value === null ? '' : this.#options.policies?.format?.edit(value) ?? value
+  }
   #editable(): boolean {
     return permitsInteraction({ disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }, 'mutate')
   }
@@ -153,11 +163,17 @@ class DOMNumberField implements NumberFieldConnection {
     this.#valueControlled = valueControlled
     this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
-    this.#validity = new DraftValidity(options.input, options, () => draftDetails(options.policies, value => value))
+    const format = options.policies?.format
+    this.#validity = new DraftValidity(options.input, options, () => draftDetails(options.policies, value => format?.format(value) ?? value))
+    if (format !== undefined) this.#formatted = new FormattedText({
+      element: options.input, format, editable: () => this.#editable(),
+      getText: () => this.getText(), getCommittedText: () => this.#committedText(), render: () => this.#binding.render(),
+    }, this.#listeners)
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
       dispatch: (input) => this.#handleTextInput(input),
+      shown: () => this.#formatted?.shown ?? null,
     })
     this.#listeners.add(options.input, 'keydown', this.#keydown)
     this.#listeners.add(options.input, 'blur', this.#blur)
@@ -183,13 +199,13 @@ class DOMNumberField implements NumberFieldConnection {
     }
     const state = this.getSnapshot().state
     const value = this.#valueControlled ? values.value as string | null : state.value
-    const normalized = tryCreateNumberFieldState(value)
+    const normalized = tryCreateNumberFieldState(value, undefined, this.#options.policies?.format)
     if (!normalized.ok) return normalized
     const result = this.#runtime.replace(tryCreateNumberFieldState(
       value,
       this.#inputControlled
         ? values.inputState as TextEditingState
-        : this.#settlement.settle(state.inputState, state.value ?? '', normalized.value.value ?? ''),
+        : this.#settlement.settle(state.inputState, this.#committedText(), normalized.value.inputState.snapshot.text),
     ))
     if (result.ok) {
       if (this.getText() === this.#committedText()) this.#validity.settle()
@@ -233,10 +249,12 @@ class DOMNumberField implements NumberFieldConnection {
     if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
     this.#binding.render()
     if (this.#editable()) this.#submission(input.form)
+    this.#formatted?.refresh()
   }
 
   public disconnect(): void {
     this.#submission()
+    this.#formatted?.disconnect()
     this.#validity.settle()
     this.#binding.disconnect()
     this.#listeners.remove()

@@ -80,6 +80,7 @@ function tryCreateNumberFieldConnection(options: NumberFieldOptions = {}): Resul
     initial: tryCreateNumberFieldState(
       options.value !== undefined ? options.value : options.defaultValue ?? null,
       options.inputState !== undefined ? options.inputState : options.defaultInputState,
+      policies.format,
     ),
     reducer: (state, event) => applyNumberFieldEvent(state, event, policies),
     reconcile: (previous, proposed) => tryCreateNumberFieldState(
