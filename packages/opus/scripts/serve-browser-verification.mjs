@@ -25,6 +25,7 @@ const template = fixture => `<!doctype html>
 </html>`
 const pages = {
   '/': template('overlay-fixture.mjs'), '/layout': template('layout-fixture.mjs'), '/form': template('form-fixture.mjs'), '/reorder': template('reorder-fixture.mjs'),
+  '/content': template('content-fixture.mjs'),
 }
 
 server.on('request', async (request, response) => {

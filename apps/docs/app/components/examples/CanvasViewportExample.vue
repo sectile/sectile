@@ -9,6 +9,8 @@ const view = ref<CanvasViewportView | null>(null)
 const rulersVisible = ref(true)
 
 const grid = ref(true)
+
+const upward = ref(false)
 </script>
 
 <template>
@@ -16,8 +18,9 @@ const grid = ref(true)
     <template #header>
       <UISwitch v-model="rulersVisible" label="눈금자 표시" size="sm" variant="outline" />
       <UISwitch v-model="grid" label="격자 표시" size="sm" variant="outline" />
+      <UISwitch v-model="upward" label="세로는 아래에서 위로" size="sm" variant="outline" />
     </template>
-    <Example :rulers-visible :grid v-model:view="view" />
+    <Example :rulers-visible :grid :upward v-model:view="view" />
     <template #footer>
       <output>작업물 이동 X {{ Math.round(view?.x ?? 0) }} px, Y {{ Math.round(view?.y ?? 0) }} px</output>
     </template>

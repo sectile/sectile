@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { useRulerLabels } from './ruler-labels'
-import { rulerSpacing, rulerTicks, type RulerProps } from './ruler-options'
+import { ascendingRange, rulerSpacing, rulerTicks, type RulerProps } from './ruler-options'
 import { useElementSize } from '../headless/element-size'
 
 const props = withDefaults(defineProps<Omit<RulerProps, 'unit'> & { clipLabels?: boolean }>(), {
@@ -17,16 +17,18 @@ const rulerRecipe = defineRecipe({
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const size = useElementSize(root, () => props.step === undefined)
+const range = computed(() => ascendingRange(props))
 const step = computed(() => {
   if (props.step !== undefined) return props.step
   const length = props.orientation === 'vertical' ? size.value.height : size.value.width
-  return rulerSpacing(length / (props.end - props.start), props).step
+  return rulerSpacing(length / (range.value.end - range.value.start), props).step
 })
 
-const ticks = computed(() => rulerTicks({ ...props, step: step.value }).map(tick => ({
+const ticks = computed(() => rulerTicks({ ...props, ...range.value, step: step.value }).map(tick => ({
   ...tick,
   position: `${tick.position * 100}%`,
-  edge: props.clipLabels ? undefined : tick.edge,
+  // The label of a mark at an edge of the ruler stays inside it.
+  edge: props.clipLabels || !tick.edge ? undefined : (tick.edge === 'end') === range.value.reverse ? 'start' : 'end',
 })))
 const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => props.clipLabels === true)
 </script>

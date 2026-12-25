@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { CheckboxTree, TreeSelect, TreeView } from '@sectile/opus/hierarchical'
 import { Select } from '@sectile/opus/select'
-import { Transfer } from '@sectile/opus/selection'
+import { Listbox, Transfer } from '@sectile/opus/selection'
 
 const files = [{ id: 'orders', parentID: null, label: 'Orders', bytes: 2048 }]
 const people = ref([
@@ -12,6 +12,7 @@ const people = ref([
 ])
 const states = [{ value: 'ready', label: 'Ready', color: 'green' }]
 const state = ref<string | null>(null)
+const events = [{ value: 'saved', label: 'Saved', at: 941 }]
 </script>
 
 <template>
@@ -31,6 +32,17 @@ const state = ref<string | null>(null)
     <template #value="{ option }">{{ option?.color.trim() }}</template>
     <template #option-leading="{ option, selected, disabled }">{{ option.color.trim() }} {{ [selected, disabled] satisfies boolean[] }}</template>
   </Select>
+  <Listbox :model-value="[]" :options="events" label="Events" selection-mode="single" @highlight="value => value?.trim()">
+    <template #option="{ option, selected, disabled }">{{ option.at.toFixed() }} {{ [selected, disabled] satisfies boolean[] }}</template>
+  </Listbox>
+  <Listbox :options="events" label="Events">
+    <template #option="{ option }">
+      <!-- @vue-expect-error An option has only the fields it was given. -->
+      {{ option.color }}
+    </template>
+  </Listbox>
+  <!-- @vue-expect-error An option still needs a label. -->
+  <Listbox :options="[{ value: 'saved' }]" label="Events" />
   <!-- @vue-expect-error A node still needs an id. -->
   <TreeView :nodes="[{ parentID: null }]" label="Files" />
 </template>

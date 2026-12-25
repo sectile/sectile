@@ -253,13 +253,14 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   ruler: {
     ...scaleNotes(ruler),
     start: note('눈금이 시작하는 좌표입니다. 음수로 시작해 0을 눈금 가운데에 둘 수 있습니다.', ruler, '0'),
-    end: note('눈금이 끝나는 좌표입니다. 시작 좌표보다 큰 값을 지정합니다.', ruler),
+    end: note('눈금이 끝나는 좌표입니다. 시작 좌표보다 작은 값을 지정하면 방향이 반대인 눈금이 됩니다.', ruler),
+    reverse: note('시작 좌표를 오른쪽 끝이나 아래쪽 끝에 두고 반대 방향으로 셉니다. 길이가 간격으로 나누어떨어지지 않아도 0과 라벨이 간격에 맞습니다.', ruler, 'false'),
     orientation: note('가로 또는 세로 방향으로 눈금을 배치합니다.', ruler, 'horizontal'),
   },
   'canvas-viewport': {
     width: note('작업물 좌표 단위로 지정하는 가로 길이입니다.', canvasStatic),
     height: note('작업물 좌표 단위로 지정하는 세로 길이입니다.', canvasStatic),
-    rulers: note('가로와 세로 눈금자를 표시합니다. `unit`은 모서리에 표시하고 `x`와 `y`는 각 방향의 시작 좌표와 간격을 지정합니다. `visible: false`는 격자에 적용되는 간격을 유지하면서 눈금자를 감춥니다.', canvasNavigation),
+    rulers: note('가로와 세로 눈금자를 표시합니다. `unit`은 모서리에 표시하고 `x`와 `y`는 각 방향의 시작 좌표와 간격을 지정합니다. 방향마다 `reverse: true`를 지정하면 작업물의 오른쪽 끝이나 아래쪽 끝에서부터 세고, 격자도 그 끝에 맞춥니다. `visible: false`는 격자에 적용되는 간격을 유지하면서 눈금자를 감춥니다.', canvasNavigation),
     label: note('작업 영역의 접근성 이름입니다.', canvasNavigation),
     fill: note('부모가 제공한 가로와 세로 공간을 채웁니다.', 'workspace#workspace-example', 'false'),
     interactive: note('포인터와 키보드 탐색을 켭니다. 끈 상태에서도 지정한 뷰로 작업물을 표시합니다.', canvasStatic, 'true'),

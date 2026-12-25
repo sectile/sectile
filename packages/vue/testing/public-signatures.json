@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "a0b20690d53f8aabc06dd302647484a4d2805fb78c3e79c0dc67d7fa729f9f19",
+  "fingerprint": "b53e03baaa20e0902067d9eefc1dafc2adb25c61a027c437cc7a3f68016e4292",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -703,7 +703,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "c7fa30f4397c34feeefa140857967338b36220a5a62fb5081729f374b4528a8f"
+      "sha256": "f3e0270551d75018ae0f8cad0abf1ab28bd6521e3e7779125ecd3845d0b1a5ca"
     },
     {
       "path": "dist/scroll-spy.d.ts",
@@ -907,7 +907,7 @@
     },
     {
       "path": "dist/toast.d.ts",
-      "sha256": "2ce34f73f4700b6f9facd2695a7ff5f6e9aa59872f4ba45276f97e807fcfede3"
+      "sha256": "29f5d77a2791f4d4c5f44f1e416da322881e7b1381b13a06b5d127b1a6c20526"
     },
     {
       "path": "dist/toggle-button.d.ts",

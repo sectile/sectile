@@ -4,8 +4,9 @@ import Example, { unit } from './RulerScaleExampleDemo.vue'
 import source from './RulerScaleExampleDemo.vue?example-code&raw'
 
 const scales = [
-  { value: 'from-zero', label: '0부터 100', start: 0, end: 100 },
-  { value: 'centered', label: '중앙이 0인 눈금', start: -250, end: 250 },
+  { value: 'from-zero', label: '0부터 100', start: 0, end: 100, reverse: false },
+  { value: 'centered', label: '중앙이 0인 눈금', start: -250, end: 250, reverse: false },
+  { value: 'reversed', label: '반대쪽 끝이 0인 눈금', start: 0, end: 315, reverse: true },
 ] as const
 
 const selected = ref<string | null>('from-zero')
@@ -14,7 +15,7 @@ const direction = ref<string | null>('horizontal')
 
 const fixedSpacing = ref(false)
 
-const scale = computed(() => selected.value === 'centered' ? scales[1] : scales[0])
+const scale = computed(() => scales.find(({ value }) => value === selected.value) ?? scales[0])
 
 const orientation = computed(() => direction.value === 'vertical' ? 'vertical' : 'horizontal')
 
@@ -37,7 +38,7 @@ const narrow = ref(false)
       <UISwitch v-model="narrow" label="좁은 영역" size="sm" variant="outline" :disabled="orientation === 'vertical'" />
       <UISwitch v-model="fixedSpacing" label="간격 고정" size="sm" variant="outline" />
     </template>
-    <Example :start="scale.start" :end="scale.end" :step :orientation />
+    <Example :start="scale.start" :end="scale.end" :reverse="scale.reverse" :step :orientation />
     <template #footer>
       <output>{{ scale.start }}–{{ scale.end }}, {{ step ? `간격 ${step}` : "자동 간격" }} ({{ unit }})</output>
     </template>

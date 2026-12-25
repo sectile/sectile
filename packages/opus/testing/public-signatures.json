@@ -191,7 +191,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "2cc5f69636ac0555caacc8afae41bd756b4b61af7d809c5e091bbebb2b73e71f",
+  "fingerprint": "1e30605fab8f0bd66fb8b68f13fd0c9a52f7729dfd01e28fa1a770d8549b1581",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -255,7 +255,7 @@
     },
     {
       "path": "dist/components/canvas/ruler-options.d.ts",
-      "sha256": "4c1a4c7b912898a7ab307c082c76a97a8bf04635748c138c6bde830ef5ba3c89"
+      "sha256": "7b4a3333159c24bd2f726ab7b87507f573858b03d8f91243fcc61b86b8631086"
     },
     {
       "path": "dist/components/card/UICard.vue.d.ts",
@@ -862,12 +862,16 @@
       "sha256": "ce17ca13d5ed4ecd9ad8d03930c7a78e6f70de0c9b5dfc0b19be05cb200aa82c"
     },
     {
+      "path": "dist/components/reorder/UIReorderEdgeScroll.vue.d.ts",
+      "sha256": "e604dde290df243cf5cc20836712764d50d920293f81b677275d1a799f910daf"
+    },
+    {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
       "sha256": "df9eac1b6d21f8e147b8768c38dca913fae1669bc6d7296f5141ac7750f5c50e"
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
-      "sha256": "968061e782147f0f5099b5840084b993fd03c5f4c92702e1678c13276259dea4"
+      "sha256": "7fa73cb69ee4d7ab81e1b13b64da92b60689b40ddecab6b20f14a0668a426140"
     },
     {
       "path": "dist/components/reorder/UIReorderGroup.vue.d.ts",
@@ -887,7 +891,7 @@
     },
     {
       "path": "dist/components/reorder/reorder-item.d.ts",
-      "sha256": "bac24f282d9cff875c5f0aecca3c90dc5423c9af6108f149d7a26a14ba9cbbaa"
+      "sha256": "fa8db84f151754dcd8bebeedea195a04dd5c60e738e7addf6aff5b8b1b8c36e7"
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",
@@ -967,7 +971,7 @@
     },
     {
       "path": "dist/components/selection/selection.composition.d.ts",
-      "sha256": "a34c1576a36e856c52110b46ec90848d31af7f8164ec44161a407f838708b7e7"
+      "sha256": "be7c667feb875a51ad242dba5f9f04dc60718482c971aef66bce41a66884ae10"
     },
     {
       "path": "dist/components/selection/selection.messages.d.ts",
@@ -1399,7 +1403,7 @@
     },
     {
       "path": "dist/exports/reorder.d.ts",
-      "sha256": "82c8b1ea32bf60cdad77c9bd4bba0dd2c7963723aa64e3d5a65464eb7cfaf03e"
+      "sha256": "2f66c4579464f21357664e18804bfbe15842a4b81f6f2ea249759d14ba5e3e3d"
     },
     {
       "path": "dist/exports/scroll.d.ts",
@@ -1475,7 +1479,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "915b679f86335352dcda4989f7e68879dbf4bac750f2321f75c97d8a89d3ebfc"
+      "sha256": "c8e6c9adb781153de12ad66d9440924a652fb4442706bf7db7f9b47b511aaa9e"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

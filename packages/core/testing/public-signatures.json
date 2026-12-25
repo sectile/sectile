@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "db2354173046856b7c5667e7f8416f8f84f60b2d6f40832ffdc3ef127c19565b",
+  "fingerprint": "4bac114074304e2b1b4c4f5a5f5c5d4a7a1b7dec62ef74464a1e8f9aa1b6ef91",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -659,7 +659,7 @@
     },
     {
       "path": "dist/toast.d.ts",
-      "sha256": "2da741fdc08845b59d7c9a8909d8f36e5e22bd4fd0bec424e9a50ca41d3ceebc"
+      "sha256": "a553cf583639b45f616b7037c2544e0a26f3b7c7ab80e1afaad77d7b8dd8f8a8"
     },
     {
       "path": "dist/toggle-button.d.ts",

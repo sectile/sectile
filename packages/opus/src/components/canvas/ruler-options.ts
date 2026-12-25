@@ -43,9 +43,18 @@ export type ScaleGeometry =
   | (CoordinateAxesProps & { type: 'space' })
 
 export interface RulerProps extends ScaleProps {
+  /** The value at the left or top edge, where the marks are counted from. Default 0. */
   start?: number | undefined
+  /** The value at the other edge. */
   end: number
+  /** Puts `start` at the right or bottom edge and counts away from it. */
+  reverse?: boolean | undefined
   orientation?: 'horizontal' | 'vertical' | undefined
+}
+
+/** A range that goes down is the same scale as one that goes up from the other edge. */
+export function ascendingRange({ start = 0, end, reverse = false }: Pick<RulerProps, 'start' | 'end' | 'reverse'>) {
+  return end < start ? { start: end, end: start, reverse: !reverse } : { start, end, reverse }
 }
 
 export const defaultRulerStep = 5
@@ -78,9 +87,11 @@ interface RulerTickOptions {
   majorEvery?: number | undefined
   formatLabel?: ((value: number) => string) | undefined
   endMark?: 'include' | 'omit' | undefined
+  /** Measures the positions from the other edge. */
+  reverse?: boolean | undefined
 }
 
-export function rulerTicks({ start, end, step, majorEvery, formatLabel, endMark }: RulerTickOptions) {
+export function rulerTicks({ start, end, step, majorEvery, formatLabel, endMark, reverse }: RulerTickOptions) {
   const range = end - start
   const steps = range / step
   if (range <= 0 || step <= 0 || !Number.isFinite(step) || !Number.isFinite(steps)) return []
@@ -93,7 +104,8 @@ export function rulerTicks({ start, end, step, majorEvery, formatLabel, endMark 
 
   function mark(position: number, coordinate: number, major: boolean, edge?: 'start' | 'end') {
     const value = Number(coordinate.toPrecision(12))
-    return { position, value, major, edge, label: major ? (formatLabel?.(value) ?? String(value)) : undefined }
+    const label = major ? (formatLabel?.(value) ?? String(value)) : undefined
+    return { position: reverse ? 1 - position : position, value, major, edge, label }
   }
 
   const ticks = Array.from({ length: Math.floor(intervals / stride) + 1 }, (_, index) => {

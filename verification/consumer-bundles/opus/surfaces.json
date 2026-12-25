@@ -282,6 +282,7 @@
         "RangeCalendar",
         "Rating",
         "RemoveIcon",
+        "ReorderEdgeScroll",
         "ReorderFeedback",
         "ReorderGridItem",
         "ReorderGroup",
@@ -1231,6 +1232,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "ReorderEdgeScroll",
         "ReorderFeedback",
         "ReorderGridItem",
         "ReorderGroup",
@@ -1245,7 +1247,7 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "ReorderFeedback",
+      "rootEquivalentExport": "ReorderEdgeScroll",
       "fixtureModes": [
         "side-effect"
       ]

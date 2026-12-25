@@ -1,9 +1,9 @@
 import { SelectedIcon } from '../shared/icons'
 import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-group'
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
-import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from '@sectile/vue/listbox'
+import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot, type ListboxItemSlotProps } from '@sectile/vue/listbox'
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from '@sectile/vue/toggle-group'
-import { defineComponent, h, type Component, type PropType, type VNode } from 'vue'
+import { defineComponent, h, type Component, type PropType, type VNode, type VNodeChild } from 'vue'
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
@@ -15,18 +15,36 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 
 type Option = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot
-type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'disabledItems' | 'asChild'> & {
-    options: readonly Option[]
+type OptionsProps<Root extends SelectionRoot, Item extends Option = Option> =
+  Omit<InstanceType<Root>['$props'], 'items' | 'disabledItems' | 'asChild'> & {
+    options: readonly Item[]
     label?: string
     size?: ControlSize
-  } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object)
+  }
+type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & { $props: OptionsProps<Root> }
+
+/** What the `option` slot of a listbox receives. */
+export interface ListboxOptionSlotProps<Item extends Option = Option> {
+  option: Item
+  selected: boolean
+  disabled: boolean
+}
+type ListboxProps<Item extends Option> = OptionsProps<typeof ListboxRoot, Item> & { indicatorIcon?: Component }
+/** The type of the given options reaches the slot, with the fields an application added. */
+type ListboxWithOptions = new <Item extends Option = Option>(props: ListboxProps<Item>) => Omit<InstanceType<typeof ListboxRoot>, '$props' | '$slots'> & {
+  $props: ListboxProps<Item>
+  $slots: {
+    /** The content of an option, in place of its icon and label. The indicator stays. */
+    option?: (state: ListboxOptionSlotProps<Item>) => VNodeChild
+  }
 }
 
-function withOptions<Root extends SelectionRoot>(
-  root: Root,
-  renderItem: (option: Option, indicatorIcon?: Component) => VNode,
-): WithOptions<Root> {
+interface ItemParts {
+  indicatorIcon?: Component | undefined
+  content?: ((state: ListboxOptionSlotProps) => VNodeChild) | undefined
+}
+
+function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option: Option, parts: ItemParts) => VNode): WithOptions<Root> {
   return defineComponent({
     inheritAttrs: false,
     ...inheritFormComponentMetadata(root),
@@ -36,7 +54,7 @@ function withOptions<Root extends SelectionRoot>(
       size: controlSizeProp,
       indicatorIcon: [Object, Function] as PropType<Component>,
     },
-    setup(props, { attrs }) {
+    setup(props, { attrs, slots }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot
       // Pressed toggles are command state; only a checkbox group submits its values.
       const submits = root === CheckboxGroupRoot
@@ -75,7 +93,7 @@ function withOptions<Root extends SelectionRoot>(
         const content = {
           default: (slot: ToggleGroupRootSlotProps) => {
             return [
-              visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
+              visibleOptions.map(option => renderItem(option, { indicatorIcon: props.indicatorIcon, content: slots['option'] })),
               hasThumb && h(UISelectionThumb, {
                 items: visibleOptions, ...(slot.value[0] === undefined ? {} : { value: slot.value[0] }),
               }),
@@ -111,9 +129,12 @@ export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
   },
     () => renderSegmentLabel(option)))
 
-export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = SelectedIcon) =>
-  h(ListboxItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, () => [
-    icon && h(UIItemIcon, { icon }),
-    h(ListboxItemText, null, () => label),
-    h(ListboxItemIndicator, { forcePresent: true }, () => h(indicatorIcon, { 'aria-hidden': 'true' })),
-  ]))
+export const ListboxComposition = withOptions(ListboxRoot, (option, { indicatorIcon = SelectedIcon, content }) => {
+  const { value, label, disabled, icon } = option
+  return h(ListboxItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, {
+    default: (item: ListboxItemSlotProps) => [
+      content ? content({ option, selected: item.selected, disabled: item.disabled }) : [icon && h(UIItemIcon, { icon }), h(ListboxItemText, null, () => label)],
+      h(ListboxItemIndicator, { forcePresent: true }, () => h(indicatorIcon, { 'aria-hidden': 'true' })),
+    ],
+  })
+}) as unknown as ListboxWithOptions

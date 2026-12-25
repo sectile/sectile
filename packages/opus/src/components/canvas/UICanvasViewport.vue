@@ -34,7 +34,10 @@ const aspectRatio = computed(() => {
   return props.width > 0 && props.height > 0 && ratio > 0 && Number.isFinite(ratio) ? ratio : 1
 })
 
-function projectAxis(axis: RulerProps, length: number, origin: number, spacing: ReturnType<typeof rulerSpacing>) {
+/** `before` is the space before the sheet and `after` the space behind it, negative for a part out of view. */
+function projectAxis(axis: RulerProps, { length, before, after }: { length: number; before: number; after: number }, spacing: ReturnType<typeof rulerSpacing>) {
+  // The marks are measured from the edge of the sheet that has the start value.
+  const origin = axis.reverse ? after : before
   const axisStart = axis.start ?? 0
   const pixelsPerUnit = scale.value
   const { step, majorEvery } = spacing
@@ -52,17 +55,21 @@ function projectAxis(axis: RulerProps, length: number, origin: number, spacing: 
   return {
     axis: { ...axis, start, end, step, majorEvery },
     style: {
-      '--opus-canvas-viewport-axis-offset': `${offset}px`,
+      '--opus-canvas-viewport-axis-offset': `${axis.reverse ? 0 : offset}px`,
       '--opus-canvas-viewport-axis-length': `${length - offset}px`,
     },
   }
 }
 
+function extent(length: number, before: number, sheetLength: number) {
+  return { length, before, after: length - before - sheetLength }
+}
+
 const horizontal = computed(() => ready.value
-  ? projectAxis(xAxis.value, size.value.width, origin.value.x, xSpacing.value)
+  ? projectAxis(xAxis.value, extent(size.value.width, origin.value.x, sheet.value.width), xSpacing.value)
   : { axis: xAxis.value, style: undefined })
 const vertical = computed(() => ready.value
-  ? projectAxis(yAxis.value, size.value.height, origin.value.y, ySpacing.value)
+  ? projectAxis(yAxis.value, extent(size.value.height, origin.value.y, sheet.value.height), ySpacing.value)
   : { axis: yAxis.value, style: undefined })
 
 const sheetStyle = computed(() => {
@@ -108,7 +115,8 @@ const sheetStyle = computed(() => {
       :aria-describedby="(interactive || label) && showRulers && unit ? unitId : undefined"
       :aria-keyshortcuts="interactive ? 'ArrowLeft ArrowRight ArrowUp ArrowDown Home' : undefined"
       :data-panning="panning || undefined" @wheel="wheel">
-      <div class="opus-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :style="sheetStyle"><slot /></div>
+      <div class="opus-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :data-reverse-x="xAxis.reverse || undefined"
+        :data-reverse-y="yAxis.reverse || undefined" :style="sheetStyle"><slot /></div>
     </div>
     <div v-if="interactive && controls" class="opus-canvas-viewport__controls" role="group" :aria-label="messages.zoomControls">
       <UIIconButton shape="circle" :icon="ZoomOutIcon" :label="messages.zoomOut" :title="messages.zoomOut" size="sm" variant="ghost"
@@ -240,13 +248,28 @@ const sheetStyle = computed(() => {
 
 .opus-canvas-viewport__sheet[data-grid] {
   --opus-canvas-viewport-grid-fine-color: color-mix(in srgb, var(--opus-color-divider) 55%, transparent);
+  --opus-canvas-viewport-grid-x: left;
+  --opus-canvas-viewport-grid-x-direction: to right;
+  --opus-canvas-viewport-grid-y: top;
+  --opus-canvas-viewport-grid-y-direction: to bottom;
 
-  background-image: linear-gradient(to right, var(--opus-color-divider) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--opus-color-divider) 1px, transparent 1px),
-    linear-gradient(to right, var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px);
+  background-image: linear-gradient(var(--opus-canvas-viewport-grid-x-direction), var(--opus-color-divider) 1px, transparent 1px),
+    linear-gradient(var(--opus-canvas-viewport-grid-y-direction), var(--opus-color-divider) 1px, transparent 1px),
+    linear-gradient(var(--opus-canvas-viewport-grid-x-direction), var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px),
+    linear-gradient(var(--opus-canvas-viewport-grid-y-direction), var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px);
+  background-position: var(--opus-canvas-viewport-grid-x) var(--opus-canvas-viewport-grid-y);
   background-size: var(--opus-canvas-viewport-grid-major-size), var(--opus-canvas-viewport-grid-major-size),
     var(--opus-canvas-viewport-grid-size), var(--opus-canvas-viewport-grid-size);
+}
+
+.opus-canvas-viewport__sheet[data-reverse-x] {
+  --opus-canvas-viewport-grid-x: right;
+  --opus-canvas-viewport-grid-x-direction: to left;
+}
+
+.opus-canvas-viewport__sheet[data-reverse-y] {
+  --opus-canvas-viewport-grid-y: bottom;
+  --opus-canvas-viewport-grid-y-direction: to top;
 }
 
 .opus-canvas-viewport__controls {

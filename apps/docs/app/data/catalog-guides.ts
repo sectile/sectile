@@ -278,13 +278,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'text': 'basic-example', 'preserve-extension': 'basic-example', 'trigger': 'basic-example',
     },
-    description: '넘친 텍스트는 말줄임표로 표시하고, 호버나 포커스에서 원문을 한 번 스크롤합니다.',
+    description: '넘친 텍스트는 말줄임표로 표시하고, 호버나 포커스에서 원문을 한 번 스크롤합니다. 모션을 줄인 환경에서는 움직임 없이 원문 전체를 그 자리에 펼칩니다.',
     api: {
-      text: '한 줄로 표시할 텍스트입니다. 공간이 부족하면 말줄임표를 표시하고, 호버 또는 키보드 포커스가 유지되면 숨겨진 끝까지 한 번 이동합니다.',
+      text: '한 줄로 표시할 텍스트입니다. 공간이 부족하면 말줄임표를 표시하고, 호버 또는 키보드 포커스가 유지되면 숨겨진 끝까지 한 번 이동합니다. 모션을 줄이도록 설정했거나 `--opus-motion-standard`가 `0s`이면 원문 전체를 그 자리에 펼치며, <kbd>Escape</kbd>로 접을 수 있습니다.',
       suffix: '확장자처럼 항상 제자리에 남길 문자열입니다. 필요한 점이나 공백을 포함해 전달합니다.',
       'preserve-extension': 'text에 파일명을 넘기면 마지막 확장자를 분리해 제자리에 둡니다. suffix를 전달하면 그 값을 사용합니다.',
       trigger: '호버와 포커스를 감지할 요소입니다. 기본값은 자신이며, `parent` 또는 `HTMLElement`를 지정할 수 있습니다.',
-      disabled: '말줄임표를 유지하며 텍스트 이동을 끕니다.',
+      disabled: '말줄임표를 유지하며, 원문을 이동하거나 펼쳐 보이는 동작을 끕니다.',
       '#default': '강조나 날짜 표기처럼 한 줄에 들어갈 인라인 콘텐츠를 표시합니다. 문자열은 text로 전달할 수 있습니다.',
     },
   },
@@ -1206,7 +1206,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: '열린 목록에서 하나 선택',
     exampleLinks: {
       'label': 'listbox-icons', 'options': 'listbox-icons', 'selection-mode': 'listbox-multiple',
-      'indicator-icon': 'listbox-marker',
+      'indicator-icon': 'listbox-marker', '#option': 'listbox-content',
     },
     description: '`selection-mode`를 `single`로 지정해 <kbd>방향키</kbd>로 탐색하고 하나의 값만 선택합니다.',
     api: {
@@ -1215,6 +1215,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       options: 'value, label, 선택 사항인 icon과 disabled로 항목을 구성합니다.',
       'selection-mode': '한 번에 선택할 수 있는 항목 수를 정합니다.',
       'indicator-icon': { description: '선택한 항목의 체크 표시로 사용할 아이콘입니다.', example: 'listbox-marker' },
+      '#option': 'option, selected, disabled를 받아 아이콘과 이름 대신 표시할 내용을 지정합니다. option에는 직접 추가한 값도 그대로 들어 있습니다. 항목 안에 버튼이나 링크는 넣을 수 없습니다.',
     },
     sections: [
       { section: 'usage-options' },
@@ -1226,6 +1227,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'listbox-disabled', section: 'usage-options', title: '비활성 항목 건너뛰기', description: '`disabled`로 지정한 항목은 <kbd>방향키</kbd>가 건너뛰며, 포인터로도 선택할 수 없습니다.' },
       { id: 'listbox-typeahead', section: 'usage-options', title: '글자로 목록 항목 탐색', description: listTypeaheadDescription },
       { id: 'listbox-marker', section: 'examples-2', title: '선택 표시 아이콘 지정하기', description: 'indicator-icon으로 선택된 항목에 표시할 아이콘을 지정합니다.' },
+      { id: 'listbox-content', section: 'examples-2', title: '항목 내용 직접 구성하기', description: '`#option` 슬롯으로 시각이나 작성자처럼 직접 추가한 값을 함께 표시합니다. 선택 표시와 글자 탐색은 그대로 동작합니다.' },
     ],
   },
   rating: {
@@ -2720,9 +2722,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'keyboard-mode': '`preview` 모드에서 이동 후보를 확인하고 확정하거나 취소할 수 있습니다.',
       'ReorderGroup': '예상 배치를 TransitionGroup으로 그립니다. layout으로 목록, 가로 목록, 그리드를 선택하고 min-rows로 프레임의 최소 높이를 지정합니다.',
       'ReorderFeedback': '루트 슬롯의 interaction을 받아 포인터를 따라가는 항목과 이동이 제한된 영역을 표시합니다.',
+      'ReorderEdgeScroll': 'viewport에 스크롤 요소를, interaction과 refresh-drop-target에 루트 슬롯의 값을 연결합니다. 포인터로 끄는 동안에만 스크롤합니다.',
       '#preview-handle': partApiNote('ReorderGroup', '#preview-handle', '예상 배치에 손잡이 모양을 표시합니다.'),
       '#lift-handle': partApiNote('ReorderFeedback', '#lift-handle', '포인터를 따라가는 카드에 손잡이 모양을 표시합니다.'),
-      'ReorderEdgeScroll': 'viewport에 스크롤 요소를, interaction과 refresh-drop-target에 루트 슬롯의 값을 연결합니다. 포인터로 끄는 동안에만 스크롤합니다.',
     },
     sections: [
       { section: 'usage-options' },
@@ -2736,9 +2738,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'reorder-handle-button', section: 'usage-options', title: '텍스트 버튼 손잡이', description: 'as-child로 Button을 이동 손잡이로 사용합니다.' },
       { id: 'reorder-handle-title', section: 'usage-options', title: '제목 영역 손잡이', description: '제목 영역을 이동 손잡이로 지정합니다. 다른 영역에서는 텍스트 선택 같은 기본 조작을 할 수 있습니다.' },
       { id: 'reorder-horizontal', previewInlineSize: '100%', section: 'examples-2', title: '가로로 배치한 항목 이동', description: '항목을 왼쪽이나 오른쪽으로 드래그합니다. 키보드에서는 <kbd>Space</kbd>로 들고 <kbd>←</kbd> 또는 <kbd>→</kbd>로 옮깁니다.' },
+      { id: 'reorder-scroll', section: 'examples-2', title: '긴 목록을 스크롤하며 옮기기', description: '손잡이를 끌어 목록의 위나 아래 끝에 대고 있으면 목록이 스크롤되어, 보이지 않던 자리에도 놓을 수 있습니다.', parts: ['ReorderEdgeScroll'] },
       { id: 'reorder-multiple', sourceFile: 'reorder-multiple', section: 'examples-2', framed: true, title: '선택한 여러 항목을 함께 옮기기', description: '여러 항목을 선택한 뒤 손잡이 하나로 한꺼번에 옮깁니다. 선택한 항목의 상대 순서를 유지합니다.', parts: ['SequenceReorderItem'] },
       { id: 'reorder-cancel', section: 'usage-options', title: '미리보기 도중 취소', description: '<kbd>Space</kbd>와 <kbd>방향키</kbd>로 옮긴 뒤 <kbd>Esc</kbd>로 기존 순서를 복원합니다.' },
-      { id: 'reorder-scroll', section: 'examples-2', title: '긴 목록을 스크롤하며 옮기기', description: '손잡이를 끌어 목록의 위나 아래 끝에 대고 있으면 목록이 스크롤되어, 보이지 않던 자리에도 놓을 수 있습니다.', parts: ['ReorderEdgeScroll'] },
       { id: 'reorder-nested-action', section: 'examples-3', title: '클릭 버튼과 정렬 영역', description: '이동을 시작하는 영역과 내부 버튼의 실행 동작을 별도로 구성합니다.' },
       { id: 'reorder-sorted', sourceFile: 'reorder-sorted', framed: true, section: 'usage-options', title: '자동 정렬과 수동 순서', description: '이름순 정렬을 켜면 수동 이동이 잠깁니다. 스위치를 끄면 이전에 배치한 수동 순서를 다시 볼 수 있습니다.' },
       { id: 'reorder-save', sourceFile: 'reorder-save', section: 'examples-2', framed: true, title: '저장에 실패하면 순서 복원하기', description: '예제에서는 첫 저장이 실패해 이전 순서를 복원합니다. 다시 옮기면 새 순서가 저장됩니다. 복사한 코드에는 `saveOrder`를 연결합니다.' },

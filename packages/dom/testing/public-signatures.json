@@ -399,7 +399,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "c9a878b1bbe4fc84f6cd7209ac2c6045dc81bf9b88a78fa8c06e1d8523502c75",
+  "fingerprint": "1079f15a5258fa6ae84bfff33cb37fd933d5b348f878b90bcf0a264653688848",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -583,7 +583,7 @@
     },
     {
       "path": "dist/internal/connection-listeners.d.ts",
-      "sha256": "6ddb88b64cb0d31352a4f725d0c7bb294a6415a9efe105ba91048eefbb278562"
+      "sha256": "86c7f9f8e5ea9d7c05932c7479f75991042b8361d45dacdd284f6053ac5d4037"
     },
     {
       "path": "dist/layer-host.d.ts",
@@ -771,7 +771,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "386e613ef94ea83efd4d51bcc090a5d838639a1a29dcfb2be1af80efd640b565"
+      "sha256": "4123969e2b61f95bb23f3d3e71efb3ce4e25f3e0f6863cc1b24aea6a7728bb1d"
     },
     {
       "path": "dist/scalar/checked-control.d.ts",
@@ -1003,7 +1003,7 @@
     },
     {
       "path": "dist/toast.d.ts",
-      "sha256": "095c9403538741d3e1b1072ac4d48e7f67ef38f17eb25c03c4cb73d6e2f1e6c3"
+      "sha256": "4f5e41401b8fd49a5aeb5e1da5fb995f2cffa7acce607487ed27d83ee37d75b3"
     },
     {
       "path": "dist/toggle-button.d.ts",
