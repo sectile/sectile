@@ -875,11 +875,11 @@ test('TagsInput updates localized removal names without reconnecting native inpu
   } finally { app.unmount(); host.remove() }
 })
 
-test('TagsInput splitPaste adds delimited pasted tags and emits what it added and skipped', async () => {
+test('TagsInput splitPaste adds delimited pasted tags and tells what it added and skipped', async () => {
   const host = document.createElement('div'); document.body.append(host)
-  const values = [], pastes = []
+  const values = [], changes = []
   const app = createApp({ render: () => h(TagsInputRoot, { defaultValue: ['서울'], splitPaste: true, label: 'Places',
-    'onUpdate:modelValue': value => values.push(value), onPaste: (added, skipped) => pastes.push([added, skipped]) }, {
+    'onUpdate:modelValue': value => values.push(value), onAnnounce: ({ added, removed, skipped }) => changes.push([added, removed, skipped]) }, {
     default: () => h(TagsInputInput),
   }) })
   const drain = async () => { for (let turn = 0; turn < 4; turn++) await nextTick() }
@@ -888,7 +888,7 @@ test('TagsInput splitPaste adds delimited pasted tags and emits what it added an
     const event = new window.Event('paste', { bubbles: true, cancelable: true })
     Object.defineProperty(event, 'clipboardData', { value: { getData: () => '부산,서울\n대구' } })
     input.dispatchEvent(event); await drain()
-    assert.equal(event.defaultPrevented, true); assert.deepEqual(values, [['서울', '부산', '대구']]); assert.deepEqual(pastes, [[['부산', '대구'], ['서울']]])
+    assert.equal(event.defaultPrevented, true); assert.deepEqual(values, [['서울', '부산', '대구']]); assert.deepEqual(changes, [[['부산', '대구'], [], ['서울']]])
   } finally { app.unmount(); host.remove() }
 })
 

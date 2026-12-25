@@ -1,11 +1,10 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, provide,
+  type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { unwrap } from '@sectile/core/result'
-import { tryCreateSequence } from '@sectile/core/sequence'
 import {
-  createCarousel,
+  connectCarousel,
+  createCarouselController,
   getCarouselControlAttributes,
   getCarouselControlLabel,
   getCarouselIndicatorAttributes,
@@ -14,16 +13,22 @@ import {
   getCarouselPauseAttributes,
   getCarouselRootAttributes,
   getCarouselSlideAttributes,
+  getCarouselViewportAttributes,
   type CarouselAutoplayOptions,
+  type CarouselConfiguration,
   type CarouselConnection,
+  type CarouselControlledValues,
+  type CarouselController,
+  type CarouselParts,
   type CarouselPolicies,
+  type CarouselState,
 } from '@sectile/dom/carousel'
-import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection, useHostID } from './host-provider.js'
-import { reconcileCollectionState } from './internal/collection.js'
+import { keepIDs } from './internal/collection.js'
+import { keepRules, ownedCursor, ownedValue, useCompositeControl } from './internal/composite-control.js'
+import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { renderNamedPart } from './internal/part-contract.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -63,18 +68,20 @@ export interface CarouselSlideSlotProps extends CarouselIndicatorSlotProps { rea
 export interface CarouselPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface CarouselSlideProps extends CarouselPartProps, ConditionalPresenceProps { readonly value: string }
 
+type CarouselPart = keyof CarouselParts
+type AttributeRecord = Readonly<Record<string, string | number | undefined>>
+
 interface Context {
   readonly state: ComputedRef<CarouselRootSlotProps>
-  indicatorLabel(id: string, fallback: boolean): string | undefined
-  controlLabel(part: 'previous' | 'next' | 'pause', fallback: boolean): string | undefined
+  readonly parts: ElementRegistry
+  readonly slides: ElementRegistry
+  readonly indicators: ElementRegistry
   slideAttributes(id: string): AttributeRecord
-  indicatorAttributes(id: string, selected: boolean): AttributeRecord
-  partAttributes(part: 'previous' | 'next' | 'pause' | 'indicators'): AttributeRecord
-  register(part: 'root' | 'previous' | 'next' | 'pause' | 'indicators', element?: HTMLElement): void
-  registerSlide(element: HTMLElement, id: string): void
-  registerIndicator(element: HTMLElement, id: string): void
+  indicatorAttributes(id: string): AttributeRecord
+  indicatorLabel(id: string, fallback: boolean): string | undefined
+  partAttributes(part: CarouselPart): AttributeRecord
+  partLabel(part: CarouselPart, fallback: boolean): string | undefined
 }
-type AttributeRecord = Readonly<Record<string, string | number | undefined>>
 const noAttributes: AttributeRecord = Object.freeze({})
 const key = Symbol('SectileCarouselRoot')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
@@ -94,118 +101,108 @@ export const CarouselRoot = defineComponent({
     getPauseLabel: { type: Function as PropType<NonNullable<CarouselRootProps['getPauseLabel']>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'section' }, asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:paused': (_value: boolean): boolean => true, announce: (_value: string): boolean => true },
+  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:paused': (_value: boolean): boolean => true },
   slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, slots, expose }) {
+    type Configuration = CarouselConfiguration<string>
+    type State = CarouselState<string>
     const generatedID = `sectile-carousel-${useHostID()}`
     // The DOM connection scopes slide ids by the rendered root id.
     const rootID = (): string => typeof attrs['id'] === 'string' ? attrs['id'] : generatedID
     const direction = useHostDirection()
-    const elements = new Map<string, HTMLElement>(); const connection = shallowRef<CarouselConnection<string>>()
-    const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue ?? props.slides[0] ?? null)
-    const localPaused = shallowRef(props.paused ?? props.defaultPaused)
-    const slideOrder = computed(() => unwrap(tryCreateSequence(props.slides)))
-    const controlled = {
-      value: useControlledStateInvariant('CarouselRoot', 'modelValue', () => props.modelValue),
-      paused: useControlledStateInvariant('CarouselRoot', 'paused', () => props.paused),
-    }
-    const state = computed<CarouselRootSlotProps>(() => {
-      const value = props.modelValue !== undefined ? props.modelValue : localValue.value
-      const index = value === null ? null : slideOrder.value.indexOf(value)
-      return Object.freeze({ value, index, count: slideOrder.value.size, paused: props.paused ?? localPaused.value, disabled: props.disabled })
+    const slideIDs = computed<readonly string[]>((previous) => keepIDs(previous, props.slides))
+    const policies = computed<CarouselPolicies | undefined>((previous) => keepRules(previous, props.policies))
+    const autoplay = computed<boolean | CarouselAutoplayOptions>((previous) => {
+      const { autoplay: rules } = props
+      return typeof rules !== 'object' ? rules : keepRules(typeof previous === 'object' ? previous : undefined, rules) ?? true
     })
-    const refreshParts = (): void => {
-      const root = elements.get('root'); if (root === undefined || connection.value === undefined) return
-      root.querySelectorAll<HTMLElement>('[data-sectile-carousel-slide]').forEach((element) => { const id = element.dataset['sectileCarouselSlide']; if (id !== undefined) connection.value?.setSlideAttributes(element, id) })
-      root.querySelectorAll<HTMLElement>('[data-sectile-carousel-indicator]').forEach((element) => { const id = element.dataset['sectileCarouselIndicator']; if (id !== undefined) connection.value?.setIndicatorAttributes(element, id) })
-    }
-    const refresh = (): void => {
-      const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return
-      localValue.value = snapshot.cursor.current; localPaused.value = snapshot.paused; refreshParts()
-    }
-    const connect = (): void => replaceConnection(() => {
-      connection.value?.disconnect(); const root = elements.get('root'); if (root === undefined) return
-      const requestedValue = controlled.value ? props.modelValue as string | null : localValue.value
-      const reconciled = reconcileCollectionState(
-        props.slides,
-        requestedValue === null ? [] : [requestedValue],
-        requestedValue,
-        [],
-        'single',
-        { preserveNullCurrent: true },
-      )
-      const value = reconciled.current
-      localValue.value = value
-      if (controlled.value && requestedValue !== value) emit('update:modelValue', value)
-      connection.value = createCarousel({
-        root, slides: props.slides, manageVisibility: false,
-        ...(controlled.value ? { value } : { defaultValue: value }),
-        ...(controlled.paused ? { paused: props.paused as boolean } : { defaultPaused: localPaused.value }),
-        disabled: props.disabled, orientation: props.orientation, direction: direction.value, autoplay: props.autoplay,
-        ...(props.policies === undefined ? {} : { policies: props.policies }), ...(props.label === undefined ? {} : { label: props.label }),
-        ...(props.getSlideLabel === undefined ? {} : { getSlideLabel: props.getSlideLabel }),
-        ...(props.getIndicatorLabel === undefined ? {} : { getIndicatorLabel: props.getIndicatorLabel }),
+    const { controller, state: held, configuration, connected } = useCompositeControl<
+      State, Configuration, CarouselControlledValues<string>, CarouselController<string>, CarouselConnection<string>
+    >({
+      configuration: computed<Configuration>(() => ({
+        slides: slideIDs.value, disabled: props.disabled, orientation: props.orientation, direction: direction.value,
+        autoplay: autoplay.value, manageVisibility: false,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+        ...(props.label === undefined ? {} : { label: props.label }),
         ...(props.indicatorGroupLabel === undefined ? {} : { indicatorGroupLabel: props.indicatorGroupLabel }),
         ...(props.getPauseLabel === undefined ? {} : { getPauseLabel: props.getPauseLabel }),
-        ...(elements.get('previous') === undefined ? {} : { previousButton: elements.get('previous') as HTMLElement }),
-        ...(elements.get('next') === undefined ? {} : { nextButton: elements.get('next') as HTMLElement }),
-        ...(elements.get('pause') === undefined ? {} : { pauseButton: elements.get('pause') as HTMLElement }),
-        ...(elements.get('indicators') === undefined ? {} : { indicatorGroup: elements.get('indicators') as HTMLElement }),
-        onValueChange: (value) => { localValue.value = value; emit('update:modelValue', value) },
-        onPausedChange: (value) => { localPaused.value = value; emit('update:paused', value) },
-        onAnnounce: (value) => emit('announce', value), onUpdate: refresh,
-      })
-      refreshParts(); refresh()
+        ...(props.getSlideLabel === undefined ? {} : { getSlideLabel: props.getSlideLabel }),
+        ...(props.getIndicatorLabel === undefined ? {} : { getIndicatorLabel: props.getIndicatorLabel }),
+      })),
+      values: {
+        value: ownedCursor<State, Configuration>({
+          name: ['CarouselRoot', 'modelValue'], read: () => props.modelValue, initial: props.defaultValue ?? null,
+          kept: (state) => state.cursor.current, has: ({ slides }, id) => slides.includes(id),
+          tell: (value) => { emit('update:modelValue', value) },
+        }),
+        paused: ownedValue<State, Configuration, boolean>({
+          name: ['CarouselRoot', 'paused'], read: () => props.paused, initial: props.defaultPaused,
+          tell: (value) => { emit('update:paused', value) },
+        }),
+      },
+      create: createCarouselController<string>,
+      connect: (carousel, root, onUpdate) => connectCarousel({ controller: carousel, root, onUpdate }),
     })
+
+    /** What the controller makes of its state and its slides, both of which it only holds. */
+    const view = computed(() => {
+      const { cursor: { current }, paused } = held.value, { disabled = false } = configuration.value
+      return {
+        state: Object.freeze({ value: current, ...controller.getPosition(), paused, disabled }) satisfies CarouselRootSlotProps,
+        slides: controller.slides,
+        rotating: controller.getRotationDelay() !== null,
+        previousButton: controller.canMove('previous'),
+        nextButton: controller.canMove('next'),
+      }
+    })
+    const state = computed<CarouselRootSlotProps>(() => view.value.state)
     provide<Context>(key, {
       state,
-      indicatorLabel(id, fallback) {
-        if (!fallback && props.getIndicatorLabel === undefined) return undefined
-        const sequence = slideOrder.value
-        const index = sequence.indexOf(id)
-        return index === null ? undefined : getCarouselIndicatorLabel(id, index, sequence.size, props.getIndicatorLabel)
-      },
-      controlLabel(part, fallback) {
-        if (!fallback && (part !== 'pause' || props.getPauseLabel === undefined)) return undefined
-        return getCarouselControlLabel(part, state.value.paused, props.getPauseLabel)
-      },
+      parts: connected.registry((connection, element, part) => { connection.setPart(part as CarouselPart, element) },
+        (connection, _element, part) => { connection.setPart(part as CarouselPart, undefined) }),
+      slides: connected.registry((connection, element, id) => { connection.setSlideAttributes(element, id) },
+        (connection, element, id) => { connection.releaseSlide(element, id) }),
+      indicators: connected.registry((connection, element, id) => { connection.setIndicatorAttributes(element, id) },
+        (connection, element, id) => { connection.releaseIndicator(element, id) }),
       slideAttributes(id) {
-        const sequence = slideOrder.value
-        const index = sequence.indexOf(id)
+        const { slides } = view.value, index = slides.indexOf(id)
         if (index === null) return noAttributes
-        const label = props.getSlideLabel?.(id, index, sequence.size)
-        return getCarouselSlideAttributes({ rootID: rootID(), index, count: sequence.size, ...(label === undefined ? {} : { label }) })
+        const label = configuration.value.getSlideLabel?.(id, index, slides.size)
+        return getCarouselSlideAttributes({ rootID: rootID(), index, count: slides.size, ...(label === undefined ? {} : { label }) })
       },
-      indicatorAttributes(id, selected) {
-        const index = slideOrder.value.indexOf(id)
-        return index === null ? noAttributes : getCarouselIndicatorAttributes({ rootID: rootID(), index, selected })
+      indicatorAttributes(id) {
+        const { slides, state: { value, disabled } } = view.value, index = slides.indexOf(id)
+        return index === null ? noAttributes : getCarouselIndicatorAttributes({
+          rootID: rootID(), index, selected: id === value, entry: id === (value ?? slides.at(0)), disabled,
+        })
+      },
+      indicatorLabel(id, fallback) {
+        const { getIndicatorLabel } = configuration.value
+        if (!fallback && getIndicatorLabel === undefined) return undefined
+        const { slides } = view.value, index = slides.indexOf(id)
+        return index === null ? undefined : getCarouselIndicatorLabel(id, index, slides.size, getIndicatorLabel)
       },
       partAttributes(part) {
-        if (part === 'indicators') {
-          return getCarouselIndicatorGroupAttributes({ orientation: props.orientation, ...(props.indicatorGroupLabel === undefined ? {} : { label: props.indicatorGroupLabel }) })
-        }
-        const { index, count, paused, disabled } = state.value
-        if (part === 'pause') return getCarouselPauseAttributes({ paused, disabled })
-        const wrap = props.policies?.wrap
-        return getCarouselControlAttributes({ control: part, index, count, disabled, ...(wrap === undefined ? {} : { wrap }) })
+        const { state: { paused, disabled }, rotating } = view.value, { orientation, indicatorGroupLabel: label } = configuration.value
+        if (part === 'viewport') return getCarouselViewportAttributes({ rotating })
+        if (part === 'pauseButton') return getCarouselPauseAttributes({ paused, disabled })
+        if (part !== 'indicatorGroup') return getCarouselControlAttributes({ available: view.value[part] })
+        return getCarouselIndicatorGroupAttributes({
+          ...(orientation === undefined ? {} : { orientation }), ...(label === undefined ? {} : { label }),
+        })
       },
-      register: (part, element) => { if (element === undefined) elements.delete(part); else elements.set(part, element) },
-      registerSlide: (element, id) => connection.value?.setSlideAttributes(element, id),
-      registerIndicator: (element, id) => connection.value?.setIndicatorAttributes(element, id),
+      partLabel(part, fallback) {
+        const { getPauseLabel } = configuration.value
+        if (part === 'viewport' || part === 'indicatorGroup' || (!fallback && (part !== 'pauseButton' || getPauseLabel === undefined))) return undefined
+        const control = part === 'pauseButton' ? 'pause' : part === 'previousButton' ? 'previous' : 'next'
+        return getCarouselControlLabel(control, state.value.paused, getPauseLabel)
+      },
     })
-    onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
-    watch([() => props.slides, () => props.disabled, () => props.orientation, () => props.autoplay,
-      () => props.policies, () => props.label, () => props.getSlideLabel,
-      () => props.getIndicatorLabel, () => props.indicatorGroupLabel, () => props.getPauseLabel, direction], connect)
-    watch([() => props.modelValue, () => props.paused], () => {
-      if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({ ...(controlled.value ? { value: props.modelValue } : {}), ...(controlled.paused ? { paused: props.paused } : {}) })
-      if (!result.ok) throw new TypeError(result.error.message); refresh()
-    })
+    expose(connected.handle)
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) elements.set('root', node) },
+      as: props.as, asChild: props.asChild, elementRef: connected.setElement,
       id: rootID(),
-      ...getCarouselRootAttributes({ direction: direction.value, disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
+      ...getCarouselRootAttributes({ direction: direction.value, disabled: state.value.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
       'data-scope': 'carousel', 'data-part': 'root', 'data-orientation': props.orientation,
     }), { default: () => slots['default']?.(state.value) })
   },
@@ -213,14 +210,22 @@ export const CarouselRoot = defineComponent({
 
 export type CarouselValueChangeHandler = (value: string | null) => void
 export type CarouselPausedChangeHandler = (value: boolean) => void
-export type CarouselAnnounceHandler = (value: string) => void
 
-export const CarouselViewport = part('SectileCarouselViewport', 'viewport', 'div')
-export const CarouselTrack = part('SectileCarouselTrack', 'track', 'div')
-export const CarouselIndicatorGroup = registeredPart('SectileCarouselIndicatorGroup', 'indicators', 'indicator-group', 'div')
-export const CarouselPrevious = registeredPart('SectileCarouselPrevious', 'previous', 'previous', 'button')
-export const CarouselNext = registeredPart('SectileCarouselNext', 'next', 'next', 'button')
-export const CarouselPause = registeredPart('SectileCarouselPause', 'pause', 'pause', 'button')
+export const CarouselViewport = registeredPart('SectileCarouselViewport', 'viewport', 'viewport', 'div')
+export const CarouselTrack = defineComponent({
+  name: 'SectileCarouselTrack', inheritAttrs: false, props: partProps,
+  slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
+  setup(props, { attrs, slots }) {
+    const root = useRoot('CarouselTrack')
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, 'data-scope': 'carousel', 'data-part': 'track',
+    }), { default: () => slots['default']?.(root.state.value) })
+  },
+})
+export const CarouselIndicatorGroup = registeredPart('SectileCarouselIndicatorGroup', 'indicatorGroup', 'indicator-group', 'div')
+export const CarouselPrevious = registeredPart('SectileCarouselPrevious', 'previousButton', 'previous', 'button')
+export const CarouselNext = registeredPart('SectileCarouselNext', 'nextButton', 'next', 'button')
+export const CarouselPause = registeredPart('SectileCarouselPause', 'pauseButton', 'pause', 'button')
 
 export const CarouselSlide = defineComponent({
   name: 'SectileCarouselSlide', inheritAttrs: false,
@@ -231,16 +236,13 @@ export const CarouselSlide = defineComponent({
     const active = computed(() => root.state.value.value === props.value)
     const forcePresent = computed(() => props.forcePresent)
     const presence = useConditionalPresence(active, forcePresent)
+    const connect = useItemElement(() => props.value, root.slides)
+    const elementRef = (node: unknown): void => { connect(presence.register(node)) }
     const state = computed<CarouselSlideSlotProps>(() => ({ ...root.state.value, value: props.value, active: active.value, present: presence.present.value }))
     return (): VNodeChild => {
       const inactivePresent = !active.value && presence.present.value
       return h(Primitive, mergeProps(attrs, {
-        as: props.as,
-        asChild: props.asChild,
-        elementRef: (node: unknown) => {
-          const element = presence.register(node)
-          if (element !== undefined) root.registerSlide(element, props.value)
-        },
+        as: props.as, asChild: props.asChild, elementRef,
         ...root.slideAttributes(props.value),
         hidden: presence.hidden.value,
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
@@ -259,11 +261,11 @@ export const CarouselIndicator = defineComponent({
   slots: Object as SlotsType<{ default: (props: CarouselIndicatorSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CarouselIndicator')
+    const elementRef = useItemElement(() => props.value, root.indicators)
     const state = computed<CarouselIndicatorSlotProps>(() => ({ ...root.state.value, value: props.value, active: root.state.value.value === props.value }))
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
-      type: props.as === 'button' ? 'button' : undefined,
-      elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerIndicator(node, props.value) },
-      ...root.indicatorAttributes(props.value, state.value.active),
+      type: props.as === 'button' ? 'button' : undefined, elementRef,
+      ...root.indicatorAttributes(props.value),
       'data-sectile-carousel-indicator': props.value, 'data-scope': 'carousel', 'data-part': 'indicator',
       'data-state': state.value.active ? 'active' : 'inactive',
     }), { default: () => slots['default']?.(state.value) ?? [] },
@@ -271,27 +273,27 @@ export const CarouselIndicator = defineComponent({
   },
 })
 
-function part(name: string, dataPart: string, defaultAs: PrimitiveAs) { return defineComponent({ name, inheritAttrs: false, props: { ...partProps, as: { ...partProps.as, default: defaultAs } }, slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'carousel', 'data-part': dataPart }), { default: () => slots['default']?.(root.state.value) }) } }) }
-function registeredPart(name: string, registration: 'previous' | 'next' | 'pause' | 'indicators', dataPart: string, defaultAs: PrimitiveAs) {
+function registeredPart(name: string, part: CarouselPart, dataPart: string, defaultAs: PrimitiveAs) {
   return defineComponent({
     name, inheritAttrs: false,
     props: { ...partProps, as: { ...partProps.as, default: defaultAs } },
     slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name)
-      return (): VNodeChild => {
-        const projected = root.partAttributes(registration)
-        const movement = registration === 'previous' || registration === 'next'
-        return renderNamedPart(props, mergeProps(attrs, {
-          type: props.as === 'button' ? 'button' : undefined,
-          disabled: props.as === 'button' ? movement ? projected['aria-disabled'] === 'true' : root.state.value.disabled : undefined,
-          elementRef: (node: unknown) => root.register(registration, node instanceof HTMLElement ? node : undefined),
-          ...projected,
-          'data-scope': 'carousel', 'data-part': dataPart,
-        }), { default: () => slots['default']?.(root.state.value) ?? [] },
-        emptyButton => registration === 'indicators' ? undefined : root.controlLabel(registration, emptyButton || slots['default'] === undefined))
-      }
+      const elementRef = useItemElement(() => part, root.parts)
+      return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
+        type: props.as === 'button' ? 'button' : undefined,
+        // Only a disabled carousel disables the button. One that leads nowhere for now stays, with the focus.
+        disabled: props.as === 'button' ? root.state.value.disabled : undefined,
+        elementRef, ...root.partAttributes(part),
+        'data-scope': 'carousel', 'data-part': dataPart,
+      }), { default: () => slots['default']?.(root.state.value) ?? [] },
+      emptyButton => root.partLabel(part, emptyButton || slots['default'] === undefined))
     },
   })
 }
-function useRoot(partName: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${partName} must be used inside CarouselRoot.`); return root }
+function useRoot(part: string): Context {
+  const root = inject<Context>(key)
+  if (root === undefined) throw new TypeError(`${part.replace(/^Sectile/u, '')} must be used inside CarouselRoot.`)
+  return root
+}

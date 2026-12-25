@@ -4,8 +4,6 @@ import {
   h,
   inject,
   mergeProps,
-  onBeforeUnmount,
-  onMounted,
   provide,
   shallowRef,
   watch,
@@ -16,18 +14,21 @@ import {
   type VNodeChild,
 } from 'vue'
 import {
-  createEditable,
+  connectEditable,
+  createEditableController,
   getEditableInputAttributes,
+  type EditableConfiguration,
   type EditableConnection,
-  type EditableBindingOptions,
+  type EditableControlledValues,
+  type EditableController,
+  type EditableParts,
   type EditablePolicies,
   type EditableState,
 } from '@sectile/dom/editable'
-import { applyEditableEvent } from '@sectile/core/editable'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
-import { useNextTickTask } from './internal/scheduled-task.js'
+import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
+import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
 
 export interface EditableRootProps {
   readonly modelValue?: string
@@ -58,19 +59,17 @@ export interface EditablePartProps {
 }
 export interface EditableInputExpose { readonly element: HTMLInputElement | HTMLTextAreaElement | null }
 
+type PartName = keyof EditableParts
+type PartElements = { readonly [Name in PartName]: ShallowRef<NonNullable<EditableParts[Name]> | null> }
+
 interface EditableContext {
   readonly slotProps: ComputedRef<EditableRootSlotProps>
-  readonly root: ShallowRef<HTMLElement | null>
-  readonly preview: ShallowRef<HTMLElement | null>
-  readonly input: ShallowRef<HTMLInputElement | HTMLTextAreaElement | null>
-  readonly editTrigger: ShallowRef<HTMLElement | null>
-  readonly submitTrigger: ShallowRef<HTMLElement | null>
-  readonly cancelTrigger: ShallowRef<HTMLElement | null>
-  readonly multiline: ShallowRef<boolean>
+  readonly elements: PartElements
+  readonly name: ComputedRef<string | undefined>
   readonly inputAttributes: ComputedRef<Readonly<Record<string, string | undefined>>>
-  setMultiline(value: boolean): void
-  setInputComposing(composing: boolean): void
-  reset(): void
+  readonly prepareSubmission: FormControlPreparation
+  readonly reset: () => void
+  setMessages(messages: FormControlMessages): void
 }
 
 const editableContextKey = Symbol('SectileEditable')
@@ -98,148 +97,85 @@ export const EditableRoot = defineComponent({
     'update:editing': (_editing: boolean): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: EditableRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, slots, expose }) {
     const flags = useFormControlFlags(props)
-    const controlled = useControlledStateInvariant('EditableRoot', 'modelValue', () => props.modelValue)
-    const initial = controlled ? props.modelValue as string : props.defaultValue
-    const snapshot = shallowRef<EditableState>({ value: initial, draft: initial, editing: false })
-    const root = shallowRef<HTMLElement | null>(null)
-    const preview = shallowRef<HTMLElement | null>(null)
-    const input = shallowRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
-    const editTrigger = shallowRef<HTMLElement | null>(null)
-    const submitTrigger = shallowRef<HTMLElement | null>(null)
-    const cancelTrigger = shallowRef<HTMLElement | null>(null)
-    const multiline = shallowRef(false)
-    let connection: EditableConnection | null = null
-    let mounted = false
-    let restoreInputFocus = false
-
-    const refresh = (): void => {
-      if (connection !== null) snapshot.value = connection.getSnapshot().state
+    const elements: PartElements = {
+      preview: shallowRef(null), input: shallowRef(null),
+      editTrigger: shallowRef(null), submitTrigger: shallowRef(null), cancelTrigger: shallowRef(null),
     }
-    const mount = (): void => {
-      if (!mounted || root.value === null || preview.value === null || input.value === null) return
-      const binding: EditableBindingOptions = {
-        root: root.value,
-        preview: preview.value,
-        input: input.value,
-        ...(editTrigger.value === null ? {} : { editTrigger: editTrigger.value }),
-        ...(submitTrigger.value === null ? {} : { submitTrigger: submitTrigger.value }),
-        ...(cancelTrigger.value === null ? {} : { cancelTrigger: cancelTrigger.value }),
-        disabled: flags.value.disabled,
-        readOnly: flags.value.readonly,
-        submitOnBlur: props.submitOnBlur,
-        ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(props.name === undefined ? {} : { name: props.name }),
+    /** The elements that are there, once a value can be shown and changed. */
+    const readParts = (): EditableParts | undefined => {
+      const preview = elements.preview.value, input = elements.input.value
+      if (preview === null || input === null) return undefined
+      const { editTrigger: { value: editTrigger }, submitTrigger: { value: submitTrigger }, cancelTrigger: { value: cancelTrigger } } = elements
+      return {
+        preview, input, ...(editTrigger === null ? {} : { editTrigger }),
+        ...(submitTrigger === null ? {} : { submitTrigger }), ...(cancelTrigger === null ? {} : { cancelTrigger }),
+      }
+    }
+    let messages: FormControlMessages | undefined
+    const policies = computed<EditablePolicies | undefined>((previous) => keepRules(previous, props.policies))
+    const { controller, state, configuration, reset, connected } = useCompositeControl<
+      EditableState, EditableConfiguration, EditableControlledValues, EditableController, EditableConnection
+    >({
+      configuration: computed<EditableConfiguration>(() => ({
+        disabled: flags.value.disabled, readOnly: flags.value.readonly, submitOnBlur: props.submitOnBlur,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
         ...(props.label === undefined ? {} : { label: props.label }),
-      }
-      if (connection !== null) {
-        const result = connection.syncOptions(binding)
-        if (!result.ok) throw new TypeError(result.error.message)
-      } else connection = createEditable({ ...binding,
-        ...(controlled ? { value: props.modelValue as string } : { defaultValue: snapshot.value.value }),
-        onValueChange: (value: string) => emit('update:modelValue', value),
-        onEditingChange: (editing: boolean) => emit('update:editing', editing),
-        onUpdate: refresh,
-      })
-      refresh()
-      if (restoreInputFocus && snapshot.value.editing) input.value.focus()
-      restoreInputFocus = false
-    }
-    const reset = (): void => {
-      queueMicrotask(() => {
-        if (!mounted) return
-        mountTask.cancel()
-        connection?.disconnect()
-        connection = null
-        const value = controlled ? props.modelValue as string : initial
-        snapshot.value = { value, draft: value, editing: false }
-        mount()
-      })
-    }
-    const mountTask = useNextTickTask(mount)
-    let inputComposing = false
-    let reconnectPending = false
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-    let pendingMultiline: boolean | undefined
-    const requestMount = (): void => {
-      if (inputComposing || reconnectTimer !== null) {
-        reconnectPending = true
-        return
-      }
-      mountTask.schedule()
-    }
-    const setMultiline = (value: boolean): void => {
-      if (inputComposing || reconnectTimer !== null) {
-        pendingMultiline = value
-        reconnectPending = true
-      } else multiline.value = value
-    }
-    const setInputComposing = (composing: boolean): void => {
-      inputComposing = composing
-      if (composing || !reconnectPending || reconnectTimer !== null) return
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
-        if (!mounted || inputComposing) return
-        reconnectPending = false
-        if (pendingMultiline !== undefined) { multiline.value = pendingMultiline; pendingMultiline = undefined }
-        mountTask.schedule()
-      }, 0)
-    }
-
-    onMounted(() => {
-      mounted = true
-      mount()
+      })),
+      values: {
+        value: ownedValue<EditableState, EditableConfiguration, string>({
+          name: ['EditableRoot', 'modelValue'], read: () => props.modelValue, initial: props.defaultValue,
+          tell: (value) => { emit('update:modelValue', value) },
+        }),
+      },
+      create: (options) => createEditableController({ ...options, onEditingChange: (editing) => { emit('update:editing', editing) } }),
+      connect: (editable, root, onUpdate) => {
+        const parts = readParts()
+        return parts === undefined ? undefined : connectEditable({
+          ...parts, controller: editable, root, onUpdate, message: (issue, details) => messages?.(issue, details) ?? '',
+        })
+      },
     })
-    onBeforeUnmount(() => {
-      mounted = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      reconnectPending = false
-      pendingMultiline = undefined
-      restoreInputFocus = false
-      mountTask.cancel()
-      connection?.disconnect()
-      connection = null
-    })
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined || connection === null) return
-      const result = connection.syncControlledValue(value)
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value.state
-    })
-    watch(
-      [() => flags.value.disabled, () => flags.value.readonly, () => props.submitOnBlur, () => props.policies, () => props.label, () => props.name],
-      requestMount,
-    )
-    watch(input, (_next, previous) => {
-      if (previous !== null && previous.ownerDocument.activeElement === previous) restoreInputFocus = true
-    }, { flush: 'sync' })
-    watch([root, preview, input, editTrigger, submitTrigger, cancelTrigger], requestMount, { flush: 'post' })
+    // The page is patched as a whole before the control takes over the elements that are new in it.
+    watch(Object.values(elements), () => {
+      const parts = readParts(), connection = connected.current()
+      if (parts === undefined || connection === undefined) connected.reconnect()
+      else connection.setParts(parts)
+    }, { flush: 'post' })
 
     const slotProps = computed<EditableRootSlotProps>(() => {
-      const state = snapshot.value, { disabled, readonly } = flags.value
-      // Ask the Core transition whether the draft would commit, without applying it.
-      const invalid = state.editing && !disabled && !readonly && !applyEditableEvent(state, 'commit', props.policies).ok
-      return Object.freeze({ ...state, disabled, readonly, invalid })
+      const { disabled = false, readOnly = false } = configuration.value
+      const invalid = state.value.editing && !controller.canCommit()
+      return Object.freeze({ ...state.value, disabled, readonly: readOnly, invalid })
     })
     provide<EditableContext>(editableContextKey, {
-      slotProps, root, preview, input, editTrigger, submitTrigger, cancelTrigger, multiline,
+      slotProps, elements, name: computed(() => props.name),
       inputAttributes: computed(() => getEditableInputAttributes(props.label === undefined ? {} : { label: props.label })),
-      setInputComposing, setMultiline,
-      reset,
+      prepareSubmission: () => connected.current()?.prepareSubmission(),
+      reset: () => {
+        connected.current()?.handleEvent('cancel')
+        reset()
+        // The browser put back the text as it was first rendered.
+        connected.current()?.refresh()
+      },
+      setMessages: (next) => { messages = next },
     })
+    expose(connected.handle)
 
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as,
-      asChild: props.asChild,
-      elementRef: (element: unknown) => { root.value = element as HTMLElement | null },
-      'data-scope': 'editable',
-      'data-part': 'root',
-      'data-state': slotProps.value.editing ? 'editing' : 'idle',
-      'data-disabled': flags.value.disabled ? '' : undefined,
-      'data-readonly': flags.value.readonly ? '' : undefined,
-    }), { default: () => slots['default']?.(slotProps.value) })
+    return (): VNodeChild => {
+      const { editing, disabled, readonly } = slotProps.value
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as,
+        asChild: props.asChild,
+        elementRef: connected.setElement,
+        'data-scope': 'editable',
+        'data-part': 'root',
+        'data-state': editing ? 'editing' : 'idle',
+        'data-disabled': disabled ? '' : undefined,
+        'data-readonly': readonly ? '' : undefined,
+      }), { default: () => slots['default']?.(slotProps.value) })
+    }
   },
 })
 
@@ -249,7 +185,14 @@ export type EditableEditingChangeHandler = (editing: boolean) => void
 export const EditableArea = defineComponent({
   name: 'SectileEditableArea', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: EditableRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const context = useEditableContext('EditableArea'); return (): VNodeChild => renderPart(props, attrs, slots, context, 'area') },
+  setup(props, { attrs, slots }) {
+    const { slotProps } = useEditableContext('EditableArea')
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild,
+      'data-scope': 'editable', 'data-part': 'area',
+      'data-state': slotProps.value.editing ? 'editing' : 'idle',
+    }), { default: () => slots['default']?.(slotProps.value) })
+  },
 })
 
 export const EditablePreview = defineComponent({
@@ -257,14 +200,14 @@ export const EditablePreview = defineComponent({
   props: { ...partProps, as: { ...partProps.as, default: 'span' } },
   slots: Object as SlotsType<{ default: (props: EditableRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const context = useEditableContext('EditablePreview')
+    const { slotProps, elements } = useEditableContext('EditablePreview')
+    const elementRef = (element: unknown): void => { elements.preview.value = element as HTMLElement | null }
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild,
-      elementRef: (element: unknown) => { context.preview.value = element as HTMLElement | null },
-      hidden: context.slotProps.value.editing,
-      tabindex: context.slotProps.value.disabled ? -1 : 0,
+      as: props.as, asChild: props.asChild, elementRef,
+      hidden: slotProps.value.editing,
+      tabindex: slotProps.value.disabled ? -1 : 0,
       'data-scope': 'editable', 'data-part': 'preview',
-    }), { default: () => slots['default']?.(context.slotProps.value) })
+    }), { default: () => slots['default']?.(slotProps.value) })
   },
 })
 
@@ -278,26 +221,29 @@ export const EditableInput = defineComponent({
     required: { type: Boolean, default: false },
   },
   setup(props, { attrs, expose }) {
-    const context = useEditableContext('EditableInput')
-    expose({ get element() { return context.input.value } })
-    const participation = useNativeInputFormControl(context.input, { reset: context.reset })
+    const { slotProps, elements: { input }, name, inputAttributes, prepareSubmission, reset, setMessages } = useEditableContext('EditableInput')
+    expose({ get element() { return input.value } })
+    const participation = useNativeInputFormControl(input, { reset, prepareSubmission })
+    setMessages(participation.message)
     const renderServerValue = typeof window === 'undefined'
-    watch(() => props.multiline, context.setMultiline, { immediate: true })
-    return (): VNodeChild => h(context.multiline.value ? 'textarea' : 'input', mergeProps(attrs, {
-      ref: (element: unknown) => { context.input.value = element as HTMLInputElement | HTMLTextAreaElement | null },
-      ...(!context.multiline.value ? { type: props.type } : {}),
-      name: props.name,
+    // An input method writes into the element that it started in, so another one waits for its end.
+    const composing = shallowRef(false)
+    const multiline = computed<boolean>((previous) => composing.value ? previous ?? props.multiline : props.multiline)
+    return (): VNodeChild => h(multiline.value ? 'textarea' : 'input', mergeProps(attrs, {
+      ref: (element: unknown) => { input.value = element as HTMLInputElement | HTMLTextAreaElement | null },
+      ...(multiline.value ? {} : { type: props.type }),
+      name: props.name ?? name.value,
       form: props.form,
       required: props.required,
-      ...(renderServerValue ? { value: context.slotProps.value.draft } : {}),
-      hidden: !context.slotProps.value.editing,
-      disabled: context.slotProps.value.disabled,
-      readonly: context.slotProps.value.readonly,
-      ...context.inputAttributes.value,
-      onCompositionstart: () => context.setInputComposing(true),
-      onCompositionend: () => context.setInputComposing(false),
+      ...(renderServerValue ? { value: slotProps.value.draft } : {}),
+      hidden: !slotProps.value.editing,
+      disabled: slotProps.value.disabled,
+      readonly: slotProps.value.readonly,
+      ...inputAttributes.value,
+      onCompositionstart: () => { composing.value = true },
+      onCompositionend: () => { composing.value = false },
       'data-scope': 'editable', 'data-part': 'input',
-      'data-multiline': context.multiline.value ? 'true' : undefined,
+      'data-multiline': multiline.value ? 'true' : undefined,
     }, participation.controlProps.value))
   },
 })
@@ -317,31 +263,17 @@ function createTrigger(
     props: { ...partProps, as: { ...partProps.as, default: 'button' } },
     slots: Object as SlotsType<{ default: (props: EditableRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const context = useEditableContext(`Editable${label}Trigger`)
+      const { slotProps, elements } = useEditableContext(`Editable${label}Trigger`)
+      const elementRef = (element: unknown): void => { elements[key].value = element as HTMLElement | null }
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild,
-        elementRef: (element: unknown) => { context[key].value = element as HTMLElement | null },
+        as: props.as, asChild: props.asChild, elementRef,
         ...(props.as === 'button' && !props.asChild ? { type: 'button' } : {}),
-        hidden: context.slotProps.value.editing !== editing,
-        disabled: context.slotProps.value.disabled,
+        hidden: slotProps.value.editing !== editing,
+        disabled: slotProps.value.disabled,
         'data-scope': 'editable', 'data-part': part,
-      }), { default: () => slots['default']?.(context.slotProps.value) })
+      }), { default: () => slots['default']?.(slotProps.value) })
     },
   })
-}
-
-function renderPart(
-  props: EditablePartProps,
-  attrs: Record<string, unknown>,
-  slots: { readonly default?: (props: EditableRootSlotProps) => VNodeChild },
-  context: EditableContext,
-  part: string,
-): VNodeChild {
-  return h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild,
-    'data-scope': 'editable', 'data-part': part,
-    'data-state': context.slotProps.value.editing ? 'editing' : 'idle',
-  }), { default: () => slots.default?.(context.slotProps.value) })
 }
 
 function useEditableContext(part: string): EditableContext {

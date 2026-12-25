@@ -24,9 +24,13 @@
     "tests/form.dom.test.mjs",
     "tests/data-table.test.mjs",
     "tests/data-grid.test.mjs",
-    "tests/data-tree-grid.test.mjs"
+    "tests/data-tree-grid.test.mjs",
+    "tests/carousel-tags-editable.dom.test.mjs"
   ],
-  "excluded": [],
+  "excluded": [
+    { "source": "src/editable.ts", "reason": "Its value is one text, which names no item of a collection." },
+    { "source": "src/tags-input.ts", "reason": "Its tags are texts that the owner names itself, so none of them can be missing from a collection." }
+  ],
   "components": [
     { "id": "accordion", "source": "src/accordion.ts", "models": ["modelValue"] },
     { "id": "carousel", "source": "src/carousel.ts", "models": ["modelValue"] },

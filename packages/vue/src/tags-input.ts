@@ -1,19 +1,22 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch,
+  type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
-  createTagsInput, getTagsInputRemoveLabel, getTagsInputRootAttributes, getTagsInputTagAttributes,
-  type TagsInputConnection, type TagsInputPolicies, type TagsInputRemoveLabelResolver,
+  connectTagsInput, createTagsInputController, getTagsInputRemoveLabel, getTagsInputRootAttributes, getTagsInputTagAttributes,
+  type TagsInputChange, type TagsInputConfiguration, type TagsInputConnection, type TagsInputControlledValues,
+  type TagsInputController, type TagsInputPolicies, type TagsInputRemoveLabelResolver, type TagsInputState,
 } from '@sectile/dom/tags-input'
-import { replaceConnection } from '@sectile/dom/connection'
-export type { TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'
+export type { TagsInputChange, TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'
 import { Primitive, type PrimitiveAs } from './primitive.js'
+import { keepIDs } from './internal/collection.js'
+import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
+import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { renderNamedPart } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
-import { provideFormControlOwner } from './form/control.js'
 import {
   hiddenValueSubmissionCapabilities,
+  provideFormControlOwner,
   useCompositeFormControl,
   useFormSubmissionProps,
   useFormControlFlags,
@@ -33,7 +36,7 @@ export interface TagsInputRootProps {
   readonly form?: string
   readonly required?: boolean
   readonly policies?: TagsInputPolicies
-  /** Splits pasted text that contains a comma or line break into tags and emits `paste`. */
+  /** Splits pasted text that contains a comma or line break into tags. */
   readonly splitPaste?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -47,13 +50,11 @@ interface RootContext {
   readonly state: ComputedRef<TagsInputRootSlotProps>
   readonly label: ComputedRef<string>
   readonly removeLabel: ComputedRef<TagsInputRemoveLabelResolver | undefined>
-  /** The connection's current tag, whose removal control is the tags' only Tab stop. */
-  readonly current: Readonly<ShallowRef<number | null>>
-  registerRoot(element?: HTMLElement): void
-  registerInput(element?: HTMLInputElement): void
-  registerDelete(element: HTMLElement, index: number): void
-  setInputComposing(composing: boolean): void
-  clear(): void
+  /** The tag that a person is on, whose removal control is the only Tab stop of the tags. */
+  readonly current: ComputedRef<number | null>
+  readonly tags: ElementRegistry
+  readonly setInput: (node: unknown) => void
+  readonly clear: () => void
 }
 interface ItemContext { readonly state: ComputedRef<TagsInputItemSlotProps> }
 const rootKey = Symbol('SectileTagsInputRoot')
@@ -80,160 +81,75 @@ export const TagsInputRoot = defineComponent({
   emits: {
     'update:modelValue': (_value: readonly string[]): boolean => true,
     'update:inputValue': (_value: string): boolean => true,
-    paste: (_added: readonly string[], _skipped: readonly string[]): boolean => true,
+    announce: (_change: TagsInputChange): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: TagsInputRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props)
-    const direction = useHostDirection()
-    const root = shallowRef<HTMLElement | null>(null); const input = shallowRef<HTMLInputElement | null>(null)
+  setup(props, { attrs, emit, slots, expose }) {
+    type State = TagsInputState
+    type Configuration = TagsInputConfiguration
+    const flags = useFormControlFlags(props), direction = useHostDirection()
+    const input = shallowRef<HTMLInputElement>()
+    const policies = computed<TagsInputPolicies | undefined>((previous) => keepRules(previous, props.policies))
+    const { state: held, configuration, reset, connected } = useCompositeControl<
+      State, Configuration, TagsInputControlledValues, TagsInputController, TagsInputConnection
+    >({
+      configuration: computed<Configuration>(() => ({
+        disabled: flags.value.disabled, readOnly: flags.value.readonly, direction: direction.value, label: props.label, splitPaste: props.splitPaste,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+        ...(props.removeLabel === undefined ? {} : { removeLabel: props.removeLabel }),
+      })),
+      values: {
+        value: ownedValue<State, Configuration, readonly string[]>({
+          name: ['TagsInputRoot', 'modelValue'], initial: Object.freeze([...props.defaultValue]),
+          read: (previous) => props.modelValue === undefined ? undefined : keepIDs(previous, props.modelValue),
+          tell: (value) => { emit('update:modelValue', value) },
+        }),
+        inputValue: ownedValue<State, Configuration, string>({
+          name: ['TagsInputRoot', 'inputValue'], read: () => props.inputValue, initial: props.defaultInputValue,
+          tell: (value) => { emit('update:inputValue', value) },
+        }),
+      },
+      create: (options) => createTagsInputController({ ...options, onAnnounce: (change) => { emit('announce', change) } }),
+      connect: (controller, root, onUpdate) => input.value === undefined ? undefined
+        : connectTagsInput({ controller, root, input: input.value, onUpdate }),
+    })
+    watch(input, connected.reconnect, { flush: 'sync' })
+
+    const state = computed<TagsInputRootSlotProps>(() => {
+      const { tags, draft } = held.value, { disabled = false, readOnly = false } = configuration.value
+      return Object.freeze({ value: tags, inputValue: draft, disabled, readonly: readOnly })
+    })
     const submissionElements: Array<HTMLInputElement | null> = []
-    const initialTags = Object.freeze([...props.defaultValue])
-    const initialInput = props.defaultInputValue
     const submissionProps = useFormSubmissionProps({ element: () => null, capabilities: hiddenValueSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
-      root,
+      root: connected.element,
       focusTarget: input,
       submissions: () => state.value.value.map((_, index) => ({
         element: () => submissionElements[index] ?? null,
         capabilities: hiddenValueSubmissionCapabilities,
       })),
       reset: () => {
-        queueMicrotask(() => {
-          if (!valueControlled) localTags.value = initialTags
-          if (!inputControlled) localInput.value = initialInput
-          connect()
-        })
+        reset()
+        // The browser put back the text as it was first rendered.
+        connected.current()?.refresh()
       },
     })
     provideFormControlOwner()
-    const connection = shallowRef<TagsInputConnection>()
-    const localTags = shallowRef<readonly string[]>(props.modelValue ?? initialTags)
-    const localInput = shallowRef(props.inputValue ?? props.defaultInputValue)
-    // A connection starts with the input current; afterwards this mirrors its published current tag.
-    const current = shallowRef<number | null>(null)
-    const valueControlled = props.modelValue !== undefined; const inputControlled = props.inputValue !== undefined
-    let proposedInputValue: string | null = null
-    let connectedInput: HTMLInputElement | null = null
-    let inputComposing = false
-    let reconnectPending = false
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-    let mounted = false
-    const state = computed<TagsInputRootSlotProps>(() => Object.freeze({
-      value: props.modelValue ?? localTags.value, inputValue: props.inputValue ?? localInput.value,
-      disabled: flags.value.disabled, readonly: flags.value.readonly,
-    }))
-    const refresh = (): void => {
-      const snapshot = connection.value?.getSnapshot().state
-      if (snapshot === undefined) return
-      localTags.value = snapshot.tags; localInput.value = snapshot.draft; current.value = snapshot.current
-      refreshDeletes()
-    }
-    const refreshDeletes = (): void => {
-      if (root.value === null || connection.value === undefined) return
-      root.value.querySelectorAll<HTMLElement>('[data-sectile-tags-delete]').forEach((element) => {
-        connection.value?.setTagAttributes(element, Number(element.dataset['sectileTagsDelete']))
-      })
-    }
-    const syncControlledValues = (): void => {
-      if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({
-        ...(valueControlled ? { value: props.modelValue as readonly string[] } : {}),
-        ...(inputControlled ? { inputValue: props.inputValue as string } : {}),
-      })
-      if (!result.ok) {
-        if (result.error.code === 'invalid-tags-input-current') { requestConnect(); return }
-        throw new TypeError(result.error.message)
-      }
-      refresh()
-    }
-    const connect = (): void => replaceConnection(() => {
-      connection.value?.disconnect()
-      connection.value = undefined
-      connectedInput = input.value
-      if (!mounted || root.value === null || connectedInput === null) return
-      connection.value = createTagsInput({
-        root: root.value, input: connectedInput, direction: direction.value,
-        removeLabel: (value, index) => props.removeLabel?.(value, index),
-        ...(props.policies === undefined ? {} : { policies: props.policies }),
-        splitPaste: props.splitPaste, onPaste: (added, skipped) => emit('paste', added, skipped),
-        ...(valueControlled ? { value: props.modelValue as readonly string[] } : { defaultValue: localTags.value }),
-        ...(inputControlled
-          ? { inputValue: proposedInputValue ?? props.inputValue as string }
-          : { defaultInputValue: localInput.value }),
-        disabled: flags.value.disabled, readOnly: flags.value.readonly, label: props.label,
-        onValueChange: (next) => { localTags.value = next; emit('update:modelValue', next) },
-        onInputValueChange: (next) => {
-          localInput.value = next
-          emit('update:inputValue', next)
-          if (!inputControlled) return
-          proposedInputValue = next
-          const proposal = next
-          void nextTick(() => {
-            if (connection.value === undefined || proposedInputValue !== proposal) return
-            proposedInputValue = null
-            syncControlledValues()
-          })
-        },
-        onUpdate: refresh,
-      })
-      refresh()
-    })
-    // An owner that renders in its own input handler gets here before the connection has seen the event. The typed text is
-    // then in the element alone, and a connection that starts now would overwrite it, unless the owner answered already.
-    const holdsUnreadText = (): boolean => {
-      const draft = connection.value?.getSnapshot().state.draft
-      return draft !== undefined && connectedInput?.value !== draft && (!inputControlled || props.inputValue === draft)
-    }
-    const requestConnect = (): void => {
-      if (inputComposing || reconnectPending || holdsUnreadText()) reconnectLater()
-      else connect()
-    }
-    const setInputComposing = (composing: boolean): void => {
-      inputComposing = composing
-      if (!composing && reconnectPending) reconnectLater()
-    }
-    const reconnectLater = (): void => {
-      reconnectPending = true
-      if (inputComposing || reconnectTimer !== null) return
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
-        if (!mounted || inputComposing) return
-        reconnectPending = false
-        connect()
-      }, 0)
-    }
     provide<RootContext>(rootKey, {
-      state, label: computed(() => props.label),
-      removeLabel: computed(() => props.removeLabel), current,
-      registerRoot: (element) => { root.value = element ?? null }, registerInput: (element) => { input.value = element ?? null },
-      registerDelete: (element, index) => connection.value?.setTagAttributes(element, index),
-      setInputComposing,
-      clear: () => { for (let index = state.value.value.length - 1; index >= 0; index -= 1) connection.value?.handleEvent({ type: 'remove', index }) },
+      state, label: computed(() => props.label), removeLabel: computed(() => props.removeLabel), current: computed(() => held.value.current),
+      tags: connected.registry((connection, element, index) => { connection.setTagAttributes(element, Number(index)) },
+        (connection, element) => { connection.releaseTag(element) }),
+      setInput: (node) => { input.value = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined },
+      clear: () => { connected.current()?.handleEvent('clear') },
     })
-    onMounted(() => { mounted = true; connect() })
-    onBeforeUnmount(() => {
-      mounted = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      reconnectPending = false
-      proposedInputValue = null
-      connection.value?.disconnect()
-      connection.value = undefined
-    })
-    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies, () => props.splitPaste, direction], requestConnect)
-    watch(() => props.removeLabel, refreshDeletes, { flush: 'post' })
-    watch([() => props.modelValue, () => props.inputValue], () => {
-      proposedInputValue = null
-      if (!inputComposing && holdsUnreadText()) reconnectLater()
-      else syncControlledValues()
-    })
+    expose(connected.handle)
     return (): VNodeChild => {
+      const { disabled, readonly } = state.value
       const visual = h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.value = node instanceof HTMLElement ? node : null },
-        ...getTagsInputRootAttributes({ direction: direction.value, disabled: flags.value.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
+        as: props.as, asChild: props.asChild, elementRef: connected.setElement,
+        ...getTagsInputRootAttributes({ direction: direction.value, disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
         'data-scope': 'tags-input', 'data-part': 'root',
-        'data-disabled': flags.value.disabled ? '' : undefined, 'data-readonly': flags.value.readonly ? '' : undefined,
+        'data-disabled': disabled ? '' : undefined, 'data-readonly': readonly ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
       if (!participation.participating && props.name === undefined && props.form === undefined) return visual
       return [visual, ...state.value.value.map((tag, index) => h('input', {
@@ -249,7 +165,7 @@ export const TagsInputRoot = defineComponent({
 
 export type TagsInputValueChangeHandler = (value: readonly string[]) => void
 export type TagsInputInputValueChangeHandler = (value: string) => void
-export type TagsInputPasteHandler = (added: readonly string[], skipped: readonly string[]) => void
+export type TagsInputAnnounceHandler = (change: TagsInputChange) => void
 
 export const TagsInputItem = defineComponent({
   name: 'SectileTagsInputItem', inheritAttrs: false,
@@ -284,10 +200,10 @@ export const TagsInputItemDelete = defineComponent({
   props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: TagsInputItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('TagsInputItemDelete'); const item = useItem('TagsInputItemDelete')
+    const root = useRoot('TagsInputItemDelete'), item = useItem('TagsInputItemDelete')
+    const elementRef = useItemElement(() => String(item.state.value.index), root.tags)
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
-      type: props.as === 'button' ? 'button' : undefined,
-      elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerDelete(node, item.state.value.index) },
+      type: props.as === 'button' ? 'button' : undefined, elementRef,
       ...getTagsInputTagAttributes({ index: item.state.value.index, current: root.current.value }),
       'data-sectile-tags-delete': item.state.value.index, 'data-scope': 'tags-input', 'data-part': 'item-delete',
       disabled: item.state.value.disabled || item.state.value.readonly,
@@ -303,14 +219,11 @@ export const TagsInputInput = defineComponent({
     const root = useRoot('TagsInputInput')
     const renderServerValue = typeof window === 'undefined'
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild,
-      elementRef: (node: unknown) => root.registerInput(node instanceof HTMLInputElement ? node : undefined),
+      as: props.as, asChild: props.asChild, elementRef: root.setInput,
       type: 'text',
       ...(renderServerValue ? { value: root.state.value.inputValue } : {}),
       ...(root.state.value.disabled ? { disabled: true } : {}),
       readonly: root.state.value.readonly, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
-      onCompositionstart: () => root.setInputComposing(true),
-      onCompositionend: () => root.setInputComposing(false),
       'data-scope': 'tags-input', 'data-part': 'input',
     }))
   },

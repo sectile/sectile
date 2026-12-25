@@ -1,4 +1,4 @@
-/** What the trees and grids of this package share: the values of their owner, their items and their connection. */
+/** What the controls with one controller for their life share: the values of their owner, their items and their connection. */
 import { capitalize, computed, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue'
 import type { Result } from '@sectile/core'
 import type { RevisionSnapshot } from '@sectile/core/revision'
@@ -181,6 +181,18 @@ export function ownedCellValues<State extends CellState, Configuration>(
   }
 }
 
+/** A value that names no item, such as a text or a switch. A list is read with the one before, as {@link keepIDs} takes it. */
+export function ownedValue<State, Configuration, Value>(
+  { name: [component, prop], read, initial, tell }: Pick<OwnedValueOptions<State, Configuration, Value>, 'name' | 'initial' | 'tell'>
+    & { readonly read: (previous?: Value) => Value | undefined },
+): OwnedValue<State, Configuration, Value> {
+  const source = computed<Value | undefined>((previous) => read(previous))
+  return {
+    controlled: useControlledStateInvariant(component, prop, () => source.value), source, hear: tell,
+    take: ({ state }) => source.value ?? (state === null ? initial : undefined),
+  }
+}
+
 /** A value that the application only gives, and that the control never changes by itself. */
 export function givenValue<State, Configuration, Value>(
   source: ComputedRef<Value | undefined>,
@@ -276,11 +288,12 @@ export function useOwnedControl<
 
 export interface CompositeControlOptions<State, Configuration, Values, Controller, Connection>
   extends Omit<OwnedControlOptions<State, Configuration, Values, Controller, Connection>, 'connection'> {
-  readonly connect: (controller: Controller, root: HTMLElement, onUpdate: () => void) => Connection
+  /** Makes no connection while an element that the control cannot do without is missing. */
+  readonly connect: (controller: Controller, root: HTMLElement, onUpdate: () => void) => Connection | undefined
 }
 
 export interface CompositeControl<State, Configuration, Controller, Connection>
-  extends Pick<OwnedControl<State, Configuration, Controller>, 'controller' | 'state' | 'configuration'> {
+  extends Pick<OwnedControl<State, Configuration, Controller>, 'controller' | 'state' | 'configuration' | 'reset'> {
   readonly connected: ConnectedElement<Connection>
 }
 
@@ -297,8 +310,8 @@ export function useCompositeControl<
   const control = useOwnedControl<State, Configuration, Values, Controller, Connection>({
     ...options, connection: () => connected.current(),
   })
-  const { controller, state, configuration } = control
-  return { controller, state, configuration, connected }
+  const { controller, state, configuration, reset } = control
+  return { controller, state, configuration, reset, connected }
 }
 
 function isChange(change: unknown): change is { readonly value: unknown } {

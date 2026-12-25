@@ -576,7 +576,6 @@ export type {
   AccordionValueChangeHandler,
 } from './accordion.js'
 export type {
-  CarouselAnnounceHandler,
   CarouselPausedChangeHandler,
   CarouselValueChangeHandler,
 } from './carousel.js'
@@ -675,8 +674,8 @@ export type {
   TabsValueChangeHandler,
 } from './tabs.js'
 export type {
+  TagsInputAnnounceHandler,
   TagsInputInputValueChangeHandler,
-  TagsInputPasteHandler,
   TagsInputValueChangeHandler,
 } from './tags-input.js'
 export type {

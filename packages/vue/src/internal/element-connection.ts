@@ -58,7 +58,7 @@ export interface ConnectedElement<Connection> {
   readonly active: ComputedRef<boolean>
   readonly setElement: (node: unknown) => void
   current(): Connection | undefined
-  /** Puts a new connection in the place of the present one, for a control that was made again. */
+  /** Puts a new connection in the place of the present one, for a control that was made again or that shows another element. */
   reconnect(): void
   registry(
     bind: (connection: Connection, element: HTMLElement, id: string) => void,
@@ -67,7 +67,7 @@ export interface ConnectedElement<Connection> {
 }
 
 export function useConnectedElement<Connection extends ElementConnection>(
-  connect: (root: HTMLElement) => Connection,
+  connect: (root: HTMLElement) => Connection | undefined,
 ): ConnectedElement<Connection> {
   const element = shallowRef<HTMLElement>(), active = useHostActive()
   const registries: (() => void)[] = []
