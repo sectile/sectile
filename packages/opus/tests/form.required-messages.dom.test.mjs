@@ -17,7 +17,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
-const { createApp, h } = await import('vue')
+const { createApp, h, ref } = await import('vue')
 const O = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
@@ -100,6 +100,20 @@ for (const [index, [language, messages]] of [['English', undefined], ['Korean', 
     assert.deepEqual(shown(container), Object.fromEntries(Object.entries(controls).map(([name, [text]]) => [name, texts[text][index]])))
   })
 }
+
+test('a code that is not complete leads to its first empty cell, and a shorter one is told to its owner', async t => {
+  const code = ref('12345'), length = ref(4), readonly = ref(false)
+  const container = mount(t, () => h(O.Form, null, () => h(O.FormField, { name: 'code', label: 'Code', required: true }, () =>
+    h(O.PinInput, { length: length.value, readonly: readonly.value, modelValue: code.value, 'onUpdate:modelValue': value => { code.value = value } }))))
+  await settle()
+  assert.equal(code.value, '1234')
+  readonly.value = true; length.value = 3; await settle()
+  assert.equal(code.value, '123', 'a rule of the application holds for a code that nobody can edit now')
+  readonly.value = false; code.value = '1'; await settle()
+  container.querySelector('form').requestSubmit(); await settle()
+  const cells = [...container.querySelectorAll('[data-scope="pin-input"][data-part="input"]')]
+  assert.equal(cells.indexOf(document.activeElement), 1)
+})
 
 test('text constraints name their limit, and a pattern adds the title of the input', async t => {
   const constrained = {

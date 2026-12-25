@@ -23,6 +23,10 @@ test('PIN inputs render the configured length, masking and placeholders', async 
   assert.ok(maskedInputs.every(({ attrs }) => attrs.get('placeholder') === '○'))
   const custom = await render(UIPinInput, { length: 1, label: '보안 키' })
   assert.match(custom, /aria-label="보안 키 1 of 1"/)
+  assert.ok([...standardInputs, ...maskedInputs].every(({ attrs }) => attrs.get('inputmode') === 'numeric'))
+  // A phone shows no letters on its number pad.
+  const letters = renderedElements(await render(UIPinInput, { length: 2, inputmode: 'text' }))
+  assert.deepEqual(letters.map(({ attrs }) => attrs.get('inputmode')).filter(Boolean), ['text', 'text'])
 })
 
 test('quantity defaults render the input and unit, and allow custom unit presentation', async () => {
