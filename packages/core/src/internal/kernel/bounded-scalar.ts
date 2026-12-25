@@ -6,6 +6,7 @@ import {
   decimalQuotient,
   decimalToString,
   divideDecimal,
+  normalizePrecision,
   parseDecimal,
   reduceFraction,
   subtractDecimal,
@@ -105,8 +106,8 @@ export function formatRatioPercentage(
   scale: number = DEFAULT_PERCENTAGE_SCALE,
 ): string {
   if (ratio.denominator <= 0n) throw new RangeError('ratio denominator must be positive')
-  const scaleError = validateSafeCeiling(scale, 'precision')
-  if (scaleError !== null) throw new RangeError(scaleError.message)
+  const precision = normalizePrecision({ precision: scale })
+  if (!precision.ok) throw new RangeError(precision.error.message)
   const percentage = divideDecimal(
     { coefficient: ratio.numerator * 100n, scale: 0 },
     { coefficient: ratio.denominator, scale: 0 },

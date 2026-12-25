@@ -10,6 +10,7 @@ import {
 import { drain } from './internal/kernel/foundation.js'
 import { rejectRevisionInput, type MachineUpdate, type RevisionResult, type RevisionSnapshot } from './revision.js'
 import type { Result, SectileError } from './shared.js'
+import type { TextSelectionInput } from './text.js'
 
 /** What a host adds to a control: how it reads its keys and how it names what the machine asks for. */
 export interface ControlHost<Input, Event, Command, Effect, State = unknown> {
@@ -216,6 +217,12 @@ export interface OwnerPresence {
   readonly focused?: boolean
 }
 
+/** What the host of a control knows beside the values of the owner. */
+export interface HostPresence extends OwnerPresence {
+  /** Where the caret is in the text of the control, for a host that moves it without an event. */
+  readonly selection?: TextSelectionInput
+}
+
 /** A control whose owner can put other items and rules in the place of the old ones. */
 export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, Values extends object>
   extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'intent' | 'execute' | 'report' | 'refine'> {
@@ -225,7 +232,7 @@ export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, 
   readonly apply: (setup: Setup, state: State, event: Event) => Result<MachineUpdate<State, Command>>
   readonly reconcile: (setup: Setup, previous: State, proposed: State) => Result<State>
   /** Takes the values of the owner for these items, which may be other ones than the state was made for. */
-  readonly synchronize: (setup: Setup, state: State, values: Values & OwnerPresence) => Result<MachineUpdate<State, Command>>
+  readonly synchronize: (setup: Setup, state: State, values: Values & HostPresence) => Result<MachineUpdate<State, Command>>
 }
 
 export interface ConfiguredController<Configuration, State, Event, Input, Effect, Values extends object>
@@ -233,14 +240,14 @@ export interface ConfiguredController<Configuration, State, Event, Input, Effect
   /** Whether a person may use the control, and whether they may change something in it. */
   getInteraction(): InteractionState
   /** Takes the values that the owner holds. Each value is given exactly when the control was created with it. */
-  syncControlledValues(values: Values & OwnerPresence): Result<RevisionSnapshot<State>>
+  syncControlledValues(values: Values & HostPresence): Result<RevisionSnapshot<State>>
   /**
    * Puts other items and rules in the place of the old ones, together with the values that belong to them. What a
    * configuration leaves out takes its default. A person keeps the place, and an edit goes on, as far as the new items
    * allow it. A value that the control keeps itself stays too, unless another one is given with the items, such as one
    * that had to wait for its item.
    */
-  configure(configuration: Configuration, values?: Values & OwnerPresence): Result<RevisionSnapshot<State>>
+  configure(configuration: Configuration, values?: Values & HostPresence): Result<RevisionSnapshot<State>>
 }
 
 export interface ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values extends object> {

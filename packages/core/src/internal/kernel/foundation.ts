@@ -27,7 +27,6 @@ type SafeCeilingName =
   | 'maxRows'
   | 'maxScale'
   | 'maxTokens'
-  | 'precision'
   | 'siblingCount'
   | 'total'
 
@@ -49,7 +48,6 @@ const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = 
   maxRows: 'invalid-max-rows',
   maxScale: 'invalid-max-scale',
   maxTokens: 'invalid-max-tokens',
-  precision: 'invalid-precision',
   siblingCount: 'invalid-sibling-count',
   total: 'invalid-total',
 })

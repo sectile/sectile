@@ -19,8 +19,11 @@ import { join } from 'node:path'
 // goes away, bring it to 570,287 bytes. DOM, Terminal and Vue decided these and are 40,427 bytes smaller.
 // One controller each for a carousel, a tags input and an editable, and the time of a rotation, bring it to 582,669 bytes.
 // DOM, Terminal and Vue decided these and are 12,641 bytes smaller.
+// One controller each for a number and a quantity, a calculator without recursion, a typed number that comes back as it
+// was typed and a typed text that goes over into another unit or format bring it to 593,695 bytes. DOM, Terminal and Vue
+// decided these and are 14,384 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 584_000,
+  javascriptBytes: 595_000,
 })
 
 async function files(directory) {

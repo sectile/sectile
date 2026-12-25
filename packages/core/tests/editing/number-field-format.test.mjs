@@ -161,7 +161,7 @@ test('quantity field reads its number in the format, beside a unit too', () => {
     { id: 'kilogram', symbol: 'kg', dimension: { mass: 1 }, scale: '1000' },
   ])
   const policies = { registry, canonicalUnit: 'gram', evaluator: createCalculatorExpression(), format: createNumberFieldFormat({ locale: 'de-DE', minimumFractionDigits: 2 }) }
-  const state = createQuantityFieldState(policies, { value: '1234500', unit: 'gram' }, 'kilogram')
+  const state = createQuantityFieldState(policies, { quantity: { value: '1234500', unit: 'gram' }, displayUnit: 'kilogram' })
   assert.equal(state.inputState.snapshot.text, '1234,5')
   const typed = unwrap(applyQuantityFieldEvent({ ...state, inputState: edit('1.500,25 g') }, 'commit', policies))
   assert.deepEqual(typed.state.quantity, { value: '1500.25', unit: 'gram' })

@@ -382,6 +382,34 @@ export function cancelTextComposition(state: TextEditingState): Result<TextEditi
   return ok(stateFromSnapshot(state.composition.baseline))
 }
 
+/**
+ * Where a selection belongs once `next` takes the place of a text: beside the same characters, or at the end when it
+ * was there. An owner that answers with another text changes what was just typed, before the caret, so what stands
+ * after the change keeps its distance to the end.
+ */
+export function remapTextSelection(selection: TextSelectionInput, previous: string, next: string): TextSelectionInput {
+  let start = 0
+  while (start < Math.min(previous.length, next.length) && previous.charCodeAt(start) === next.charCodeAt(start)) start += 1
+  if (!isKnownTextCodeUnitBoundary(previous, start) || !isKnownTextCodeUnitBoundary(next, start)) start -= 1
+  const place = (offset: number): number => {
+    if (offset === previous.length) return next.length
+    if (offset <= start) return offset
+    const mapped = Math.max(start, next.length - (previous.length - offset))
+    return isKnownTextCodeUnitBoundary(next, mapped) ? mapped : mapped - 1
+  }
+  return Object.freeze({
+    anchorCodeUnitOffset: place(selection.anchorCodeUnitOffset), focusCodeUnitOffset: place(selection.focusCodeUnitOffset),
+  })
+}
+
+/** The state with another text in the place of its own. It ends a composition and keeps the place of the selection. */
+export function remapTextState(state: TextEditingState, text: string): TextEditingState {
+  const { selection, text: previous } = state.snapshot
+  return previous === text && state.composition === null
+    ? state
+    : createTextEditingState(text, remapTextSelection(selection, previous, text))
+}
+
 function createSnapshot(
   text: string,
   selection: TextSelectionInput,

@@ -8,6 +8,8 @@ export {
   isTextCodeUnitBoundary,
   isWellFormedPlainText,
   normalizeTextEditingState,
+  remapTextSelection,
+  remapTextState,
   replacePlainText,
   replaceTextState,
   sameTextEditingState,

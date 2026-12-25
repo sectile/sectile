@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "466f773b097b033034f4a495ddb983c0464427b360af2a2e421fc6804496f239",
+    "publicSignatureFingerprint": "fb4893575de726d47b104d196fbd0d1a0d62a3d485e085f807e58b9de7bf7e19",
     "subpaths": [
       ".",
       "./accordion",
@@ -218,7 +218,6 @@
       "invalid-calculator-expression",
       "invalid-calculator-number",
       "invalid-candidate-label",
-      "invalid-canonical-quantity",
       "invalid-carousel-event",
       "invalid-carousel-pause",
       "invalid-cascade-event",
@@ -288,10 +287,10 @@
       "invalid-node",
       "invalid-number-evaluator",
       "invalid-number-field-evaluation",
+      "invalid-number-field-event",
       "invalid-number-field-format",
       "invalid-number-field-maximum",
       "invalid-number-field-minimum",
-      "invalid-number-field-text-event",
       "invalid-number-field-value",
       "invalid-number-literal",
       "invalid-open-event",
@@ -312,6 +311,7 @@
       "invalid-popup-event",
       "invalid-popup-state",
       "invalid-precision",
+      "invalid-quantity-field-event",
       "invalid-quantity-input",
       "invalid-quantity-maximum",
       "invalid-quantity-minimum",
@@ -370,7 +370,6 @@
       "invalid-unit-id",
       "invalid-unit-offset",
       "invalid-unit-registry",
-      "invalid-unit-rounding",
       "invalid-unit-scale",
       "invalid-unit-symbol",
       "invalid-unit-system",
@@ -415,7 +414,6 @@
       "meter-value-outside-range",
       "missing-candidate-label",
       "missing-parent",
-      "missing-quantity-expression-result",
       "multi-thumb-cursor-outside-domain",
       "multi-thumb-target-unavailable",
       "no-candidate",
@@ -423,6 +421,7 @@
       "non-positive-step",
       "not-controlled",
       "number-evaluator-threw",
+      "number-field-code-unit-ceiling-exceeded",
       "number-field-composition-active",
       "number-field-value-above-maximum",
       "number-field-value-below-minimum",
@@ -437,6 +436,7 @@
       "progress-value-outside-range",
       "quantity-above-maximum",
       "quantity-below-minimum",
+      "quantity-code-unit-ceiling-exceeded",
       "quantity-commit-during-composition",
       "reorder-id-missing",
       "reorder-tree-capacity-exceeded",
@@ -531,8 +531,8 @@
       "unexpected-calculator-token",
       "unexpected-pagination-success",
       "unexpected-valid-result",
-      "unit-conversion-zero-scale",
       "unit-exponent-out-of-range",
+      "unit-expression-ceiling-exceeded",
       "unknown-canonical-unit",
       "unknown-display-unit",
       "unknown-unit",
@@ -541,7 +541,6 @@
       "unsupported-dom-key",
       "unsupported-dom-text-input",
       "unsupported-json-data-key",
-      "unsupported-number-field-event",
       "unsupported-terminal-key",
       "unsupported-terminal-text-input"
     ]
@@ -604,6 +603,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "Sliders, window splitters and spin buttons keep a decimal value instead of a tick, so it survives another range; each has one controller that keeps it with its owner. A spin button names why it refuses a typed text, unknown events are refused under their own codes, the ratio algebra without a user is gone, and a range has no count ceiling unless the caller names one."
+    "reason": "Number and quantity fields keep their value with its owner, a typed quantity keeps its number, and the unit system of the United States has its own name"
   }
 }

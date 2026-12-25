@@ -11,6 +11,8 @@ import {
   isTextCodeUnitBoundary,
   isWellFormedPlainText,
   normalizeTextEditingState,
+  remapTextSelection,
+  remapTextState,
   replacePlainText,
   replaceTextState,
   slicePlainText,
@@ -352,6 +354,25 @@ test('public text events reduce replacement and composition as one atomic state 
 
   const cancelled = unwrap(applyTextEvent(started.state, { type: 'composition-cancel' }))
   assert.deepEqual(cancelled.state, replaced.state)
+})
+
+test('another text keeps the selection beside the same characters', () => {
+  const mapped = (text, caret, next) => {
+    const { snapshot } = remapTextState(createTextEditingState(text, { anchorCodeUnitOffset: caret, focusCodeUnitOffset: caret }), next)
+    return `${snapshot.text.slice(0, snapshot.selection.focusCodeUnitOffset)}|${snapshot.text.slice(snapshot.selection.focusCodeUnitOffset)}`
+  }
+  for (const [text, caret, next, expected] of [
+    ['AxBCD', 2, 'AXBCD', 'AX|BCD'], ['12a34', 3, '1234', '12|34'], ['123-48567', 6, '123-48567', '123-48|567'], ['1234', 4, '123-4', '123-4|'],
+    ['abc', 1, 'aXYbc', 'a|XYbc'], ['abcd', 2, '', '|'], ['', 0, 'ab', 'ab|'],
+    // A caret never lands inside a surrogate pair, also when two of them begin alike.
+    ['ab', 1, '😀', '|😀'], ['😀b', 2, '😁b', '😁|b'], ['😀', 0, '😁', '|😁'],
+  ]) assert.equal(mapped(text, caret, next), expected, `${text} at ${caret} as ${next}`)
+  assert.deepEqual(remapTextSelection({ anchorCodeUnitOffset: 3, focusCodeUnitOffset: 1 }, 'abcd', 'abXcd'), { anchorCodeUnitOffset: 4, focusCodeUnitOffset: 1 })
+  // The same text is the same state, and another one ends a composition.
+  const composing = unwrap(startTextComposition(createTextEditingState('a', endSelection('a')), 1, 1, 'ㅎ', endSelection('aㅎ')))
+  const state = createTextEditingState('ab', endSelection('ab'))
+  assert.equal(remapTextState(state, 'ab'), state)
+  assert.deepEqual([remapTextState(composing, 'aㅎ').composition, remapTextState(composing, 'x').snapshot.text], [null, 'x'])
 })
 
 test('ISSUE-140: text canonicalization captures external selection and composition fields once', () => {

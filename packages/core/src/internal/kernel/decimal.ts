@@ -1,9 +1,32 @@
+import type { Result } from '../../shared.js'
+import { fail, ok } from './foundation.js'
+
 export interface ExactDecimal {
   readonly coefficient: bigint
   readonly scale: number
 }
 
 export type DecimalRounding = 'half-even' | 'half-up' | 'toward-zero'
+
+/** What stays of a number that does not come out: how many decimals, and what the last one becomes. */
+export interface DecimalPrecision {
+  readonly precision: number
+  readonly rounding: DecimalRounding
+}
+
+/** The most decimals that a rounded number keeps. */
+export const MAX_PRECISION = 1_000
+
+export function normalizePrecision({ precision = 12, rounding = 'half-even' }: {
+  readonly precision?: number | undefined; readonly rounding?: DecimalRounding | undefined
+}): Result<DecimalPrecision> {
+  if (!Number.isSafeInteger(precision) || precision < 0 || precision > MAX_PRECISION) {
+    return fail('construction', 'invalid-precision', `precision must be a whole number of decimals from 0 through ${MAX_PRECISION}.`, { precision })
+  }
+  return isDecimalRounding(rounding)
+    ? ok(Object.freeze({ precision, rounding }))
+    : fail('construction', 'invalid-decimal-rounding', 'rounding must be half-even, half-up, or toward-zero.', { rounding })
+}
 
 const DECIMAL = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/u
 const ZERO = 48
@@ -124,6 +147,10 @@ export function divideDecimal(
     }
   }
   return normalizeDecimal({ coefficient: negative ? -coefficient : coefficient, scale })
+}
+
+export function roundDecimal(value: ExactDecimal, scale: number, rounding: DecimalRounding): ExactDecimal {
+  return divideDecimal(value, { coefficient: 1n, scale: 0 }, scale, rounding) as ExactDecimal
 }
 
 export function greatestCommonDivisor(left: bigint, right: bigint): bigint {

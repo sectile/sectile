@@ -3,13 +3,16 @@ import type { Result } from './shared.js'
 import {
   decimalToString,
   divideDecimal,
+  normalizePrecision,
   parseDecimal,
   pow10,
   reduceFraction,
   type DecimalRounding,
   type ExactDecimal,
 } from './internal/kernel/decimal.js'
-import { fail, ok, validateSafeCeiling } from './internal/kernel/foundation.js'
+import { fail, ok } from './internal/kernel/foundation.js'
+
+export type { DecimalRounding } from './internal/kernel/decimal.js'
 
 export type UnitID = string
 export type Dimension = Readonly<Record<string, number>>
@@ -21,6 +24,7 @@ export interface UnitRatio {
 
 export type UnitScalar = string | UnitRatio
 
+/** A unit. Its ID, its symbol and its aliases are its names, and no other unit of the registry has one of them. */
 export interface UnitDefinition {
   readonly id: UnitID
   readonly symbol: string
@@ -40,11 +44,16 @@ export interface UnitExpression {
   readonly dimension: Dimension
   readonly scale: UnitScalar
   readonly offset?: UnitScalar
+  /** The unit that the expression names, or the first one of its size when it is made of several. */
   readonly resolvedUnit: UnitID | null
   readonly factors: readonly UnitExpressionFactor[]
 }
 
 export interface UnitConversionOptions {
+  /**
+   * How many decimals a number keeps that does not come out, 12 by default and 1,000 at most. Between two units of one
+   * size the number stays as it is.
+   */
   readonly precision?: number
   readonly rounding?: DecimalRounding
 }
@@ -65,7 +74,13 @@ export interface UnitRegistry {
   readonly units: readonly UnitDefinition[]
   get(id: UnitID): UnitDefinition | null
   compatible(left: UnitID, right: UnitID): boolean
+  /** Reads a name of a unit, or units with whole exponents that are multiplied and divided. */
   parse(expression: string): Result<UnitExpression>
+  /**
+   * Where a unit can start that reaches the end of a text, the shortest one first, such as 4 and 3 in `150cm` for `m`
+   * and `cm`. It reads the text once.
+   */
+  findSuffixes(text: string): readonly number[]
   convert(value: string, from: UnitID, to: UnitID, options?: UnitConversionOptions): Result<UnitConversion>
   convertExpression(
     value: string,
@@ -92,14 +107,22 @@ export interface UnitSystemProfile {
   getUnits(canonicalUnit: UnitID): readonly UnitID[]
 }
 
-interface NormalizedUnit {
-  readonly definition: UnitDefinition
+interface Fraction { readonly numerator: bigint; readonly denominator: bigint }
+
+/** What a number of a unit amounts to. */
+interface Measure {
   readonly dimensionKey: string
   readonly scale: Fraction
   readonly offset: Fraction
 }
 
-interface Fraction { readonly numerator: bigint; readonly denominator: bigint }
+interface NormalizedUnit extends Measure { readonly definition: UnitDefinition }
+
+interface MeasuredExpression extends Measure { readonly expression: UnitExpression }
+
+const MAX_EXPRESSION_CODE_UNITS = 1_024
+const MAX_EXPRESSION_FACTORS = 32
+const MAX_EXPONENT = 16
 
 export function createUnitRegistry(definitions: readonly UnitDefinition[]): UnitRegistry {
   return unwrap(tryCreateUnitRegistry(definitions))
@@ -119,8 +142,11 @@ export function tryCreateUnitRegistry(definitions: readonly UnitDefinition[]): R
     units.set(normalized.value.definition.id, normalized.value)
   }
   const publicUnits = Object.freeze([...units.values()].map(({ definition }) => definition))
-  const tokens = createUnitTokens(units)
-  if (!tokens.ok) return tokens
+  const named = indexUnitNames(publicUnits)
+  if (!named.ok) return named
+  const names = named.value
+  const measure = (from: string | UnitExpression): Result<MeasuredExpression> =>
+    typeof from === 'string' ? parseUnitExpression(units, names, from) : normalizeUnitExpression(units, from)
   const registry: UnitRegistry = Object.freeze({
     units: publicUnits,
     get(id: UnitID): UnitDefinition | null {
@@ -132,10 +158,19 @@ export function tryCreateUnitRegistry(definitions: readonly UnitDefinition[]): R
       return a !== undefined && b !== undefined && a.dimensionKey === b.dimensionKey
     },
     parse(expression: string): Result<UnitExpression> {
-      return parseUnitExpression(units, tokens.value, expression)
+      const measured = parseUnitExpression(units, names, expression)
+      return measured.ok ? ok(measured.value.expression) : measured
+    },
+    findSuffixes(text: string): readonly number[] {
+      return typeof text === 'string' ? findUnitSuffixes(names, text) : Object.freeze([])
     },
     convert(value: string, from: UnitID, to: UnitID, options: UnitConversionOptions = {}): Result<UnitConversion> {
-      return convertUnitValue(units, value, from, to, options)
+      const source = units.get(from), target = units.get(to)
+      if (source === undefined || target === undefined) {
+        return fail('transition-rejection', 'unknown-unit', 'Unit conversion requires registered source and target units.', { from, to })
+      }
+      const converted = convertNumber(value, source, target, options)
+      return converted.ok ? ok(Object.freeze({ value: converted.value, from, to })) : converted
     },
     convertExpression(
       value: string,
@@ -143,12 +178,34 @@ export function tryCreateUnitRegistry(definitions: readonly UnitDefinition[]): R
       to: UnitID,
       options: UnitConversionOptions = {},
     ): Result<UnitExpressionConversion> {
-      const expression = typeof from === 'string' ? parseUnitExpression(units, tokens.value, from) : normalizeUnitExpression(units, from)
-      if (!expression.ok) return expression
-      return convertExpressionValue(units, value, expression.value, to, options)
+      const source = measure(from), target = units.get(to)
+      if (!source.ok) return source
+      if (target === undefined) return fail('transition-rejection', 'unknown-unit', 'Unit conversion requires a registered target unit.', { to })
+      const converted = convertNumber(value, source.value, target, options)
+      return converted.ok ? ok(Object.freeze({ value: converted.value, from: source.value.expression, to })) : converted
     },
   })
   return ok(registry)
+}
+
+/** The number that stands for the same amount in another unit. */
+function convertNumber(value: string, from: Measure, to: Measure, options: UnitConversionOptions): Result<string> {
+  if (from.dimensionKey !== to.dimensionKey) {
+    return fail('transition-rejection', 'incompatible-unit-dimensions', 'Unit conversion requires matching dimensions.', { from: from.dimensionKey, to: to.dimensionKey })
+  }
+  const parsed = typeof value === 'string' ? parseDecimal(value) : null
+  if (parsed === null) {
+    return fail('transition-rejection', 'invalid-unit-value', 'Unit conversion value must be finite decimal text.', { value })
+  }
+  const kept = normalizePrecision(options)
+  if (!kept.ok) return kept
+  if (sameFraction(from.scale, to.scale) && sameFraction(from.offset, to.offset)) return ok(decimalToString(parsed))
+  const amount = addFractions(multiplyFractions(decimalFraction(parsed), from.scale), from.offset)
+  const { numerator, denominator } = divideFractions(subtractFractions(amount, to.offset), to.scale)
+  const { precision, rounding } = kept.value
+  return ok(decimalToString(divideDecimal(
+    { coefficient: numerator, scale: 0 }, { coefficient: denominator, scale: 0 }, precision, rounding,
+  ) as ExactDecimal))
 }
 
 export function createUnitSystemProfile(
@@ -199,79 +256,111 @@ export function tryCreateUnitSystemProfile(
   }))
 }
 
-interface UnitToken { readonly text: string; readonly unit: UnitID }
+interface UnitName { readonly text: string; readonly unit: UnitID }
 
-function createUnitTokens(units: ReadonlyMap<UnitID, NormalizedUnit>): Result<readonly UnitToken[]> {
-  const tokens = new Map<string, UnitID>()
-  for (const { definition } of units.values()) {
-    const candidates = [definition.id, definition.symbol, ...(definition.aliases ?? [])]
-    for (const token of candidates) {
-      if (containsUnitGrammar(token)) continue
-      const previous = tokens.get(token)
-      if (previous !== undefined && previous !== definition.id) {
-        return fail('construction', 'ambiguous-unit-token', 'Unit symbols and aliases must resolve to one unit.', { token, units: [previous, definition.id] })
-      }
-      tokens.set(token, definition.id)
-    }
-  }
-  return ok(Object.freeze([...tokens].map(([text, unit]) => Object.freeze({ text, unit }))
-    .sort((left, right) => right.text.length - left.text.length)))
+interface UnitNames {
+  readonly all: ReadonlyMap<string, UnitID>
+  readonly longest: number
+  /** The names that can be a factor, by their first character and the longest one first. */
+  readonly factors: ReadonlyMap<string, readonly UnitName[]>
 }
 
-function containsUnitGrammar(token: string): boolean {
-  return /[*/·^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/u.test(token)
+function indexUnitNames(units: readonly UnitDefinition[]): Result<UnitNames> {
+  const all = new Map<string, UnitID>()
+  let longest = 0
+  for (const { id, symbol, aliases = [] } of units) {
+    for (const name of [id, symbol, ...aliases]) {
+      const other = all.get(name)
+      if (other !== undefined && other !== id) {
+        return fail('construction', 'ambiguous-unit-token', 'A name must belong to one unit.', { token: name, units: [other, id] })
+      }
+      all.set(name, id)
+      longest = Math.max(longest, name.length)
+    }
+  }
+  const factors = new Map<string, UnitName[]>()
+  // A name with an operator or an exponent in it, such as `m/s²`, can only be read as a whole.
+  for (const [text, unit] of [...all].sort(([left], [right]) => right.length - left.length)) {
+    if (UNIT_OPERATOR.test(text)) continue
+    const first = text.charAt(0), names = factors.get(first)
+    if (names === undefined) factors.set(first, [{ text, unit }])
+    else names.push({ text, unit })
+  }
+  return ok({ all, factors, longest })
+}
+
+const UNIT_OPERATOR = /[*/·^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/u
+/** What can follow the name of a factor. */
+const UNIT_BOUNDARY = /[\s*/·^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/u
+
+interface UnitFactor extends UnitExpressionFactor {
+  /** Where the factor after it starts, or the length of the text when it is the last one. */
+  readonly next: number
+  readonly divides: boolean
+}
+
+/** Reads the factor at a place of a text, and what connects it with the one after it. */
+function readUnitFactor({ factors }: UnitNames, text: string, start: number): Result<UnitFactor> {
+  const name = factors.get(text.charAt(start))?.find((candidate) => {
+    const end = start + candidate.text.length
+    return text.startsWith(candidate.text, start) && (end === text.length || UNIT_BOUNDARY.test(text.charAt(end)))
+  })
+  if (name === undefined) {
+    return fail('transition-rejection', 'unknown-unit-token', 'Unit expression contains a name that no unit has.', { expression: text, position: start })
+  }
+  const exponent = readUnitExponent(text, start + name.text.length)
+  if (!exponent.ok) return exponent
+  const end = skipSpaces(text, exponent.value.end)
+  const separator = text.charAt(end), separated = separator === '/' || separator === '*' || separator === '·'
+  const next = separated ? skipSpaces(text, end + 1) : end
+  return end === text.length || next < text.length && (separated || end > exponent.value.end)
+    ? ok({ unit: name.unit, exponent: exponent.value.exponent, next, divides: separator === '/' })
+    : fail('transition-rejection', 'invalid-unit-expression', 'Units must be separated by a space, a multiplication or a division.', { expression: text, position: end })
+}
+
+function findUnitSuffixes(names: UnitNames, source: string): readonly number[] {
+  const text = source.trimEnd(), starts: number[] = []
+  const reaching = new Set<number>([text.length])
+  for (let start = text.length - 1; start >= 0; start -= 1) {
+    const factor = readUnitFactor(names, text, start)
+    if (factor.ok && reaching.has(factor.value.next)) reaching.add(start)
+    if (reaching.has(start) || text.length - start <= names.longest && names.all.has(text.slice(start))) starts.push(start)
+  }
+  return Object.freeze(starts)
 }
 
 function parseUnitExpression(
   units: ReadonlyMap<UnitID, NormalizedUnit>,
-  tokens: readonly UnitToken[],
+  names: UnitNames,
   source: string,
-): Result<UnitExpression> {
-  if (typeof source !== 'string' || source.trim().length === 0) {
-    return fail('transition-rejection', 'empty-unit-expression', 'Unit expression must not be empty.')
+): Result<MeasuredExpression> {
+  const text = typeof source === 'string' ? source.trim() : ''
+  if (text === '') return fail('transition-rejection', 'empty-unit-expression', 'Unit expression must not be empty.')
+  if (text.length > MAX_EXPRESSION_CODE_UNITS) {
+    return fail('resource-rejection', 'unit-expression-ceiling-exceeded', 'Unit expression is too long.', { codeUnits: text.length, maxCodeUnits: MAX_EXPRESSION_CODE_UNITS })
   }
-  const input = source.trim()
+  const named = names.all.get(text)
+  if (named !== undefined) return measureUnitExpression(units, text, [{ unit: named, exponent: 1 }])
   const factors: UnitExpressionFactor[] = []
-  let position = 0
-  let sign: 1 | -1 = 1
-  while (position < input.length) {
-    position = skipSpaces(input, position)
-    const token = tokens.find((candidate) => input.startsWith(candidate.text, position)
-      && isUnitBoundary(input[position + candidate.text.length]))
-    if (token === undefined) {
-      return fail('transition-rejection', 'unknown-unit-token', 'Unit expression contains an unknown or ambiguous token.', { expression: source, position })
-    }
-    position += token.text.length
-    const exponent = parseUnitExponent(input, position)
-    if (!exponent.ok) return exponent
-    position = exponent.value.position
-    const signedExponent = exponent.value.value * sign
-    if (signedExponent === 0 || Math.abs(signedExponent) > 16) {
-      return fail('transition-rejection', 'unit-exponent-out-of-range', 'Unit exponents must be non-zero integers from -16 through 16.', { exponent: signedExponent })
-    }
-    factors.push(Object.freeze({ unit: token.unit, exponent: signedExponent }))
-    const beforeSpace = position
-    position = skipSpaces(input, position)
-    if (position >= input.length) break
-    const separator = input[position]
-    if (separator === '/' || separator === '*' || separator === '·') {
-      sign = separator === '/' ? -1 : 1
-      position += 1
-    } else if (position > beforeSpace) {
-      sign = 1
-    } else {
-      return fail('transition-rejection', 'invalid-unit-expression', 'Unit factors require whitespace, multiplication, or division separators.', { expression: source, position })
-    }
+  for (let position = 0, sign = 1; position < text.length;) {
+    const factor = readUnitFactor(names, text, position)
+    if (!factor.ok) return factor
+    const { unit, exponent, next, divides } = factor.value
+    factors.push({ unit, exponent: exponent * sign })
+    position = next
+    sign = divides ? -1 : 1
   }
-  if (factors.length === 0) return fail('transition-rejection', 'empty-unit-expression', 'Unit expression must contain at least one factor.')
-  return buildUnitExpression(units, input, factors)
+  return measureUnitExpression(units, text, factors)
 }
 
-function buildUnitExpression(
+function measureUnitExpression(
   units: ReadonlyMap<UnitID, NormalizedUnit>,
   source: string,
   factors: readonly UnitExpressionFactor[],
-): Result<UnitExpression> {
+): Result<MeasuredExpression> {
+  if (factors.length > MAX_EXPRESSION_FACTORS) {
+    return fail('resource-rejection', 'unit-expression-ceiling-exceeded', 'Unit expression has too many factors.', { factors: factors.length, maxFactors: MAX_EXPRESSION_FACTORS })
+  }
   const dimensions = new Map<string, number>()
   let scale = normalizeFraction(1n, 1n)
   let offset = normalizeFraction(0n, 1n)
@@ -291,139 +380,78 @@ function buildUnitExpression(
   }
   const dimension = normalizeDimension(Object.fromEntries(dimensions))
   if (!dimension.ok) return dimension
-  const resolved = [...units.values()].find((unit) => unit.dimensionKey === dimension.value.key
-    && sameFraction(unit.scale, scale) && sameFraction(unit.offset, offset))
-  return ok(Object.freeze({
-    source,
-    dimension: dimension.value.dimension,
-    scale: scalarFromFraction(scale),
-    ...(offset.numerator === 0n ? {} : { offset: scalarFromFraction(offset) }),
-    resolvedUnit: resolved?.definition.id ?? null,
-    factors: Object.freeze([...factors]),
-  }))
+  const [first] = factors, named = factors.length === 1 && first?.exponent === 1 ? first.unit : undefined
+  const resolvedUnit = named ?? [...units.values()].find((unit) => unit.dimensionKey === dimension.value.key
+    && sameFraction(unit.scale, scale) && sameFraction(unit.offset, offset))?.definition.id ?? null
+  return ok({
+    dimensionKey: dimension.value.key,
+    scale,
+    offset,
+    expression: Object.freeze({
+      source,
+      dimension: dimension.value.dimension,
+      scale: scalarFromFraction(scale),
+      ...(offset.numerator === 0n ? {} : { offset: scalarFromFraction(offset) }),
+      resolvedUnit,
+      factors: Object.freeze(factors.map(({ unit, exponent }) => Object.freeze({ unit, exponent }))),
+    }),
+  })
 }
 
 function normalizeUnitExpression(
   units: ReadonlyMap<UnitID, NormalizedUnit>,
   expression: UnitExpression,
-): Result<UnitExpression> {
+): Result<MeasuredExpression> {
   if (typeof expression !== 'object' || expression === null || typeof expression.source !== 'string'
     || !Array.isArray(expression.factors)) {
     return fail('transition-rejection', 'invalid-unit-expression', 'Parsed unit expression must contain source text and factors.')
   }
   for (const factor of expression.factors) {
     if (typeof factor !== 'object' || factor === null || typeof factor.unit !== 'string'
-      || !Number.isSafeInteger(factor.exponent) || factor.exponent === 0 || Math.abs(factor.exponent) > 16) {
+      || !Number.isSafeInteger(factor.exponent) || factor.exponent === 0 || Math.abs(factor.exponent) > MAX_EXPONENT) {
       return fail('transition-rejection', 'invalid-unit-expression-factor', 'Unit expression factors require a registered unit and a bounded non-zero exponent.')
     }
   }
-  return buildUnitExpression(units, expression.source, expression.factors)
+  return measureUnitExpression(units, expression.source, expression.factors)
 }
 
-function convertExpressionValue(
-  units: ReadonlyMap<UnitID, NormalizedUnit>,
-  value: string,
-  expression: UnitExpression,
-  to: UnitID,
-  options: UnitConversionOptions,
-): Result<UnitExpressionConversion> {
-  const target = units.get(to)
-  const parsed = parseDecimal(value)
-  if (target === undefined) return fail('transition-rejection', 'unknown-unit', 'Unit conversion requires a registered target unit.', { to })
-  if (parsed === null) return fail('transition-rejection', 'invalid-unit-value', 'Unit conversion value must be finite decimal text.', { value })
-  const dimension = normalizeDimension(expression.dimension)
-  const scale = parseScalar(expression.scale, 'scale', expression.resolvedUnit ?? 'expression')
-  const offset = parseScalar(expression.offset ?? '0', 'offset', expression.resolvedUnit ?? 'expression')
-  if (!dimension.ok) return dimension
-  if (!scale.ok) return scale
-  if (!offset.ok) return offset
-  if (dimension.value.key !== target.dimensionKey) {
-    return fail('transition-rejection', 'incompatible-unit-dimensions', 'Unit conversion requires matching dimensions.', { expression: expression.source, to })
+/** The exponent after a name, which is one where the text gives none. */
+function readUnitExponent(text: string, start: number): Result<{ readonly exponent: number; readonly end: number }> {
+  const caret = text.charAt(start) === '^', from = caret ? start + 1 : start
+  let digits = '', end = from
+  for (; end < text.length; end += 1) {
+    const character = text.charAt(end), digit = caret ? /[-+\d]/u.test(character) ? character : undefined : SUPERSCRIPTS[character]
+    if (digit === undefined) break
+    digits += digit
   }
-  const normalizedOptions = normalizeConversionOptions(options)
-  if (!normalizedOptions.ok) return normalizedOptions
-  const canonical = addFractions(multiplyFractions(decimalFraction(parsed), scale.value), offset.value)
-  const targetValue = divideFractions(subtractFractions(canonical, target.offset), target.scale)
-  const converted = divideDecimal(
-    { coefficient: targetValue.numerator, scale: 0 },
-    { coefficient: targetValue.denominator, scale: 0 },
-    normalizedOptions.value.precision,
-    normalizedOptions.value.rounding,
-  )
-  if (converted === null) return fail('internal-invariant', 'unit-conversion-zero-scale', 'Normalized unit scale must not be zero.')
-  return ok(Object.freeze({ value: decimalToString(converted), from: expression, to }))
-}
-
-function parseUnitExponent(input: string, position: number): Result<{ readonly value: number; readonly position: number }> {
-  if (input[position] === '^') {
-    const match = /^[+-]?\d+/.exec(input.slice(position + 1))
-    if (match === null) return fail('transition-rejection', 'invalid-unit-exponent', 'Caret unit exponent requires a signed integer.', { position })
-    return ok(Object.freeze({ value: Number(match[0]), position: position + 1 + match[0].length }))
+  if (!caret && digits === '') return ok({ exponent: 1, end })
+  if (!/^[-+]?\d+$/u.test(digits)) {
+    return fail('transition-rejection', 'invalid-unit-exponent', 'Unit exponent must be a whole number.', { expression: text, position: start })
   }
-  const match = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/u.exec(input.slice(position))
-  if (match === null) return ok(Object.freeze({ value: 1, position }))
-  const normal = [...match[0]].map((part) => SUPERSCRIPT_DIGITS[part] ?? '').join('')
-  if (!/^[+-]?\d+$/.test(normal)) return fail('transition-rejection', 'invalid-unit-exponent', 'Superscript unit exponent requires a signed integer.', { position })
-  return ok(Object.freeze({ value: Number(normal), position: position + match[0].length }))
+  const exponent = Number(digits)
+  return exponent === 0 || Math.abs(exponent) > MAX_EXPONENT
+    ? fail('transition-rejection', 'unit-exponent-out-of-range', `Unit exponents must be non-zero integers from -${MAX_EXPONENT} through ${MAX_EXPONENT}.`, { exponent })
+    : ok({ exponent, end })
 }
 
-const SUPERSCRIPT_DIGITS: Readonly<Record<string, string>> = Object.freeze({
+const SUPERSCRIPTS: Readonly<Record<string, string>> = Object.freeze({
   '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5',
   '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-',
 })
-
-function isUnitBoundary(value: string | undefined): boolean {
-  return value === undefined || /[\s*/·^⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/u.test(value)
-}
 
 function skipSpaces(value: string, position: number): number {
   while (position < value.length && /\s/u.test(value[position] ?? '')) position += 1
   return position
 }
 
-function powerFraction(value: Fraction, exponent: number): Fraction {
-  let result = normalizeFraction(1n, 1n)
-  const factor = exponent < 0 ? normalizeFraction(value.denominator, value.numerator) : value
-  for (let index = 0; index < Math.abs(exponent); index += 1) result = multiplyFractions(result, factor)
-  return result
+/** A power of a scale, which is positive and reduced. So are its powers. */
+function powerFraction({ numerator, denominator }: Fraction, exponent: number): Fraction {
+  const power = BigInt(Math.abs(exponent)), above = numerator ** power, below = denominator ** power
+  return exponent < 0 ? { numerator: below, denominator: above } : { numerator: above, denominator: below }
 }
 
 function sameFraction(left: Fraction, right: Fraction): boolean {
   return left.numerator === right.numerator && left.denominator === right.denominator
-}
-
-function convertUnitValue(
-  units: ReadonlyMap<UnitID, NormalizedUnit>,
-  value: string,
-  from: UnitID,
-  to: UnitID,
-  options: UnitConversionOptions,
-): Result<UnitConversion> {
-  const source = units.get(from)
-  const target = units.get(to)
-  if (source === undefined || target === undefined) {
-    return fail('transition-rejection', 'unknown-unit', 'Unit conversion requires registered source and target units.', { from, to })
-  }
-  if (source.dimensionKey !== target.dimensionKey) {
-    return fail('transition-rejection', 'incompatible-unit-dimensions', 'Unit conversion requires matching dimensions.', { from, to })
-  }
-  const parsed = parseDecimal(value)
-  if (parsed === null) {
-    return fail('transition-rejection', 'invalid-unit-value', 'Unit conversion value must be finite decimal text.', { value })
-  }
-  const normalizedOptions = normalizeConversionOptions(options)
-  if (!normalizedOptions.ok) return normalizedOptions
-  if (from === to) return ok(Object.freeze({ value: decimalToString(parsed), from, to }))
-  const canonical = addFractions(multiplyFractions(decimalFraction(parsed), source.scale), source.offset)
-  const targetValue = divideFractions(subtractFractions(canonical, target.offset), target.scale)
-  const converted = divideDecimal(
-    { coefficient: targetValue.numerator, scale: 0 },
-    { coefficient: targetValue.denominator, scale: 0 },
-    normalizedOptions.value.precision,
-    normalizedOptions.value.rounding,
-  )
-  if (converted === null) return fail('internal-invariant', 'unit-conversion-zero-scale', 'Normalized unit scale must not be zero.')
-  return ok(Object.freeze({ value: decimalToString(converted), from, to }))
 }
 
 function normalizeUnitDefinition(definition: UnitDefinition): Result<NormalizedUnit> {
@@ -566,9 +594,10 @@ export const standardUnitDefinitions: readonly UnitDefinition[] = Object.freeze(
   unit('square-foot', 'ft²', AREA, '0.09290304'),
   unit('acre', 'acre', AREA, '4046.8564224'),
 
-  unit('millilitre', 'mL', VOLUME, '0.000001', ['milliliter']),
-  unit('litre', 'L', VOLUME, '0.001', ['liter']),
+  unit('millilitre', 'mL', VOLUME, '0.000001', ['ml', 'milliliter']),
+  unit('litre', 'L', VOLUME, '0.001', ['l', 'liter']),
   unit('cubic-metre', 'm³', VOLUME, '1', ['cubic-meter']),
+  // The fluid ounce, the cup and the gallon of the United States. Those of the United Kingdom are other amounts.
   unit('fluid-ounce', 'fl oz', VOLUME, '0.0000295735295625', ['floz', 'fl-oz']),
   unit('cup', 'cup', VOLUME, '0.0002365882365'),
   unit('gallon', 'gal', VOLUME, '0.003785411784'),
@@ -586,10 +615,10 @@ export const standardUnitDefinitions: readonly UnitDefinition[] = Object.freeze(
 
   unit('kelvin', 'K', TEMPERATURE, '1'),
   affineUnit('celsius', '°C', TEMPERATURE, '1', '273.15', ['degC']),
-  affineUnit('fahrenheit', '°F', TEMPERATURE, { numerator: '5', denominator: '9' }, { numerator: '45967', denominator: '180' }, ['degF']),
+  affineUnit('fahrenheit', '°F', TEMPERATURE, ratio('5', '9'), ratio('45967', '180'), ['degF']),
 
   unit('metre-per-second', 'm/s', SPEED, '1', ['meter-per-second']),
-  unit('kilometre-per-hour', 'km/h', SPEED, { numerator: '5', denominator: '18' }, ['kph']),
+  unit('kilometre-per-hour', 'km/h', SPEED, ratio('5', '18'), ['kph']),
   unit('foot-per-second', 'ft/s', SPEED, '0.3048', ['fps']),
   unit('mile-per-hour', 'mph', SPEED, '0.44704'),
 
@@ -633,13 +662,14 @@ export function tryCreateMetricUnitSystem(registry: UnitRegistry): Result<UnitSy
   })
 }
 
-export function createImperialUnitSystem(registry: UnitRegistry): UnitSystemProfile {
-  return unwrap(tryCreateImperialUnitSystem(registry))
+/** The units of daily life in the United States. */
+export function createUSCustomaryUnitSystem(registry: UnitRegistry): UnitSystemProfile {
+  return unwrap(tryCreateUSCustomaryUnitSystem(registry))
 }
 
-export function tryCreateImperialUnitSystem(registry: UnitRegistry): Result<UnitSystemProfile> {
+export function tryCreateUSCustomaryUnitSystem(registry: UnitRegistry): Result<UnitSystemProfile> {
   return tryCreateUnitSystemProfile(registry, {
-    id: 'imperial',
+    id: 'us-customary',
     preferences: [
       preference('metre', 'foot', ['inch', 'foot', 'yard', 'mile']),
       preference('square-metre', 'square-foot', ['square-foot', 'acre']),
@@ -683,13 +713,6 @@ function preference(
   return Object.freeze({ referenceUnit, defaultUnit, units: Object.freeze([...units]) })
 }
 
-function normalizeConversionOptions(options: UnitConversionOptions): Result<Required<UnitConversionOptions>> {
-  const precision = options.precision ?? 12
-  const error = validateSafeCeiling(precision, 'precision', 0)
-  if (error !== null) return { ok: false, error }
-  const rounding = options.rounding ?? 'half-even'
-  if (rounding !== 'half-even' && rounding !== 'half-up' && rounding !== 'toward-zero') {
-    return fail('construction', 'invalid-unit-rounding', 'Unit rounding must be half-even, half-up, or toward-zero.')
-  }
-  return ok(Object.freeze({ precision, rounding }))
+function ratio(numerator: string, denominator: string): UnitRatio {
+  return Object.freeze({ numerator, denominator })
 }

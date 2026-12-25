@@ -26,7 +26,7 @@ function areaLength(national: string): number {
  * mobile prefixes 011 and 016 to 019, 050, 080 and service numbers such as 1588 are not supported and are rejected. Typed text is read by
  * `normalizeTelText` (one scan, rejected unread above 64 code units).
  */
-export const koreaTelPolicies: Required<TelFieldPolicies> = {
+export const koreaTelPolicies: Required<TelFieldPolicies> = /* @__PURE__ */ Object.freeze<Required<TelFieldPolicies>>({
   parse(text) {
     const result = normalizeTelText(text)
     if (!result.ok) return null
@@ -47,4 +47,4 @@ export const koreaTelPolicies: Required<TelFieldPolicies> = {
     const split = national.length - 4
     return `0${national.slice(0, area)}-${national.slice(area, split)}-${national.slice(split)}`
   },
-}
+})
