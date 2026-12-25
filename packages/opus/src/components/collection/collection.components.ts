@@ -3,6 +3,7 @@ import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
+import { forwardExposed } from '../shared/exposed-members'
 import { useMessages } from '../shared/opus.messages'
 import { UICarouselNext, UICarouselPrevious } from './carousel.parts'
 import { collectionMessages } from './collection.messages'
@@ -81,23 +82,21 @@ export const UIFeed = defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly (string | Activity)[]>, required: true },
-    revision: Number,
-    requestGeneration: Number,
     // Omitted, FeedRoot keeps the anchor's nearest scrolling ancestor in place.
     scrollport: { type: Object as PropType<HTMLElement | null>, default: undefined },
   },
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, expose }) {
+    const instance = forwardExposed(expose, ['element', 'focus'])
     return () => {
       const items = props.items.map(item => typeof item === 'string' ? { id: item, title: item } : item)
       const ids = items.map(item => item.id)
-      // The root's highlight event reaches the author unchanged.
-      const bindings = {
-        ...attrs,
-        items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: props.scrollport,
-      }
+      // Every other prop, and the root's highlight and request events, reach the root unchanged.
+      const bindings = { ...attrs, items: ids, scrollport: props.scrollport, ref: instance }
       if (slots['default'] || usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
 
-      return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
+      // Without parts that ask for more, the items are all there is, unless the author says otherwise.
+      const whole = attrs['start'] === undefined && attrs['total'] === undefined
+      return h(FeedRoot as Component, whole ? { ...bindings, total: ids.length } : bindings, {
         default: (_state: FeedRootSlotProps) => items.map(item => h(FeedItem, {
           key: item.id,
           value: item.id,

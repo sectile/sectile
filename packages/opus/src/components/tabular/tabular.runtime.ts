@@ -1,33 +1,33 @@
 import { GridRoot } from '@sectile/vue/grid'
 import { TreeGridRoot } from '@sectile/vue/tree-grid'
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
-import { defineComponent, getCurrentInstance, h, onMounted, shallowRef, type Component } from 'vue'
+import { computed, defineComponent, h, type Component } from 'vue'
+import { forwardExposed } from '../shared/exposed-members'
 import { gridBoundary, withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { useTabularOverflowReveal } from './tabular.connection'
 
+const handle = ['element', 'focus']
+
 /**
  * A grid cuts long cell text with an ellipsis as the other tabular roots do (`tabular.css`), so its root reveals
- * the cell under the pointer or keyboard focus with the same one set of root listeners. The wrapper adds no
- * expose of its own, so a template ref reaches the same instance it did before.
+ * the cell under the pointer or keyboard focus with the same one set of root listeners.
  */
 function withOverflowReveal<Root extends Component>(root: Root): Root {
   return defineComponent({
     inheritAttrs: false,
     ...inheritFormComponentMetadata(root),
-    setup(_, { attrs, slots }) {
-      const instance = getCurrentInstance()
-      const element = shallowRef<HTMLElement>()
-      useTabularOverflowReveal(element)
-      onMounted(() => { if (instance?.vnode.el instanceof HTMLElement) element.value = instance.vnode.el })
-      return () => h(root, attrs, slots)
+    setup(_, { attrs, slots, expose }) {
+      const instance = forwardExposed(expose, handle)
+      useTabularOverflowReveal(computed(() => instance.value?.['element'] as HTMLElement | null | undefined ?? undefined))
+      return () => h(root, { ...attrs, ref: instance }, slots)
     },
   }) as unknown as Root
 }
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const
 // The grid root's editStart, editCommit and editCancel events reach the author unchanged.
-export const UIGrid: WithPolicyProps<typeof GridRoot, typeof navigationPolicyProps> = withOverflowReveal(withPolicyProps(GridRoot, navigationPolicyProps))
-export const UITreeGrid: WithPolicyProps<typeof TreeGridRoot, typeof navigationPolicyProps> = withPolicyProps(TreeGridRoot, navigationPolicyProps)
+export const UIGrid: WithPolicyProps<typeof GridRoot, typeof navigationPolicyProps> = withOverflowReveal(withPolicyProps(GridRoot, navigationPolicyProps, handle))
+export const UITreeGrid: WithPolicyProps<typeof TreeGridRoot, typeof navigationPolicyProps> = withPolicyProps(TreeGridRoot, navigationPolicyProps, handle)
 
 export {
   GridRow as UIGridRow,

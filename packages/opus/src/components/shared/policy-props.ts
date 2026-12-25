@@ -1,6 +1,7 @@
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
-import { defineComponent, h, shallowRef, type Component } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import type { ClearableComponent } from '../clear/clearable.composition'
+import { forwardExposed } from './exposed-members'
 
 type PolicyMap = Readonly<Record<string, true | string | readonly [path: string, format: true | readonly string[]]>>
 type Path<Key extends string, Spec> = Spec extends true ? Key : Spec extends readonly [infer Name, unknown] ? Name : Spec
@@ -69,14 +70,7 @@ export function withPolicyProps<Root extends Component, const Map extends Policy
     ...inheritFormComponentMetadata(root),
     setup(_, { attrs, slots, expose }) {
       const bindings = policyBindings(attrs, map)
-      const instance = exposeKeys.length ? shallowRef<Record<string, unknown>>() : undefined
-      if (instance) {
-        const exposed = {}
-        for (const key of exposeKeys) {
-          Object.defineProperty(exposed, key, { enumerable: true, get: () => instance.value?.[key] })
-        }
-        expose(exposed)
-      }
+      const instance = exposeKeys.length ? forwardExposed(expose, exposeKeys) : undefined
       return () => h(root, instance ? { ...bindings(), ref: instance } : bindings(), slots)
     },
   }) as unknown as WithPolicyProps<Root, Map>

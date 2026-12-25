@@ -91,7 +91,7 @@ const directPorts = {
   SearchField: { form: [...model, 'expose:focus'] },
   TelField: { form: [...model, 'expose:focus'] },
   URLField: { form: [...model, 'expose:focus'] },
-  Feed: { data: ['prop:onRequestWindow', 'prop:requestGeneration'], collection: ['prop:items', 'prop:getPosition', 'slot:item'] },
+  Feed: { data: ['prop:onRequestWindow', 'prop:requestGeneration', 'prop:total'], collection: ['prop:items', 'prop:start', 'slot:item'] },
   FileInput: { form: model },
   FileList: { collection: ['prop:items', 'prop:layout', 'slot:actions', 'slot:metadata', 'slot:empty'] },
   FileUpload: { action: ['prop:adapter', 'slot:upload', 'slot:cancel', 'slot:status'] },

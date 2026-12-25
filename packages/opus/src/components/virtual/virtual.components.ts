@@ -3,7 +3,8 @@ import { VirtualList, type VirtualListPublicProps } from '@sectile/vue/virtual/l
 import { VirtualGrid, type VirtualGridPublicProps } from '@sectile/vue/virtual/grid'
 import { VirtualMasonry, type VirtualMasonryPublicProps } from '@sectile/vue/virtual/masonry'
 import type { VirtualLanePolicy, VirtualSizePolicy } from '@sectile/virtual/collection'
-import { computed, defineComponent, h, shallowRef, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, type Component, type PropType } from 'vue'
+import { forwardExposed } from '../shared/exposed-members'
 
 type Estimate<Value> = Extract<VirtualSizePolicy<Value>, { kind: 'estimated' }>['estimate']
 type SizeProps<Value> =
@@ -39,14 +40,9 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
       placement: String as PropType<MasonryProps<unknown, StableID>['placement']>,
     },
     setup(props, { attrs, slots, expose }) {
-      const instance = shallowRef<Record<string, unknown>>()
-      const exposed = {}
-      const exposedKeys = ['scrollport', 'surface', 'state', 'plan', 'phase', 'scrollToID', 'refresh', 'flush']
-      if (masonry) exposedKeys.push('repack')
-      for (const key of exposedKeys) {
-        Object.defineProperty(exposed, key, { enumerable: true, get: () => instance.value?.[key] })
-      }
-      expose(exposed)
+      const instance = forwardExposed(expose, [
+        'scrollport', 'surface', 'state', 'plan', 'phase', 'scrollToID', 'refresh', 'flush', ...(masonry ? ['repack'] : []),
+      ])
       const sizePolicy = computed<VirtualSizePolicy<unknown>>(() => {
         if (props.itemSize !== undefined) return { kind: 'fixed', extent: props.itemSize }
         if (props.estimateItemSize) return { kind: 'estimated', estimate: props.estimateItemSize }

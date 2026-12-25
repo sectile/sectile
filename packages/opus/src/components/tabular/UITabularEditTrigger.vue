@@ -29,8 +29,6 @@ const activateHandlers = defineComponentHandlers(UIButton, {
     block
     class="opus-tabular-edit-trigger"
     v-bind="{ ...$attrs, ...activateHandlers }"
-    @keydown.enter.stop
-    @keydown.space.stop
   >
     <span class="opus-tabular-edit-trigger__value"><slot /></span>
     <template #trailing><EditIcon /></template>

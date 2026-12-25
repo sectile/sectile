@@ -84,11 +84,32 @@ const messages = useMessages('hierarchical', hierarchicalMessages)
 provideRequiredMessage(formMessages => props.selectionMode === 'multiple' ? formMessages.requiredSelection : formMessages.requiredChoice)
 const { required, editable } = useInputState(props)
 
+const selection = useControlValue(
+  () => props.modelValue,
+  props.defaultValue ?? [],
+  value => emit('update:modelValue', value),
+)
+const search = useControlValue(
+  () => props.query,
+  props.defaultQuery ?? '',
+  value => emit('update:query', value),
+)
+
+/** The nodes whose label matches the query. An author who searches, or who renders the rows, answers it instead. */
+const matches = computed(() => {
+  const listeners = instance?.vnode.props
+  if (props.matches !== undefined || props.results !== undefined || search.value.value === ''
+    || slots['default'] || props.asChild || listeners?.['onSearch'] || listeners?.['onSearchOnce']) return props.matches
+  const matcher = createTextMatcher(search.value.value)
+  return props.nodes.filter(({ id }) => matcher.test(labelFor(id))).map(({ id }) => id)
+})
+
 const rootProps = computed(() => {
   const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size,
     portal: _portal, eligible, selectable, closeOnSelect, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
+    matches: matches.value,
     policies: definedProps({ eligible, selectable, closeOnSelect }),
     required: props.required !== undefined || fieldDefaults ? required.value && editable.value : undefined,
   }) as TreeSelectRootProps<ID>
@@ -113,16 +134,6 @@ function rootAttrs(attrs: Record<string, unknown>) {
   return root
 }
 const localOpen = ref(props.defaultOpen ?? false)
-const selection = useControlValue(
-  () => props.modelValue,
-  props.defaultValue ?? [],
-  value => emit('update:modelValue', value),
-)
-const search = useControlValue(
-  () => props.query,
-  props.defaultQuery ?? '',
-  value => emit('update:query', value),
-)
 
 provideClearable({
   enabled: () => props.clearable,
@@ -177,18 +188,8 @@ function openFromInput(event: MouseEvent) {
 
 const tree = useTemplateRef<TreeSelectExpose<ID>>('tree')
 
-function onSearch(request: TreeSelectSearchRequest) {
-  emit('search', request)
-  if (slots['default'] || props.asChild || props.matches !== undefined || props.results !== undefined
-    || instance?.vnode.props?.['onSearch'] || instance?.vnode.props?.['onSearchOnce']) return
-
-  const matcher = createTextMatcher(request.query)
-  const matches = props.nodes.filter(({ id }) => matcher.test(labelFor(id))).map(({ id }) => id)
-  tree.value?.resolveSearch(request, matches)
-}
-
 const treeHandlers = defineComponentHandlers(TreeSelectRoot, {
-  'update:open': updateOpen, search: onSearch,
+  'update:open': updateOpen, search: (request: TreeSelectSearchRequest) => emit('search', request),
   openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
 

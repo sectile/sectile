@@ -92,7 +92,7 @@ test('uploads take the field name and help text on their group before hydration 
 test('readonly composite values remain successful controls and disabled values are omitted', async () => {
   const props = { nodes, defaultValue: ['design'] }
   const readonly = await render(UICheckboxTree, props, undefined, { readonly: true, form: 'outer' })
-  assert.equal(readonly.find(({ attrs }) => attrs.get('role') === 'tree')?.attrs.get('aria-readonly'), 'true')
+  assert.equal(readonly.find(({ attrs }) => attrs.get('role') === 'tree')?.attrs.get('data-readonly'), '')
   const [value] = inputsNamed(readonly)
   assert.equal(value.get('form'), 'outer')
   assert.equal(value.get('value'), 'design')
