@@ -517,6 +517,33 @@ test('a picker asks before every open change and names its cause', async () => {
   })
 })
 
+test('a press outside and a closing parent name their cause to every choice, picker and menu', async () => {
+  const menu = (view, options) => createMenuButton({ root: view.surface, list: view.list, trigger: view.trigger, items: [{ id: 'a', parentID: null }], ...options })
+  const { Element } = globalThis
+  for (const [name, create] of Object.entries({ ...families, ...editable, ...pickers, menu })) {
+    const view = fixture(), { document, window } = view, log = []
+    globalThis.Element = window.Element
+    const page = document.createElement('div')
+    document.body.prepend(page); page.append(view.root)
+    const parent = createPopover({ root: page, position: false, defaultOpen: true })
+    const connection = create(view, {
+      position: false,
+      onOpenChangeRequest: ({ open, reason, inputMethod, cancelable }) => { if (!open) log.push([reason, inputMethod, cancelable]) },
+      onOpenChange: (open, details) => { if (!open) log.push(['closed', details.reason]) },
+    })
+    const open = () => { if (name === 'tree' || name === 'combobox') { view.input.focus(); view.key(view.input, 'ArrowDown') } else connection.handleEvent(name === 'menu' ? 'open-popup' : 'open') }
+    try {
+      open(); await settle()
+      page.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: 'mouse' }))
+      view.click(page)
+      assert.deepEqual(log.splice(0), [['interact-outside', 'pointer', true], ['closed', 'interact-outside']], name)
+      open(); await settle()
+      parent.handleEvent('close')
+      assert.deepEqual(log.splice(0), [['ancestor-closed', 'programmatic', false], ['closed', 'ancestor-closed']], name)
+    } finally { connection.disconnect(); parent.disconnect(); window.close(); globalThis.Element = Element }
+  }
+})
+
 test('a refused picker change keeps the popup, and a refused selection still keeps its date', async () => {
   let refuse = true
   await eachPicker((log) => ({
