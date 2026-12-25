@@ -198,6 +198,7 @@
         "createTabularQuery",
         "sameTabularMatch",
         "sameTabularQuery",
+        "tabularFilterPredicates",
         "tryCreateTabularQuery"
       ],
       "typeBearing": true,

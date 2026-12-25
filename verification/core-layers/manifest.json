@@ -18,7 +18,8 @@
       "src/shared.ts": "foundation",
       "src/editing/color-text.ts": "editing",
       "src/editing/tel-text.ts": "editing",
-      "src/editing/tel-format.ts": "editing"
+      "src/editing/tel-format.ts": "editing",
+      "src/editing/number-field-format.ts": "editing"
     },
     "prefixes": [
       { "prefix": "src/internal/reference/", "layer": "reference" },
@@ -45,6 +46,7 @@
     "./color-text": { "source": "src/editing/color-text.ts" },
     "./tel-text": { "source": "src/editing/tel-text.ts" },
     "./tel-format": { "source": "src/editing/tel-format.ts" },
+    "./number-field-format": { "source": "src/editing/number-field-format.ts" },
     "./grid": { "source": "src/structures/grid.ts" },
     "./grid-control": { "source": "src/grid-control.ts" },
     "./tree": { "source": "src/structures/tree.ts" },
@@ -91,6 +93,8 @@
     "./feed": { "source": "src/feed.ts" },
     "./select": { "source": "src/select.ts" },
     "./pagination": { "source": "src/pagination.ts" },
+    "./page-source": { "source": "src/page-source.ts" },
+    "./data-source": { "source": "src/data-source.ts" },
     "./pin-input": { "source": "src/pin-input.ts" },
     "./tags-input": { "source": "src/tags-input.ts" },
     "./combobox": { "source": "src/combobox.ts" },

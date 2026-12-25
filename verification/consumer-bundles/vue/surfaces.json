@@ -20,6 +20,7 @@
         "AlertDialogRoot",
         "AlertDialogTitle",
         "AlertDialogTrigger",
+        "AsyncContent",
         "CarouselIndicator",
         "CarouselIndicatorGroup",
         "CarouselNext",
@@ -281,9 +282,16 @@
         "WindowSplitterHandle",
         "WindowSplitterPane",
         "WindowSplitterRoot",
+        "getContentView",
+        "isRetryableError",
+        "placeWholeText",
+        "startAsyncWork",
+        "useDataSource",
         "useHostDirection",
         "useHostID",
         "useHostPortalTarget",
+        "useOverflowReveal",
+        "usePagedSource",
         "useToast"
       ],
       "typeBearing": true,
@@ -329,6 +337,21 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "AlertDialogClose",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./async-content",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "AsyncContent",
+        "getContentView"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "AsyncContent",
       "fixtureModes": [
         "side-effect"
       ]
@@ -611,6 +634,24 @@
       "fixtureModes": [
         "side-effect",
         "named"
+      ]
+    },
+    {
+      "subpath": "./data-source",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "getContentView",
+        "isRetryableError",
+        "startAsyncWork",
+        "useDataSource",
+        "usePagedSource"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "getContentView",
+      "fixtureModes": [
+        "side-effect"
       ]
     },
     {
@@ -1185,6 +1226,21 @@
       ]
     },
     {
+      "subpath": "./overflow-reveal",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "placeWholeText",
+        "useOverflowReveal"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "placeWholeText",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./package.json",
       "classification": "metadata",
       "platform": "universal",
@@ -1261,7 +1317,9 @@
         "PopoverTitle",
         "PopoverTrigger",
         "createPopoverHover",
-        "usePopoverTriggers"
+        "isAnchorAvailable",
+        "usePopoverTriggers",
+        "watchAnchorAvailability"
       ],
       "typeBearing": true,
       "optionalPeer": null,

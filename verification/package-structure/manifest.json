@@ -159,6 +159,10 @@
           "role": "editing",
           "kind": "owner"
         },
+        "src/editing/number-field-format.ts": {
+          "role": "editing",
+          "kind": "owner"
+        },
         "src/editing/tel-format.ts": {
           "role": "editing",
           "kind": "owner"
@@ -246,6 +250,10 @@
           "kind": "owner"
         },
         "src/internal/kernel/decimal.ts": {
+          "role": "kernel",
+          "kind": "owner"
+        },
+        "src/internal/kernel/digit.ts": {
           "role": "kernel",
           "kind": "owner"
         },
@@ -422,6 +430,14 @@
           "kind": "owner"
         },
         "src/number-field.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
+        "src/data-source.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
+        "src/page-source.ts": {
           "role": "public",
           "kind": "owner"
         },
@@ -1317,10 +1333,11 @@
           ]
         },
         "interchange": {
-          "reason": "Optional export, import and clipboard interchange over public contracts and structural controller and projection shapes, below every profile.",
+          "reason": "Optional export, import and clipboard interchange over public contracts and structural controller and projection shapes, below every profile. It pages through a source by the page rule of the access slice.",
           "allows": [
             "contracts",
             "foundation",
+            "model-slices",
             "interchange"
           ]
         },
@@ -2136,6 +2153,10 @@
           "reason": "Native two-contact input facts own scoped pointer capture and cancellation without portable media geometry or gallery state.",
           "allows": ["foundation"]
         },
+        "data-source": {
+          "reason": "Runs requests of a source: one abort controller and one timer for the awaited request, over the Core states of loaded data and pages.",
+          "allows": []
+        },
         "scroll-spy": {
           "reason": "Scoped native heading discovery and scrollport measurement lifetime delegates interval lookup to the existing Virtual extent owner and clipping to Core geometry.",
           "allows": ["viewport"]
@@ -2461,7 +2482,8 @@
             "text",
             "text-caret",
             "text-binding",
-            "text-controlled"
+            "text-controlled",
+            "data-source"
           ]
         },
         "text-contracts": {
@@ -2554,11 +2576,11 @@
         },
         "tabular-announcer": {
           "reason": "Polite live region that writes host-supplied load announcements, with one throttle timer released at disposal.",
-          "allows": ["tabular-contracts", "tabular-announcer"]
+          "allows": ["foundation", "tabular-contracts", "tabular-announcer"]
         },
         "tabular-source": {
           "reason": "Request executor that owns one abort controller and one timeout for the pending request and reports how it ended.",
-          "allows": ["tabular-contracts", "tabular-source"]
+          "allows": ["data-source", "tabular-contracts", "tabular-source"]
         },
         "tabular-clipboard": {
           "reason": "Copy and paste of a grid's cell range: Ctrl/Cmd+C keydown, one async clipboard write, the document copy and paste events, released with the connection scope and keeping no timer.",
@@ -2590,11 +2612,11 @@
         },
         "tabular-grid-connection": {
           "reason": "Single shared Grid and TreeGrid browser connection with retained registration and projection indexes.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-clipboard", "tabular-grid-attributes", "tabular-grid-connection"]
+          "allows": ["foundation", "tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-clipboard", "tabular-grid-attributes", "tabular-grid-connection"]
         },
         "tabular-table": {
           "reason": "Native table connection and creation over lower Tabular host support, with the column layout its server-rendered attributes state.",
-          "allows": ["tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-column-layout", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-table"]
+          "allows": ["foundation", "tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-column-layout", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-table"]
         },
         "tabular-grid": {
           "reason": "Grid and TreeGrid creation adapting the shared connection to each domain profile.",
@@ -2650,7 +2672,8 @@
             "chart-contracts",
             "chart-navigation",
             "chart-options",
-            "foundation"
+            "foundation",
+            "viewport"
           ]
         },
         "chart-connection": {
@@ -2662,7 +2685,8 @@
             "chart-options",
             "chart-overlay",
             "chart-renderers",
-            "foundation"
+            "foundation",
+            "viewport"
           ]
         },
         "chart-api": {
@@ -3013,6 +3037,13 @@
           "role": "viewport",
           "kind": "owner"
         },
+        "src/internal/client-scale.ts": { "role": "viewport", "kind": "owner" },
+        "src/internal/drag-scroll.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/focus-loss.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/live-region.ts": { "role": "foundation", "kind": "owner" },
+        "src/async-content.ts": { "role": "controls", "kind": "owner" },
+        "src/data-source.ts": { "role": "data-source", "kind": "owner" },
+        "src/overflow-reveal.ts": { "role": "overlays", "kind": "owner" },
         "src/connection.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -3209,6 +3240,7 @@
           "role": "overlay-position-connection",
           "kind": "owner"
         },
+        "src/overlay/anchor-availability.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/hover-intent.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/tooltip-interaction.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/popup-triggers.ts": { "role": "overlays", "kind": "owner" },
@@ -3252,6 +3284,14 @@
           "kind": "owner"
         },
         "src/text/draft-validity.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
+        "src/text/formatted-text.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
+        "src/text/submitted-text.ts": {
           "role": "text-binding",
           "kind": "owner"
         },
@@ -4744,6 +4784,10 @@
         },
         "src/tree-select.ts": { "role": "controls", "kind": "owner" },
         "src/transfer.ts": { "role": "controls", "kind": "owner" },
+        "src/async-content.ts": { "role": "controls", "kind": "owner" },
+        "src/data-source.ts": { "role": "controls", "kind": "owner" },
+        "src/internal/loaded-content.ts": { "role": "foundation", "kind": "owner" },
+        "src/overflow-reveal.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/collection.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -4866,10 +4910,6 @@
         },
         "src/input/native-range-field.ts": {
           "role": "native-field",
-          "kind": "owner"
-        },
-        "src/input/draft-preparation.ts": {
-          "role": "form-control",
           "kind": "owner"
         },
         "src/input/native-text-state.ts": {
@@ -5770,6 +5810,14 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/async-content/UIAsyncContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/async-content/async-content.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/description-list/UIDescriptionList.vue": {
           "role": "components",
           "kind": "owner"
@@ -5966,10 +6014,6 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/components/headless/actions.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
         "src/components/headless/async-action.controller.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -5979,14 +6023,6 @@
           "kind": "owner"
         },
         "src/components/headless/confirm.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/components/headless/data-source.contracts.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/components/headless/data-source.controller.ts": {
           "role": "foundation",
           "kind": "owner"
         },
@@ -6119,10 +6155,6 @@
           "kind": "owner"
         },
         "src/components/navigation/TabStrip.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/navigation/UICursorPagination.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6347,10 +6379,6 @@
           "kind": "owner"
         },
         "src/components/providers/providers.messages.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/reorder/UIReorderEdgeScroll.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6610,10 +6638,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/tabular/UIRemoteDataTable.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/tabular/UITabularCheckboxEditor.vue": {
           "role": "components",
           "kind": "owner"
@@ -6686,7 +6710,15 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/data-view.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/local-data.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/table-data.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -6906,6 +6938,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/text-input/number-format.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/text-input/pin-input.ts": {
           "role": "components",
           "kind": "owner"
@@ -6999,6 +7035,10 @@
           "kind": "facade"
         },
         "src/exports/dashboard.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/async-content.ts": {
           "role": "library",
           "kind": "facade"
         },

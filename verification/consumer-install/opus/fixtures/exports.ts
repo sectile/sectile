@@ -1,4 +1,4 @@
-import { Button, createChartData, createTableData, defineStyleRecipe, styleTokens, useActionBinding, useDataSource } from '@sectile/opus'
+import { Button, createChartData, createRemoteTableData, createTableData, defineStyleRecipe, styleTokens, useActionBinding, useDataSource } from '@sectile/opus'
 import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from '@sectile/opus'
 import sectileOpus from '@sectile/opus/vue'
 import '@sectile/opus/vue/components'
@@ -13,6 +13,12 @@ const data = createTableData({ rows, columns: [{ id: 'amount', label: 'Amount' }
 
 // @ts-expect-error Column IDs are checked against the row model.
 createTableData({ rows, columns: [{ id: 'amout', label: 'Amount' }] })
+
+const remote = createRemoteTableData<{ amount: number }>({
+  columns: [{ id: 'amount', label: 'Amount' }],
+  source: { read: async ({ access }) => ({ rows: access.page === 1 ? rows : [], total: 1 }) },
+})
+remote.columns[0]?.id satisfies 'amount' | undefined
 
 const chartRows = [{ month: 'April', revenue: 120 }]
 const sales = createChartData('line', { data: chartRows, x: { field: 'month' }, series: [{ field: 'revenue' }] })

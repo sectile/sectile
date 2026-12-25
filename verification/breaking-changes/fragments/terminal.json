@@ -173,6 +173,14 @@
       "before": { "subpath": "./window-splitter" },
       "symbols": ["WindowSplitter controller declaration closure"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./window-splitter" }
+    },
+    {
+      "id": "pagination-unknown-total",
+      "change": "signature-changed",
+      "before": { "subpath": "./pagination" },
+      "symbols": ["PaginationControlledValues", "PaginationItemRange.end", "PaginationItemRange.total"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./pagination" },
+      "removalReason": "A list may have an unknown total, and the end and the total of the shown items are null for it. An owner may hold the page or the page size alone, and gives syncControlledValues the values it holds."
     }
   ]
 }

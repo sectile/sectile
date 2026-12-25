@@ -26,6 +26,7 @@ class FakeElement {
   clientHeight = 30
   ownerDocument = fakeDocument
   get parentNode() { return this.parent }
+  getRootNode() { return this.ownerDocument }
   style = { setProperty() {}, removeProperty() {}, getPropertyValue() { return '' } }
   append(element) { element.parent = this; this.children.push(element) }
   setAttribute(name, value) { this.attributes.set(name, String(value)) }

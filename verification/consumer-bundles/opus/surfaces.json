@@ -20,6 +20,7 @@
         "AngleScale",
         "AppProvider",
         "AsyncAction",
+        "AsyncContent",
         "AttachIcon",
         "Badge",
         "BandChart",
@@ -101,7 +102,6 @@
         "CopiedIcon",
         "CopyIcon",
         "CopyToClipboard",
-        "CursorPagination",
         "Dashboard",
         "DashboardNavGroup",
         "DashboardNavItem",
@@ -282,9 +282,7 @@
         "RadioGroup",
         "RangeCalendar",
         "Rating",
-        "RemoteDataTable",
         "RemoveIcon",
-        "ReorderEdgeScroll",
         "ReorderFeedback",
         "ReorderGridItem",
         "ReorderGroup",
@@ -441,6 +439,7 @@
         "createDateTimeFieldFormat",
         "createDenseTrackGridLayout",
         "createInitialTabularView",
+        "createRemoteTableData",
         "createTableData",
         "createTableQueryParams",
         "createTabularAggregations",
@@ -514,6 +513,7 @@
         "useInfiniteScroll",
         "useMediaGesture",
         "useOverlay",
+        "usePagedSource",
         "useScrollArea",
         "useScrollSpy",
         "useShortcuts",
@@ -530,6 +530,20 @@
       "fixtureModes": [
         "side-effect",
         "namespace"
+      ]
+    },
+    {
+      "subpath": "./async-content",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "AsyncContent"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "AsyncContent",
+      "fixtureModes": [
+        "side-effect"
       ]
     },
     {
@@ -875,6 +889,7 @@
         "useDataSource",
         "useFullscreen",
         "useMediaGesture",
+        "usePagedSource",
         "useShortcuts"
       ],
       "typeBearing": true,
@@ -983,7 +998,6 @@
       "platform": "browser",
       "runtimeExports": [
         "Anchor",
-        "CursorPagination",
         "NavigationMenu",
         "NavigationMenuTrigger",
         "Pagination",
@@ -1238,7 +1252,6 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "ReorderEdgeScroll",
         "ReorderFeedback",
         "ReorderGridItem",
         "ReorderGroup",
@@ -1253,7 +1266,7 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "ReorderEdgeScroll",
+      "rootEquivalentExport": "ReorderFeedback",
       "fixtureModes": [
         "side-effect"
       ]
@@ -1402,7 +1415,6 @@
         "GridCell",
         "GridEditor",
         "GridRow",
-        "RemoteDataTable",
         "TabularCheckboxEditor",
         "TabularColumnMenu",
         "TabularColumnVisibility",
@@ -1432,6 +1444,7 @@
         "createDataTableComponents",
         "createDataTreeGridComponents",
         "createInitialTabularView",
+        "createRemoteTableData",
         "createTableData",
         "createTableQueryParams",
         "createTabularAggregations",

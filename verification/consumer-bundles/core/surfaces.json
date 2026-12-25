@@ -298,6 +298,22 @@
       ]
     },
     {
+      "subpath": "./data-source",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "applyDataSourceEvent",
+        "createDataSourceState",
+        "getContentView"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./dialog",
       "classification": "named-subpath",
       "platform": "browser",
@@ -733,6 +749,21 @@
       ]
     },
     {
+      "subpath": "./number-field-format",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createNumberFieldFormat",
+        "tryCreateNumberFieldFormat"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./package.json",
       "classification": "metadata",
       "platform": "universal",
@@ -741,16 +772,42 @@
       "fixtureModes": []
     },
     {
+      "subpath": "./page-source",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "EMPTY_PAGE_TRAIL",
+        "applyPageAnswer",
+        "applyPageSourceEvent",
+        "createPageSourceState",
+        "getPageCursor",
+        "getPageRequest",
+        "getPageSourcePagination",
+        "tryCreatePageSourceState"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./pagination",
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
         "applyPaginationEvent",
+        "clampPaginationPage",
         "createPaginationModel",
         "createPaginationState",
         "getPaginationItemRange",
         "getPaginationItems",
         "getPaginationPageCount",
+        "holdPaginationState",
+        "movesPaginationPage",
+        "pageOfFirstItem",
+        "takePaginationValues",
         "tryCreatePaginationModel",
         "tryCreatePaginationState"
       ],

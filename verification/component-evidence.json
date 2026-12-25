@@ -81,6 +81,11 @@
     "url-field": {
       "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
     },
+    "async-content": {
+      "hostInputs": { "dom": ["async-task", "timer", "focus"] },
+      "dom": ["packages/dom/tests/async-content.test.mjs", "packages/dom/tests/data-source.test.mjs"],
+      "vue": ["packages/vue/tests/async-content.dom.test.mjs"]
+    },
     "checkbox-tree": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"] },
       "dom": ["packages/dom/tests/tree-view.test.mjs"],

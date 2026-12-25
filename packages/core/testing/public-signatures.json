@@ -63,6 +63,10 @@
       "types": "dist/combobox.d.ts"
     },
     {
+      "subpath": "./data-source",
+      "types": "dist/data-source.d.ts"
+    },
+    {
       "subpath": "./dialog",
       "types": "dist/dialog.d.ts"
     },
@@ -153,6 +157,14 @@
     {
       "subpath": "./number-field",
       "types": "dist/number-field.d.ts"
+    },
+    {
+      "subpath": "./number-field-format",
+      "types": "dist/editing/number-field-format.d.ts"
+    },
+    {
+      "subpath": "./page-source",
+      "types": "dist/page-source.d.ts"
     },
     {
       "subpath": "./pagination",
@@ -299,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "fee4458af8133bf74cb745849d8b81dc02fcbe65ccf258122d16c40d2f14f3d6",
+  "fingerprint": "437f74f48aa0d0265db5208c92c727e6ffcc87c03b08a182f79f8c08879898bf",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -346,6 +358,10 @@
       "sha256": "c0e739139264f2282e8f18d157647678cacf2c8c8267b25e5d3cbbef4e103574"
     },
     {
+      "path": "dist/data-source.d.ts",
+      "sha256": "aab2024dbbf3a2d07104831b6201f3e47f34c1eea03e86c5afe0443f6660b78b"
+    },
+    {
       "path": "dist/dialog.d.ts",
       "sha256": "3e750c26d3ee987342df6896484d9067205071b36739a89073f6c66f79fe86cf"
     },
@@ -366,6 +382,10 @@
       "sha256": "d5c232c4b95bf24ba08aee7ad524ef9a3ab38ff25a7281d0138be1ee2001444d"
     },
     {
+      "path": "dist/editing/number-field-format.d.ts",
+      "sha256": "d9129e33070db2e3ef9f60ffff645170b31192daea71f8c0c9c10be8cb6efab3"
+    },
+    {
       "path": "dist/editing/tel-format.d.ts",
       "sha256": "53672c508dac194f5f43c925e607e194cc5bc796d232c3d67379433dbd60df03"
     },
@@ -375,7 +395,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "4eeac920df202be2de89e9e0c9465e5509104522129eedef2a58b82ab8e1b2aa"
+      "sha256": "1e6f07d467d337377c7ac28fc822be9ed29197188d0c054293c71491db418e58"
     },
     {
       "path": "dist/feed.d.ts",
@@ -463,7 +483,7 @@
     },
     {
       "path": "dist/internal/kernel/foundation.d.ts",
-      "sha256": "1c1d7a16941f02f5147da0858459382ccf5cb2c359c4867547d25a9f539e93a4"
+      "sha256": "33bb5faf440195edfb6b1539cc68bdfd72086d7c14146f638f0f9dd510219de7"
     },
     {
       "path": "dist/internal/kernel/machine.d.ts",
@@ -531,11 +551,15 @@
     },
     {
       "path": "dist/number-field.d.ts",
-      "sha256": "b7dd343f64683ff2c8c658951cc213609a8ff43f30bf828d490c5b0788a54b09"
+      "sha256": "aee7b209128caad80b6c53e49440b41a08598c29d30ab294fd54a2c583a755f4"
+    },
+    {
+      "path": "dist/page-source.d.ts",
+      "sha256": "e0312b8cc895a18cdd0823c921d40922b74336c459369f1e8b4937dcb77cba86"
     },
     {
       "path": "dist/pagination.d.ts",
-      "sha256": "abe13b1f18a119bcd2c90b28cdbeee9e4904bcbfb47c3016b5f0f3c90d262d11"
+      "sha256": "e90e19d451768939ec16c575ef07dc39be2f1e578c13b6f427cd3d0310c50ff9"
     },
     {
       "path": "dist/pin-input.d.ts",
@@ -551,7 +575,7 @@
     },
     {
       "path": "dist/quantity-field.d.ts",
-      "sha256": "51777c57d4c3daa9bd772df692710029dfaf74f3ab024d69327c81c02d48287e"
+      "sha256": "fcc2d4575f26b52c3a4039820d4d03c59e9a86583dffe2642fa4165851a901cd"
     },
     {
       "path": "dist/radio-group.d.ts",

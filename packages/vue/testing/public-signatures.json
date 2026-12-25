@@ -15,6 +15,10 @@
       "types": "dist/overlay/alert-dialog.d.ts"
     },
     {
+      "subpath": "./async-content",
+      "types": "dist/async-content.d.ts"
+    },
+    {
       "subpath": "./carousel",
       "types": "dist/carousel.d.ts"
     },
@@ -61,6 +65,10 @@
     {
       "subpath": "./data-grid",
       "types": "dist/tabular/data-grid.d.ts"
+    },
+    {
+      "subpath": "./data-source",
+      "types": "dist/data-source.d.ts"
     },
     {
       "subpath": "./data-table",
@@ -173,6 +181,10 @@
     {
       "subpath": "./number-field",
       "types": "dist/number-field.d.ts"
+    },
+    {
+      "subpath": "./overflow-reveal",
+      "types": "dist/overflow-reveal.d.ts"
     },
     {
       "subpath": "./pagination",
@@ -411,11 +423,15 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f9c72fa440253e36073a1bfda8b616251362e52cbfa777d06ef81a1bb11c547c",
+  "fingerprint": "a674617b8f4fd068bbc4f00ada8be8ff4ca154c9a52545c7c2e7151c6521c18c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
       "sha256": "0cb8b10e1f96db62387a6d2d342efaa5fb4f806cf0c052c0c3c0862c6764d5a8"
+    },
+    {
+      "path": "dist/async-content.d.ts",
+      "sha256": "216c0a965ea8c8c4e7c8d66042b3e2f7d5ed63f07a9c24e52f0850e20e116677"
     },
     {
       "path": "dist/carousel.d.ts",
@@ -460,6 +476,10 @@
     {
       "path": "dist/context-menu.d.ts",
       "sha256": "ec539dcdbe58ea15592339c89f313eeb937f2ff8d44c6137c6ab501945310f32"
+    },
+    {
+      "path": "dist/data-source.d.ts",
+      "sha256": "848206a41f7695e4b0dcbfd4096e90472ad112789f3dd5dfe9ae36c11f1952c5"
     },
     {
       "path": "dist/disclosure.d.ts",
@@ -551,11 +571,11 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "b3720f04bf422b4f56e942ea58a533a0fdec5b5b8e1f779fc60f57546a3cf5b2"
+      "sha256": "fd611ffc34f64fe1a436355ae7e19056a3a3d6649f0f07c45c3d806f9d84be82"
     },
     {
       "path": "dist/input/native-field.d.ts",
-      "sha256": "4eb303580da6a1d467812025c796bff01ae26b2f6ccaa47c21225bb421f63b73"
+      "sha256": "d8bea7cbea34e447a7d880281aecf68f03d218d2c0bfe9d7c5feef794d550843"
     },
     {
       "path": "dist/input/validated-text.d.ts",
@@ -618,6 +638,10 @@
       "sha256": "de2e21a57f5824fef76db0ce06db8d7405288b273a54e055a4dff53fb4f80e9e"
     },
     {
+      "path": "dist/overflow-reveal.d.ts",
+      "sha256": "c5a97edc97c7cb0c40936fa896dbf539db15ed94d9439841ef2fa1979e5bd679"
+    },
+    {
       "path": "dist/overlay/alert-dialog.d.ts",
       "sha256": "090867f2ad3a001ae21f5f63742e68b1a686849bc94076e4af2e077915aec4cf"
     },
@@ -635,11 +659,11 @@
     },
     {
       "path": "dist/overlay/overlay-root.d.ts",
-      "sha256": "01f8caae8074aa854cc9753212690820a6c93a83e56d0baa7d433a27a21842a3"
+      "sha256": "9b2f9ce3b3187d28763c10ac26fc99348f88ccafe9548178d310af8bae7b5a86"
     },
     {
       "path": "dist/overlay/popover.d.ts",
-      "sha256": "ef108bb82a1754efb9296b7cd0477dfe16687a08abcd1cfde43e2d95ca2ccc53"
+      "sha256": "f1ce59a44113529d36a015e19796506cd0b97568995c369979e70bdc7dc5c6a8"
     },
     {
       "path": "dist/overlay/popup-choice.d.ts",
@@ -671,7 +695,7 @@
     },
     {
       "path": "dist/pagination.d.ts",
-      "sha256": "814a9afc5c46970e36dc5e4db54ff7ff27ae6f1f31a342f7a4989bb05d5f8140"
+      "sha256": "6b58161022ce23f725b7dd9807b4fa1c83fcc47d828a744037052e8c6ea219c9"
     },
     {
       "path": "dist/password-field.d.ts",
@@ -703,7 +727,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "f3e0270551d75018ae0f8cad0abf1ab28bd6521e3e7779125ecd3845d0b1a5ca"
+      "sha256": "4938d139041bd73c4077b90f171d3a01eac59e58e88940215636909ffc9e3cba"
     },
     {
       "path": "dist/scroll-spy.d.ts",
@@ -763,7 +787,7 @@
     },
     {
       "path": "dist/tabular/tabular.controller.d.ts",
-      "sha256": "a1decd4bedb035c87251e74e463e92578fd354bcb83c442536127b7730b4ece0"
+      "sha256": "bd100ba9cc7042ed47182a56d9e2a36b8be60264fff9a55837a5a6c1d03c513f"
     },
     {
       "path": "dist/tabular/tabular.parts.d.ts",
@@ -859,7 +883,7 @@
     },
     {
       "path": "dist/temporal/temporal.capability.d.ts",
-      "sha256": "13f49028e2719080aebbc446d300b6fb9892d9574a9820e5e10d94b3710f0a64"
+      "sha256": "7a89ec98cfd08d655416fd06f940bbcc20d0ad6dc8bc7d3499901b51b5fd79ad"
     },
     {
       "path": "dist/temporal/time-field.d.ts",

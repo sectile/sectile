@@ -18,7 +18,7 @@
     { "id": "TAB-SRC-04", "name": "page and window count contract" },
     { "id": "TAB-SRC-05", "name": "typed source and policy failures" },
     { "id": "TAB-SRC-06", "name": "complete response envelope coordinate rejection" },
-    { "id": "TAB-SRC-07", "name": "page one bootstrap and later page rejection" },
+    { "id": "TAB-SRC-07", "name": "page one bootstrap and an empty page past the end" },
     { "id": "TAB-SRC-08", "name": "authoritative deletion delta validation" },
     { "id": "TAB-SRC-11", "name": "response cross-invariant atomicity" },
     { "id": "TAB-SRC-12", "name": "forward schema bootstrap monotonicity" },

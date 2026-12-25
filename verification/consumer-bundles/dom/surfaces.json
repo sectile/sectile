@@ -241,6 +241,23 @@
       ]
     },
     {
+      "subpath": "./async-content",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "asyncContentTexts",
+        "createAsyncContent",
+        "getAsyncContentAttributes",
+        "getContentView"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./attributes",
       "classification": "named-subpath",
       "platform": "browser",
@@ -462,6 +479,24 @@
         "side-effect",
         "named",
         "root-named"
+      ]
+    },
+    {
+      "subpath": "./data-source",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createDataSource",
+        "createPagedSource",
+        "getContentView",
+        "isRetryableError",
+        "startAsyncWork"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
       ]
     },
     {
@@ -946,6 +981,21 @@
       ]
     },
     {
+      "subpath": "./overflow-reveal",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createOverflowReveal",
+        "placeWholeText"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./package.json",
       "classification": "metadata",
       "platform": "universal",
@@ -963,6 +1013,7 @@
         "getPaginationItemLabel",
         "getPaginationRootAttributes",
         "getPaginationView",
+        "reconcilePaginationPage",
         "tryCreatePagination"
       ],
       "typeBearing": true,
@@ -1033,8 +1084,11 @@
       "runtimeExports": [
         "createPopover",
         "createPopoverHover",
+        "createPopoverTrigger",
         "createPopupTriggerGroup",
-        "tryCreatePopover"
+        "isAnchorAvailable",
+        "tryCreatePopover",
+        "watchAnchorAvailability"
       ],
       "typeBearing": true,
       "optionalPeer": null,
@@ -1849,6 +1903,7 @@
         "createPopupTriggerGroup",
         "createTooltip",
         "createTooltipGroup",
+        "createTooltipTrigger",
         "getTooltipTriggerAttributes",
         "tryCreateTooltip"
       ],

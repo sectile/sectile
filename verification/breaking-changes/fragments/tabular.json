@@ -20,8 +20,9 @@
       "id": "WI-014:source-request-generation-contract",
       "change": "signature-changed",
       "before": { "subpath": "./source" },
-      "symbols": ["Partial<TabularLimits>.maxLiveRequestGenerations", "TabularLeafRow.contextOnly declaration closure"],
-      "replacement": { "package": "@sectile/tabular", "subpath": "./source" }
+      "symbols": ["Partial<TabularLimits>.maxLiveRequestGenerations", "TabularLeafRow.contextOnly declaration closure", "answers for a page past the end"],
+      "replacement": { "package": "@sectile/tabular", "subpath": "./source" },
+      "removalReason": "A page past the end of a list is a page without rows instead of a rejected answer, and the table asks for one that exists. Pages of an unknown total are known by their cursors or by hasNextPage."
     },
     {
       "id": "WI-010:data-table-virtual-cross-extent",

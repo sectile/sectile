@@ -6,7 +6,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The layer close reasons, the hidden and focus-leave policies and the leave-focus event bring the
   // declarations to 201,695 bytes, past the former 201,000 ceiling. They are public types of the layer stack.
   // The toast policy for persistent toasts, with its documentation, brings them to 202,322 bytes.
-  core: { declarations: 203_000, sourceMaps: 570_000 },
+  // The entries for a source, a paged source and the numbers of a field in a locale bring them to 219,483 bytes
+  // (docs/engineering/package-boundary.md).
+  core: { declarations: 220_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
@@ -19,7 +21,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The window block cache keeping the block of the cursor and edit rows of a grid brings them to 152,892 bytes.
   // The columns a source names before its first answer and the entry that converts a query to URL parameters and back
   // (`./params`, 3,177 bytes) bring them to 156,815 bytes.
-  tabular: { declarations: 157_000, sourceMaps: 260_000 },
+  // Reading an answer by Core's rule for pages, and settling its counts, brings them to 163,754 bytes
+  // (docs/engineering/package-boundary.md).
+  tabular: { declarations: 164_500, sourceMaps: 260_000 },
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   // The list of months and the weeks of one month bring them to 73,169 bytes (docs/engineering/package-boundary.md).

@@ -19,6 +19,52 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 loaded content, pages and number formats
+
+A list that is read page by page, a value that is read from a source and the
+numbers of a field in a locale each have one rule now, in Core, which a list, a
+table and its export share. The install baseline was last recorded at
+`514d52460`. These payloads have grown since, partly from committed work on
+menus, toasts, reordering, forms and tables:
+
+| Package | Previous → new payload in bytes | Growth |
+| --- | ---: | ---: |
+| Core | 1,052,681 → 1,114,537 | 5.88% |
+| Tabular | 715,745 → 756,759 | 5.73% |
+| DOM | 3,071,092 → 3,255,444 | 6.00% |
+| Vue | 2,892,974 → 2,977,331 | 2.92% |
+| Opus | 3,080,213 → 3,142,568 | 2.02% |
+
+Core, Tabular and DOM exceed the five-percent-plus-32-byte payload allowance.
+The installed Vue closure grows by 1.4% and the Opus closure by 0.8%. No
+dependency is added.
+
+- Core gains `page-source` (9,820 JavaScript bytes), `number-field-format`
+  (6,380) and `data-source` (2,207). Their declarations are 12,605 bytes, most
+  of it the documentation of what an answer may leave out. The declaration
+  ceiling moves from 203,000 to 220,000 bytes for a measured 219,483.
+- Tabular gives up its own rule for pages and cursors for the one of Core. Its
+  declaration ceiling moves from 157,000 to 164,500 bytes for a measured 163,754.
+- DOM gains the connections for a source and a paged source, for loaded content,
+  for cut-off text, for the scrolling of a drag and for a formatted number.
+
+Named bundles that exceed the five-percent-plus-16-byte budget take the measured
+values, in gzip bytes under esbuild:
+
+| Named fixture | Previous → new | What it pays for |
+| --- | ---: | --- |
+| `tabular:./data-table` | 16,941 → 20,179 | Core's rules for pages, instead of a cursor map that refused or lost pages |
+| `dom:./number-field` | 10,263 → 11,604 | a text at rest that differs from the one that is edited and submitted |
+| `vue:./number-field` | 14,400 → 15,877 | the same |
+| `dom:./tel-field` | 3,344 → 3,857 | the submitted value beside a formatted text |
+| `dom:./reorder` | 17,549 → 19,088 | scrolling at the edges during a drag |
+| `vue:./reorder` | 22,313 → 23,888 | the same |
+
+A number field without a format and a list without an edge to scroll carry these
+bytes too. Loading them on demand would delay the first focus or the first drag,
+and a separate entry would leave the choice between two number fields to the
+application.
+
 ## December 2026 scrolling calendar
 
 A day calendar can show its months in one list that scrolls. Temporal's package

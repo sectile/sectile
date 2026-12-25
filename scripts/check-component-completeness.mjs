@@ -12,11 +12,11 @@ const hostPackagePaths = {
 const vuePackagePath = 'packages/vue/package.json'
 const supportSubpaths = new Set([
   'json',
-  'package.json', 'adapter-runtime', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'interaction', 'identity',
+  'package.json', 'adapter-runtime', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'number-field-format', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'interaction', 'identity',
   'collection-window', 'virtual-layout', 'virtual', 'layer-stack', 'reorder', 'position', 'presence',
   'form', 'form/messages',
   'appearance', 'attributes', 'connection', 'layer-host', 'placement', 'layout-basis', 'stylesheet', 'keyboard', 'layout', 'node', 'screen', 'units',
-  'model', 'query', 'source', 'data-table', 'data-grid', 'data-tree-grid',
+  'model', 'query', 'source', 'data-source', 'page-source', 'overflow-reveal', 'data-table', 'data-grid', 'data-tree-grid',
   'tabular', 'temporal', 'chart',
 ])
 const vueOnlySubpaths = new Set(['component-handle', 'form-boundary', 'host-provider', 'primitive'])
@@ -39,6 +39,7 @@ const compositionSupportSubpaths = {
 // Platform projections/compositions do not create renderer-neutral Core entries.
 // This same host map also requires their concrete support evidence below.
 const hostCapabilitySubpaths = {
+  'async-content': ['dom', 'vue'],
   'checkbox-tree': ['dom', 'vue'],
   'drag-drop': ['dom', 'vue'],
   'focus-visibility': ['dom'],

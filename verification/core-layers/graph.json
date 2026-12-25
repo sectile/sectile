@@ -46,6 +46,10 @@
       "layer": "public"
     },
     {
+      "path": "src/data-source.ts",
+      "layer": "public"
+    },
+    {
       "path": "src/dialog.ts",
       "layer": "public"
     },
@@ -63,6 +67,10 @@
     },
     {
       "path": "src/editing/color-text.ts",
+      "layer": "editing"
+    },
+    {
+      "path": "src/editing/number-field-format.ts",
       "layer": "editing"
     },
     {
@@ -159,6 +167,10 @@
     },
     {
       "path": "src/internal/kernel/decimal.ts",
+      "layer": "kernel"
+    },
+    {
+      "path": "src/internal/kernel/digit.ts",
       "layer": "kernel"
     },
     {
@@ -335,6 +347,10 @@
     },
     {
       "path": "src/number-field.ts",
+      "layer": "public"
+    },
+    {
+      "path": "src/page-source.ts",
       "layer": "public"
     },
     {
@@ -773,6 +789,21 @@
       "kind": "import"
     },
     {
+      "source": "src/data-source.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/data-source.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/data-source.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/dialog.ts",
       "target": "src/internal/composites/popup.composite.ts",
       "kind": "import"
@@ -853,8 +884,33 @@
       "kind": "import"
     },
     {
+      "source": "src/editing/number-field-format.ts",
+      "target": "src/internal/kernel/digit.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/number-field-format.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/number-field-format.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/number-field-format.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/editing/tel-format.ts",
       "target": "src/editing/tel-text.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/tel-text.ts",
+      "target": "src/internal/kernel/digit.ts",
       "kind": "import"
     },
     {
@@ -2299,6 +2355,16 @@
     },
     {
       "source": "src/number-field.ts",
+      "target": "src/editing/number-field-format.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/editing/number-field-format.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
       "target": "src/internal/kernel/decimal.ts",
       "kind": "import"
     },
@@ -2325,6 +2391,31 @@
     {
       "source": "src/number-field.ts",
       "target": "src/text.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/page-source.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/page-source.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/page-source.ts",
+      "target": "src/pagination.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/page-source.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/page-source.ts",
+      "target": "src/shared.ts",
       "kind": "import"
     },
     {
@@ -3358,6 +3449,16 @@
       ]
     },
     {
+      "subpath": "./data-source",
+      "source": "src/data-source.ts",
+      "layer": "public",
+      "facadeTargets": [
+        "src/internal/kernel/foundation.ts",
+        "src/internal/kernel/machine.ts",
+        "src/shared.ts"
+      ]
+    },
+    {
       "subpath": "./dialog",
       "source": "src/dialog.ts",
       "layer": "public",
@@ -3608,6 +3709,8 @@
       "source": "src/number-field.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/editing/number-field-format.ts",
+        "src/editing/number-field-format.ts",
         "src/internal/kernel/decimal.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
@@ -3617,10 +3720,33 @@
       ]
     },
     {
+      "subpath": "./number-field-format",
+      "source": "src/editing/number-field-format.ts",
+      "layer": "editing",
+      "facadeTargets": [
+        "src/internal/kernel/digit.ts",
+        "src/internal/kernel/foundation.ts",
+        "src/result.ts",
+        "src/shared.ts"
+      ]
+    },
+    {
       "subpath": "./package.json",
       "source": null,
       "layer": "metadata",
       "facadeTargets": []
+    },
+    {
+      "subpath": "./page-source",
+      "source": "src/page-source.ts",
+      "layer": "public",
+      "facadeTargets": [
+        "src/internal/kernel/foundation.ts",
+        "src/internal/kernel/machine.ts",
+        "src/pagination.ts",
+        "src/result.ts",
+        "src/shared.ts"
+      ]
     },
     {
       "subpath": "./pagination",
@@ -3852,6 +3978,7 @@
       "source": "src/editing/tel-text.ts",
       "layer": "editing",
       "facadeTargets": [
+        "src/internal/kernel/digit.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -4125,6 +4252,14 @@
       ]
     },
     {
+      "module": "src/data-source.ts",
+      "directDependents": [],
+      "transitiveDependentCount": 0,
+      "publicSubpaths": [
+        "./data-source"
+      ]
+    },
+    {
       "module": "src/dialog.ts",
       "directDependents": [
         "src/alert-dialog.ts"
@@ -4174,6 +4309,19 @@
       ]
     },
     {
+      "module": "src/editing/number-field-format.ts",
+      "directDependents": [
+        "src/number-field.ts"
+      ],
+      "transitiveDependentCount": 3,
+      "publicSubpaths": [
+        ".",
+        "./number-field",
+        "./number-field-format",
+        "./quantity-field"
+      ]
+    },
+    {
       "module": "src/editing/tel-format.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
@@ -4205,7 +4353,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 123,
+      "transitiveDependentCount": 126,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4222,6 +4370,7 @@
         "./color-picker",
         "./color-text",
         "./combobox",
+        "./data-source",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -4245,6 +4394,8 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./number-field-format",
+        "./page-source",
         "./pagination",
         "./pin-input",
         "./popover",
@@ -4576,6 +4727,22 @@
       ]
     },
     {
+      "module": "src/internal/kernel/digit.ts",
+      "directDependents": [
+        "src/editing/number-field-format.ts",
+        "src/editing/tel-text.ts"
+      ],
+      "transitiveDependentCount": 6,
+      "publicSubpaths": [
+        ".",
+        "./number-field",
+        "./number-field-format",
+        "./quantity-field",
+        "./tel-format",
+        "./tel-text"
+      ]
+    },
+    {
       "module": "src/internal/kernel/exact-ratio.ts",
       "directDependents": [
         "src/internal/kernel/bounded-scalar.ts",
@@ -4603,9 +4770,11 @@
         "src/cascade-select.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
+        "src/data-source.ts",
         "src/drawer.ts",
         "src/editable.ts",
         "src/editing/color-text.ts",
+        "src/editing/number-field-format.ts",
         "src/feed.ts",
         "src/identity.ts",
         "src/internal/composites/cascade-choice.composite.ts",
@@ -4638,6 +4807,7 @@
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
+        "src/page-source.ts",
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/progress.ts",
@@ -4663,7 +4833,7 @@
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 116,
+      "transitiveDependentCount": 119,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4680,6 +4850,7 @@
         "./color-picker",
         "./color-text",
         "./combobox",
+        "./data-source",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -4701,6 +4872,8 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./number-field-format",
+        "./page-source",
         "./pagination",
         "./pin-input",
         "./popover",
@@ -4793,6 +4966,7 @@
         "src/cascade-select.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
+        "src/data-source.ts",
         "src/drawer.ts",
         "src/editable.ts",
         "src/feed.ts",
@@ -4814,6 +4988,7 @@
         "src/layer-stack.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
+        "src/page-source.ts",
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/quantity-field.ts",
@@ -4824,7 +4999,7 @@
         "src/tags-input.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 81,
+      "transitiveDependentCount": 83,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4837,6 +5012,7 @@
         "./collection-window",
         "./color-picker",
         "./combobox",
+        "./data-source",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -4851,6 +5027,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./page-source",
         "./pagination",
         "./pin-input",
         "./popover",
@@ -5270,10 +5447,21 @@
       ]
     },
     {
-      "module": "src/pagination.ts",
+      "module": "src/page-source.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": [
+        "./page-source"
+      ]
+    },
+    {
+      "module": "src/pagination.ts",
+      "directDependents": [
+        "src/page-source.ts"
+      ],
+      "transitiveDependentCount": 1,
+      "publicSubpaths": [
+        "./page-source",
         "./pagination"
       ]
     },
@@ -5349,6 +5537,7 @@
         "src/combobox.ts",
         "src/drawer.ts",
         "src/editable.ts",
+        "src/editing/number-field-format.ts",
         "src/editing/tel-text.ts",
         "src/feed.ts",
         "src/interaction.ts",
@@ -5374,6 +5563,7 @@
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
+        "src/page-source.ts",
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/progress.ts",
@@ -5405,7 +5595,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 121,
+      "transitiveDependentCount": 124,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5422,6 +5612,7 @@
         "./color-picker",
         "./color-text",
         "./combobox",
+        "./data-source",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -5445,6 +5636,8 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./number-field-format",
+        "./page-source",
         "./pagination",
         "./pin-input",
         "./popover",
@@ -5526,10 +5719,12 @@
         "src/collection-window.ts",
         "src/color-picker.ts",
         "src/combobox.ts",
+        "src/data-source.ts",
         "src/dialog.ts",
         "src/drawer.ts",
         "src/editable.ts",
         "src/editing/color-text.ts",
+        "src/editing/number-field-format.ts",
         "src/editing/tel-text.ts",
         "src/feed.ts",
         "src/grid-control.ts",
@@ -5585,6 +5780,7 @@
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
+        "src/page-source.ts",
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/popover.ts",
@@ -5618,7 +5814,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 122,
+      "transitiveDependentCount": 125,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5635,6 +5831,7 @@
         "./color-picker",
         "./color-text",
         "./combobox",
+        "./data-source",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -5658,6 +5855,8 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./number-field-format",
+        "./page-source",
         "./pagination",
         "./pin-input",
         "./popover",

@@ -326,8 +326,9 @@
       "id": "WI-002:stable-id-pagination",
       "change": "signature-changed",
       "before": { "subpath": "./pagination" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./pagination" }
+      "symbols": ["StableID declaration closure", "PaginationModel.total", "PaginationItemRange.end", "PaginationItemRange.total"],
+      "replacement": { "package": "@sectile/core", "subpath": "./pagination" },
+      "removalReason": "A list may have an unknown total. The total of a model and the end and total of the shown items are null then, so code that calculates with them handles null; a model with a total keeps numbers. The error code incomplete-controlled-pagination is gone, because the page and the page size can be held separately."
     },
     {
       "id": "WI-002:stable-id-pin-input",

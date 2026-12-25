@@ -4,6 +4,8 @@
 
 | Work item | Package | Previous surface | Symbols | Replacement or removal |
 |---|---|---|---|---|
+| — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission` | @sectile/dom/number-field |
+| — | @sectile/terminal | `./pagination` | `PaginationControlledValues`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/terminal/pagination |
 | WI-001 | @sectile/temporal | `./date-picker` | `DatePickerEvent`, `TemporalErrorCode` | @sectile/temporal/date-picker |
 | WI-001 | @sectile/temporal | `./date-range-picker` | `DateRangePickerEvent`, `TemporalErrorCode` | @sectile/temporal/date-range-picker |
 | WI-001 | @sectile/temporal | `./date-time-picker` | `DateTimePickerEvent`, `TemporalErrorCode` | @sectile/temporal/date-time-picker |
@@ -45,7 +47,7 @@
 | WI-002 | @sectile/core | `./interaction` | `StableID declaration closure` | @sectile/core/interaction |
 | WI-002 | @sectile/core | `./listbox` | `StableID declaration closure` | @sectile/core/listbox |
 | WI-002 | @sectile/core | `./number-field` | `StableID declaration closure` | @sectile/core/number-field |
-| WI-002 | @sectile/core | `./pagination` | `StableID declaration closure` | @sectile/core/pagination |
+| WI-002 | @sectile/core | `./pagination` | `StableID declaration closure`, `PaginationModel.total`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/core/pagination |
 | WI-002 | @sectile/core | `./pin-input` | `StableID declaration closure` | @sectile/core/pin-input |
 | WI-002 | @sectile/core | `./popover` | `StableID declaration closure` | @sectile/core/popover |
 | WI-002 | @sectile/core | `./quantity-field` | `StableID declaration closure` | @sectile/core/quantity-field |
@@ -97,7 +99,7 @@
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |
 | WI-008 | @sectile/dom | `./meter` | `MeterRootAttributesOptions`, `getMeterRootAttributes` | @sectile/dom/meter |
-| WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel` | @sectile/dom/pagination |
+| WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel`, `PaginationControlledValues`, `PaginationView.range` | @sectile/dom/pagination |
 | WI-008 | @sectile/dom | `./pin-input` | `PinInputRootAttributesOptions`, `PinInputInputAttributesOptions`, `getPinInputRootAttributes`, `getPinInputInputAttributes` | @sectile/dom/pin-input |
 | WI-008 | @sectile/dom | `./progress` | `ProgressRootAttributesOptions`, `getProgressRootAttributes` | @sectile/dom/progress |
 | WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions` | @sectile/dom/quantity-field |
@@ -112,7 +114,7 @@
 | WI-008 | @sectile/dom | `./toast` | `ToastConnection`, `ToastQueueOptions`, `ToastConfiguration`, `ToastErrorCode`, `dismissOnEscape`, `--sectile-toast-swipe-move-x`, `--sectile-toast-swipe-end-x` | @sectile/dom/toast |
 | WI-008 | @sectile/dom | `./toggle-group` | `DOM keyboard declaration closure` | @sectile/dom/toggle-group |
 | WI-008 | @sectile/dom | `./toolbar` | `DOM keyboard declaration closure` | @sectile/dom/toolbar |
-| WI-008 | @sectile/dom | `./reorder` | `TreeReorderConnection`, `TreeReorderOptions`, `TreeReorderDropTarget` | @sectile/dom/reorder |
+| WI-008 | @sectile/dom | `./reorder` | `TreeReorderConnection`, `TreeReorderOptions`, `TreeReorderDropTarget`, `edgeScroll default` | @sectile/dom/reorder |
 | WI-008 | @sectile/dom | `./menu` | `MenuControl declaration closure` | @sectile/dom/menu |
 | WI-008 | @sectile/dom | `./menubar` | `MenuControl declaration closure` | @sectile/dom/menubar |
 | WI-008 | @sectile/dom | `./navigation-menu` | `MenuControl declaration closure` | @sectile/dom/navigation-menu |
@@ -165,7 +167,7 @@
 | WI-014 | @sectile/core | `./reorder` | `Grid declaration closure`, `SequenceReorderEvent`, `getSequenceReorderCohort`, `getTreeReorderCohort`, `canMoveTreeReorderNodes` | @sectile/core/reorder |
 | WI-014 | @sectile/tabular | `.` | `TabularLimits.maxLiveRequestGenerations`, `TabularLimitErrorCode.live-request-generation-ceiling-exceeded`, `TabularRowSelection declaration closure`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular |
 | WI-014 | @sectile/core | `.` | `Grid.domain`, `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core |
-| WI-014 | @sectile/tabular | `./source` | `Partial<TabularLimits>.maxLiveRequestGenerations`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular/source |
+| WI-014 | @sectile/tabular | `./source` | `Partial<TabularLimits>.maxLiveRequestGenerations`, `TabularLeafRow.contextOnly declaration closure`, `answers for a page past the end` | @sectile/tabular/source |
 | WI-014 | @sectile/core | `./tree` | `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core/tree |
 | WI-014 | @sectile/core | `./tree-view` | `Tree declaration closure` | @sectile/core/tree-view |
 | WI-017 | @sectile/dom | `./tabular` | `Tabular DOM activation declaration closure`, `DataTableSelectionControlOptions`, `DataGridRowSelectionControlOptions`, `DataTreeGridRowSelectionControlOptions` | @sectile/dom/tabular |
@@ -229,7 +231,7 @@
 | WI-040 | @sectile/vue | `./meter-group` | `Primitive declaration closure` | @sectile/vue/meter-group |
 | WI-040 | @sectile/vue | `./meter` | `Primitive declaration closure` | @sectile/vue/meter |
 | WI-040 | @sectile/vue | `./multi-thumb-slider` | `Primitive declaration closure` | @sectile/vue/multi-thumb-slider |
-| WI-040 | @sectile/vue | `./pagination` | `Primitive declaration closure` | @sectile/vue/pagination |
+| WI-040 | @sectile/vue | `./pagination` | `Primitive declaration closure`, `PaginationRootSlotProps.range` | @sectile/vue/pagination |
 | WI-040 | @sectile/vue | `./pin-input` | `Primitive declaration closure` | @sectile/vue/pin-input |
 | WI-040 | @sectile/vue | `./primitive` | `Anchor`, `AnchorProps`, `AnchorSlots`, `AnchorExpose`, `renderPrimitive`, `Primitive`, `PrimitiveElementExpose` | @sectile/vue/primitive |
 | WI-040 | @sectile/vue | `./progress` | `Primitive declaration closure` | @sectile/vue/progress |
