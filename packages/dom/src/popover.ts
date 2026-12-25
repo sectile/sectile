@@ -8,15 +8,17 @@ import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } f
 export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createAnchorFocus } from './overlay/host/anchor-focus.js'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupTriggerConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { createTabExit } from './overlay/host/tab-exit.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
 import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'
-export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from './overlay/popover-hover.js'
+export { createPopoverHover, createPopoverTrigger, type PopoverHover, type PopoverHoverOptions, type PopoverTriggerOptions } from './overlay/popover-hover.js'
+export type { PopupTriggerConnection, PopupTriggerOptions } from './overlay/popup/popup.connection.js'
 export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
+export { isAnchorAvailable, watchAnchorAvailability, type AnchorAvailabilityOptions } from './overlay/anchor-availability.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 
@@ -57,6 +59,8 @@ export interface PopoverOptions extends AnchoredOptions {
    * their behavior.
    */
   readonly hover?: PopoverHover
+  /** The trigger's own connection from `createPopoverTrigger`, for a popover with `hover` whose element is mounted only while it is open. */
+  readonly triggerConnection?: PopupTriggerConnection
 }
 
 export type PopoverOpenChangeHandler = NonNullable<PopoverOptions['onOpenChange']>
@@ -122,7 +126,7 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     retainExit: options.retainExit, layerHost: options.layerHost,
     onOpenChange: options.onOpenChange,
     ...(hover === undefined || options.trigger === undefined ? {} : {
-      bindFocusHover: hooks => hover(options.root, options.trigger!, hooks),
+      bindFocusHover: hooks => hover.join(options.triggerConnection, options.trigger!, { root: options.root, hooks }),
     }),
     command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
     onUpdate: () => { placement.reconcile(); options.onUpdate?.() },

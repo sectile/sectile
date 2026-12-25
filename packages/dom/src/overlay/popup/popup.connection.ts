@@ -95,6 +95,30 @@ export interface PopupFocusHoverBinding {
   hoverOpened?(): boolean
   disconnect(): void
 }
+
+/** How a trigger on its own reads the open state and asks for another; a connected popup answers in its place. */
+export interface PopupTriggerOptions {
+  readonly trigger: HTMLElement
+  /** The accepted open state. */
+  readonly readOpen: () => boolean
+  /** Asks to open or close; false when the change was refused. */
+  readonly request: (open: boolean, inputMethod: PopupInputMethod, event?: Event) => boolean
+}
+
+/**
+ * Follows the pointer and the focus of one trigger, whether or not the element of its popup exists. A popup made with
+ * it as `triggerConnection` joins it and leaves it when that popup disconnects. The delays and the knowledge of what
+ * opened the popup so outlast an element that is mounted only while the popup is open.
+ */
+export interface PopupTriggerConnection {
+  /** Starts to listen. Connecting again does nothing. */
+  connect(): void
+  /** Takes in an open state that was accepted while no popup was connected. */
+  sync(): void
+  /** Stops listening and drops what is pending. It can connect again. */
+  disconnect(): void
+}
+
 export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly root: HTMLElement
   readonly trigger?: HTMLElement | undefined

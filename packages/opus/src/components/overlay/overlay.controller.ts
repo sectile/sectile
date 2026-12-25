@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type InjectionKey, type Ref } from 'vue'
 import { useActionBinding, type ActionBinding, type ActionSource } from '../headless/action-binding'
-import { startAsyncWork, type AsyncWork } from '../headless/actions'
+import { startAsyncWork, type AsyncWork } from '@sectile/vue/data-source'
 import { createAsyncRequestOwner } from '../headless/async-request-owner'
 import { overlayMessages } from './overlay.messages'
 

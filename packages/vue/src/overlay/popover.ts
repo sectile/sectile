@@ -1,5 +1,8 @@
-import { createPopover, type PopoverConnection, type PopoverHover, type PopoverOptions } from '@sectile/dom/popover'
-export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from '@sectile/dom/popover'
+import { createPopover, createPopoverTrigger, type PopoverConnection, type PopoverHover, type PopoverOptions } from '@sectile/dom/popover'
+export {
+  createPopoverHover, isAnchorAvailable, watchAnchorAvailability,
+  type AnchorAvailabilityOptions, type PopoverHover, type PopoverHoverOptions,
+} from '@sectile/dom/popover'
 import { swipeToDismiss } from '@sectile/dom/placement'
 import { createSheet } from './sheet.js'
 import { createHandlePart } from './surface-parts.js'
@@ -33,8 +36,9 @@ export function usePopoverTriggers<Value>(options: UsePopoverTriggersOptions = {
 }
 
 const parts = createPopupComponents({
-  scope: 'popover', role: 'dialog', modal: false, triggerMode: 'click', closeOnInteractOutside: true, positioned: true, hoverIntent: true,
+  scope: 'popover', role: 'dialog', modal: false, triggerMode: 'click', closeOnInteractOutside: true, positioned: true,
   sheet: createSheet,
+  createTrigger: ({ hover }, options) => hover && createPopoverTrigger({ ...options, hover }),
   create: (options: PopupFactoryOptions): PopoverConnection => createPopover(options as PopoverOptions),
 })
 

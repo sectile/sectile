@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { readPopupOpenIntent } from '../.verification-dist/dialog.js'
 import { createDisabledOwner } from '../.verification-dist/interaction/interaction.attributes.js'
-import { createPopoverHover, createPopupTriggerGroup } from '../.verification-dist/popover.js'
+import { createPopoverHover, createPopupTriggerGroup, isAnchorAvailable, watchAnchorAvailability } from '../.verification-dist/popover.js'
 
 function setup(kind, options = {}) {
   const window = new Window()
@@ -86,24 +86,68 @@ test('owners of a trigger add a disabled state and take back only what they adde
   createDisabledOwner(undefined)(true)
 })
 
+test('a popup that waits for its anchor hears when it can be used, wherever it was moved', async (t) => {
+  const window = new Window(), { document } = window
+  t.after(() => window.happyDOM.close())
+  const [outer, inner, other, anchor] = ['section', 'div', 'aside', 'button'].map((name) => document.createElement(name))
+  // happy-dom lays out nothing and knows no initial `visibility`, so the anchor has a box while it is connected.
+  const computed = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (element) => ({ visibility: computed(element).visibility || 'visible' })
+  anchor.getClientRects = () => anchor.isConnected ? [new window.DOMRect(0, 0, 10, 10)] : []
+  inner.append(anchor); outer.append(inner); document.body.append(outer, other)
+  const states = [
+    [outer, 'hidden'], [inner, 'inert'], [anchor, 'disabled'],
+  ]
+  for (const [element, name] of states) {
+    assert.equal(isAnchorAvailable(anchor), true)
+    element.toggleAttribute(name, true)
+    assert.equal(isAnchorAvailable(anchor), false, name)
+    assert.equal(isAnchorAvailable(anchor, { allowInert: true }), name === 'inert', `${name} behind a modal`)
+    element.toggleAttribute(name, false)
+  }
+  anchor.style.visibility = 'hidden'
+  assert.equal(isAnchorAvailable(anchor), false)
+  anchor.style.visibility = ''
+
+  let heard = 0
+  const settle = async () => { await new Promise((resolve) => { setTimeout(resolve, 5) }); const count = heard; heard = 0; return count > 0 }
+  const stop = watchAnchorAvailability([anchor], () => { heard += 1 })
+  await settle()
+  outer.toggleAttribute('inert', true)
+  assert.equal(await settle(), true, 'an element above it changed')
+  inner.append(document.createElement('i'))
+  other.className = 'shown'
+  await settle()
+  other.className = ''
+  assert.equal(await settle(), false, 'an element beside it says nothing')
+  other.append(anchor)
+  assert.equal(await settle(), true, 'it was moved')
+  other.hidden = true
+  assert.equal(await settle(), true, 'its new place is followed')
+  other.remove()
+  assert.equal(await settle(), true, 'it went with the element that held it')
+  stop()
+  document.body.append(other)
+  other.hidden = false
+  assert.equal(await settle(), false)
+  assert.equal(watchAnchorAvailability([], () => { heard += 1 })(), undefined, 'a popup without an anchor waits for nothing')
+})
+
 test('an event on an unconnected trigger opens only what the connection would open', () => {
   const window = new Window(), trigger = window.document.createElement('button')
   window.document.body.append(trigger)
-  const read = (kind, event) => {
+  const read = (event) => {
     let intent
-    const listen = (received) => { intent = readPopupOpenIntent(received, kind) }
+    const listen = (received) => { intent = readPopupOpenIntent(received) }
     trigger.addEventListener(event.type, listen); trigger.dispatchEvent(event); trigger.removeEventListener(event.type, listen)
     return intent?.inputMethod ?? null
   }
   const click = (detail) => new window.MouseEvent('click', { detail, bubbles: true, cancelable: true })
-  const pointer = (pointerType) => new window.PointerEvent('pointerenter', { pointerType })
-  const focus = (visible) => { trigger.matches = (selector) => selector === ':focus-visible' && visible; return new window.FocusEvent('focus') }
-  assert.deepEqual([read('popup', click(1)), read('popup', click(0)), read('popup', pointer('mouse')), read('popup', focus(true))], ['pointer', 'keyboard', null, null])
-  assert.deepEqual([read('tooltip', pointer('mouse')), read('tooltip', pointer('touch')), read('tooltip', focus(true)), read('tooltip', focus(false)), read('tooltip', click(1))], ['pointer', null, 'keyboard', null, null])
+  assert.deepEqual([click(1), click(0), new window.PointerEvent('pointerenter', { pointerType: 'mouse' }), new window.FocusEvent('focus')].map(read), ['pointer', 'keyboard', null, null])
   const prevented = click(1); prevented.preventDefault()
-  assert.equal(read('popup', prevented), null)
+  assert.equal(read(prevented), null)
   trigger.setAttribute('aria-disabled', 'true')
-  assert.deepEqual([read('popup', click(1)), read('tooltip', pointer('mouse'))], [null, 'pointer'], 'an unavailable control can still be explained')
+  assert.equal(read(click(1)), null)
 })
 
 test('removing the active popover trigger closes the shared popup', () => {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { createPopover, createPopoverHover, createPopupTriggerGroup } from '../.verification-dist/popover.js'
-import { createTooltip, createTooltipGroup } from '../.verification-dist/tooltip.js'
+import { createPopover, createPopoverHover, createPopoverTrigger, createPopupTriggerGroup } from '../.verification-dist/popover.js'
+import { createTooltip, createTooltipGroup, createTooltipTrigger } from '../.verification-dist/tooltip.js'
 
 const triggerBox = { x: 40, y: 0, width: 40, height: 20 }
 const surfaceBox = { x: 40, y: 60, width: 80, height: 40 }
@@ -37,7 +37,21 @@ function mountGroup(kind, { element }, options) {
   return { trigger, surface, open: () => open, destroy: () => { group.disconnect() } }
 }
 
+// As a host that mounts the element of the popup only while it is open: the popup is connected from opening to closing.
+function mountWhileOpen({ element }, options, createTrigger, create) {
+  const trigger = element('button', triggerBox), surface = element('div', surfaceBox)
+  let open = false, popup
+  const unmount = () => { popup?.destroy(); popup = undefined }
+  const mount = () => { popup ??= create({ root: surface, trigger, position: false, defaultOpen: open, triggerConnection: connection, onOpenChange: accept, ...options }) }
+  const accept = (next) => { open = next; if (next) mount(); else unmount() }
+  const connection = createTrigger({ trigger, readOpen: () => open, request: (next) => { accept(next); return true }, ...options })
+  connection.connect()
+  return { trigger, surface, connection, open: () => open, popup: () => popup, accept, mount, unmount, destroy: () => { connection.disconnect(); unmount() } }
+}
+
 const users = {
+  'tooltip mounted while open': (view, timing = delays) => mountWhileOpen(view, timing, createTooltipTrigger, createTooltip),
+  'popover mounted while open': (view, timing = delays) => mountWhileOpen(view, { hover: createPopoverHover(timing) }, createPopoverTrigger, createPopover),
   tooltip(view, timing = delays) {
     const trigger = view.element('button', triggerBox), surface = view.element('div', surfaceBox)
     const tip = createTooltip({ root: surface, trigger, position: false, ...timing })
@@ -144,6 +158,92 @@ for (const [name, mount] of Object.entries(users)) {
     view.window.close()
   })
 }
+
+for (const name of ['tooltip mounted while open', 'popover mounted while open']) {
+  test(`${name}: a pointer that returns while the popup leaves opens it again after it is gone`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const view = page(), subject = users[name](view)
+    view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(100)
+    view.pointer(subject.trigger, 'pointerleave', { clientX: 700 }); t.mock.timers.tick(50)
+    assert.equal(subject.open(), false)
+    // The closed popup is still connected, as during its exit.
+    subject.mount(); view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(60)
+    subject.unmount(); t.mock.timers.tick(39)
+    assert.equal(subject.open(), false)
+    t.mock.timers.tick(1)
+    assert.equal(subject.open(), true)
+    subject.destroy(); view.window.close()
+  })
+
+  test(`${name}: a disconnected trigger opens nothing until it is connected again`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const view = page(), { connection, ...subject } = users[name](view)
+    view.pointer(subject.trigger, 'pointerenter'); connection.disconnect(); connection.disconnect(); t.mock.timers.tick(1000)
+    view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(1000)
+    assert.equal(subject.open(), false)
+    connection.connect(); connection.connect()
+    view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(100)
+    assert.equal(subject.open(), true)
+    subject.destroy(); view.window.close()
+  })
+}
+
+test('a popover that a resting pointer opened before it was connected takes no focus, and one its owner opened does', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const hovered of [true, false]) {
+    const view = page(), field = view.document.createElement('input')
+    const subject = mountWhileOpen(view, { autoFocus: true, hover: createPopoverHover(delays) }, createPopoverTrigger, options => {
+      options.root.append(field)
+      return createPopover(options)
+    })
+    subject.trigger.focus()
+    if (hovered) { view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(100) }
+    else { subject.trigger.click(); subject.accept(true) }
+    assert.equal(subject.open(), true)
+    assert.equal(view.document.activeElement === field, !hovered)
+    view.pointer(subject.trigger, 'pointerenter'); view.pointer(subject.trigger, 'pointerleave', { clientX: 700 }); t.mock.timers.tick(1000)
+    assert.equal(subject.open(), !hovered, 'only a hover opening closes with the pointer')
+    subject.destroy(); view.window.close()
+  }
+})
+
+test('tooltips mounted while open share the delay of their group, also when their owner closes one', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 })
+  const view = page(), group = createTooltipGroup({ skipDelay: 300 }), timing = { ...delays, group }
+  const [first, second] = [users['tooltip mounted while open'](view, timing), users['tooltip mounted while open'](view, timing)]
+  view.pointer(first.trigger, 'pointerenter'); t.mock.timers.tick(100)
+  view.pointer(first.trigger, 'pointerleave', { clientX: 700 }); view.pointer(second.trigger, 'pointerenter')
+  assert.deepEqual([first.open(), second.open()], [false, true], 'the next one opens at once and replaces the first')
+  second.popup().disconnect(); second.accept(false); second.connection.sync()
+  t.mock.timers.tick(301)
+  view.pointer(first.trigger, 'pointerenter'); t.mock.timers.tick(99)
+  assert.equal(first.open(), false)
+  t.mock.timers.tick(1)
+  assert.equal(first.open(), true)
+  first.destroy(); second.destroy(); view.window.close()
+})
+
+test('a tooltip that closed under the pointer closes with the focus that opened it again', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const view = page(), subject = users['tooltip mounted while open'](view)
+  view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(100)
+  view.pointer(subject.trigger, 'pointerleave'); view.pointer(subject.surface, 'pointerenter')
+  // The element of the tooltip goes away with it, so no pointer ever leaves it.
+  subject.accept(false); subject.connection.sync()
+  subject.trigger.focus()
+  assert.equal(subject.open(), true)
+  subject.trigger.blur(); t.mock.timers.tick(1000)
+  assert.equal(subject.open(), false)
+  subject.destroy(); view.window.close()
+})
+
+test('only a trigger connection from its factory joins a popup', () => {
+  const view = page(), root = view.element('div'), trigger = view.element('button')
+  const own = { connect() {}, sync() {}, disconnect() {} }
+  assert.throws(() => createTooltip({ root, trigger, position: false, triggerConnection: own }), TypeError)
+  assert.throws(() => createPopover({ root, trigger, position: false, hover: createPopoverHover(), triggerConnection: own }), TypeError)
+  view.window.close()
+})
 
 test('a single and a shared tooltip replace each other in both orders, and one opened by focus stays', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })

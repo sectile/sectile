@@ -1,7 +1,7 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type LayerCloseReason, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
-import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
+import { createPopoverHover, isAnchorAvailable, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, watchAnchorAvailability, type AnchorAvailabilityOptions, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowReactive, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -74,19 +74,12 @@ type ControlledPanelComponent<Props> = new (props: Props & PanelOptions & Overla
 
 type AttachedController = Pick<OverlayController<never, unknown>, 'open' | 'close' | typeof overlayRuntime>
 
-function focusReturnCandidate(element: unknown): HTMLElement | undefined {
-  if (typeof HTMLElement === 'undefined' || !(element instanceof HTMLElement)) return
-  if (element.isConnected && element.getClientRects().length && !element.closest('[hidden]')
-    && !element.matches(":disabled, [aria-disabled='true']")
-    && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === 'visible') return element
-  return undefined
+function focusCandidate(element: unknown, options?: AnchorAvailabilityOptions): HTMLElement | undefined {
+  return typeof HTMLElement !== 'undefined' && element instanceof HTMLElement && isAnchorAvailable(element, options) ? element : undefined
 }
 
-function focusCandidate(element: unknown): HTMLElement | undefined {
-  const candidate = focusReturnCandidate(element)
-  if (candidate && !candidate.closest('[inert]')) return candidate
-  return undefined
-}
+/** An open modal panel makes its own opener inert until it closes. */
+const focusReturnCandidate = (element: unknown) => focusCandidate(element, { allowInert: true })
 
 interface PanelParts {
   trigger: Component
@@ -199,12 +192,7 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
           preparationAnchor.value = anchor()
           const node = preparationAnchor.value
           if (!node) return
-          const observer = new MutationObserver(() => runtime.value?.availabilityChanged(port))
-          observer.observe(node.ownerDocument, { childList: true, subtree: true })
-          for (let target: HTMLElement | null = node; target; target = target.parentElement) {
-            observer.observe(target, { attributeFilter: ['class', 'style', 'hidden', 'inert', 'disabled', 'aria-disabled'] })
-          }
-          onCleanup(() => observer.disconnect())
+          onCleanup(watchAnchorAvailability([node], () => runtime.value?.availabilityChanged(port)))
         } else {
           const prepared = preparationAnchor.value
           void nextTick(() => {

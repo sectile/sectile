@@ -16,7 +16,7 @@ import {
 } from 'vue'
 import { replaceConnection } from '@sectile/dom/connection'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
-import type { PopoverHover } from '@sectile/dom/popover'
+import type { PopoverHover, PopupTriggerConnection, PopupTriggerOptions } from '@sectile/dom/popover'
 import { positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
 import type { PopupAnchorPositionedHandler, PositionStrategy } from '@sectile/dom/position'
 import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
@@ -76,6 +76,7 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly closeDelay?: number
   readonly group?: TooltipGroup
   readonly hover?: PopoverHover
+  readonly triggerConnection?: PopupTriggerConnection
   readonly root: HTMLElement
   readonly trigger?: HTMLElement
   readonly anchor?: HTMLElement
@@ -128,8 +129,11 @@ export interface OverlayRootConfig {
   readonly inlinePresentation?: CreateInlinePresentation
   /** The `sheet` prop presents the open overlay as a sheet. */
   readonly sheet?: CreateSheet
-  /** A resting pointer may also open the click popup (Popover only). */
-  readonly hoverIntent?: boolean
+  /**
+   * Follows the pointer and the focus of the trigger, also while no content is mounted. A Tooltip always has it, and a
+   * Popover has it with `hover`.
+   */
+  readonly createTrigger?: (props: OverlayRootProps, options: PopupTriggerOptions) => PopupTriggerConnection | undefined
   /** A List inside the Content carries the popup's role, and the trigger names that. */
   readonly list?: boolean
   /** Replaces the `disabled` prop where a surrounding form field also decides it. The family reconnects when it changes. */
@@ -479,7 +483,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       } : {}),
       manageVisibility: false,
       ...(config.triggerMode === 'focus-hover' ? defined({ openDelay: props.openDelay, closeDelay: props.closeDelay, group: props.group }) : {}),
-      ...(config.hoverIntent && props.hover !== undefined ? { hover: props.hover } : {}),
+      ...(config.createTrigger ? defined({ hover: props.hover, triggerConnection }) : {}),
       retainExit: true,
       onOpenChangeRequest: announceRequest,
       onOpenChange: publishOpen,
@@ -496,6 +500,23 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }
   const connectScheduled = shallowRef(false)
   let destroyed = false
+  let triggerConnection: PopupTriggerConnection | undefined
+  const followTrigger = (): void => {
+    if (availability.value && !destroyed) triggerConnection?.connect()
+    else triggerConnection?.disconnect()
+  }
+  /** Follows the current trigger with the current timing. It answers here until the connection that joins it does. */
+  const replaceTrigger = (): void => {
+    triggerConnection?.disconnect()
+    const element = trigger.value
+    triggerConnection = element === undefined ? undefined : config.createTrigger?.(props, {
+      trigger: element,
+      readOpen: () => localOpen.value,
+      request: (next, inputMethod, event) => connection.value === undefined && active.value && !(next && disabled.value)
+        && proposeOpen(next, { inputMethod, reason: 'trigger', event, trigger: element }),
+    })
+    followTrigger()
+  }
   watch(connectScheduled, async (scheduled) => {
     if (!scheduled) return
     await nextTick()
@@ -538,6 +559,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     const target = elements[part]
     if (target.value === element) return
     target.value = element
+    if (part === 'trigger') replaceTrigger()
     if (part === 'anchor' && props.anchor != null) return
     if (!availability.value) { optionsChangedInactive = true; return }
     if (element === undefined && (part === 'anchor' || part === 'trigger') && config.positioned === true && localOpen.value
@@ -562,6 +584,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (leaving.value) { completeExit(); leaving.value = false }
     try { current?.suspend() }
     finally {
+      followTrigger()
       // A publication error may follow successful native retirement.
       // Unsupported branches leave their actual availability unchanged.
       if (!current || !current.getActive()) {
@@ -574,6 +597,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   watch(hostAvailability, (next) => { if (!next) suspend() }, { flush: 'sync' })
   const resume = (): void => {
     leaving.value = false
+    followTrigger()
     if (optionsChangedInactive) { optionsChangedInactive = false; connect(true) }
     else if (connection.value) { connection.value.resume(); update() }
     else scheduleConnect()
@@ -621,7 +645,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }, { flush: 'post' })
   const activateTrigger = (event?: Event): void => {
     if (inline.value || connection.value !== undefined || disabled.value) return
-    if (event !== undefined && readPopupOpenIntent(event, config.triggerMode === 'click' ? 'popup' : 'tooltip') === null) return
+    if (event !== undefined && readPopupOpenIntent(event) === null) return
     proposeOpen(true, overlayTriggerCause(event))
   }
   const deactivateTrigger = (event?: Event): void => {
@@ -682,9 +706,12 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     const current = connection.value
     if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave }))
   })
-  watch([() => props.openDelay, () => props.closeDelay, () => props.group], () => { if (config.triggerMode === 'focus-hover') scheduleConnect() })
-  if (config.hoverIntent) watch(() => props.hover, scheduleConnect)
+  if (config.createTrigger) watch([() => props.openDelay, () => props.closeDelay, () => props.group, () => props.hover], () => {
+    replaceTrigger()
+    scheduleConnect()
+  })
   watch(localOpen, (next, previous) => {
+    if (connection.value === undefined) triggerConnection?.sync()
     region?.follow(next, previous)
     if (next) inactiveClosePending = false
     if (!next && !active.value) inactiveClosePending = true
@@ -695,7 +722,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     destroyed = true
     region?.forget()
     try { disconnect() }
-    finally { invocation?.detach() }
+    finally { followTrigger(); invocation?.detach() }
   })
   return {
     context: {

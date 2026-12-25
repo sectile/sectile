@@ -371,10 +371,8 @@ popup.handleEvent('close', { inputMethod: 'keyboard', reason: 'close-button' });
 popup.handleEvent('close', { reason: 'unknown' })
 void closeHandler
 popup.handleEvent('close'); gestureDrawer.handleEvent('close', { inputMethod: 'pointer' })
-const openIntent: import('@sectile/dom/dialog').PopupOpenIntent | null = readPopupOpenIntent(new Event('click'), 'popup')
+const openIntent: import('@sectile/dom/dialog').PopupOpenIntent | null = readPopupOpenIntent(new Event('click'))
 if (openIntent) popup.handleEvent('open', openIntent)
-// @ts-expect-error A trigger opens a popup or explains itself with a tooltip.
-readPopupOpenIntent(new Event('focus'), 'menu')
 // @ts-expect-error Input origin is a closed native vocabulary.
 popup.handleEvent('open', { inputMethod: 'touch' })
 void [inputMethods, inputOptions, oldHandler]

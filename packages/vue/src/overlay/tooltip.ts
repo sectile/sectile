@@ -1,4 +1,4 @@
-import { createTooltip, getTooltipTriggerAttributes, type TooltipConnection, type TooltipOptions } from '@sectile/dom/tooltip'
+import { createTooltip, createTooltipTrigger, getTooltipTriggerAttributes, type TooltipConnection, type TooltipOptions } from '@sectile/dom/tooltip'
 import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNodeChild } from 'vue'
 export { createTooltipGroup, type TooltipGroup } from '@sectile/dom/tooltip'
 import type { TooltipTimingOptions } from '@sectile/dom/tooltip'
@@ -33,6 +33,7 @@ export function useTooltipTriggers<Value>(options: UseTooltipTriggersOptions = {
 const parts = createPopupComponents({
   scope: 'tooltip', role: 'tooltip', modal: false, triggerMode: 'focus-hover', positioned: true,
   describeTrigger: (describedBy, id, active) => getTooltipTriggerAttributes({ describedBy, id, active })['aria-describedby'],
+  createTrigger: ({ openDelay, closeDelay, group }, options) => createTooltipTrigger({ ...options, openDelay, closeDelay, group }),
   create: (options: PopupFactoryOptions): TooltipConnection => {
     const {
       modal: _modal,

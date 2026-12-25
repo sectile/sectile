@@ -180,14 +180,10 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     name: `Sectile${pascal(config.scope)}Trigger`, inheritAttrs: false, props: buttonPartProps,
     setup(props, { attrs, slots }) {
       const root = useRoot('Trigger')
-      // The DOM connection follows the pointer; these serve a tooltip whose content is not mounted yet.
-      const leave = (event: PointerEvent): void => { if (event.pointerType !== 'touch') root.deactivateTrigger(event) }
       return (): VNodeChild => {
         const elementRef = (element: unknown): void => { root.registerElement('trigger', element instanceof HTMLElement ? element : undefined) }
         const attributes = mergeProps(attrs, {
-          ...(config.triggerMode === 'click'
-            ? { onClick: root.activateTrigger }
-            : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onPointerenter: root.activateTrigger, onPointerleave: leave }),
+          ...(config.triggerMode === 'click' ? { onClick: root.activateTrigger } : {}),
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
           ...triggerDisabledAttributes(root.disabled.value),
           ...overlayTriggerAttributes(root.open.value, config.role === 'tooltip' ? undefined

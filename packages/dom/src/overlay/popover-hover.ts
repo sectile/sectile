@@ -1,6 +1,6 @@
-import { createHoverIntent, hoverDelay } from './hover-intent.js'
+import { createHoverIntent, hoverDelay, joinTriggerInput, publishTriggerInput, type TriggerInput } from './hover-intent.js'
 import { pointerRests } from './popup/popup-open-intent.js'
-import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js'
+import type { PopupFocusHoverBinding, PopupFocusHoverHooks, PopupTriggerConnection, PopupTriggerOptions } from './popup/popup.connection.js'
 
 export interface PopoverHoverOptions {
   /** Pointer rest on the trigger before the popover opens, in milliseconds. Defaults to 0. */
@@ -15,7 +15,16 @@ export interface PopoverHover {
   readonly closeDelay: number
 }
 
-type PopoverHoverBinder = (root: HTMLElement, trigger: HTMLElement, hooks: PopupFocusHoverHooks) => PopupFocusHoverBinding
+export interface PopoverTriggerOptions extends PopupTriggerOptions {
+  readonly hover: PopoverHover
+}
+
+interface PopoverHoverBinder {
+  /** The connection of a trigger whose popover may not exist yet. */
+  publish(trigger: HTMLElement, owner: PopupFocusHoverHooks): PopupTriggerConnection
+  /** Lets a popover follow its trigger, through the connection of that trigger when it has one. */
+  join(connection: PopupTriggerConnection | undefined, trigger: HTMLElement, popup: { readonly root: HTMLElement; readonly hooks: PopupFocusHoverHooks }): PopupFocusHoverBinding
+}
 // The binder is reached only through a created hover, so popovers without hover do not bundle it.
 const binders = new WeakMap<PopoverHover, PopoverHoverBinder>()
 
@@ -26,8 +35,19 @@ const binders = new WeakMap<PopoverHover, PopoverHoverBinder>()
  */
 export function createPopoverHover(options: PopoverHoverOptions = {}): PopoverHover {
   const hover: PopoverHover = Object.freeze({ openDelay: hoverDelay(options.openDelay), closeDelay: hoverDelay(options.closeDelay) })
-  binders.set(hover, (root, trigger, hooks) => connectPopoverHover(root, trigger, hover, hooks))
+  binders.set(hover, {
+    publish: (trigger, owner) => publishTriggerInput(createPopoverInput(trigger, hover, owner)),
+    join: (connection, trigger, popup) => joinTriggerInput(connection, () => createPopoverInput(trigger, hover, popup.hooks), popup),
+  })
   return hover
+}
+
+/**
+ * Follows the pointer over a popover's trigger while the popover itself may not exist yet. Pass it as
+ * `triggerConnection` to each popover made for that trigger; clicks and keys stay with the popover or its owner.
+ */
+export function createPopoverTrigger({ trigger, hover, readOpen, request }: PopoverTriggerOptions): PopupTriggerConnection {
+  return popoverHoverBinder(hover).publish(trigger, { readOpen, request })
 }
 
 export function popoverHoverBinder(hover: PopoverHover): PopoverHoverBinder {
@@ -42,10 +62,11 @@ export function popoverHoverTiming(hover: PopoverHover): PopoverHover {
   return hover
 }
 
-function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDelay, closeDelay }: PopoverHover,
-  hooks: PopupFocusHoverHooks): PopupFocusHoverBinding {
-  let active = true, open = hooks.readOpen(), requesting = false, byHover = false
+function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: PopoverHover, owner: PopupFocusHoverHooks): TriggerInput {
+  let active = false, open = false, requesting = false, byHover = false
   let overTrigger = false, overRoot = false, focusWithin = false
+  // A connected popover answers for the owner, and only it has a surface.
+  let hooks = owner, root: HTMLElement | undefined
   const intent = createHoverIntent(), cancelPending = intent.cancel
   const outside = (): boolean => hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin
   const closeWhenOutside = (event?: Event): void => {
@@ -53,7 +74,7 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
     cancelPending()
     if (outside()) intent.after(() => { hooks.request(false, 'pointer', event) }, closeDelay)
   }
-  const leave = (event: PointerEvent, destination: HTMLElement): void => {
+  const leave = (event: PointerEvent, destination: HTMLElement | undefined): void => {
     if (outside()) intent.leave(event, destination, closeWhenOutside); else cancelPending()
   }
   const pointer = (event: PointerEvent): boolean => active && pointerRests(event)
@@ -83,46 +104,69 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
   const focusOut = (event: FocusEvent): void => {
     // Avoid the global Node, which an owner document's realm may not share.
     const related = event.relatedTarget as globalThis.Node | null
-    if (!active || (related !== null && root.contains(related))) return
+    if (!active || (related !== null && root?.contains(related) === true)) return
     focusWithin = false
     closeWhenOutside(event)
   }
-  trigger.addEventListener('pointerenter', enterTrigger)
-  trigger.addEventListener('pointerleave', leaveTrigger)
-  trigger.addEventListener('click', press, true)
-  root.addEventListener('pointerenter', enterRoot)
-  root.addEventListener('pointerleave', leaveRoot)
-  root.addEventListener('focusin', focusIn)
-  root.addEventListener('focusout', focusOut)
-  return {
-    cancelPending,
-    hoverOpened: () => byHover,
-    syncOpen(next) {
-      if (next === open) return
-      open = next
-      if (next) {
-        if (!requesting) byHover = false
-        requesting = false
-        // The pointer may have left before a controlled owner accepted the opening.
-        if (byHover && !overTrigger) closeWhenOutside()
-        return
-      }
+  const syncOpen = (next: boolean): void => {
+    if (next === open) return
+    open = next
+    if (next) {
+      if (!requesting) byHover = false
       requesting = false
-      byHover = false
-      overRoot = false
-      focusWithin = false
-      cancelPending()
+      // The pointer may have left before a controlled owner accepted the opening.
+      if (byHover && !overTrigger) closeWhenOutside()
+      return
+    }
+    requesting = false
+    byHover = false
+    overRoot = false
+    focusWithin = false
+    cancelPending()
+  }
+  const sync = (): void => { if (active) syncOpen(hooks.readOpen()) }
+  return {
+    connect() {
+      if (active) return
+      active = true
+      trigger.addEventListener('pointerenter', enterTrigger)
+      trigger.addEventListener('pointerleave', leaveTrigger)
+      trigger.addEventListener('click', press, true)
+      sync()
     },
+    sync,
     disconnect() {
+      if (!active) return
       active = false
+      overTrigger = false
+      syncOpen(false)
       cancelPending()
       trigger.removeEventListener('pointerenter', enterTrigger)
       trigger.removeEventListener('pointerleave', leaveTrigger)
       trigger.removeEventListener('click', press, true)
-      root.removeEventListener('pointerenter', enterRoot)
-      root.removeEventListener('pointerleave', leaveRoot)
-      root.removeEventListener('focusin', focusIn)
-      root.removeEventListener('focusout', focusOut)
+    },
+    attach(surface, popup) {
+      root = surface
+      hooks = popup
+      surface.addEventListener('pointerenter', enterRoot)
+      surface.addEventListener('pointerleave', leaveRoot)
+      surface.addEventListener('focusin', focusIn)
+      surface.addEventListener('focusout', focusOut)
+      sync()
+      return {
+        cancelPending,
+        hoverOpened: () => byHover,
+        syncOpen,
+        disconnect() {
+          surface.removeEventListener('pointerenter', enterRoot)
+          surface.removeEventListener('pointerleave', leaveRoot)
+          surface.removeEventListener('focusin', focusIn)
+          surface.removeEventListener('focusout', focusOut)
+          if (root !== surface) return
+          root = undefined
+          hooks = owner
+        },
+      }
     },
   }
 }

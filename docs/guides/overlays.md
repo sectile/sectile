@@ -175,7 +175,7 @@ Opus renders popups in a portal by default. Set `portal` to `false` to render on
 
 A portaled overlay that starts open is part of the teleport output of a server render. Insert that output into the page, as for any Vue teleport.
 
-`unmountOnExit` removes the content after its exit motion. It is off by default, except in the time pickers.
+`unmountOnExit` removes the content after its exit motion. It is off by default, except in the time pickers. It changes only when the content is in the document: hover delays, focus and stacking stay the same.
 
 ## Stacking
 

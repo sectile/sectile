@@ -5,6 +5,7 @@
 import { boundRects, isFiniteRect, rectContainsPoint, type Rect } from '@sectile/core/geometry'
 import { isEventInside } from '../interact-outside.js'
 import { pointerRests } from './popup/popup-open-intent.js'
+import type { PopupFocusHoverBinding, PopupFocusHoverHooks, PopupTriggerConnection } from './popup/popup.connection.js'
 
 export function hoverDelay(value: number | undefined, fallback = 0): number {
   const delay = value ?? fallback
@@ -99,4 +100,33 @@ export function claimPointerTooltip(document: Document | undefined, tooltip: Poi
 
 export function releasePointerTooltip(document: Document | undefined, tooltip: PointerTooltip): void {
   if (document && pointerTooltips.get(document) === tooltip) pointerTooltips.delete(document)
+}
+
+// The input of one trigger. It belongs to the trigger, and the surface of a popup joins it while that popup is connected.
+export interface TriggerInput extends PopupTriggerConnection {
+  attach(root: HTMLElement, hooks: PopupFocusHoverHooks, id?: string): PopupFocusHoverBinding
+}
+
+const inputs = new WeakMap<PopupTriggerConnection, TriggerInput>()
+
+// Hands an input to a caller that may connect it, but leaves joining it to the popups.
+export function publishTriggerInput(input: TriggerInput): PopupTriggerConnection {
+  const connection: PopupTriggerConnection = Object.freeze({ connect: input.connect, sync: input.sync, disconnect: input.disconnect })
+  inputs.set(connection, input)
+  return connection
+}
+
+// Joins the input of a connected trigger, or an own one that ends with the popup.
+export function joinTriggerInput(connection: PopupTriggerConnection | undefined, own: () => TriggerInput,
+  { root, id, hooks }: { readonly root: HTMLElement; readonly id?: string | undefined; readonly hooks: PopupFocusHoverHooks }): PopupFocusHoverBinding {
+  if (connection !== undefined) {
+    const input = inputs.get(connection)
+    if (input === undefined) throw new TypeError('A trigger connection must be created by createTooltipTrigger or createPopoverTrigger.')
+    return input.attach(root, hooks, id)
+  }
+  const input = own()
+  const binding = input.attach(root, hooks, id)
+  const disconnect = (): void => { try { binding.disconnect() } finally { input.disconnect() } }
+  try { input.connect() } catch (error) { try { disconnect() } catch { /* Preserve admission failure. */ } throw error }
+  return { ...binding, disconnect }
 }

@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
 
-const { createApp, h, nextTick, ref, shallowRef } = await import('vue')
+const { KeepAlive, createApp, h, nextTick, ref, shallowRef } = await import('vue')
 const families = []
 for (const [scope, name, placement] of [['dialog', 'Dialog', 'free'], ['alert-dialog', 'AlertDialog', 'free'], ['drawer', 'Drawer', 'edge'], ['popover', 'Popover', 'anchored']]) {
   const module = await import(`../.verification-dist/overlay/${scope}.js`)
@@ -543,6 +543,90 @@ test('an owner that unmounts on exit waits for everything opened from it', async
   assert.deepEqual(closed, ['last', 'middle', 'owner'])
   assert.deepEqual(surfaces.map((surface) => surface.isConnected), [false, false, false])
   view.dispose()
+})
+
+// What a resting pointer does with a tooltip and with a popover that opens on hover, wherever their content is.
+const hovering = {
+  tooltip: { ...families.at(-1), timing: { openDelay: 100, closeDelay: 50 } },
+  popover: { ...families.find(({ scope }) => scope === 'popover'), timing: { hover: popoverModule.createPopoverHover({ openDelay: 100, closeDelay: 50 }) } },
+}
+const rest = (element, type, init = {}) => { element.dispatchEvent(new window.PointerEvent(type, { pointerType: 'mouse', ...init })) }
+
+for (const [name, { Root, Trigger, Content, timing }] of Object.entries(hovering)) {
+  for (const unmountOnExit of [false, true]) {
+    const content = unmountOnExit ? 'content that mounts on opening' : 'mounted content'
+    test(`${name}: ${content} opens and closes with the delays of a resting pointer`, async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] })
+      const { events, state, listeners } = recorder()
+      const view = await mount(() => h(Root, { ...timing, unmountOnExit, position: false, ...listeners }, { default: () => [h(Trigger), h(Content, null, { default: () => h('input') })] }))
+      const trigger = view.part('trigger'), open = () => trigger.dataset.state === 'open'
+      const wait = async (milliseconds) => { t.mock.timers.tick(milliseconds); await settle() }
+      for (let round = 0; round < 3; round += 1) {
+        rest(trigger, 'pointerenter'); await wait(99)
+        assert.deepEqual([open(), view.part('content') !== null], [false, !unmountOnExit])
+        rest(trigger, 'pointerleave'); await wait(1000)
+        assert.equal(open(), false, 'a pointer that only passes opens nothing')
+        assert.deepEqual(events.splice(0), [])
+        rest(trigger, 'pointerenter', { pointerType: 'touch' }); await wait(1000)
+        assert.equal(open(), false)
+
+        rest(trigger, 'pointerenter'); await wait(100)
+        assert.equal(open(), true)
+        assert.equal(view.part('content').dataset.inputMethod, 'pointer')
+        assert.notEqual(document.activeElement, view.part('content').querySelector('input'), 'it takes no focus')
+        rest(trigger, 'pointerleave'); await wait(20)
+        rest(view.part('content'), 'pointerenter'); await wait(1000)
+        assert.equal(open(), true, 'the pointer may move into the content')
+        rest(view.part('content'), 'pointerleave'); await wait(49)
+        assert.equal(open(), true)
+        await wait(1)
+        assert.deepEqual([open(), view.part('content') !== null], [false, !unmountOnExit])
+        assert.deepEqual(events.splice(0), ['request:true:-', 'update:true', 'request:false:trigger', 'update:false', 'afterClose'])
+      }
+      state.refuse = true
+      rest(trigger, 'pointerenter'); await wait(100)
+      assert.equal(open(), false)
+      assert.deepEqual(events.splice(0), ['request:true:-'])
+      rest(trigger, 'pointerleave'); view.dispose()
+      rest(trigger, 'pointerenter'); await wait(1000)
+      assert.deepEqual(events, [])
+    })
+
+    test(`${name}: ${content} opens nothing for a pointer that its page left behind`, async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] })
+      const shown = ref(true), changes = []
+      const Page = { render: () => h(Root, { ...timing, unmountOnExit, position: false, 'onUpdate:open': (next) => { changes.push(next) } }, { default: () => [h(Trigger), h(Content)] }) }
+      const view = await mount(() => h(KeepAlive, null, { default: () => shown.value ? h(Page) : h({ render: () => null }) }))
+      const trigger = view.part('trigger')
+      rest(trigger, 'pointerenter')
+      shown.value = false; await settle(); t.mock.timers.tick(1000)
+      assert.deepEqual(changes, [])
+      shown.value = true; await settle(); t.mock.timers.tick(1000)
+      assert.deepEqual(changes, [])
+      rest(trigger, 'pointerenter'); t.mock.timers.tick(100); await settle()
+      assert.deepEqual(changes, [true])
+      view.dispose()
+    })
+  }
+}
+
+test('tooltip: content that mounts on opening keeps one pointer tooltip and the shared delay of its group', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 })
+  const { Root, Trigger, Content, timing } = hovering.tooltip
+  for (const group of [undefined, tooltips.createTooltipGroup({ skipDelay: 300 })]) {
+    const view = await mount(() => ['first', 'second'].map((value) => h(Root, { ...timing, group, unmountOnExit: true, position: false, key: value }, {
+      default: () => [h(Trigger, { 'data-probe': value }), h(Content, { 'data-probe': `${value}-content` })],
+    })))
+    const [first, second] = ['first', 'second'].map(view.probe)
+    const state = () => ['first', 'second'].map((value) => view.probe(`${value}-content`) !== null)
+    rest(first, 'pointerenter'); t.mock.timers.tick(100); await settle()
+    assert.deepEqual(state(), [true, false])
+    rest(first, 'pointerleave', { clientX: 900 }); rest(second, 'pointerenter'); await settle()
+    assert.deepEqual(state(), [false, group !== undefined], 'only a group skips the delay for the next one')
+    t.mock.timers.tick(100); await settle()
+    assert.deepEqual(state(), [false, true])
+    view.dispose()
+  }
 })
 
 test('popover: hover keeps the anchored placement', async () => {
