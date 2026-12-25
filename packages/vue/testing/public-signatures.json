@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "eaab5d78e621316268d19bac55ea7015129826f321f3955dc3c93b861e6a5d0e",
+  "fingerprint": "aebcbce318497ccd12923ebf8c7eaa185bd38dfe6c8259b6169757512bf436a4",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -575,7 +575,7 @@
     },
     {
       "path": "dist/input/native-field.d.ts",
-      "sha256": "d8bea7cbea34e447a7d880281aecf68f03d218d2c0bfe9d7c5feef794d550843"
+      "sha256": "566a2e8bed4caa867598827b18a7845e283f6bfe73b15ad713fa4a434281b244"
     },
     {
       "path": "dist/input/validated-text.d.ts",
@@ -635,7 +635,7 @@
     },
     {
       "path": "dist/number-field.d.ts",
-      "sha256": "de2e21a57f5824fef76db0ce06db8d7405288b273a54e055a4dff53fb4f80e9e"
+      "sha256": "adb41bedf7e213e6af7525bea9ffcfb8614320f9dc4f47c531f42257250a8475"
     },
     {
       "path": "dist/overflow-reveal.d.ts",
@@ -719,7 +719,7 @@
     },
     {
       "path": "dist/quantity-field.d.ts",
-      "sha256": "abb06bab22dc5e096c8c66d53d4675ea5aca0fd8de28a8d1e0bc0fee35f1e9ea"
+      "sha256": "4b872001b1053024b54d997190d6cc818b9e3778fc2eba9a67fa6f30d641e9a7"
     },
     {
       "path": "dist/radio-group.d.ts",
@@ -831,7 +831,7 @@
     },
     {
       "path": "dist/temporal/date-time-range-field.d.ts",
-      "sha256": "e4d4385b39868784ea17742c5b06ea466a1bce72a0bdea382456e6226cd10593"
+      "sha256": "0da2b634fb139c77b0b02118e7b3000227f1c7fa526f5cd3b9ed10f99269409f"
     },
     {
       "path": "dist/temporal/date-time-range-picker.d.ts",
@@ -895,7 +895,7 @@
     },
     {
       "path": "dist/temporal/time-range-field.d.ts",
-      "sha256": "2e69336134651b30b83314c933658a431ad310f4b3629b7c490a6be044c3d61a"
+      "sha256": "f618b84974dd8467267aa2a0d915300530ec6d11524e65f1fed71f7baa03c297"
     },
     {
       "path": "dist/temporal/week-calendar.d.ts",

@@ -5,6 +5,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { expect, keepIDs } from './collection.js'
 import { useControlledStateInvariant } from './controlled-state.js'
 import { useConnectedElement, type ConnectedElement } from './element-connection.js'
+import { useNextTickTask } from './scheduled-task.js'
 
 interface HostedControl<State, Configuration, Values> {
   getSnapshot(): RevisionSnapshot<State>
@@ -25,8 +26,8 @@ export interface OwnedValue<State, Configuration, Value> {
   readonly source: ComputedRef<unknown>
   /** What the control gets of the value now, or undefined for a value that it keeps itself. */
   take(update: ValueUpdate<State, Configuration>): Value | undefined
-  /** Tells the owner of a value that a person chose or that the control replaced. */
-  hear(value: Value): void
+  /** Tells the owner of a value that a person chose or that the control replaced. `change` is all that the control said of it. */
+  hear(value: Value, change?: unknown): void
   /** Tells the owner what changed items took from its value. */
   settle?(): void
 }
@@ -183,8 +184,8 @@ export function ownedCellValues<State extends CellState, Configuration>(
 
 /** A value that names no item, such as a text or a switch. A list is read with the one before, as {@link keepIDs} takes it. */
 export function ownedValue<State, Configuration, Value>(
-  { name: [component, prop], read, initial, tell }: Pick<OwnedValueOptions<State, Configuration, Value>, 'name' | 'initial' | 'tell'>
-    & { readonly read: (previous?: Value) => Value | undefined },
+  { name: [component, prop], read, initial, tell }: Pick<OwnedValueOptions<State, Configuration, Value>, 'name' | 'initial'>
+    & { readonly read: (previous?: Value) => Value | undefined; readonly tell: (value: Value, change?: unknown) => void },
 ): OwnedValue<State, Configuration, Value> {
   const source = computed<Value | undefined>((previous) => read(previous))
   return {
@@ -225,6 +226,11 @@ export interface OwnedControl<State, Configuration, Controller> {
   readonly publish: () => void
   /** Gives the control everything that its owner holds now. What did not change changes nothing. */
   readonly update: () => void
+  /**
+   * After a text that a person committed the update of the owner is its answer, also when it changes nothing: what the
+   * owner holds then takes the place of the text. Only for a control that shows such a text until then.
+   */
+  readonly awaitAnswer: () => void
   /** Puts back what the control had when it was created. A value that its owner holds stays with the owner. */
   readonly reset: () => void
 }
@@ -241,26 +247,37 @@ export function useOwnedControl<
 >(
   options: OwnedControlOptions<State, Configuration, Required<Values>, Controller, Connection>,
 ): OwnedControl<State, Configuration, Controller> {
+  type Given = readonly [name: string, value: unknown][]
   const values = Object.entries(options.values) as [string, OwnedValue<State, Configuration, unknown>][]
+  const owned = values.some(([, { controlled }]) => controlled)
   const configuration = shallowRef(options.configuration.value) as ShallowRef<Configuration>
-  const take = (next: Configuration, previous: Configuration | null, state: State | null): [string, unknown][] =>
+  const take = (next: Configuration, previous: Configuration | null, state: State | null): Given =>
     values.map(([name, value]): [string, unknown] => [name, value.take({ next, previous, state })])
       .filter(([, value]) => value !== undefined)
+  const isOwned = ([name]: readonly [string, unknown]): boolean => options.values[name as keyof Values].controlled
 
   const first = take(configuration.value, null, null)
-    .map(([name, value]) => [options.values[name as keyof Values].controlled ? name : `default${capitalize(name)}`, value])
   const listeners = values.map(([name, value]) => [`on${capitalize(name)}Change`, (change: unknown) => {
     publish()
-    value.hear(isChange(change) ? change.value : change)
+    value.hear(isChange(change) ? change.value : change, change)
   }])
-  const controller = expect(options.create({ ...configuration.value, ...Object.fromEntries([...first, ...listeners]) }))
+  const controller = expect(options.create({
+    ...configuration.value,
+    ...Object.fromEntries([...first.map((entry) => isOwned(entry) ? entry : [`default${capitalize(entry[0])}`, entry[1]]), ...listeners]),
+  }))
   const snapshot = shallowRef(controller.getSnapshot())
   const publish = (): void => { snapshot.value = controller.getSnapshot() }
 
-  const accept = (next: Configuration, step: (target: Controller | Connection) => Result<RevisionSnapshot<State>>): void => {
+  /** What the control took from its owner last. */
+  let held = first.filter(isOwned)
+  const give = (
+    next: Configuration, given: Given, step: (target: Controller | Connection, values: Partial<Values>) => Result<RevisionSnapshot<State>>,
+  ): void => {
     const { revision } = controller.getSnapshot()
-    try { expect(step(options.connection() ?? controller)) }
-    finally {
+    try {
+      expect(step(options.connection() ?? controller, Object.fromEntries(given) as Partial<Values>))
+      held = given.filter(isOwned)
+    } finally {
       // The new items are in place also when a listener of the application failed.
       if (controller.getSnapshot().revision !== revision) configuration.value = next
       publish()
@@ -269,20 +286,30 @@ export function useOwnedControl<
   }
   const update = (): void => {
     const next = options.configuration.value, previous = configuration.value
-    const given = Object.fromEntries(take(next, previous, controller.getSnapshot().state)) as Partial<Values>
-    if (next !== previous) accept(next, (target) => target.configure(next, given))
-    else if (values.some(([, { controlled }]) => controlled)) accept(next, (target) => target.syncControlledValues(given))
+    const given = take(next, previous, controller.getSnapshot().state)
+    if (next !== previous) give(next, given, (target, taken) => target.configure(next, taken))
+    else if (owned) give(next, given, (target, taken) => target.syncControlledValues(taken))
   }
   watch([options.configuration, ...values.map(([, { source }]) => source)], update)
   // An owner that starts with a hidden item hears where the person is, once there is a page.
-  onMounted(() => { if (values.some(([, { controlled }]) => controlled)) update() })
+  onMounted(() => { if (owned) update() })
 
+  const answer = useNextTickTask(() => {
+    const target = options.connection() ?? controller, { value: current } = configuration
+    const given = take(current, current, controller.getSnapshot().state)
+    // The mistake in a value that the control refuses was already told to the application, so the last one stays.
+    if (!target.syncControlledValues(Object.fromEntries(given) as Partial<Values>).ok) {
+      target.syncControlledValues(Object.fromEntries(held) as Partial<Values>)
+    }
+    publish()
+  })
   return {
     controller, configuration, publish, update,
     state: computed(() => snapshot.value.state),
+    awaitAnswer: () => { if (owned) answer.schedule() },
     reset: () => {
       const next = options.configuration.value
-      accept(next, (target) => target.configure(next, Object.fromEntries(take(next, null, null)) as Partial<Values>))
+      give(next, take(next, null, null), (target, taken) => target.configure(next, taken))
     },
   }
 }
@@ -294,7 +321,7 @@ export interface CompositeControlOptions<State, Configuration, Values, Controlle
 }
 
 export interface CompositeControl<State, Configuration, Controller, Connection>
-  extends Pick<OwnedControl<State, Configuration, Controller>, 'controller' | 'state' | 'configuration' | 'reset'> {
+  extends Pick<OwnedControl<State, Configuration, Controller>, 'controller' | 'state' | 'configuration' | 'awaitAnswer' | 'reset'> {
   readonly connected: ConnectedElement<Connection>
 }
 
@@ -311,12 +338,13 @@ export function useCompositeControl<
   const control = useOwnedControl<State, Configuration, Values, Controller, Connection>({
     ...options, connection: () => connected.current(),
   })
-  const { controller, state, configuration, reset } = control
-  return { controller, state, configuration, reset, connected }
+  const { controller, state, configuration, awaitAnswer, reset } = control
+  return { controller, state, configuration, awaitAnswer, reset, connected }
 }
 
+/** Some listeners get the value together with the one before it or with the text that it was read from. */
 function isChange(change: unknown): change is { readonly value: unknown } {
-  return typeof change === 'object' && change !== null && 'previousValue' in change
+  return typeof change === 'object' && change !== null && ('previousValue' in change || 'expression' in change)
 }
 
 /** The rules that the application names, and the previous ones while they are the same, like {@link keepIDs}. */

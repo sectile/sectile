@@ -1,6 +1,5 @@
 import {
   defineComponent,
-  getCurrentInstance,
   h,
   inject,
   mergeProps,
@@ -17,13 +16,13 @@ import {
   type ShallowRef,
   type VNodeChild,
 } from 'vue'
-import type { TextEditingState } from '@sectile/core/text'
+import { remapTextState, type TextEditingState } from '@sectile/core/text'
 import { replaceConnection } from '@sectile/dom/connection'
-import { remapTextState, type DraftPreparation } from '@sectile/dom/text'
+import type { DraftPreparation } from '@sectile/dom/text'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeInputFormControl } from '../form/control.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
-import { captureNativeTextState, heldText } from './native-text-state.js'
+import { captureNativeTextState } from './native-text-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 
 export interface NativeFieldConnection<Value> {
@@ -41,10 +40,6 @@ export interface NativeFieldValueControl<Value> {
   commit(value: Value | null): boolean
 }
 type NativeFieldValueBinding<Value> = (control: NativeFieldValueControl<Value>) => () => void
-export interface NativeFieldCommandHost<Value> {
-  readonly connection: NativeFieldConnection<Value> | undefined
-  readonly mounted: boolean; readonly composing: boolean; readonly disabled: boolean; readonly readOnly: boolean
-}
 const nativeFieldValueBinding = Symbol('SectileNativeFieldValueBinding')
 
 /** Scope a composition command to its single native input, not the outer field. */
@@ -69,14 +64,9 @@ export interface NativeFieldFactoryOptions<Value, Policies = Readonly<Record<str
 
 export interface NativeFieldPresentation<Value, Policies, Format = undefined> {
   readonly format?: Format
-  readonly inputMode?: 'decimal' | 'numeric' | 'text'
+  readonly inputMode?: 'numeric' | 'text'
   readonly placeholder?: string
-  /** The text of a value while someone edits it. */
   formatValue(value: Value): string
-  /** The text of a value while nobody edits it, when it is another one. */
-  displayValue?(value: Value): string
-  /** What a form reads for a text of the field, when it is another one. */
-  submitText?(text: string): string
   create(options: NativeFieldFactoryOptions<Value, Policies>): NativeFieldConnection<Value>
   rebase?(value: Value | null, inputState: TextEditingState, previousFormat: Format | undefined): TextEditingState
 }
@@ -85,12 +75,11 @@ export interface NativeFieldComponentConfig<Value, Policies = Readonly<Record<st
   readonly name: string
   readonly scope: string
   readonly valueType: PropType<Value | null>
-  readonly inputMode: 'decimal' | 'numeric' | 'text'
+  readonly inputMode: 'numeric' | 'text'
   readonly nativeInputType?: 'date' | 'time' | 'datetime-local'
   readonly presentationProps?: ComponentObjectPropsOptions<ExtraProps>
   /** Explicit user selection differs from controlled-value synchronization. */
   commitValue?(connection: NativeFieldConnection<Value>, value: Value | null): boolean
-  exposeValueCommands?(host: NativeFieldCommandHost<Value>, expose: (value: object) => void): void
   usePresentation?(props: Readonly<NativeFieldPublicProps<Value, Policies> & ExtraProps>): ComputedRef<NativeFieldPresentation<Value, Policies, Format> | undefined>
 }
 
@@ -142,7 +131,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
       const projectedText = shallowRef(
         initialProjectedValue === null || initialProjectedValue === undefined
           ? ''
-          : presentation.value.displayValue?.(initialProjectedValue as Value) ?? presentation.value.formatValue(initialProjectedValue as Value),
+          : presentation.value.formatValue(initialProjectedValue as Value),
       )
       const renderServerValue = inject(ssrContextKey, undefined) !== undefined, defaultText = projectedText.value
       const projectOptions = () => ({ native: props.native, ...flags.value })
@@ -151,14 +140,12 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
       let reconnectPending = false
       let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
-      /** What the input shows for a value while nobody edits it, when that is another text than the one to edit. */
-      const shownText = (value: Value | null): string | undefined => value === null ? undefined : presentation.value.displayValue?.(value)
       const capture = (): PreservedNativeField<Value> | undefined => {
         const target = connection
         const element = input.value
-        if (target === undefined || element === undefined) return undefined
-        const value = target.getValue()
-        return { value, inputState: captureNativeTextState(element, target.getText(), shownText(value)) }
+        return target === undefined || element === undefined
+          ? undefined
+          : { value: target.getValue(), inputState: captureNativeTextState(element, target.getText()) }
       }
       const connect = (preserved?: PreservedNativeField<Value>, reset = false, replaceControlled = false): void => replaceConnection(() => {
         const element = input.value
@@ -249,14 +236,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         if (composingState !== undefined) composingState.value = false
         resetTask.schedule()
       }
-      const participation = useNativeInputFormControl(input, { prepareSubmission: () => connection?.prepareSubmission?.(), reset, ...(config.submitText === undefined ? {} : {
-        // Focus alone can change the text the input shows, which is no edit of the form.
-        getValue: () => {
-          const element = input.value
-          const text = element === undefined ? '' : connection === undefined ? element.value : heldText(element, connection.getText(), shownText(connection.getValue()))
-          return presentation.value.submitText?.(text) ?? text
-        },
-      }) })
+      const participation = useNativeInputFormControl(input, { prepareSubmission: () => connection?.prepareSubmission?.(), reset })
       const submission = participation.participating
         ? useFormSubmissionProps({ element: input, capabilities: hiddenInputSubmissionCapabilities }) : undefined
       const requestConnect = (): void => {
@@ -280,12 +260,6 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           connect(capture())
         }, 0)
       }
-      config.exposeValueCommands?.({ get connection() { return connection }, get mounted() { return mounted },
-        get composing() { return inputComposing }, get disabled() { return flags.value.disabled }, get readOnly() { return flags.value.readonly } }, commands => {
-        const instance = getCurrentInstance()!
-        for (const [name, method] of Object.entries(commands)) Object.defineProperty(instance.proxy!, name, { configurable: true, value: method })
-      })
-
       onMounted(() => {
         if (controlled) acceptedValue = props.modelValue as Value | null
         mounted = true; connect(); resetValue = connection?.getValue() ?? null

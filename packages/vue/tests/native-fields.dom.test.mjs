@@ -930,10 +930,11 @@ test('quantity field renders initial text and units on the server and preserves 
     assert.equal(optionVisits, initialOptionVisits, 'text-only updates do not process unchanged unit options')
     assert.equal(input.value, '234')
     readonly.value = true; await nextTick()
-    assert.equal(select.getAttribute('aria-readonly'), 'true')
+    assert.equal(input.getAttribute('aria-readonly'), 'true')
+    assert.equal(select.hasAttribute('aria-readonly'), false, 'another unit of the same amount is only another look at it')
     disabled.value = true; await nextTick(); assert.equal(select.disabled, true)
     readonly.value = false; disabled.value = false; await nextTick()
-    assert.equal(select.hasAttribute('aria-readonly'), false); assert.equal(select.disabled, false)
+    assert.equal(input.hasAttribute('aria-readonly'), false); assert.equal(select.disabled, false)
     label.value = 'Parcel length'; await nextTick()
     assert.equal([...select.options].find(option => option.value === 'centimetre'), option)
     select.value = 'metre'; select.dispatchEvent(new Event('change', { bubbles: true })); await nextTick()
@@ -951,7 +952,7 @@ test('quantity field SSR renders the DOM unit select interaction projection', as
   }, { default: () => [h(QuantityFieldInput), h(QuantityFieldUnitSelect)] }) }))
   const select = html.match(/<select[^>]*>/)?.[0] ?? ''
   assert.match(select, /aria-disabled="true"/)
-  assert.match(select, /aria-readonly="true"/)
+  assert.doesNotMatch(select, /aria-readonly/)
   assert.match(select, /aria-label="Length unit"/)
 })
 
@@ -1263,6 +1264,87 @@ test('QuantityField returns to the unit of an owner that refuses another one', a
       assert.deepEqual([input.value, select.value], accepts ? ['0.02', 'kilometre'] : ['20', 'metre'])
     } finally { app.unmount(); host.remove() }
   }
+})
+
+/** A quantity field whose props a test changes. */
+async function mountQuantity(t, initial, parts = () => [h(QuantityFieldInput, { name: 'length' }), h(QuantityFieldUnitSelect)]) {
+  const host = document.createElement('div'), props = shallowRef(initial), errors = [], events = []
+  document.body.append(host)
+  const app = createApp({ render: () => h('form', {}, [h(QuantityFieldRoot, {
+    policies: metric,
+    'onUpdate:modelValue': (value) => { events.push(['value', value]) },
+    'onUpdate:displayUnit': (unit) => { events.push(['unit', unit]) },
+    onCommit: (details) => { events.push(['commit', details]) },
+    ...props.value,
+  }, parts)]) })
+  app.config.errorHandler = (error) => { errors.push(error) }
+  app.mount(host)
+  t.after(() => { app.unmount(); host.remove() })
+  await nextTick()
+  const input = host.querySelector('input')
+  return {
+    host, input, props, errors, events,
+    async change(next) { props.value = { ...props.value, ...next }; await nextTick(); await nextTick() },
+    async type(text) {
+      input.focus(); input.value = text
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); await nextTick()
+    },
+    async press(key) { input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await nextTick(); await nextTick() },
+  }
+}
+
+test('QuantityField keeps a typed amount while its owner changes the unit, the rules or the select', async (t) => {
+  const shown = ref(false)
+  const { host, input, errors, events, type, change } = await mountQuantity(t,
+    { modelValue: { value: '1', unit: 'metre' }, displayUnit: 'metre' },
+    () => [h(QuantityFieldInput), ...(shown.value ? [h(QuantityFieldUnitSelect)] : [])])
+  await type('2.5')
+  await change({ displayUnit: 'centimetre' })
+  assert.equal(input.value, '250', 'the same amount in the other unit')
+  shown.value = true; await nextTick()
+  const select = host.querySelector('select')
+  assert.deepEqual([input.value, select.value], ['250', 'centimetre'])
+  await change({ policies: { ...metric, max: '10' }, modelValue: { value: '3', unit: 'metre' } })
+  assert.deepEqual([input.value, document.activeElement === input, events], ['250', true, []])
+  select.value = 'metre'; select.dispatchEvent(new Event('change', { bubbles: true })); await nextTick(); await nextTick()
+  const typed = { value: '2.5', unit: 'metre' }
+  assert.deepEqual(events, [['unit', 'metre'], ['value', typed], ['commit', { value: typed, expression: '250', displayUnit: 'metre' }]])
+  assert.deepEqual([input.value, select.value, errors], ['300', 'centimetre', []], 'an owner that takes neither keeps both')
+})
+
+test('QuantityField reports an amount with the text it was typed as, and keeps the last one that its rules allow', async (t) => {
+  const { input, errors, events, type, press, change } = await mountQuantity(t, { modelValue: { value: '1', unit: 'metre' }, displayUnit: 'metre' })
+  await type('30 cm'); await press('Enter')
+  const value = { value: '0.3', unit: 'metre' }
+  assert.deepEqual(events, [['unit', 'centimetre'], ['value', value], ['commit', { value, expression: '30 cm', displayUnit: 'centimetre' }]])
+  await change({ modelValue: value, displayUnit: 'centimetre' })
+  assert.equal(input.value, '30')
+  events.length = 0; await press('Enter')
+  assert.deepEqual(events, [], 'nothing was typed')
+  await change({ modelValue: { value: '1', unit: 'second' } })
+  assert.deepEqual([errors.length, input.value], [1, '30'])
+  await type('40'); await press('Enter')
+  assert.deepEqual([errors.length, input.value], [1, '30'], 'the mistake is told once, and the last amount stays')
+})
+
+test('QuantityField goes back to its first amount and unit with its form', async (t) => {
+  const { host, input, type } = await mountQuantity(t, { defaultValue: { value: '1', unit: 'metre' }, defaultDisplayUnit: 'centimetre' })
+  const select = host.querySelector('select')
+  select.value = 'metre'; select.dispatchEvent(new Event('change', { bubbles: true })); await nextTick()
+  await type('7')
+  host.querySelector('form').reset(); await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual([input.value, select.value], ['100', 'centimetre'])
+  await type('zwei'); host.querySelector('form').reset(); await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual([input.value, select.value], ['100', 'centimetre'], 'also from a text that names no amount')
+})
+
+test('QuantityField marks its input as required while the rules or the page ask for an amount', async (t) => {
+  const { input, change } = await mountQuantity(t, { policies: { ...metric, required: true } })
+  assert.equal(input.required, true)
+  await change({ policies: metric }); assert.equal(input.required, false)
+  await change({ policies: { ...metric, required: true } }); assert.equal(input.required, true)
+  const html = await renderToString(createSSRApp({ render: () => h(QuantityFieldRoot, { policies: { ...metric, required: true } }, () => h(QuantityFieldInput)) }))
+  assert.match(html, /<input[^>]* required/)
 })
 
 test('controlled civil fields keep the last accepted value when owner synchronization rejects', async () => {

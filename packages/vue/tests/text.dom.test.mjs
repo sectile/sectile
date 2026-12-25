@@ -713,7 +713,7 @@ test('NumberField explicit edits settle accepted values independently of preserv
       'onUpdate:modelValue':value=>{updates.push(value);if(accept)model.value=value}})}); app.mount(host)
     try {
       const input=host.querySelector('input');input.focus();replaceInputValue(input,'0.2');await settleClear()
-      assert.equal(field.modelValue,'-0.2')
+      assert.equal(field.getText(),'0.2');assert.deepEqual([field.modelValue,field.$el],[undefined,input])
       const result=await field.stepBy('0.1'); assert.equal(result.status,accept?'accepted':'rejected')
       assert.equal(input.value,accept?'0.3':'-0.2');assert.equal(model.value,accept?'0.3':'-0.2');assert.deepEqual(updates,['0.3'])
       const clear=field.clear;const cleared=await clear();assert.equal(cleared.status,accept?'accepted':'rejected')

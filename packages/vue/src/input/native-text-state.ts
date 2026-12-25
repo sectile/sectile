@@ -1,5 +1,5 @@
-import { tryCreateTextEditingState, type TextEditingState } from '@sectile/core/text'
-import { createTextState, remapTextState } from '@sectile/dom/text'
+import { remapTextState, tryCreateTextEditingState, type TextEditingState } from '@sectile/core/text'
+import { createTextState } from '@sectile/dom/text'
 
 /** The state for the text its owner holds. A caret in use keeps its place in `current`; an idle field starts at the end. */
 export function ownerTextState(
@@ -10,19 +10,12 @@ export function ownerTextState(
   return remapTextState(element.value === current.snapshot.text ? captureNativeTextState(element, element.value) : current, text)
 }
 
-/** The text an element holds now, or `stateText` while it shows `shown` instead of the text of its state. */
-export function heldText(element: HTMLInputElement | HTMLTextAreaElement, stateText: string, shown?: string): string {
-  return element.value === shown ? stateText : element.value
-}
-
 /** The state of the text an element holds now, with its selection. `stateText` stands for a text that no state can hold. */
 export function captureNativeTextState(
   element: HTMLInputElement | HTMLTextAreaElement,
   stateText: string,
-  shown?: string,
 ): TextEditingState {
-  const text = heldText(element, stateText, shown)
-  if (text !== element.value) return createTextState(text)
+  const text = element.value
   const start = element.selectionStart
   const end = element.selectionEnd
   const selection = start === null || end === null

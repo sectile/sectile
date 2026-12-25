@@ -21,7 +21,7 @@ test('Vue native fields preserve native input attributes during SSR', async () =
     label: 'Amount',
   })
   assert.match(html, /^<input/)
-  assert.match(html, /value="12.50"/)
+  assert.match(html, /value="12\.5"/, 'the text that the field shows for this decimal once it has a page')
   assert.match(html, /name="amount"/)
   assert.match(html, /disabled/)
   assert.match(html, /required/)

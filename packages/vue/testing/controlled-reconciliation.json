@@ -30,6 +30,8 @@
   "excluded": [
     { "source": "src/editable.ts", "reason": "Its value is one text, which names no item of a collection." },
     { "source": "src/multi-thumb-slider.ts", "reason": "Its values are numbers of a range, one for each thumb, which name no item of a collection." },
+    { "source": "src/number-field.ts", "reason": "Its value is one number, which names no item of a collection." },
+    { "source": "src/quantity-field.ts", "reason": "Its values are one amount and a unit of its rules, which name no item of a collection." },
     { "source": "src/slider.ts", "reason": "Its value is a number of a range, which names no item of a collection." },
     { "source": "src/spin-button.ts", "reason": "Its value is a number of a range, which names no item of a collection." },
     { "source": "src/tags-input.ts", "reason": "Its tags are texts that the owner names itself, so none of them can be missing from a collection." }

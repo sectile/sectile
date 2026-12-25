@@ -94,7 +94,7 @@ for (const [name, { view, uncontrolled }] of Object.entries(fields)) {
     assert.equal(input.value, '')
   })
 
-  test(`${name} takes another format at once, and a draft keeps the one it was typed in`, async t => {
+  test(`${name} takes another format at once, also for a number that is still being typed`, async t => {
     const value = ref('1234.5'), format = shallowRef(german)
     const { input, type, focus, blur } = await mount(t, () => view({ value: value.value, format: format.value, update: next => { value.value = next } }))
     assert.equal(input.value, '1.234,5')
@@ -103,13 +103,17 @@ for (const [name, { view, uncontrolled }] of Object.entries(fields)) {
     await focus(); format.value = german; await settle()
     assert.equal(input.value, '1234,5', 'the text to edit follows as well')
     await type('1.500'); format.value = english; await settle()
-    assert.equal(input.value, '1.500')
+    assert.deepEqual([value.value, input.value], ['1234.5', '1500'], 'the same number, which the text would no longer say')
     await blur(); await settle()
     assert.deepEqual([value.value, input.value], ['1500', '1,500'])
     format.value = undefined; await settle()
     assert.equal(input.value, '1500')
-    await type('2500.5'); format.value = german; await settle(); await blur(); await settle()
+    await type('2500.5'); format.value = german; await settle()
+    assert.deepEqual([value.value, input.value], ['1500', '2500,5'])
+    await blur(); await settle()
     assert.deepEqual([value.value, input.value], ['2500.5', '2.500,5'])
+    await type('zwölf'); format.value = english; await settle()
+    assert.equal(input.value, 'zwölf', 'a text that says no number stays as it was typed')
   })
 
   test(`${name} keeps its text when only other policies change`, async t => {

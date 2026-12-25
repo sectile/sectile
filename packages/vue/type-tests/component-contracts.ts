@@ -462,7 +462,9 @@ const spinButtonInputProps: SpinButtonInputProps = {
   form: 'order',
   required: true,
 }
-const numberFieldProps: NumberFieldProps = { native: true }
+const numberFieldProps: NumberFieldProps = { policies: { min: '0' }, required: true }
+// @ts-expect-error A number field is always a text input, so it has no browser control to ask for.
+const nativeNumberFieldProps: NumberFieldProps = { native: true }
 const meterProps: MeterRootProps = { value: '25' }
 const invalidMeterProps: MeterRootProps = {
   value: '25',
@@ -490,6 +492,7 @@ const meterGroupSlot: MeterGroupRootSlotProps = {
 }
 void spinButtonInputProps
 void numberFieldProps
+void nativeNumberFieldProps
 void meterProps
 void invalidMeterProps
 void meterSlot
