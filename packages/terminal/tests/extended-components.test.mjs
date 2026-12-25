@@ -89,6 +89,29 @@ test('terminal pagination exposes edge and ellipsis projection without enumerati
   assert.equal(pagination.getPageCount(), 40)
 })
 
+test('terminal pagination walks the known pages of a list without a total', () => {
+  const pages = []
+  const pagination = createPagination({ total: null, pageCount: 3, firstPage: 2, page: 3, onPageChange: (page) => pages.push(page) })
+  assert.equal(pagination.getPageCount(), 3)
+  pagination.handleKeyboardInput({ key: 'right' })
+  pagination.handleKeyboardInput({ key: 'end' })
+  assert.deepEqual(pages, [], 'nothing is known after page 3, and the end is not')
+  pagination.handleKeyboardInput({ key: 'left' })
+  assert.deepEqual(pages, [2])
+  assert.equal(pagination.getSnapshot().state.page, 3, 'the page belongs to its owner')
+  assert.equal(pagination.syncControlledValues({ page: 2 }).ok, true)
+  assert.deepEqual(pagination.getSnapshot().state, { page: 2, itemsPerPage: 10 })
+})
+
+test('terminal pagination tells an owner whose page lies past the end which one is shown', () => {
+  const pages = []
+  const pagination = createPagination({ total: 30, page: 1, onPageChange: (page) => pages.push(page) })
+  assert.equal(pagination.syncControlledValues({ page: 9 }).ok, true)
+  assert.deepEqual([pagination.getSnapshot().state.page, pages], [3, [3]])
+  assert.equal(pagination.syncControlledValues({ page: 3 }).ok, true)
+  assert.deepEqual(pages, [3])
+})
+
 test('terminal pin and tags inputs handle text, deletion, and completion', () => {
   const completed = []
   const pin = createPinInput({ length: 4, onComplete: (value) => completed.push(value) })

@@ -36,6 +36,7 @@ import type {
   TabularDOMEditorValueParser,
 } from './tabular.contracts.js'
 import type {
+  TabularAbandonOptions,
   TabularRequestFailure,
   TabularResult,
   TabularViewResponse,
@@ -119,7 +120,7 @@ export interface DataTreeGridConnection {
   synchronizeView(response: TabularViewResponse): TabularResult<DataTreeGridState>
   requestView(): TabularResult<DataTreeGridState>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<DataTreeGridState>
-  abandonRequest(requestID: number): TabularResult<DataTreeGridState>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<DataTreeGridState>
   attachRequestExecutor(listener: (command: Extract<SemanticDataTreeGridCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   /** Hears value commit requests and their cancellation; the source executor attaches here to write edits. */
   attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
@@ -199,7 +200,7 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     synchronizeView: (response: TabularViewResponse) => base.synchronizeView(response),
     requestView: () => base.requestView(),
     failRequest: (requestID: number, details: TabularRequestFailure) => base.failRequest(requestID, details),
-    abandonRequest: (requestID: number) => base.abandonRequest(requestID),
+    abandonRequest: (requestID: number, options?: TabularAbandonOptions) => base.abandonRequest(requestID, options),
     attachRequestExecutor: (listener: (command: Extract<SemanticDataTreeGridCommand, { readonly type: 'request-view' }>) => void) => base.attachRequestExecutor(listener),
     attachCommitExecutor: (listener: (command: TabularCommitCommand) => void) => base.attachCommitExecutor(listener),
     resolveValueCommit: (requestID: number) => base.resolveValueCommit(requestID),

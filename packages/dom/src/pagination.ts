@@ -3,6 +3,10 @@ import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import {
   applyPaginationEvent,
+  clampPaginationPage,
+  holdPaginationState,
+  movesPaginationPage,
+  takePaginationValues,
   tryCreatePaginationModel,
   tryCreatePaginationState,
   getPaginationItemRange,
@@ -11,6 +15,7 @@ import {
   type PaginationCommand,
   type PaginationControl,
   type PaginationEvent,
+  type PaginationHeldValues,
   type PaginationItem,
   type PaginationItemRange,
   type PaginationModel,
@@ -33,6 +38,8 @@ export interface PaginationOptions extends Omit<PaginationModelOptions, 'itemsPe
   readonly defaultItemsPerPage?: number
   readonly disabled?: boolean
   readonly readOnly?: boolean
+  /** The items of the shown page are on their way. It marks the root as busy and holds back nothing. */
+  readonly loading?: boolean
   readonly label?: string
   readonly getPageLabel?: (page: number) => string
   readonly getControlLabel?: (control: PaginationControl) => string
@@ -47,9 +54,11 @@ export type PaginationPageChangeHandler = NonNullable<PaginationOptions['onPageC
 export type PaginationItemsPerPageChangeHandler = NonNullable<PaginationOptions['onItemsPerPageChange']>
 export type PaginationUpdateHandler = NonNullable<PaginationOptions['onUpdate']>
 
-export type PaginationControlledValues =
-  | { readonly page: number; readonly itemsPerPage: number }
-  | { readonly page?: never; readonly itemsPerPage?: never }
+/** The values that were given at the start as `page` and `itemsPerPage`, and no other. */
+export interface PaginationControlledValues {
+  readonly page?: number
+  readonly itemsPerPage?: number
+}
 
 export interface PaginationConnection {
   getSnapshot(): RevisionSnapshot<PaginationState>
@@ -71,6 +80,7 @@ export interface PaginationView {
 export interface PaginationRootAttributesOptions {
   readonly label?: string
   readonly disabled?: boolean
+  readonly loading?: boolean
 }
 
 export interface PaginationItemAttributesOptions {
@@ -88,6 +98,7 @@ export function getPaginationRootAttributes(options: PaginationRootAttributesOpt
   return Object.freeze({
     role: 'navigation', 'aria-label': options.label ?? 'Pagination',
     'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-busy': options.loading === true ? 'true' : undefined,
   })
 }
 
@@ -106,16 +117,40 @@ export function getPaginationItemAttributes(options: PaginationItemAttributesOpt
   })
 }
 
-/** Computes the renderable pagination view without requiring a DOM connection. */
-export function getPaginationView(options: Omit<PaginationOptions, 'root'>): Result<PaginationView> {
-  const itemsPerPage = options.itemsPerPage ?? options.defaultItemsPerPage ?? 10
-  const model = tryCreatePaginationModel({
-    total: options.total,
-    itemsPerPage,
-    ...(options.siblingCount === undefined ? {} : { siblingCount: options.siblingCount }),
-    ...(options.showEdges === undefined ? {} : { showEdges: options.showEdges }),
-    ...(options.showControls === undefined ? {} : { showControls: options.showControls }),
+type PaginationListOptions = Omit<PaginationOptions, 'root'>
+
+const itemsPerPageOf = (options: PaginationListOptions): number => options.itemsPerPage ?? options.defaultItemsPerPage ?? 10
+
+function modelOf(options: PaginationListOptions): Result<PaginationModel> {
+  const { total, pageCount, ended, firstPage, siblingCount, showEdges, showControls } = options
+  return tryCreatePaginationModel({
+    total,
+    itemsPerPage: itemsPerPageOf(options),
+    ...(pageCount === undefined ? {} : { pageCount }),
+    ...(ended === undefined ? {} : { ended }),
+    ...(firstPage === undefined ? {} : { firstPage }),
+    ...(siblingCount === undefined ? {} : { siblingCount }),
+    ...(showEdges === undefined ? {} : { showEdges }),
+    ...(showControls === undefined ? {} : { showControls }),
   })
+}
+
+/**
+ * The page to show for a requested one: the last page of the list when the request lies past its end. A page that was
+ * counted in another size, `from`, is the one that holds its first item.
+ */
+export function reconcilePaginationPage(options: PaginationListOptions, page: number, from: number = itemsPerPageOf(options)): number {
+  const model = modelOf(options)
+  if (!model.ok) return page
+  const itemsPerPage = itemsPerPageOf(options)
+  const taken = from === itemsPerPage ? null : takePaginationValues(model.value, { page, itemsPerPage: from }, { itemsPerPage })
+  return taken?.ok === true ? taken.value.page : clampPaginationPage(model.value, page)
+}
+
+/** Computes the renderable pagination view without requiring a DOM connection. */
+export function getPaginationView(options: PaginationListOptions): Result<PaginationView> {
+  const itemsPerPage = itemsPerPageOf(options)
+  const model = modelOf(options)
   if (!model.ok) return model
   const state = tryCreatePaginationState(model.value, options.page ?? options.defaultPage ?? 1, itemsPerPage)
   if (!state.ok) return state
@@ -145,22 +180,10 @@ export function tryCreatePagination(
 }
 
 function tryCreatePaginationConnection(options: PaginationOptions): Result<PaginationConnection> {
-  const controlled = options.page !== undefined || options.itemsPerPage !== undefined
-  if (controlled && (options.page === undefined || options.itemsPerPage === undefined)) {
-    return { ok: false, error: {
-      class: 'construction',
-      code: 'incomplete-controlled-pagination',
-      message: 'Controlled pagination requires both page and itemsPerPage.',
-    } }
-  }
-  const initialItemsPerPage = options.itemsPerPage ?? options.defaultItemsPerPage ?? 10
-  const model = tryCreatePaginationModel({
-    total: options.total,
-    itemsPerPage: initialItemsPerPage,
-    ...(options.siblingCount === undefined ? {} : { siblingCount: options.siblingCount }),
-    ...(options.showEdges === undefined ? {} : { showEdges: options.showEdges }),
-    ...(options.showControls === undefined ? {} : { showControls: options.showControls }),
-  })
+  const controlled: PaginationHeldValues = { page: options.page !== undefined, itemsPerPage: options.itemsPerPage !== undefined }
+  const held = options.readOnly === true ? { page: true, itemsPerPage: true } : controlled
+  const initialItemsPerPage = itemsPerPageOf(options)
+  const model = modelOf(options)
   if (!model.ok) return model
   const runtime = createSemanticController<
     PaginationState, PaginationEvent, PaginationCommand, PaginationCommand
@@ -171,14 +194,10 @@ function tryCreatePaginationConnection(options: PaginationOptions): Result<Pagin
       initialItemsPerPage,
     ),
     reducer: (state, event) => applyPaginationEvent(model.value, state, event),
-    reconcile: (previous, proposed) => tryCreatePaginationState(
-      model.value,
-      controlled || options.readOnly === true ? previous.page : proposed.page,
-      controlled || options.readOnly === true ? previous.itemsPerPage : proposed.itemsPerPage,
-    ),
+    reconcile: (previous, proposed) => holdPaginationState(model.value, { previous, proposed }, held),
     notify: [
       (previous, proposed) => {
-        if (previous.page !== proposed.page) options.onPageChange?.(proposed.page)
+        if (movesPaginationPage({ previous, proposed }, held)) options.onPageChange?.(proposed.page)
       },
       (previous, proposed) => {
         if (previous.itemsPerPage !== proposed.itemsPerPage) {
@@ -199,7 +218,7 @@ class DOMPagination implements PaginationConnection {
   readonly #options: PaginationOptions
   readonly #model: PaginationModel
   readonly #runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>
-  readonly #controlled: boolean
+  readonly #controlled: PaginationHeldValues
   readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
 
@@ -207,7 +226,7 @@ class DOMPagination implements PaginationConnection {
     options: PaginationOptions,
     model: PaginationModel,
     runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>,
-    controlled: boolean,
+    controlled: PaginationHeldValues,
   ) {
     this.#options = options
     this.#model = model
@@ -233,6 +252,8 @@ class DOMPagination implements PaginationConnection {
     const rootAttributes = getPaginationRootAttributes(options.label === undefined ? {} : { label: options.label })
     options.root.setAttribute('role', String(rootAttributes['role']))
     options.root.setAttribute('aria-label', String(rootAttributes['aria-label']))
+    if (options.loading === true) options.root.setAttribute('aria-busy', 'true')
+    else options.root.removeAttribute('aria-busy')
     setInteractionAttributes(options.root, options)
   }
 
@@ -250,22 +271,20 @@ class DOMPagination implements PaginationConnection {
   public syncControlledValues(
     values: PaginationControlledValues,
   ): Result<RevisionSnapshot<PaginationState>> {
-    const supplied = values.page !== undefined || values.itemsPerPage !== undefined
-    if (this.#controlled !== supplied
-      || (supplied && (values.page === undefined || values.itemsPerPage === undefined))) {
+    if (this.#controlled.page !== (values.page !== undefined)
+      || this.#controlled.itemsPerPage !== (values.itemsPerPage !== undefined)) {
       return { ok: false, error: {
         class: 'construction',
         code: 'controlled-shape-mismatch',
         message: 'Controlled pagination values must preserve their construction-time shape.',
       } }
     }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(tryCreatePaginationState(
-      this.#model,
-      this.#controlled ? values.page as number : state.page,
-      this.#controlled ? values.itemsPerPage as number : state.itemsPerPage,
-    ))
-    if (result.ok) this.#options.onUpdate?.()
+    const { state } = this.getSnapshot()
+    const result = this.#runtime.replace(takePaginationValues(this.#model, state, values))
+    if (!result.ok) return result
+    // An owner that gave a page past the end is told the one that is shown.
+    if (result.value.state.page !== (values.page ?? state.page)) this.#options.onPageChange?.(result.value.state.page)
+    this.#options.onUpdate?.()
     return result
   }
 

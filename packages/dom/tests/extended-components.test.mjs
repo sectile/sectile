@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js'
 import { createToggleGroup } from '../.verification-dist/toggle-group.js'
 import { createSelect as connectSelect } from '../.verification-dist/select.js'
-import { createPagination } from '../.verification-dist/pagination.js'
+import { createPagination, reconcilePaginationPage } from '../.verification-dist/pagination.js'
 import { createPinInput } from '../.verification-dist/pin-input.js'
 import { createTagsInput } from '../.verification-dist/tags-input.js'
 import { createEditable } from '../.verification-dist/editable.js'
@@ -216,6 +216,45 @@ test('DOM pagination proposes and synchronizes controlled page-size changes atom
   assert.deepEqual(proposals, [['page', 2], ['size', 25]])
   assert.equal(pagination.syncControlledValues({ page: 2, itemsPerPage: 25 }).ok, true)
   assert.deepEqual(pagination.getSnapshot().state, { page: 2, itemsPerPage: 25 })
+})
+
+test('DOM pagination lets an owner hold the page or the page size alone', () => {
+  const proposals = [], create = (options) => createPagination({
+    root: new FakeElement(), total: 100, ...options,
+    onPageChange: (page) => proposals.push(['page', page]),
+    onItemsPerPageChange: (size) => proposals.push(['size', size]),
+  })
+  const taken = () => proposals.splice(0)
+
+  const byPage = create({ page: 9 })
+  byPage.handleEvent('next-page')
+  assert.deepEqual([byPage.getSnapshot().state, taken()], [{ page: 9, itemsPerPage: 10 }, [['page', 10]]])
+  // Two pages of fifty hold no ninth one, so the last one shows until the owner answers.
+  byPage.handleEvent({ type: 'set-items-per-page', itemsPerPage: 50 })
+  assert.deepEqual([byPage.getSnapshot().state, taken()], [{ page: 2, itemsPerPage: 50 }, [['page', 2], ['size', 50]]])
+  assert.equal(byPage.syncControlledValues({ page: 1 }).ok, true)
+  assert.deepEqual([byPage.getSnapshot().state, taken()], [{ page: 1, itemsPerPage: 50 }, []])
+  assert.equal(byPage.syncControlledValues({ page: 1, itemsPerPage: 50 }).ok, false)
+
+  const bySize = create({ itemsPerPage: 10, defaultPage: 4 })
+  bySize.handleEvent('next-page')
+  assert.deepEqual([bySize.getSnapshot().state, taken()], [{ page: 5, itemsPerPage: 10 }, [['page', 5]]])
+  // The page that belongs to the other size waits for the owner of the size.
+  bySize.handleEvent({ type: 'set-items-per-page', itemsPerPage: 20 })
+  assert.deepEqual([bySize.getSnapshot().state, taken()], [{ page: 5, itemsPerPage: 10 }, [['size', 20]]])
+  assert.equal(bySize.syncControlledValues({ itemsPerPage: 20 }).ok, true)
+  assert.deepEqual([bySize.getSnapshot().state, taken()], [{ page: 3, itemsPerPage: 20 }, [['page', 3]]])
+
+  // An owner that changes the size alone gave a page past the end, and hears of the last one.
+  const byBoth = create({ page: 10, itemsPerPage: 10 })
+  assert.equal(byBoth.syncControlledValues({ page: 10, itemsPerPage: 25 }).ok, true)
+  assert.deepEqual([byBoth.getSnapshot().state, taken()], [{ page: 4, itemsPerPage: 25 }, [['page', 4]]])
+  assert.equal(byBoth.syncControlledValues({ page: 4, itemsPerPage: 25 }).ok, true)
+  assert.deepEqual(taken(), [])
+  assert.equal(byBoth.syncControlledValues({ page: 0, itemsPerPage: 25 }).ok, false)
+
+  const list = { total: 100, itemsPerPage: 25 }
+  assert.deepEqual([reconcilePaginationPage(list, 10), reconcilePaginationPage(list, 7, 10), reconcilePaginationPage(list, 2)], [4, 3, 2])
 })
 
 test('DOM pagination removes globally disabled items from pointer and tab interaction', () => {

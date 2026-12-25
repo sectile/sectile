@@ -1,4 +1,5 @@
 import type {
+  TabularAbandonOptions,
   TabularCellAddress,
   TabularRequest,
   TabularRequestFailure,
@@ -6,6 +7,7 @@ import type {
   TabularResult,
   TabularViewResponse,
 } from '@sectile/tabular'
+import { isRetryableError } from '../data-source.js'
 import type { TabularCommitCommand, TabularValueCommitHandler, TabularValueCommitRequest } from './tabular.contracts.js'
 
 /** A resolver that receives the DOM `AbortSignal`. */
@@ -20,7 +22,7 @@ export type { TabularCommitCommand, TabularValueCommitHandler, TabularValueCommi
 export interface TabularSourceTarget {
   synchronizeView(response: TabularViewResponse): TabularResult<unknown>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<unknown>
-  abandonRequest(requestID: number): TabularResult<unknown>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<unknown>
   requestView(): TabularResult<unknown>
   attachRequestExecutor(listener: (command: { readonly type: 'request-view'; readonly request: TabularRequest }) => void): TabularResult<() => void>
   /** Hears value commit requests and their cancellation; any number of listeners may attach. */
@@ -54,11 +56,11 @@ export interface TabularSourceConnection {
    * retried: the failure keeps the last accepted view until the new answer replaces it.
    */
   reload(): TabularResult<unknown>
-  /** Abort the pending request and report it abandoned, so the accepted view stays as it was. */
+  /** Abort the pending request and report it abandoned. The accepted view stays, and so does its page. */
   cancel(): void
-  /** Answer later requests with another resolver. The pending request is canceled. */
+  /** Answer later requests with another resolver. The pending request is aborted, and the table keeps the page it asked for. */
   replaceResolver(resolver: TabularSourceResolver): void
-  /** Cancel the pending request and detach. Idempotent. */
+  /** Abort the pending request and detach. The table keeps the page it asked for. Idempotent. */
   dispose(): void
 }
 
@@ -116,7 +118,7 @@ export function connectTabularSource(
     active = current
     // A rejection says whether asking again can help through `retryable: false` on the error; a
     // response Tabular rejects as malformed would fail the same way again, so it never retries.
-    const fail = (error: unknown, retryable = !(typeof error === 'object' && error !== null && (error as { retryable?: unknown }).retryable === false)): void => {
+    const fail = (error: unknown, retryable = isRetryableError(error)): void => {
       const failed = target.failRequest(request.requestID, retryable ? { error } : { error, retryable: false })
       // The table may have ended this request itself (abandoned or disposed); nothing failed then.
       if (failed.ok) onError?.(error)
@@ -203,21 +205,21 @@ export function connectTabularSource(
   if (!attached.ok) throw new TypeError(attached.error.message)
   const detach = attached.value
   const detachCommits = commitValue === undefined ? null : target.attachCommitExecutor(executeCommit)
-  const cancel = (): void => {
+  const abandon = (options?: TabularAbandonOptions): void => {
     const request = stop()
-    if (request !== null) target.abandonRequest(request.requestID)
+    if (request !== null) target.abandonRequest(request.requestID, options)
   }
   return Object.freeze({
     reload: () => target.requestView(),
-    cancel,
+    cancel: () => abandon(),
     replaceResolver: (next: TabularSourceResolver) => {
       resolver = next
-      cancel()
+      abandon({ goBack: false })
     },
     dispose: () => {
       if (disposed) return
       disposed = true
-      cancel()
+      abandon({ goBack: false })
       stopCommits()
       detachCommits?.()
       detach()

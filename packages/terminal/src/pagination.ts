@@ -3,6 +3,9 @@ import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import {
   applyPaginationEvent,
+  holdPaginationState,
+  movesPaginationPage,
+  takePaginationValues,
   tryCreatePaginationModel,
   tryCreatePaginationState,
   getPaginationItemRange,
@@ -10,6 +13,7 @@ import {
   getPaginationPageCount,
   type PaginationCommand,
   type PaginationEvent,
+  type PaginationHeldValues,
   type PaginationItem,
   type PaginationItemRange,
   type PaginationModel,
@@ -36,9 +40,11 @@ export type PaginationPageChangeHandler = NonNullable<PaginationOptions['onPageC
 export type PaginationItemsPerPageChangeHandler = NonNullable<PaginationOptions['onItemsPerPageChange']>
 export type PaginationUpdateHandler = NonNullable<PaginationOptions['onUpdate']>
 
-export type PaginationControlledValues =
-  | { readonly page: number; readonly itemsPerPage: number }
-  | { readonly page?: never; readonly itemsPerPage?: never }
+/** The values that were given at the start as `page` and `itemsPerPage`, and no other. */
+export interface PaginationControlledValues {
+  readonly page?: number
+  readonly itemsPerPage?: number
+}
 
 export interface PaginationConnection {
   getSnapshot(): RevisionSnapshot<PaginationState>
@@ -63,18 +69,15 @@ export function tryCreatePagination(
 }
 
 function tryCreatePaginationConnection(options: PaginationOptions): Result<PaginationConnection> {
-  const controlled = options.page !== undefined || options.itemsPerPage !== undefined
-  if (controlled && (options.page === undefined || options.itemsPerPage === undefined)) {
-    return { ok: false, error: {
-      class: 'construction',
-      code: 'incomplete-controlled-pagination',
-      message: 'Controlled pagination requires both page and itemsPerPage.',
-    } }
-  }
+  const controlled: PaginationHeldValues = { page: options.page !== undefined, itemsPerPage: options.itemsPerPage !== undefined }
+  const held = options.readOnly === true ? { page: true, itemsPerPage: true } : controlled
   const initialItemsPerPage = options.itemsPerPage ?? options.defaultItemsPerPage ?? 10
   const model = tryCreatePaginationModel({
     total: options.total,
     itemsPerPage: initialItemsPerPage,
+    ...(options.pageCount === undefined ? {} : { pageCount: options.pageCount }),
+    ...(options.ended === undefined ? {} : { ended: options.ended }),
+    ...(options.firstPage === undefined ? {} : { firstPage: options.firstPage }),
     ...(options.siblingCount === undefined ? {} : { siblingCount: options.siblingCount }),
     ...(options.showEdges === undefined ? {} : { showEdges: options.showEdges }),
     ...(options.showControls === undefined ? {} : { showControls: options.showControls }),
@@ -89,14 +92,10 @@ function tryCreatePaginationConnection(options: PaginationOptions): Result<Pagin
       initialItemsPerPage,
     ),
     reducer: (state, event) => applyPaginationEvent(model.value, state, event),
-    reconcile: (previous, proposed) => tryCreatePaginationState(
-      model.value,
-      controlled || options.readOnly === true ? previous.page : proposed.page,
-      controlled || options.readOnly === true ? previous.itemsPerPage : proposed.itemsPerPage,
-    ),
+    reconcile: (previous, proposed) => holdPaginationState(model.value, { previous, proposed }, held),
     notify: [
       (previous, proposed) => {
-        if (previous.page !== proposed.page) options.onPageChange?.(proposed.page)
+        if (movesPaginationPage({ previous, proposed }, held)) options.onPageChange?.(proposed.page)
       },
       (previous, proposed) => {
         if (previous.itemsPerPage !== proposed.itemsPerPage) {
@@ -117,13 +116,13 @@ class TerminalPagination implements PaginationConnection {
   readonly #options: PaginationOptions
   readonly #model: PaginationModel
   readonly #runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>
-  readonly #controlled: boolean
+  readonly #controlled: PaginationHeldValues
 
   public constructor(
     options: PaginationOptions,
     model: PaginationModel,
     runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>,
-    controlled: boolean,
+    controlled: PaginationHeldValues,
   ) {
     this.#options = options
     this.#model = model
@@ -145,22 +144,20 @@ class TerminalPagination implements PaginationConnection {
   public syncControlledValues(
     values: PaginationControlledValues,
   ): Result<RevisionSnapshot<PaginationState>> {
-    const supplied = values.page !== undefined || values.itemsPerPage !== undefined
-    if (this.#controlled !== supplied
-      || (supplied && (values.page === undefined || values.itemsPerPage === undefined))) {
+    if (this.#controlled.page !== (values.page !== undefined)
+      || this.#controlled.itemsPerPage !== (values.itemsPerPage !== undefined)) {
       return { ok: false, error: {
         class: 'construction',
         code: 'controlled-shape-mismatch',
         message: 'Controlled pagination values must preserve their construction-time shape.',
       } }
     }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(tryCreatePaginationState(
-      this.#model,
-      this.#controlled ? values.page as number : state.page,
-      this.#controlled ? values.itemsPerPage as number : state.itemsPerPage,
-    ))
-    if (result.ok) this.#options.onUpdate?.()
+    const { state } = this.getSnapshot()
+    const result = this.#runtime.replace(takePaginationValues(this.#model, state, values))
+    if (!result.ok) return result
+    // An owner that gave a page past the end is told the one that is shown.
+    if (result.value.state.page !== (values.page ?? state.page)) this.#options.onPageChange?.(result.value.state.page)
+    this.#options.onUpdate?.()
     return result
   }
 
