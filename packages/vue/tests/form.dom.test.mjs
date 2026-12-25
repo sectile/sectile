@@ -84,7 +84,7 @@ const { formValueControlInventory } = await import('../.verification-dist/form/c
 
 for (const controlled of [false, true]) test(`ColorPicker retains achromatic intent through owner sync and topology, and resets uncontrolled intent (${controlled})`, async () => {
   const host = document.createElement('div'); document.body.append(host)
-  const surfaceKey = shallowRef(0), options = shallowRef({ ...(controlled ? { modelValue: '#000000' } : { defaultValue: '#000000' }) })
+  const surfaceKey = shallowRef(0), options = shallowRef({ ...(controlled ? { modelValue: '#000000', format: 'hex' } : { defaultValue: '#000000' }) })
   const proposals = []; let state
   const app = createApp({ render: () => h(FormRoot, {}, { default: () => h(FormField, { name: 'accent' }, {
     default: () => h(ColorPickerRoot, { ...options.value, 'onUpdate:modelValue': value => proposals.push(value) }, {
@@ -100,7 +100,7 @@ for (const controlled of [false, true]) test(`ColorPicker retains achromatic int
     surfaceKey.value++; await drain(); assert.equal(state.area.hue, 120)
     host.querySelector('[data-part="area-surface"]').getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 })
     const area = host.querySelector('[data-part="area"]'), event = new Event('pointerdown', { bubbles: true })
-    Object.assign(event, { button: 0, pointerId: 1, clientX: 33.3333, clientY: 54.3211 }); area.dispatchEvent(event); await drain()
+    Object.assign(event, { button: 0, isPrimary: true, pointerId: 1, clientX: 33.3333, clientY: 54.3211 }); area.dispatchEvent(event); await drain()
     if (controlled) { assert.equal(state.area.y, 0); options.value = { ...options.value, modelValue: proposals.at(-1) }; await drain() }
     assert.ok(Math.abs(state.area.x - 0.333333) < 1e-12); assert.ok(Math.abs(state.area.y - 0.456789) < 1e-12); assert.equal(state.area.hue, 120)
     const count = proposals.length; host.querySelector('form').reset(); await drain()
@@ -115,14 +115,15 @@ test('ColorPicker measures the current surface through replacement and falls bac
     default: () => visible.value ? h(ColorPickerAreaSurface, { key: surfaceKey.value }) : null,
   }) } }) })
   const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
-  const point = () => { const event = new Event('pointerdown', { bubbles: true }); Object.assign(event, { button: 0, pointerId: 1, clientX: 50, clientY: 30 }); return event }
+  const point = () => { const event = new Event('pointerdown', { bubbles: true }); Object.assign(event, { button: 0, isPrimary: true, pointerId: 1, clientX: 50, clientY: 30 }); return event }
+  const release = () => { const event = new Event('pointerup', { bubbles: true }); Object.assign(event, { pointerId: 1, clientX: 50, clientY: 30 }); return event }
   let unmounted = false
   try {
     app.mount(host); await drain(); const area = host.querySelector('[data-part="area"]'); area.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 })
     const first = host.querySelector('[data-part="area-surface"]'); first.getBoundingClientRect = () => ({ left: 20, top: 10, width: 60, height: 40 })
-    area.dispatchEvent(point()); await drain(); assert.deepEqual(state.value, { red: 128, green: 64, blue: 64, alpha: 255 })
+    area.dispatchEvent(point()); await drain(); assert.deepEqual(state.value, { red: 128, green: 64, blue: 64, alpha: 255 }); area.dispatchEvent(release())
     surfaceKey.value++; await drain(); const second = host.querySelector('[data-part="area-surface"]'); assert.notEqual(second, first); second.getBoundingClientRect = () => ({ left: 40, top: 20, width: 20, height: 20 })
-    first.getBoundingClientRect = () => { throw Error('retired surface must not be measured') }; area.dispatchEvent(point()); await drain(); assert.equal(state.value.red, 128)
+    first.getBoundingClientRect = () => { throw Error('retired surface must not be measured') }; area.dispatchEvent(point()); await drain(); assert.equal(state.value.red, 128); area.dispatchEvent(release())
     visible.value = false; await drain(); second.getBoundingClientRect = () => { throw Error('removed surface must not be measured') }; area.dispatchEvent(point()); await drain(); assert.deepEqual(state.value, { red: 179, green: 89, blue: 89, alpha: 255 })
     app.unmount(); unmounted = true; area.getBoundingClientRect = () => { throw Error('unmounted area must not be measured') }; area.dispatchEvent(point()); await drain()
   } finally { if (!unmounted) app.unmount(); host.remove() }
@@ -144,7 +145,9 @@ test('ColorPicker keeps caller localized names through updates, reconnect and la
   const parts = [ColorPickerChannelInput, ColorPickerCoordinateInput, ColorPickerArea, ColorPickerHueSlider, ColorPickerAlphaSlider, ColorPickerSwatch]
   const app = createApp({ render: () => h(ColorPickerRoot, { ...options.value, 'aria-label': '브랜드 색상' }, { default: () => parts.map((part, index) => h(part, {
     ...(index === 0 ? { channel: 'red' } : index === 1 ? { format: 'rgb', coordinate: 'red' } : {}),
-    ...(labelled.value ? { 'aria-labelledby': 'color-label' } : { 'aria-label': `${locale.value}-${index}` }), 'aria-valuetext': `${locale.value}-value-${index}`,
+    ...(labelled.value ? { 'aria-labelledby': 'color-label' } : { 'aria-label': `${locale.value}-${index}` }),
+    // An area is a group, which has a description and no value.
+    [index === 2 ? 'aria-description' : 'aria-valuetext']: `${locale.value}-value-${index}`,
   })) }) })
   const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
   try {
@@ -199,7 +202,7 @@ test('ColorPicker hydrates multiple independently projected swatches', { timeout
   } finally { app.unmount(); host.remove() }
 })
 
-test('ColorPicker rebuilds changed part topology once and releases retired native inputs', async () => {
+test('ColorPicker connects the parts that come and releases those that go, and leaves the others alone', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const visible = shallowRef(true), channel = shallowRef('red'), coordinate = shallowRef({ format: 'rgb', coordinate: 'red' }), title = shallowRef('first')
   const updates = []; let state
@@ -210,18 +213,20 @@ test('ColorPicker rebuilds changed part topology once and releases retired nativ
   try {
     app.mount(host); await drain(); const text = host.querySelector('[data-part="text-input"]'); text.focus(); let connects = 0
     const originalAdd = text.addEventListener; text.addEventListener = function (type, ...args) { if (type === 'input') connects++; return originalAdd.call(this, type, ...args) }
-    title.value = 'second'; await drain(); assert.equal(connects, 0, 'unchanged native identities do not reconnect'); assert.equal(document.activeElement, text)
+    title.value = 'second'; await drain(); assert.equal(document.activeElement, text)
     channel.value = 'blue'; coordinate.value = { format: 'hsl', coordinate: 'lightness' }; await drain()
-    assert.equal(connects, 1, 'descriptor changes share one reconnect'); assert.equal(host.querySelector('[data-part="coordinate-input"]').max, '100')
-    const old = [...host.querySelectorAll('input')].filter(input => input !== text); visible.value = false; await drain(); assert.equal(connects, 2)
+    assert.deepEqual([host.querySelector('[data-part="coordinate-input"]').max, host.querySelector('[data-part="coordinate-input"]').value], ['100', '50'])
+    const slider = host.querySelector('[data-part="channel-input"]'); assert.equal(slider.value, '0')
+    slider.value = '51'; slider.dispatchEvent(new Event('input', { bubbles: true })); await drain(); assert.deepEqual([state.value.red, state.value.blue, updates.length], [255, 51, 1])
+    const old = [...host.querySelectorAll('input')].filter(input => input !== text); visible.value = false; await drain()
     const count = updates.length, accepted = state.value
     for (const input of old) { input.value = input.type === 'color' ? '#00ff00' : '30'; input.dispatchEvent(new Event('input', { bubbles: true })) }
     await drain(); assert.equal(updates.length, count); assert.deepEqual(state.value, accepted)
     for (let turn = 0; turn < 3; turn++) { visible.value = true; await drain(); visible.value = false; await drain() }
-    assert.equal(connects, 8, 'each completed topology generation reconnects once'); assert.equal(document.activeElement, text)
+    assert.equal(connects, 0, 'the text stays connected throughout'); assert.equal(document.activeElement, text)
   } finally { app.unmount(); host.remove() }
 })
-test('ColorPicker defers topology rebuild through composition and releases removed composing text', async () => {
+test('ColorPicker leaves a composition alone while parts come and go, and lets go of a composing text that is removed', async () => {
   const host = document.createElement('div'); document.body.append(host); const extra = shallowRef(false), showText = shallowRef(true); let state
   const app = createApp({ render: () => h(ColorPickerRoot, { defaultValue: '#ff0000' }, { default: current => { state = current; return [
     ...(showText.value ? [h(ColorPickerTextInput)] : []), h(ColorPickerChannelInput, { channel: 'blue' }), ...(extra.value ? [h(ColorPickerCoordinateInput, { format: 'rgb', coordinate: 'red' })] : []),
@@ -231,10 +236,10 @@ test('ColorPicker defers topology rebuild through composition and releases remov
     app.mount(host); await drain(); const input = host.querySelector('[data-part="text-input"]'), channel = host.querySelector('[data-part="channel-input"]'); let connects = 0
     const originalAdd = channel.addEventListener; channel.addEventListener = function (type, ...args) { if (type === 'input') connects++; return originalAdd.call(this, type, ...args) }
     input.dispatchEvent(new Event('compositionstart', { bubbles: true })); input.value = 'unfinished'; extra.value = true; await drain(); assert.equal(connects, 0); assert.equal(input.value, 'unfinished')
-    input.dispatchEvent(new Event('compositionend', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 5)); await drain(); assert.equal(connects, 1); assert.equal(state.draft, 'unfinished')
-    input.dispatchEvent(new Event('compositionstart', { bubbles: true })); showText.value = false; await drain(); await new Promise(resolve => setTimeout(resolve, 5)); await drain(); assert.equal(connects, 2)
-    const draft = state.draft; input.value = 'stale'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain(); assert.equal(state.draft, draft)
-    extra.value = false; app.unmount(); await drain(); assert.equal(connects, 2, 'unmount cancels scheduled topology work')
+    input.dispatchEvent(new Event('compositionend', { bubbles: true })); await drain(); assert.equal(state.draft, 'unfinished')
+    input.dispatchEvent(new Event('compositionstart', { bubbles: true })); showText.value = false; await drain()
+    const draft = state.draft; input.value = 'stale'; input.dispatchEvent(new Event('compositionend', { bubbles: true })); input.dispatchEvent(new Event('input', { bubbles: true })); await drain(); assert.equal(state.draft, draft)
+    extra.value = false; app.unmount(); await drain(); assert.equal(connects, 0, 'the channel stays connected throughout')
   } finally { if (host.firstChild !== null) app.unmount(); host.remove() }
 })
 
@@ -260,20 +265,23 @@ for (const shape of ['none', 'value', 'draft', 'format', 'all']) test(`ColorPick
     const count = updates.length, form = host.querySelector('form'); form.reset(); form.reset(); form.reset(); await drain()
     assert.deepEqual(state.value, controlledValue ? { red: 0, green: 255, blue: 0, alpha: 255 } : { red: 255, green: 0, blue: 0, alpha: 255 })
     assert.equal(state.draft, controlledDraft ? 'controlled draft' : null); assert.equal(state.format, controlledFormat ? 'rgb' : 'hex'); assert.equal(updates.length, count)
-    assert.equal(connects, 1, 'synchronous reset requests share one native reconnect')
-    if (!controlledDraft) assert.deepEqual(new FormData(form).getAll('accent'), [controlledFormat ? 'rgb(255, 0, 0)' : controlledValue ? '#00ff00' : '#ff0000'])
+    assert.equal(connects, 0, 'a reset puts back values and keeps the connection')
+    if (!controlledDraft) assert.equal(input.value, controlledValue ? controlledFormat ? 'rgb(0, 255, 0)' : '#00ff00' : controlledFormat ? 'rgb(255, 0, 0)' : '#ff0000')
+    // A form gets the color as an owner does, whatever format it is shown in.
+    if (!controlledDraft) assert.deepEqual(new FormData(form).getAll('accent'), [controlledValue ? '#00ff00' : '#ff0000'])
     assert.deepEqual(errors, [])
   } finally { app.unmount(); host.remove() }
 })
-test('ColorPicker keeps accepted color separate from an invalid draft when native policy reconnects', async () => {
+test('ColorPicker keeps an unfinished text through other rules, and shows its color while it is disabled', async () => {
   const host = document.createElement('div'); document.body.append(host); const options = shallowRef({ defaultValue: '#ff0000', disabled: false })
   const errors = []; let state
   const app = createApp({ render: () => h(ColorPickerRoot, options.value, { default: current => { state = current; return h(ColorPickerTextInput) } }) })
   app.config.errorHandler = error => errors.push(error)
   try {
     app.mount(host); await nextTick(); const input = host.querySelector('input'); input.value = 'invalid draft'; input.dispatchEvent(new Event('input', { bubbles: true })); await nextTick()
+    options.value = { ...options.value, allowAlpha: true, channelStep: 5 }; await nextTick(); assert.deepEqual([state.draft, input.value], ['invalid draft', 'invalid draft'])
     options.value = { ...options.value, disabled: true }; await nextTick(); options.value = { ...options.value, disabled: false }; await nextTick()
-    assert.deepEqual(errors, []); assert.deepEqual(state.value, { red: 255, green: 0, blue: 0, alpha: 255 }); assert.equal(state.draft, 'invalid draft'); assert.equal(input.value, 'invalid draft')
+    assert.deepEqual(errors, []); assert.deepEqual(state.value, { red: 255, green: 0, blue: 0, alpha: 255 }); assert.equal(state.draft, null); assert.equal(input.value, '#ff0000')
   } finally { app.unmount(); host.remove() }
 })
 test('ColorPicker model projections follow accepted color generations independently of display format', async () => {

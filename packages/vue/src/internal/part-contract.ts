@@ -32,12 +32,22 @@ export function renderNamedPart(
   slots: Readonly<Record<string, (() => VNodeChild) | undefined>> | undefined,
   resolveName: (emptyAdoptedButton: boolean) => string | undefined,
 ): VNodeChild {
-  const projectName = (attributes: Readonly<Record<string, unknown>>, emptyAdoptedButton = false) => {
-    if (attributes['aria-label'] !== undefined || attributes['aria-labelledby'] !== undefined) return attributes
-    const name = resolveName(emptyAdoptedButton)
-    return name === undefined ? attributes : { ...attributes, 'aria-label': name }
+  return renderDescribedPart(props, attrs, slots, (_attributes, emptyAdoptedButton) => ({ 'aria-label': resolveName(emptyAdoptedButton) }))
+}
+
+/** Renders a part with what it says of itself while neither the caller nor an adopted child says it. */
+export function renderDescribedPart(
+  props: { readonly as: PrimitiveAs; readonly asChild: boolean },
+  attrs: Readonly<Record<string, unknown>>,
+  slots: Readonly<Record<string, (() => VNodeChild) | undefined>> | undefined,
+  describe: (attributes: Readonly<Record<string, unknown>>, emptyAdoptedButton: boolean) => Readonly<Record<string, string | undefined>>,
+): VNodeChild {
+  const projectAttributes = (attributes: Readonly<Record<string, unknown>>, emptyAdoptedButton = false) => {
+    const lacking = Object.entries(describe(attributes, emptyAdoptedButton)).filter(([name, text]) =>
+      text !== undefined && attributes[name] === undefined && (name !== 'aria-label' || attributes['aria-labelledby'] === undefined))
+    return lacking.length === 0 ? attributes : { ...attributes, ...Object.fromEntries(lacking) }
   }
-  if (!props.asChild) return h(Primitive, { ...projectName(attrs), as: props.as }, slots)
+  if (!props.asChild) return h(Primitive, { ...projectAttributes(attrs), as: props.as }, slots)
   const { elementRef, ...adopted } = attrs
   return h(Primitive, { asChild: true, ...(typeof elementRef === 'function' ? { elementRef: elementRef as (node: unknown) => void } : {}) }, {
     default: () => {
@@ -47,7 +57,7 @@ export function renderNamedPart(
       const content = child?.children
       const emptyButton = child?.type === 'button' && (content == null
         || (typeof content === 'string' ? content.trim() === '' : Array.isArray(content) && content.length === 0))
-      return renderPrimitive(props, adopted, { default: () => children }, attributes => projectName(attributes, emptyButton))
+      return renderPrimitive(props, adopted, { default: () => children }, attributes => projectAttributes(attributes, emptyButton))
     },
   })
 }

@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "aebcbce318497ccd12923ebf8c7eaa185bd38dfe6c8259b6169757512bf436a4",
+  "fingerprint": "d630701ed3ce75dc4ae808f4103d965dc4a76c3f1b9d3d5624e0c552b6d5332c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -463,7 +463,7 @@
     },
     {
       "path": "dist/color-picker.d.ts",
-      "sha256": "c1b7ce4997a5ff08a80d7a76f4b7c2c109978977440e4f9f19ae14947c8231a7"
+      "sha256": "c381d2784716e1646520908a9c32ae86da70551dfbe50dd630fd38257ded35e1"
     },
     {
       "path": "dist/combobox.d.ts",
@@ -571,7 +571,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "172860b0975a26f5900c40d19dd3149a66c374255fed9016dd388f9958c8630e"
+      "sha256": "6e1bc35b39651f77647ffbf0300a588c6b3a6fa31a5b064a5a88afb754da221a"
     },
     {
       "path": "dist/input/native-field.d.ts",

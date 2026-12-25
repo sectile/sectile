@@ -10,21 +10,24 @@ interface ElementConnection {
   disconnect(): void
 }
 
-/** The elements that show one kind of item. They stay known while the control has no connection. */
-export interface ElementRegistry {
-  readonly register: (element: HTMLElement, id: string) => void
-  readonly release: (element: HTMLElement, id: string) => void
+/**
+ * The elements that show one kind of item. They stay known while the control has no connection. What names an item is
+ * compared by identity, so an object that names one is the same for as long as the element shows that item.
+ */
+export interface ElementRegistry<ID = string> {
+  readonly register: (element: HTMLElement, id: ID) => void
+  readonly release: (element: HTMLElement, id: ID) => void
   /** Gives every element to the connection again, after something changed that the control does not know of. */
   readonly refresh: () => void
 }
 
 /** Keeps the elements of one kind of item, and gives them to the connection that is there. */
-export function createElementRegistry<Connection>(
+export function createElementRegistry<Connection, ID = string>(
   current: () => Connection | undefined,
-  bind: (connection: Connection, element: HTMLElement, id: string) => void,
-  free: (connection: Connection, element: HTMLElement, id: string) => void,
-): ElementRegistry {
-  const elements = new Map<HTMLElement, string>()
+  bind: (connection: Connection, element: HTMLElement, id: ID) => void,
+  free: (connection: Connection, element: HTMLElement, id: ID) => void,
+): ElementRegistry<ID> {
+  const elements = new Map<HTMLElement, ID>()
   return {
     refresh: () => {
       const connection = current()
@@ -60,10 +63,10 @@ export interface ConnectedElement<Connection> {
   current(): Connection | undefined
   /** Puts a new connection in the place of the present one, for a control that was made again or that shows another element. */
   reconnect(): void
-  registry(
-    bind: (connection: Connection, element: HTMLElement, id: string) => void,
-    free: (connection: Connection, element: HTMLElement, id: string) => void,
-  ): ElementRegistry
+  registry<ID = string>(
+    bind: (connection: Connection, element: HTMLElement, id: ID) => void,
+    free: (connection: Connection, element: HTMLElement, id: ID) => void,
+  ): ElementRegistry<ID>
 }
 
 export function useConnectedElement<Connection extends ElementConnection>(
@@ -111,8 +114,10 @@ export function useConnectedElement<Connection extends ElementConnection>(
 }
 
 /** Follows the element of a rendered item, and lets go of it once it shows another item or nothing. */
-export function useItemElement(id: () => string, { register, release }: Pick<ElementRegistry, 'register' | 'release'>): (node: unknown) => void {
-  let element: HTMLElement | undefined, shown: string | undefined
+export function useItemElement<ID = string>(
+  id: () => ID, { register, release }: Pick<ElementRegistry<ID>, 'register' | 'release'>,
+): (node: unknown) => void {
+  let element: HTMLElement | undefined, shown: ID | undefined
   const leave = (): void => {
     if (element !== undefined && shown !== undefined) release(element, shown)
     element = shown = undefined

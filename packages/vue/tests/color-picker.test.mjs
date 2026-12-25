@@ -6,14 +6,18 @@ import { ColorPickerAlphaSlider, ColorPickerArea, ColorPickerAreaThumb, ColorPic
 
 test('Vue ColorPicker SSR renders native input kinds, values and policy state before mounting', async () => {
   const parts = [ColorPickerNativeInput, ColorPickerTextInput, ColorPickerHueSlider, ColorPickerAlphaSlider]
-  const html = await renderToString(createSSRApp({ render: () => h(ColorPickerRoot, { defaultValue: '#33669980', defaultDraft: 'unfinished', readonly: true }, { default: () => parts.map(part => h(part)) }) }))
+  const render = options => renderToString(createSSRApp({ render: () => h(ColorPickerRoot, { defaultValue: '#33669980', allowAlpha: true, defaultDraft: 'unfinished', ...options }, { default: () => parts.map(part => h(part)) }) }))
+  let html = await render()
   const input = part => html.match(new RegExp(`<input\\b[^>]*data-part="${part}"[^>]*>`))?.[0]
+  assert.match(input('text-input'), /value="unfinished"/); assert.doesNotMatch(input('text-input'), /readonly|aria-invalid/)
+  // Nobody can finish a text that is only read, so it shows the color.
+  html = await render({ readonly: true })
   assert.match(input('native-input'), /type="color"/); assert.match(input('native-input'), /value="#336699"/)
-  assert.match(input('text-input'), /type="text"/); assert.match(input('text-input'), /value="unfinished"/); assert.match(input('text-input'), /inputmode="text"/); assert.match(input('text-input'), /aria-invalid="true"/); assert.match(input('text-input'), /readonly/)
+  assert.match(input('text-input'), /type="text"/); assert.match(input('text-input'), /value="#33669980"/); assert.match(input('text-input'), /inputmode="text"/); assert.match(input('text-input'), /readonly/)
   assert.match(input('hue-slider'), /type="range"/); assert.match(input('hue-slider'), /min="0"/); assert.match(input('hue-slider'), /max="360"/); assert.match(input('hue-slider'), /value="210"/)
   assert.match(input('alpha-slider'), /type="range"/); assert.match(input('alpha-slider'), /max="100"/); assert.match(input('alpha-slider'), /value="50"/)
-  const opaque = await renderToString(createSSRApp({ render: () => h(ColorPickerRoot, { defaultValue: '#336699', allowAlpha: false }, { default: () => h(ColorPickerAlphaSlider) }) }))
-  assert.match(opaque, /disabled/); assert.match(opaque, /value="100"/)
+  const opaque = await renderToString(createSSRApp({ render: () => h(ColorPickerRoot, { defaultValue: '#33669980' }, { default: ({ text }) => [h(ColorPickerAlphaSlider), text] }) }))
+  assert.match(opaque, /disabled/); assert.match(opaque, /value="100"/); assert.match(opaque, /#336699</)
 })
 
 test('Vue ColorPicker SSR preserves localized caller names and labelledby', async () => {
@@ -35,8 +39,8 @@ test('Vue ColorPicker SSR projects the accepted color and each coordinate part o
   assert.equal(state.cssColor, 'rgb(255, 0, 0)'); assert.deepEqual(state.area, { x: 1, y: 1, hue: 0, alpha: 1 })
   assert.match(html, /data-part="area-surface"/)
   assert.match(html, /--sectile-color-area-x:100%/); assert.match(html, /--sectile-color-area-y:0%/)
-  assert.match(html, /min="0" max="100" step="1" value="100"/)
-  assert.match(html, /min="0" max="255" step="1" value="255"/)
+  assert.match(html, /min="0" max="100" step="1"[^>]*value="100"/)
+  assert.match(html, /min="0" max="255" step="1"[^>]*value="255"/)
   await assert.rejects(renderToString(createSSRApp({ render: () => h(ColorPickerRoot, { defaultValue: 'not a color' }) })), /color/i)
   await assert.rejects(renderToString(createSSRApp({ render: () => h(ColorPickerRoot, {}, { default: () => h(ColorPickerCoordinateInput, { format: 'unknown', coordinate: 'red' }) }) })), /format/i)
 })

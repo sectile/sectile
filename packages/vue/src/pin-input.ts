@@ -1,24 +1,31 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, ssrContextKey, watch, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, ssrContextKey,
+  type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { tryCreatePinInputState } from '@sectile/core/pin-input'
 import {
-  createPinInput, getPinInputInputAttributes, getPinInputRootAttributes,
-  type PinInputConnection, type PinInputPolicies,
+  connectPinInput,
+  createPinInputController,
+  getPinInputInputAttributes,
+  getPinInputRootAttributes,
+  type PinInputConfiguration,
+  type PinInputConnection,
+  type PinInputControlledValues,
+  type PinInputController,
+  type PinInputPolicies,
+  type PinInputState,
 } from '@sectile/dom/pin-input'
-import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { renderNamedPart } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
-import { provideFormControlOwner } from './form/control.js'
 import {
   hiddenValueSubmissionCapabilities,
+  provideFormControlOwner,
   useCompositeFormControl,
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
+import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { renderNamedPart } from './internal/part-contract.js'
 
 export interface PinInputRootProps {
   readonly length?: number
@@ -42,19 +49,17 @@ export interface PinInputInputSlotProps extends PinInputRootSlotProps { readonly
 
 interface Context {
   readonly state: ComputedRef<PinInputRootSlotProps>
-  readonly length: ComputedRef<number>
+  readonly characters: ComputedRef<readonly string[]>
   readonly mask: ComputedRef<boolean>
   readonly otp: ComputedRef<boolean>
   readonly label: ComputedRef<string>
-  readonly characters: ComputedRef<readonly string[]>
-  /** The connection's current cell, which owns the single Tab stop. */
-  readonly current: Readonly<ShallowRef<number>>
-  register(index: number, element?: HTMLInputElement): void
-  setInputComposing(composing: boolean): void
+  readonly cells: ElementRegistry
+  attributesFor(index: number): Readonly<Record<string, string | number | undefined>>
 }
 const key = Symbol('SectilePinInputRoot')
+const CURRENT_CELL = '[data-scope="pin-input"][data-part="input"][tabindex="0"]'
 
-export const PinInputRoot = defineComponent({
+export const PinInputRoot = /* @__PURE__ */ defineComponent({
   __sectileFormLabelMode: 'labelledby',
   name: 'SectilePinInputRoot', inheritAttrs: false,
   props: {
@@ -69,158 +74,59 @@ export const PinInputRoot = defineComponent({
   emits: { 'update:modelValue': (_value: string): boolean => true, complete: (_value: string): boolean => true },
   slots: Object as SlotsType<{ default: (props: PinInputRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props)
-    if (!Number.isInteger(props.length) || props.length < 1) throw new TypeError('PinInput length must be a positive integer.')
-    const root = shallowRef<HTMLElement | null>(null)
-    const hiddenInput = shallowRef<HTMLInputElement | null>(null)
-    const initialValue = props.modelValue ?? props.defaultValue
-    let mounted = false
-    let connectScheduled = false
+    const flags = useFormControlFlags(props), hiddenInput = shallowRef<HTMLInputElement | null>(null)
+    const policies = computed<PinInputPolicies | undefined>((previous) => keepRules(previous, props.policies))
+    const { controller, state: held, configuration, awaitAnswer, reset, connected } = useCompositeControl<
+      PinInputState, PinInputConfiguration, PinInputControlledValues, PinInputController, PinInputConnection
+    >({
+      configuration: computed<PinInputConfiguration>(() => ({
+        length: props.length, label: props.label, disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+      })),
+      values: {
+        value: ownedValue<PinInputState, PinInputConfiguration, string>({
+          name: ['PinInputRoot', 'modelValue'], initial: props.defaultValue, read: () => props.modelValue,
+          tell: (value) => {
+            emit('update:modelValue', value)
+            awaitAnswer()
+          },
+        }),
+      },
+      create: (options) => createPinInputController({ ...options, onComplete: (value) => { emit('complete', value) } }),
+      connect: (pin, root, onUpdate) => connectPinInput({ controller: pin, root, onUpdate }),
+    })
+    const state = computed<PinInputRootSlotProps>(() => {
+      const { values } = held.value, { disabled = false, readOnly = false } = configuration.value
+      return Object.freeze({ value: values.join(''), complete: values.at(-1) !== '', disabled, readonly: readOnly })
+    })
     const submissionProps = useFormSubmissionProps({ element: hiddenInput, capabilities: hiddenValueSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
-      root,
-      focusTarget: () => inputs.value.find((candidate) => candidate !== undefined) ?? null,
-      submissions: [{
-        element: hiddenInput,
-        capabilities: hiddenValueSubmissionCapabilities,
-      }],
+      root: connected.element,
+      focusTarget: () => connected.element.value?.querySelector<HTMLElement>(CURRENT_CELL) ?? null,
+      submissions: [{ element: hiddenInput, capabilities: hiddenValueSubmissionCapabilities }],
       reset: () => {
-        queueMicrotask(() => {
-          if (!mounted) return
-          if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-          reconnectTimer = null; reconnectPending = false; inputComposing = false; proposedValue = null
-          connectScheduled = false
-          value.value = controlled ? props.modelValue as string : initialValue
-          connect()
-        })
+        reset()
+        // The browser put back the texts as they were first rendered.
+        connected.current()?.refresh()
       },
     })
     provideFormControlOwner()
-    const inputs = shallowRef<Array<HTMLInputElement | undefined>>(Array.from({ length: props.length }))
-    const connection = shallowRef<PinInputConnection>()
-    const value = shallowRef(props.modelValue ?? props.defaultValue)
-    // Before connection, the cell the connection will start on; afterwards its published current cell.
-    const initialState = tryCreatePinInputState(props.length, value.value)
-    const current = shallowRef(initialState.ok ? initialState.value.current : 0)
-    const controlled = useControlledStateInvariant('PinInputRoot', 'modelValue', () => props.modelValue)
-    let proposedValue: string | null = null
-    let connectedInputs: readonly HTMLInputElement[] = []
-    let inputComposing = false
-    let reconnectPending = false
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-    const characters = computed(() => Object.freeze(Array.from(props.modelValue ?? value.value)))
-    const state = computed<PinInputRootSlotProps>(() => Object.freeze({
-      value: props.modelValue ?? value.value, complete: characters.value.length === props.length,
-      disabled: flags.value.disabled, readonly: flags.value.readonly,
-    }))
-    const connect = (): void => replaceConnection(() => {
-      connection.value?.disconnect()
-      connection.value = undefined
-      const nodes = inputs.value.filter((input): input is HTMLInputElement => input !== undefined)
-      if (!mounted || root.value === null || nodes.length !== props.length) return
-      connectedInputs = nodes
-      connection.value = createPinInput({
-        root: root.value, inputs: nodes, ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(controlled ? { value: proposedValue ?? props.modelValue as string } : { defaultValue: value.value }),
-        disabled: flags.value.disabled, readOnly: flags.value.readonly, label: props.label,
-        onValueChange: (next) => {
-          value.value = next
-          emit('update:modelValue', next)
-          if (!controlled) return
-          proposedValue = next
-          const proposal = next
-          void nextTick(() => {
-            if (connection.value === undefined || proposedValue !== proposal) return
-            proposedValue = null
-            const result = connection.value.syncControlledValue(props.modelValue as string)
-            if (!result.ok) throw new TypeError(result.error.message)
-            refresh()
-          })
-        },
-        onComplete: (next) => emit('complete', next), onUpdate: refresh,
-      })
-      refresh()
-    })
-    // An owner that renders in its own input handler gets here before the connection has seen the event. The typed
-    // character is then in its cell alone, and a connection that starts now would overwrite it, unless the owner answered.
-    const holdsUnreadText = (): boolean => {
-      const values = connection.value?.getSnapshot().state.values
-      return values !== undefined && connectedInputs.some((input, index) => input.value !== (values[index] ?? ''))
-        && (!controlled || props.modelValue === values.join(''))
-    }
-    const requestConnect = (): void => {
-      if (!mounted) return
-      if (inputComposing || reconnectPending) { reconnectLater(); return }
-      if (connectScheduled) return
-      connectScheduled = true
-      void nextTick(() => {
-        if (!mounted || !connectScheduled) return
-        connectScheduled = false
-        if (inputComposing || holdsUnreadText()) reconnectLater()
-        else connect()
-      })
-    }
-    const setInputComposing = (composing: boolean): void => {
-      inputComposing = composing
-      if (!composing && reconnectPending) reconnectLater()
-    }
-    const reconnectLater = (): void => {
-      reconnectPending = true
-      if (inputComposing || reconnectTimer !== null) return
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
-        if (!mounted || inputComposing) return
-        reconnectPending = false
-        connect()
-      }, 0)
-    }
-    const refresh = (): void => {
-      if (connection.value === undefined) return
-      const snapshot = connection.value.getSnapshot().state
-      value.value = snapshot.values.join(''); current.value = snapshot.current
-    }
-    const register = (index: number, element?: HTMLInputElement): void => {
-      if (inputs.value[index] === element) return
-      const next = [...inputs.value]; next[index] = element; inputs.value = next
-      requestConnect()
-    }
     provide<Context>(key, {
-      state, length: computed(() => props.length), mask: computed(() => props.mask), otp: computed(() => props.otp),
-      characters, current,
-      label: computed(() => props.label), register, setInputComposing,
+      state, characters: computed(() => held.value.values),
+      mask: computed(() => props.mask), otp: computed(() => props.otp), label: computed(() => props.label),
+      cells: connected.registry((connection, element, index) => {
+        if (element instanceof HTMLInputElement) connection.setInputAttributes(element, Number(index))
+      }, (connection, element, index) => { connection.releaseInput(element as HTMLInputElement, Number(index)) }),
+      attributesFor: (index) => {
+        void held.value
+        return getPinInputInputAttributes(controller, index)
+      },
     })
-    onMounted(() => { mounted = true; connect() })
-    onBeforeUnmount(() => {
-      mounted = false
-      connectScheduled = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      reconnectPending = false
-      proposedValue = null
-      connection.value?.disconnect()
-      connection.value = undefined
-    })
-    watch([() => props.length, () => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies], () => {
-      inputs.value = Array.from({ length: props.length }, (_, index) => inputs.value[index])
-      requestConnect()
-    })
-    watch(() => props.modelValue, (next) => {
-      if (!controlled || next === undefined || connection.value === undefined) return
-      proposedValue = null
-      const result = connection.value.syncControlledValue(next)
-      if (!result.ok) throw new TypeError(result.error.message)
-      value.value = next
-    })
-    const registerRoot = (node: unknown): void => {
-      const next = node instanceof HTMLElement ? node : null
-      if (root.value === next) return
-      root.value = next
-      requestConnect()
-    }
     return (): VNodeChild => {
+      void configuration.value
       const visual = h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, elementRef: registerRoot,
-        ...getPinInputRootAttributes({ disabled: flags.value.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
+        as: props.as, asChild: props.asChild, elementRef: connected.setElement,
+        ...getPinInputRootAttributes(controller),
         'data-scope': 'pin-input', 'data-part': 'root',
         'data-complete': state.value.complete ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
@@ -237,7 +143,7 @@ export const PinInputRoot = defineComponent({
 export type PinInputValueChangeHandler = (value: string) => void
 export type PinInputCompleteHandler = (value: string) => void
 
-export const PinInputInput = defineComponent({
+export const PinInputInput = /* @__PURE__ */ defineComponent({
   name: 'SectilePinInputInput', inheritAttrs: false,
   props: {
     index: { type: Number, required: true },
@@ -245,25 +151,29 @@ export const PinInputInput = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: PinInputInputSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('PinInputInput')
+    const root = useRoot('PinInputInput'), elementRef = useItemElement(() => String(props.index), root.cells)
+    // In a browser the text of a cell belongs to the connection, which also knows what is being typed.
     const renderServerValue = inject(ssrContextKey, undefined) !== undefined
     const slot = computed<PinInputInputSlotProps>(() => ({
       ...root.state.value, index: props.index, character: root.characters.value[props.index] ?? '',
     }))
-    return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
-      elementRef: (node: unknown) => root.register(props.index, node instanceof HTMLInputElement ? node : undefined),
-      type: root.mask.value ? 'password' : 'text', inputmode: 'numeric', maxlength: 1,
-      autocomplete: root.otp.value && props.index === 0 ? 'one-time-code' : undefined,
-      ...(renderServerValue ? { value: root.characters.value[props.index] ?? '' } : {}),
-      disabled: root.state.value.disabled, readonly: root.state.value.readonly,
-      ...getPinInputInputAttributes({ index: props.index, current: root.current.value }),
-      onCompositionstart: () => root.setInputComposing(true),
-      onCompositionend: () => root.setInputComposing(false),
-      'data-scope': 'pin-input', 'data-part': 'input', 'data-index': props.index,
-    }), slots['default'] === undefined
-      ? undefined
-      : { default: () => slots['default']?.(slot.value) ?? [] },
-    () => `${root.label.value} digit ${props.index + 1} of ${root.length.value}`)
+    return (): VNodeChild => {
+      const { index } = props, { length } = root.characters.value
+      return renderNamedPart(props, mergeProps(attrs, {
+        elementRef,
+        // An application names another keyboard for a code that has letters.
+        inputmode: attrs['inputmode'] ?? 'numeric',
+        type: root.mask.value ? 'password' : 'text',
+        autocomplete: root.otp.value && index === 0 ? 'one-time-code' : undefined,
+        ...(renderServerValue ? { value: slot.value.character } : {}),
+        disabled: root.state.value.disabled || index >= length, readonly: root.state.value.readonly,
+        ...root.attributesFor(index),
+        'data-scope': 'pin-input', 'data-part': 'input', 'data-index': index,
+      }), slots['default'] === undefined
+        ? undefined
+        : { default: () => slots['default']?.(slot.value) ?? [] },
+      () => `${root.label.value} digit ${index + 1} of ${length}`)
+    }
   },
 })
 
