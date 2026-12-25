@@ -1,79 +1,55 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { unwrap } from '@sectile/core/result'
 import { createWindowSplitter } from '../.verification-dist/window-splitter.js'
+import { createTrackPage } from './support/track.mjs'
 
-test('DOM window splitter reuses range control with separator projection', () => {
-  const root = new FakeElement()
+/** Two areas that share a surface from 0 to 100, and the line between them. */
+function onPage(t, options = {}) {
+  const page = createTrackPage(t), surface = page.add(), handle = page.add(surface)
   const splitter = createWindowSplitter({
-    root, min: '0', max: '10', step: '1', defaultValue: 5,
+    root: handle, track: surface, min: '0', max: '100', step: '1', defaultValue: '50', ...options,
   })
-  assert.equal(root.attributes.get('role'), 'separator')
-  splitter.handleEvent('increment')
-  assert.equal(splitter.getSnapshot().state.tick, 6)
-})
-
-test('DOM vertical window splitter follows its visual drag and arrow direction', () => {
-  const root = new FakeElement()
-  const splitter = createWindowSplitter({
-    root, track: root, min: '0', max: '100', step: '1', defaultValue: 50,
-    orientation: 'vertical',
-  })
-
-  root.emit('pointerdown', pointerEvent(75))
-  root.emit('pointerup', pointerEvent(75))
-  assert.equal(splitter.getSnapshot().state.tick, 75)
-
-  assert.equal(splitter.handleKeyboardEvent(keyboardEvent('ArrowUp')), true)
-  assert.equal(splitter.getSnapshot().state.tick, 74)
-  assert.equal(splitter.handleKeyboardEvent(keyboardEvent('ArrowDown')), true)
-  assert.equal(splitter.getSnapshot().state.tick, 75)
-})
-
-test('DOM window splitter measures the pane surface but starts dragging only from its handle', () => {
-  const handle = new FakeElement()
-  const surface = new FakeElement()
-  const splitter = createWindowSplitter({
-    root: handle, track: surface, min: '0', max: '100', step: '1', defaultValue: 40,
-    orientation: 'vertical',
-  })
-
-  surface.emit('pointerdown', pointerEvent(70))
-  assert.equal(splitter.getSnapshot().state.tick, 40)
-
-  handle.emit('pointerdown', pointerEvent(70))
-  handle.emit('pointerup', pointerEvent(70))
-  assert.equal(splitter.getSnapshot().state.tick, 70)
-})
-
-function pointerEvent(clientY) {
-  return { clientX: 0, clientY, pointerId: 1, button: 0, isPrimary: true, preventDefault() {} }
+  return { ...page, surface, handle, splitter, value: () => splitter.getSnapshot().state.value }
 }
 
-function keyboardEvent(key) {
-  return { key, altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} }
-}
+test('a splitter tells how its line runs, which is across its areas', (t) => {
+  const { handle, splitter } = onPage(t, { label: 'Resize' })
+  const read = (name) => handle.getAttribute(name)
+  assert.deepEqual(['role', 'aria-orientation', 'aria-valuenow', 'aria-label', 'data-scope', 'data-part'].map(read),
+    ['separator', 'vertical', '50', 'Resize', 'window-splitter', 'handle'])
+  unwrap(splitter.configure({ min: '20', max: '80', step: '1', orientation: 'vertical' }))
+  assert.deepEqual(['role', 'aria-orientation', 'aria-valuemin'].map(read), ['separator', 'horizontal', '20'])
+})
 
-class FakeElement {
-  attributes = new Map()
-  listeners = new Map()
-  tabIndex = -1
+test('the keys move the line the way that they point', (t) => {
+  const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']
+  for (const [options, expected] of [
+    [{}, ['51', '50', '49', '50', '40', '50', '0', '100']],
+    [{ direction: 'rtl' }, ['49', '50', '49', '50', '40', '50', '0', '100']],
+    [{ orientation: 'vertical' }, ['51', '50', '51', '50', '60', '50', '0', '100']],
+  ]) {
+    const { handle, key, value } = onPage(t, options)
+    assert.deepEqual(keys.map((name) => { key(handle, name); return value() }), expected, JSON.stringify(options))
+  }
+})
 
-  setAttribute(name, value) { this.attributes.set(name, value) }
-  removeAttribute(name) { this.attributes.delete(name) }
-  addEventListener(type, listener) {
-    const listeners = this.listeners.get(type) ?? new Set()
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
+test('only the line moves the areas, and it stays under the pointer', (t) => {
+  for (const [options, points, expected] of [
+    [{}, [[52, 0], [62, 0], [-30, 0]], ['50', '60', '0']],
+    [{ direction: 'rtl' }, [[52, 0], [62, 0], [110, 0]], ['50', '40', '0']],
+    [{ orientation: 'vertical' }, [[0, 52], [0, 62], [0, 160]], ['50', '60', '100']],
+  ]) {
+    const { surface, handle, down, move, up, value } = onPage(t, options)
+    assert.equal(down(surface, 70, 70), false)
+    const [start, ...moves] = points
+    assert.equal(down(handle, ...start), true)
+    assert.deepEqual([value(), handle.captured.has(1)], [expected[0], true])
+    for (const [index, point] of moves.entries()) {
+      move(handle, ...point)
+      assert.equal(value(), expected[index + 1])
+    }
+    up(handle, 0, 0)
+    assert.equal(handle.captured.size, 0)
   }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
-  emit(type, event) {
-    event.type = type
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
-  }
-  getBoundingClientRect() {
-    return { left: 0, width: 100, top: 0, bottom: 100, height: 100 }
-  }
-  setPointerCapture() {}
-  focus() {}
-  releasePointerCapture() {}
-}
+})

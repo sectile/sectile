@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b796b6bea0bd5337a120f235d2821ea48f68da388e9f2e53a56f841cf1b2a40e",
+  "fingerprint": "b503ccebc9b81c0c2aba9861c62428e69c37a9c87a483d1d389794d1bd704b42",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "4b18871c8acfa7a96f2e4d230b7a16526af23b9e04295ed5a7f62718cd2d6d47"
+      "sha256": "5c8c3967f85bd04cd49f57f366cc0bba3b3f9cedb986aec04217dc50f0ba5be7"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -623,7 +623,7 @@
     },
     {
       "path": "dist/internal/connection-listeners.d.ts",
-      "sha256": "86c7f9f8e5ea9d7c05932c7479f75991042b8361d45dacdd284f6053ac5d4037"
+      "sha256": "37353dd94e8078e9a4cebcf04be292cdc98dd60d0f6e0acc3f199e020221d5e0"
     },
     {
       "path": "dist/internal/focus-loss.d.ts",
@@ -631,7 +631,11 @@
     },
     {
       "path": "dist/internal/page-configuration.d.ts",
-      "sha256": "b9006c8f3f95100cd6c78ffda37ecb080cb8b9f8855ee3f59e265a15b0b2a55d"
+      "sha256": "b60c857ebe1f30f91341b0e989385cd9e0c5cd908c387de3266ca71e1c3677f9"
+    },
+    {
+      "path": "dist/internal/track-drag.d.ts",
+      "sha256": "3744fe41b62f6731576c397bf3db2aa1f907da753e830dfccdae64f264022aa1"
     },
     {
       "path": "dist/layer-host.d.ts",
@@ -675,7 +679,7 @@
     },
     {
       "path": "dist/multi-thumb-slider.d.ts",
-      "sha256": "b3bab94ca26fc6881be60b3c0affe35fec2f504ed1d23a4366c285ef1757ae20"
+      "sha256": "4bf912177ee66d317bff58bcd4b8d2effc4351dd3a3df5328b81dc413b25366c"
     },
     {
       "path": "dist/navigation-menu.d.ts",
@@ -851,11 +855,11 @@
     },
     {
       "path": "dist/slider.d.ts",
-      "sha256": "37095eb29d69f490a3338989b396321378fbe6e31252bcac0ded437f3e8afbb4"
+      "sha256": "62f4bf4de70a8f725b2f274225cdbf1aaa34276e0ade349bb88b3ebb8a2d7add"
     },
     {
       "path": "dist/spin-button.d.ts",
-      "sha256": "9014fdfae3a3f4b87fb2ccc966c7fceafc371a3e07c3908c6ebb082e61c5a9c7"
+      "sha256": "52194cab0b13d1ead11e39ff71ec24119dcc364d03cfc468624c4c13a829b113"
     },
     {
       "path": "dist/stylesheet.d.ts",
@@ -1139,7 +1143,7 @@
     },
     {
       "path": "dist/window-splitter.d.ts",
-      "sha256": "1d425c7839e8e0b25b99770dad335c848f708631600bd25a3a3034273d48eaf7"
+      "sha256": "aaa38ccc6483e2f9fd9a71f3baa0c0077d362fddd18686407ee9de3c550b9f44"
     }
   ]
 }

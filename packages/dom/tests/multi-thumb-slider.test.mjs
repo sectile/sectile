@@ -1,214 +1,250 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { unwrap } from '@sectile/core/result'
 import { replaceConnection } from '../.verification-dist/connection.js'
-import { createMultiThumbSlider, getMultiThumbSliderThumbAttributes } from '../.verification-dist/multi-thumb-slider.js'
+import {
+  connectMultiThumbSlider,
+  createMultiThumbSlider,
+  createMultiThumbSliderController,
+  getMultiThumbSliderThumbAttributes,
+} from '../.verification-dist/multi-thumb-slider.js'
+import { createTrackPage } from './support/track.mjs'
 
-test('DOM multi-thumb pure projection and native registration share exact bounds and names', () => {
-  const root = new FakeElement(), low = new FakeElement()
-  const slider = createMultiThumbSlider({ root, thumbs: ['low', 'high'], min: '0', max: '10', step: '1', defaultValues: [2, 8],
-    policies: { minGap: 2 }, disabled: true, readOnly: true, getThumbLabel: id => 'Thumb ' + id, formatValue: value => value + ' units' })
-  try {
-    assert.equal(slider.domain.indexOf('low'), 0)
-    const attributes = getMultiThumbSliderThumbAttributes({ domain: slider.domain, range: slider.range, state: slider.getSnapshot().state,
-      id: 'low', policies: { minGap: 2 }, disabled: true, readOnly: true, label: 'Thumb low', formatValue: value => value + ' units' })
-    slider.setThumbAttributes(low, 'low')
-    for (const [key, value] of Object.entries(attributes)) assert.equal(key === 'tabindex' ? low.tabIndex : low.attributes.get(key), key === 'tabindex' ? value : String(value))
-    assert.equal(attributes['aria-valuemax'], '6'); assert.equal(attributes.tabindex, -1)
-  } finally { slider.disconnect() }
+const percent = { min: '0', max: '100', step: '1' }
+
+/** A slider whose track runs from 0 to 100. Each thumb is 20 wide around the value that it starts with. */
+function onPage(t, values, options = {}) {
+  const page = createTrackPage(t), root = page.add(), track = page.add(root), changes = []
+  const thumbs = options.thumbs ?? values.map((_, index) => String.fromCharCode(97 + index))
+  const slider = createMultiThumbSlider({
+    ...percent, root, track, thumbs, defaultValues: values.map(String), onValuesChange: (next) => changes.push(next), ...options,
+  })
+  const elements = Object.fromEntries(thumbs.map((id, index) => {
+    const place = options.orientation === 'vertical' ? { top: 90 - values[index], left: 40 } : { left: values[index] - 10, top: 40 }
+    const element = page.add(track, { ...place, width: 20, height: 20 })
+    slider.setThumbAttributes(element, id)
+    return [id, element]
+  }))
+  return { ...page, root, track, slider, changes, elements, values: () => slider.getSnapshot().state.values.map(Number), current: () => slider.getSnapshot().state.cursor.current }
+}
+
+test('each thumb shows its value and how far its neighbors let it go, also in what a server renders', (t) => {
+  const options = {
+    policies: { minGap: 20 }, label: 'Price', getThumbLabel: (id) => `Thumb ${id}`, formatValue: (value, id) => `${id}: ${value}`, orientation: 'vertical',
+  }
+  const { root, slider, elements: { a, b } } = onPage(t, [20, 80], options)
+  const read = (element) => ['role', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-label', 'aria-orientation'].map((name) => element.getAttribute(name))
+  assert.deepEqual([read(a), read(b)], [
+    ['slider', '0', '60', '20', 'a: 20', 'Thumb a', 'vertical'], ['slider', '40', '100', '80', 'b: 80', 'Thumb b', 'vertical'],
+  ])
+  assert.deepEqual([root.getAttribute('role'), root.getAttribute('aria-label'), a.tabIndex, b.tabIndex], ['group', 'Price', 0, 0])
+  slider.handleEvent('end')
+  assert.deepEqual([read(a)[3], read(b)[1]], ['60', '80'])
+  const controller = unwrap(createMultiThumbSliderController({ ...percent, ...options, thumbs: ['a', 'b'], defaultValues: ['60', '80'], disabled: true, readOnly: true }))
+  const attributes = getMultiThumbSliderThumbAttributes(controller, 'b')
+  assert.deepEqual([attributes['aria-valuemin'], attributes['aria-disabled'], attributes['aria-readonly'], attributes.tabindex], ['80', 'true', 'true', -1])
+  assert.throws(() => getMultiThumbSliderThumbAttributes(controller, 'c'), TypeError)
+
+  unwrap(slider.configure({ ...percent, thumbs: ['b', 'c'], disabled: true }))
+  assert.deepEqual([slider.domain.ids, slider.getSnapshot().state.values], [['b', 'c'], ['80', '80']])
+  assert.deepEqual([read(b), b.tabIndex, root.getAttribute('aria-label')], [['slider', '0', '80', '80', '80', null, 'horizontal'], -1, null])
 })
 
-test('DOM multi-thumb registration updates only the registered element and can refresh caller formatting', () => {
-  const size = 100, thumbs = Array.from({ length: size }, (_, index) => 'thumb-' + index); let calls = 0, suffix = ' units'
-  const slider = createMultiThumbSlider({ root: new FakeElement(), thumbs, min: '0', max: '100', step: '1', defaultValues: thumbs.map((_, index) => index),
-    formatValue: value => { calls++; return value + suffix } })
-  try {
-    const elements = thumbs.map(id => { const element = new FakeElement(); slider.setThumbAttributes(element, id); return element })
-    assert.equal(calls, size); suffix = ' items'; slider.setThumbAttributes(elements[0], thumbs[0])
-    assert.equal(calls, size + 1); assert.equal(elements[0].attributes.get('aria-valuetext'), '0 items')
-  } finally { slider.disconnect() }
-})
-
-test('DOM multi-thumb slider projects constrained thumb values', () => {
-  const root = new FakeElement(); const low = new FakeElement(); const high = new FakeElement()
-  const slider = createMultiThumbSlider({ root, thumbs: ['low', 'high'], min: '0', max: '10', step: '1', defaultValues: [2, 8], policies: { minGap: 2 } })
-  slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high'); slider.handleEvent('end')
-  assert.deepEqual(slider.getSnapshot().state.ticks, [6, 8])
-  assert.equal(low.attributes.get('aria-valuenow'), '6'); assert.equal(high.attributes.get('aria-valuenow'), '8')
-  assert.equal(low.attributes.get('aria-valuemax'), '6')
-  assert.equal(high.attributes.get('aria-valuemin'), '8')
-  assert.deepEqual(slider.getValues(), ['6', '8'])
-  assert.equal(low.tabIndex, 0); assert.equal(high.tabIndex, 0)
-})
-
-test('DOM multi-thumb slider adopts an already-focused registered thumb', () => {
-  const root = new FakeElement(), high = new FakeElement(); high.ownerDocument = { activeElement: high }
-  const slider = createMultiThumbSlider({ root, thumbs: ['low', 'high'], min: '0', max: '100', step: '1', defaultValues: [20, 80] })
-  try { slider.setThumbAttributes(high, 'high'); slider.handleEvent('increment'); assert.deepEqual(slider.getValues(), ['20', '81']) }
-  finally { slider.disconnect() }
-})
-
-test('DOM multi-thumb slider leaves Tab navigation to the browser', () => {
-  const root = new FakeElement(); const low = new FakeElement(); const high = new FakeElement(); let prevented = false
-  const slider = createMultiThumbSlider({ root, thumbs: ['low', 'high'], min: '0', max: '10', step: '1', defaultValues: [2, 8] })
-  slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high')
-  root.emit('keydown', { key: 'Tab', preventDefault() { prevented = true } })
-  assert.equal(prevented, false)
-})
-
-test('DOM multi-thumb slider selects the nearest thumb and tracks pointer movement', () => {
-  const root = new FakeElement(); const track = new FakeElement(); const low = new FakeElement(); const high = new FakeElement()
-  const slider = createMultiThumbSlider({ root, track, thumbs: ['low', 'high'], min: '0', max: '100', step: '1', defaultValues: [20, 80] })
-  slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high')
-  track.emit('pointerdown', pointerEvent(75))
-  track.emit('pointermove', pointerEvent(65, 'pointermove'))
-  track.emit('pointerup', pointerEvent(65, 'pointerup'))
-  assert.deepEqual(slider.getSnapshot().state.ticks, [20, 65])
-  assert.equal(high.focused, true)
-})
-
-test('DOM multi-thumb slider gives a directly pressed thumb precedence', () => {
-  const root = new FakeElement(); const track = new FakeElement(); const low = new FakeElement(); const high = new FakeElement()
-  high.rect = { left: 70, right: 90, top: 0, bottom: 40, width: 20, height: 40 }
-  const slider = createMultiThumbSlider({ root, track, thumbs: ['low', 'high'], min: '0', max: '100', step: '1', defaultValues: [20, 80], policies: { allowCross: true } })
-  slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high')
-  track.emit('pointerdown', pointerEvent(65, 'pointerdown', low))
-  track.emit('pointerup', pointerEvent(65, 'pointerup', low))
-  assert.deepEqual(slider.getSnapshot().state.ticks, [65, 80])
-})
-
-test('DOM multi-thumb slider moves the thumb that can leave a shared edge stack', () => {
-  for (const [values, current, from, to, expected] of [
-    [[100, 100, 100], 'c', 100, 60, [60, 100, 100]],
-    [[0, 0, 0], 'a', 0, 40, [0, 0, 40]],
-    [[50, 50, 100], 'b', 50, 70, [50, 70, 100]],
+test('the keys move the thumb that has the focus', (t) => {
+  for (const [options, expected] of [
+    [{}, [81, 80, 81, 80, 20, 100]],
+    [{ direction: 'rtl' }, [79, 80, 81, 80, 20, 100]],
+    [{ direction: 'rtl', orientation: 'vertical' }, [81, 80, 81, 80, 20, 100]],
   ]) {
-    // A direct press lands on the stacked thumb; a track press ties on the highlighted thumb.
-    for (const direct of [true, false]) {
-      const root = new FakeElement(), track = new FakeElement(), thumbs = { a: new FakeElement(), b: new FakeElement(), c: new FakeElement() }
-      for (const thumb of Object.values(thumbs)) thumb.rect = { left: from - 10, right: from + 10, top: 0, bottom: 40, width: 20, height: 40 }
-      const slider = createMultiThumbSlider({ root, track, thumbs: ['a', 'b', 'c'], min: '0', max: '100', step: '1', defaultValues: values, defaultHighlightedValue: current })
-      for (const [id, thumb] of Object.entries(thumbs)) slider.setThumbAttributes(thumb, id)
-      const target = direct ? thumbs[current] : null
-      track.emit('pointerdown', pointerEvent(from, 'pointerdown', target))
-      track.emit('pointermove', pointerEvent(to, 'pointermove', target))
-      track.emit('pointerup', pointerEvent(to, 'pointerup', target))
-      assert.deepEqual(slider.getSnapshot().state.ticks, expected, `${values} ${direct ? 'direct' : 'track'}`)
-      slider.disconnect()
+    const { elements: { a, b }, key, values, current } = onPage(t, [20, 80], options)
+    b.focus()
+    assert.equal(current(), 'b')
+    assert.deepEqual(['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].map((name) => {
+      assert.equal(key(b, name), true)
+      return values()[1]
+    }), expected, JSON.stringify(options))
+    a.focus()
+    key(a, 'ArrowUp')
+    assert.deepEqual(values(), [21, 100])
+    for (const name of ['Tab', 'PageUp']) assert.equal(key(a, name), false)
+    assert.equal(key(a, 'ArrowUp', { ctrlKey: true }), false)
+  }
+})
+
+test('the focus follows an event that moves to another thumb, unless the application took it elsewhere', (t) => {
+  const { elements: { a, b }, slider, document, current } = onPage(t, [20, 80])
+  assert.equal(slider.handleEvent('next-thumb'), true)
+  assert.deepEqual([current(), document.activeElement], ['b', b])
+  slider.handleEvent({ type: 'set-tick', id: 'a', tick: 30 })
+  assert.deepEqual([current(), document.activeElement], ['a', a])
+  slider.handleEvent('increment')
+  slider.focusCurrent()
+  assert.equal(document.activeElement, a)
+
+  const page = createTrackPage(t), root = page.add(), other = page.add(), thumb = page.add(root), next = page.add(root)
+  other.tabIndex = 0
+  const guarded = createMultiThumbSlider({ ...percent, root, thumbs: ['a', 'b'], onUpdate: () => { other.focus() } })
+  guarded.setThumbAttributes(thumb, 'a')
+  guarded.setThumbAttributes(next, 'b')
+  guarded.handleEvent('next-thumb')
+  assert.equal(page.document.activeElement, other)
+  // An element that shows another thumb brings the focus along, and one that is let go of is no thumb any more.
+  next.focus()
+  guarded.setThumbAttributes(next, 'a')
+  assert.equal(guarded.getSnapshot().state.cursor.current, 'a')
+  guarded.releaseThumb(next, 'b')
+  guarded.releaseThumb(next, 'a')
+  other.focus()
+  guarded.handleEvent('next-thumb')
+  next.focus()
+  assert.equal(guarded.getSnapshot().state.cursor.current, 'b')
+})
+
+test('a press on the track brings the nearest thumb, and the highlighted one of two that are equally near', (t) => {
+  const { track, down, move, up, values, document, elements: { a, b }, slider } = onPage(t, [20, 80])
+  assert.equal(down(track, 75, 0), true)
+  move(track, 65, 0)
+  up(track, 65, 0)
+  assert.deepEqual([values(), document.activeElement], [[20, 65], b])
+  unwrap(slider.configure({ ...percent, thumbs: ['a', 'b'] }))
+  slider.handleEvent({ type: 'set-tick', id: 'b', tick: 60 })
+  down(track, 40, 0)
+  assert.deepEqual([values(), document.activeElement], [[20, 40], b])
+  up(track, 40, 0)
+  slider.handleEvent({ type: 'focus', id: 'a' })
+  down(track, 30, 0)
+  assert.deepEqual([values(), document.activeElement], [[30, 40], a])
+})
+
+test('a pressed thumb stays where it is and keeps its distance to the pointer', (t) => {
+  for (const options of [{}, { orientation: 'vertical' }]) {
+    const { track, down, move, changes, values, elements: { b }, document } = onPage(t, [20, 80], options)
+    const at = (value) => options.orientation === 'vertical' ? [50, 100 - value] : [value, 50]
+    b.innerHTML = '<span></span>'
+    assert.equal(down(b.firstChild, ...at(76)), true)
+    assert.deepEqual([changes, document.activeElement, track.captured.has(1)], [[], b, true])
+    move(track, ...at(76))
+    assert.deepEqual(changes, [])
+    // The pointer goes past the other thumb, which stops the one that it holds.
+    move(track, ...at(12))
+    assert.deepEqual(values(), [20, 20])
+    move(track, ...at(46))
+    assert.deepEqual(values(), [20, 50])
+  }
+})
+
+test('the nearer one of two targets that lie over each other is pressed', (t) => {
+  for (const options of [{}, { orientation: 'vertical' }]) {
+    const { track, down, move, up, values, elements: { a, b }, current } = onPage(t, [70, 80], { ...options, policies: { minGap: 10 } })
+    const at = (value) => options.orientation === 'vertical' ? [50, 100 - value] : [value, 50]
+    down(b, ...at(72))
+    assert.equal(current(), 'a')
+    const measured = a.measured
+    move(track, ...at(62))
+    assert.deepEqual([values(), a.measured], [[60, 80], measured])
+    up(track, ...at(62))
+    // Exactly between the two the one that the browser found has it.
+    for (const [element, id] of [[b, 'b'], [a, 'a']]) {
+      down(element, ...at(75))
+      assert.equal(current(), id)
+      up(track, ...at(75))
     }
   }
 })
 
-test('DOM multi-thumb slider resolves a pressed thumb descendant before nearest-value selection', () => {
-  const root = new FakeElement(), track = new FakeElement(), low = new FakeElement(), high = new FakeElement(), indicator = new FakeElement()
-  high.rect = { left: 70, right: 90, top: 0, bottom: 40, width: 20, height: 40 }
-  low.children.add(indicator)
-  const slider = createMultiThumbSlider({ root, track, thumbs: ['low', 'high'], min: '0', max: '100', step: '1', defaultValues: [20, 80], policies: { allowCross: true } })
-  try {
-    slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high')
-    track.emit('pointerdown', pointerEvent(65, 'pointerdown', indicator))
-    assert.deepEqual(slider.getValues(), ['65', '80']); assert.equal(low.focused, true)
-  } finally { slider.disconnect() }
-})
-
-test('DOM multi-thumb overlapping targets select the closer thumb and keep it captured in both orientations', () => {
-  for (const orientation of ['horizontal', 'vertical']) {
-    const root = new FakeElement(), track = new FakeElement(), low = new FakeElement(), high = new FakeElement()
-    low.rect = orientation === 'horizontal'
-      ? { left: 50, right: 90, top: 0, bottom: 40, width: 40, height: 40 }
-      : { left: 0, right: 40, top: 10, bottom: 50, width: 40, height: 40 }
-    high.rect = orientation === 'horizontal'
-      ? { left: 60, right: 100, top: 0, bottom: 40, width: 40, height: 40 }
-      : { left: 0, right: 40, top: 0, bottom: 40, width: 40, height: 40 }
-    const slider = createMultiThumbSlider({ root, track, thumbs: ['low', 'high'], min: '0', max: '100', step: '1',
-      defaultValues: [70, 80], defaultHighlightedValue: 'high', policies: { minGap: 10 }, orientation })
-    const eventAt = (value, type, target) => ({ ...pointerEvent(orientation === 'horizontal' ? value : 20, type, target),
-      clientY: orientation === 'horizontal' ? 20 : 100 - value })
-    try {
-      slider.setThumbAttributes(low, 'low'); slider.setThumbAttributes(high, 'high')
-      track.emit('pointerdown', eventAt(70, 'pointerdown', high))
-      assert.equal(low.focused, true, orientation)
-      assert.equal(slider.getSnapshot().state.cursor.current, 'low', orientation)
-      assert.equal(low.measurements, 1, 'Only the alternative hit target is measured')
-      track.emit('pointermove', eventAt(60, 'pointermove', high))
-      assert.deepEqual(slider.getValues(), ['60', '80'], orientation)
-      assert.equal(low.measurements, 1, 'Captured movement does not repeat thumb hit testing')
-      track.emit('pointerup', eventAt(60, 'pointerup', high))
-      assert.equal(track.captured.size, 0)
-      // At an equal distance the directly pressed thumb keeps precedence.
-      track.emit('pointerdown', eventAt(70, 'pointerdown', high))
-      assert.equal(high.focused, true, orientation)
-      assert.deepEqual(slider.getValues(), ['60', '70'], orientation)
-    } finally { slider.disconnect() }
-    assert.equal(track.captured.size, 0)
-    assert.equal([...root.listeners.values(), ...track.listeners.values()].reduce((count, listeners) => count + listeners.size, 0), 0)
+test('one of several thumbs in one place is taken by the side that the pointer moves to', (t) => {
+  for (const [start, to, expected, taken] of [
+    [[100, 100, 100], 60, [60, 100, 100], 'a'], [[0, 0, 0], 40, [0, 0, 40], 'c'],
+    [[50, 50, 100], 70, [50, 70, 100], 'b'], [[50, 50, 100], 30, [30, 50, 100], 'a'], [[50, 50, 50], 80, [50, 50, 80], 'c'],
+  ]) {
+    for (const pressed of ['a', 'b', 'track']) {
+      const { track, down, move, up, changes, values, elements, document } = onPage(t, start, { defaultHighlightedValue: 'b' })
+      const from = start[0]
+      down(pressed === 'track' ? track : elements[pressed], from, pressed === 'track' ? 0 : 50)
+      assert.notEqual(document.activeElement, document.body)
+      move(track, from)
+      assert.deepEqual(changes, [], 'nothing is decided before the pointer moves')
+      move(track, to)
+      assert.deepEqual([values(), document.activeElement], [expected, elements[taken]], `${start} ${pressed} to ${to}`)
+      // The thumb that was taken stays with the pointer on its way back.
+      move(track, from)
+      assert.deepEqual(values(), start)
+      up(track, from)
+    }
   }
+  // Thumbs that may pass each other are as the person sees them.
+  const { track, down, move, values, elements } = onPage(t, [50, 50], { policies: { allowCross: true } })
+  down(elements.b, 50)
+  move(track, 30)
+  assert.deepEqual(values(), [50, 30])
 })
 
-test('DOM multi-thumb slider owns one pointer and releases capture and handlers on cancellation and disconnect', () => {
-  const root = new FakeElement(), track = new FakeElement(), low = new FakeElement()
-  const slider = createMultiThumbSlider({ root, track, thumbs: ['low'], min: '0', max: '100', step: '1', defaultValues: [20] })
-  slider.setThumbAttributes(low, 'low')
-  try {
-    track.emit('pointerdown', { ...pointerEvent(90), button: 2 })
-    assert.deepEqual(slider.getValues(), ['20']); assert.equal(track.captured.size, 0)
-    track.emit('pointerdown', pointerEvent(30))
-    track.emit('pointerdown', { ...pointerEvent(70), pointerId: 2 })
-    track.emit('pointermove', { ...pointerEvent(70, 'pointermove'), pointerId: 2 })
-    assert.deepEqual(slider.getValues(), ['30'])
-    track.emit('pointerup', { ...pointerEvent(70, 'pointerup'), pointerId: 2 })
-    assert.equal(track.captured.has(1), true)
-    track.emit('pointermove', pointerEvent(40, 'pointermove')); assert.deepEqual(slider.getValues(), ['40'])
-    track.emit('pointercancel', pointerEvent(40, 'pointercancel')); assert.equal(track.captured.size, 0)
-    track.emit('pointermove', pointerEvent(60, 'pointermove')); assert.deepEqual(slider.getValues(), ['40'])
-    track.emit('pointerdown', pointerEvent(50)); track.captured.clear()
-    track.emit('lostpointercapture', pointerEvent(50, 'lostpointercapture'))
-    track.emit('pointermove', pointerEvent(60, 'pointermove')); assert.deepEqual(slider.getValues(), ['50'])
-    track.emit('pointerdown', pointerEvent(55)); slider.disconnect(); slider.disconnect()
-    assert.equal(track.captured.size, 0)
-    assert.equal([...root.listeners.values(), ...track.listeners.values()].reduce((count, listeners) => count + listeners.size, 0), 0)
-    track.emit('pointermove', pointerEvent(90, 'pointermove')); assert.deepEqual(slider.getValues(), ['55'])
-  } finally { slider.disconnect() }
-})
-
-test('a dragged thumb stays with the pointer in the connection that replaces the slider', () => {
-  const root = new FakeElement(), track = new FakeElement()
-  const connect = (thumbs, defaultValues) => {
-    const slider = createMultiThumbSlider({ root, track, thumbs, min: '0', max: '100', step: '1', defaultValues })
-    for (const thumb of thumbs) slider.setThumbAttributes(new FakeElement(), thumb)
-    return slider
-  }
-  let slider = connect(['low', 'high'], [10, 90])
-  const replace = (thumbs, values) => replaceConnection(() => { slider.disconnect(); slider = connect(thumbs, values) })
-  track.emit('pointerdown', pointerEvent(70))
-  assert.deepEqual(slider.getValues(), ['10', '70'])
-  replace(['low', 'high'], [10, 70])
-  // Nearer to the other thumb, yet the pointer still holds the one it pressed.
-  track.emit('pointermove', pointerEvent(12, 'pointermove'))
-  assert.deepEqual(slider.getValues(), ['10', '12'])
-  assert.equal(track.captured.has(1), true)
-  replace(['low'], [10])
-  assert.equal(track.captured.size, 0, 'the drag ends with its thumb')
-  track.emit('pointermove', pointerEvent(50, 'pointermove'))
-  assert.deepEqual(slider.getValues(), ['10'])
+test('a slider has one pointer and lets go of it with the thumb or the right to move it', (t) => {
+  const { track, down, move, up, cancel, values, slider, attached } = onPage(t, [20, 80])
+  assert.equal(down(track, 40, 0, { button: 2 }), false)
+  down(track, 30, 0)
+  down(track, 70, 0, { pointerId: 2 })
+  move(track, 70, 0, { pointerId: 2 })
+  up(track, 70, 0, { pointerId: 2 })
+  assert.deepEqual([values(), track.captured.has(1)], [[30, 80], true])
+  cancel(track, 40, 0)
+  move(track, 60, 0)
+  assert.deepEqual([values(), track.captured.size], [[30, 80], 0])
+  down(track, 40, 0)
+  unwrap(slider.configure({ ...percent, thumbs: ['a', 'b', 'c'] }))
+  move(track, 50, 0)
+  assert.deepEqual(values(), [50, 80, 80])
+  unwrap(slider.configure({ ...percent, thumbs: ['b', 'c'] }))
+  move(track, 10, 0)
+  assert.deepEqual([values(), track.captured.size], [[80, 80], 0])
+  down(track, 60, 0)
+  unwrap(slider.configure({ ...percent, thumbs: ['b', 'c'], readOnly: true }))
+  assert.deepEqual([track.captured.size, down(track, 40, 0)], [0, false])
+  unwrap(slider.configure({ ...percent, thumbs: ['b', 'c'] }))
+  down(track, 40, 0)
   slider.disconnect()
+  slider.disconnect()
+  assert.deepEqual([track.captured.size, attached(), slider.handleEvent('increment')], [0, 0, false])
 })
 
-class FakeElement {
-  nodeType = 1; children = new Set(); captured = new Set()
-  rect = { left: 0, right: 100, width: 100, top: 0, bottom: 100, height: 100 }; measurements = 0
-  attributes = new Map(); listeners = new Map(); tabIndex = -1; focused = false
-  setAttribute(name, value) { this.attributes.set(name, value) }
-  addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
-  emit(type, event = {}) { event.type = type; for (const listener of this.listeners.get(type) ?? []) listener(event) }
-  getBoundingClientRect() { this.measurements++; return this.rect }
-  contains(target) { return target === this || this.children.has(target) }
-  setPointerCapture(id) { this.captured.add(id) }
-  hasPointerCapture(id) { return this.captured.has(id) }
-  releasePointerCapture(id) { this.captured.delete(id) }
-  focus() { this.focused = true }
-}
+test('a dragged thumb stays with the pointer in the connection that replaces the slider, whichever comes first', (t) => {
+  for (const first of ['former', 'next']) {
+    const page = createTrackPage(t), root = page.add()
+    const connect = (thumbs, defaultValues) => {
+      const controller = unwrap(createMultiThumbSliderController({ ...percent, thumbs, defaultValues }))
+      return connectMultiThumbSlider({ controller, root })
+    }
+    let slider = connect(['low', 'high'], ['10', '90'])
+    const values = () => slider.getSnapshot().state.values
+    const replace = (...next) => replaceConnection(() => {
+      const former = slider
+      if (first === 'former') former.disconnect()
+      slider = connect(...next)
+      if (first === 'next') former.disconnect()
+    })
+    page.down(root, 70)
+    replace(['low', 'high'], ['10', '70'])
+    // Nearer to the other thumb, yet the pointer still holds the one it pressed.
+    page.move(root, 12)
+    assert.deepEqual([values(), root.captured.has(1)], [['10', '12'], true], first)
+    replace(['low'], ['10'])
+    assert.equal(root.captured.size, 0, 'the drag ends with its thumb')
+    page.move(root, 50)
+    assert.deepEqual(values(), ['10'])
+    slider.disconnect()
+    assert.equal(page.attached(), 0)
+  }
+})
 
-function pointerEvent(clientX, type = 'pointerdown', target = null) {
-  return { type, button: 0, clientX, clientY: 20, pointerId: 1, target, preventDefault() {} }
-}
+test('the owner of the values keeps the last word on them', (t) => {
+  const { slider, changes, elements: { a, b }, key, values, track, down } = onPage(t, [20, 80], { values: ['20', '80'], defaultValues: undefined })
+  b.focus()
+  key(b, 'ArrowLeft')
+  assert.deepEqual([changes.splice(0), values(), b.getAttribute('aria-valuenow')], [[['20', '79']], [20, 80], '80'])
+  unwrap(slider.syncControlledValues({ values: ['20', '79'] }))
+  assert.equal(b.getAttribute('aria-valuenow'), '79')
+  down(track, 30, 0)
+  assert.deepEqual([changes.splice(0), values()], [[['30', '79']], [20, 79]])
+  unwrap(slider.syncControlledValues({ values: ['60', '40.5'] }))
+  assert.deepEqual([changes, values(), a.getAttribute('aria-valuemax')], [[['60', '60']], [60, 60], '60'])
+})

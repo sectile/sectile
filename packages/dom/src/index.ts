@@ -174,8 +174,25 @@ export {
   type ToggleButtonOptions,
 } from './toggle-button.js'
 export { createToggleGroup, tryCreateToggleGroup, type ToggleGroupConnection, type ToggleGroupOptions } from './toggle-group.js'
-export { createWindowSplitter, tryCreateWindowSplitter, type WindowSplitterConnection, type WindowSplitterOptions } from './window-splitter.js'
-export { createSpinButton, tryCreateSpinButton, toSpinButtonEvent, type SpinButtonConnection, type SpinButtonOptions } from './spin-button.js'
+export {
+  createWindowSplitter, tryCreateWindowSplitter,
+  type WindowSplitterConfiguration,
+  type WindowSplitterConnection,
+  type WindowSplitterOptions,
+} from './window-splitter.js'
+export {
+  connectSpinButton,
+  createSpinButton, tryCreateSpinButton,
+  createSpinButtonController,
+  type SpinButtonConfiguration,
+  type SpinButtonConnection,
+  type SpinButtonConnectionOptions,
+  type SpinButtonControlledValues,
+  type SpinButtonController,
+  type SpinButtonControllerOptions,
+  type SpinButtonKeyboardInput,
+  type SpinButtonOptions,
+} from './spin-button.js'
 export { createNumberField, tryCreateNumberField, type NumberFieldConnection, type NumberFieldOptions, type NumberFieldValueChangeDetails } from './number-field.js'
 export { createQuantityField, tryCreateQuantityField, type QuantityFieldConnection, type QuantityFieldOptions, type QuantityFieldValueChangeDetails } from './quantity-field.js'
 export { createDialog, tryCreateDialog, type DialogConnection, type DialogOptions } from './dialog.js'
@@ -183,7 +200,18 @@ export { createDrawer, tryCreateDrawer, type DrawerConnection, type DrawerOption
 export { createPopover, tryCreatePopover, type PopoverAlign, type PopoverConnection, type PopoverOptions, type PopoverSide } from './popover.js'
 export { createAlertDialog, tryCreateAlertDialog, type AlertDialogConnection, type AlertDialogOptions } from './alert-dialog.js'
 export { createTooltip, tryCreateTooltip, type TooltipConnection, type TooltipOptions } from './tooltip.js'
-export { createMultiThumbSlider, tryCreateMultiThumbSlider, type MultiThumbSliderConnection, type MultiThumbSliderOptions } from './multi-thumb-slider.js'
+export {
+  connectMultiThumbSlider,
+  createMultiThumbSlider, tryCreateMultiThumbSlider,
+  createMultiThumbSliderController,
+  type MultiThumbSliderConfiguration,
+  type MultiThumbSliderConnection,
+  type MultiThumbSliderConnectionOptions,
+  type MultiThumbSliderControlledValues,
+  type MultiThumbSliderController,
+  type MultiThumbSliderControllerOptions,
+  type MultiThumbSliderOptions,
+} from './multi-thumb-slider.js'
 export { createMenu, tryCreateMenu, type MenuConnection, type MenuOptions } from './menu.js'
 export { createMenubar, tryCreateMenubar, type MenubarConnection, type MenubarOptions } from './menubar.js'
 export { createNavigationMenu, tryCreateNavigationMenu, type NavigationMenuConnection, type NavigationMenuOptions } from './navigation-menu.js'
@@ -257,24 +285,19 @@ export {
   connectSlider,
   createSlider, tryCreateSlider,
   createSliderController,
-  createSliderControllerFromRange,
   getSliderAttributes,
   getSliderInputAttributes,
-  toSliderEffect,
-  toSliderEvent,
   type KeyboardInput as SliderKeyboardInput,
-  type SliderControlledValues,
+  type SliderAttributesOptions,
+  type SliderConfiguration,
   type SliderConnection,
   type SliderConnectionOptions,
+  type SliderControlledValues,
   type SliderController,
   type SliderControllerOptions,
-  type SliderRangeControllerOptions,
-  type SliderRangeValueChangeDetails,
-  type SliderAttributeOptions,
   type SliderInputOptions,
-  type SliderEffect,
   type SliderOptions,
-  type SliderTransitionDetails,
+  type SliderRole,
   type SliderValueChangeDetails,
 } from './slider.js'
 export {
@@ -512,15 +535,13 @@ export type {
   SelectValueChangeHandler,
 } from './select.js'
 export type {
-  SliderAttributeValueFormatter,
-  SliderConnectionTransitionHandler,
-  SliderConnectionUpdateHandler,
-  SliderConnectionValueFormatter,
-  SliderControllerValueChangeHandler,
-  SliderRangeControllerValueChangeHandler,
+  SliderUpdateHandler,
+  SliderValueChangeHandler,
+  SliderValueFormatter,
 } from './slider.js'
 export type {
   SpinButtonDraftChangeHandler,
+  SpinButtonStepRequestHandler,
   SpinButtonUpdateHandler,
   SpinButtonValueChangeHandler,
 } from './spin-button.js'

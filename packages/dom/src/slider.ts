@@ -1,79 +1,64 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import type { Result } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import type { QuantizedRange } from '@sectile/core/range'
 import { unwrap } from '@sectile/core/result'
-import type { Result, SectileError } from '@sectile/core'
+import type { RevisionSnapshot } from '@sectile/core/revision'
 import {
-  tryCreateBoundedRange,
-  type BoundedRangeInput,
-  type QuantizedRange,
-} from '@sectile/core/range'
-import {
-  applySliderEvent,
-  tryCreateSliderState,
-  type SliderCommand,
+  createSliderController as createCoreSliderController,
+  type SliderConfiguration as CoreSliderConfiguration,
+  type SliderControlledValues,
+  type SliderController as CoreSliderController,
+  type SliderControllerOptions as CoreSliderControllerOptions,
   type SliderEvent,
   type SliderState,
 } from '@sectile/core/slider'
-import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
-import { ConnectionListeners, releasePointer, retireDrag, takeDrag } from './internal/connection-listeners.js'
+import { projectAccessibleLabel, writeAttributes } from './interaction/interaction.attributes.js'
+import { horizontalArrow, takesKey, unsupportedKey, usesKey, type KeyboardInput } from './interaction/keyboard.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
+import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { readTrackPosition, TrackDrag, type TrackLayout } from './internal/track-drag.js'
 
-export interface KeyboardInput {
-  readonly key: string
-  readonly altKey?: boolean
-  readonly ctrlKey?: boolean
-  readonly metaKey?: boolean
-}
+export type { SliderControlledValues, SliderEvent, SliderState, SliderValueChangeDetails } from '@sectile/core/slider'
+export type { KeyboardInput } from './interaction/keyboard.js'
 
-export interface SliderEffect {
-  readonly type: 'set-range-value'
-  readonly tick: number
-}
-
-export interface SliderValueChangeDetails {
-  readonly value: number
-  readonly previousValue: number
-}
-
-export interface SliderControllerOptions {
-  readonly range: QuantizedRange
-  readonly page?: number
-  readonly value?: number
-  readonly defaultValue?: number
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onValueChange?: (change: SliderValueChangeDetails) => void
-}
-
-export type SliderControllerValueChangeHandler = NonNullable<SliderControllerOptions['onValueChange']>
-
-export interface SliderRangeValueChangeDetails {
-  readonly value: string
-  readonly previousValue: string
-}
-
-export type SliderRangeControllerOptions = Omit<SliderControllerOptions, 'range' | 'value' | 'defaultValue' | 'onValueChange'>
-  & BoundedRangeInput
-  & {
-    readonly value?: string
-    readonly defaultValue?: string
-    readonly onValueChange?: (change: SliderRangeValueChangeDetails) => void
-  }
-
-export type SliderRangeControllerValueChangeHandler = NonNullable<SliderRangeControllerOptions['onValueChange']>
-
-export interface SliderAttributeOptions {
-  readonly scope?: string
-  readonly part?: string
+/** What an application can change while the slider is in use. What it leaves out takes its default. */
+export interface SliderConfiguration extends CoreSliderConfiguration, TrackLayout {
   readonly label?: string
-  readonly role?: 'slider' | 'separator'
-  readonly orientation?: 'horizontal' | 'vertical'
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
+  /** What assistive technology says for a value. */
   readonly formatValue?: (value: string) => string
 }
 
-export type SliderAttributeValueFormatter = NonNullable<SliderAttributeOptions['formatValue']>
+/** A separator shares the room of the track between the areas on its sides. The value is the part of the first one. */
+export type SliderRole = 'slider' | 'separator'
+
+export interface SliderControllerOptions
+  extends SliderConfiguration, Omit<CoreSliderControllerOptions, keyof CoreSliderConfiguration> {
+  /** Stays for the life of the controller. Defaults to `slider`. */
+  readonly role?: SliderRole
+}
+
+export interface SliderController
+  extends Omit<CoreSliderController<KeyboardInput>, 'configure'>,
+  PageConfigured<SliderConfiguration, SliderControlledValues, RevisionSnapshot<SliderState>> {
+  readonly role: SliderRole
+}
+
+/** The names that a style sheet finds the element by. */
+export interface SliderAttributesOptions {
+  readonly scope?: string
+  readonly part?: string
+}
+
+export interface SliderConnectionOptions extends SliderAttributesOptions {
+  readonly controller: SliderController
+  /** The thumb of the slider, or the separator itself. */
+  readonly root: HTMLElement
+  /** The element that the values stretch over. A slider without one is its own track. */
+  readonly track?: HTMLElement
+  readonly onUpdate?: () => void
+}
+
+export type SliderOptions = SliderControllerOptions & Omit<SliderConnectionOptions, 'controller'>
 
 export interface SliderInputOptions {
   readonly name?: string
@@ -81,412 +66,209 @@ export interface SliderInputOptions {
   readonly disabled?: boolean
 }
 
-export interface SliderControlledValues {
-  readonly value: number
-}
-
-export interface SliderController {
-  readonly range: QuantizedRange
-  getSnapshot(): RevisionSnapshot<SliderState>
-  syncControlledValues(values: SliderControlledValues): Result<RevisionSnapshot<SliderState>>
-  handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision?: number,
-  ): RevisionResult<SliderState, SliderEffect>
-  handleEvent(
-    event: SliderEvent,
-    expectedRevision?: number,
-  ): RevisionResult<SliderState, SliderEffect>
-}
-
-export interface SliderTransitionDetails {
-  readonly event: SliderEvent
-  readonly result: RevisionResult<SliderState, SliderEffect>
-}
-
-export interface SliderConnectionOptions {
-  readonly controller: SliderController
-  readonly root: HTMLElement
-  readonly track?: HTMLElement
-  readonly scope?: string
-  readonly part?: string
-  readonly label?: string
-  readonly role?: 'slider' | 'separator'
-  readonly orientation?: 'horizontal' | 'vertical'
-  readonly direction?: ReadingDirection
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly formatValue?: (value: string) => string
-  readonly onTransition?: (details: SliderTransitionDetails) => void
-  readonly onUpdate?: () => void
-}
-
-export type SliderConnectionValueFormatter = NonNullable<SliderConnectionOptions['formatValue']>
-export type SliderConnectionTransitionHandler = NonNullable<SliderConnectionOptions['onTransition']>
-export type SliderConnectionUpdateHandler = NonNullable<SliderConnectionOptions['onUpdate']>
+export type SliderValueFormatter = NonNullable<SliderConfiguration['formatValue']>
+export type SliderValueChangeHandler = NonNullable<SliderOptions['onValueChange']>
+export type SliderUpdateHandler = NonNullable<SliderOptions['onUpdate']>
 
 export interface SliderConnection {
+  /** The range that is in place now. */
   readonly range: QuantizedRange
   getSnapshot(): RevisionSnapshot<SliderState>
-  getValue(): string
   syncControlledValues(values: SliderControlledValues): Result<RevisionSnapshot<SliderState>>
-  refreshAttributes(): void
+  /** Puts another range and other names in the place of the old ones. A drag goes on, unless it is no longer allowed. */
+  configure(configuration: SliderConfiguration, values?: SliderControlledValues): Result<RevisionSnapshot<SliderState>>
   handleEvent(event: SliderEvent): boolean
-  handleKeyboardEvent(event: KeyboardEvent): boolean
+  focusCurrent(options?: FocusOptions): void
+  /** Shows the state again after something else wrote to the element. */
+  refresh(): void
   disconnect(): void
 }
 
-export type SliderOptions = Omit<SliderControllerOptions, 'range'>
-  & Omit<SliderConnectionOptions, 'controller'>
-  & BoundedRangeInput
-
-export function createSliderController(
-  options: SliderControllerOptions,
-): Result<SliderController> {
-  const initial = tryCreateSliderState(options.range, options.value ?? options.defaultValue ?? 0)
-  if (!initial.ok) return initial
-  const controlled = options.value !== undefined
-  const page = options.page ?? 2
-  const runtime = createSemanticController<SliderState, SliderEvent, SliderCommand, SliderEffect>({
-    initial,
-    reducer: (state, event) => applySliderEvent(options.range, state, event, page),
-    reconcile: (previous, proposed) => tryCreateSliderState(options.range, controlled ? previous.tick : proposed.tick),
-    notify: (previous, proposed) => {
-      if (previous.tick !== proposed.tick) {
-        options.onValueChange?.(Object.freeze({ value: proposed.tick, previousValue: previous.tick }))
-      }
-    },
-    toEffect: toSliderEffect,
-    interaction: options,
-    interactionIntent: () => 'mutate',
+export function createSliderController(options: SliderControllerOptions): Result<SliderController> {
+  const page: PageConfiguration<SliderConfiguration> = { current: options }, { role = 'slider' } = options
+  const created = createCoreSliderController<KeyboardInput>(options, {
+    toEvent: (input) => toSliderEvent(input, role, page.current),
+    toEffect: (command) => command,
+    unsupported: unsupportedKey,
   })
-  return runtime.ok ? { ok: true, value: new DOMSliderController(options, runtime.value) } : runtime
+  return created.ok ? { ok: true, value: withPageConfiguration(created.value, page, { role }) } : created
 }
 
-export function createSliderControllerFromRange(options: SliderRangeControllerOptions): Result<SliderController> {
-  const range = tryCreateBoundedRange(options)
-  if (!range.ok) return range
-  const current = options.value ?? options.defaultValue ?? range.value.lower
-  const tick = range.value.tickOf(current)
-  if (tick === null) return { ok: false, error: {
-    class: 'construction',
-    code: 'slider-value-off-range',
-    message: 'Slider value must be an exact value in the configured range.',
-    details: { value: current },
-  } }
-  return createSliderController({
-    range: range.value,
-    ...(options.page === undefined ? {} : { page: options.page }),
-    ...(options.value === undefined ? { defaultValue: tick } : { value: tick }),
-    ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-    ...(options.readOnly === undefined ? {} : { readOnly: options.readOnly }),
-    onValueChange: ({ value, previousValue }) => options.onValueChange?.({
-      value: range.value.valueAt(value) as string,
-      previousValue: range.value.valueAt(previousValue) as string,
-    }),
-  })
-}
-
+/** Attributes the connection projects on its element, for server rendering and hydration. */
 export function getSliderAttributes(
   controller: SliderController,
-  options: SliderAttributeOptions = {},
+  { scope, part }: SliderAttributesOptions = {},
 ): Readonly<Record<string, string | number | undefined>> {
-  const value = controller.range.valueAt(controller.getSnapshot().state.tick) as string
+  const { role, range, configuration: { orientation = 'horizontal', label, formatValue } } = controller
+  const { disabled, readOnly } = controller.getInteraction(), { value } = controller.getSnapshot().state
+  const separator = role === 'separator'
   return Object.freeze({
-    role: options.role ?? 'slider',
-    tabindex: options.disabled === true ? -1 : 0,
-    'aria-valuemin': controller.range.lower,
-    'aria-valuemax': controller.range.upper,
+    role,
+    tabindex: disabled ? -1 : 0,
+    'aria-valuemin': range.lower,
+    'aria-valuemax': range.upper,
     'aria-valuenow': value,
-    'aria-valuetext': options.formatValue?.(value) ?? value,
-    'aria-orientation': options.orientation ?? 'horizontal',
-    ...(options.label === undefined ? {} : { 'aria-label': options.label }),
-    'aria-disabled': options.disabled === true ? 'true' : undefined,
-    'aria-readonly': options.readOnly === true ? 'true' : undefined,
-    'data-scope': options.scope ?? 'slider',
-    'data-part': options.part ?? 'thumb',
-    'data-disabled': options.disabled === true ? '' : undefined,
-    'data-readonly': options.readOnly === true ? '' : undefined,
+    'aria-valuetext': formatValue?.(value) ?? value,
+    // A separator tells how its line runs, which is across the areas that it divides.
+    'aria-orientation': separator ? (orientation === 'horizontal' ? 'vertical' : 'horizontal') : orientation,
+    ...(label === undefined ? {} : { 'aria-label': label }),
+    'aria-disabled': disabled ? 'true' : undefined,
+    'aria-readonly': readOnly && !separator ? 'true' : undefined,
+    'data-scope': scope ?? (separator ? 'window-splitter' : 'slider'),
+    'data-part': part ?? (separator ? 'handle' : 'thumb'),
+    'data-disabled': disabled ? '' : undefined,
+    'data-readonly': readOnly ? '' : undefined,
   })
 }
 
 export function getSliderInputAttributes(
-  controller: SliderController,
+  { range, getSnapshot }: SliderController,
   options: SliderInputOptions = {},
 ): Readonly<Record<string, string | number | boolean | undefined>> {
-  const value = controller.range.valueAt(controller.getSnapshot().state.tick) as string
   return Object.freeze({
     type: 'range',
     name: options.name,
     form: options.form,
-    min: controller.range.lower,
-    max: controller.range.upper,
-    step: controller.range.step,
-    value,
+    min: range.lower,
+    max: range.upper,
+    step: range.step,
+    value: getSnapshot().state.value,
     disabled: options.disabled ?? false,
     tabindex: -1,
     'aria-hidden': 'true',
   })
 }
 
-export function createSlider(options: SliderOptions): FacadeConnection<SliderConnection> {
-  return unwrap(tryCreateSlider(options))
+/** Connects a slider or a separator to its elements. */
+export function connectSlider(options: SliderConnectionOptions): SliderConnection {
+  return new DOMSlider(options)
 }
+
+export function createSlider(options: SliderOptions): FacadeConnection<SliderConnection> { return unwrap(tryCreateSlider(options)) }
 
 export function tryCreateSlider(options: SliderOptions): Result<FacadeConnection<SliderConnection>> {
-  return createFacadeConnection(options, tryCreateSliderConnection)
+  return createFacadeConnection(options, (connected: SliderOptions): Result<SliderConnection> => {
+    const controller = createSliderController(connected)
+    return controller.ok ? { ok: true, value: connectSlider({ ...connected, controller: controller.value }) } : controller
+  })
 }
 
-function tryCreateSliderConnection(options: SliderOptions): Result<SliderConnection> {
-  const range = tryCreateBoundedRange(options)
-  if (!range.ok) return range
-  const controller = createSliderController({ ...options, range: range.value })
-  if (!controller.ok) return controller
-  return { ok: true, value: connectSlider({ ...options, controller: controller.value }) }
+function toSliderEvent(
+  { key, altKey, ctrlKey, metaKey }: KeyboardInput, role: SliderRole, { orientation, direction }: TrackLayout,
+): SliderEvent | null {
+  if (altKey === true || ctrlKey === true || metaKey === true) return null
+  // The areas beside a separator grow downwards, so its keys go the way that its line goes.
+  const downwards = growsDownwards(role, orientation)
+  switch (key) {
+    case 'ArrowUp': return downwards ? 'decrement' : 'increment'
+    case 'ArrowDown': return downwards ? 'increment' : 'decrement'
+    case 'PageUp': return downwards ? 'page-down' : 'page-up'
+    case 'PageDown': return downwards ? 'page-up' : 'page-down'
+    case 'Home': return 'home'
+    case 'End': return 'end'
+  }
+  const arrow = horizontalArrow(key, orientation === 'vertical' ? 'ltr' : direction)
+  return arrow === null ? null : arrow === 'next' ? 'increment' : 'decrement'
 }
 
-export function connectSlider(options: SliderConnectionOptions): SliderConnection {
-  return new DOMSliderConnection(options)
+function growsDownwards(role: SliderRole, orientation: TrackLayout['orientation']): boolean {
+  return role === 'separator' && orientation === 'vertical'
 }
 
-export function toSliderEvent(input: KeyboardInput): SliderEvent | null {
-  if (input.altKey === true || input.ctrlKey === true || input.metaKey === true) return null
-  if (input.key === 'ArrowRight' || input.key === 'ArrowUp') return 'increment'
-  if (input.key === 'ArrowLeft' || input.key === 'ArrowDown') return 'decrement'
-  if (input.key === 'PageUp') return 'page-up'
-  if (input.key === 'PageDown') return 'page-down'
-  if (input.key === 'Home') return 'home'
-  if (input.key === 'End') return 'end'
-  return null
-}
+const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
 
-export function toSliderEffect(command: SliderCommand): SliderEffect {
-  return Object.freeze({ type: 'set-range-value', tick: command.tick })
-}
-
-class DOMSliderConnection implements SliderConnection {
-  public readonly range: QuantizedRange
+class DOMSlider implements SliderConnection {
   readonly #controller: SliderController
   readonly #root: HTMLElement
-  readonly #track: HTMLElement
-  readonly #pointerTarget: HTMLElement
-  readonly #scope: string
-  readonly #part: string
-  readonly #label: string | undefined
-  readonly #role: 'slider' | 'separator'
-  readonly #orientation: 'horizontal' | 'vertical'
-  readonly #direction: ReadingDirection
-  readonly #formatValue: (value: string) => string
-  readonly #disabled: boolean
-  readonly #readOnly: boolean
-  readonly #onTransition: ((details: SliderTransitionDetails) => void) | undefined
+  readonly #names: SliderAttributesOptions
   readonly #onUpdate: (() => void) | undefined
   readonly #listeners = new ConnectionListeners()
-  readonly #handleKeydown: (event: KeyboardEvent) => void
-  readonly #handlePointer: (event: PointerEvent) => void
-  readonly #handlePointerUp: (event: PointerEvent) => void
-  #pointerId: number | null = null
+  readonly #drag: TrackDrag<null>
+  #active = true
 
-  public constructor(options: SliderConnectionOptions) {
-    this.#controller = options.controller
-    this.range = options.controller.range
-    this.#root = options.root
-    this.#track = options.track ?? options.root
-    this.#scope = options.scope ?? 'slider'
-    this.#part = options.part ?? 'thumb'
-    this.#label = options.label
-    this.#role = options.role ?? 'slider'
-    this.#pointerTarget = this.#role === 'separator' ? options.root : this.#track
-    this.#orientation = options.orientation ?? 'horizontal'
-    this.#direction = this.#role === 'slider' && this.#orientation === 'horizontal' ? options.direction ?? 'ltr' : 'ltr'
-    this.#formatValue = options.formatValue ?? ((value) => value)
-    this.#disabled = options.disabled ?? false
-    this.#readOnly = options.readOnly ?? false
-    this.#onTransition = options.onTransition
-    this.#onUpdate = options.onUpdate
-    this.#handleKeydown = (event): void => {
-      if (this.handleKeyboardEvent(event)) event.preventDefault()
-    }
-    this.#handlePointer = (event): void => {
-      if (event.type === 'pointerdown') {
-        if (event.defaultPrevented || event.button !== 0 || event.isPrimary === false || this.#disabled || this.#readOnly || this.#pointerId !== null) return
-      } else if (event.pointerId !== this.#pointerId) {
-        return
-      }
-      const rect = this.#track.getBoundingClientRect()
-      const extent = this.#orientation === 'horizontal' ? rect.width : rect.height
-      if (extent <= 0) return
-      const rawRatio = this.#orientation === 'horizontal'
-        ? (this.#direction === 'rtl' ? rect.right - event.clientX : event.clientX - rect.left) / rect.width
-        : this.#role === 'separator'
-          ? (event.clientY - rect.top) / rect.height
-          : (rect.bottom - event.clientY) / rect.height
-      const ratio = Math.min(1, Math.max(0, rawRatio))
-      const tick = Math.round(ratio * this.range.count)
-      const semanticEvent: SliderEvent = { type: 'set-tick', tick }
-      if (event.type === 'pointerdown') {
-        this.#pointerTarget.setPointerCapture?.(event.pointerId)
-        this.#pointerId = event.pointerId
-        this.#root.focus({ preventScroll: true })
-        if (this.#pointerId !== event.pointerId) return
-      }
-      if (this.handleEvent(semanticEvent)) event.preventDefault()
-    }
-    this.#handlePointerUp = (event): void => {
-      if (event.pointerId === this.#pointerId) this.#endDrag()
-    }
-    this.#listeners.add(this.#root, 'keydown', this.#handleKeydown)
-    this.#listeners.add(this.#pointerTarget, 'pointerdown', this.#handlePointer)
-    this.#listeners.add(this.#pointerTarget, 'pointermove', this.#handlePointer)
-    this.#listeners.add(this.#pointerTarget, 'pointerup', this.#handlePointerUp)
-    this.#listeners.add(this.#pointerTarget, 'pointercancel', this.#handlePointerUp)
-    this.#listeners.add(this.#pointerTarget, 'lostpointercapture', this.#handlePointerUp)
-    if (!this.#disabled && !this.#readOnly) this.#pointerId = takeDrag(this.#pointerTarget)?.pointerId ?? null
-    setInteractionAttributes(this.#root, options, false, this.#role === 'slider')
-    this.refreshAttributes()
+  public constructor({ controller, root, track = root, scope, part, onUpdate }: SliderConnectionOptions) {
+    this.#controller = controller
+    this.#root = root
+    this.#names = { ...(scope === undefined ? {} : { scope }), ...(part === undefined ? {} : { part }) }
+    this.#onUpdate = onUpdate
+    const separator = controller.role === 'separator'
+    this.#listeners.add(root, 'keydown', this.#keydown)
+    this.#drag = new TrackDrag<null>(this.#listeners, separator ? root : track, {
+      position: (event) => {
+        const { orientation, direction } = controller.configuration
+        return readTrackPosition(track, event, {
+          downwards: growsDownwards(controller.role, orientation),
+          ...(orientation === undefined ? {} : { orientation }), ...(direction === undefined ? {} : { direction }),
+        })
+      },
+      take: ({ target }) => {
+        if (!this.#isEditable()) return null
+        const { range } = controller
+        return separator || (track !== root && root.contains(target as Node | null))
+          ? { part: null, at: (range.tickOf(controller.getSnapshot().state.value) as number) / Math.max(1, range.count) }
+          : { part: null }
+      },
+      press: () => { root.focus({ preventScroll: true }) },
+      move: (_, position) => { this.handleEvent({ type: 'set-tick', tick: controller.range.tickAtPosition(position) as number }) },
+      accepts: () => this.#isEditable(),
+    })
+    this.refresh()
   }
 
-  public getSnapshot(): RevisionSnapshot<SliderState> {
-    return this.#controller.getSnapshot()
+  public get range(): QuantizedRange { return this.#controller.range }
+  public getSnapshot(): RevisionSnapshot<SliderState> { return this.#controller.getSnapshot() }
+
+  public syncControlledValues(values: SliderControlledValues): Result<RevisionSnapshot<SliderState>> {
+    return this.#publish(() => this.#controller.syncControlledValues(values))
   }
 
-  public getValue(): string {
-    return this.range.valueAt(this.#controller.getSnapshot().state.tick) as string
-  }
-
-  public syncControlledValues(
-    values: SliderControlledValues,
-  ): Result<RevisionSnapshot<SliderState>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) {
-      this.refreshAttributes()
-      this.#onUpdate?.()
-    }
-    return result
-  }
-
-  public refreshAttributes(): void {
-    applyAttributes(this.#root, getSliderAttributes(this.#controller, {
-      scope: this.#scope,
-      part: this.#part,
-      role: this.#role,
-      orientation: this.#orientation,
-      ...(this.#label === undefined ? {} : { label: this.#label }),
-      formatValue: this.#formatValue,
-      disabled: this.#disabled,
-      readOnly: this.#readOnly,
-    }))
-  }
-
-  public handleKeyboardEvent(event: KeyboardEvent): boolean {
-    const input: KeyboardInput = {
-      key: event.key,
-      altKey: event.altKey,
-      ctrlKey: event.ctrlKey,
-      metaKey: event.metaKey,
-    }
-    const arrow = this.#direction === 'rtl' ? horizontalArrow(input.key, this.#direction) : null
-    if (arrow !== null && !input.altKey && !input.ctrlKey && !input.metaKey) {
-      return this.handleEvent(arrow === 'next' ? 'increment' : 'decrement')
-    }
-    const semanticEvent = this.#role === 'separator' && this.#orientation === 'vertical'
-      ? toVerticalSplitterEvent(input)
-      : toSliderEvent(input)
-    if (semanticEvent === null) return false
-    return this.handleEvent(semanticEvent)
+  public configure(configuration: SliderConfiguration, values?: SliderControlledValues): Result<RevisionSnapshot<SliderState>> {
+    return this.#publish(() => this.#controller.configure(configuration, values))
   }
 
   public handleEvent(event: SliderEvent): boolean {
-    const result = this.#controller.handleEvent(event)
-    if (result.ok) this.refreshAttributes()
-    this.#onTransition?.(Object.freeze({ event, result }))
-    if (result.ok) this.#onUpdate?.()
-    return result.ok
+    return this.#active && this.#publish(() => this.#controller.handleEvent(event)).ok
+  }
+
+  public focusCurrent(options?: FocusOptions): void { if (this.#active) this.#root.focus(options) }
+
+  public refresh(): void {
+    if (!this.#active) return
+    const { tabindex, 'aria-label': label, ...attributes } = getSliderAttributes(this.#controller, this.#names)
+    writeAttributes(this.#root, attributes)
+    this.#root.tabIndex = tabindex as number
+    projectAccessibleLabel(this.#root, LABELS, () => label as string | undefined)
+    if (!this.#isEditable()) this.#drag.end()
   }
 
   public disconnect(): void {
+    if (!this.#active) return
+    this.#active = false
     this.#listeners.remove()
-    this.#endDrag(retireDrag)
+    this.#drag.disconnect()
   }
 
-  #endDrag(end = releasePointer): void {
-    const pointerId = this.#pointerId
-    this.#pointerId = null
-    if (pointerId !== null) end(this.#pointerTarget, { pointerId })
-  }
-}
-
-function applyAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>): void {
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'tabindex') { element.tabIndex = Number(value ?? -1); continue }
-    if (value === undefined) element.removeAttribute(name)
-    else element.setAttribute(name, String(value))
-  }
-}
-
-function toVerticalSplitterEvent(input: KeyboardInput): SliderEvent | null {
-  if (input.altKey === true || input.ctrlKey === true || input.metaKey === true) return null
-  if (input.key === 'ArrowUp') return 'decrement'
-  if (input.key === 'ArrowDown') return 'increment'
-  return toSliderEvent(input)
-}
-
-class DOMSliderController implements SliderController {
-  public readonly range: QuantizedRange
-  readonly #range: QuantizedRange
-  readonly #controlled: boolean
-  readonly #runtime: SemanticController<SliderState, SliderEvent, SliderEffect>
-
-  public constructor(
-    options: SliderControllerOptions,
-    runtime: SemanticController<SliderState, SliderEvent, SliderEffect>,
-  ) {
-    this.range = options.range
-    this.#range = options.range
-    this.#controlled = options.value !== undefined
-    this.#runtime = runtime
-  }
-
-  public getSnapshot(): RevisionSnapshot<SliderState> {
-    return this.#runtime.getSnapshot()
-  }
-
-  public syncControlledValues(
-    values: SliderControlledValues,
-  ): Result<RevisionSnapshot<SliderState>> {
-    const error = controlledInputError(this.#controlled, values)
-    if (error !== null) return { ok: false, error }
-    return this.#runtime.replace(tryCreateSliderState(this.#range, values.value))
-  }
-
-  public handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<SliderState, SliderEffect> {
-    const event = toSliderEvent(input)
-    if (event === null) {
-      return this.#runtime.reject('unsupported-dom-key', 'DOM keyboard input does not map to a slider semantic event.', { key: input.key })
+  readonly #keydown = (event: KeyboardEvent): void => {
+    const { key, altKey, ctrlKey, metaKey } = event
+    if (takesKey(event) && usesKey(this.#publish(() => this.#controller.handleKeyboardInput({ key, altKey, ctrlKey, metaKey })))) {
+      event.preventDefault()
     }
-    return this.handleEvent(event, expectedRevision)
   }
 
-  public handleEvent(
-    event: SliderEvent,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<SliderState, SliderEffect> {
-    return this.#runtime.handle(event, expectedRevision)
+  #isEditable(): boolean {
+    const { disabled, readOnly } = this.#controller.getInteraction()
+    return !disabled && !readOnly
   }
-}
 
-function controlledInputError(
-  controlled: boolean,
-  values: SliderControlledValues,
-): SectileError | null {
-  if (controlled) return null
-  return {
-    class: 'construction',
-    code: 'uncontrolled-value-update',
-    message: 'Uncontrolled slider value cannot be synchronized externally.',
-    details: { value: values.value },
+  /** Shows what a step changed, also when a callback of the application failed in it. */
+  #publish<Outcome>(step: () => Outcome): Outcome {
+    const before = this.getSnapshot()
+    try { return step() }
+    finally {
+      if (this.#active && this.getSnapshot() !== before) {
+        this.refresh()
+        this.#onUpdate?.()
+      }
+    }
   }
 }

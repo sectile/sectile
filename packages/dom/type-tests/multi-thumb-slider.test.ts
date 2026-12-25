@@ -1,11 +1,20 @@
-import { createSequence } from '@sectile/core/sequence'
-import { createRange } from '@sectile/core/range'
-import { createMultiThumbSliderState } from '@sectile/core/multi-thumb-slider'
-import { getMultiThumbSliderThumbAttributes, type MultiThumbSliderConnection } from '@sectile/dom/multi-thumb-slider'
-const domain = createSequence(['low', 'high'] as const), range = createRange({ origin: '0', step: '1', count: 10 })
-const state = createMultiThumbSliderState(domain, range, [2, 8])
-getMultiThumbSliderThumbAttributes({ domain, range, state, id: 'low', formatValue: (value, id) => value + id })
+import { unwrap } from '@sectile/core/result'
+import type { Sequence } from '@sectile/core/sequence'
+import {
+  connectMultiThumbSlider,
+  createMultiThumbSliderController,
+  getMultiThumbSliderThumbAttributes,
+} from '@sectile/dom/multi-thumb-slider'
+declare const root: HTMLElement, thumb: HTMLElement
+const controller = unwrap(createMultiThumbSliderController({
+  thumbs: ['low', 'high'] as const, min: '0', max: '10', step: '1', defaultValues: ['2', '8'],
+  getThumbLabel: (id) => id, formatValue: (value, id) => value + id,
+}))
+getMultiThumbSliderThumbAttributes(controller, 'low')
 // @ts-expect-error A thumb must be part of the canonical domain.
-getMultiThumbSliderThumbAttributes({ domain, range, state, id: 'missing' })
-declare const connection: MultiThumbSliderConnection<'low' | 'high'>
-const connectedDomain: typeof domain = connection.domain; void connectedDomain
+getMultiThumbSliderThumbAttributes(controller, 'missing')
+const connection = connectMultiThumbSlider({ controller, root })
+const connectedDomain: Sequence<'low' | 'high'> = connection.domain; void connectedDomain
+connection.setThumbAttributes(thumb, 'high')
+// @ts-expect-error A thumb must be part of the canonical domain.
+connection.setThumbAttributes(thumb, 'missing')

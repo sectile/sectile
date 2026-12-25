@@ -1,77 +1,109 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createSpinButton } from '../.verification-dist/spin-button.js'
+import { Window } from 'happy-dom'
+import { unwrap } from '@sectile/core/result'
+import { createSpinButton, createSpinButtonController, getSpinButtonInputAttributes } from '../.verification-dist/spin-button.js'
 
-test('DOM spin button preserves invalid drafts and exposes decimal values instead of ticks', () => {
-  const input = new FakeInput()
-  const spin = createSpinButton({ input, min: '-1', max: '2', step: '0.5', defaultValue: '0' })
-  assert.equal(input.attributes.get('role'), 'spinbutton')
-  assert.equal(input.attributes.get('aria-valuemin'), '-1')
-  assert.equal(input.attributes.get('aria-valuemax'), '2')
-  assert.equal(input.attributes.get('aria-valuenow'), '0')
-  assert.equal(spin.getText(), '0')
-  input.value = '1.25'
-  input.emit('input', {})
-  input.emit('keydown', keyboard('Enter'))
-  assert.equal(spin.getSnapshot().state.draft, '1.25')
-  assert.equal(input.attributes.get('aria-invalid'), 'true')
-  input.value = '1.5'
-  input.emit('input', {})
-  input.emit('keydown', keyboard('Enter'))
-  assert.deepEqual(spin.getSnapshot().state, { value: '1.5', draft: null })
-  assert.equal(spin.getValue(), '1.5')
-})
+const digits = { min: '0', max: '10', step: '1' }
+/** The next task, which is after the owner has rendered. */
+const settle = () => new Promise((resolve) => { setTimeout(resolve) })
 
-test('DOM spin button restores the accepted value when an invalid draft loses focus', () => {
-  const input = new FakeInput()
-  const spin = createSpinButton({ input, min: '0', max: '10', step: '1', defaultValue: '4' })
-  input.value = 'four'
-  input.emit('input', {})
-  input.emit('blur', {})
-  assert.deepEqual(spin.getSnapshot().state, { value: '4', draft: null })
-  assert.equal(input.value, '4')
-  assert.equal(input.attributes.get('aria-invalid'), 'false')
-})
-
-test('DOM spin button steps from the accepted value instead of an invalid draft', () => {
-  const input = new FakeInput()
-  const spin = createSpinButton({ input, min: '0', max: '10', step: '1', defaultValue: '4' })
-  input.value = 'not a number'
-  input.emit('input', {})
-  assert.equal(spin.handleEvent('increment'), true)
-  assert.deepEqual(spin.getSnapshot().state, { value: '5', draft: null })
-  assert.equal(input.value, '5')
-  assert.notEqual(input.value, 'NaN')
-})
-
-test('DOM spin button keys step from typed text that is a value of the range', () => {
-  const input = new FakeInput(), values = []
-  const spin = createSpinButton({ input, min: '0', max: '100', step: '1', defaultValue: '3', policies: { page: 10 }, onValueChange: value => values.push(value) })
-  const type = (text) => { input.value = text; input.emit('input', {}) }
-  type('50'); input.emit('keydown', keyboard('ArrowUp'))
-  assert.equal(input.value, '51')
-  type('20'); input.emit('keydown', keyboard('PageDown'))
-  assert.equal(input.value, '10')
-  type('100'); input.emit('keydown', keyboard('ArrowUp'))
-  assert.deepEqual(spin.getSnapshot().state, { value: '100', draft: null })
-  type('x'); input.emit('keydown', keyboard('ArrowDown'))
-  assert.deepEqual(values, ['51', '10', '100', '99'])
-})
-
-test('a step request comes before the value of a step, and only the handler can take it over', () => {
-  const input = new FakeInput(), log = []
-  let take = false, kept
+/** A spin button in a form. */
+function onPage(t, options = {}) {
+  const window = new Window({ url: 'https://sectile.dev/spin' }), { document } = window
+  t.after(() => window.happyDOM.close())
+  const form = document.createElement('form'), input = document.createElement('input')
+  input.name = 'count'
+  form.append(input)
+  document.body.append(form)
+  const values = [], drafts = []
   const spin = createSpinButton({
-    input, min: '0', max: '100', step: '1', defaultValue: '3', policies: { page: 10 },
-    onValueChange: value => log.push(value), onDraftChange: draft => log.push(['draft', draft]),
+    input, ...digits, onValueChange: (value) => values.push(value), onDraftChange: (draft) => drafts.push(draft), ...options,
+  })
+  const emit = (type, init = {}, Type = window.Event) => {
+    const event = new Type(type, { bubbles: true, cancelable: true, ...init })
+    input.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  return {
+    window, form, input, spin, values, drafts, emit,
+    key: (key, init) => emit('keydown', { key, ...init }, window.KeyboardEvent),
+    type: (text, init) => { input.value = text; emit('input', init, window.InputEvent) },
+    state: () => { const { value, draft } = spin.getSnapshot().state; return [value, draft] },
+  }
+}
+
+test('a spin button shows its value and its bounds, also in what a server renders', (t) => {
+  const { input, spin, state } = onPage(t, { min: '-1', max: '2', step: '0.5', defaultValue: '0', label: 'Offset' })
+  const read = (...names) => names.map((name) => input.getAttribute(name))
+  assert.deepEqual(read('role', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-label', 'aria-disabled', 'aria-readonly'),
+    ['spinbutton', '-1', '2', '0', '0', 'Offset', 'false', 'false'])
+  assert.equal(input.value, '0')
+  unwrap(spin.configure({ min: '1', max: '3', step: '1', readOnly: true }))
+  assert.deepEqual([state(), input.value, input.readOnly, read('aria-valuemin', 'aria-valuenow', 'aria-label', 'aria-readonly')],
+    [['1', null], '1', true, ['1', '1', null, 'true']])
+  unwrap(spin.configure({ min: '1', max: '3', step: '1', disabled: true }))
+  assert.deepEqual([input.disabled, input.readOnly, spin.range.upper], [true, false, '3'])
+  const attributes = getSpinButtonInputAttributes(unwrap(createSpinButtonController({ ...digits, defaultValue: '4', disabled: true, label: 'Count' })))
+  assert.deepEqual([attributes.role, attributes['aria-valuenow'], attributes['aria-valuemax'], attributes['aria-disabled'], attributes['aria-label']],
+    ['spinbutton', '4', '10', 'true', 'Count'])
+})
+
+test('a refused text stays with its reason until it changes, and leaving puts the value back', (t) => {
+  const { input, type, key, emit, state, spin } = onPage(t, { min: '-1', max: '2', step: '0.5', defaultValue: '0', message: (issue, details) => `${issue} ${details.min} ${details.max} ${details.step}` })
+  for (const [text, issue] of [['', 'missing'], ['x', 'invalid-format'], ['1.25', 'step-mismatch'], ['2.5', 'out-of-range'], ['-7', 'out-of-range']]) {
+    type(text)
+    assert.equal(input.validationMessage, '')
+    assert.equal(key('Enter'), true)
+    assert.deepEqual([state(), input.getAttribute('aria-invalid'), input.validationMessage], [['0', text], 'true', `${issue} -1 2 0.5`])
+  }
+  type(' 1.50 ')
+  assert.deepEqual([input.getAttribute('aria-invalid'), input.validationMessage], ['false', ''])
+  key('Enter')
+  assert.deepEqual([state(), input.value, input.getAttribute('aria-invalid')], [['1.5', null], '1.5', 'false'])
+  type('four')
+  emit('blur')
+  assert.deepEqual([state(), input.value, input.getAttribute('aria-invalid')], [['1.5', null], '1.5', 'false'])
+  type('5')
+  key('Enter')
+  unwrap(spin.configure({ min: '0', max: '10', step: '1', readOnly: true }))
+  assert.deepEqual([state(), input.validationMessage], [['2', null], ''], 'a text that cannot be edited any more takes its report along')
+})
+
+test('the keys step from a typed text that is a value and leave the text its own keys', (t) => {
+  const { input, key, type, state, values } = onPage(t, { max: '100', defaultValue: '3' })
+  type('50')
+  key('ArrowUp')
+  assert.deepEqual(state(), ['51', null])
+  type('x')
+  key('ArrowDown')
+  for (const [name, value] of [['PageDown', '40'], ['PageUp', '50'], ['Home', '0'], ['End', '100'], ['ArrowUp', '100']]) {
+    assert.equal(key(name), true)
+    assert.equal(state()[0], value)
+  }
+  assert.deepEqual(values, ['51', '50', '40', '50', '0', '100'])
+  for (const name of ['Home', 'End']) assert.equal(key(name, { shiftKey: true }), false)
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) assert.equal(key('ArrowDown', { [modifier]: true }), false)
+  assert.equal(key('ArrowLeft'), false)
+  assert.equal(key('Escape'), false, 'Escape belongs to what is around the control while there is no text')
+  type('7')
+  assert.equal(key('Escape'), true)
+  assert.deepEqual([state(), input.value], [['100', null], '100'])
+})
+
+test('a step request comes before the value of a step, and only the handler can take it over', (t) => {
+  const log = []
+  let take = false, kept
+  const { spin, input, key, type } = onPage(t, {
+    max: '100', defaultValue: '3',
+    onValueChange: (value) => log.push(value), onDraftChange: (draft) => log.push(['draft', draft]),
     onStepRequest: (details) => {
       kept = details
       log.push([details.step, details.value, details.draft])
       if (take) details.cancel()
     },
   })
-  const type = (text) => { input.value = text; input.emit('input', {}) }
-  input.emit('keydown', keyboard('ArrowUp'))
+  key('ArrowUp')
   assert.deepEqual(log.splice(0), [['increment', '3', null], '4'])
   assert.equal(Object.isFrozen(kept), true)
   kept.cancel()
@@ -80,89 +112,88 @@ test('a step request comes before the value of a step, and only the handler can 
 
   take = true
   type('50')
-  assert.equal(spin.handleEvent('decrement'), false)
+  assert.equal(key('ArrowDown'), true)
   assert.equal(spin.handleEvent('decrement'), false)
   assert.deepEqual(log.splice(0), [['draft', '50'], ['decrement', '14', '50'], ['draft', null], ['decrement', '14', null]])
   assert.equal(input.value, '14')
-
   // Home, End and a commit name a value.
   for (const event of ['home', 'end']) assert.equal(spin.handleEvent(event), true)
-  type('7'); input.emit('keydown', keyboard('Enter'))
+  type('7')
+  key('Enter')
   assert.deepEqual(log.splice(0), ['0', '100', ['draft', '7'], '7', ['draft', null]])
 })
 
-test('a step request is made only for a step that is available', () => {
+test('a step request is made only for a step that is available', (t) => {
   for (const [state, events] of [
     [{ defaultValue: '10' }, ['increment', 'page-up']], [{ defaultValue: '0' }, ['decrement', 'page-down']],
     [{ defaultValue: '4', defaultDraft: '10' }, ['increment']], [{ defaultValue: '4', defaultDraft: '0' }, ['decrement']],
     [{ defaultValue: '4', disabled: true }, ['increment']], [{ defaultValue: '4', readOnly: true }, ['decrement']],
   ]) {
-    const requests = []
-    const spin = createSpinButton({ input: new FakeInput(), min: '0', max: '10', step: '1', ...state, onStepRequest: details => requests.push(details.step) })
+    const requests = [], { spin } = onPage(t, { ...state, onStepRequest: (details) => requests.push(details.step) })
     for (const event of events) spin.handleEvent(event)
     assert.deepEqual(requests, [], JSON.stringify(state))
   }
 })
 
-test('a step ends with the connection that its request closed', () => {
-  const input = new FakeInput(), values = []
-  const spin = createSpinButton({ input, min: '0', max: '10', step: '1', defaultValue: '4', onStepRequest: () => spin.disconnect(), onValueChange: value => values.push(value) })
-  input.emit('keydown', keyboard('ArrowUp'))
-  assert.deepEqual(values, [])
-  assert.equal(input.value, '4')
+test('a step ends with the connection that its request closed', (t) => {
+  const { spin, input, key, values } = onPage(t, { defaultValue: '4', onStepRequest: () => spin.disconnect() })
+  key('ArrowUp')
+  assert.deepEqual([values, input.value, spin.handleEvent('increment')], [[], '4', false])
 })
 
-test('controlled DOM spin button leaves native draft text until owner settlement', () => {
-  const input = new FakeInput()
-  const proposals = []
-  const spin = createSpinButton({
-    input,
-    min: '0',
-    max: '10',
-    step: '1',
-    value: '0',
-    draft: null,
-    onDraftChange: (draft) => proposals.push(draft),
-  })
+test('a typed text waits for its owner, who keeps the last word on it', async (t) => {
+  const { spin, input, type, drafts, state } = onPage(t, { value: '0', draft: null })
+  type('1')
+  assert.deepEqual([drafts.splice(0), state(), input.value], [['1'], ['0', null], '1'])
+  await settle()
+  assert.equal(input.value, '0', 'an owner that does not answer refuses the text')
 
-  input.value = '1'
-  input.emit('input', { inputType: 'insertText', isComposing: false })
+  type('12')
+  queueMicrotask(() => { unwrap(spin.syncControlledValues({ value: '0', draft: '1.2' })) })
+  await settle()
+  assert.equal(input.value, '1.2')
 
-  assert.deepEqual(proposals, ['1'])
-  assert.equal(spin.getSnapshot().state.draft, null)
-  assert.equal(input.value, '1')
-
-  assert.equal(spin.syncControlledValues({ value: '0', draft: null }).ok, true)
-  assert.equal(input.value, '0')
+  // An owner that renders in its own listener is there before the control has seen the event.
+  input.value = '1.25'
+  unwrap(spin.configure({ ...digits, max: '20' }, { value: '0', draft: '1.2' }))
+  assert.equal(input.value, '1.25')
+  type('1.25')
+  assert.deepEqual(drafts.splice(0), ['12', '1.25'])
+  await settle()
+  spin.refresh()
+  assert.equal(input.value, '1.2')
 })
 
-test('DOM spin button does not intercept composition commit keys', () => {
-  const input = new FakeInput()
-  const spin = createSpinButton({ input, min: '0', max: '10', step: '1', defaultValue: '0' })
-  let prevented = false
-
-  input.emit('compositionstart', {})
-  input.value = '1'
-  input.emit('input', { inputType: 'insertCompositionText', isComposing: true })
-  input.emit('keydown', keyboard('Enter', {
-    isComposing: true,
-    preventDefault() { prevented = true },
-  }))
-
-  assert.equal(prevented, false)
-  assert.equal(spin.getSnapshot().state.draft, null)
-  assert.equal(input.value, '1')
-
-  input.emit('compositionend', {})
-  assert.equal(spin.getSnapshot().state.draft, '1')
-  assert.equal(input.value, '1')
+test('a composition is read once it ends, and so is every other text after it', async (t) => {
+  const { window, input, emit, key, type, state, drafts } = onPage(t, { defaultValue: '0' })
+  emit('compositionstart')
+  type('1', { inputType: 'insertCompositionText', isComposing: true })
+  assert.equal(key('Enter', { isComposing: true }), false)
+  emit('blur')
+  assert.deepEqual([state(), input.value], [['0', null], '1'])
+  emit('compositionend')
+  assert.deepEqual(state(), ['0', '1'])
+  // Safari tells of the same text once more, and Chromium does not.
+  type('1', { inputType: 'insertCompositionText' })
+  assert.deepEqual(drafts, ['1'])
+  await settle()
+  input.value = '7'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.deepEqual([state(), input.value], [['0', '7'], '7'])
 })
 
-function keyboard(key, overrides = {}) { return { key, altKey: false, ctrlKey: false, metaKey: false, isComposing: false, preventDefault() {}, ...overrides } }
-class FakeInput {
-  attributes = new Map(); listeners = new Map(); value = ''; disabled = false; readOnly = false
-  addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
-  emit(type, event) { for (const listener of this.listeners.get(type) ?? []) listener(event) }
-  setAttribute(name, value) { this.attributes.set(name, value) }
-}
+test('a form waits for the owner of a typed value and submits nothing that was refused', async (t) => {
+  const readiness = async (options, answer) => {
+    const page = onPage(t, options)
+    page.type(options.text ?? '7')
+    const prepared = page.spin.prepareSubmission()
+    answer?.(page.spin)
+    return [await prepared, page.state()]
+  }
+  assert.deepEqual(await readiness({ defaultValue: '3' }), [true, ['7', null]])
+  assert.deepEqual(await readiness({ defaultValue: '3', text: 'x' }), [false, ['3', 'x']])
+  assert.deepEqual(await readiness({ value: '3' }, (spin) => unwrap(spin.syncControlledValues({ value: '7' }))), [true, ['7', null]])
+  assert.deepEqual(await readiness({ value: '3' }), ['unavailable', ['3', null]])
+  assert.deepEqual(await readiness({ defaultValue: '3', draft: '3.0', text: '3.0' }), [true, ['3', '3.0']], 'the same value needs no answer')
+  assert.deepEqual(await readiness({ defaultValue: '3', draft: '7' }, (spin) => unwrap(spin.syncControlledValues({ draft: null }))), [true, ['7', null]])
+})

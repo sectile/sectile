@@ -17,7 +17,12 @@ interface Replacement {
   readonly attached: { readonly owner: ConnectionListeners; readonly listener: Listener }[]
   /** The drags that the connections have left, by the element that captures the pointer. */
   readonly drags: Map<HTMLElement, PointerDrag>
+  /** What waits for the drag of an element, because its connection was there before the other one left. */
+  readonly takers: Map<HTMLElement, DragTaker>
 }
+
+/** Takes over a drag, or refuses it. */
+type DragTaker = (drag: PointerDrag) => boolean
 
 /** A pointer that drags a control, and the part that it moves when the control has several. */
 export interface PointerDrag {
@@ -39,7 +44,7 @@ let replacement: Replacement | undefined
  */
 export function replaceConnection<Value>(replace: () => Value): Value {
   const outer = replacement
-  const { released, attached, drags } = replacement = { released: [], attached: [], drags: new Map() } as Replacement
+  const { released, attached, drags } = replacement = { released: [], attached: [], drags: new Map(), takers: new Map() } as Replacement
   try { return replace() }
   finally {
     replacement = outer
@@ -55,15 +60,15 @@ export function replaceConnection<Value>(replace: () => Value): Value {
 /** Ends the drag of a connection that disconnects, or leaves it to the connection that replaces it. */
 export function retireDrag(target: HTMLElement, drag: PointerDrag): void {
   if (replacement === undefined) releasePointer(target, drag)
+  else if (replacement.takers.get(target)?.(drag) === true) replacement.takers.delete(target)
   else replacement.drags.set(target, drag)
 }
 
-/** Takes over the drag that the replaced connection left on the element, unless its part is refused. */
-export function takeDrag(target: HTMLElement, accepts?: (part: unknown) => boolean): PointerDrag | undefined {
+/** Offers the drag that the replaced connection has left on the element, or will leave before the replacement ends. */
+export function takeDrag(target: HTMLElement, take: DragTaker): void {
   const drag = replacement?.drags.get(target)
-  if (drag === undefined || accepts?.(drag.part) === false) return undefined
-  replacement?.drags.delete(target)
-  return drag
+  if (drag === undefined) replacement?.takers.set(target, take)
+  else if (take(drag)) replacement?.drags.delete(target)
 }
 
 export function releasePointer(target: HTMLElement, { pointerId }: PointerDrag): void {
