@@ -78,12 +78,12 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 323305,
-    "declarationBytes": 152892,
-    "sourceMapBytes": 239548,
+    "javascriptBytes": 328542,
+    "declarationBytes": 156815,
+    "sourceMapBytes": 244495,
     "packedBytes": 174566,
-    "declarationFiles": 29,
-    "publicSubpaths": 11
+    "declarationFiles": 30,
+    "publicSubpaths": 12
   },
   "consumerScenarios": [
     "tabular-base-without-virtual",

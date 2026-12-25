@@ -191,7 +191,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "12dcb54374b8c27a0f84c09fd1f5927a4811ac838e1bd2c86690f79f4d317906",
+  "fingerprint": "c997b6c93a1e68f046c650fb71292408402143a8124ad553084e381b19e56796",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -722,6 +722,10 @@
       "sha256": "14902badeb2355f0545ad95bec872f6ebe122ce02ee3024f222171eec7d8e213"
     },
     {
+      "path": "dist/components/navigation/UICursorPagination.vue.d.ts",
+      "sha256": "67f465664409b6c0049b89f3e6258909183d243ebc7e28e7fad795c216e3c82b"
+    },
+    {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
       "sha256": "aef9c52bcdb7183687d78ee78491d328aa0e45c7e263e73141a07e2ebb565b15"
     },
@@ -1051,15 +1055,19 @@
     },
     {
       "path": "dist/components/tabular/UIDataGrid.vue.d.ts",
-      "sha256": "587b627b946a06845d8ba7e455254040d1973acd647bda42a78c86f193aa45d9"
+      "sha256": "49cc8a08b0828d12db2f84a0f3394a0a74336f7e46c998377c0c56938d4f0dba"
     },
     {
       "path": "dist/components/tabular/UIDataTable.vue.d.ts",
-      "sha256": "c09c3d699ec9bd7b1374cbcbada6fbd4dcdb792e60262951d357c029a73a40c9"
+      "sha256": "28cca792fc7c046bd09eb0ae0cd80a2b64c56eea7f12d506cfed4d02dbee0be4"
     },
     {
       "path": "dist/components/tabular/UIGridEditor.vue.d.ts",
       "sha256": "5bfae9804278bdb7984bb8c10aa99ac0d3531943c4995a1a538a276fef1b62e1"
+    },
+    {
+      "path": "dist/components/tabular/UIRemoteDataTable.vue.d.ts",
+      "sha256": "006603f26281e45d7bf43473bb511800814d6db25646c595dd53647c8c711b11"
     },
     {
       "path": "dist/components/tabular/UITabularCheckboxEditor.vue.d.ts",
@@ -1127,11 +1135,27 @@
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
-      "sha256": "68e9fd968702f9e7c251b30a2ea754c8590b2533c2b7a1a5100acbf182bfff35"
+      "sha256": "6a4fe7bb7e5a553f2cb69b13328e74aad78e6135836829438fa6237ad8e09952"
+    },
+    {
+      "path": "dist/components/tabular/query-params.d.ts",
+      "sha256": "c261d08839cf777ee9fdbc3be1ba45a290bf90a2905d19751bf8485df4d91412"
+    },
+    {
+      "path": "dist/components/tabular/remote-data.d.ts",
+      "sha256": "ee4f1df6a5ba1a31a591ff4d2984b48c581ba6c395ad7e6c91f91218b1c36e79"
     },
     {
       "path": "dist/components/tabular/source.d.ts",
-      "sha256": "7575805f4c9bf1a4fc0ef980ef093d3d81847c6a2c5705ef22efcec177e74532"
+      "sha256": "c2dee6f3bccea5a3cec54edc75f48471e66c1db7cca948d3c31cfe24aaece255"
+    },
+    {
+      "path": "dist/components/tabular/table-columns.d.ts",
+      "sha256": "b27a8ab7a7a93ce419c79428dd4ba858e1e9372010f29a4ee9c6906b60cf7426"
+    },
+    {
+      "path": "dist/components/tabular/table-view.d.ts",
+      "sha256": "d7d839ce3db22aeb8b7974bd19ba5a95446007781a6178affd786a746102a51f"
     },
     {
       "path": "dist/components/tabular/tabular.components.d.ts",
@@ -1151,7 +1175,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
-      "sha256": "e5553eeefd83429ab95e6b936ec72c2113ff08ed69d6f691b9c03f3607568001"
+      "sha256": "cbe24ac4ad9f95d7961ee722b193e5fbf202f29d3c399b47fd4fad1fa84443db"
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
@@ -1387,7 +1411,7 @@
     },
     {
       "path": "dist/exports/navigation.d.ts",
-      "sha256": "bffcf47e9d905287fbdd12874a8b7ca666ffb62be506d517953570b8a0b53e56"
+      "sha256": "ab7219481c14d3a87c4ecf7cdd072d75fd0d55fe9037e049b140a4fd389f2eba"
     },
     {
       "path": "dist/exports/overflow-text.d.ts",
@@ -1435,7 +1459,7 @@
     },
     {
       "path": "dist/exports/tabular.d.ts",
-      "sha256": "83b9456fdd12d7f6d945988ce6c02ea9017e7687f857e63d95dc0d05e2fcedbb"
+      "sha256": "339c035a9ab67653e41af10b40bc007601de227ce50e945e0718b807e2965d92"
     },
     {
       "path": "dist/exports/tags-input.d.ts",
@@ -1483,7 +1507,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "0184284bbf1c25e80f51e2b44f38e7cffa62aff51ee01e51577606bc2bc20e2a"
+      "sha256": "bf95a61b5c3f93268a87c35ac3e8d943b37b69c9bf39927efb9874af8ab0dc31"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

@@ -1490,6 +1490,10 @@
           "role": "interchange",
           "kind": "owner"
         },
+        "src/source/params.ts": {
+          "role": "query",
+          "kind": "owner"
+        },
         "src/source/query.ts": {
           "role": "query",
           "kind": "owner"
@@ -6118,6 +6122,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/navigation/UICursorPagination.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/navigation/UINavigationMenuPopover.vue": {
           "role": "components",
           "kind": "owner"
@@ -6602,6 +6610,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UIRemoteDataTable.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularCheckboxEditor.vue": {
           "role": "components",
           "kind": "owner"
@@ -6678,7 +6690,23 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/query-params.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/remote-data.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/source.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/table-columns.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/table-view.ts": {
           "role": "components",
           "kind": "owner"
         },
