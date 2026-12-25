@@ -15,6 +15,10 @@ test('terminal extended selection facades own conventional keyboard input', () =
   assert.deepEqual(group.getSnapshot().state.selection.selected, ['a', 'b'])
 
   const select = createSelect({ items: ['a', 'b'], defaultValue: 'a' })
+  assert.equal(select.handleKeyboardInput({ key: 'escape' }), false, 'a closed select leaves Escape to what is around it')
+  select.handleKeyboardInput({ key: 'down' })
+  assert.equal(select.getSnapshot().state.open, true)
+  assert.equal(select.getSnapshot().state.choice.cursor.current, 'a', 'the key that opens the popup does not move')
   select.handleKeyboardInput({ key: 'down' })
   select.handleKeyboardInput({ key: 'enter' })
   assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['b'])

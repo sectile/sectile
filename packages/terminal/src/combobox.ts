@@ -10,6 +10,7 @@ import {
   type ComboboxPolicies,
   type ComboboxState,
 } from '@sectile/core/combobox'
+import type { InteractionIntent } from '@sectile/core/interaction'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import {
@@ -405,8 +406,9 @@ function comboboxNotifiers<ID extends StableID>(
   ])
 }
 
-function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): 'navigate' | 'mutate' {
-  return event === 'next' || event === 'previous' || event === 'close' ? 'navigate' : 'mutate'
+// A control that is disabled while its popup is open can still close it.
+function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): InteractionIntent {
+  return event === 'close' ? 'configure' : event === 'next' || event === 'previous' ? 'navigate' : 'mutate'
 }
 
 function controlledState<ID extends StableID>(

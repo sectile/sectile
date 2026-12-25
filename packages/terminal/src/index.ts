@@ -31,8 +31,8 @@ export {
   type ListboxTransitionDetails,
   type ListboxValueChangeDetails,
 } from './listbox.js'
-export { createCheckboxGroup, tryCreateCheckboxGroup, type CheckboxGroupConnection, type CheckboxGroupOptions } from './checkbox-group.js'
-export { createSelect, tryCreateSelect, type SelectConnection, type SelectEffect, type SelectOptions } from './select.js'
+export { createCheckboxGroup, tryCreateCheckboxGroup, type CheckboxGroupConnection, type CheckboxGroupControlledValues, type CheckboxGroupOptions } from './checkbox-group.js'
+export { createSelect, tryCreateSelect, type SelectConnection, type SelectControlledValues, type SelectEffect, type SelectOptions } from './select.js'
 export {
   createPagination, tryCreatePagination,
   type PaginationConnection,
@@ -46,6 +46,7 @@ export {
   toTabsEffect,
   toTabsEvent,
   type TabsConnection,
+  type TabsControlledValues,
   type TabsEffect,
   type TabsOptions,
 } from './tabs.js'
@@ -53,6 +54,7 @@ export {
   createRadioGroup, tryCreateRadioGroup,
   toRadioGroupEvent,
   type RadioGroupConnection,
+  type RadioGroupControlledValues,
   type RadioGroupEffect,
   type RadioGroupOptions,
 } from './radio-group.js'
@@ -60,7 +62,6 @@ export {
   createToolbar, tryCreateToolbar,
   toToolbarEvent,
   type ToolbarConnection,
-  type ToolbarEffect,
   type ToolbarOptions,
 } from './toolbar.js'
 export {
@@ -80,7 +81,7 @@ export {
 } from './checkbox.js'
 export { createSwitch, tryCreateSwitch, type SwitchConnection, type SwitchOptions } from './switch.js'
 export { createToggleButton, tryCreateToggleButton, type ToggleButtonConnection, type ToggleButtonOptions } from './toggle-button.js'
-export { createToggleGroup, tryCreateToggleGroup, type ToggleGroupConnection, type ToggleGroupOptions } from './toggle-group.js'
+export { createToggleGroup, tryCreateToggleGroup, type ToggleGroupConnection, type ToggleGroupControlledValues, type ToggleGroupOptions } from './toggle-group.js'
 export { createWindowSplitter, tryCreateWindowSplitter, type WindowSplitterConnection, type WindowSplitterOptions } from './window-splitter.js'
 export { createSpinButton, tryCreateSpinButton, toSpinButtonEvent, type SpinButtonConnection, type SpinButtonOptions } from './spin-button.js'
 export { createNumberField, tryCreateNumberField, type NumberFieldConnection, type NumberFieldOptions, type NumberFieldValueChangeDetails } from './number-field.js'
@@ -219,7 +220,7 @@ export { createTimeRangeField, tryCreateTimeRangeField, type TimeRangeFieldConne
 export { createToast, tryCreateToast, type ToastConnection, type ToastOptions } from './toast.js'
 export { createTimer, tryCreateTimer, type TimerConnection, type TimerOptions } from './timer.js'
 export { createCascadeList, tryCreateCascadeList, type CascadeListConnection, type CascadeListControlledValues, type CascadeListOptions } from './cascade-list.js'
-export { createCascadeSelect, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectOptions } from './cascade-select.js'
+export { createCascadeSelect, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectControlledValues, type CascadeSelectOptions } from './cascade-select.js'
 export { createColorPicker, tryCreateColorPicker, type ColorPickerConnection, type ColorPickerOptions } from './color-picker.js'
 export { createDatePicker, tryCreateDatePicker, toDatePickerEvent, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './temporal/date-picker.js'
 export { createDateRangePicker, tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './temporal/date-range-picker.js'
@@ -235,8 +236,8 @@ export { createDateTimeRangePicker, tryCreateDateTimeRangePicker, type DateTimeR
 
 export type {
   AccordionHighlightedValueChangeHandler,
-  AccordionOpenChangeHandler,
   AccordionUpdateHandler,
+  AccordionValueChangeHandler,
 } from './accordion.js'
 export type {
   AlertDialogAnnounceHandler,

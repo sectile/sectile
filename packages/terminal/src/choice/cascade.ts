@@ -1,53 +1,34 @@
 import type { Result, StableID } from '@sectile/core'
 import { tryCreateDisabledIdentitySet } from '@sectile/core/adapter-runtime'
+import type { CascadeListEvent } from '@sectile/core/cascade-list'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import type { TerminalKeyboardInput } from '../keyboard.js'
 
-export type TerminalCascadeChoiceEvent<ID extends StableID = StableID> =
-  | 'next' | 'previous' | 'first' | 'last'
-  | 'right' | 'left' | 'select'
-  | { readonly type: 'focus'; readonly id: ID }
-  | { readonly type: 'select'; readonly id: ID }
-
-export interface TerminalCascadeChoicePolicies<ID extends StableID = StableID> {
-  readonly eligible?: (id: ID) => boolean
-  readonly selectable?: (id: ID, leaf: boolean) => boolean
-}
-
 export interface TerminalCascadeChoiceDomain<ID extends StableID = StableID> {
   readonly tree: Tree<ID>
-  readonly disabledItems: ReadonlySet<ID>
+  /** Whether a person may use an item: it is not disabled and the owner's own rule allows it. */
+  readonly eligible: (id: ID) => boolean
 }
 
-export function tryCreateTerminalCascadeChoiceDomain<ID extends StableID>(
-  nodes: readonly TreeNodeInput<ID>[],
-  disabledItems: readonly ID[] | undefined,
-  _label: 'cascade list' | 'cascade select',
-): Result<TerminalCascadeChoiceDomain<ID>> {
-  const tree = tryCreateTree(nodes)
+export function tryCreateTerminalCascadeChoiceDomain<ID extends StableID>(options: {
+  readonly nodes: readonly TreeNodeInput<ID>[]
+  readonly disabledItems?: readonly ID[]
+  readonly policies?: { readonly eligible?: (id: ID) => boolean }
+}): Result<TerminalCascadeChoiceDomain<ID>> {
+  const tree = tryCreateTree(options.nodes)
   if (!tree.ok) return tree
-  const disabled = tryCreateDisabledIdentitySet(
-    { contains: (id: ID) => tree.value.has(id) },
-    disabledItems,
-  )
+  const disabled = tryCreateDisabledIdentitySet({ contains: (id: ID) => tree.value.has(id) }, options.disabledItems)
   if (!disabled.ok) return disabled
-  return { ok: true, value: Object.freeze({ tree: tree.value, disabledItems: disabled.value }) }
-}
-
-export function withDisabledCascadeChoicePolicies<ID extends StableID, Policies extends TerminalCascadeChoicePolicies<ID>>(
-  policies: Policies | undefined,
-  disabledItems: ReadonlySet<ID>,
-): Policies {
-  const suppliedEligibility = policies?.eligible
-  return {
-    ...policies,
-    eligible: (id: ID) => !disabledItems.has(id) && (suppliedEligibility?.(id) ?? true),
-  } as Policies
+  const supplied = options.policies?.eligible
+  return { ok: true, value: Object.freeze({
+    tree: tree.value,
+    eligible: (id: ID) => !disabled.value.has(id) && (supplied?.(id) ?? true),
+  }) }
 }
 
 export function toTerminalCascadeChoiceEvent<ID extends StableID>(
   input: TerminalKeyboardInput,
-): TerminalCascadeChoiceEvent<ID> | null {
+): Extract<CascadeListEvent<ID>, string> | null {
   if (input.key === 'down') return 'next'
   if (input.key === 'up') return 'previous'
   if (input.key === 'right') return 'right'

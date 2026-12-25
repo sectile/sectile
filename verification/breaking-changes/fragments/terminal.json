@@ -2,6 +2,86 @@
   "schemaVersion": 1,
   "package": "@sectile/terminal",
   "entries": [
+    {
+      "id": "terminal-choice-accordion",
+      "change": "signature-changed",
+      "before": { "subpath": "./accordion" },
+      "symbols": ["AccordionOptions", "openIDs", "defaultOpenIDs", "onOpenChange", "AccordionOpenChangeHandler", "AccordionUpdateHandler", "AccordionConnection.syncControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./accordion" },
+      "removalReason": "The open sections are value, defaultValue and onValueChange(change) in place of openIDs, defaultOpenIDs and onOpenChange, and the state holds them as state.selection. expansion and collapsible are options of the accordion instead of policies. onHighlightedValueChange receives a change with value and previousValue. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and AccordionUpdateHandler has no type parameter."
+    },
+    {
+      "id": "terminal-choice-cascade-list",
+      "change": "signature-changed",
+      "before": { "subpath": "./cascade-list" },
+      "symbols": ["CascadeListControlledValues.focused"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./cascade-list" },
+      "removalReason": "The controlled values may say with focused that the list holds the focus, and the highlight then stays where the person put it. The first key enters a list without a highlight at its value. A new value from the owner keeps the open columns when they still show the highlighted item."
+    },
+    {
+      "id": "terminal-choice-cascade-select",
+      "change": "signature-changed",
+      "before": { "subpath": "./cascade-select" },
+      "symbols": ["CascadeSelectConnection.syncControlledValues", "CascadeSelectControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./cascade-select" },
+      "removalReason": "A closed Cascade Select never picks a value, and an arrow key opens it on the value. A popup that is open while the control becomes disabled can still be closed. syncControlledValues takes exactly the values that the owner held at the start."
+    },
+    {
+      "id": "terminal-choice-checkbox-group",
+      "change": "signature-changed",
+      "before": { "subpath": "./checkbox-group" },
+      "symbols": ["CheckboxGroupOptions", "CheckboxGroupConnection.syncControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./checkbox-group" },
+      "removalReason": "The options no longer extend those of a listbox: activationMode, clearOnEscape and typeahead are gone, because a checkbox answers Space only. Send toggle for one item, and set orientation for a row of checkboxes."
+    },
+    {
+      "id": "terminal-choice-listbox",
+      "change": "signature-changed",
+      "before": { "subpath": "./listbox" },
+      "symbols": ["ListboxController", "ListboxControllerOptions", "ListboxConnectionOptions.disabled", "syncControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./listbox" },
+      "removalReason": "connectListbox reads its options from the controller, so it no longer takes disabled, readOnly or activationMode. The controller type is the one of Core with the keys of a terminal. syncControlledValues of a list that holds its own values gives controlled-shape-mismatch."
+    },
+    {
+      "id": "terminal-choice-radio-group",
+      "change": "signature-changed",
+      "before": { "subpath": "./radio-group" },
+      "symbols": ["RadioGroupOptions", "RadioGroupConnection.syncControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./radio-group" },
+      "removalReason": "The options are those of the Core controller with onUpdate. The focus event moves without checking the item; send check with the id to check it."
+    },
+    {
+      "id": "terminal-choice-select",
+      "change": "signature-changed",
+      "before": { "subpath": "./select" },
+      "symbols": ["SelectConnection.syncControlledValues", "SelectControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./select" },
+      "removalReason": "A closed Select never picks a value, and an arrow key opens it on the value. A popup that is open while the control becomes disabled can still be closed. syncControlledValues takes exactly the values that the owner held at the start."
+    },
+    {
+      "id": "terminal-choice-tabs",
+      "change": "signature-changed",
+      "before": { "subpath": "./tabs" },
+      "symbols": ["TabsOptions", "TabsConnection.syncControlledValues", "TabsPolicies.boundary default"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./tabs" },
+      "removalReason": "The options are those of the Core controller with onActivate and onUpdate. The arrow keys go round the ends unless policies.boundary is stop."
+    },
+    {
+      "id": "terminal-choice-toggle-group",
+      "change": "signature-changed",
+      "before": { "subpath": "./toggle-group" },
+      "symbols": ["ToggleGroupOptions", "ToggleGroupConnection.syncControlledValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./toggle-group" },
+      "removalReason": "The options no longer extend those of a listbox, so typeahead is gone and the events are those of a toggle group: send press in place of toggle or activate. deselectable false keeps the last pressed item in both modes."
+    },
+    {
+      "id": "terminal-choice-toolbar",
+      "change": "signature-changed",
+      "before": { "subpath": "./toolbar" },
+      "symbols": ["ToolbarEffect", "ToolbarOptions", "onInvoke"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./toolbar" },
+      "removalReason": "ToolbarEffect is removed, since nothing returned it. A tool that cannot be used is not invoked, whether it is named or current, and onInvoke runs after onUpdate."
+    },
     { "id": "WI-009:terminal-menu-support-owner", "change": "signature-changed", "before": { "subpath": "./menu" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
     { "id": "WI-009:terminal-menu-button-support-owner", "change": "signature-changed", "before": { "subpath": "./menu-button" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu-button" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
     { "id": "WI-009:terminal-menubar-support-owner", "change": "signature-changed", "before": { "subpath": "./menubar" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menubar" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
@@ -56,9 +136,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",

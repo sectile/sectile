@@ -9,11 +9,11 @@ test('terminal disclosure and accordion own key dispatch', () => {
   assert.equal(disclosure.getSnapshot().state.open, true)
 
   const accordion = createAccordion({
-    items: ['a', 'b'], defaultHighlightedValue: 'a', defaultOpenIDs: ['a'],
+    items: ['a', 'b'], defaultHighlightedValue: 'a', defaultValue: ['a'],
   })
   accordion.handleKeyboardInput({ key: 'down' }); accordion.handleKeyboardInput({ key: 'space' })
   assert.equal(accordion.getSnapshot().state.cursor.current, 'b')
-  assert.deepEqual(accordion.getSnapshot().state.openIDs, ['b'])
+  assert.deepEqual([...accordion.getSnapshot().state.selection.selected], ['b'])
 })
 
 test('terminal accordion skips disabled headers', () => {
