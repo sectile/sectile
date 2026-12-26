@@ -27,9 +27,7 @@ function prepareControllerEvent<State, Event, Command, Effect, Code extends stri
   current: RevisionSnapshot<State>,
   expectedRevision: number,
   event: Event,
-  reducer: EventReducer<State, Event, Command, Code>,
-  reconcile: SemanticControllerOptions<State, Event, Command, Effect, Code>['reconcile'],
-  toEffect: (command: Command) => Effect,
+  { reducer, reconcile, fits, toEffect }: SemanticControllerOptions<State, Event, Command, Effect, Code>,
 ): {
   readonly result: RevisionResult<State, Effect, CoreErrorCode | Code>
   readonly proposed: State
@@ -50,13 +48,13 @@ function prepareControllerEvent<State, Event, Command, Effect, Code extends stri
     revision: semantic.snapshot.revision,
     state: committed.value,
   })
+  const commands = fits === undefined || committed.value === semantic.snapshot.state
+    ? semantic.commands
+    : Object.freeze(semantic.commands.filter((command) => fits(command, committed.value)))
   return {
-    result: mapRevisionCommands(
-      Object.freeze({ ok: true as const, snapshot, commands: semantic.commands }),
-      toEffect,
-    ),
+    result: mapRevisionCommands(Object.freeze({ ok: true as const, snapshot, commands }), toEffect),
     proposed: semantic.snapshot.state,
-    commands: semantic.commands,
+    commands,
   }
 }
 
@@ -188,6 +186,12 @@ export interface SemanticControllerOptions<State, Event, Command, Effect, Code e
   readonly reducer: EventReducer<State, Event, Command, Code>
   /** Keeps the parts that an owner holds and takes the others from the proposal. */
   readonly reconcile?: ((previous: State, proposed: State, event: Event) => Result<State, Code>) | undefined
+  /**
+   * Whether a command still fits the state when that is not the one the event asked for, because an owner holds a part of
+   * it. One that does not is dropped, as the focus of an item in a menu that its owner has not opened. Defaults to every
+   * command.
+   */
+  readonly fits?: ((command: Command, state: State) => boolean) | undefined
   /** What the control itself does for a command. It runs before the effect of the command is published. */
   readonly execute?: ((command: Command) => void) | undefined
   readonly publishEffect?: ((effect: Effect) => void) | undefined
@@ -275,14 +279,7 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
             options.interactionIntent?.(event, previous.state) ?? 'mutate',
           )
           return permitted.ok
-            ? prepareControllerEvent(
-                previous,
-                expectedRevision ?? previous.revision,
-                event,
-                options.reducer,
-                options.reconcile,
-                options.toEffect,
-              )
+            ? prepareControllerEvent(previous, expectedRevision ?? previous.revision, event, options)
             : {
                 result: rejectRevisionInput<State, Effect, CoreErrorCode | Code>(previous, permitted.error),
                 proposed: previous.state,

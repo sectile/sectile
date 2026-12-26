@@ -94,6 +94,11 @@ export function hasCanonicalState(owner: object, state: object): boolean {
   return canonicalOwners.get(state) === owner
 }
 
+/** What a state was made for, such as the items that were there before other ones took their place. */
+export function canonicalOwner(state: object): object | undefined {
+  return canonicalOwners.get(state)
+}
+
 export function memoizeWeak<Key extends object, Value>(
   cache: WeakMap<Key, Value>,
   key: Key,

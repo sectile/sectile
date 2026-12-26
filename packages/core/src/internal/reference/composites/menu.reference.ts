@@ -1,32 +1,111 @@
-import type { StableID } from '../../../shared.js'; import type { Tree } from '../../../structures/tree.js'; import type { MenuCommand, MenuEvent, MenuPolicies, MenuState, MenuUpdate } from '../../composites/menu.composite.js'
-export type ReferenceMenuResult<ID extends StableID> = { readonly ok: true; readonly value: MenuUpdate<ID> } | { readonly ok: false; readonly errorClass: string; readonly errorCode: string }
-export function createReferenceMenuState<ID extends StableID>(open = false, current: ID | null = null, openPath: readonly ID[] = []): MenuState<ID> { return Object.freeze({ open, cursor: Object.freeze({ current }), openPath: Object.freeze([...openPath]) }) }
-export function applyReferenceMenuEvent<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, event: MenuEvent<ID>, policies: MenuPolicies<ID> = {}): ReferenceMenuResult<ID> {
-  const action = typeof event === 'string' ? event : event.type
-  if (action === 'open-popup') { if (state.open) return accepted(state); const id = typeof event === 'string' ? tree.roots.at(0) : null; return accepted(stateOf(true, id, []), id === null ? [] : [{ type: 'focus', id }]) }
-  if (event === 'close-popup') return accepted(stateOf(false, null, []), state.open ? [{ type: 'restore-focus' }] : [])
-  if (!state.open) return rejected('menu-closed')
-  const visible = tree.visible(state.openPath).ids
-  if (typeof event === 'object' && event.type === 'focus') { if (!visible.includes(event.id)) return rejected('menu-target-hidden'); const ancestors = new Set(tree.ancestorsOf(event.id) ?? []); return accepted(stateOf(true, event.id, state.openPath.filter((id) => ancestors.has(id))), [{ type: 'focus', id: event.id }]) }
-  const current = state.cursor.current
-  if (event === 'next-root' || event === 'previous-root') {
-    const roots = tree.roots.ids, ancestry = current === null ? [] : tree.ancestorsOf(current) ?? []
-    const root = ancestry.length > 0 ? ancestry[ancestry.length - 1] : current
-    if (roots.length === 0) return accepted(state)
-    const index = root === null ? -1 : roots.indexOf(root as ID), forward = event === 'next-root'
-    const target = roots[index < 0 ? forward ? 0 : roots.length - 1 : (index + (forward ? 1 : -1) + roots.length) % roots.length] as ID
-    const path = state.openPath.length && !tree.isLeaf(target) && !policies.disabled?.(target) ? [target] : []
-    return accepted(stateOf(true, target, path), [{ type: 'focus', id: target }])
+import type { StableID } from '../../../shared.js'
+import type { Tree } from '../../../structures/tree.js'
+import type { MenuCommand, MenuEvent, MenuRules, MenuState } from '../../composites/menu.composite.js'
+
+/**
+ * An open menu told by where the person is. `shown` says whether the submenu of that item is open. All the submenus above
+ * it are, and no other one is, so there is no path to keep. Only a menu without a current item has to name one.
+ */
+type Place<ID extends StableID> =
+  | { readonly at: ID; readonly shown: boolean }
+  | { readonly at: null; readonly path: readonly ID[] }
+
+export type ReferenceMenuResult<ID extends StableID> =
+  | {
+    readonly ok: true
+    readonly value: {
+      readonly state: { readonly open: boolean; readonly current: ID | null; readonly openPath: readonly ID[] }
+      readonly commands: readonly MenuCommand<ID>[]
+    }
   }
-  if (event === 'escape' || event === 'close-submenu') return close(tree, state)
-  if (current === null) { const id = tree.roots.at(event === 'last' ? tree.roots.size - 1 : 0); return accepted(stateOf(true, id, []), id === null ? [] : [{ type: 'focus', id }]) }
-  if (event === 'next' || event === 'previous' || event === 'first' || event === 'last') { const parent = tree.parentOf(current); const ids = parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? []; if (ids.length === 0) return accepted(state); const index = ids.indexOf(current); const target = event === 'first' ? 0 : event === 'last' ? ids.length - 1 : (index + (event === 'next' ? 1 : -1) + ids.length) % ids.length; const id = ids[target] as ID; return accepted(stateOf(true, id, state.openPath), [{ type: 'focus', id }]) }
-  if (action === 'open-submenu') { if (policies.disabled?.(current) === true) return accepted(state); const child = tree.childrenOf(current)?.at(0) ?? null; if (child === null) return accepted(state); const path = [...(tree.ancestorsOf(current) ?? [])].reverse().filter((id) => tree.isLeaf(id) === false); path.push(current); return typeof event === 'string' ? accepted(stateOf(true, child, path), [{ type: 'focus', id: child }]) : accepted(stateOf(true, current, path)) }
-  if (tree.isLeaf(current) !== true || policies.disabled?.(current) === true) return accepted(state)
-  if (typeof event === 'object' && event.type === 'invoke') return accepted(state, [{ type: 'invoke', id: current }])
-  return accepted(stateOf(false, null, []), [{ type: 'invoke', id: current }, { type: 'restore-focus' }])
+  | { readonly ok: false; readonly errorClass: string; readonly errorCode: string }
+
+export function applyReferenceMenuEvent<ID extends StableID>(
+  tree: Tree<ID>,
+  state: Pick<MenuState<ID>, 'open' | 'cursor' | 'openPath'>,
+  event: MenuEvent<ID>,
+  { disabled = () => false, persistent = false }: MenuRules<ID> = {},
+): ReferenceMenuResult<ID> {
+  /** The way down to an item, with the item itself at the end. */
+  const way = (id: ID): readonly ID[] => {
+    const parent = tree.parentOf(id)
+    return parent === null ? [id] : [...way(parent), id]
+  }
+  const beside = (id: ID | null): readonly ID[] => {
+    const parent = id === null ? null : tree.parentOf(id)
+    return parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? []
+  }
+  const children = (id: ID): readonly ID[] => tree.childrenOf(id)?.ids ?? []
+  const openOf = (place: Place<ID>): readonly ID[] =>
+    'path' in place ? place.path : place.shown ? way(place.at) : way(place.at).slice(0, -1)
+
+  const answer = (place: Place<ID> | null, commands: readonly MenuCommand<ID>[]): ReferenceMenuResult<ID> => ({
+    ok: true,
+    value: {
+      state: place === null
+        ? { open: false, current: null, openPath: [] }
+        : { open: true, current: place.at, openPath: openOf(place) },
+      commands,
+    },
+  })
+  const goes = (at: ID | undefined, shown = false): ReferenceMenuResult<ID> =>
+    at === undefined ? stays() : answer({ at, shown }, [{ type: 'focus', id: at }])
+  const refuses = (errorCode: string): ReferenceMenuResult<ID> => ({ ok: false, errorClass: 'transition-rejection', errorCode })
+
+  const { current } = state.cursor
+  const here: Place<ID> | null = !state.open ? null
+    : current === null ? { at: null, path: state.openPath } : { at: current, shown: state.openPath.includes(current) }
+  const stays = (commands: readonly MenuCommand<ID>[] = []): ReferenceMenuResult<ID> => answer(here, commands)
+  const type = typeof event === 'object' ? event.type : event
+
+  /** Everything that can close does. */
+  const leaves = (before: readonly MenuCommand<ID>[] = []): ReferenceMenuResult<ID> => {
+    if (here === null) return stays()
+    if (!persistent) return answer(null, [...before, { type: 'restore-focus' }])
+    const root = openOf(here)[0]
+    return root === undefined ? stays(before) : answer({ at: root, shown: false }, [...before, { type: 'focus', id: root }])
+  }
+  const enters = (id: ID): ReferenceMenuResult<ID> => disabled(id) ? stays() : goes(children(id)[0])
+
+  if (type === 'close-popup') return leaves()
+  if (type === 'open-popup') {
+    if (here !== null) return stays()
+    const focus = typeof event === 'object' && 'focus' in event ? event.focus : 'first'
+    const at = focus === false ? undefined : focus === 'last' ? tree.roots.ids.at(-1) : tree.roots.ids[0]
+    return at === undefined ? answer({ at: null, path: [] }, []) : goes(at)
+  }
+  if (here === null) return refuses('menu-closed')
+  const opened = openOf(here)
+  if (typeof event === 'object') {
+    if (event.type === 'focus') {
+      return tree.has(event.id) && way(event.id).slice(0, -1).every((id) => opened.includes(id))
+        ? goes(event.id)
+        : refuses('menu-target-hidden')
+    }
+    if (event.type === 'open-submenu') {
+      return here.at === null || disabled(here.at) || children(here.at).length === 0 ? stays() : answer({ at: here.at, shown: true }, [])
+    }
+  }
+  const items = beside(here.at), place = here.at === null ? null : items.indexOf(here.at)
+  const roots = tree.roots.ids, root = here.at === null ? null : roots.indexOf(way(here.at)[0] as ID)
+  const root2 = (index: number): ReferenceMenuResult<ID> => {
+    const id = roots[(index + roots.length) % roots.length]
+    return goes(id, id !== undefined && opened.length > 0 && children(id).length > 0 && !disabled(id))
+  }
+  switch (type) {
+    case 'first': return goes(items[0])
+    case 'last': return goes(items.at(-1))
+    case 'next': return goes(place === null ? items[0] : items[(place + 1) % items.length])
+    case 'previous': return goes(place === null ? items.at(-1) : items.at(place - 1))
+    case 'next-root': return root2(root === null ? 0 : root + 1)
+    case 'previous-root': return root2(root === null ? -1 : root - 1)
+    case 'open-submenu': return here.at === null ? goes(roots[0]) : enters(here.at)
+    case 'close-submenu': return goes(opened.at(-1))
+    case 'escape': return opened.length === 0 ? leaves() : goes(opened.at(-1))
+    case 'invoke':
+      if (here.at === null || disabled(here.at)) return stays()
+      if (children(here.at).length > 0) return enters(here.at)
+      return typeof event === 'object' ? stays([{ type: 'invoke', id: here.at }]) : leaves([{ type: 'invoke', id: here.at }])
+    default: return refuses('invalid-menu-event')
+  }
 }
-function close<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>): ReferenceMenuResult<ID> { const current = state.cursor.current; const parent = current === null ? null : state.openPath.at(-1) === current ? current : tree.parentOf(current); if (parent === null) return accepted(stateOf(false, null, []), [{ type: 'restore-focus' }]); const path = state.openPath.filter((id) => id !== parent && !(tree.ancestorsOf(id) ?? []).includes(parent)); return accepted(stateOf(true, parent, path), [{ type: 'focus', id: parent }]) }
-function stateOf<ID extends StableID>(open: boolean, current: ID | null, openPath: readonly ID[]): MenuState<ID> { return createReferenceMenuState(open, current, openPath) }
-function accepted<ID extends StableID>(state: MenuState<ID>, commands: readonly MenuCommand<ID>[] = []): ReferenceMenuResult<ID> { return { ok: true, value: { state, commands } } }
-function rejected<ID extends StableID>(errorCode: string): ReferenceMenuResult<ID> { return { ok: false, errorClass: 'transition-rejection', errorCode } }

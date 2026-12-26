@@ -9,7 +9,7 @@ import {
 } from './collection-window.js'
 import { sameStableIDOrder } from './identity.js'
 import type { InteractionState, InteractionStateInput } from './interaction.js'
-import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
+import { createCursorState, remainingItem, type CursorState } from './internal/state/cursor.state.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
 import { fail, ok } from './internal/kernel/foundation.js'
 import { createOwnedController, type ControlHost, type OwnedController } from './owned-controller.js'
@@ -210,34 +210,14 @@ export function synchronizeFeedWindow<ID extends StableID>(
     total,
   })
   if (!synchronized.ok) return synchronized
-  const current = replacement.current === undefined
-    ? remainingItem(items, state.cursor.current, previousItems)
-    : replacement.current
+  const before = state.cursor.current
+  const remaining = before === null ? null : remainingItem(previousItems ?? items, before, (id) => items.contains(id))
+  const current = replacement.current === undefined ? remaining ?? items.at(0) : replacement.current
   if (current !== null && !items.contains(current)) {
     return fail('transition-rejection', 'feed-cursor-outside-window', 'Replacement cursor must identify an item in the new feed window.')
   }
   const next = fromWindow(current === state.cursor.current ? state.cursor : createCursorState(current), synchronized.value)
   return ok(sameFeedState(state, next) ? state : next)
-}
-
-/** The item itself, the next one after it that is left, the nearest one before it, or else the first of the window. */
-function remainingItem<ID extends StableID>(
-  items: Sequence<ID>,
-  current: ID | null,
-  previousItems: Sequence<ID> | undefined,
-): ID | null {
-  if (current !== null && items.contains(current)) return current
-  const index = current === null ? null : previousItems?.indexOf(current) ?? null
-  if (index === null || previousItems === undefined) return items.at(0)
-  for (let next = index + 1; next < previousItems.size; next += 1) {
-    const id = previousItems.at(next)
-    if (id !== null && items.contains(id)) return id
-  }
-  for (let before = index - 1; before >= 0; before -= 1) {
-    const id = previousItems.at(before)
-    if (id !== null && items.contains(id)) return id
-  }
-  return items.at(0)
 }
 
 /** The items of a feed now, with what is known of their place in the whole collection. */

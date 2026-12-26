@@ -26,8 +26,10 @@ import { join } from 'node:path'
 // bytes. DOM, Terminal and Vue decided these and are 18,185 bytes smaller.
 // One order in which every change is told, one search by name for lists, trees and menus, and toasts and timers that keep
 // their time bring it to 607,945 bytes. DOM, Terminal and Vue decided these and are 23,321 bytes smaller.
+// One controller for every menu, which keeps its place through other items and closes a menu of the page only down to
+// its root items, brings it to 613,865 bytes. DOM, Terminal and Vue decided these and are 4,740 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 610_000,
+  javascriptBytes: 616_000,
 })
 
 async function files(directory) {

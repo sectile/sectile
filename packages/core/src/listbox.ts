@@ -17,10 +17,10 @@ import {
   type ListboxSelectionMode,
   type ListboxState,
 } from './internal/composites/listbox.composite.js'
-import type { OwnedSearch, SearchedController } from './owned-controller.js'
+import { createOwnedSearch, type SearchedController } from './owned-controller.js'
 import type { Result, StableID } from './shared.js'
 import type { Sequence } from './structures/sequence.js'
-import { tryCreateTypeahead, type TypeaheadOptions } from './typeahead.js'
+import type { TypeaheadOptions } from './typeahead.js'
 
 export {
   DEFAULT_LISTBOX_SELECTION_MODE,
@@ -86,17 +86,11 @@ export function createListboxController<ID extends StableID, Input, Effect>(
     const cleared = apply(state, 'clear')
     return cleared.ok && cleared.value.state.selection.size < state.selection.size
   }
-  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead)
-  if (typeahead?.ok === false) return typeahead
-  const search: OwnedSearch<ListboxState<ID>, ListboxEvent<ID>> | undefined = typeahead === undefined ? undefined : {
-    type: (key, state) => {
-      const found = typeahead.value.type(key, {
-        items: domain, current: state.cursor.current, eligible: policies.eligible, maxScan: policies.maxScan,
-      })
-      return found?.ok === true ? { ok: true, value: { type: 'focus', id: found.value } } : found
-    },
-    end: typeahead.value.end,
-  }
+  const { typeahead } = options
+  const search = createOwnedSearch<ID, ListboxState<ID>>(typeahead)(typeahead, (state) => ({
+    items: domain, current: state.cursor.current, eligible: policies.eligible, maxScan: policies.maxScan,
+  }))
+  if (!search.ok) return search
   return createChoiceController({
     name: 'listbox',
     domain,
@@ -109,6 +103,6 @@ export function createListboxController<ID extends StableID, Input, Effect>(
       if (event === 'clear') return clears(state) ? event : null
       return event === 'activate' && options.activationMode === 'toggle' ? 'toggle' : event
     },
-    search: () => search,
+    search: () => search.value,
   }, options, host)
 }

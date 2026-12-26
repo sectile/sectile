@@ -1,6 +1,8 @@
+/** A navigation menu is a menu that is a part of the page, so it is always open. */
 export {
-  applyMenuEvent as applyNavigationMenuEvent,
-  createMenuState as createNavigationMenuState,
+  applyPersistentMenuEvent as applyNavigationMenuEvent,
+  createPersistentMenuState as createNavigationMenuState,
+  tryCreatePersistentMenuState as tryCreateNavigationMenuState,
   type MenuCommand as NavigationMenuCommand,
   type MenuEvent as NavigationMenuEvent,
   type MenuPolicies as NavigationMenuPolicies,
@@ -9,9 +11,7 @@ export {
 } from './internal/composites/menu.composite.js'
 export {
   createMenuModel as createNavigationMenuModel,
+  tryCreateMenuModel as tryCreateNavigationMenuModel,
   type MenuModel as NavigationMenuModel,
 } from './menu.js'
 export type { TreeNodeInput as NavigationMenuItemDefinition } from './structures/tree.js'
-
-export { tryCreateMenuModel as tryCreateNavigationMenuModel } from './menu.js'
-export { tryCreateMenuState as tryCreateNavigationMenuState } from './internal/composites/menu.composite.js'

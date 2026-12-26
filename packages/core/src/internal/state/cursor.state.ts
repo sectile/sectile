@@ -43,3 +43,28 @@ export function reconcileCursor<ID extends StableID>(
 
   return state.current === next ? state : createCursorState(next)
 }
+
+/** The items as they were while the cursor stood in them. */
+export interface PreviousItems<ID extends StableID = StableID> extends Pick<CursorDomain<ID>, 'size' | 'at'> {
+  indexOf(id: ID): number | null
+}
+
+/** The item itself, the next one after it that is left, or the nearest one before it. Null when none of them is. */
+export function remainingItem<ID extends StableID>(
+  previousItems: PreviousItems<ID>,
+  current: ID,
+  remains: (id: ID) => boolean,
+): ID | null {
+  if (remains(current)) return current
+  const index = previousItems.indexOf(current)
+  if (index === null) return null
+  for (let next = index + 1; next < previousItems.size; next += 1) {
+    const id = previousItems.at(next)
+    if (id !== null && remains(id)) return id
+  }
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const id = previousItems.at(before)
+    if (id !== null && remains(id)) return id
+  }
+  return null
+}

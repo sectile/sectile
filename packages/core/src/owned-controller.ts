@@ -8,9 +8,15 @@ import {
   type InteractionStateInput,
 } from './interaction.js'
 import { rejectRevisionInput, type MachineUpdate, type RevisionResult, type RevisionSnapshot } from './revision.js'
-import type { Result, SectileError } from './shared.js'
+import type { Result, SectileError, StableID } from './shared.js'
 import type { TextSelectionInput } from './text.js'
-import type { TypedKey } from './typeahead.js'
+import {
+  createTypeaheadSession,
+  tryCreateTypeahead,
+  type TypeaheadOptions,
+  type TypeaheadScope,
+  type TypedKey,
+} from './typeahead.js'
 
 /** What a host adds to a control: how it reads its keys and how it names what the machine asks for. */
 export interface ControlHost<Input, Event, Command, Effect, State = unknown> {
@@ -56,6 +62,32 @@ export interface OwnedSearch<State, Event> {
   readonly end: () => void
 }
 
+/**
+ * Prepares the search of a control that goes to the item found. `scopeOf` names the items to look through, or null for a
+ * state in which there are none. A control whose owner puts other items in place keeps what a person has typed.
+ */
+export function createOwnedSearch<ID extends StableID, State>(
+  first: TypeaheadOptions<ID> | undefined,
+): (
+  typeahead: TypeaheadOptions<ID> | undefined,
+  scopeOf: (state: State) => TypeaheadScope<ID> | null,
+) => Result<OwnedSearch<State, { readonly type: 'focus'; readonly id: ID }> | undefined> {
+  const session = first?.session ?? createTypeaheadSession()
+  return (typeahead, scopeOf) => {
+    if (typeahead === undefined) return { ok: true, value: undefined }
+    const created = tryCreateTypeahead<ID>({ ...typeahead, session: typeahead.session ?? session })
+    if (!created.ok) return created
+    const { type, end } = created.value
+    return { ok: true, value: {
+      type: (key, state) => {
+        const scope = scopeOf(state), found = scope === null ? null : type(key, scope)
+        return found?.ok === true ? { ok: true, value: { type: 'focus', id: found.value } } : found
+      },
+      end,
+    } }
+  }
+}
+
 export interface OwnedMachine<State, Event, Command, Input, Values extends object> {
   readonly name: string
   readonly initial: Result<State>
@@ -63,6 +95,8 @@ export interface OwnedMachine<State, Event, Command, Input, Values extends objec
   readonly apply: (state: State, event: Event) => Result<MachineUpdate<State, Command>>
   /** Keeps the parts that the owner holds and takes the others from the proposal. */
   readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State>
+  /** Whether a command still fits a state in which the owner kept a part. One that does not is dropped. */
+  readonly fits?: ((command: Command, state: State) => boolean) | undefined
   readonly intent: (event: Event) => InteractionIntent
   /** What the control itself does for a command, before the host and the application hear of it. */
   readonly execute?: ((command: Command) => void) | undefined
@@ -138,6 +172,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
     initial: machine.initial,
     reducer: machine.apply,
     reconcile: machine.reconcile,
+    fits: machine.fits,
     notify: owned.map(({ value }) => (previous: State, proposed: State) => {
       const before = value.read(previous), after = value.read(proposed)
       if (!same(value, before, after)) value.notify(after, before)
@@ -244,7 +279,7 @@ export interface HostPresence extends OwnerPresence {
 
 /** A control whose owner can put other items and rules in the place of the old ones. */
 export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, Values extends object>
-  extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'intent' | 'execute' | 'report' | 'refine'> {
+  extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'fits' | 'intent' | 'execute' | 'report' | 'refine'> {
   /** Checks a configuration and makes from it what the rules need. */
   readonly prepare: (configuration: Configuration) => Result<Setup>
   readonly create: (setup: Setup) => Result<State>
@@ -292,6 +327,7 @@ export function createConfiguredController<
     values: machine.values,
     apply: (state, event) => machine.apply(setup, state, event),
     reconcile: (previous, proposed, event) => machine.reconcile(setup, previous, proposed, event),
+    fits: machine.fits,
     intent: machine.intent,
     execute: machine.execute,
     report: machine.report,

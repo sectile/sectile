@@ -26,6 +26,7 @@ import {
 import type { CheckedValue } from './internal/state/checked.state.js'
 import {
   createConfiguredController,
+  createOwnedSearch,
   type ConfiguredController,
   type ControlHost,
   type OwnedSearch,
@@ -36,7 +37,7 @@ import {
 import type { Result, StableID } from './shared.js'
 import type { Sequence } from './structures/sequence.js'
 import type { Tree } from './structures/tree.js'
-import { createTypeaheadSession, tryCreateTypeahead, type TypeaheadOptions } from './typeahead.js'
+import type { TypeaheadOptions } from './typeahead.js'
 
 export {
   applyTreeViewEvent,
@@ -230,24 +231,13 @@ export function createCheckboxTreeController<ID extends StableID, Input, Effect>
   }) }
 }
 
-/** What a person has typed goes on while the owner puts other rows and rules in place. */
+/** Finds the rows that are shown. */
 function createTreeSearch<ID extends StableID>(
-  { typeahead: first }: TreeRows<ID>,
+  first: TreeRows<ID>,
 ): (rows: TreeRows<ID>, eligible?: (id: ID) => boolean) => Result<OwnedSearch<TreeViewState<ID>, TreeViewEvent<ID>> | undefined> {
-  const session = first?.session ?? createTypeaheadSession()
-  return ({ tree, typeahead }, eligible) => {
-    if (typeahead === undefined) return { ok: true, value: undefined }
-    const created = tryCreateTypeahead<ID>({ ...typeahead, session: typeahead.session ?? session })
-    if (!created.ok) return created
-    const { type, end } = created.value
-    return { ok: true, value: {
-      type: (key, state) => {
-        const found = type(key, { items: visibleTreeViewRows(tree, state), current: state.cursor.current, eligible })
-        return found?.ok === true ? { ok: true, value: { type: 'focus', id: found.value } } : found
-      },
-      end,
-    } }
-  }
+  const prepare = createOwnedSearch<ID, TreeViewState<ID>>(first.typeahead)
+  return ({ tree, typeahead }, eligible) =>
+    prepare(typeahead, (state) => ({ items: visibleTreeViewRows(tree, state), current: state.cursor.current, eligible }))
 }
 
 /** Brings the live checkboxes to the values of the state, which stays the only owner of them. */
