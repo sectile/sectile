@@ -1,6 +1,6 @@
 ---
 title: DOM capabilities
-description: Native links, scroll spy, loaded content, cut-off text, layer hosting, find-in-page panels, fullscreen, media gestures, and reorder interaction in the DOM host.
+description: Native links, scroll spy, loaded content, cut-off text, layer hosting, find-in-page panels, fullscreen, comboboxes, media gestures, and reorder interaction in the DOM host.
 ---
 
 # DOM capabilities
@@ -568,6 +568,47 @@ const typeahead = {
 A control that the page makes anew while a person types loses the text. Give both
 the same `session`, from `createTypeaheadSession()`, to keep it. The Vue components
 do so by themselves.
+
+## Comboboxes
+
+`createCombobox`, from `@sectile/dom/combobox`, keeps a text, the text that is
+searched for, the open state, the current candidate and the chosen value apart:
+
+```ts
+const combobox = createCombobox({
+  input, popup, items: [{ id: 'icn', label: 'Incheon' }, { id: 'pus', label: 'Busan' }],
+  policies: { matches: (label, query) => label.startsWith(query) },
+  onValueChange: ({ value }) => { airport = value },
+})
+combobox.setItemAttributes(option, { id: 'icn' })
+```
+
+- The text names the value. It is the label of a value that the page starts with,
+  that an application gives later, or whose candidate arrives late. A text that
+  someone types is searched for, also when it equals that label.
+- A value stays when the candidates no longer hold it. Leave `matches` out when a
+  server searches, listen to `onSearch`, and pass what it finds to
+  `configure({ items })`. Each new array counts as the answer to the present
+  search and offers its first match.
+- <kbd>Down</kbd> and <kbd>Up</kbd> open the list at the value, or else at the first
+  and the last candidate. They pass `disabledItems` and what `eligible` refuses,
+  and nobody can take those.
+- A candidate can be taken only while the list is open and the candidate matches.
+  A click also takes one while an input method is still composing. The composed
+  text is settled first.
+- `handleEvent('clear')` gives up the value and empties the text, as a button
+  beside the input does. The list stays as it is.
+- Give each candidate that is on the page its element with `setItemAttributes`,
+  and take it back with `releaseItem` when the element goes. `aria-activedescendant`
+  names the current candidate as long as it has one and the list is open.
+- `autocomplete: 'none'` tells assistive technology that the list stays the same
+  whatever is typed.
+
+An application that keeps the text itself passes `inputState` and answers
+`onInputStateChange` with `syncControlledValues()`. The input shows what was typed
+until that answer, and then the text of the owner. A text field follows the same
+rule. A change that an input method makes is compared with the text of the owner,
+so an owner that shortened or refused the previous text gets the right range.
 
 ## Toasts
 

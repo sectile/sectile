@@ -1,6 +1,6 @@
 ---
 title: Vue capabilities
-description: Component contracts for scroll spy, loaded content, cut-off text, calendars, form labels, links, fullscreen, media gestures, drawers, reorder, editing fields, tooltips, navigation menus, and modal popups.
+description: Component contracts for scroll spy, loaded content, cut-off text, calendars, form labels, links, fullscreen, media gestures, drawers, reorder, editing fields, comboboxes, tooltips, navigation menus, and modal popups.
 ---
 
 # Vue capabilities
@@ -425,6 +425,44 @@ find nothing. `typeahead` changes the rules with `matches` and `timeoutMs`, as
 
 A typed text goes on while the page renders again, also when the items change in
 between.
+
+## Comboboxes
+
+`ComboboxRoot` follows the rules of
+[DOM capabilities](../dom/capabilities.md#comboboxes). The text of a value is its
+label, so an application binds the value alone and gives `inputValue` only when it
+writes the text itself.
+
+```vue
+<script setup lang="ts">
+async function search(query: string) { found.value = await readCities(query) }
+</script>
+
+<template>
+  <ComboboxRoot v-model="city" :items="found" @search="search">
+    <ComboboxInput />
+    <ComboboxContent>
+      <ComboboxResults v-slot="{ items }">
+        <ComboboxItem v-for="{ id, label } in items" :key="id" :value="id">{{ label }}</ComboboxItem>
+      </ComboboxResults>
+    </ComboboxContent>
+  </ComboboxRoot>
+</template>
+```
+
+- `search` tells of each text that is searched for, and of an empty one once a
+  candidate is chosen or the text is cleared. `update:inputValue` tells of every
+  text, also of the name of a chosen value.
+- Another array in `items` is the answer to the present search and offers its first
+  match. Give a new one only once the candidates are there, and keep an array that
+  a template would otherwise write anew in every render.
+- `disabledItems` names the candidates that show and cannot be chosen.
+- `clear()` of the root gives up the value and empties the text. It returns `false`
+  while the control is disabled or read-only.
+- A form submits the text of `ComboboxInput` under its `name`. Submit the value with
+  a hidden input when the server needs the identity.
+- A form reset brings back `defaultValue` with its label, and `defaultInputValue`
+  where one was given.
 
 ## Toasts
 

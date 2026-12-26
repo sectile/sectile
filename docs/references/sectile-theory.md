@@ -1254,6 +1254,7 @@ Up/down은 visible sequence navigation, right/left는 expansion/parent policy다
 
 ```text
 text
+× query
 × popup state
 × one choice structure(sequence | grid | tree)
 × cursor
@@ -1261,6 +1262,8 @@ text
 × filter/typeahead policy
 × focus/accept command
 ```
+
+Query는 text에서 계산되는 값이 아니라 독립된 상태다. 같은 text라도 선택한 값의 이름일 때는 query가 없고, 사용자가 입력했을 때는 query다. Candidate 목록은 query에 대한 답이므로 목록에 없다는 이유로 selection을 잃지 않는다.
 
 Active composition 중 candidate accept는 rejection하거나 adapter가 composition을 먼저 명시적으로 commit/cancel해야 한다. Composing text를 committed filter query로 암묵적으로 사용하지 않는다.
 
