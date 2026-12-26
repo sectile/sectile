@@ -128,7 +128,7 @@ export function createUnitPickerController<Input>(
       configuration: fieldRules(unit),
       read: ({ value }: DatePickerState) => value,
       ask: (value) => ok<PickerEvent>({ type: 'set-value', value }),
-      replaces: (event: PickerEvent) => picks(event, unit) || (typeof event === 'object' && event.type === 'set-value'),
+      replaces: (event: PickerEvent) => picks(event, unit) || (typeof event === 'object' && event?.type === 'set-value'),
     }),
   } })
   return created.ok ? ok(Object.freeze({ ...created.value.controller, fields: created.value.fields })) : created
@@ -144,7 +144,7 @@ export function createUnitRangePickerController<Input>(
       ask: (value) => ok<RangePickerEvent>({ type: 'commit-range', value }),
       // The first of two picks leaves the range as it is.
       replaces: (event: RangePickerEvent, { anchor }) => anchor === null
-        && (picks(event, unit) || event === 'clear' || (typeof event === 'object' && event.type === 'commit-range')),
+        && (picks(event, unit) || event === 'clear' || (typeof event === 'object' && event?.type === 'commit-range')),
     }),
   } })
   return created.ok ? ok(Object.freeze({ ...created.value.controller, fields: created.value.fields })) : created

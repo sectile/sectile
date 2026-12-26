@@ -53,15 +53,15 @@ export function applyRangePickerUnitEvent(
   const { value, anchor } = valid.value, { calendar } = state, policies = calendarUnitPolicies(requested, unit)
   const update = (range: DateRange | null, first: DateValue | null, shown: DatePickerState): TemporalResult<DateRangePickerUpdate> =>
     createMachineUpdate(rangeState(state, { value: range, anchor: first, calendar: shown }))
-  if (event === 'clear' || (typeof event === 'object' && event.type === 'commit-range' && event.value === null)) {
+  if (event === 'clear' || (typeof event === 'object' && event?.type === 'commit-range' && event.value === null)) {
     return policies.required === true
       ? fail('transition-rejection', 'date-range-picker-value-required', 'Date range picker requires a range.')
       : update(null, null, calendar)
   }
-  if (typeof event === 'object' && event.type === 'set-value') {
+  if (typeof event === 'object' && event?.type === 'set-value') {
     return fail('transition-rejection', 'unsupported-date-range-picker-set-value', 'Date range picker values must be synchronized as ranges.')
   }
-  if (typeof event === 'object' && event.type === 'commit-range') {
+  if (typeof event === 'object' && event?.type === 'commit-range') {
     const range = unitRange(event.value!, unit, weekStartsOn)
     if (!range.ok) return transitionFailure(range)
     const { start, end } = range.value

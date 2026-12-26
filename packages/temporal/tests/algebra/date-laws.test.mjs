@@ -1,4 +1,3 @@
-/* Law evidence: TMP-01 TMP-02 TMP-03 TMP-04 TMP-05 TMP-06 TMP-07 TMP-08 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {

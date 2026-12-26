@@ -58,7 +58,7 @@ export function applyPickerUnitEvent(
 
 /** Opens, closes and moves a calendar of days whose picks go elsewhere, such as into a value with a time. */
 export function browsePicker(state: DatePickerState, event: PickerEvent, policies: CalendarPolicies = {}): TemporalResult<DatePickerUpdate> {
-  return picks(event, 'day') || (typeof event === 'object' && event.type === 'set-value') ? unsupported() : applyPickerUnitEvent(state, event, policies, 'day')
+  return picks(event, 'day') || (typeof event === 'object' && event?.type === 'set-value') ? unsupported() : applyPickerUnitEvent(state, event, policies, 'day')
 }
 
 /** Shows a day in a calendar and puts the highlight on it. */
@@ -71,14 +71,14 @@ export function showPickerDate(state: DatePickerState, date: DateValue, open: bo
 
 /** Whether an event picks a day, or the period that a calendar of this unit picks. */
 export function picks(event: string | { readonly type: string }, unit: CalendarUnit): boolean {
-  const type = typeof event === 'string' ? event : event.type
+  const type = typeof event === 'string' ? event : event?.type
   return type === 'select' || type === 'select-highlighted' || type === 'select-date'
     || (type === 'select-month' && unit === 'month') || (type === 'select-year' && unit === 'year')
 }
 
 /** What an event asks of a picker: a read-only one still opens and turns its pages, and a disabled one only closes. */
 export function pickerIntent(event: string | { readonly type: string }, { open }: { readonly open: boolean }, unit: CalendarUnit): InteractionIntent {
-  const type = typeof event === 'string' ? event : event.type
+  const type = typeof event === 'string' ? event : event?.type
   if (type === 'close' || (type === 'toggle' && open)) return 'configure'
   return picks(event, unit) || type === 'clear' || type === 'commit-range' || (type.startsWith('set-') && type !== 'set-view-mode') ? 'mutate' : 'navigate'
 }

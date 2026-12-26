@@ -6,7 +6,7 @@ const created = createDateRangeFieldController(
   { defaultStartValue: { year: 2026, month: 10, day: 14 }, format, onValueChange: next => { next?.end.day satisfies number | undefined } },
   {
     toEvent: (event: DateRangeFieldEvent) => event, toEffect: command => command.endpoint,
-    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'Unknown input.' }),
+    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'Unknown input.' }),
   },
 )
 if (created.ok) created.value.fields.start.readDraft()?.ok satisfies boolean | undefined

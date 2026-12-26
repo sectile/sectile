@@ -122,7 +122,7 @@ export function editRangeField<Value, Part extends string, Style extends FieldSt
   if (event.type === 'focus') return change({ active: endpoint }, [{ type: 'focus-endpoint', endpoint }])
   const edited = edit(endpoint, event.event)
   if (!edited.ok) return edited
-  if (required && edited.value.value === null && (event.event === 'commit' || (typeof event.event === 'object' && event.event.type === 'set-value'))) {
+  if (required && edited.value.value === null && (event.event === 'commit' || (typeof event.event === 'object' && event.event?.type === 'set-value'))) {
     return valueRequired(field, endpoint)
   }
   const next = change({ [endpoint]: edited.value, active: endpoint })

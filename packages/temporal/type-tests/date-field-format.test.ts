@@ -5,7 +5,7 @@ applyDateFieldEvent(state, 'increment-segment')
 formatDateFieldValue(state.value!, format)
 const created = createDateFieldController(
   { defaultValue: state.value, format, onValueChange: next => { next?.year satisfies number | undefined } },
-  { toEvent: (event: DateFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'Unknown input.' }) },
+  { toEvent: (event: DateFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'Unknown input.' }) },
 )
 if (created.ok) {
   created.value.configure({ granularity: 'month', policies: { required: true } })

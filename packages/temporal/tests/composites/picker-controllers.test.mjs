@@ -783,3 +783,18 @@ test('the fields of a picker show the rules that they have, and take none and no
   const { range } = create(createDateRangePickerController, { defaultValue: span(14, 20), readOnly: true }).fields
   assert.deepEqual([range.configuration.readOnly, range.configure, ends(range)], [true, undefined, ['2026-10-14', '2026-10-20']])
 })
+
+test('every date control refuses what is no event of it', async () => {
+  const root = new URL('../../.verification-dist/', import.meta.url)
+  const modules = ['calendar', ...['date', 'time', 'date-time', 'date-range', 'time-range', 'date-time-range'].map((name) => `fields/${name}-field`),
+    ...['date', 'date-range', 'date-time', 'date-time-range'].map((name) => `pickers/${name}-picker`),
+    ...['week', 'week-range', 'month', 'month-range', 'year', 'year-range'].map((name) => `pickers/period/${name}-picker`)]
+  for (const module of modules) {
+    const parts = await import(new URL(`${module}.js`, root))
+    const [name] = Object.keys(parts).filter((key) => /^apply\w+Event$/u.test(key))
+    const state = parts[name.replace('apply', 'create').replace('Event', 'State')]({ referenceDate: day(1) })
+    for (const event of [null, undefined, 1, {}, 'other', { type: 'other' }]) {
+      assert.equal(parts[name](state, event).error?.class, 'transition-rejection', `${name} ${JSON.stringify(event)}`)
+    }
+  }
+})

@@ -9,7 +9,7 @@ applyTimeFieldEvent(state, 'increment-segment')
 createTimeRangeFieldState({ startFormat: format, endFormat: format })
 const created = createTimeFieldController(
   { value: state.value, format, policies: { step: { minute: 15 } } },
-  { toEvent: (event: TimeFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'Unknown input.' }) },
+  { toEvent: (event: TimeFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'Unknown input.' }) },
 )
 // @ts-expect-error Date parts have no step in a time field.
 if (created.ok) created.value.configure({ policies: { step: { day: 1 } } })

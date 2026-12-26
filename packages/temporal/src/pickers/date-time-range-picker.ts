@@ -138,7 +138,7 @@ export function applyDateTimeRangePickerEvent(
 
   if (event === 'clear') return commit(state, null, policies)
   if (event === 'select-highlighted') return pickDate(state, state.calendar.highlighted, policies)
-  if (typeof event === 'object') {
+  if (typeof event === 'object' && event !== null) {
     switch (event.type) {
       case 'set-value': return commit(state, event.value, policies, event.value?.start.date)
       case 'select-date': return pickDate(state, event.value, policies)

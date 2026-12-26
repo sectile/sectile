@@ -165,7 +165,7 @@ export function applyCalendarUnitEvent(
     }
     return Object.hasOwn(STEPS, event) ? move(stepFrom(highlighted, STEPS[event], { policies, unit })) : unsupported()
   }
-  switch (event.type) {
+  switch (event?.type) {
     case 'navigate-period': {
       const wish = navigation(highlighted, event, policies)
       return wish.ok ? move(wish.value) : wish

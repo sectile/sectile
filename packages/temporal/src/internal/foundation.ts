@@ -1,5 +1,5 @@
 import type { ErrorClass } from '@sectile/core'
-import { failResult, okResult } from '@sectile/core/result'
+import { asTransitionRejection, failResult, okResult } from '@sectile/core/result'
 import type { TemporalErrorCode, TemporalResult } from '../error.js'
 
 export function ok<T>(value: T): TemporalResult<T> {
@@ -22,5 +22,5 @@ export function freezeArray<T>(values: readonly T[]): readonly T[] {
 export function transitionFailure(
   result: Extract<TemporalResult<unknown>, { readonly ok: false }>,
 ): TemporalResult<never> {
-  return { ok: false, error: { ...result.error, class: 'transition-rejection' } }
+  return asTransitionRejection<never, TemporalErrorCode>(result)
 }

@@ -21,7 +21,7 @@ findCalendarPeriodTarget(state, 'month', 0)
 const day = { year: 2026, month: 5, day: 10 }
 const host: CalendarHost<string> = {
   toKey: (key) => key === 'ArrowLeft' ? 'left' : key === 'Escape' ? 'close' : null,
-  unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'Unknown input.' }),
+  unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'Unknown input.' }),
 }
 const calendar = createCalendarController({ value: day, onHighlightedValueChange: next => { next.day satisfies number } }, host)
 if (calendar.ok) {

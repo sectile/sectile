@@ -11,7 +11,7 @@ parseDateTimeFieldValue('15:24:38 2026-10-14', format)
 const state = createDateTimeFieldState({ format })
 applyDateTimeFieldEvent(state, 'cancel')
 const created = createDateTimeFieldController({ defaultValue: null, format }, {
-  toEvent: (event: DateTimeFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'Unknown input.' }),
+  toEvent: (event: DateTimeFieldEvent) => event, unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'Unknown input.' }),
 })
 if (created.ok) created.value.readLoosely('2026-10-14 15:24')?.time.hour satisfies number | undefined
 // @ts-expect-error DateTime state consumes a combined format, not a date-only handle.

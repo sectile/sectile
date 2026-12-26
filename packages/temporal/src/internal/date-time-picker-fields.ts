@@ -34,7 +34,7 @@ export function timeFieldRules({ timeFormat, disabled = false, readOnly = false 
 
 /** Whether an event is one of some kinds. */
 export const isAnyOf = (...types: readonly string[]) => (event: string | { readonly type: string }): boolean =>
-  types.includes(typeof event === 'string' ? event : event.type)
+  types.includes(typeof event === 'string' ? event : event?.type)
 
 /** What a typed time asks of its picker. An empty text is no time, which matters as soon as there is a day for it. */
 export function askTime<Event>(
