@@ -5,6 +5,7 @@ import {
   applyLayerStackEvent,
   getDismissLayer,
   getTopLayer,
+  isLayerHidden,
   type LayerStackState,
   getInteractiveLayerIDs,
   type LayerDismissReason,
@@ -16,6 +17,7 @@ import { attemptAll } from '@sectile/core/adapter-runtime'
 import { failResult, okResult, SectileResultError, type Result } from '@sectile/core/result'
 import type { CoreErrorCode } from '@sectile/core'
 import { isEventInside } from '../../interact-outside.js'
+import { connectLayerOrder } from '../../internal/layer-order.js'
 import { connectTopLayerRegions } from './regions.js'
 import type { TopLayerPainter } from './top-layer.js'
 
@@ -97,7 +99,7 @@ export interface DOMLayerRegistration {
   readonly id: string
   readonly layer: LayerInput<string>
   readonly surface: HTMLElement
-  readonly owner: HTMLElement
+  readonly owner: Element
   readonly close: CloseLayer
   readonly suspend?: () => void
   /** Controlled hosts request dismissal before publishing their accepted close. */
@@ -222,6 +224,17 @@ class ManagedDOMLayers implements DOMLayerManager {
   public constructor(document: Document | undefined, key: object) {
     this.#document = document
     this.#regions = connectTopLayerRegions(key, () => this.#paintTopLayer())
+    connectLayerOrder(key, () => this.#topGeneration())
+  }
+
+  /** The visible layer above all others. A tooltip is above none, because it lets a press beside it through. */
+  #topGeneration(): number {
+    const { stack } = this.#state
+    for (let index = stack.layers.length - 1; index >= 0; index -= 1) {
+      const { id, mode } = stack.layers[index]!
+      if (mode !== 'tooltip' && !isLayerHidden(stack, id)) return this.#generations.get(id) ?? 0
+    }
+    return 0
   }
 
   readonly #capturePointer = (event: PointerEvent): void => {
@@ -834,7 +847,7 @@ class ManagedDOMLayers implements DOMLayerManager {
     this.#topLayer = painter(this.#document, current, desired, wanted)
   }
 
-  #implicitParentID(owner: HTMLElement): string | null {
+  #implicitParentID(owner: Element): string | null {
     for (let index = this.#state.stack.layers.length - 1; index >= 0; index -= 1) {
       const layer = this.#state.stack.layers[index]!
       if (this.#surfaces.get(layer.id)?.contains?.(owner) === true) return layer.id

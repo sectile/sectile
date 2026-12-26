@@ -31,7 +31,7 @@ export interface PositionEngineCapabilities {
 
 export interface PositionEngineOptions {
   readonly root: HTMLElement
-  readonly reference: HTMLElement
+  readonly reference: Element
   readonly anchorRect?: Rect | undefined
   readonly measureAnchorRect?: (() => Rect | undefined) | undefined
   readonly arrow?: HTMLElement | undefined
@@ -204,6 +204,8 @@ function selectResolvedPositionRoute(options: ResolvedPositionEngineOptions): Po
     && capabilities.positionArea
   const semantic = (options.collisionBoundary === undefined || options.collisionBoundary === 'viewport')
     && options.arrow === undefined
+    // A shape of a drawing has no CSS box to stand at.
+    && options.reference.namespaceURI === options.root.namespaceURI
     // Only the measured route can tell whether the anchor is in view.
     && !measuresAnchor(options)
     && !options.flip && !options.shift
@@ -885,7 +887,7 @@ function projectCSS(
   const side = options.side ?? 'bottom'
   const align = options.align ?? 'center'
   const topLayer = inTopLayer(options.root)
-  writeStyle(styles, options.reference, 'anchor-name', anchorName, diagnostics)
+  writeStyle(styles, options.reference as HTMLElement, 'anchor-name', anchorName, diagnostics)
   writeStyle(styles, options.root, 'position-anchor', anchorName, diagnostics)
   // In the top layer both strategies place the root against the anchor alone.
   // WebKit applies anchor scroll compensation to an absolute top-layer root in

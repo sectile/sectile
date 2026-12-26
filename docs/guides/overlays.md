@@ -14,6 +14,8 @@ Every open overlay has one of three placements. The surface and its backdrop rep
 
 The trigger opens an overlay and gets focus back. The anchor decides where it appears. They are the same element unless you set `anchor`. [Floating positioning](positioning.md) covers the anchored placement.
 
+A trigger and an anchor are any element that you render, a shape inside an SVG drawing too. The type for both is `AnchorElement`, which `@sectile/dom/position`, `@sectile/vue/popover` and `@sectile/opus` export. Give a shape that is a trigger `tabindex="0"`, `role="button"` and a name, because it has none of its own. Select, Combobox, Cascade Select and Tree Select open from an HTML control only, whose value they show.
+
 A trigger keeps the `disabled` or `aria-disabled` you give it. A disabled root disables its trigger as well, and enabling the root brings back what you gave. A trigger with `aria-disabled="true"` can still take focus and show a tooltip, but it opens no popup.
 
 An overlay with `inline` is part of the page. It has no `data-placement` and does not open, close or stack. The Opus drawer and sheet have no `inline`; use an `aside` for a panel that is part of the page.
@@ -117,6 +119,8 @@ The reasons are `escape`, `interact-outside`, `focus-leave`, `close-button`, `tr
 `closeOnFocusLeave` acts only while the overlay is not modal. Switching to another window does not count as leaving.
 
 Escape and a press outside close the topmost overlay only. An open tooltip does not hold back a press outside: the overlay below it answers. An overlay that is disabled while it is open can still be closed in every way it offers, and does not open again.
+
+Menu, Menubar and Navigation Menu are a part of the page, so they stay open and only their submenus close. Escape closes the innermost one. A press or a focus outside the items closes all of them and leaves the focus where the person put it. They do not stack with overlays: a press outside that closes an open submenu also reaches the overlay around the menu.
 
 ## Show an overlay as a sheet
 

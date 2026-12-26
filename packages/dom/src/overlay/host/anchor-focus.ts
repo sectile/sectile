@@ -2,13 +2,14 @@
  * The focus side of hiding an overlay: visible focus inside keeps it shown, and focus left there by a pointer moves
  * to the trigger before the overlay hides and returns when it shows.
  */
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import { holdsFocus, innermostFocusOf } from '../../internal/focus-loss.js'
 import { focusElement, focusIsVisible } from '../focus.js'
 
 export interface AnchorFocusContext {
   /** The surface and the surfaces of the layers opened from it. */
   readonly surfaces: () => readonly HTMLElement[]
-  readonly fallback: () => HTMLElement | undefined
+  readonly fallback: () => AnchorElement | undefined
 }
 
 export interface AnchorFocus {

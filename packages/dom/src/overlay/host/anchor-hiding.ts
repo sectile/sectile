@@ -3,6 +3,7 @@
  * Nothing here runs while the anchor is in view.
  */
 import { isLayerHidden } from '@sectile/core/layer-stack'
+import type { AnchorElement } from '../../position.js'
 import { acquireIsolation, type IsolationLease } from '../modal/isolation.js'
 import { acquireConcealment, type ConcealmentLease } from '../position/concealment.js'
 import type { AnchorVisibility } from '../position/anchor-measurement.js'
@@ -14,9 +15,9 @@ import type { OverlayPlacementHost } from './capability.contracts.js'
 const CONCEALED = 'data-anchor-concealed'
 
 export interface AnchorHidingOptions {
-  readonly anchor: () => HTMLElement | undefined
+  readonly anchor: () => AnchorElement | undefined
   /** Where focus held by a pointer goes while the overlay is hidden. */
-  readonly fallback: () => HTMLElement | undefined
+  readonly fallback: () => AnchorElement | undefined
   readonly policy: () => AnchorHiddenPolicy
   /** Measures again; the answer arrives through `visibility`. */
   readonly remeasure: () => void

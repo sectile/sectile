@@ -1,4 +1,4 @@
-import type { PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../../position.js'
+import type { AnchorElement, PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../../position.js'
 import { assertPositionOptions, createPosition, manualPositionConnection, snapshotPositionRect, type DOMPositionOptions, type PositionConnection } from '../position/position.connection.js'
 import { getDOMLayerManager } from '../layer/manager.js'
 import type { AnchorVisibility } from '../position/anchor-measurement.js'
@@ -20,14 +20,14 @@ export interface AnchoredPositionOptions extends PositionOptions {
 export interface PopupPositionOptions extends AnchoredPositionOptions {
   readonly position?: boolean
   /** Omit to retain the reference; null restores the original trigger fallback. */
-  readonly anchor?: HTMLElement | null
+  readonly anchor?: AnchorElement | null
   /** Omit to retain the viewport snapshot; null restores live element geometry. */
   readonly anchorRect?: PositionRect | null
 }
 
 /** Construction options of an anchored surface. The anchor owns geometry and defaults to the trigger. */
 export interface AnchoredOptions extends AnchoredPositionOptions {
-  readonly anchor?: HTMLElement
+  readonly anchor?: AnchorElement
   /** Viewport snapshot; trigger/anchor remains the document and lifecycle context. */
   readonly anchorRect?: PositionRect
   readonly arrow?: HTMLElement
@@ -37,7 +37,7 @@ export interface AnchoredOptions extends AnchoredPositionOptions {
 
 export interface AnchoredSurface {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement | undefined
+  readonly trigger?: AnchorElement | undefined
   /** The accepted open state of the family. */
   readonly open: () => boolean
   /** The family's `whenAnchorHidden` when the options omit it. */
@@ -52,7 +52,7 @@ export interface AnchoredSurface {
 
 export interface AnchoredPlacement extends OverlayPlacementStrategy {
   /** The element the surface is positioned against. */
-  readonly anchor: HTMLElement | undefined
+  readonly anchor: AnchorElement | undefined
   /** Positions an open surface, and pauses or releases the engine of a closed one. */
   reconcile(): void
   sync(options: PopupPositionOptions): void
@@ -67,7 +67,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   const onAnchorPositioned = options.onAnchorPositioned
   let reference = options.anchor ?? trigger
   let anchorRect = snapshotPositionRect(options.anchorRect)
-  let pending: HTMLElement | undefined
+  let pending: AnchorElement | undefined
   let connected = false
   /** The surface came from another placement and is placed without being concealed first. */
   let shown = false
@@ -81,7 +81,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   }
   let policy = policyOf(options)
   // An anchor that was never in the document is unseen rather than removed.
-  let attached: HTMLElement | undefined
+  let attached: AnchorElement | undefined
   const report = (visibility: AnchorVisibility): void => {
     hiding?.visibility(visibility === 'removed' && attached !== reference ? 'hidden' : visibility)
   }
@@ -116,7 +116,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   let position: PositionConnection = options.position === false ? manualPositionConnection
     : createPosition(positionOptions(options as PopupPositionOptions))
 
-  const notifyAnchorPositioned = (target: HTMLElement): void => {
+  const notifyAnchorPositioned = (target: AnchorElement): void => {
     if (pending !== target) return
     pending = undefined
     if (connected && surface.open() && !root.hidden && root.isConnected && target.isConnected && target.getClientRects().length > 0) {

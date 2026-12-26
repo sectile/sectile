@@ -4,6 +4,7 @@
  */
 import { nextTick, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import type { AnchorElement } from '@sectile/dom/position'
 import { focusedElementOf } from '../internal/focus.js'
 
 export interface InlinePresentationContext {
@@ -17,11 +18,11 @@ export interface InlinePresentationContext {
   readonly controlled: boolean
   readonly open: Ref<boolean>
   readonly active: Readonly<ShallowRef<boolean>>
-  readonly trigger: Readonly<ShallowRef<HTMLElement | undefined>>
+  readonly trigger: Readonly<ShallowRef<AnchorElement | undefined>>
   readonly content: Readonly<ShallowRef<HTMLElement | undefined>>
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
   readonly destroyed: () => boolean
-  readonly restoreFocusTarget: () => HTMLElement | undefined
+  readonly restoreFocusTarget: () => AnchorElement | undefined
   readonly disconnect: () => void
   readonly scheduleConnect: () => void
 }
@@ -115,9 +116,9 @@ export const createInlinePresentation: CreateInlinePresentation = (context) => {
   }
 }
 
-function isRendered(target: HTMLElement): boolean {
+function isRendered(target: Element): boolean {
   const view = target.ownerDocument.defaultView
-  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
+  for (let node: Element | null = target; node; node = node.parentElement) {
     const style = view?.getComputedStyle(node)
     if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse' || style?.contentVisibility === 'hidden') return false
   }

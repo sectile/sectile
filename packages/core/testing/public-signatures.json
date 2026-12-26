@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "51aab673bf3506e2f6fd54e141a0ef2b74d340624c1660e49cd4e9538c54534b",
+  "fingerprint": "70e35cb068e2930ddfb7b40836dbaa6a4590f0ae4d7ef2d15c48011c642b2d7e",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/internal/composites/menu.composite.d.ts",
-      "sha256": "6f019914931734b12f6065d4fd4f145276bdee06ac1889ac7992092645aff047"
+      "sha256": "cc44f95048cff48a1b8ad72b4b4bfeb00706f8c82be96062008c546cc434ddac"
     },
     {
       "path": "dist/internal/composites/meter.composite.d.ts",

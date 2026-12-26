@@ -3,12 +3,12 @@ import { useTemplateRef } from 'vue'
 import { AlertDialogTrigger } from '@sectile/vue/alert-dialog'
 import { DialogContent } from '@sectile/vue/dialog'
 import { DrawerHandle } from '@sectile/vue/drawer'
-import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from '@sectile/vue/popover'
+import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, type AnchorElement } from '@sectile/vue/popover'
 import { TooltipContent, TooltipRoot } from '@sectile/vue/tooltip'
 
 const popup = useTemplateRef<InstanceType<typeof PopoverRoot>>('popup')
 const close = () => popup.value?.requestClose()
-const onAnchorPositioned = (_anchor: HTMLElement): void => {}
+const onAnchorPositioned = (_anchor: AnchorElement): void => {}
 </script>
 
 <template>

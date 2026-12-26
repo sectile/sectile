@@ -29,6 +29,7 @@ import {
 } from '../form/control.js'
 import { HostPortal } from '../host-provider.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
+import { anchorElementOf } from '../internal/anchor-element.js'
 import { expect } from '../internal/collection.js'
 import { ownedValue, useOwnedControl, type OwnedControl, type OwnedValue } from '../internal/composite-control.js'
 import { useConnectedElement, useConnectedElements, useItemElement } from '../internal/element-connection.js'
@@ -499,7 +500,8 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         },
         isSubmission: part => formLayout?.includes(submissionLayout.value, part) ?? true,
         register: (part, node) => {
-          const element = node instanceof HTMLElement ? node : undefined
+          // The form gives a trigger its focus and its description, which a shape of a drawing takes as well.
+          const element = (part === 'trigger' || part === 'anchor' ? anchorElementOf(node) : node instanceof HTMLElement ? node : undefined) as HTMLElement | undefined
           if (elements.get(part) === element) return
           if (element === undefined) elements.delete(part)
           else elements.set(part, element)

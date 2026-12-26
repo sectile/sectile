@@ -1,4 +1,5 @@
 import type { LayerHostConnection, LayerReservation } from './layer-host.js'
+import type { AnchorElement } from './position.js'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
@@ -17,10 +18,10 @@ export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/pop
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
 
 export interface DialogOptions {
-  readonly root: HTMLElement; readonly trigger?: HTMLElement; readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean
+  readonly root: HTMLElement; readonly trigger?: AnchorElement; readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean
   readonly modal?: boolean; readonly label?: string; readonly labelledBy?: string; readonly describedBy?: string; readonly initialFocus?: HTMLElement
   readonly overlay?: HTMLElement; readonly autoFocus?: boolean; readonly restoreFocus?: boolean; readonly trapFocus?: boolean
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
   readonly closeOnEscape?: boolean; readonly closeOnInteractOutside?: boolean; readonly closeOnFocusLeave?: boolean; readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler
   readonly onInitialFocus?: () => void; readonly onFocusRestore?: () => void; readonly onUpdate?: () => void; readonly manageVisibility?: boolean

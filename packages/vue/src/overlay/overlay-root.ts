@@ -17,8 +17,9 @@ import {
 import { replaceConnection } from '@sectile/dom/connection'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover, PopupTriggerConnection, PopupTriggerOptions } from '@sectile/dom/popover'
+import { anchorElementOf } from '../internal/anchor-element.js'
 import { positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
-import type { PopupAnchorPositionedHandler, PositionStrategy } from '@sectile/dom/position'
+import type { AnchorElement, PopupAnchorPositionedHandler, PositionStrategy } from '@sectile/dom/position'
 import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import { readPopupOpenIntent, requestOpenChange } from '@sectile/dom/dialog'
 import type { DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '@sectile/dom/dialog'
@@ -100,8 +101,8 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly hover?: PopoverHover
   readonly triggerConnection?: PopupTriggerConnection
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
-  readonly anchor?: HTMLElement
+  readonly trigger?: AnchorElement
+  readonly anchor?: AnchorElement
   readonly arrow?: HTMLElement
   readonly overlay?: HTMLElement
   readonly handle?: HTMLElement
@@ -117,7 +118,7 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly initialFocus?: HTMLElement
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
@@ -185,8 +186,8 @@ export type OverlayRootProps = { readonly [Key in keyof ResolvedPositionProps]?:
   readonly label?: string | undefined
   readonly describedBy?: string | undefined
   readonly initialFocus?: HTMLElement | undefined
-  readonly restoreFocusTarget?: HTMLElement | null | undefined
-  readonly anchor?: HTMLElement | null | undefined
+  readonly restoreFocusTarget?: AnchorElement | null | undefined
+  readonly anchor?: AnchorElement | null | undefined
   readonly autoFocus?: boolean | undefined
   readonly restoreFocus?: boolean | undefined
   readonly trapFocus?: boolean | undefined
@@ -213,10 +214,20 @@ export interface OverlayRootEmit {
   (event: 'openChangeRequest', details: PopupOpenChangeRequestDetails): void
   (event: 'update:open', open: boolean): void
   (event: 'afterClose'): void
-  (event: 'anchorPositioned', anchor: HTMLElement): void
+  (event: 'anchorPositioned', anchor: AnchorElement): void
 }
 
-export type OverlayElementPart = 'trigger' | 'anchor' | 'arrow' | 'overlay' | 'handle' | 'content' | 'list'
+export interface OverlayElements {
+  readonly trigger: AnchorElement
+  readonly anchor: AnchorElement
+  readonly arrow: HTMLElement
+  readonly overlay: HTMLElement
+  readonly handle: HTMLElement
+  readonly content: HTMLElement
+  readonly list: HTMLElement
+}
+
+export type OverlayElementPart = keyof OverlayElements
 
 export interface OverlayContext {
   readonly scope: string
@@ -255,7 +266,7 @@ export interface OverlayContext {
   registerPresence(part: 'content' | 'overlay', present: ShallowRef<boolean>): () => void
   /** A mounted Title or Description; the returned disposer releases it. */
   registerLabel(part: 'title' | 'description'): () => void
-  registerElement(part: OverlayElementPart, element?: HTMLElement): void
+  registerElement<Part extends OverlayElementPart>(part: Part, element?: OverlayElements[Part]): void
   /** A mounted Handle of a sheet; the returned disposer releases it. */
   registerSwipe(swipe: SwipeToDismiss): () => void
   activateTrigger(event?: Event): void
@@ -291,8 +302,8 @@ export interface OverlayRoot {
 export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProps, emit: OverlayRootEmit): OverlayRoot {
   const controlled = useControlledStateInvariant(`${config.scope}Root`, 'open', () => props.open)
   const localOpen = ref(controlled ? props.open as boolean : props.defaultOpen)
-  const trigger = shallowRef<HTMLElement>()
-  const anchor = shallowRef<HTMLElement>()
+  const trigger = shallowRef<AnchorElement>()
+  const anchor = shallowRef<AnchorElement>()
   const arrow = shallowRef<HTMLElement>()
   const overlay = shallowRef<HTMLElement>()
   const handle = shallowRef<HTMLElement>()
@@ -317,7 +328,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const exits = shallowRef(0)
   const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
   const presentation = shallowRef<DOMLayerPresentationSnapshot>()
-  const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
+  const restoreFocusTarget = (): AnchorElement | undefined => props.restoreFocusTarget === undefined
     ? invocation?.restoreFocusTarget : props.restoreFocusTarget ?? undefined
   const region = config.inlinePresentation?.({
     props, controlled, open: localOpen, active, trigger, content, presentation, restoreFocusTarget,
@@ -501,7 +512,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       }),
       ...(config.positioned === true ? {
         ...readAnchoredOptions(),
-        onAnchorPositioned: (anchor: HTMLElement) => { emit('anchorPositioned', anchor) },
+        onAnchorPositioned: (anchor: AnchorElement) => { emit('anchorPositioned', anchor) },
       } : {}),
       manageVisibility: false,
       ...(config.triggerMode === 'focus-hover' ? defined({ openDelay: props.openDelay, closeDelay: props.closeDelay, group: props.group }) : {}),
@@ -556,7 +567,9 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       || (heldFocus && content.value !== undefined && isFocusDropped(content.value))
     scheduleConnect()
   }
-  const elements = { trigger, anchor, arrow, overlay, handle, content, list }
+  const elements: { readonly [Part in OverlayElementPart]: ShallowRef<OverlayElements[Part] | undefined> } = {
+    trigger, anchor, arrow, overlay, handle, content, list,
+  }
   const syncPosition = (): boolean => {
     const current = connection.value
     if (config.positioned !== true || !current?.syncPosition) return false
@@ -576,9 +589,9 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     droppedAnchor = false
     scheduleConnect()
   }, { flush: 'post' })
-  const registerElement = (part: OverlayElementPart, element?: HTMLElement): void => {
+  const registerElement = <Part extends OverlayElementPart>(part: Part, element?: OverlayElements[Part]): void => {
     if (sheet?.register(part, element)) return
-    const target = elements[part]
+    const target: ShallowRef<OverlayElements[Part] | undefined> = elements[part]
     if (target.value === element) return
     target.value = element
     if (part === 'trigger') replaceTrigger()
@@ -839,11 +852,8 @@ export function overlayTriggerAttributes(
 
 /** How an event on a trigger asks its overlay to open or close. */
 export function overlayTriggerCause(event?: Event): PopupEventCause {
-  const trigger = event?.currentTarget
-  return {
-    inputMethod: popupInputMethod(event), event,
-    ...(typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement ? { trigger } : {}),
-  }
+  const trigger = anchorElementOf(event?.currentTarget)
+  return { inputMethod: popupInputMethod(event), event, ...(trigger === undefined ? {} : { trigger }) }
 }
 
 function popupInputMethod(event?: Event): PopupInputMethod {

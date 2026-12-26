@@ -4,7 +4,7 @@
  */
 import { boundRects, isFiniteRect, rectContainsPoint, type Rect } from '@sectile/core/geometry'
 import { isEventInside } from '../interact-outside.js'
-import { pointerRests } from './popup/popup-open-intent.js'
+import { pointerRests } from '../interaction/gesture.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks, PopupTriggerConnection } from './popup/popup.connection.js'
 
 export function hoverDelay(value: number | undefined, fallback = 0): number {
@@ -22,7 +22,7 @@ export interface HoverIntent {
   after(action: () => void, delay: number): void
   // Calls `left` once the pointer has left the path from the part of this event to the destination, or at once when it is
   // already off that path. A pointer that goes straight into the destination calls nothing, because entering it follows.
-  leave(event: Event, destination: HTMLElement | undefined, left: (event: Event) => void): void
+  leave(event: Event, destination: Element | undefined, left: (event: Event) => void): void
   // Drops the pending action and the path.
   cancel(): void
 }

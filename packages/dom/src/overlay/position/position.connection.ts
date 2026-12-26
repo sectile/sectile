@@ -1,4 +1,4 @@
-import type { PositionOptions, PositionRect } from '../../position.js'
+import type { AnchorElement, PositionOptions, PositionRect } from '../../position.js'
 import type { AnchorVisibility } from './anchor-measurement.js'
 export { assertPositionOptions, snapshotPositionRect } from './engine.js'
 import {
@@ -10,7 +10,7 @@ import {
 export interface DOMPositionOptions {
   readonly root: HTMLElement
   readonly onPositioned?: (() => void) | undefined
-  readonly reference?: HTMLElement | undefined
+  readonly reference?: AnchorElement | undefined
   readonly anchorRect?: PositionRect | undefined
   /** Internal live geometry owner; unavailable geometry hides the floating surface. */
   readonly measureAnchorRect?: (() => PositionRect | undefined) | undefined
@@ -116,7 +116,7 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
   })
 }
 
-function canPosition(root: HTMLElement, reference: HTMLElement): boolean {
+function canPosition(root: HTMLElement, reference: AnchorElement): boolean {
   const document = root.ownerDocument
   return document !== undefined
     && document.defaultView != null

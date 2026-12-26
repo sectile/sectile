@@ -75,6 +75,30 @@ test('HostPortal applies the requested destination after disabled target changes
   assert.equal(document.body.querySelector('input'), null)
 })
 
+test('what a portal under an SVG element holds has the namespace of its target', async () => {
+  const HTML = 'http://www.w3.org/1999/xhtml', SVG = 'http://www.w3.org/2000/svg'
+  for (const defer of [false, true]) {
+    const host = document.createElement('div'), page = document.createElement('div'), drawing = document.createElementNS(SVG, 'svg')
+    document.body.append(host, page, drawing)
+    const to = shallowRef(page), rows = shallowRef(1), disabled = shallowRef(false)
+    const app = createApp({ render: () => h('svg', null, [h('g', null, [
+      h(HostPortal, { to: to.value, defer, disabled: disabled.value }, { default: () => Array.from({ length: rows.value }, (_, index) => h('a', { key: index }, 'Row')) }), h('circle'),
+    ])]) })
+    const namespaces = (target) => [...target.querySelectorAll('a')].map((element) => element.namespaceURI)
+    try {
+      app.mount(host); await nextTick()
+      assert.deepEqual(namespaces(page), [HTML], 'first')
+      rows.value = 2; await nextTick()
+      assert.deepEqual(namespaces(page), [HTML, HTML], 'what comes later')
+      assert.equal(host.querySelector('circle').namespaceURI, SVG, 'the elements beside the portal stay as they are')
+      rows.value = 0; await nextTick(); to.value = drawing; await nextTick(); rows.value = 1; await nextTick()
+      assert.deepEqual(namespaces(drawing), [SVG], 'an SVG target takes SVG')
+      rows.value = 0; disabled.value = true; await nextTick(); rows.value = 1; await nextTick()
+      assert.deepEqual(namespaces(host), [SVG], 'a portal that is off holds what stands in its place')
+    } finally { app.unmount(); host.remove(); page.remove(); drawing.remove() }
+  }
+})
+
 test('popup Portal moves retain native focus without overriding a deliberate external destination', async () => {
   const host = document.createElement('div'), first = document.createElement('div'), second = document.createElement('div'), outside = document.createElement('button')
   document.body.append(host, first, second, outside)

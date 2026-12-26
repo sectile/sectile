@@ -8,9 +8,6 @@ import type { PopupInputMethod } from '../open-change.js'
 /** What an event on the trigger of a popup asks for while no connection listens. */
 export interface PopupOpenIntent { readonly inputMethod: Exclude<PopupInputMethod, 'programmatic'> }
 
-/** A touch never rests on an element, so it neither opens nor holds a popup. */
-export function pointerRests(event: Event): boolean { return (event as PointerEvent).pointerType !== 'touch' }
-
 /** Null when the event does not open the popup. It neither consumes the event nor changes state. */
 export function readPopupOpenIntent(event: Event): PopupOpenIntent | null {
   if (event.defaultPrevented || event.type !== 'click' || isTriggerDisabled(event.currentTarget)) return null

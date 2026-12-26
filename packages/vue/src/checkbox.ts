@@ -17,6 +17,7 @@ import {
 import { getCheckboxAttributes, getCheckboxInputAttributes } from '@sectile/dom/checkbox'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
+import { fromDOMChecked, toDOMChecked, type CheckboxValue } from './internal/checked-value.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
 import {
   hiddenInputSubmissionCapabilities,
@@ -31,7 +32,7 @@ import {
   type ConditionalPresenceProps,
 } from './presence/conditional-presence.js'
 
-export type CheckboxValue = boolean | 'indeterminate'
+export type { CheckboxValue }
 
 export interface CheckboxRootProps {
   readonly modelValue?: CheckboxValue
@@ -90,13 +91,13 @@ export const CheckboxRoot = defineComponent({
     const inputElement = shallowRef<HTMLInputElement | null>(null)
     const { state, send, reset } = useValueControl<CheckboxState, CheckboxEvent, DOMCheckboxValue>({
       name: ['CheckboxRoot', 'modelValue'],
-      read: () => props.modelValue === undefined ? undefined : toDOMValue(props.modelValue),
-      initial: toDOMValue(props.defaultValue),
+      read: () => props.modelValue === undefined ? undefined : toDOMChecked(props.modelValue),
+      initial: toDOMChecked(props.defaultValue),
       flags: () => flags.value,
       create: (value, controlled, interaction) => createCheckboxController({
         ...(controlled ? { value } : { defaultValue: value }),
         ...interaction,
-        onValueChange: (next) => { emit('update:modelValue', fromDOMValue(next)) },
+        onValueChange: (next) => { emit('update:modelValue', fromDOMChecked(next)) },
       }),
     })
     const submissionProps = useFormSubmissionProps({ element: inputElement, capabilities: hiddenInputSubmissionCapabilities }, props)
@@ -111,7 +112,7 @@ export const CheckboxRoot = defineComponent({
     })
 
     const slotProps = computed<CheckboxSlotProps>(() => Object.freeze({
-      checked: fromDOMValue(state.value.checked),
+      checked: fromDOMChecked(state.value.checked),
       isChecked: state.value.checked === true,
       isIndeterminate: state.value.checked === 'mixed',
       disabled: flags.value.disabled,
@@ -217,11 +218,3 @@ export const CheckboxIndicator = defineComponent({
     }
   },
 })
-
-function toDOMValue(value: CheckboxValue): DOMCheckboxValue {
-  return value === 'indeterminate' ? 'mixed' : value
-}
-
-function fromDOMValue(value: DOMCheckboxValue): CheckboxValue {
-  return value === 'mixed' ? 'indeterminate' : value
-}

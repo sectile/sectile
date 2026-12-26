@@ -1,14 +1,16 @@
-export function isFocusReturnTarget(target: HTMLElement | null | undefined): boolean {
+import type { AnchorElement } from '../internal/anchor-element.js'
+
+export function isFocusReturnTarget(target: AnchorElement | null | undefined): boolean {
   return target == null || (target.nodeType === 1 && typeof target.focus === 'function' && target.ownerDocument != null)
 }
 
-export function availableFocusTarget(element: HTMLElement): boolean {
+export function availableFocusTarget(element: AnchorElement): boolean {
   if (element.isConnected === false || element.hasAttribute?.('disabled') || element.closest?.('[hidden],[inert],[aria-hidden="true"],:disabled')) return false
   const view = element.ownerDocument?.defaultView
   if (view?.getComputedStyle === undefined) return true
   const targetStyle = view.getComputedStyle(element)
   if (targetStyle.visibility === 'hidden' || targetStyle.visibility === 'collapse') return false
-  for (let node: HTMLElement | null = element; node !== null; node = node.parentElement) {
+  for (let node: Element | null = element; node !== null; node = node.parentElement) {
     const style = node === element ? targetStyle : view.getComputedStyle(node)
     if (style.display === 'none' || style.contentVisibility === 'hidden') return false
   }
@@ -33,7 +35,7 @@ export function focusIsVisible(element: Element): boolean {
   try { return typeof element.matches !== 'function' || element.matches(':focus-visible') } catch { return true }
 }
 
-export function focusElement(element: HTMLElement | undefined): void {
+export function focusElement(element: AnchorElement | undefined): void {
   libraryMoves++
   try { element?.focus?.({ preventScroll: true }) }
   finally { libraryMoves-- }
@@ -60,8 +62,8 @@ export function focusPopupItem(element: HTMLElement, popup: HTMLElement): void {
   }
 }
 
-export function restoreOutsideFocus(root: HTMLElement, target: HTMLElement | undefined, fallback: HTMLElement | undefined): void {
-  const tryFocus = (candidate: HTMLElement | undefined): boolean => {
+export function restoreOutsideFocus(root: HTMLElement, target: AnchorElement | undefined, fallback: AnchorElement | undefined): void {
+  const tryFocus = (candidate: AnchorElement | undefined): boolean => {
     if (candidate === undefined || candidate.ownerDocument !== root.ownerDocument
       || root.contains(candidate) || !availableFocusTarget(candidate)) return false
     const scope = candidate.getRootNode?.() as Document | ShadowRoot | undefined

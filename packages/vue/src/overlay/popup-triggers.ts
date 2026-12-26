@@ -2,7 +2,9 @@ import {
   createPopupTriggerGroup, type PopoverHover, type PopupOpenChangeRequestHandler, type PopupTriggerGroup,
   type PopupTriggerMethod, type PopupTriggerTarget, type PopupTriggerTimingOptions,
 } from '@sectile/dom/popover'
+import type { AnchorElement } from '@sectile/dom/position'
 import { onScopeDispose, readonly, shallowRef, watch, type Ref } from 'vue'
+import { anchorElementOf } from '../internal/anchor-element.js'
 
 export interface PopupTriggerBinding {
   /** Template ref for the trigger element or a component that renders it. */
@@ -33,11 +35,8 @@ export interface PopupTriggerTiming {
   readonly closeDelay?: number
 }
 
-function element(value: unknown): HTMLElement | undefined {
-  if (typeof HTMLElement === 'undefined') return undefined
-  if (value instanceof HTMLElement) return value
-  const root = (value as { $el?: unknown } | null)?.$el
-  return root instanceof HTMLElement ? root : undefined
+function element(value: unknown): AnchorElement | undefined {
+  return anchorElementOf(value) ?? anchorElementOf((value as { $el?: unknown } | null)?.$el)
 }
 
 export interface PopupTriggersOptions {
@@ -51,7 +50,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
   const { timing = (): PopupTriggerTiming => ({}), hover = () => undefined, onOpenChangeRequest, open = shallowRef(false) } = options
   const active = shallowRef<PopupTriggerTarget<Value>>()
   const method = shallowRef<PopupTriggerMethod>()
-  const triggers = new Map<Value, { binding: PopupTriggerBinding; element?: HTMLElement; unbind?: () => void }>()
+  const triggers = new Map<Value, { binding: PopupTriggerBinding; element?: AnchorElement; unbind?: () => void }>()
   const presentTiming = (): PopupTriggerTimingOptions => {
     const { openDelay, closeDelay } = timing(), resting = hover()
     return {
@@ -84,7 +83,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
     trigger(value) {
       const existing = triggers.get(value)
       if (existing) return existing.binding
-      const entry: { binding: PopupTriggerBinding; element?: HTMLElement; unbind?: () => void } = {
+      const entry: { binding: PopupTriggerBinding; element?: AnchorElement; unbind?: () => void } = {
         binding: Object.freeze({
           ref: (instance: unknown) => {
             const next = element(instance)
@@ -104,7 +103,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
       triggers.set(value, entry)
       return entry.binding
     },
-    content(instance) { group.setContent(element(instance)) },
+    content(instance) { group.setContent(element(instance) as HTMLElement | undefined) },
     close() {
       open.value = false
     },

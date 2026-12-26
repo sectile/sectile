@@ -5,6 +5,9 @@ import type { Tree } from '@sectile/core/tree'
 import type { ReadingDirection } from '../../interaction/keyboard.js'
 
 export type MenuKind = 'menu' | 'menubar' | 'navigation-menu' | 'menu-button'
+export type MenuCheckedValue = boolean | 'mixed'
+/** Where a submenu opens: below its item in a row, and beside it in a column. */
+export type MenuSubmenuPlacement = 'below' | 'beside'
 type MenuAttributeRecord = Readonly<Record<string, string | number | undefined>>
 
 export interface MenuRootAttributesOptions {
@@ -21,9 +24,12 @@ export interface MenuItemAttributesOptions {
   readonly expanded: boolean
   /** Item-level disabled state from disabled items or the disabled policy. */
   readonly disabled?: boolean
-  /** A boolean makes an item without a submenu checkable and is its state. Navigation menus have no such items. */
-  readonly checked?: boolean | undefined
-  /** The checkable item is one of a set in which one is checked. */
+  /**
+   * Makes an item without a submenu checkable and is its state. `mixed` says that it is on for a part of what the item
+   * acts on. Navigation menus have no such items.
+   */
+  readonly checked?: MenuCheckedValue | undefined
+  /** The checkable item is one of a set in which one is checked, so `mixed` counts as unchecked. */
   readonly radio?: boolean
   /** Whether this item is the menu cursor. */
   readonly current: boolean
@@ -64,7 +70,8 @@ export function getMenuItemAttributes(options: MenuItemAttributesOptions): MenuA
   const checkable = isMenuItemCheckable(options)
   return Object.freeze({
     role: navigation ? undefined : !checkable ? 'menuitem' : options.radio === true ? 'menuitemradio' : 'menuitemcheckbox',
-    'aria-checked': checkable ? String(options.checked === true) : undefined,
+    'aria-checked': !checkable ? undefined
+      : options.checked === 'mixed' && options.radio !== true ? 'mixed' : String(options.checked === true),
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     'aria-haspopup': options.branch && !navigation ? 'menu' : undefined,
     'aria-expanded': options.branch ? String(options.expanded) : undefined,
@@ -77,6 +84,14 @@ export function isMenuItemCheckable(
   { kind, branch, checked, radio }: Pick<MenuItemAttributesOptions, 'kind' | 'branch' | 'checked' | 'radio'>,
 ): boolean {
   return kind !== 'navigation-menu' && !branch && (radio === true || checked !== undefined)
+}
+
+/** Whether the root items of a menu stand in a row. */
+export function isMenuRow(kind: MenuKind): kind is 'menubar' | 'navigation-menu' { return kind === 'menubar' || kind === 'navigation-menu' }
+
+/** Where the submenu of an item opens. `level` counts the items above it, which a root item has none of. */
+export function getMenuSubmenuPlacement(kind: MenuKind, level: number): MenuSubmenuPlacement {
+  return level === 0 && isMenuRow(kind) ? 'below' : 'beside'
 }
 
 export function isMenuFallbackEligible<ID extends StableID>(kind: MenuKind, tree: Tree<ID>, id: ID): boolean {

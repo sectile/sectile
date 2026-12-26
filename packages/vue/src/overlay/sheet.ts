@@ -33,7 +33,7 @@ export interface SheetOptions {
 export interface Sheet {
   readonly presented: ComputedRef<boolean>
   /** Takes a part that only the sheet uses; false leaves it to the root. */
-  register(part: OverlayElementPart, element: HTMLElement | undefined): boolean
+  register(part: OverlayElementPart, element: Element | undefined): boolean
   /** Lets a swipe close the sheet until the returned disposer runs. */
   registerSwipe(swipe: SwipeToDismiss): () => void
   /** Hands the current value to the connection. A closed one is told too, so that it opens as a sheet at once. */
@@ -70,8 +70,8 @@ export const createSheet: CreateSheet = ({ props, anchored, open, connection, pr
   return {
     presented, sync,
     register: (part, element) => {
-      if (part === 'handle') handle.value = element
-      else if (part === 'overlay' && anchored) backdrop.value = element
+      if (part === 'handle') handle.value = element as HTMLElement | undefined
+      else if (part === 'overlay' && anchored) backdrop.value = element as HTMLElement | undefined
       else return false
       return true
     },

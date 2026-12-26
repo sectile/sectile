@@ -3,6 +3,7 @@
  * do not import this module, so they carry no layer or placement code.
  */
 import type { ReadingDirection } from '../../interaction/keyboard.js'
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import type { AnchorVisibility } from '../position/anchor-measurement.js'
 import { acquireConcealment, type ConcealmentLease } from '../position/concealment.js'
 import { createAnchorFocus } from '../host/anchor-focus.js'
@@ -122,7 +123,7 @@ export class MenuPopup extends AnchoredPopupHost {
    * Tab from the trigger leaves the menu, which it never enters. The key decides, because a browser that skips buttons
    * may have nowhere to move the focus.
    */
-  public leaveFromTrigger(trigger: HTMLElement, event: KeyboardEvent): void {
+  public leaveFromTrigger(trigger: AnchorElement, event: KeyboardEvent): void {
     reportLibraryFocusLeave(this.layers, this.layerID, { from: trigger, to: trigger, event })
   }
 

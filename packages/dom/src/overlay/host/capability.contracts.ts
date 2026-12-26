@@ -5,6 +5,7 @@
 import type { CoreErrorCode } from '@sectile/core'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 import type { Result } from '@sectile/core/result'
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import type { DOMLayerDismissReason, DOMLayerManager } from '../layer/manager.js'
 import type { ModalEffects } from '../modal/effects.js'
 import type { SurfaceMoveFocus } from '../surface-move.js'
@@ -187,9 +188,9 @@ export type OverlayFocusReturn = () => void
 
 export interface OverlayFocusReturnContext {
   readonly surface: HTMLElement
-  readonly trigger: HTMLElement | undefined
+  readonly trigger: AnchorElement | undefined
   /** Read at each close, because behavior options change while connected. */
-  readonly behavior: () => { readonly restoreFocus: boolean; readonly restoreFocusTarget?: HTMLElement | null | undefined }
+  readonly behavior: () => { readonly restoreFocus: boolean; readonly restoreFocusTarget?: AnchorElement | null | undefined }
 }
 
 export type CreateOverlayFocusReturn = (context: OverlayFocusReturnContext) => OverlayFocusReturn
@@ -203,9 +204,9 @@ export interface OverlayMoveFocus {
 /** What focus leaving and moving on read about one overlay. */
 export interface OverlayFocusContext {
   readonly surface: HTMLElement
-  readonly trigger: HTMLElement | undefined
+  readonly trigger: AnchorElement | undefined
   /** The positioning reference, when it can differ from the trigger. */
-  readonly anchor?: (() => HTMLElement | undefined) | undefined
+  readonly anchor?: (() => AnchorElement | undefined) | undefined
   readonly layers: DOMLayerManager
   readonly layerID: string
   readonly behavior: () => OverlayModalBehavior

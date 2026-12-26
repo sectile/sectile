@@ -16,6 +16,7 @@ import {
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { acquireIsolation, type IsolationLease } from '../modal/isolation.js'
 import { isEventInside } from '../../interact-outside.js'
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import type {
   EdgePlacement, OverlayCapabilities, OverlayCloseRequest, OverlayModalBehavior, OverlayModalityContext, OverlayPlacementSource,
   OverlayPlacementStrategy, OverlayPlacementSwitch, OverlaySwitchHost, PlacementErrorCode, PlacementOptions, PlacementSwitchable,
@@ -25,7 +26,7 @@ import type { SurfaceMoveFocus } from '../surface-move.js'
 export interface OverlayHostOptions {
   readonly surface: HTMLElement
   /** The opener decides the logical parent; the surface stands in without one. */
-  readonly trigger: HTMLElement | undefined
+  readonly trigger: AnchorElement | undefined
   readonly backdrop: HTMLElement | undefined
   readonly placement: OverlayPlacementStrategy
   readonly policy: LayerPolicy

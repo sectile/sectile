@@ -23,6 +23,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import type { LayerHostConnection, LayerReservation } from '@sectile/dom/layer-host'
+import type { AnchorElement } from '@sectile/dom/position'
 import type { DOMLayerPresentationSnapshot, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 import { usePortalMove, type PortalMoveConnection } from './internal/portal-move.js'
 
@@ -87,7 +88,7 @@ export function useHostLayerParent(): HostLayerParent | undefined {
 export interface HostPopupBinding {
   /** A reserved root starts open so native construction consumes its initial slot. */
   readonly reservation?: LayerReservation
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
   attach(requestClose: () => void): void
   /** Hears a request before the application does and may cancel it. */
   onOpenChangeRequest(details: PopupOpenChangeRequestDetails): void
@@ -127,6 +128,24 @@ export function provideHostPortal(boundary: Component): void {
   provide(portalBoundaryKey, boundary)
 }
 
+/** The place of the namespace among what Vue passes to `process` of a Teleport. */
+const NAMESPACE = 6
+
+/**
+ * Vue creates what a Teleport holds in the namespace of the place where it is written: a menu of an SVG node would be made
+ * of SVG elements, which show nothing in the body. What stands at a target takes the namespace of the target instead, and
+ * Teleport reads that by itself.
+ */
+function createPortalTeleport(): Component {
+  const { process } = Teleport as unknown as { process: (...parameters: unknown[]) => void }
+  return { ...Teleport, process(...parameters: unknown[]): void {
+    const { props } = parameters[1] as { readonly props: { readonly disabled?: boolean } }, namespace = parameters[NAMESPACE]
+    if (!props.disabled && (namespace === 'svg' || namespace === 'mathml')) parameters[NAMESPACE] = undefined
+    process(...parameters)
+  } } as unknown as Component
+}
+const PortalTeleport = /* @__PURE__ */ createPortalTeleport()
+
 export const HostPortal = /* @__PURE__ */ defineComponent({
   name: 'SectileHostPortal', inheritAttrs: false,
   props: {
@@ -154,7 +173,7 @@ export const HostPortal = /* @__PURE__ */ defineComponent({
       // prop so re-enabling with a changed request performs a real target move.
       const to = props.disabled ? destination ?? requested : requested
       destination = to
-      return h(Teleport as Component, { to, disabled: props.disabled, defer: props.defer },
+      return h(PortalTeleport, { to, disabled: props.disabled, defer: props.defer },
         boundary ? [h(boundary, { to: requested, disabled: props.disabled, defer: props.defer }, slots)] : slots['default']?.())
     }
   },

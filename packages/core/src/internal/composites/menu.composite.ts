@@ -32,6 +32,13 @@ export type MenuEvent<ID extends StableID = StableID> =
   | { readonly type: 'focus'; readonly id: ID }
   /** Where a menu that opens puts the focus; `false` leaves it where it is. A plain `open-popup` goes to the first item. */
   | { readonly type: 'open-popup'; readonly focus: false | 'first' | 'last' }
+  /** Closes what `close-popup` closes for a person who is somewhere else by now, and leaves the focus there. */
+  | { readonly type: 'close-popup'; readonly focus: false }
+  /**
+   * Goes to an item beside the one whose submenu is open, and opens its own submenu in the place of that one. Nothing
+   * happens while no submenu is open there, or when the item has none to open.
+   */
+  | { readonly type: 'switch-submenu'; readonly id: ID }
   /** Opens the submenu of the current item and leaves the focus on that item. */
   | { readonly type: 'open-submenu'; readonly focus: false }
   /** Runs the current item and leaves the menu as it is. */
@@ -101,7 +108,8 @@ export function tryCreateMenuState<ID extends StableID>(
 
 /** Whether an event leaves something, which a disabled menu allows as well, or moves in the menu and runs its items. */
 export function menuIntent<ID extends StableID>(event: MenuEvent<ID>): InteractionIntent {
-  return event === 'escape' || event === 'close-popup' || event === 'close-submenu' ? 'configure' : 'navigate'
+  const type = typeof event === 'object' ? event?.type : event
+  return type === 'escape' || type === 'close-popup' || type === 'close-submenu' ? 'configure' : 'navigate'
 }
 
 /** Whether a command still fits a state, which may be another one than the event asked for when an owner holds it. */
@@ -121,7 +129,7 @@ export function applyMenuEvent<ID extends StableID>(
   const state = known.value
   const type = typeof event === 'object' ? event?.type : event
   if (type === 'open-popup') return openMenu(tree, state, typeof event === 'object' && 'focus' in event ? event.focus : 'first')
-  if (type === 'close-popup') return leaveMenu(tree, state, rules)
+  if (type === 'close-popup') return typeof event === 'object' ? leaveBehind(tree, state, rules) : leaveMenu(tree, state, rules)
   if (!state.open) return fail('transition-rejection', 'menu-closed', 'Menu events require an open menu.')
   switch (type) {
     case 'focus': {
@@ -130,6 +138,8 @@ export function applyMenuEvent<ID extends StableID>(
         ? goTo(tree, state, id, state.openPath.slice(0, tree.depthOf(id) ?? 0))
         : fail('transition-rejection', 'menu-target-hidden', 'Direct menu focus requires a visible item.')
     }
+    case 'switch-submenu':
+      return switchSubmenu(tree, state, (event as Extract<MenuEvent<ID>, { readonly type: 'switch-submenu' }>).id, rules)
     case 'next':
     case 'previous':
     case 'first':
@@ -282,6 +292,16 @@ function openSubmenu<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, 
   return enters ? goTo(tree, state, child, openPath) : createMachineUpdate(stateAt(tree, state, current, openPath))
 }
 
+function switchSubmenu<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, id: ID, rules: MenuRules<ID>): Result<MenuUpdate<ID>> {
+  const { openPath } = state
+  if (!isVisible(tree, openPath, id)) return fail('transition-rejection', 'menu-target-hidden', 'Another submenu can only be opened from a visible item.')
+  const depth = tree.depthOf(id) ?? 0
+  if (openPath.length <= depth || openPath[depth] === id || tree.isLeaf(id) !== false || rules.disabled?.(id) === true) {
+    return createMachineUpdate(state)
+  }
+  return goTo(tree, state, id, [...openPath.slice(0, depth), id])
+}
+
 function closeSubmenu<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>): Result<MenuUpdate<ID>> {
   const { openPath } = state
   return openPath.length === 0
@@ -310,6 +330,14 @@ function leaveMenu<ID extends StableID>(
   if (state.openPath.length === 0) return createMachineUpdate(state, before)
   const root = state.openPath[0] as ID
   return createMachineUpdate(stateAt(tree, state, root, []), [...before, { type: 'focus', id: root }])
+}
+
+/** Closes everything that can close and moves no focus. The menu then starts at the root item that led to the person's place. */
+function leaveBehind<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>, { persistent }: MenuRules<ID>): Result<MenuUpdate<ID>> {
+  if (!state.open) return createMachineUpdate(state)
+  if (persistent !== true) return createMachineUpdate(menuState(tree, false, null, []))
+  const root = state.openPath[0]
+  return createMachineUpdate(root === undefined ? state : stateAt(tree, state, root, []))
 }
 
 /** Goes to an item that is shown once `openPath` is open. An item that the person is at already still takes the focus. */

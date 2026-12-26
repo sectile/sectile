@@ -36,7 +36,8 @@ const events = (ids) => [
   'open-popup', 'close-popup', 'next', 'previous', 'next-root', 'previous-root', 'first', 'last', 'open-submenu', 'close-submenu',
   'invoke', 'escape', { type: 'invoke', close: false }, { type: 'open-submenu', focus: false },
   ...[false, 'first', 'last'].map((focus) => ({ type: 'open-popup', focus })),
-  ...[...ids, 'nowhere'].map((id) => ({ type: 'focus', id })),
+  { type: 'close-popup', focus: false },
+  ...[...ids, 'nowhere'].flatMap((id) => [{ type: 'focus', id }, { type: 'switch-submenu', id }]),
   'jump', { type: 'jump' },
 ]
 const observe = (result) => result.ok
@@ -153,7 +154,25 @@ test('a state that Core did not make is checked and then copied', () => {
 
 test('only the ways out of a menu stay open to a person while it is disabled', () => {
   const [, , ids] = trees.at(-1)
-  assert.deepEqual(events(ids).filter((event) => menuIntent(event) !== 'navigate'), ['close-popup', 'close-submenu', 'escape'])
+  assert.deepEqual(events(ids).filter((event) => menuIntent(event) !== 'navigate'),
+    ['close-popup', 'close-submenu', 'escape', { type: 'close-popup', focus: false }])
+})
+
+test('a person who is somewhere else already is not brought back, and one who looks along a row sees each submenu', () => {
+  const [, tree] = trees.at(-1), inside = createMenuState(tree, true, 'two', ['file', 'recent'])
+  const run = (state, event, rules) => {
+    const { state: next, commands } = unwrap(applyMenuEvent(tree, state, event, rules))
+    return [next.open, next.cursor.current, next.openPath, commands]
+  }
+  const away = { type: 'close-popup', focus: false }, to = (id) => ({ type: 'switch-submenu', id })
+  assert.deepEqual(run(inside, away, { persistent: true }), [true, 'file', [], []])
+  assert.deepEqual(run(inside, away), [false, null, [], []])
+  assert.deepEqual(run(inside, to('edit')), [true, 'edit', ['edit'], [{ type: 'focus', id: 'edit' }]])
+  // An item without a submenu, or one that does nothing, does not end the look around.
+  assert.deepEqual(run(inside, to('help')), [true, 'two', ['file', 'recent'], []])
+  assert.deepEqual(run(inside, to('edit'), { disabled: (id) => id === 'edit' }), [true, 'two', ['file', 'recent'], []])
+  // Nothing is open beside this item, so there is nothing to pass on.
+  assert.deepEqual(run(createMenuState(tree, true, 'file'), to('edit')), [true, 'file', [], []])
 })
 
 test('menu root movement publishes one root focus and the destination branch only', () => {

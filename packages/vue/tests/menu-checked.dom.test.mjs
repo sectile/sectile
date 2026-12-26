@@ -12,7 +12,7 @@ Object.assign(globalThis, {
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
 
-const { createApp, createSSRApp, h, nextTick, reactive } = await import('vue')
+const { createApp, createSSRApp, h, nextTick, reactive, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const menus = await import('../.verification-dist/menu.js')
 
@@ -92,6 +92,44 @@ for (const name of ['Menu', 'Menubar', 'MenuButton', 'ContextMenu', 'NavigationM
         assert.equal(state.log.length, 4)
         assert.equal(host.querySelector('[data-part="content"]').dataset.state, 'closed')
       }
+    } finally { app.unmount(); host.remove() }
+  })
+}
+
+for (const name of ['Menu', 'Menubar', 'MenuButton', 'ContextMenu', 'NavigationMenu']) {
+  test(`${name}: an item says that it is on for a part, and where its submenu opens`, async () => {
+    const some = shallowRef('indeterminate'), slots = {}, host = document.createElement('div')
+    const read = (value, props) => h(menus.MenuItem, { value, 'data-probe': value, ...props }, { default: (slot) => { slots[value] = [slot.checked, slot.submenu]; return value } })
+    const contents = () => [
+      read('grid', { checked: some.value }), read('small', { checked: some.value, radio: true }), read('more'),
+      h(menus.MenuSubContent, { for: 'more' }, { default: () => [read('inner'), h(menus.MenuSubContent, { for: 'inner' }, { default: () => read('deep') })] }),
+    ]
+    const nodes = [['grid', null], ['small', null], ['more', null], ['inner', 'more'], ['deep', 'inner']].map(([id, parentID]) => ({ id, parentID }))
+    const popup = name === 'MenuButton' || name === 'ContextMenu', navigation = name === 'NavigationMenu'
+    const render = () => h(menus[`${name}Root`], { items: nodes, ...(popup ? { label: name, defaultOpen: true, position: false } : {}) }, { default: () => popup ? [
+      h(menus[`${name}Trigger`], null, { default: () => 'Open' }),
+      h(menus[`${name}Content`], null, { default: () => h(menus[`${name}List`], null, { default: contents }) }),
+    ] : contents() })
+    const checked = (id) => host.querySelector(`[data-probe="${id}"]`).getAttribute('aria-checked')
+    host.innerHTML = await renderToString(createSSRApp({ render }))
+    document.body.append(host)
+    const states = navigation ? [null, null] : ['mixed', 'false']
+    assert.deepEqual([checked('grid'), checked('small')], states, 'server render')
+    const app = createSSRApp({ render }), warnings = []
+    app.config.warnHandler = (message) => warnings.push(message)
+    app.mount(host)
+    await settle()
+    try {
+      assert.deepEqual(warnings, [])
+      assert.deepEqual([checked('grid'), checked('small')], states)
+      const row = name === 'Menubar' || navigation
+      assert.deepEqual(slots, {
+        grid: [navigation ? undefined : 'indeterminate', undefined], small: [navigation ? undefined : false, undefined],
+        more: [undefined, row ? 'below' : 'beside'], inner: [undefined, 'beside'], deep: [undefined, undefined],
+      })
+      some.value = true
+      await settle()
+      assert.deepEqual([checked('grid'), checked('small')], navigation ? [null, null] : ['true', 'true'])
     } finally { app.unmount(); host.remove() }
   })
 }

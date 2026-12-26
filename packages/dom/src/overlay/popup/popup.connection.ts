@@ -10,6 +10,7 @@ export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChan
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { holdsFocus } from '../../internal/focus-loss.js'
 import {
@@ -73,7 +74,7 @@ export interface PopupBehaviorOptions {
   readonly autoFocus: boolean
   readonly restoreFocus: boolean
   /** Omit to retain the initiating target; null restores ordinary Trigger fallback. */
-  readonly restoreFocusTarget?: HTMLElement | null | undefined
+  readonly restoreFocusTarget?: AnchorElement | null | undefined
   /** Unset follows `modal`. */
   readonly trapFocus?: boolean | undefined
   readonly label?: string | undefined
@@ -97,7 +98,7 @@ export interface PopupFocusHoverBinding {
 
 /** How a trigger on its own reads the open state and asks for another; a connected popup answers in its place. */
 export interface PopupTriggerOptions {
-  readonly trigger: HTMLElement
+  readonly trigger: AnchorElement
   /** The accepted open state. */
   readonly readOpen: () => boolean
   /** Asks to open or close; false when the change was refused. */
@@ -143,7 +144,7 @@ export interface DOMPopupOptions<State extends { readonly open: boolean }, Event
   readonly onFocusRestore?: (() => void) | undefined
   readonly onAnnounce?: (() => void) | undefined
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement | undefined
+  readonly trigger?: AnchorElement | undefined
   readonly role: 'dialog' | 'alertdialog' | 'tooltip'
   readonly placement: OverlayPlacementStrategy
   readonly capabilities?: OverlayCapabilityFactories
@@ -157,7 +158,7 @@ export interface DOMPopupOptions<State extends { readonly open: boolean }, Event
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
   /** Borrowed initiating target, independent of a trigger's event/ARIA ownership. */
-  readonly restoreFocusTarget?: HTMLElement | undefined
+  readonly restoreFocusTarget?: AnchorElement | undefined
   /** Unset follows the modality of the current placement. */
   readonly trapFocus?: boolean | undefined
   /** Takes focus that has to be inside when `initialFocus` is unset; default is the first focusable element. */
@@ -166,7 +167,7 @@ export interface DOMPopupOptions<State extends { readonly open: boolean }, Event
   readonly closeOnInteractOutside?: boolean
   readonly closeOnFocusLeave?: boolean
   /** The positioning reference when it is not the trigger. */
-  readonly anchor?: () => HTMLElement | undefined
+  readonly anchor?: () => AnchorElement | undefined
   readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined
   /** Overlay painted directly below the root by a top-layer host. */
   readonly backdrop?: HTMLElement | undefined
@@ -208,7 +209,7 @@ class ConnectedPopup<State extends { readonly open: boolean }, Event> extends Ov
   readonly #click: (event: MouseEvent) => void
   readonly #disableTrigger: (disabled: boolean) => void
   /** The trigger that says whether the popup is open, and whether it said so before. */
-  readonly #expander: { readonly element: HTMLElement; readonly authored: boolean } | undefined
+  readonly #expander: { readonly element: Element; readonly authored: boolean } | undefined
   #focusHover: PopupFocusHoverBinding | undefined
   #behavior: PopupBehaviorOptions
 

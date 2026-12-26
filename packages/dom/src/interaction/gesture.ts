@@ -6,6 +6,9 @@ export function eventOrigin(event: Event): Element | undefined {
   return (event.target as Node | null)?.nodeType === 1 ? event.target as Element : undefined
 }
 
+/** A touch never rests on an element, so it neither opens nor holds what a resting pointer does. */
+export function pointerRests(event: Event): boolean { return (event as PointerEvent).pointerType !== 'touch' }
+
 /** Native transform admission shared by coordinate projection and focus visibility. */
 export function hasPositiveAxisAlignedTransform(style: CSSStyleDeclaration, view: { readonly DOMMatrixReadOnly?: typeof DOMMatrixReadOnly }): boolean {
   if (style.rotate && style.rotate !== 'none' && style.rotate !== '0deg' || style.perspective && style.perspective !== 'none') return false

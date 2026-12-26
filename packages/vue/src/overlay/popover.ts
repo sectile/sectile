@@ -3,6 +3,7 @@ export {
   createPopoverHover, isAnchorAvailable, watchAnchorAvailability,
   type AnchorAvailabilityOptions, type PopoverHover, type PopoverHoverOptions,
 } from '@sectile/dom/popover'
+export type { AnchorElement } from '@sectile/dom/position'
 import { swipeToDismiss } from '@sectile/dom/placement'
 import type { Ref } from 'vue'
 import { createSheet } from './sheet.js'

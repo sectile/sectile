@@ -356,10 +356,12 @@ h(CascadeSelectRoot, {
   tracking: 'events',
 })
 h(MenuItem, { value: 'grid', checked: true, radio: false }, { default: (state: MenuItemSlotProps) => {
-  const checked: boolean | undefined = state.checked
-  return String(checked)
+  const checked: boolean | 'indeterminate' | undefined = state.checked
+  const submenu: 'below' | 'beside' | undefined = state.submenu
+  return `${checked}${submenu}`
 } })
-// @ts-expect-error A checkable item has two states.
+h(MenuItem, { value: 'grid', checked: 'indeterminate' })
+// @ts-expect-error The state in between has the name that a checkbox gives it.
 h(MenuItem, { value: 'grid', checked: 'mixed' })
 h(NavigationMenuTrigger, { value: 'guides', class: 'entry', onFocus: () => {} }, { default: (state: NavigationMenuItemSlotProps) => state.open ? 'open' : 'closed' })
 // @ts-expect-error A navigation menu has no checkable items.

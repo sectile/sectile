@@ -3,7 +3,7 @@ import { createPopoverController, type PopoverEvent, type PopoverState } from '@
 import { failResult, unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import type { PositionAlign, PositionSide } from './position.js'
+import type { AnchorElement, PositionAlign, PositionSide } from './position.js'
 import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
 export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
@@ -26,7 +26,7 @@ export type PopoverSide = PositionSide
 export type PopoverAlign = PositionAlign
 export interface PopoverOptions extends AnchoredOptions {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
+  readonly trigger?: AnchorElement
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
@@ -38,7 +38,7 @@ export interface PopoverOptions extends AnchoredOptions {
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
   /** Borrowed initiating target; independent of positioning anchor or trigger ownership. */
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean

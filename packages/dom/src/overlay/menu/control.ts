@@ -10,6 +10,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TreeNodeInput } from '@sectile/core/tree'
 import type { TypeaheadOptions } from '@sectile/core/typeahead'
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js'
+import { pointerRests } from '../../interaction/gesture.js'
 import {
   createDisabledOwner, createDOMAttributeBinding, isTriggerDisabled, projectAccessibleLabel, writeAttributes, type DOMAttributeBinding,
 } from '../../interaction/interaction.attributes.js'
@@ -19,8 +20,9 @@ import {
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { focusedElementOf, focusIsNowhere, FocusPresence } from '../../internal/focus-loss.js'
-import type { PositionOptions, PositionRect } from '../../position.js'
-import { isFocusReturnTarget } from '../focus.js'
+import { topLayerOf } from '../../internal/layer-order.js'
+import type { AnchorElement, PositionOptions, PositionRect } from '../../position.js'
+import { isFocusReturnTarget, isLibraryFocus } from '../focus.js'
 import type { AnchoredPopupPort } from '../host/anchored-popup.js'
 import type { OverlayCloseRequest } from '../host/capability.contracts.js'
 import type {
@@ -33,8 +35,8 @@ import {
 import { createPosition, snapshotPositionRect } from '../position/position.connection.js'
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js'
 import {
-  getMenuItemAttributes, getMenuRootAttributes, getMenuTriggerAttributes, isMenuFallbackEligible, isMenuItemCheckable,
-  type MenuItemAttributesOptions, type MenuKind,
+  getMenuItemAttributes, getMenuRootAttributes, getMenuSubmenuPlacement, getMenuTriggerAttributes, isMenuFallbackEligible,
+  isMenuItemCheckable, isMenuRow, type MenuItemAttributesOptions, type MenuKind,
 } from './menu.attributes.js'
 import type { CreateMenuPopup, MenuPopup } from './menu-popup.js'
 import { readMenuOpenIntent } from './open-intent.js'
@@ -78,7 +80,7 @@ interface MenuControlHost<ID extends StableID> {
 }
 
 interface PopupMenuControlHost<ID extends StableID> extends MenuControlHost<ID> {
-  readonly trigger: HTMLElement
+  readonly trigger: AnchorElement
   /** Null while the host of the popup is not available yet; the popup then ignores input. */
   readonly layerHost?: LayerHostConnection | null
   readonly open?: boolean
@@ -108,7 +110,7 @@ interface ContextParts extends PopupParts {
 interface ResolvedOptions<ID extends StableID> extends MenuControlHost<ID>, Partial<Omit<ContextParts, 'kind'>>,
   Partial<Omit<PopupMenuControlHost<ID>, keyof MenuControlHost<ID> | 'trigger' | 'layerHost'>> {
   readonly kind: MenuKind
-  readonly trigger?: HTMLElement | undefined
+  readonly trigger?: AnchorElement | undefined
   readonly layerHost?: LayerHostConnection | null | undefined
 }
 
@@ -165,7 +167,7 @@ export interface PopupMenuControl<ID extends StableID> extends MenuControl<ID> {
 export interface ContextMenuOpenOptions {
   /** Viewport CSS pixels. A zero-size rectangle is a point. */
   readonly anchorRect?: PositionRect
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
 }
 
 export interface ContextMenuControl<ID extends StableID> extends PopupMenuControl<ID> {
@@ -190,6 +192,8 @@ const NO_INVOCATION: Invocation = /* @__PURE__ */ Object.freeze({})
 interface Submenu {
   readonly element: HTMLElement
   readonly visibility: HiddenBinding | undefined
+  /** What the menu writes on the element for its styles. */
+  readonly marks: DOMAttributeBinding
   /** The ID that the menu gave to an element without one, and what stood there. */
   readonly givenID: { readonly previous: string | null; readonly applied: string } | undefined
   /** What `aria-controls` of the parent item said before the menu wrote it. */
@@ -295,6 +299,13 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
   readonly #submenus = new Map<ID, Submenu>()
   readonly #submenuOwners = new WeakMap<Node, ID>()
   #nextSubmenuID = 0
+
+  /** Whether the menu listens to the page around it, as long as a submenu is open. */
+  #watchesPage = false
+  /** The overlay that was on top as the last submenu opened. One above it was opened later, so it closes first. */
+  #layerBelow = 0
+  /** The item whose submenu a passing pointer has opened. A click there keeps it open. */
+  #passed: ID | undefined
 
   readonly #cause: OpenChangeCause
   #nativeEvent: Event | undefined
@@ -464,11 +475,12 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     const submenu: Submenu = {
       element,
       visibility: this.#options.manageVisibility === false ? undefined : createHiddenBinding(element),
+      marks: createDOMAttributeBinding(element),
       givenID: this.#identifySubmenu(element),
     }
     this.#submenus.set(parentID, submenu)
     this.#submenuOwners.set(element, parentID)
-    element.setAttribute('data-placement', 'anchored')
+    submenu.marks.apply({ 'data-placement': 'anchored' })
     if (this.#active) this.#bindSurface(element)
     const { state } = this.getSnapshot(), item = this.#elements.get(parentID)
     if (item !== undefined) this.#projectItem(parentID, item, state)
@@ -559,14 +571,13 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     if (key === 'Home') return 'first'
     if (key === 'End') return 'last'
     if (key === 'Enter' || key === ' ') return 'invoke'
-    const bar = kind === 'menubar' || kind === 'navigation-menu'
-    const inBar = bar && (current === null || tree.parentOf(current) === null)
-    if (key === 'ArrowDown') return inBar ? 'open-submenu' : 'next'
-    if (key === 'ArrowUp') return inBar && kind === 'navigation-menu' ? 'previous-root' : 'previous'
+    const inRow = isMenuRow(kind) && (current === null || tree.parentOf(current) === null)
+    if (key === 'ArrowDown') return inRow ? 'open-submenu' : 'next'
+    if (key === 'ArrowUp') return inRow && kind === 'navigation-menu' ? 'previous-root' : 'previous'
     const arrow = horizontalArrow(key, this.#configuration.direction)
     if (arrow === null) return null
-    // Direction maps the physical key; Core resolves the arrow of a bar from the place in the tree.
-    if (bar) return resolveMenuHorizontalArrow(tree, state, kind, arrow)
+    // Direction maps the physical key; Core resolves the arrow of a row from the place in the tree.
+    if (isMenuRow(kind)) return resolveMenuHorizontalArrow(tree, state, kind, arrow)
     return arrow === 'next' ? 'open-submenu' : 'close-submenu'
   }
 
@@ -638,6 +649,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     const edge = this.#edge
     if (typeof event === 'string' || event.type !== 'open-popup' || event.focus !== false) this.#pointerOpenFocus = undefined
     this.#edge = edgeOf(event)
+    this.#passed = undefined
     const { ok } = this.#controller.handleEvent(event)
     if (!ok) this.#edge = edge
     return ok
@@ -673,6 +685,58 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     this.#listeners.add(surface, 'click', (event) => {
       if (this.#hears(surface)) this.#input(event, clickMethod(event), undefined, () => { this.#click(event) })
     })
+    this.#listeners.add(surface, 'focusout', (event) => { if (this.#hears(surface)) this.#followFocus(event) })
+  }
+
+  /**
+   * Listens to the page as long as a submenu is open, so that a person can leave the menu for something beside it. A
+   * popup hears of that from its layer, which a menu in the page has none of.
+   */
+  #watchPage(): void {
+    const { root, kind } = this.#options, { openPath } = this.getSnapshot().state, { ownerDocument: page } = root
+    const watches = kind !== 'menu-button' && this.#active && !this.#disconnected && openPath.length > 0
+    if (watches === this.#watchesPage) return
+    this.#watchesPage = watches
+    if (watches) {
+      this.#layerBelow = topLayerOf(root)
+      page?.addEventListener?.('pointerdown', this.#pressPage, true)
+      if (isMenuRow(kind)) root.addEventListener('pointerover', this.#passItem)
+    } else {
+      page?.removeEventListener?.('pointerdown', this.#pressPage, true)
+      root.removeEventListener('pointerover', this.#passItem)
+    }
+  }
+  readonly #pressPage = (event: Event): void => {
+    if (!this.#belongs((event.composedPath?.()[0] ?? event.target) as Node | null)) this.#leaveSubmenus()
+  }
+  /** A person who moves the focus out of the menu has left it. Without a next element the window or an element went away. */
+  #followFocus({ relatedTarget }: FocusEvent): void {
+    if (this.#watchesPage && relatedTarget !== null && !isLibraryFocus() && !this.#belongs(relatedTarget as Node)) this.#leaveSubmenus()
+  }
+  #leaveSubmenus(): void {
+    if (!this.getActive() || topLayerOf(this.#options.root) > this.#layerBelow) return
+    this.#presence.forget()
+    this.handleEvent({ type: 'close-popup', focus: false })
+  }
+  /** Whether something is a part of an item or of a submenu. The free space beside the items is a part of the page. */
+  #belongs(target: Node | null): boolean {
+    for (let node = target; node != null; node = node.parentNode ?? (node as ShadowRoot).host) {
+      if (this.#owners.has(node) || this.#submenuOwners.has(node)) return true
+    }
+    return false
+  }
+  /** A pointer that passes along the row shows the submenu of each item on its way, once one of them is open. */
+  readonly #passItem = (event: Event): void => {
+    const id = pointerRests(event) && this.getActive() ? this.#findItem(event) : undefined
+    if (id === undefined || this.#controller.tree.parentOf(id) !== null || this.getSnapshot().state.openPath[0] === id || !this.#focusIsFree()) return
+    this.#input(event, 'pointer', undefined, () => { this.handleEvent({ type: 'switch-submenu', id }) })
+    if (this.getSnapshot().state.openPath[0] === id) this.#passed = id
+  }
+  /** Whether the menu may take the focus. A control elsewhere, or one of the application in a submenu, keeps it. */
+  #focusIsFree(): boolean {
+    const { root } = this.#options, focused = focusedElementOf(root)
+    return focusIsNowhere(root.ownerDocument)
+      || focused !== null && (focused === root || this.#owners.has(focused) || this.#submenuOwners.has(focused))
   }
   /** Whether no other surface of the menu around this one hears its events as well. */
   #hears(surface: HTMLElement): boolean {
@@ -748,6 +812,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
       if (this.#options.kind === 'navigation-menu') return
     }
     const wasOpen = this.getSnapshot().state.openPath.includes(id)
+    if (wasOpen && this.#passed === id) { this.#passed = undefined; return }
     if (!this.handleEvent({ type: 'focus', id }) || disabled) return
     if (this.#controller.tree.isLeaf(id) !== false) this.handleEvent('invoke')
     else if (!wasOpen) this.handleEvent(event.detail > 0 ? { type: 'open-submenu', focus: false } : 'open-submenu')
@@ -826,6 +891,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     this.#moveFocus = undefined
     this.#pointerOpenFocus = undefined
     this.#listeners.remove()
+    this.#watchPage()
     attemptAll((attempt) => {
       for (const { position } of this.#submenus.values()) attempt(() => { position?.disconnect() })
       if (!this.#disconnected) {
@@ -859,6 +925,8 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     while (shared < openPath.length && openPath[shared] === previous.openPath[shared]) shared += 1
     // Core's open path contains one branch at each depth from the root.
     const closed = previous.openPath.slice(shared), opened = openPath.slice(shared)
+    this.#watchPage()
+    if (opened.length > 0 && this.#watchesPage) this.#layerBelow = topLayerOf(this.#options.root)
     if (configured) this.#projectAll(state)
     else {
       for (const id of closed) this.#projectBranch(id, false)
@@ -885,6 +953,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
   #refresh(): void {
     const { state } = this.getSnapshot()
     this.#projected = state
+    this.#watchPage()
     this.#projectAll(state)
     this.#rootVisibility?.setHidden(!this.getActive() || !state.open)
     if (this.#popupConnected) this.#popup!.reconcile(undefined)
@@ -1009,14 +1078,14 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
   #releaseSubmenu(parentID: ID): void {
     const submenu = this.#submenus.get(parentID)
     if (submenu === undefined) return
-    const { element, givenID, visibility } = submenu
+    const { element, givenID, marks, visibility } = submenu
     this.#submenus.delete(parentID)
     this.#submenuOwners.delete(element)
     this.#listeners.remove(element)
     attemptAll((attempt) => {
       attempt(() => { this.#disconnectSubmenu(submenu, this.#elements.get(parentID)) })
       attempt(() => { visibility?.disconnect() })
-      element.removeAttribute('data-placement')
+      attempt(() => { marks.disconnect() })
       if (givenID === undefined || element.id !== givenID.applied) return
       element.id = givenID.previous ?? ''
       if (givenID.previous === null) element.removeAttribute('id')
@@ -1052,9 +1121,10 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     if (this.getActive()) submenu.position.update()
   }
   #placeOf(parentID: ID): SubmenuPlace {
-    const { kind } = this.#options, rtl = this.#configuration.direction === 'rtl'
-    const below = (kind === 'menubar' || kind === 'navigation-menu') && this.#controller.tree.parentOf(parentID) === null
-    return below ? { side: 'bottom', align: rtl ? 'end' : 'start' } : { side: rtl ? 'left' : 'right', align: 'start' }
+    const rtl = this.#configuration.direction === 'rtl', level = this.#controller.tree.depthOf(parentID) ?? 0
+    return getMenuSubmenuPlacement(this.#options.kind, level) === 'below'
+      ? { side: 'bottom', align: rtl ? 'end' : 'start' }
+      : { side: rtl ? 'left' : 'right', align: 'start' }
   }
   #updateSubmenus(): void { for (const { position } of this.#submenus.values()) position?.update() }
 }

@@ -67,7 +67,12 @@ export function applyReferenceMenuEvent<ID extends StableID>(
   }
   const enters = (id: ID): ReferenceMenuResult<ID> => disabled(id) ? stays() : goes(children(id)[0])
 
-  if (type === 'close-popup') return leaves()
+  if (type === 'close-popup') {
+    if (typeof event !== 'object') return leaves()
+    // The same place as after leaving, told without the way there.
+    const left = leaves()
+    return left.ok ? { ok: true, value: { state: left.value.state, commands: [] } } : left
+  }
   if (type === 'open-popup') {
     if (here !== null) return stays()
     const focus = typeof event === 'object' && 'focus' in event ? event.focus : 'first'
@@ -81,6 +86,12 @@ export function applyReferenceMenuEvent<ID extends StableID>(
       return tree.has(event.id) && way(event.id).slice(0, -1).every((id) => opened.includes(id))
         ? goes(event.id)
         : refuses('menu-target-hidden')
+    }
+    if (event.type === 'switch-submenu') {
+      const { id } = event
+      if (!tree.has(id) || !way(id).slice(0, -1).every((above) => opened.includes(above))) return refuses('menu-target-hidden')
+      const rival = beside(id).find((other) => other !== id && opened.includes(other))
+      return rival === undefined || children(id).length === 0 || disabled(id) ? stays() : goes(id, true)
     }
     if (event.type === 'open-submenu') {
       return here.at === null || disabled(here.at) || children(here.at).length === 0 ? stays() : answer({ at: here.at, shown: true }, [])

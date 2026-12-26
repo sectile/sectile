@@ -1,4 +1,7 @@
 import type { Insets, Rect, RectAlign, RectSide } from '@sectile/core/geometry'
+import type { AnchorElement } from './internal/anchor-element.js'
+
+export type { AnchorElement } from './internal/anchor-element.js'
 
 export type PositionSide = RectSide
 export type PositionAlign = RectAlign
@@ -10,7 +13,7 @@ export type PositionTracking = 'events' | 'animation-frame'
 export type PositionRect = Rect
 
 /** Runs once when an open popup commits a new element anchor. */
-export type PopupAnchorPositionedHandler = (anchor: HTMLElement) => void
+export type PopupAnchorPositionedHandler = (anchor: AnchorElement) => void
 
 export interface PositionOptions {
   readonly side?: PositionSide

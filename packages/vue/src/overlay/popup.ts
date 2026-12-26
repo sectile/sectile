@@ -17,6 +17,8 @@ import {
 } from 'vue'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover } from '@sectile/dom/popover'
+import type { AnchorElement } from '@sectile/dom/position'
+import { anchorElementOf } from '../internal/anchor-element.js'
 import { positionProps } from '../internal/position-options.js'
 import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
@@ -48,7 +50,7 @@ export interface PopupRootExpose {
 }
 export interface PopupRootProps extends AnchoredPositionOptions {
   /** Positioned roots prefer this element over a rendered Anchor or Trigger. */
-  readonly anchor?: HTMLElement | null
+  readonly anchor?: AnchorElement | null
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
@@ -60,7 +62,7 @@ export interface PopupRootProps extends AnchoredPositionOptions {
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
   /** Explicit initiating element; null uses the ordinary Trigger fallback. */
-  readonly restoreFocusTarget?: HTMLElement | null
+  readonly restoreFocusTarget?: AnchorElement | null
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
@@ -75,7 +77,7 @@ export interface SwitchingPopupRootSlotProps extends PopupRootSlotProps, SheetRo
 export type PopupPortalProps = HostPortalProps
 
 export type PopupRootEmits = { openChangeRequest: [details: PopupOpenChangeRequestDetails]; 'update:open': [open: boolean]; afterClose: [] }
-export type PositionedPopupRootEmits = PopupRootEmits & { anchorPositioned: [anchor: HTMLElement] }
+export type PositionedPopupRootEmits = PopupRootEmits & { anchorPositioned: [anchor: AnchorElement] }
 type PopupRootSlots<SlotProps> = SlotsType<{ default: (props: SlotProps) => VNodeChild }>
 export type PopupRootComponent<
   Props extends Record<string, any> = PopupRootProps, Events extends PopupRootEmits = PopupRootEmits, SlotProps = PopupRootSlotProps,
@@ -117,8 +119,8 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       label: { type: String, default: undefined },
       describedBy: { type: String, default: undefined },
       initialFocus: { type: Object as PropType<HTMLElement>, default: undefined },
-      restoreFocusTarget: { type: Object as PropType<HTMLElement | null>, default: undefined },
-      anchor: { type: Object as PropType<HTMLElement | null>, default: undefined },
+      restoreFocusTarget: { type: Object as PropType<AnchorElement | null>, default: undefined },
+      anchor: { type: Object as PropType<AnchorElement | null>, default: undefined },
       autoFocus: { type: Boolean, default: true },
       restoreFocus: { type: Boolean, default: true },
       // Unset follows the modality.
@@ -144,7 +146,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       openChangeRequest: (_details: PopupOpenChangeRequestDetails): boolean => true,
       'update:open': (_open: boolean): boolean => true,
       afterClose: (): boolean => true,
-      anchorPositioned: (_anchor: HTMLElement): boolean => true,
+      anchorPositioned: (_anchor: AnchorElement): boolean => true,
     },
     slots: Object as SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>,
     setup(props, { emit, slots, expose }) {
@@ -181,7 +183,7 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     setup(props, { attrs, slots }) {
       const root = useRoot('Trigger')
       return (): VNodeChild => {
-        const elementRef = (element: unknown): void => { root.registerElement('trigger', element instanceof HTMLElement ? element : undefined) }
+        const elementRef = (element: unknown): void => { root.registerElement('trigger', anchorElementOf(element)) }
         const attributes = mergeProps(attrs, {
           ...(config.triggerMode === 'click' ? { onClick: root.activateTrigger } : {}),
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
@@ -233,7 +235,7 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
       const root = useRoot('Anchor')
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild,
-        elementRef: (element: unknown) => { root.registerElement('anchor', element instanceof HTMLElement ? element : undefined) },
+        elementRef: (element: unknown) => { root.registerElement('anchor', anchorElementOf(element)) },
         'data-scope': config.scope, 'data-part': 'anchor',
       }), slots)
     },

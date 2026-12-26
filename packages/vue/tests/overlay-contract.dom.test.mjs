@@ -23,7 +23,7 @@ for (const [scope, name, placement] of [['dialog', 'Dialog', 'free'], ['alert-di
     scope, placement, haspopup: 'dialog', props: {}, Root: part('Root'), Trigger: part('Trigger'), Content: part('Content'),
     Title: part('Title'), Description: part('Description'), Portal: part('Portal'),
     body: () => h(part('Close'), null, { default: () => 'Close' }),
-    open: (view) => { view.part('trigger').click() },
+    open: (view) => { press(view) },
     close: (view) => { view.part('close').click() }, closeReason: 'close-button',
   })
 }
@@ -48,12 +48,12 @@ const press = (view) => { view.part('trigger').dispatchEvent(new window.MouseEve
 const selects = await import('../.verification-dist/select.js')
 const cascades = await import('../.verification-dist/cascade-select.js')
 families.push({
-  scope: 'select', placement: 'anchored', haspopup: 'listbox', props: { items: ['first', 'last'], label: 'Choice' }, list: 'viewport',
+  scope: 'select', placement: 'anchored', field: true, haspopup: 'listbox', props: { items: ['first', 'last'], label: 'Choice' }, list: 'viewport',
   Root: selects.SelectRoot, Trigger: selects.SelectTrigger, Content: selects.SelectContent,
   body: () => h(selects.SelectViewport, null, { default: () => ['first', 'last'].map((value) => h(selects.SelectItem, { value, 'data-probe': value }, { default: () => value })) }),
   open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
 }, {
-  scope: 'cascade-select', placement: 'anchored', haspopup: 'listbox',
+  scope: 'cascade-select', placement: 'anchored', field: true, haspopup: 'listbox',
   props: { nodes: [{ id: 'first', parentID: null }, { id: 'last', parentID: null }], label: 'Choice' },
   Root: cascades.CascadeSelectRoot, Trigger: cascades.CascadeSelectTrigger, Content: cascades.CascadeSelectContent,
   body: () => h(cascades.CascadeSelectColumn, { depth: 0 }, { default: ({ items }) => items.map((value) => h(cascades.CascadeSelectItem, { value, 'data-probe': value }, { default: () => value })) }),
@@ -88,7 +88,7 @@ families.push({
 }, {
   scope: 'date-picker', placement: 'anchored', haspopup: 'dialog', props: { label: 'Date', defaultValue: { year: 2026, month: 8, day: 22 } },
   Root: dates.DatePickerRoot, Content: dates.DatePickerContent,
-  Trigger: { render() { return [h(dates.DatePickerInput), h(dates.DatePickerTrigger, null, this.$slots)] } },
+  Trigger: { render() { return [h(dates.DatePickerInput), h(dates.DatePickerTrigger, null, this.$slots)] } }, Shape: dates.DatePickerTrigger,
   body: () => h(dates.DatePickerGrid, null, { default: () => h('div', { role: 'row' }, h(dates.DatePickerCell, { value: { year: 2026, month: 8, day: 23 }, 'data-probe': 'first' }, { default: () => '23' })) }),
   open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
 }, {
@@ -219,6 +219,31 @@ for (const family of families) {
       family.close(view)
       await settle()
       assert.deepEqual(events, [`request:false:${family.closeReason}`, 'update:false', 'afterClose'])
+      view.dispose()
+    }
+  })
+
+  // What opens a choice is the field itself, and only an HTML element can be one.
+  if (family.trigger === undefined && !family.field) test(`${family.scope}: a shape of a drawing opens it, and has the focus back after Escape`, async () => {
+    for (const unmountOnExit of [false, true]) {
+      const { events, listeners } = recorder()
+      let asked
+      const view = await mount(() => h(Root, { ...props, unmountOnExit, position: false, ...listeners, onOpenChangeRequest: (details) => { asked ??= details.trigger } }, {
+        default: () => [h('svg', null, [h(family.Shape ?? Trigger, { as: 'g', tabindex: 0 }, { default: () => h('rect') })]), h(Content, null, { default: family.body })],
+      }))
+      const shape = triggerOf(view)
+      assert.equal(shape instanceof window.HTMLElement, false)
+      // The focus alone opens a tooltip.
+      if (!family.describes) shape.focus()
+      family.open(view)
+      await settle()
+      assert.equal(expanded(view), 'true')
+      assert.equal(asked, shape)
+      view.part('content').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await settle()
+      assert.equal(expanded(view), 'false')
+      assert.equal(document.activeElement, shape)
+      assert.deepEqual(events, ['update:true', 'update:false', 'afterClose'])
       view.dispose()
     }
   })

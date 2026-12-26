@@ -114,10 +114,10 @@ export class ConnectionListeners {
   readonly #listeners: Listener[] = []
 
   public add<Type extends keyof HTMLElementEventMap>(
-    target: HTMLElement | undefined, type: Type, handler: (event: HTMLElementEventMap[Type]) => void,
+    target: Element | undefined, type: Type, handler: (event: HTMLElementEventMap[Type]) => void,
   ): void
-  public add(target: HTMLElement | undefined, type: string, handler: (event: Event) => void): void
-  public add(target: HTMLElement | undefined, type: string, handler: (event: never) => void): void {
+  public add(target: Element | undefined, type: string, handler: (event: Event) => void): void
+  public add(target: Element | undefined, type: string, handler: (event: never) => void): void {
     if (target === undefined) return
     const former = replacement === undefined ? undefined : takeEarliest(replacement.released, target, type)
     const listener: Listener = former ?? {
@@ -132,7 +132,7 @@ export class ConnectionListeners {
   }
 
   /** Removes the listeners of one element, or all of them. */
-  public remove(target?: HTMLElement): void {
+  public remove(target?: Element): void {
     const removed: Listener[] = replacement === undefined ? [] : replacement.released
     let kept = 0
     for (const listener of this.#listeners) {

@@ -8,6 +8,7 @@ import { createContextMenu as connectContextMenu } from '../.verification-dist/c
 import { readPositionSourceRegistryDiagnostics } from '../.verification-dist/overlay/position/engine.js'
 import { createMenubar } from '../.verification-dist/menubar.js'
 import { createNavigationMenu } from '../.verification-dist/navigation-menu.js'
+import { createPopover } from '../.verification-dist/popover.js'
 
 // Most cases drive one element that is both surface and menu; the split is tested on its own.
 const createMenuButton = options => connectMenuButton({ list: options.root, ...options })
@@ -874,6 +875,10 @@ test('checkable items show their state in every menu, and only Space keeps the m
       assert.deepEqual([menu.getSnapshot().state.open, menu.getSnapshot().state.cursor.current], [true, 'grid'])
       menu.setItemAttributes(elements.grid, 'grid', { checked: false }); menu.setItemAttributes(elements.small, 'small', { checked: true, radio: true })
       assert.deepEqual([read('grid'), read('small')], [['menuitemcheckbox', 'false'], ['menuitemradio', 'true']])
+      menu.setItemAttributes(elements.small, 'small', { checked: 'mixed', radio: true })
+      assert.deepEqual(read('small'), ['menuitemradio', 'false'], 'one of a set is on or off')
+      menu.setItemAttributes(elements.small, 'small', { checked: 'mixed' })
+      assert.deepEqual(read('small'), ['menuitemcheckbox', 'mixed'])
       menu.setItemAttributes(elements.small, 'small', { checked: true })
       assert.deepEqual(read('small'), ['menuitemcheckbox', 'true'])
 
@@ -1619,6 +1624,160 @@ test('a menu gives its root and its trigger back as they were', () => {
   trigger.setAttribute('aria-expanded', 'true')
   createMenuButton({ root, trigger, position: false, items: FILES, open: true }).disconnect()
   assert.deepEqual(read(), before)
+  window.close()
+})
+
+/** A menu in the page with File, Edit and Help beside each other, a submenu for the first two, and a control after it. */
+function fileMenu(create) {
+  const { window, root } = menuDOM(600, 400), make = (id, tag = 'button') => Object.assign(window.document.createElement(tag), { id })
+  const items = Object.fromEntries(['file', 'open', 'recent', 'edit', 'undo', 'help'].map((id) => [id, make(id)]))
+  const panels = { file: make('file-panel', 'div'), edit: make('edit-panel', 'div') }, search = make('search', 'input'), after = make('after')
+  root.replaceChildren(items.file, items.edit, items.help, panels.file)
+  panels.file.append(items.open, items.recent, search)
+  panels.edit.append(items.undo)
+  // One submenu stands elsewhere in the page, as in a portal.
+  window.document.body.append(after, panels.edit)
+  const menu = create({ root, defaultHighlightedValue: 'file',
+    items: [{ id: 'file', parentID: null }, { id: 'edit', parentID: null }, { id: 'help', parentID: null },
+      { id: 'open', parentID: 'file' }, { id: 'recent', parentID: 'file' }, { id: 'undo', parentID: 'edit' }] })
+  for (const [id, element] of Object.entries(items)) menu.setItemAttributes(element, id)
+  for (const [id, element] of Object.entries(panels)) menu.setSubmenuAttributes(element, id)
+  const point = (type, target, init = {}) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', ...init }))
+  return {
+    window, root, menu, items, panels, search, after, point,
+    show: () => { menu.handleEvent({ type: 'focus', id: 'file' }); menu.handleEvent({ type: 'open-submenu', focus: false }) },
+    at: () => { const { cursor, openPath } = menu.getSnapshot().state; return [cursor.current, ...openPath] },
+    focused: () => window.document.activeElement?.id ?? '',
+  }
+}
+
+test('a press or the focus beside a menu in the page closes its submenus and stays where it went', async () => {
+  for (const create of [createMenu, createMenubar, createNavigationMenu]) {
+    const { window, root, menu, items, panels, after, point, show, at, focused } = fileMenu(create)
+    try {
+      show()
+      for (const inside of [items.open, items.edit, panels.file]) point('pointerdown', inside)
+      assert.deepEqual(at(), ['file', 'file'], `${create.name}: a press in the menu closes nothing`)
+      menu.handleEvent('open-submenu'); await settlePosition(window)
+      point('pointerdown', window.document.body)
+      assert.deepEqual(at(), ['file'], create.name)
+      assert.equal(focused(), 'open', `${create.name}: the menu moves no focus`)
+
+      show(); menu.handleEvent('open-submenu')
+      after.focus()
+      assert.deepEqual([at(), focused()], [['file'], 'after'], create.name)
+
+      // The free space beside the items belongs to the page, and so does what the application puts there.
+      show(); point('pointerdown', root)
+      assert.deepEqual(at(), ['file'], create.name)
+
+      show(); menu.suspend(); menu.resume()
+      assert.deepEqual(at(), ['file', 'file'], create.name)
+      menu.suspend(); point('pointerdown', after); menu.resume()
+      assert.deepEqual(at(), ['file', 'file'], `${create.name}: a suspended menu hears nothing`)
+      point('pointerdown', after, { pointerType: 'touch' })
+      assert.deepEqual(at(), ['file'], create.name)
+
+      show(); menu.configure({ disabled: true, items: [{ id: 'file' }, { id: 'open', parentID: 'file' }] })
+      point('pointerdown', after)
+      assert.deepEqual(at(), ['file'], `${create.name}: a disabled menu can be left`)
+    } finally { menu.disconnect(); window.close() }
+  }
+})
+
+test('a submenu elsewhere in the page belongs to its menu', () => {
+  const { window, menu, items, panels, after, point, at } = fileMenu(createMenubar)
+  try {
+    menu.handleEvent({ type: 'focus', id: 'edit' }); menu.handleEvent('open-submenu')
+    items.undo.focus(); point('pointerdown', panels.edit)
+    assert.deepEqual(at(), ['undo', 'edit'])
+    items.edit.focus()
+    assert.deepEqual(at(), ['undo', 'edit'], 'the focus is still in the menu')
+    items.undo.focus(); after.focus()
+    assert.deepEqual(at(), ['edit'])
+  } finally { menu.disconnect(); window.close() }
+})
+
+test('what happens in an overlay that was opened from a submenu closes only that overlay', () => {
+  for (const create of [createMenubar, createNavigationMenu]) {
+    const { window, menu, search, after, point, show, at } = fileMenu(create)
+    const make = (parent) => { const root = window.document.createElement('div'), field = window.document.createElement('input'); root.append(field); parent.append(root); return { root, field } }
+    const under = make(window.document.body), over = make(window.document.body)
+    const lower = createPopover({ root: under.root, trigger: after, position: false, defaultOpen: true })
+    show()
+    const upper = createPopover({ root: over.root, trigger: search, position: false })
+    try {
+      upper.handleEvent('open')
+      point('pointerdown', over.field); over.field.focus()
+      assert.deepEqual(at(), ['file', 'file'], `${create.name}: the panel stays under what it opened`)
+      point('pointerdown', window.document.body)
+      assert.deepEqual([upper.getSnapshot().state.open, at()], [false, ['file', 'file']], `${create.name}: the topmost overlay goes first`)
+      point('pointerdown', under.field)
+      assert.deepEqual([lower.getSnapshot().state.open, at()], [true, ['file']], `${create.name}: an overlay from before is a part of the page`)
+    } finally { upper.disconnect(); lower.disconnect(); menu.disconnect(); window.close() }
+  }
+})
+
+test('a pointer that passes along a row shows each submenu once one is open', () => {
+  for (const create of [createMenubar, createNavigationMenu]) {
+    const { window, menu, items, search, after, point, show, at, focused } = fileMenu(create)
+    const click = (element) => element.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+    try {
+      items.file.focus(); point('pointerover', items.edit)
+      assert.deepEqual(at(), ['file'], `${create.name}: nothing opens before the person asks`)
+      click(items.file); point('pointerover', items.edit, { pointerType: 'touch' })
+      assert.deepEqual(at(), ['file', 'file'], `${create.name}: a finger does not rest anywhere`)
+      point('pointerover', items.edit)
+      assert.deepEqual([at(), focused()], [['edit', 'edit'], 'edit'], create.name)
+      click(items.edit)
+      assert.deepEqual(at(), ['edit', 'edit'], `${create.name}: the click takes what the pointer opened`)
+      click(items.edit)
+      assert.deepEqual(at(), ['edit'], create.name)
+
+      show(); point('pointerover', items.help)
+      assert.deepEqual(at(), ['file', 'file'], `${create.name}: an item without a submenu is only passed`)
+      search.focus(); point('pointerover', items.edit)
+      assert.deepEqual([at(), focused()], [['file', 'file'], 'search'], `${create.name}: a control in the panel keeps its panel`)
+      items.file.focus(); point('pointerover', items.edit); menu.handleEvent('previous-root'); menu.handleEvent('next-root')
+      click(items.edit)
+      assert.deepEqual(at(), ['edit'], `${create.name}: the pointer did not open it this time`)
+      after.focus(); point('pointerover', items.file)
+      assert.deepEqual([at(), focused()], [['edit'], 'after'], create.name)
+    } finally { menu.disconnect(); window.close() }
+  }
+  const { window, menu, items, point, show, at } = fileMenu(createMenu)
+  show(); point('pointerover', items.edit)
+  assert.deepEqual(at(), ['file', 'file'], 'a column opens beside its items, where the way to a submenu may cross another item')
+  menu.disconnect(); window.close()
+})
+
+test('a menu in the page listens around itself only while a submenu is open, and leaves nothing behind', () => {
+  const { window, root, menu, show } = fileMenu(createMenubar), { document } = window, heard = []
+  for (const target of [document, root]) {
+    const { addEventListener: add, removeEventListener: remove } = target
+    target.addEventListener = (type, ...rest) => { heard.push(`+${type}`); add.call(target, type, ...rest) }
+    target.removeEventListener = (type, ...rest) => { heard.push(`-${type}`); remove.call(target, type, ...rest) }
+  }
+  const taken = () => heard.splice(0).filter((name) => name.includes('pointer'))
+  show(); assert.deepEqual(taken(), ['+pointerdown', '+pointerover'])
+  menu.handleEvent('next-root'); assert.deepEqual(taken(), [])
+  menu.handleEvent('close-submenu'); assert.deepEqual(taken(), ['-pointerdown', '-pointerover'])
+  show(); taken(); menu.disconnect(); assert.deepEqual(taken(), ['-pointerdown', '-pointerover'])
+  window.close()
+})
+
+test('a submenu keeps the placement that its renderer wrote', async () => {
+  const { window, menu, panels } = fileMenu(createMenubar)
+  menu.releaseSubmenu(panels.file, 'file')
+  panels.file.setAttribute('data-placement', 'anchored')
+  const writes = []
+  new window.MutationObserver((records) => writes.push(...records)).observe(panels.file, { attributeFilter: ['data-placement'] })
+  menu.setSubmenuAttributes(panels.file, 'file')
+  menu.setSubmenuAttributes(panels.file, 'edit')
+  menu.disconnect()
+  await settlePosition(window)
+  assert.deepEqual([panels.file.getAttribute('data-placement'), writes.length], ['anchored', 0])
+  assert.equal(panels.edit.hasAttribute('data-placement'), false)
   window.close()
 })
 

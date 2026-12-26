@@ -1,5 +1,6 @@
 import { createHoverIntent, createHoverOrigin, hoverDelay, joinTriggerInput, publishTriggerInput, type TriggerInput } from './hover-intent.js'
-import { pointerRests } from './popup/popup-open-intent.js'
+import { pointerRests } from '../interaction/gesture.js'
+import type { AnchorElement } from '../position.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks, PopupTriggerConnection, PopupTriggerOptions } from './popup/popup.connection.js'
 
 export interface PopoverHoverOptions {
@@ -21,9 +22,9 @@ export interface PopoverTriggerOptions extends PopupTriggerOptions {
 
 interface PopoverHoverBinder {
   /** The connection of a trigger whose popover may not exist yet. */
-  publish(trigger: HTMLElement, owner: PopupFocusHoverHooks): PopupTriggerConnection
+  publish(trigger: AnchorElement, owner: PopupFocusHoverHooks): PopupTriggerConnection
   /** Lets a popover follow its trigger, through the connection of that trigger when it has one. */
-  join(connection: PopupTriggerConnection | undefined, trigger: HTMLElement, popup: { readonly root: HTMLElement; readonly hooks: PopupFocusHoverHooks }): PopupFocusHoverBinding
+  join(connection: PopupTriggerConnection | undefined, trigger: AnchorElement, popup: { readonly root: HTMLElement; readonly hooks: PopupFocusHoverHooks }): PopupFocusHoverBinding
 }
 // The binder is reached only through a created hover, so popovers without hover do not bundle it.
 const binders = new WeakMap<PopoverHover, PopoverHoverBinder>()
@@ -62,7 +63,7 @@ export function popoverHoverTiming(hover: PopoverHover): PopoverHover {
   return hover
 }
 
-function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: PopoverHover, owner: PopupFocusHoverHooks): TriggerInput {
+function createPopoverInput(trigger: AnchorElement, { openDelay, closeDelay }: PopoverHover, owner: PopupFocusHoverHooks): TriggerInput {
   let active = false, open = false
   let overTrigger = false, overRoot = false, focusWithin = false
   // A connected popover answers for the owner, and only it has a surface.
@@ -74,7 +75,7 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
     cancelPending()
     if (outside()) intent.after(() => { hooks.request(false, 'pointer', event) }, closeDelay)
   }
-  const leave = (event: PointerEvent, destination: HTMLElement | undefined): void => {
+  const leave = (event: PointerEvent, destination: Element | undefined): void => {
     if (outside()) { intent.leave(event, destination, closeWhenOutside); return }
     cancelPending()
     origin.left(closeDelay)

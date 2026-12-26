@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "51aab673bf3506e2f6fd54e141a0ef2b74d340624c1660e49cd4e9538c54534b",
+    "publicSignatureFingerprint": "70e35cb068e2930ddfb7b40836dbaa6a4590f0ae4d7ef2d15c48011c642b2d7e",
     "subpaths": [
       ".",
       "./accordion",
@@ -611,7 +611,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "A person who empties the text of a combobox gives up its value with it. No declaration changed besides its description."
+    "classification": "minor",
+    "reason": "A menu closes its submenus and leaves the focus alone with close-popup and focus: false, and switch-submenu shows the submenu of another item of the row."
   }
 }

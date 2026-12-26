@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type
 import { replaceConnection } from '@sectile/dom/connection'
 import type { LayerCloseReason, PopupEventCause } from '@sectile/dom/dialog'
 import type { ChoicePopupOptions } from '@sectile/dom/combobox'
+import type { AnchorElement } from '@sectile/dom/position'
 import { okResult, type Result } from '@sectile/core/result'
 import { useEditHold } from '../internal/edit-hold.js'
 import type { CreateSheet } from './sheet.js'
@@ -21,8 +22,8 @@ export interface EditableConnection extends Omit<PopupConnection, 'syncControlle
 /** The mounted parts of a popup. */
 export interface EditablePopupParts {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
-  readonly anchor?: HTMLElement
+  readonly trigger?: AnchorElement
+  readonly anchor?: AnchorElement
   readonly list?: HTMLElement
 }
 
@@ -209,8 +210,9 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
       controls: computed(() => mounted.value ? element.value?.id : undefined),
       position: computed(() => !inline.value && overlay.context.position.value),
       placement: computed(() => inline.value ? undefined : overlay.context.placement.value),
-      registerElement: (part, node) => {
-        if (part !== 'content') { overlay.context.registerElement(part, node); return }
+      registerElement: (part, registered) => {
+        if (part !== 'content') { overlay.context.registerElement(part, registered); return }
+        const node = registered as HTMLElement | undefined
         if (element.value === node) return
         element.value = node
         if (!inline.value) overlay.context.registerElement('content', node)

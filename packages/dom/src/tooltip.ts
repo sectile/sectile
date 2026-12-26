@@ -3,7 +3,7 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { createTooltipController, type TooltipEvent, type TooltipState } from '@sectile/core/tooltip'
-import type { PositionAlign, PositionSide } from './position.js'
+import type { AnchorElement, PositionAlign, PositionSide } from './position.js'
 import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
 export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import { createDOMPopup, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions, type PopupTriggerConnection } from './overlay/popup/popup.connection.js'
@@ -22,7 +22,7 @@ export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/pop
 export type TooltipAlign = PositionAlign
 export interface TooltipOptions extends AnchoredOptions, TooltipTimingOptions {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
+  readonly trigger?: AnchorElement
   /**
    * The trigger's own connection from `createTooltipTrigger`, for a tooltip whose element is mounted only while it is
    * open. Its delays and group apply instead of the ones here.

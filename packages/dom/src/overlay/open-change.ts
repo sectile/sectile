@@ -1,4 +1,5 @@
 import { returnsFocus, type LayerCloseReason } from '@sectile/core/layer-stack'
+import type { AnchorElement } from '../internal/anchor-element.js'
 export type { LayerCloseReason } from '@sectile/core/layer-stack'
 
 /** Origin of one open-state request, not a second interaction state machine. */
@@ -17,7 +18,7 @@ export interface PopupOpenChangeRequestDetails {
   /** The native event behind the request, if an event caused it. */
   readonly event: Event | undefined
   /** The trigger that caused the request. */
-  readonly trigger: HTMLElement | undefined
+  readonly trigger: AnchorElement | undefined
   /** False for `programmatic` and `ancestor-closed` closing, which already happened or were asked by the owner. */
   readonly cancelable: boolean
   /** Refuses the change; only during the request and only when cancelable. */
@@ -31,7 +32,7 @@ export interface PopupEventCause {
   /** Applies to closing; omit for `programmatic`. */
   readonly reason?: LayerCloseReason | undefined
   readonly event?: Event | undefined
-  readonly trigger?: HTMLElement | undefined
+  readonly trigger?: AnchorElement | undefined
 }
 
 /** Dispatch one request; false when the handler refused it. */

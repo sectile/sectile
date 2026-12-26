@@ -1,4 +1,5 @@
 import type { LayerHostConnection, LayerHostTransferErrorCode, LayerReservation } from './layer-host.js'
+import type { AnchorElement } from './position.js'
 import type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
@@ -24,7 +25,7 @@ export type { DrawerSide } from '@sectile/core/drawer'
 
 export interface DrawerOptions {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
+  readonly trigger?: AnchorElement
   readonly overlay?: HTMLElement
   readonly handle?: HTMLElement
   readonly open?: boolean
@@ -38,7 +39,7 @@ export interface DrawerOptions {
   readonly initialFocus?: HTMLElement
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
-  readonly restoreFocusTarget?: HTMLElement
+  readonly restoreFocusTarget?: AnchorElement
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean

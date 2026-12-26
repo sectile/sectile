@@ -509,6 +509,14 @@ menubar.configure({ label: 'Edit', items: others, disabledItems: ['paste'] })
   around it.
 - Running an item closes a popup menu. In a menu that is a part of the page it closes
   the submenus and goes back to the root item they belong to.
+- A press or a focus outside its items and submenus closes the submenus of a menu that
+  is a part of the page. The focus stays where the person put it. The free space beside
+  the items counts as outside. An overlay opened from a submenu closes first.
+- While a submenu of a menubar or a navigation menu is open, a pointer that passes along
+  the row shows the submenu of each item on its way. It does nothing while the focus is
+  in a control elsewhere, and a click on the item it opened keeps the submenu open.
+- `getMenuSubmenuPlacement(kind, level)` says whether the submenu of an item opens
+  `below` or `beside` it, for an arrow that points there.
 - The arrow keys stop at a disabled item, so that a person learns that it is there.
   It does nothing. A menu that is disabled as a whole can still be closed.
 - A text field, a button or another control that you put beside or inside the items
@@ -518,7 +526,9 @@ menubar.configure({ label: 'Edit', items: others, disabledItems: ['paste'] })
 
 A menu item whose registration has `checked` is a `menuitemcheckbox`, and a
 `menuitemradio` with `radio: true`. Register it again when the state changes;
-`getMenuItemAttributes()` takes the same options for server markup.
+`getMenuItemAttributes()` takes the same options for server markup. `checked: 'mixed'`
+says that the item is on for a part of what it acts on. A radio item has no such state,
+so it counts as unchecked there.
 
 - Space sends `{ type: 'invoke', close: false }`: `onInvoke` runs and a popup menu
   stays open. Enter and a click send `invoke`, which closes it.

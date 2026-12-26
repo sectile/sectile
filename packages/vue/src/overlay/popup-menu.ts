@@ -7,7 +7,9 @@ import { getMenuRootAttributes, readMenuOpenIntent, type MenuFocusRequest, type 
 import { tryCreateMenuButton, type MenuButtonConnection, type MenuButtonOptions } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions, type ContextMenuOptions } from '@sectile/dom/context-menu'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
+import type { AnchorElement } from '@sectile/dom/position'
 import { okResult, type Result } from '@sectile/core/result'
+import { anchorElementOf } from '../internal/anchor-element.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { anchoredPopupProps, positionSources, type AnchoredPopupRootProps } from '../internal/position-options.js'
 import {
@@ -122,11 +124,11 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
           return
         }
         if (kind === 'context-menu' && (event as KeyboardEvent).repeat) return
-        const { focus, inputMethod, anchorRect } = next
-        propose(focus, { inputMethod, event, ...(event.currentTarget instanceof HTMLElement ? { trigger: event.currentTarget } : {}) },
+        const { focus, inputMethod, anchorRect } = next, trigger = anchorElementOf(event.currentTarget)
+        propose(focus, { inputMethod, event, ...(trigger === undefined ? {} : { trigger }) },
           kind === 'context-menu' ? anchorRect === undefined ? {} : { anchorRect } : undefined)
       }
-      const carryOut = (connection: Connection, trigger: HTMLElement): void => {
+      const carryOut = (connection: Connection, trigger: AnchorElement): void => {
         const pending = intent
         intent = undefined
         if (pending === undefined || !connection.getSnapshot().state.open) return
@@ -245,7 +247,7 @@ function createPopupMenuTrigger(kind: PopupMenuKind) {
         const open = overlay.open.value, disabled = overlay.disabled.value
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,
-          elementRef: (node: unknown) => { overlay.registerElement('trigger', node instanceof HTMLElement ? node : undefined) },
+          elementRef: (node: unknown) => { overlay.registerElement('trigger', anchorElementOf(node)) },
           ...listeners,
           // A borrowed child keeps its own purpose; the menu is a second action on it.
           ...(borrowed ? overlayTriggerAttributes(open) : {

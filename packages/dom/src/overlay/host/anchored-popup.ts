@@ -5,7 +5,7 @@
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 import { failResult, type Result } from '@sectile/core/result'
 import type { CoreErrorCode } from '@sectile/core'
-import type { PositionOptions, PositionRect } from '../../position.js'
+import type { AnchorElement, PositionOptions, PositionRect } from '../../position.js'
 import type { LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
 import { surfaceMoveFocus } from '../surface-move.js'
 import { createAnchorFocus } from './anchor-focus.js'
@@ -50,11 +50,11 @@ export interface AnchoredPopupLayer {
 
 export interface AnchoredPopupContext {
   readonly surface: HTMLElement
-  readonly trigger: HTMLElement
+  readonly trigger: AnchorElement
   readonly layerHost: LayerHostConnection | null | undefined
   readonly manageVisibility: boolean
   /** The element the popup is placed against and hides with. Default is the trigger. */
-  readonly anchor?: HTMLElement | undefined
+  readonly anchor?: AnchorElement | undefined
   readonly anchorRect?: PositionRect | undefined
   /** Live geometry inside the trigger, such as a text caret. */
   readonly measureAnchor?: (() => PositionRect) | undefined
@@ -73,7 +73,7 @@ export interface AnchoredPopupPort {
   ancestorClosed(): void
   /** False when the current close leaves focus where it went. */
   returnsFocus(): boolean
-  restoreFocusTarget(): HTMLElement | undefined
+  restoreFocusTarget(): AnchorElement | undefined
   positioned(): void
   suspend(): void
   resume(): void
@@ -106,7 +106,7 @@ function dismissalPolicy(options: Partial<AnchoredPopupDismissalOptions>): Layer
 
 export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer {
   readonly #surface: HTMLElement
-  readonly #trigger: HTMLElement
+  readonly #trigger: AnchorElement
   /** The placement it was made with; `placement` is the current one. */
   readonly #anchored: AnchoredPlacement
   #port: AnchoredPopupPort | undefined

@@ -11,6 +11,7 @@ import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from 
 import { stableIDToken } from '../identity.js'
 import { isTriggerDisabled } from '../interaction/interaction.attributes.js'
 import { printableKey, takesKey } from '../interaction/keyboard.js'
+import type { AnchorElement } from '../internal/anchor-element.js'
 import { holdsFocus } from '../internal/focus-loss.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
@@ -97,7 +98,7 @@ export function readChoiceOpenIntent(event: Event, typeahead: boolean): ChoiceOp
 }
 
 /** Brings the control of a popup that is hidden with it back into view, for a key that moves within the options. */
-export function revealControl(popup: HTMLElement, control: HTMLElement): void {
+export function revealControl(popup: HTMLElement, control: Element): void {
   if (popup.hasAttribute?.('data-anchor-concealed')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 }
 
@@ -176,12 +177,12 @@ export function sendChoiceEvent<State, Event, Effect, Code extends string = Core
 export class ChoiceOpenState {
   readonly cause: OpenChangeCause = new OpenChangeCause()
   /** The control a request names; a controller learns it from its connection. */
-  trigger: HTMLElement | undefined
+  trigger: AnchorElement | undefined
   readonly #handler: PopupOpenChangeRequestHandler | undefined
   #event: Event | undefined
   #held = false
 
-  public constructor(trigger: HTMLElement | undefined, handler: PopupOpenChangeRequestHandler | undefined) {
+  public constructor(trigger: AnchorElement | undefined, handler: PopupOpenChangeRequestHandler | undefined) {
     this.trigger = trigger
     this.#handler = handler
   }

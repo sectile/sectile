@@ -28,7 +28,7 @@ export function tabbableBeyond(root: HTMLElement, from: HTMLElement, backward: b
  * The first tabbable element after `origin` in document order that no `skipped` element holds. After the shadow tree of
  * the origin comes what follows its host, so only elements of one tree are ever compared.
  */
-export function nextFocusable(origin: HTMLElement, skipped: readonly HTMLElement[]): HTMLElement | null {
+export function nextFocusable(origin: Element, skipped: readonly HTMLElement[]): HTMLElement | null {
   let from: Element | undefined = origin
   while (from !== undefined) {
     const scope = (from.getRootNode?.() ?? origin.ownerDocument) as Document | ShadowRoot

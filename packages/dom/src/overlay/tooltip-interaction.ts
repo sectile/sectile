@@ -1,7 +1,8 @@
+import { pointerRests } from '../interaction/gesture.js'
 import { holdsFocus } from '../internal/focus-loss.js'
+import type { AnchorElement } from '../position.js'
 import { focusIsVisible } from './focus.js'
 import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, publishTriggerInput, releasePointerTooltip, type PointerTooltip, type TriggerInput } from './hover-intent.js'
-import { pointerRests } from './popup/popup-open-intent.js'
 import type { PopupFocusHoverHooks, PopupTriggerConnection, PopupTriggerOptions } from './popup/popup.connection.js'
 
 declare const tooltipGroupBrand: unique symbol
@@ -26,8 +27,8 @@ export function getTooltipTriggerAttributes(options: TooltipTriggerAttributesOpt
   return Object.freeze({ 'aria-describedby': tokens.join(' ') || undefined })
 }
 /** Disconnect removes only an association added here, retaining subsequent caller edits. */
-export function connectTooltipDescription(element: HTMLElement, id: string): () => void {
-  let trigger: HTMLElement | undefined = element
+export function connectTooltipDescription(element: AnchorElement, id: string): () => void {
+  let trigger: AnchorElement | undefined = element
   const before = element.getAttribute('aria-describedby'), added = !descriptionTokens(before).includes(id)
   const projected = getTooltipTriggerAttributes({ id, describedBy: before })['aria-describedby']
   if (projected === undefined) element.removeAttribute('aria-describedby'); else element.setAttribute('aria-describedby', projected)
@@ -52,7 +53,7 @@ export function createTooltipTrigger(options: TooltipTriggerOptions): PopupTrigg
  * Native input/resource projection only; accepted open state remains with the popup controller. A tooltip without a
  * trigger belongs to a trigger group, which watches the triggers and the surface, so it binds no input of its own.
  */
-export function createTooltipInput(options: TooltipTimingOptions & { readonly trigger?: HTMLElement | undefined }, owner: PopupFocusHoverHooks): TriggerInput {
+export function createTooltipInput(options: TooltipTimingOptions & { readonly trigger?: AnchorElement | undefined }, owner: PopupFocusHoverHooks): TriggerInput {
   const { trigger } = options
   let active = false, overTrigger = false, overSurface = false, focused = false
   // A connected tooltip answers for the owner, and only it has a surface.

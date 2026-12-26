@@ -71,7 +71,7 @@ export function innermostFocusOf(node: Node): Element | null {
 }
 
 /** Whether the focus is on `root` or inside it. */
-export function holdsFocus(root: HTMLElement): boolean {
+export function holdsFocus(root: Element): boolean {
   const focused = focusedElementOf(root)
   return focused !== null && (focused === root || root.contains(focused))
 }
@@ -125,6 +125,9 @@ export class FocusPresence {
     // Only a removed element is still connected here and gone a moment later.
     queueMicrotask(() => { if (from.isConnected && !holdsFocus(this.#root)) this.#held = undefined })
   }
+
+  /** The person has left, whatever becomes of the element that they were at. */
+  public forget(): void { this.#held = undefined }
 
   public holds(): boolean {
     const holds = holdsFocus(this.#root) || (this.#held?.isConnected === false && focusIsNowhere(this.#root.ownerDocument))

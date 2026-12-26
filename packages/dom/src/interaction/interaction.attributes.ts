@@ -28,7 +28,7 @@ export interface DOMAttributeBinding {
 }
 
 /** Writes what differs. The tab stop is left out, because whoever moves the focus owns it. */
-export function writeAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>): void {
+export function writeAttributes(element: Element, attributes: Readonly<Record<string, string | number | undefined>>): void {
   for (const [name, value] of Object.entries(attributes)) {
     if (name === 'tabindex') continue
     const next = value === undefined ? null : String(value)
@@ -68,8 +68,8 @@ export function projectFallback(
 }
 
 /** Internal bounded part projection; restore only values still owned by this binding. */
-export function createDOMAttributeBinding(input: HTMLElement): DOMAttributeBinding {
-  let element: HTMLElement | undefined = input
+export function createDOMAttributeBinding(input: Element): DOMAttributeBinding {
+  let element: Element | undefined = input
   const entries = new Map<string, { original: string | null; accepted: string | null }>()
   return {
     apply: values => {
@@ -92,7 +92,7 @@ export function createDOMAttributeBinding(input: HTMLElement): DOMAttributeBindi
       try {
         for (const [name, entry] of entries) {
           try {
-            if (target.getAttribute(name) !== entry.accepted) continue
+            if (entry.original === entry.accepted || target.getAttribute(name) !== entry.accepted) continue
             if (entry.original === null) target.removeAttribute(name); else target.setAttribute(name, entry.original)
           } catch (error) { if (!failed) { failed = true; first = error } }
         }
@@ -112,13 +112,13 @@ export function setDisclosureAccessibility(element: HTMLElement, expanded: boole
 }
 
 interface AddedDisabled { owners: number; native: boolean; aria: string | null | undefined }
-const addedDisabled = /* @__PURE__ */ new WeakMap<HTMLElement, AddedDisabled>()
+const addedDisabled = /* @__PURE__ */ new WeakMap<Element, AddedDisabled>()
 
 /**
  * Lets an owner disable a control that the application wrote, such as the trigger of a popup. The control keeps a
  * disabled state of its own, and its owners take back only what they added. An owner releases it with `false`.
  */
-export function createDisabledOwner(element: HTMLElement | undefined): (disabled: boolean) => void {
+export function createDisabledOwner(element: Element | undefined): (disabled: boolean) => void {
   let disables = false
   return (disabled) => {
     if (element === undefined || disabled === disables) return
@@ -134,7 +134,7 @@ export function createDisabledOwner(element: HTMLElement | undefined): (disabled
       addedDisabled.delete(element)
       if (added.aria === null) element.removeAttribute('aria-disabled')
       else if (added.aria !== undefined) element.setAttribute('aria-disabled', added.aria)
-      if (added.native) (element as HTMLButtonElement).disabled = false
+      if (added.native) (element as Element as HTMLButtonElement).disabled = false
     }
   }
 }

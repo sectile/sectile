@@ -1,7 +1,7 @@
 /** Text that its box cuts off, and that is shown whole while the pointer or the keyboard focus rests on it. */
 import { clampRect, type Rect } from '@sectile/core/geometry'
+import { pointerRests } from './interaction/gesture.js'
 import { hoverDelay } from './overlay/hover-intent.js'
-import { pointerRests } from './overlay/popup/popup-open-intent.js'
 
 /** One line of text and what its box hides of it. */
 export interface CutOffText {

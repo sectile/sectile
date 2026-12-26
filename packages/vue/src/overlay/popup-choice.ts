@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, watch } from 'vue'
 import type { SelectOpenIntent } from '@sectile/dom/select'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
 import { okResult, type Result } from '@sectile/core/result'
+import { anchorElementOf } from '../internal/anchor-element.js'
 import { containsFocus } from '../internal/focus.js'
 import type { AnchoredPopupRootProps } from '../internal/position-options.js'
 import { createSheet } from './sheet.js'
@@ -147,9 +148,8 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
         return
       }
       pendingKey = intent.key
-      const accepted = overlay.proposeOpen({
-        inputMethod: intent.inputMethod, event, ...(event.currentTarget instanceof HTMLElement ? { trigger: event.currentTarget } : {}),
-      })
+      const trigger = anchorElementOf(event.currentTarget)
+      const accepted = overlay.proposeOpen({ inputMethod: intent.inputMethod, event, ...(trigger === undefined ? {} : { trigger }) })
       if (!accepted) { pendingKey = undefined; return }
       // A controlled root that did not follow the proposal has nothing left to carry out.
       void nextTick(() => { if (!open.value) pendingKey = undefined })

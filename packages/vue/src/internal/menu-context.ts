@@ -7,8 +7,9 @@ import {
   type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild, type WatchSource,
 } from 'vue'
 import {
-  getMenuFallbackItem, getMenuItemAttributes, type MenuConfiguration, type MenuConnection, type MenuConstructionErrorCode,
-  type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
+  getMenuFallbackItem, getMenuItemAttributes, getMenuSubmenuPlacement, type MenuConfiguration, type MenuConnection,
+  type MenuConstructionErrorCode, type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
+  type MenuSubmenuPlacement,
 } from '@sectile/dom/menu'
 import { unwrap, type Result } from '@sectile/core/result'
 import { stableIDElementToken } from '@sectile/dom/identity'
@@ -17,6 +18,7 @@ import type { TypeaheadRules } from '@sectile/core/typeahead'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useHostDirection, useHostID } from '../host-provider.js'
+import { toDOMChecked, type CheckboxValue } from './checked-value.js'
 import { invalidateItemProjection, keepIDs, sameIDs, useAccepted } from './collection.js'
 import { keepNodes, keepRules } from './composite-control.js'
 import { createElementRegistry, useItemElement, type ElementRegistry } from './element-connection.js'
@@ -54,10 +56,10 @@ export interface MenuItemProps {
   readonly value: string
   readonly disabled?: boolean
   /**
-   * A boolean makes the item checkable and is its state; change it on `invoke`. Space keeps the menu open. Items with a
-   * submenu and navigation menus take no state.
+   * Makes the item checkable and is its state; change it on `invoke`. `indeterminate` says that it is on for a part of
+   * what the item acts on. Space keeps the menu open. Items with a submenu and navigation menus take no state.
    */
-  readonly checked?: boolean | undefined
+  readonly checked?: CheckboxValue | undefined
   /** The checkable item is one of a set in which one is checked. A separator before and after the set limits it. */
   readonly radio?: boolean
   readonly as?: PrimitiveAs
@@ -69,8 +71,10 @@ export interface MenuItemSlotProps {
   readonly open: boolean
   readonly disabled: boolean
   readonly branch: boolean
+  /** Where the submenu of the item opens, undefined for an item without one. */
+  readonly submenu: MenuSubmenuPlacement | undefined
   /** The state of a checkable item, undefined for any other. */
-  readonly checked: boolean | undefined
+  readonly checked: CheckboxValue | undefined
 }
 export interface MenuSubContentProps { readonly for: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface MenuPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
@@ -120,6 +124,7 @@ export interface MenuContext {
   /** Item disabled state the connection projects: disabled items or the disabled policy. */
   isItemPolicyDisabled(id: string): boolean
   isItemBranch(id: string): boolean
+  submenuPlacement(id: string): MenuSubmenuPlacement
   /** The navigation menu's current item and its ancestors. */
   readonly currentPath: ComputedRef<ReadonlySet<string>>
   readonly current: ComputedRef<string | undefined>
@@ -268,7 +273,9 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
   }
   const items = createElementRegistry<MenuHost, MenuItemProps>(
     () => connection.value,
-    (owner, element, item) => { owner.setItemAttributes(element, item.value, item) },
+    (owner, element, { value, disabled, checked, radio }) => {
+      owner.setItemAttributes(element, value, { disabled: disabled === true, checked: checked === undefined ? undefined : toDOMChecked(checked), radio: radio === true })
+    },
     (owner, element, { value }) => { owner.releaseItem(element, value) },
   )
   /** Gives the connection what is rendered, also what waited for its item to take part. */
@@ -296,6 +303,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     isItemDisabled: (id) => state.disabled || disabledItemSet.has(id),
     isItemPolicyDisabled: (id) => disabledItemSet.has(id) || modelProps.policies?.disabled?.(id) === true,
     isItemBranch: (id) => model.value.tree.isLeaf(id) === false,
+    submenuPlacement: (id) => getMenuSubmenuPlacement(connectionKind, model.value.tree.depthOf(id) ?? 0),
     refresh: (parentID) => { connection.value?.refresh(parentID ?? null) },
     items,
     submenus: {
@@ -343,7 +351,7 @@ export const MenuItem = defineComponent({
   props: {
     value: { type: String, required: true }, disabled: { type: Boolean, default: false },
     // Without a default an absent boolean would read as unchecked.
-    checked: { type: Boolean as PropType<boolean | undefined>, default: undefined }, radio: { type: Boolean, default: false },
+    checked: { type: [Boolean, String] as PropType<CheckboxValue | undefined>, default: undefined }, radio: { type: Boolean, default: false },
     ...menuPartProps,
   },
   slots: Object as SlotsType<{ default: (props: MenuItemSlotProps) => VNodeChild }>,
@@ -356,8 +364,11 @@ export const MenuItem = defineComponent({
       get open() { root.trackItem(props.value); return root.isItemOpen(props.value) },
       get disabled() { root.trackItem(props.value); return props.disabled || root.isItemDisabled(props.value) },
       get branch() { return root.isItemBranch(props.value) },
+      get submenu() { return root.isItemBranch(props.value) ? root.submenuPlacement(props.value) : undefined },
       get checked() {
-        return root.kind === 'navigation-menu' || root.isItemBranch(props.value) ? undefined : props.checked ?? (props.radio ? false : undefined)
+        if (root.kind === 'navigation-menu' || root.isItemBranch(props.value)) return undefined
+        // One of a set is on or off.
+        return props.radio ? props.checked === true : props.checked
       },
     })
     return (): VNodeChild => {
@@ -368,7 +379,8 @@ export const MenuItem = defineComponent({
         as: props.as, asChild: props.asChild, elementRef: setElement,
         ...getMenuItemAttributes({
           kind: root.connectionKind, branch: state.branch, expanded: state.open,
-          disabled: props.disabled || root.isItemPolicyDisabled(props.value), checked: props.checked, radio: props.radio,
+          disabled: props.disabled || root.isItemPolicyDisabled(props.value),
+          checked: props.checked === undefined ? undefined : toDOMChecked(props.checked), radio: props.radio,
           current: state.highlighted, currentAvailable, fallback: !currentAvailable && root.fallbackItem.value === props.value,
         }),
         'data-sectile-menu-id': props.value,

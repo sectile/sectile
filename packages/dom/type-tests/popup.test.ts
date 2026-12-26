@@ -83,15 +83,19 @@ import type { AlertDialogConnection, AlertDialogOptions } from '@sectile/dom/ale
 import type { DrawerConnection, DrawerOptions } from '@sectile/dom/drawer'
 import type { PopoverConnection, PopoverOptions } from '@sectile/dom/popover'
 import type { TooltipConnection, TooltipOptions } from '@sectile/dom/tooltip'
-import type { PositionRect } from '@sectile/dom/position'
+import type { AnchorElement, PositionRect } from '@sectile/dom/position'
 const contextPoint: PositionRect = { x: 10, y: 20, width: 0, height: 0 }
 const rectPopover: PopoverOptions = { root: document.createElement('div'), anchorRect: contextPoint }
 const rectTooltip: TooltipOptions = { root: document.createElement('div'), anchorRect: contextPoint }
 const anchorListener = {
-  onAnchorPositioned(anchor) { const target: HTMLElement = anchor; void target },
+  onAnchorPositioned(anchor) { const target: AnchorElement = anchor; void target },
 } satisfies Pick<PopoverOptions & TooltipOptions, 'onAnchorPositioned'>
 void anchorListener
-const unchangedElementAnchor: HTMLElement | undefined = rectPopover.anchor
+const unchangedElementAnchor: AnchorElement | undefined = rectPopover.anchor
+// A shape of a drawing can be an anchor, and an element that takes no focus and no handlers cannot.
+const shapePopover: PopoverOptions = { root: document.createElement('div'), anchor: document.createElementNS('http://www.w3.org/2000/svg', 'g') }; void shapePopover
+// @ts-expect-error A bare Element has no focus() and no event handlers.
+const barePopover: PopoverOptions = { root: document.createElement('div'), anchor: document.createElement('div') as Element }; void barePopover
 declare const rectPopup: PopoverConnection
 rectPopup.prepareMove(); rectPopup.completeMove(); rectPopup.completeMove(false)
 // @ts-expect-error Move completion accepts a boolean cancellation choice, not a selector.
@@ -265,7 +269,7 @@ const tooltipPress: TooltipOptions = { root: document.createElement('div'), clos
 const tooltipOutside: Pick<TooltipOptions, 'onOpenChangeRequest'> = {
   onOpenChangeRequest: details => {
     const reason: import('@sectile/dom/tooltip').LayerCloseReason | undefined = details.reason
-    const source: [Event | undefined, HTMLElement | undefined, boolean, boolean] = [details.event, details.trigger, details.open, details.cancelable]
+    const source: [Event | undefined, AnchorElement | undefined, boolean, boolean] = [details.event, details.trigger, details.open, details.cancelable]
     // @ts-expect-error Request details are immutable.
     details.open = false
     details.cancel()

@@ -16,15 +16,16 @@ import { createOpeningFocus } from '../overlay/host/opening-focus.js'
 import { createTabExit } from '../overlay/host/tab-exit.js'
 import { createDOMPopup, type DOMPopupConnection, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../overlay/popup/popup.connection.js'
 import { surfaceMoveFocus } from '../overlay/surface-move.js'
+import type { AnchorElement } from '../internal/anchor-element.js'
 
 export type { AnchorHiddenPolicy, PopupPositionOptions } from '../overlay/host/anchored-placement.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/popup/popup.connection.js'
 
 export interface TimePickerPopupOptions extends ChoicePopupOptions {
   readonly root: HTMLElement
-  readonly trigger?: HTMLElement
+  readonly trigger?: AnchorElement
   /** The element the popup is placed against, such as the whole field. Default is the trigger. */
-  readonly anchor?: HTMLElement
+  readonly anchor?: AnchorElement
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly disabled?: boolean

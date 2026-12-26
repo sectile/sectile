@@ -55,6 +55,8 @@ test('position route admission uses resolved policies and rejects malformed poli
     assert.equal(selectPositionRoute({ ...options, flip: false, shift: false }), 'css-anchor')
     assert.equal(selectPositionRoute({ ...options, avoidCollisions: false, flip: true }), 'javascript')
     assert.equal(selectPositionRoute({ ...options, avoidCollisions: false, shift: true }), 'javascript')
+    const shape = fixture.window.document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    assert.equal(selectPositionRoute({ ...options, reference: shape, flip: false, shift: false }), 'javascript', 'a shape has no CSS box')
     for (const key of ['flip', 'shift', 'avoidCollisions']) {
       assert.throws(() => createPositionEngine({ ...options, [key]: 'false' }), /must be boolean/)
     }

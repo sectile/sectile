@@ -476,6 +476,8 @@ steps, as long as a step is left. The details carry `step`, the committed
 `MenuItem` takes `checked` in every menu: Menu, Menu Button, Context Menu,
 Menubar and submenus. With `radio` the item is one choice of a set. The owner
 keeps the state and changes it on `invoke`; the default slot receives `checked`.
+The value is the one of a checkbox: `indeterminate` says that the item is on for a
+part of what it acts on, and a radio item then counts as unchecked.
 
 - The item is a `menuitemcheckbox` or a `menuitemradio` with `aria-checked`,
   also in the server render. An item that opens a submenu keeps its own role.
@@ -484,6 +486,10 @@ keeps the state and changes it on `invoke`; the default slot receives `checked`.
   `openChangeRequest` with the reason `select` to stay open after those too.
 - Put a `MenuSeparator` before and after a set of radio items. Assistive
   technology counts a set from one separator to the next.
+
+The default slot of an item that opens a submenu receives `submenu`, which is `below`
+in a menubar or a navigation menu and `beside` anywhere else. Point the arrow of the
+item there; for any other item it is undefined.
 
 ## Finding an item by its name
 

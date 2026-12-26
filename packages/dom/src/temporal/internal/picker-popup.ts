@@ -16,6 +16,7 @@ import { focusElement, focusPopupItem } from '../../overlay/focus.js'
 import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from '../../overlay/host/capability.contracts.js'
 import type { PopupEventCause } from '../../overlay/open-change.js'
+import type { AnchorElement } from '../../internal/anchor-element.js'
 import {
   DOMCalendarGrid,
   type CalendarCellDate,
@@ -30,10 +31,10 @@ import { linkOfPicker } from './picker-controller.js'
 export interface PickerPopupElements {
   /** The dialog that holds the grid. */
   readonly root: HTMLElement
-  readonly trigger: HTMLElement
+  readonly trigger: AnchorElement
   readonly grid: HTMLElement
   /** What the popup is placed against, such as the whole field. Default is the trigger. */
-  readonly anchor?: HTMLElement
+  readonly anchor?: AnchorElement
 }
 
 export interface PickerConnectionOptions<Controller> extends ChoicePopupOptions, PickerPopupElements, CalendarGridOptions<Controller> {}
@@ -52,8 +53,8 @@ const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
 class DOMPickerPopup<Controller extends CalendarGridController, Event extends CalendarGridEvent> extends DOMCalendarGrid<Controller, Event> {
   public readonly host: AnchoredPopupHost
   readonly #root: HTMLElement
-  readonly #trigger: HTMLElement
-  readonly #anchor: HTMLElement
+  readonly #trigger: AnchorElement
+  readonly #anchor: AnchorElement
   readonly #link: ChoiceControllerLink
   readonly #surface: ChoiceSurfaceLink
   readonly #disableTrigger: (disabled: boolean) => void

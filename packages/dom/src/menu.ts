@@ -16,10 +16,13 @@ export {
   getMenuFallbackItem,
   getMenuItemAttributes,
   getMenuRootAttributes,
+  getMenuSubmenuPlacement,
+  type MenuCheckedValue,
   type MenuFallbackItemOptions,
   type MenuItemAttributesOptions,
   type MenuKind,
   type MenuRootAttributesOptions,
+  type MenuSubmenuPlacement,
 } from './overlay/menu/menu.attributes.js'
 export type { MenuConstructionErrorCode, MenuFocusRequest, MenuItemRegistration } from './overlay/menu/control.js'
 export { readMenuOpenIntent, type MenuOpenIntent } from './overlay/menu/open-intent.js'

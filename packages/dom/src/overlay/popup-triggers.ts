@@ -1,8 +1,9 @@
 import { isEventInside } from '../interact-outside.js'
+import { pointerRests } from '../interaction/gesture.js'
 import { holdsFocus } from '../internal/focus-loss.js'
+import type { AnchorElement } from '../position.js'
 import { focusIsVisible } from './focus.js'
 import { claimPointerTooltip, createHoverIntent, createHoverOrigin, dismissPointerTooltip, hoverDelay, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
-import { pointerRests } from './popup/popup-open-intent.js'
 import { popoverHoverTiming, type PopoverHover } from './popover-hover.js'
 import { requestOpenChange, type PopupOpenChangeRequestHandler } from './open-change.js'
 
@@ -10,7 +11,7 @@ export type PopupTriggerMethod = 'pointer' | 'keyboard'
 
 export interface PopupTriggerTarget<Value> {
   readonly value: Value
-  readonly element: HTMLElement
+  readonly element: AnchorElement
 }
 
 export interface PopupTriggerTimingOptions {
@@ -46,7 +47,7 @@ export interface PopupTriggerGroupOptions<Value> extends PopupTriggerTimingOptio
 /** One popup shared by many triggers: activation, trigger ARIA and the active trigger. */
 export interface PopupTriggerGroup<Value> {
   /** Bind a trigger for one value; the returned function unbinds it and its ARIA. */
-  register(element: HTMLElement, value: Value): () => void
+  register(element: AnchorElement, value: Value): () => void
   /** The popup element whose ID the active trigger references; a tooltip also counts hovering it. */
   setContent(element: HTMLElement | undefined): void
   /**
@@ -70,18 +71,18 @@ type Listeners = readonly (readonly [string, EventListener])[]
 
 interface Binding<Value> {
   value: Value
-  readonly element: HTMLElement
+  readonly element: AnchorElement
   listeners: Listeners
   readonly attributes: ReadonlyMap<string, string | null>
 }
 
-function replaceListeners(element: HTMLElement, previous: Listeners, next: Listeners): Listeners {
+function replaceListeners(element: Element, previous: Listeners, next: Listeners): Listeners {
   for (const [type, listener] of previous) element.removeEventListener(type, listener)
   for (const [type, listener] of next) element.addEventListener(type, listener)
   return next
 }
 
-function available(element: HTMLElement): boolean {
+function available(element: Element): boolean {
   return element.isConnected && element.closest('[hidden], [inert]') === null && !element.matches(':disabled, [aria-disabled="true"]')
 }
 
@@ -96,11 +97,11 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
   }
   /** Absent for a popover that opens from a press only. */
   let hover = timingOf(options)
-  const bindings = new Map<HTMLElement, Binding<Value>>()
+  const bindings = new Map<AnchorElement, Binding<Value>>()
   let active: PopupTriggerTarget<Value> | undefined
-  let open = false, described: HTMLElement | undefined, describedID: string | undefined
+  let open = false, described: AnchorElement | undefined, describedID: string | undefined
   let content: HTMLElement | undefined, contentHovered = false, focusWithin = false
-  let hovered: HTMLElement | undefined, focused: HTMLElement | undefined
+  let hovered: AnchorElement | undefined, focused: AnchorElement | undefined
   let connected = true
   const intent = createHoverIntent(), { cancel } = intent, origin = createHoverOrigin(intent)
   const schedule = (action: () => void, delay: number): void => {
@@ -150,7 +151,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     cancel()
     if (hover !== undefined && outside()) schedule(() => close('pointer', event), hover.closeDelay)
   }
-  const leave = (event: Event, destination: HTMLElement | undefined): void => {
+  const leave = (event: Event, destination: Element | undefined): void => {
     if (outside()) { intent.leave(event, destination, closeWhenOutside); return }
     cancel()
     if (hover !== undefined) origin.left(hover.closeDelay)
@@ -234,7 +235,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     ]
   }
 
-  const unregister = (element: HTMLElement, binding: Binding<Value>): void => {
+  const unregister = (element: AnchorElement, binding: Binding<Value>): void => {
     if (bindings.get(element) !== binding) return
     bindings.delete(element)
     binding.listeners = replaceListeners(element, binding.listeners, [])

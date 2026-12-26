@@ -1,10 +1,12 @@
+import type { AnchorElement } from '../position.js'
+
 export interface AnchorAvailabilityOptions {
   /** Counts an inert anchor as available. An open modal popup makes the page behind it inert, its own anchor included. */
   readonly allowInert?: boolean
 }
 
 /** Whether a popup can open from this element: a person sees it, and it is neither disabled nor inert. */
-export function isAnchorAvailable(anchor: HTMLElement, { allowInert = false }: AnchorAvailabilityOptions = {}): boolean {
+export function isAnchorAvailable(anchor: AnchorElement, { allowInert = false }: AnchorAvailabilityOptions = {}): boolean {
   return anchor.isConnected && anchor.getClientRects().length > 0
     && anchor.closest(allowInert ? '[hidden]' : '[hidden], [inert]') === null
     && !anchor.matches(':disabled, [aria-disabled="true"]')
@@ -19,7 +21,7 @@ const STATES = ['class', 'style', 'hidden', 'inert', 'disabled', 'aria-disabled'
  * each anchor. A style sheet that shows an element without changing its size is not noticed. The returned function
  * ends it.
  */
-export function watchAnchorAvailability(anchors: readonly HTMLElement[], changed: () => void): () => void {
+export function watchAnchorAvailability(anchors: readonly AnchorElement[], changed: () => void): () => void {
   const view = anchors[0]?.ownerDocument.defaultView
   if (!view) return () => {}
   const follow = (): void => {
