@@ -462,8 +462,6 @@ export type CoreErrorCode =
   | 'unknown-unit-token'
   | 'unsupported-calculator-token'
   | 'unsupported-dom-key'
-  | 'unsupported-dom-text-input'
   | 'unsupported-input'
   | 'unsupported-json-data-key'
   | 'unsupported-terminal-key'
-  | 'unsupported-terminal-text-input'

@@ -37,13 +37,9 @@ import {
   toggleMultipleSelection,
 } from '../../.verification-dist/internal/state/selection.state.js'
 import {
-  cancelTextComposition,
-  commitTextComposition,
+  applyTextEvent,
   createTextEditingState,
   replacePlainText,
-  replaceTextState,
-  startTextComposition,
-  updateTextComposition,
 } from '../../.verification-dist/internal/editing/text.editing.js'
 import { reconcileReferenceCursor } from '../../.verification-dist/internal/reference/state/cursor.reference.js'
 import {
@@ -388,18 +384,10 @@ function verifyText(rng) {
     anchorCodeUnitOffset: rng.pick(projectedBoundaries),
     focusCodeUnitOffset: rng.pick(projectedBoundaries),
   }
+  const edited = { startCodeUnitOffset, endCodeUnitOffset, text: replacement, selection: projectedSelection }
+  const after = (state, event) => unwrap(applyTextEvent(state, event)).state
   assert.deepEqual(
-    textObservation(
-      unwrap(
-        replaceTextState(
-          optimized,
-          startCodeUnitOffset,
-          endCodeUnitOffset,
-          replacement,
-          projectedSelection,
-        ),
-      ),
-    ),
+    textObservation(after(optimized, { type: 'replace', ...edited })),
     textObservation(
       referenceReplaceTextState(
         reference,
@@ -411,15 +399,7 @@ function verifyText(rng) {
     ),
   )
 
-  const started = unwrap(
-    startTextComposition(
-      optimized,
-      startCodeUnitOffset,
-      endCodeUnitOffset,
-      replacement,
-      projectedSelection,
-    ),
-  )
+  const started = after(optimized, { type: 'composition-start', ...edited })
   const referenceStarted = referenceStartTextComposition(
     reference,
     startCodeUnitOffset,
@@ -441,7 +421,7 @@ function verifyText(rng) {
     anchorCodeUnitOffset: rng.pick(secondBoundaries),
     focusCodeUnitOffset: rng.pick(secondBoundaries),
   }
-  const updated = unwrap(updateTextComposition(started, second, secondSelection))
+  const updated = after(started, { type: 'composition-update', text: second, selection: secondSelection })
   const referenceUpdated = referenceUpdateTextComposition(
     referenceStarted,
     second,
@@ -449,11 +429,11 @@ function verifyText(rng) {
   )
   assert.deepEqual(textObservation(updated), textObservation(referenceUpdated))
   assert.deepEqual(
-    textObservation(unwrap(commitTextComposition(updated))),
+    textObservation(after(updated, { type: 'composition-commit' })),
     textObservation(referenceCommitTextComposition(referenceUpdated)),
   )
   assert.deepEqual(
-    textObservation(unwrap(cancelTextComposition(updated))),
+    textObservation(after(updated, { type: 'composition-cancel' })),
     textObservation(referenceCancelTextComposition(referenceUpdated)),
   )
 }

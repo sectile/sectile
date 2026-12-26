@@ -7,9 +7,9 @@ import {
   type InteractionState,
   type InteractionStateInput,
 } from './interaction.js'
+import type { TextSelectionInput } from './internal/editing/text.editing.js'
 import { rejectRevisionInput, type MachineUpdate, type RevisionResult, type RevisionSnapshot } from './revision.js'
 import type { Result, SectileError, StableID } from './shared.js'
-import type { TextSelectionInput } from './text.js'
 import {
   createTypeaheadSession,
   tryCreateTypeahead,

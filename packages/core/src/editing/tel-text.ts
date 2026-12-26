@@ -59,10 +59,15 @@ export function normalizeTelText(text: string, options: TelTextOptions = {}): Re
   return okResult(plus ? `+${digits}` : digits)
 }
 
-/** The separators a person types, and their fullwidth forms from a Japanese or Chinese IME: space, hyphens, dot, slash, parentheses and the prolonged sound mark. */
+/**
+ * The separators a person types, and their fullwidth forms from a Japanese or Chinese IME: spaces, hyphens, minus sign, dot, slash, parentheses and the
+ * prolonged sound mark. The invisible marks of the writing direction come with a copied number.
+ */
 function isSeparator(unit: number): boolean {
   return unit === 32 || unit === 160 || unit === 45 || unit === 46 || unit === 40 || unit === 41 || unit === 47
     || unit >= 0x2010 && unit <= 0x2015
+    || unit === 0x2009 || unit === 0x202f || unit === 0x2212
     || unit === 0x3000 || unit === 0x30fc
     || unit >= 0xff08 && unit <= 0xff09 || unit === 0xff0d || unit === 0xff0e || unit === 0xff0f
+    || unit === 0x61c || unit === 0x200e || unit === 0x200f || unit >= 0x202a && unit <= 0x202e || unit >= 0x2066 && unit <= 0x2069
 }

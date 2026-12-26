@@ -3,8 +3,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   applyTextEvent,
-  cancelTextComposition,
-  commitTextComposition,
   createTextEditingState,
   createTextSnapshot,
   findTextQuery,
@@ -14,11 +12,8 @@ import {
   remapTextSelection,
   remapTextState,
   replacePlainText,
-  replaceTextState,
   slicePlainText,
-  startTextComposition,
   tryCreateTextEditingState,
-  updateTextComposition,
 } from '../../.verification-dist/internal/editing/text.editing.js'
 import {
   createReferenceTextEditingState,
@@ -32,6 +27,11 @@ import {
   referenceUpdateTextComposition,
 } from '../../.verification-dist/internal/reference/editing/text.reference.js'
 import { unwrap } from '../support.mjs'
+
+const COMMIT = { type: 'composition-commit' }, CANCEL = { type: 'composition-cancel' }
+const edit = (state, event) => unwrap(applyTextEvent(state, event)).state
+const compose = (state, startCodeUnitOffset, endCodeUnitOffset, text, selection) =>
+  edit(state, { type: 'composition-start', startCodeUnitOffset, endCodeUnitOffset, text, selection })
 
 test('TXT-01..07: plain text preserves UTF-16 boundaries, replace algebra, direction, and normalization', () => {
   let replaceCases = 0
@@ -146,15 +146,7 @@ test('TXT-08..11: composition keeps its baseline, replaces the active passage, c
             composingText,
           )
           const selection = endSelection(projected)
-          const started = unwrap(
-            startTextComposition(
-              baseline,
-              startCodeUnitOffset,
-              endCodeUnitOffset,
-              composingText,
-              selection,
-            ),
-          )
+          const started = compose(baseline, startCodeUnitOffset, endCodeUnitOffset, composingText, selection)
           const referenceStarted = referenceStartTextComposition(
             referenceBaseline,
             startCodeUnitOffset,
@@ -164,9 +156,9 @@ test('TXT-08..11: composition keeps its baseline, replaces the active passage, c
           )
           assert.deepEqual(observe(started), observe(referenceStarted))
           assert.equal(started.composition.baseline, baseline.snapshot)
-          assert.deepEqual(observe(unwrap(cancelTextComposition(started))), observe(baseline))
+          assert.deepEqual(observe(edit(started, CANCEL)), observe(baseline))
           assert.deepEqual(
-            observe(unwrap(commitTextComposition(started))),
+            observe(edit(started, COMMIT)),
             observe(referenceCommitTextComposition(referenceStarted)),
           )
 
@@ -178,7 +170,7 @@ test('TXT-08..11: composition keeps its baseline, replaces the active passage, c
               second,
             )
             const secondSelection = endSelection(projectedSecond)
-            const updated = unwrap(updateTextComposition(started, second, secondSelection))
+            const updated = edit(started, { type: 'composition-update', text: second, selection: secondSelection })
             const referenceUpdated = referenceUpdateTextComposition(
               referenceStarted,
               second,
@@ -188,10 +180,10 @@ test('TXT-08..11: composition keeps its baseline, replaces the active passage, c
             assert.equal(updated.snapshot.text, projectedSecond)
             assert.equal(updated.composition.baseline, baseline.snapshot)
             assert.deepEqual(
-              observe(unwrap(cancelTextComposition(updated))),
+              observe(edit(updated, CANCEL)),
               observe(referenceCancelTextComposition(referenceUpdated)),
             )
-            assert.equal(unwrap(commitTextComposition(updated)).snapshot.text, projectedSecond)
+            assert.equal(edit(updated, COMMIT).snapshot.text, projectedSecond)
             compositionCases += 1
           }
         }
@@ -219,26 +211,38 @@ test('TXT-12: malformed snapshots, surrogate splits, and invalid composition pha
   }
 
   for (const invalid of [
-    updateTextComposition(baseline, 'x', endSelection('x')),
-    commitTextComposition(baseline),
-    cancelTextComposition(baseline),
+    applyTextEvent(baseline, { type: 'composition-update', text: 'x', selection: endSelection('x') }),
+    applyTextEvent(baseline, COMMIT),
+    applyTextEvent(baseline, CANCEL),
   ]) {
     assert.equal(invalid.ok, false)
     assert.equal(invalid.error.class, 'transition-rejection')
     assert.equal(invalid.error.code, 'composition-inactive')
   }
 
-  const active = unwrap(startTextComposition(baseline, 1, 3, '가', endSelection('a가b')))
-  const rejectedStart = startTextComposition(active, 0, 1, 'x', endSelection('x가b'))
-  const rejectedReplace = replaceTextState(active, 0, 1, 'x', endSelection('x가b'))
-  assert.equal(rejectedStart.ok, false)
-  assert.equal(rejectedStart.error.code, 'composition-active')
-  assert.equal(rejectedReplace.ok, false)
-  assert.equal(rejectedReplace.error.code, 'composition-active')
+  const active = compose(baseline, 1, 3, '가', endSelection('a가b'))
+  for (const type of ['composition-start', 'replace']) {
+    const rejected = applyTextEvent(active, { type, startCodeUnitOffset: 0, endCodeUnitOffset: 1, text: 'x', selection: endSelection('x가b') })
+    assert.equal(rejected.ok, false)
+    assert.equal(rejected.error.code, 'composition-active')
+  }
   assert.equal(active.snapshot.text, 'a가b')
 
-  const unchanged = unwrap(replaceTextState(baseline, 1, 3, '😀', baseline.snapshot.selection))
-  assert.equal(unchanged, baseline)
+  const same = { type: 'replace', startCodeUnitOffset: 1, endCodeUnitOffset: 3, text: '😀', selection: baseline.snapshot.selection }
+  assert.equal(edit(baseline, same), baseline)
+})
+
+test('TXT-12: no event takes over a state that nobody checked, nor an object that its caller can still change', () => {
+  const composed = compose(createTextEditingState('ab', endSelection('ab')), 2, 2, '한', endSelection('ab한'))
+  const own = JSON.parse(JSON.stringify(composed))
+  own.snapshot.selection.anchorCodeUnitOffset = 99
+  for (const event of [COMMIT, CANCEL, { type: 'composition-update', text: '하', selection: endSelection('ab하') }]) {
+    const refused = applyTextEvent(own, event)
+    assert.deepEqual([refused.ok, refused.error?.code], [false, 'invalid-text-offset'], event.type)
+  }
+  const copied = JSON.parse(JSON.stringify(composed)), cancelled = edit(copied, CANCEL)
+  copied.composition.baseline.text = 'changed'
+  assert.equal(cancelled.snapshot.text, 'ab')
 })
 
 test('text queries project bounded trigger ranges against an independent complete-prefix grammar', () => {
@@ -254,7 +258,7 @@ test('text queries project bounded trigger ranges against an independent complet
   const selected = createTextEditingState('@Ada', { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 4 })
   const options = { trigger: '@', maxQueryCodeUnits: 16 }
   assert.equal(unwrap(findTextQuery(selected, options)), null)
-  const active = unwrap(startTextComposition(createTextEditingState('@'), 1, 1, '한', { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 2 }))
+  const active = compose(createTextEditingState('@'), 1, 1, '한', { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 2 })
   assert.equal(unwrap(findTextQuery(active, options)), null)
   for (const invalid of [null, {}, { trigger: '', maxQueryCodeUnits: 2 }, { trigger: '\ud800', maxQueryCodeUnits: 2 },
     { trigger: '@ ', maxQueryCodeUnits: 2 }, { trigger: '@', maxQueryCodeUnits: -1 }, { trigger: '@', maxQueryCodeUnits: 1.5 }, { trigger: '@', maxQueryCodeUnits: 2, allowInline: 1 }]) {
@@ -289,12 +293,12 @@ test('selection-only events preserve text, direction, no-op identity and active 
   })
   assert.deepEqual(selected.commands, [])
   assert.equal(unwrap(applyTextEvent(selected.state, event)).state, selected.state)
-  const active = unwrap(startTextComposition(selected.state, 1, 3, '한', endSelection('a한b')))
+  const active = compose(selected.state, 1, 3, '한', endSelection('a한b'))
   const moved = unwrap(applyTextEvent(active, { type: 'select', selection: { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 1 } })).state
   assert.equal(moved.snapshot.text, active.snapshot.text)
   assert.equal(moved.composition, active.composition)
-  assert.equal(unwrap(cancelTextComposition(moved)).snapshot, selected.state.snapshot)
-  assert.equal(unwrap(commitTextComposition(moved)).snapshot, moved.snapshot)
+  assert.equal(edit(moved, CANCEL).snapshot, selected.state.snapshot)
+  assert.equal(edit(moved, COMMIT).snapshot, moved.snapshot)
   for (const selection of [null, { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 3 },
     { anchorCodeUnitOffset: -1, focusCodeUnitOffset: 0 }, { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 5 },
     { anchorCodeUnitOffset: 1.5, focusCodeUnitOffset: 0 }]) {
@@ -412,7 +416,7 @@ test('another text keeps the selection beside the same characters', () => {
   ]) assert.equal(mapped(text, caret, next), expected, `${text} at ${caret} as ${next}`)
   assert.deepEqual(remapTextSelection({ anchorCodeUnitOffset: 3, focusCodeUnitOffset: 1 }, 'abcd', 'abXcd'), { anchorCodeUnitOffset: 4, focusCodeUnitOffset: 1 })
   // The same text is the same state, and another one ends a composition.
-  const composing = unwrap(startTextComposition(createTextEditingState('a', endSelection('a')), 1, 1, 'ㅎ', endSelection('aㅎ')))
+  const composing = compose(createTextEditingState('a', endSelection('a')), 1, 1, 'ㅎ', endSelection('aㅎ'))
   const state = createTextEditingState('ab', endSelection('ab'))
   assert.equal(remapTextState(state, 'ab'), state)
   assert.deepEqual([remapTextState(composing, 'aㅎ').composition, remapTextState(composing, 'x').snapshot.text], [null, 'x'])

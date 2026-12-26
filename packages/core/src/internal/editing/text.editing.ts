@@ -190,53 +190,45 @@ export function applyTextEvent(
       'Text event must be a supported discriminated event object.',
     )
   }
+  const next = editText(normalized.value, event)
+  return next.ok ? createMachineUpdate<TextEditingState, never>(next.value) : next
+}
 
-  let next: Result<TextEditingState>
+/** Every edit starts here from a state that was checked, so nothing below looks at the text of the state again. */
+function editText(state: TextEditingState, event: TextEvent): Result<TextEditingState> {
+  const { composition, snapshot } = state
   switch (event.type) {
     case 'select': {
-      const snapshot = createSnapshot(normalized.value.snapshot.text, event.selection, 'transition-rejection', true)
-      next = snapshot.ok
-        ? ok(sameSnapshot(normalized.value.snapshot, snapshot.value) ? normalized.value : textEditingState(snapshot.value, normalized.value.composition))
-        : snapshot
-      break
+      const selected = createSnapshot(snapshot.text, event.selection, 'transition-rejection', true)
+      if (!selected.ok) return selected
+      return ok(sameSnapshot(snapshot, selected.value) ? state : textEditingState(selected.value, composition))
     }
     case 'replace':
-      next = replaceTextState(
-        normalized.value,
-        event.startCodeUnitOffset,
-        event.endCodeUnitOffset,
-        event.text,
-        event.selection,
-      )
-      break
+      return composition === null
+        ? settleText(state, event)
+        : fail('transition-rejection', 'composition-active', 'A text in composition cannot be replaced.')
     case 'composition-start':
-      next = startTextComposition(
-        normalized.value,
-        event.startCodeUnitOffset,
-        event.endCodeUnitOffset,
-        event.text,
-        event.selection,
-      )
-      break
+      return composition === null
+        ? composeText(snapshot, event)
+        : fail('transition-rejection', 'composition-active', 'A text composition is already active.')
     case 'composition-update':
-      next = composeText(normalized.value, event)
-      break
+      return composition === null ? withoutComposition() : composeText(composition.baseline, {
+        text: event.text, selection: event.selection,
+        startCodeUnitOffset: event.startCodeUnitOffset ?? composition.startCodeUnitOffset,
+        endCodeUnitOffset: event.endCodeUnitOffset ?? composition.endCodeUnitOffset,
+      })
     case 'composition-commit':
-      next = event.text === undefined ? commitTextComposition(normalized.value) : settleComposedText(normalized.value, event)
-      break
+      if (event.text !== undefined) return settleText(state, event)
+      return composition === null ? withoutComposition() : ok(stateFromSnapshot(snapshot))
     case 'composition-cancel':
-      next = cancelTextComposition(normalized.value)
-      break
+      return composition === null ? withoutComposition() : ok(stateFromSnapshot(composition.baseline))
     default:
-      return fail(
-        'transition-rejection',
-        'invalid-text-event',
-        'Text event type is not supported.',
-      )
+      return fail('transition-rejection', 'invalid-text-event', 'Text event type is not supported.')
   }
-  return next.ok
-    ? createMachineUpdate<TextEditingState, never>(next.value)
-    : next
+}
+
+function withoutComposition(): Result<TextEditingState> {
+  return fail('transition-rejection', 'composition-inactive', 'This text event requires an active composition.')
 }
 
 export function slicePlainText(
@@ -265,120 +257,26 @@ export function replacePlainText(
   )
 }
 
-export function replaceTextState(
-  state: TextEditingState,
-  startCodeUnitOffset: number,
-  endCodeUnitOffset: number,
-  replacement: string,
-  selection: TextSelectionInput,
-): Result<TextEditingState> {
-  if (state.composition !== null) {
-    return fail(
-      'transition-rejection',
-      'composition-active',
-      'Stable replacement requires composition to be inactive.',
-    )
-  }
-  return settleComposedText(state, { startCodeUnitOffset, endCodeUnitOffset, text: replacement, selection })
-}
-
-export function startTextComposition(
-  state: TextEditingState,
-  startCodeUnitOffset: number,
-  endCodeUnitOffset: number,
-  composingText: string,
-  selection: TextSelectionInput,
-): Result<TextEditingState> {
-  if (state.composition !== null) {
-    return fail(
-      'transition-rejection',
-      'composition-active',
-      'A text composition is already active.',
-    )
-  }
-  const { snapshot: baseline } = state
-  const snapshot = replaceIn(
-    baseline.text, { startCodeUnitOffset, endCodeUnitOffset, text: composingText, selection }, canonicalTextStates.has(state),
-  )
-  if (!snapshot.ok) return snapshot
-  const composition = freezeComposition({
-    baseline,
-    startCodeUnitOffset,
-    endCodeUnitOffset,
-    composingText,
-  })
-  return ok(textEditingState(snapshot.value, composition))
-}
-
-export function updateTextComposition(
-  state: TextEditingState,
-  composingText: string,
-  selection: TextSelectionInput,
-): Result<TextEditingState> {
-  return composeText(state, { text: composingText, selection })
-}
-
-function composeText(
-  state: TextEditingState,
-  { text, selection, startCodeUnitOffset, endCodeUnitOffset }: Pick<TextReplacement, 'text' | 'selection'> & Partial<TextReplacement>,
-): Result<TextEditingState> {
-  const current = state.composition
-  if (current === null) {
-    return fail(
-      'transition-rejection',
-      'composition-inactive',
-      'Text composition update requires an active composition.',
-    )
-  }
-  const range = {
-    startCodeUnitOffset: startCodeUnitOffset ?? current.startCodeUnitOffset,
-    endCodeUnitOffset: endCodeUnitOffset ?? current.endCodeUnitOffset,
-  }
-  const snapshot = replaceIn(current.baseline.text, { ...range, text, selection }, canonicalTextStates.has(state))
-  if (!snapshot.ok) return snapshot
-  const composition = freezeComposition({ baseline: current.baseline, ...range, composingText: text })
-  return ok(textEditingState(snapshot.value, composition))
+function composeText(baseline: TextSnapshot, composed: TextReplacement): Result<TextEditingState> {
+  const { startCodeUnitOffset, endCodeUnitOffset, text: composingText } = composed
+  const snapshot = replaceIn(baseline.text, composed)
+  return snapshot.ok
+    ? ok(textEditingState(snapshot.value, freezeComposition({ baseline, startCodeUnitOffset, endCodeUnitOffset, composingText })))
+    : snapshot
 }
 
 /** Puts a settled passage into the text before a composition, or into the text itself when none is active. */
-function settleComposedText(state: TextEditingState, settled: TextReplacement): Result<TextEditingState> {
-  const { text } = state.composition?.baseline ?? state.snapshot
-  const snapshot = replaceIn(text, settled, canonicalTextStates.has(state))
+function settleText(state: TextEditingState, settled: TextReplacement): Result<TextEditingState> {
+  const snapshot = replaceIn((state.composition?.baseline ?? state.snapshot).text, settled)
   if (!snapshot.ok) return snapshot
   return ok(state.composition === null && sameSnapshot(state.snapshot, snapshot.value) ? state : stateFromSnapshot(snapshot.value))
 }
 
 function replaceIn(
-  source: string,
-  { startCodeUnitOffset, endCodeUnitOffset, text, selection }: TextReplacement,
-  sourceIsCanonical: boolean,
+  source: string, { startCodeUnitOffset, endCodeUnitOffset, text, selection }: TextReplacement,
 ): Result<TextSnapshot> {
-  const replaced = replaceChecked(
-    source, startCodeUnitOffset, endCodeUnitOffset, text, 'transition-rejection', sourceIsCanonical,
-  )
+  const replaced = replaceChecked(source, startCodeUnitOffset, endCodeUnitOffset, text, 'transition-rejection', true)
   return replaced.ok ? createSnapshot(replaced.value, selection, 'transition-rejection', true) : replaced
-}
-
-export function commitTextComposition(state: TextEditingState): Result<TextEditingState> {
-  if (state.composition === null) {
-    return fail(
-      'transition-rejection',
-      'composition-inactive',
-      'Text composition commit requires an active composition.',
-    )
-  }
-  return ok(stateFromSnapshot(state.snapshot))
-}
-
-export function cancelTextComposition(state: TextEditingState): Result<TextEditingState> {
-  if (state.composition === null) {
-    return fail(
-      'transition-rejection',
-      'composition-inactive',
-      'Text composition cancel requires an active composition.',
-    )
-  }
-  return ok(stateFromSnapshot(state.composition.baseline))
 }
 
 /**

@@ -8,7 +8,7 @@ import {
 import {
   createReferenceCombobox, referenceApplyComboboxEvent, referenceGiveCombobox,
 } from '../../.verification-dist/internal/reference/composites/combobox.reference.js'
-import { createTextEditingState, startTextComposition } from '../../.verification-dist/text.js'
+import { applyTextEvent, createTextEditingState } from '../../.verification-dist/text.js'
 import {
   comboboxObservation, comboboxResultObservation, powerset, referenceComboboxObservation, referenceComboboxResultObservation, unwrap,
 } from '../support.mjs'
@@ -255,7 +255,8 @@ test('labels, inputs, events and policies that a combobox cannot use are refused
   assert.equal(code(tryCreateComboboxState(ITEMS, { inputValue: 1 })), 'invalid-combobox-input-value')
   assert.equal(code(tryCreateComboboxState(ITEMS, { current: 'gone' })), 'combobox-cursor-outside-domain')
   assert.equal(code(synchronizeComboboxState(ITEMS, createComboboxState(ITEMS), { current: 'gone' })), 'combobox-cursor-outside-domain')
-  const composing = createComboboxState(ITEMS, { popupOpen: true, current: 'a', text: unwrap(startTextComposition(text('al'), 2, 2, 'p', at(3))) })
+  const started = { type: 'composition-start', startCodeUnitOffset: 2, endCodeUnitOffset: 2, text: 'p', selection: at(3) }
+  const composing = createComboboxState(ITEMS, { popupOpen: true, current: 'a', text: unwrap(applyTextEvent(text('al'), started)).state })
   assert.equal(code(applyComboboxEvent(ITEMS, composing, 'accept')), 'composition-active')
   for (const event of ['somewhere', null, {}, { type: 'focus', id: 'a' }]) assert.equal(code(applyComboboxEvent(ITEMS, composing, event)), 'invalid-combobox-event')
   for (const [policies, expected] of [

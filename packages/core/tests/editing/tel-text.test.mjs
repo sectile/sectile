@@ -43,6 +43,10 @@ test('typed telephone text normalizes to a canonical digit string', () => {
     ['+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹', '+989123456789'],
     ['＋٩٦٦ ٥٠ ١٢٣ ٤٥٦٧', '+966501234567'],
     ['۰۹۱۲-123-۴۵۶۷', '09121234567'],
+    // A number copied from a page or a contact list, with narrow spaces, a minus sign or invisible direction marks.
+    ['010\u22121234\u22125678', '01012345678'],
+    ['010\u202f1234\u20095678', '01012345678'],
+    ...['\u061c', '\u200e', '\u200f', '\u202a', '\u202e', '\u2066', '\u2069'].map((mark) => [`${mark}+82 10-1234-5678\u202c`, '+821012345678']),
   ]
   for (const [text, expected] of table) assert.equal(canonical(text), expected, JSON.stringify(text))
 })
@@ -73,6 +77,8 @@ test('invalid telephone text reports the first violation in scan order', () => {
     ['010-१२३४', 'invalid-characters'],
     ['010-১২৩৪', 'invalid-characters'],
     ['010-๑๒๓๔', 'invalid-characters'],
+    // Neighbors of the direction marks: joiners, a line separator and a paragraph separator.
+    ...['\u200d', '\u2028', '\u2029', '\u2065', '\u206a'].map((mark) => [`010${mark}1234`, 'invalid-characters']),
     ['📞010', 'invalid-characters'],
     ['010📞', 'invalid-characters'],
     ['\ud83d010', 'invalid-characters'],

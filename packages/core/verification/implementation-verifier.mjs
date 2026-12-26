@@ -48,13 +48,9 @@ import {
   toggleMultipleSelection,
 } from '../.verification-dist/internal/state/selection.state.js'
 import {
-  cancelTextComposition,
-  commitTextComposition,
+  applyTextEvent,
   createTextEditingState,
   replacePlainText,
-  replaceTextState,
-  startTextComposition,
-  updateTextComposition,
 } from '../.verification-dist/internal/editing/text.editing.js'
 import { reconcileReferenceCursor } from '../.verification-dist/internal/reference/state/cursor.reference.js'
 import {
@@ -501,18 +497,10 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
     anchorCodeUnitOffset: textRng.pick(projectedBoundaries),
     focusCodeUnitOffset: textRng.pick(projectedBoundaries),
   }
+  const edited = { startCodeUnitOffset, endCodeUnitOffset, text: replacement, selection: projectedSelection }
+  const after = (state, event) => unwrap(applyTextEvent(state, event)).state
   assert.deepEqual(
-    textObservation(
-      unwrap(
-        replaceTextState(
-          optimized,
-          startCodeUnitOffset,
-          endCodeUnitOffset,
-          replacement,
-          projectedSelection,
-        ),
-      ),
-    ),
+    textObservation(after(optimized, { type: 'replace', ...edited })),
     textObservation(
       referenceReplaceTextState(
         reference,
@@ -525,15 +513,7 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
   )
   counts.text.stableTransitions += 1
 
-  const started = unwrap(
-    startTextComposition(
-      optimized,
-      startCodeUnitOffset,
-      endCodeUnitOffset,
-      replacement,
-      projectedSelection,
-    ),
-  )
+  const started = after(optimized, { type: 'composition-start', ...edited })
   const referenceStarted = referenceStartTextComposition(
     reference,
     startCodeUnitOffset,
@@ -556,7 +536,8 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
     anchorCodeUnitOffset: textRng.pick(secondBoundaries),
     focusCodeUnitOffset: textRng.pick(secondBoundaries),
   }
-  const updated = unwrap(updateTextComposition(started, second, secondSelection))
+  const update = { type: 'composition-update', text: second, selection: secondSelection }
+  const updated = after(started, update)
   const referenceUpdated = referenceUpdateTextComposition(
     referenceStarted,
     second,
@@ -565,17 +546,17 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
   assert.deepEqual(textObservation(updated), textObservation(referenceUpdated))
   counts.text.compositionTransitions += 1
   assert.deepEqual(
-    textObservation(unwrap(commitTextComposition(updated))),
+    textObservation(after(updated, { type: 'composition-commit' })),
     textObservation(referenceCommitTextComposition(referenceUpdated)),
   )
   counts.text.compositionTransitions += 1
   assert.deepEqual(
-    textObservation(unwrap(cancelTextComposition(updated))),
+    textObservation(after(updated, { type: 'composition-cancel' })),
     textObservation(referenceCancelTextComposition(referenceUpdated)),
   )
   counts.text.compositionTransitions += 1
 
-  const invalid = updateTextComposition(optimized, second, secondSelection)
+  const invalid = applyTextEvent(optimized, update)
   assert.equal(invalid.ok, false)
   assert.equal(invalid.error.code, 'composition-inactive')
   counts.text.invalidTransitions += 1
@@ -807,13 +788,10 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
   let text = createTextEditingState(randomText(comboboxRng, 6))
   if (comboboxRng.bool()) {
     const offset = text.snapshot.text.length
-    text = unwrap(startTextComposition(
-      text,
-      offset,
-      offset,
-      '가',
-      { anchorCodeUnitOffset: offset + 1, focusCodeUnitOffset: offset + 1 },
-    ))
+    text = unwrap(applyTextEvent(text, {
+      type: 'composition-start', startCodeUnitOffset: offset, endCodeUnitOffset: offset, text: '가',
+      selection: { anchorCodeUnitOffset: offset + 1, focusCodeUnitOffset: offset + 1 },
+    })).state
   }
   const input = { text, current: comboboxRng.pick([null, ...ids]), value: comboboxRng.pick([null, ...ids, `missing-${iteration}`]) }
   let optimized = createComboboxState(items, { ...input, popupOpen: true })

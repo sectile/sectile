@@ -506,9 +506,7 @@ type SendInput<Connection> = Connection extends { handleEvent(input: infer Input
     ? Input
     : Connection extends { handleKeyboardEvent(input: infer Input): boolean }
       ? Input
-      : Connection extends { handleBeforeInput(input: infer Input): boolean }
-        ? Input
-        : never
+      : never
 type UpdateInput<Connection> = Connection extends { syncControlledValues(input: infer Input): unknown }
   ? Input
   : Connection extends { syncControlledValue(input: infer Input): unknown }
@@ -572,7 +570,7 @@ export function createFacadeConnection<
   const target = connection as Connection & Record<PropertyKey, unknown>
   const forwardedMethods = new Map<PropertyKey, (...args: readonly unknown[]) => unknown>()
   const inactiveUnsubscribe = (): void => undefined
-  const send = (input: unknown): boolean => active && Boolean(callFirst(target, ['handleEvent', 'handleKeyboardInput', 'handleKeyboardEvent', 'handleBeforeInput'], input))
+  const send = (input: unknown): boolean => active && Boolean(callFirst(target, ['handleEvent', 'handleKeyboardInput', 'handleKeyboardEvent'], input))
   const update = (input: unknown): unknown => active
     ? callFirst(target, ['syncControlledValues', 'syncControlledValue', 'syncWindow'], input)
     : destroyedConnectionResult()
