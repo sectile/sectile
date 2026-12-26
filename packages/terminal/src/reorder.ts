@@ -2,20 +2,27 @@ import type { Result, StableID } from '@sectile/core'
 import {
   applySequenceReorderEvent,
   applyTreeReorderEvent,
+  getSequenceReorderOrder,
+  getTreeReorderHierarchy,
+  stepSequenceReorder,
+  stepTreeReorder,
+  synchronizeTreeReorderState,
   tryCreateSequenceReorderState,
   tryCreateTreeReorderState,
+  type ReorderStep,
   type SequenceReorderEvent,
   type SequenceReorderCommand,
   type SequenceReorderState,
   type TreeReorderEvent,
   type TreeReorderCommand,
   type TreeReorderState,
+  type TreeReorderStep,
 } from '@sectile/core/reorder'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TreeNodeInput } from '@sectile/core/tree'
 import { unwrap } from '@sectile/core/result'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { ControllerView, createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface TerminalSequenceReorderOptions<ID extends StableID = StableID> {
   readonly ids: readonly ID[]
@@ -35,214 +42,155 @@ export interface TerminalSequenceReorderConnection<ID extends StableID = StableI
   syncOrder(ids: readonly ID[]): Result<RevisionSnapshot<SequenceReorderState<ID>>>
 }
 
-export interface TerminalTreeReorderOptions<ID extends StableID = StableID> {
-  readonly nodes: readonly TreeNodeInput<ID>[]
+/** `Node` is the record of the caller; a moved record keeps every field and changes only its `parentID`. */
+export interface TerminalTreeReorderOptions<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> {
+  readonly nodes: readonly (Node & TreeNodeInput<ID>)[]
   readonly currentID?: ID | null
   readonly disabled?: boolean
-  readonly onOrderChange?: (nodes: readonly TreeNodeInput<ID>[]) => void
+  readonly onOrderChange?: (nodes: readonly Node[]) => void
   readonly onCurrentChange?: (id: ID | null) => void
   readonly onUpdate?: () => void
 }
 
-export interface TerminalTreeReorderConnection<ID extends StableID = StableID> {
+export interface TerminalTreeReorderConnection<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> {
   readonly currentID: ID | null
-  getSnapshot(): RevisionSnapshot<TreeReorderState<ID>>
+  getSnapshot(): RevisionSnapshot<TreeReorderState<ID, Node>>
   focus(id: ID): boolean
   handleEvent(event: TreeReorderEvent<ID>): boolean
   handleKeyboardInput(input: TerminalKeyboardInput): boolean
-  syncOrder(nodes: readonly TreeNodeInput<ID>[]): Result<RevisionSnapshot<TreeReorderState<ID>>>
+  syncOrder(nodes: readonly Node[]): Result<RevisionSnapshot<TreeReorderState<ID, Node>>>
 }
 
 export function createReorder<ID extends StableID>(
   options: TerminalSequenceReorderOptions<ID>,
 ): TerminalSequenceReorderConnection<ID>
-export function createReorder<ID extends StableID>(
-  options: TerminalTreeReorderOptions<ID>,
-): TerminalTreeReorderConnection<ID>
-export function createReorder<ID extends StableID>(
-  options: TerminalSequenceReorderOptions<ID> | TerminalTreeReorderOptions<ID>,
-): TerminalSequenceReorderConnection<ID> | TerminalTreeReorderConnection<ID> {
-  return 'nodes' in options ? createTreeReorder(options) : createSequenceReorder(options)
+export function createReorder<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TerminalTreeReorderOptions<ID, Node>,
+): TerminalTreeReorderConnection<ID, Node>
+export function createReorder<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: TerminalSequenceReorderOptions<ID> | TerminalTreeReorderOptions<ID, Node>,
+): TerminalSequenceReorderConnection<ID> | TerminalTreeReorderConnection<ID, Node> {
+  return unwrap(connect(options))
 }
 
 export function tryCreateReorder<ID extends StableID>(
   options: TerminalSequenceReorderOptions<ID>,
 ): Result<TerminalSequenceReorderConnection<ID>>
-export function tryCreateReorder<ID extends StableID>(
-  options: TerminalTreeReorderOptions<ID>,
-): Result<TerminalTreeReorderConnection<ID>>
-export function tryCreateReorder<ID extends StableID>(
-  options: TerminalSequenceReorderOptions<ID> | TerminalTreeReorderOptions<ID>,
-): Result<TerminalSequenceReorderConnection<ID> | TerminalTreeReorderConnection<ID>> {
-  return 'nodes' in options ? tryCreateTreeReorder(options) : tryCreateSequenceReorder(options)
+export function tryCreateReorder<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TerminalTreeReorderOptions<ID, Node>,
+): Result<TerminalTreeReorderConnection<ID, Node>>
+export function tryCreateReorder<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: TerminalSequenceReorderOptions<ID> | TerminalTreeReorderOptions<ID, Node>,
+): Result<TerminalSequenceReorderConnection<ID> | TerminalTreeReorderConnection<ID, Node>> {
+  return connect(options)
 }
 
-function createSequenceReorder<ID extends StableID>(
-  options: TerminalSequenceReorderOptions<ID>,
-): TerminalSequenceReorderConnection<ID> {
-  return unwrap(tryCreateSequenceReorder(options))
-}
-
-function tryCreateSequenceReorder<ID extends StableID>(
-  options: TerminalSequenceReorderOptions<ID>,
-): Result<TerminalSequenceReorderConnection<ID>> {
-  const runtime = createSemanticController<
-    SequenceReorderState<ID>,
-    SequenceReorderEvent<ID>,
-    SequenceReorderCommand<ID>,
-    SequenceReorderCommand<ID>
-  >({
+function connect<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: TerminalSequenceReorderOptions<ID> | TerminalTreeReorderOptions<ID, Node>,
+): Result<TerminalSequenceReorderConnection<ID> | TerminalTreeReorderConnection<ID, Node>> {
+  if ('nodes' in options) {
+    const runtime = createSemanticController<TreeReorderState<ID, Node>, TreeReorderEvent<ID>, TreeReorderCommand<ID, Node>, TreeReorderCommand<ID, Node>>({
+      initial: tryCreateTreeReorderState<ID, Node>(options.nodes),
+      reducer: applyTreeReorderEvent,
+      notify: (previous, proposed) => { if (previous !== proposed) options.onOrderChange?.(proposed.nodes) },
+      toEffect: (command) => command,
+      interaction: options,
+    })
+    return runtime.ok ? { ok: true, value: new TerminalTreeReorder(options, runtime.value) } : runtime
+  }
+  const runtime = createSemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, SequenceReorderCommand<ID>, SequenceReorderCommand<ID>>({
     initial: tryCreateSequenceReorderState(options.ids),
     reducer: applySequenceReorderEvent,
-    notify: (previous: SequenceReorderState<ID>, proposed: SequenceReorderState<ID>) => {
-      if (!sameIDs(previous.ids, proposed.ids)) options.onOrderChange?.(proposed.ids)
-    },
+    notify: (previous, proposed) => { if (previous !== proposed) options.onOrderChange?.(proposed.ids) },
     toEffect: (command) => command,
     interaction: options,
   })
-  return runtime.ok
-    ? { ok: true, value: new TerminalSequenceReorder(options, runtime.value) }
-    : runtime
+  return runtime.ok ? { ok: true, value: new TerminalSequenceReorder(options, runtime.value) } : runtime
 }
 
-function createTreeReorder<ID extends StableID>(
-  options: TerminalTreeReorderOptions<ID>,
-): TerminalTreeReorderConnection<ID> {
-  return unwrap(tryCreateTreeReorder(options))
-}
+/** The item a person is on, which moves by one key. */
+abstract class TerminalReorder<ID extends StableID, State, Event> {
+  readonly #options: Pick<TerminalSequenceReorderOptions<ID>, 'onCurrentChange'>
+  readonly #runtime: SemanticController<State, Event, unknown>
+  readonly #view: ControllerView
+  #currentID: ID | null
 
-function tryCreateTreeReorder<ID extends StableID>(
-  options: TerminalTreeReorderOptions<ID>,
-): Result<TerminalTreeReorderConnection<ID>> {
-  const runtime = createSemanticController<
-    TreeReorderState<ID>,
-    TreeReorderEvent<ID>,
-    TreeReorderCommand<ID>,
-    TreeReorderCommand<ID>
-  >({
-    initial: tryCreateTreeReorderState(options.nodes),
-    reducer: applyTreeReorderEvent,
-    notify: (previous: TreeReorderState<ID>, proposed: TreeReorderState<ID>) => {
-      if (!sameNodes(previous.nodes, proposed.nodes)) options.onOrderChange?.(proposed.nodes)
-    },
-    toEffect: (command) => command,
-    interaction: options,
-  })
-  return runtime.ok
-    ? { ok: true, value: new TerminalTreeReorder(options, runtime.value) }
-    : runtime
+  protected constructor(
+    options: Pick<TerminalSequenceReorderOptions<ID>, 'currentID' | 'onCurrentChange' | 'onUpdate'>,
+    runtime: SemanticController<State, Event, unknown>,
+    firstID: ID | undefined,
+  ) {
+    this.#options = options
+    this.#runtime = runtime
+    this.#view = new ControllerView(runtime, undefined, options.onUpdate)
+    this.#currentID = options.currentID ?? firstID ?? null
+  }
+
+  protected abstract contains(id: ID): boolean
+  /** The move of an item to the next place that a key names, or null where there is none. */
+  protected abstract step(id: ID, key: string): Event | null
+
+  public get currentID(): ID | null { return this.#currentID }
+  public getSnapshot(): RevisionSnapshot<State> { return this.#runtime.getSnapshot() }
+  public focus(id: ID): boolean {
+    if (!this.contains(id)) return false
+    this.#currentID = id
+    this.#options.onCurrentChange?.(id)
+    this.#view.tell(true)
+    return true
+  }
+  public handleEvent(event: Event): boolean { return this.#view.run(() => this.#runtime.handle(event).ok) }
+  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
+    const move = this.#currentID === null ? null : this.step(this.#currentID, input.key)
+    return move !== null && this.handleEvent(move)
+  }
+  protected replace(state: Result<State>, firstID: ID | undefined): Result<RevisionSnapshot<State>> {
+    return this.#view.run(() => {
+      const result = this.#runtime.replace(state)
+      if (result.ok && this.#currentID !== null && !this.contains(this.#currentID)) {
+        this.#currentID = firstID ?? null
+        this.#options.onCurrentChange?.(this.#currentID)
+      }
+      return result
+    })
+  }
 }
 
 class TerminalSequenceReorder<ID extends StableID>
+  extends TerminalReorder<ID, SequenceReorderState<ID>, SequenceReorderEvent<ID>>
   implements TerminalSequenceReorderConnection<ID> {
-  readonly #options: TerminalSequenceReorderOptions<ID>
-  readonly #runtime: SemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, SequenceReorderCommand<ID>>
-  #currentID: ID | null
-  public constructor(
-    options: TerminalSequenceReorderOptions<ID>,
-    runtime: SemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, SequenceReorderCommand<ID>>,
-  ) {
-    this.#options = options
-    this.#runtime = runtime
-    this.#currentID = options.currentID ?? options.ids[0] ?? null
-  }
-  public get currentID(): ID | null { return this.#currentID }
-  public getSnapshot(): RevisionSnapshot<SequenceReorderState<ID>> { return this.#runtime.getSnapshot() }
-  public focus(id: ID): boolean {
-    if (!this.getSnapshot().state.ids.includes(id)) return false
-    this.#currentID = id
-    this.#options.onCurrentChange?.(id)
-    this.#options.onUpdate?.()
-    return true
-  }
-  public handleEvent(event: SequenceReorderEvent<ID>): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
-  }
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    const id = this.#currentID
-    if (id === null) return false
-    const ids = this.getSnapshot().state.ids
-    const index = ids.indexOf(id)
-    if (input.key === 'move-start') return this.handleEvent({ type: 'move-to-start', id })
-    if (input.key === 'move-end') return this.handleEvent({ type: 'move-to-end', id })
-    if (input.key === 'move-up' && index > 0) return this.handleEvent({ type: 'move-before', id, targetID: ids[index - 1]! })
-    if (input.key === 'move-down' && index < ids.length - 1) return this.handleEvent({ type: 'move-after', id, targetID: ids[index + 1]! })
-    return false
+  public constructor(options: TerminalSequenceReorderOptions<ID>, runtime: SemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, unknown>) {
+    super(options, runtime, options.ids[0])
   }
   public syncOrder(ids: readonly ID[]): Result<RevisionSnapshot<SequenceReorderState<ID>>> {
-    const result = this.#runtime.replace(tryCreateSequenceReorderState(ids))
-    if (result.ok && this.#currentID !== null && !ids.includes(this.#currentID)) {
-      this.#currentID = ids[0] ?? null
-      this.#options.onCurrentChange?.(this.#currentID)
-    }
-    return result
+    return this.replace(tryCreateSequenceReorderState(ids), ids[0])
+  }
+  protected contains(id: ID): boolean { return getSequenceReorderOrder(this.getSnapshot().state).contains(id) }
+  protected step(id: ID, key: string): SequenceReorderEvent<ID> | null {
+    const step = siblingStep(key)
+    return step === null ? null : stepSequenceReorder(this.getSnapshot().state, { type: 'move-items', ids: [id], beforeID: id }, step)
   }
 }
 
-class TerminalTreeReorder<ID extends StableID>
-  implements TerminalTreeReorderConnection<ID> {
-  readonly #options: TerminalTreeReorderOptions<ID>
-  readonly #runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, TreeReorderCommand<ID>>
-  #currentID: ID | null
-  public constructor(
-    options: TerminalTreeReorderOptions<ID>,
-    runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, TreeReorderCommand<ID>>,
-  ) {
-    this.#options = options
-    this.#runtime = runtime
-    this.#currentID = options.currentID ?? options.nodes[0]?.id ?? null
+class TerminalTreeReorder<ID extends StableID, Node extends TreeNodeInput<ID>>
+  extends TerminalReorder<ID, TreeReorderState<ID, Node>, TreeReorderEvent<ID>>
+  implements TerminalTreeReorderConnection<ID, Node> {
+  public constructor(options: TerminalTreeReorderOptions<ID, Node>, runtime: SemanticController<TreeReorderState<ID, Node>, TreeReorderEvent<ID>, unknown>) {
+    super(options, runtime, options.nodes[0]?.id)
   }
-  public get currentID(): ID | null { return this.#currentID }
-  public getSnapshot(): RevisionSnapshot<TreeReorderState<ID>> { return this.#runtime.getSnapshot() }
-  public focus(id: ID): boolean {
-    if (!this.getSnapshot().state.nodes.some((node) => node.id === id)) return false
-    this.#currentID = id
-    this.#options.onCurrentChange?.(id)
-    this.#options.onUpdate?.()
-    return true
+  public syncOrder(nodes: readonly Node[]): Result<RevisionSnapshot<TreeReorderState<ID, Node>>> {
+    return this.replace(synchronizeTreeReorderState<ID, Node>(this.getSnapshot().state, nodes), nodes[0]?.id)
   }
-  public handleEvent(event: TreeReorderEvent<ID>): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
-  }
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    const id = this.#currentID
-    if (id === null) return false
-    const nodes = this.getSnapshot().state.nodes
-    const node = nodes.find((candidate) => candidate.id === id)
-    if (node === undefined) return false
-    const siblings = nodes.filter((candidate) => candidate.parentID === node.parentID)
-    const index = siblings.findIndex((candidate) => candidate.id === id)
-    if (input.key === 'move-start') return this.handleEvent({ type: 'move-node', id, parentID: node.parentID, beforeID: siblings[0]?.id ?? null })
-    if (input.key === 'move-end') return this.handleEvent({ type: 'move-node', id, parentID: node.parentID, beforeID: null })
-    if (input.key === 'move-up' && index > 0) return this.handleEvent({ type: 'move-node', id, parentID: node.parentID, beforeID: siblings[index - 1]!.id })
-    if (input.key === 'move-down' && index < siblings.length - 1) return this.handleEvent({ type: 'move-node', id, parentID: node.parentID, beforeID: siblings[index + 2]?.id ?? null })
-    if (input.key === 'indent' && index > 0) return this.handleEvent({ type: 'move-node', id, parentID: siblings[index - 1]!.id, beforeID: null })
-    if (input.key === 'outdent' && node.parentID !== null) {
-      const parent = nodes.find((candidate) => candidate.id === node.parentID)
-      if (parent === undefined) return false
-      const parentSiblings = nodes.filter((candidate) => candidate.parentID === parent.parentID)
-      const parentIndex = parentSiblings.findIndex((candidate) => candidate.id === parent.id)
-      return this.handleEvent({ type: 'move-node', id, parentID: parent.parentID, beforeID: parentSiblings[parentIndex + 1]?.id ?? null })
-    }
-    return false
-  }
-  public syncOrder(nodes: readonly TreeNodeInput<ID>[]): Result<RevisionSnapshot<TreeReorderState<ID>>> {
-    const result = this.#runtime.replace(tryCreateTreeReorderState(nodes))
-    if (result.ok && this.#currentID !== null && !nodes.some((node) => node.id === this.#currentID)) {
-      this.#currentID = nodes[0]?.id ?? null
-      this.#options.onCurrentChange?.(this.#currentID)
-    }
-    return result
+  protected contains(id: ID): boolean { return getTreeReorderHierarchy(this.getSnapshot().state).has(id) }
+  protected step(id: ID, key: string): TreeReorderEvent<ID> | null {
+    const { state } = this.getSnapshot()
+    const step: TreeReorderStep | null = key === 'indent' ? 'inward' : key === 'outdent' ? 'outward' : siblingStep(key)
+    if (step === null || !this.contains(id)) return null
+    const move = { type: 'move-nodes' as const, ids: [id], parentID: getTreeReorderHierarchy(state).parentOf(id), beforeID: id }
+    return stepTreeReorder(state, { move, step })?.move ?? null
   }
 }
 
-function sameIDs<ID extends StableID>(left: readonly ID[], right: readonly ID[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index])
-}
-function sameNodes<ID extends StableID>(left: readonly TreeNodeInput<ID>[], right: readonly TreeNodeInput<ID>[]): boolean {
-  return left.length === right.length && left.every((node, index) => node.id === right[index]?.id && node.parentID === right[index]?.parentID)
+function siblingStep(key: string): ReorderStep | null {
+  return key === 'move-start' ? 'first' : key === 'move-end' ? 'last' : key === 'move-up' ? 'previous' : key === 'move-down' ? 'next' : null
 }
