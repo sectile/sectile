@@ -1,7 +1,7 @@
 /** The number that a person types into a field, whether it has a unit or not: its text, its bounds and its steps. */
 import type { NumberFieldFormat } from '../../editing/number-field-format.js'
 import type { CoreErrorCode } from '../../error-code.js'
-import type { InteractionIntent, Result } from '../../shared.js'
+import type { Result } from '../../shared.js'
 import {
   addDecimal,
   compareDecimal,
@@ -10,13 +10,6 @@ import {
 } from '../kernel/decimal.js'
 import { fail, ok } from '../kernel/foundation.js'
 import type { NumericExpressionEvaluator } from './calculator.editing.js'
-import {
-  remapTextSelection,
-  tryCreateTextEditingState,
-  type TextEditingState,
-  type TextEvent,
-  type TextSelectionInput,
-} from './text.editing.js'
 
 /** The longest text that is read as a number. */
 export const MAX_NUMBER_CODE_UNITS = 1_024
@@ -88,13 +81,6 @@ export function rewriteNumberText(text: string, from: NumberFieldFormat | undefi
   return to === undefined ? plain : plain.replace(NUMBERS, (number) => to.edit(number))
 }
 
-/** The state of a text that nobody has edited yet, with the caret at its end. A state that shows the text stays. */
-export function settledInput(text: string, current?: TextEditingState): Result<TextEditingState> {
-  return current?.composition === null && current.snapshot.text === text
-    ? ok(current)
-    : tryCreateTextEditingState(text, { anchorCodeUnitOffset: text.length, focusCodeUnitOffset: text.length })
-}
-
 export interface NumberBounds {
   readonly min: ExactDecimal | null
   readonly max: ExactDecimal | null
@@ -134,43 +120,4 @@ export function stepNumber(from: ExactDecimal, delta: ExactDecimal, bounds: Numb
   const end = (broken === 'minimum' ? bounds.min : bounds.max) as ExactDecimal
   const direction = compareDecimal(sum, from)
   return direction === 0 || compareDecimal(end, from) === direction ? end : direction > 0 ? 'maximum' : 'minimum'
-}
-
-/**
- * Tells what a person is still typing from the text of a value. A field whose owner holds the value keeps the text it
- * has proposed until the owner answers, and that text is no draft although the held value has another one.
- */
-export class DraftTracker {
-  #proposed: string | null = null
-
-  /** Hears of an accepted event: whether it leaves a draft, and the text that the field keeps. */
-  accept(draft: boolean, text: string): void {
-    // Moving the caret in a proposed text does not make a draft of it.
-    if (!draft || text !== this.#proposed) this.#proposed = draft ? null : text
-  }
-
-  /** The owner has answered. */
-  settle(): void { this.#proposed = null }
-
-  /** `settled` is the text of the value that the field held until now. */
-  isDraft({ composition, snapshot: { text } }: TextEditingState, settled: string): boolean {
-    return composition !== null || text !== settled && text !== this.#proposed
-  }
-}
-
-/** What an event of a field with a typed number does. Moving the caret changes nothing, and a text can always be given up. */
-export function numberFieldIntent(event: unknown): InteractionIntent {
-  if (event === 'cancel') return 'configure'
-  const { type, event: edit } = (event ?? {}) as { readonly type?: unknown; readonly event?: Partial<TextEvent> | null }
-  return type === 'text' && edit?.type === 'select' ? 'navigate' : 'mutate'
-}
-
-/** The state with another text, which keeps the caret beside the same characters. `selection` is the one in use now. */
-export function writeInput(
-  state: TextEditingState, text: string, selection: TextSelectionInput = state.snapshot.selection,
-): Result<TextEditingState> {
-  const { composition, snapshot: { text: previous, selection: held } } = state
-  if (previous !== text) return tryCreateTextEditingState(text, remapTextSelection(selection, previous, text))
-  return composition === null && held.anchorCodeUnitOffset === selection.anchorCodeUnitOffset
-    && held.focusCodeUnitOffset === selection.focusCodeUnitOffset ? ok(state) : tryCreateTextEditingState(text, selection)
 }

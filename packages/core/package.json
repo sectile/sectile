@@ -131,6 +131,11 @@
       "import": "./dist/adapter-runtime.js",
       "default": "./dist/adapter-runtime.js"
     },
+    "./owned-controller": {
+      "types": "./dist/owned-controller.d.ts",
+      "import": "./dist/owned-controller.js",
+      "default": "./dist/owned-controller.js"
+    },
     "./collection-window": {
       "types": "./dist/collection-window.d.ts",
       "import": "./dist/collection-window.js",

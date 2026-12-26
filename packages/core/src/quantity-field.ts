@@ -1,19 +1,16 @@
 import type { NumberFieldFormat } from './editing/number-field-format.js'
 import type { InteractionStateInput } from './interaction.js'
 import type { NumericExpressionEvaluator } from './internal/editing/calculator.editing.js'
+import { settleTextState, TextDraftTracker, valueFieldIntent, writeTextState } from './internal/editing/draft.editing.js'
 import {
   brokenBound,
   checkNumberPolicies,
-  DraftTracker,
   MAX_NUMBER_CODE_UNITS,
-  numberFieldIntent,
   numberText,
   readNumberBounds,
   readNumberText,
   rewriteNumberText,
-  settledInput,
   stepNumber,
-  writeInput,
   type NumberBound,
   type NumberBounds,
   type NumberReading,
@@ -36,6 +33,7 @@ import {
   type ConfiguredController,
   type ConfiguredRuntime,
   type ControlHost,
+  type PreviewedController,
 } from './owned-controller.js'
 import { unwrap } from './result.js'
 import type { Result } from './shared.js'
@@ -229,7 +227,7 @@ function createState(rules: QuantityRules, { quantity = null, displayUnit, input
   }
   const text = quantityText(rules, taken.value, unit)
   if (!text.ok) return asConstruction(text)
-  const input = settledInput(text.value)
+  const input = settleTextState(text.value)
   return input.ok ? ok(Object.freeze({ quantity: taken.value, displayUnit: unit, inputState: input.value })) : input
 }
 
@@ -378,7 +376,7 @@ interface QuantityProposal extends Omit<QuantityFieldCommand, 'type' | 'value'> 
 function settle(rules: QuantityRules, state: QuantityFieldState, { quantity, displayUnit, expression }: QuantityProposal): Result<QuantityFieldUpdate> {
   const text = quantityText(rules, quantity, displayUnit)
   if (!text.ok) return text
-  const input = settledInput(text.value, state.inputState)
+  const input = settleTextState(text.value, state.inputState)
   if (!input.ok) return input
   const next = change(state, { quantity, displayUnit, inputState: input.value })
   return createMachineUpdate(next, next.quantity === state.quantity ? [] : [{ type: 'quantity-committed', value: next.quantity, expression, displayUnit }])
@@ -495,7 +493,7 @@ export interface QuantityFieldControllerOptions extends QuantityFieldConfigurati
 /** A quantity field without a screen. */
 export interface QuantityFieldController<Input, Effect> extends ConfiguredController<
   QuantityFieldConfiguration, QuantityFieldState, QuantityFieldEvent, Input, Effect, QuantityFieldControlledValues
-> {
+>, PreviewedController<QuantityFieldState, QuantityFieldEvent> {
   /** The text that the quantity has in the display unit while it is edited. Another one in the input state is a draft. */
   getValueText(): string
   /** What the draft stands for, also when the bounds refuse it. Null without a draft. */
@@ -510,7 +508,7 @@ export function createQuantityFieldController<Input, Effect>(
 ): Result<QuantityFieldController<Input, Effect>> {
   const { quantity: ownedQuantity, displayUnit: ownedUnit, inputState: ownedInput } = options
   const controlled = { quantity: ownedQuantity !== undefined, displayUnit: ownedUnit !== undefined, inputState: ownedInput !== undefined }
-  const drafts = new DraftTracker()
+  const drafts = new TextDraftTracker()
   const created: Result<ConfiguredRuntime<
     QuantityFieldConfiguration, QuantityFieldSetup, QuantityFieldState, QuantityFieldEvent, Input, Effect, QuantityFieldControlledValues
   >> = createConfiguredController<
@@ -543,7 +541,7 @@ export function createQuantityFieldController<Input, Effect>(
       },
     },
     // Another unit shows the same amount, so it can also be chosen where the amount is read only.
-    intent: (event) => typeof event === 'object' && event?.type === 'set-display-unit' ? 'navigate' : numberFieldIntent(event),
+    intent: (event) => typeof event === 'object' && event?.type === 'set-display-unit' ? 'navigate' : valueFieldIntent(event),
     // The key that gives up a text belongs to whatever is around the field while there is none.
     refine: (event, state) => event === 'cancel' && created.ok && !hasDraft(created.value.setup(), state) ? null : event,
     apply: transition,
@@ -553,7 +551,7 @@ export function createQuantityFieldController<Input, Effect>(
       if (controlled.displayUnit && proposed.displayUnit !== previous.displayUnit) {
         // Until the owner takes the unit, the number is one of the unit that it holds.
         const text = quantityText(setup, proposed.quantity, previous.displayUnit)
-        const input = text.ok ? settledInput(text.value, previous.inputState) : text
+        const input = text.ok ? settleTextState(text.value, previous.inputState) : text
         if (!input.ok) return input
         inputState = input.value
       }
@@ -582,7 +580,7 @@ export function createQuantityFieldController<Input, Effect>(
       if (!text.ok) return text
       // A text that is being composed belongs to the input method until it is done.
       const next = draft && input.composition !== null ? ok(input)
-        : writeInput(input, text.value, controlled.inputState ? undefined : selection)
+        : writeTextState(input, text.value, controlled.inputState ? undefined : selection)
       if (!next.ok) return next
       drafts.settle()
       return createMachineUpdate(change(state, { ...taken.value, inputState: next.value }))

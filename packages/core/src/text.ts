@@ -11,6 +11,7 @@ import { createMachineUpdate } from './internal/kernel/machine.js'
 import { createConfiguredController, type ConfiguredController, type ControlHost } from './owned-controller.js'
 import type { Result } from './shared.js'
 
+export { settleTextState, TextDraftTracker, valueFieldIntent, writeTextState } from './internal/editing/draft.editing.js'
 export {
   applyTextEvent,
   createTextEditingState,

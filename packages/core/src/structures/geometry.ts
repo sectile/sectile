@@ -64,9 +64,18 @@ export function tryCreateInsets(input: number | Partial<Insets> = 0): Result<Ins
     : invalid('Insets must be finite non-negative numbers.', input)
 }
 
+/**
+ * Whether two rectangles share a place. Rectangles that only touch do not, except where one of them has no extent, as
+ * a point or an empty row: such a one is somewhere on the other as long as it is inside it or on its edge.
+ */
 export function rectanglesIntersect(left: Rect, right: Rect): boolean {
-  return left.x < right.x + right.width && right.x < left.x + left.width
-    && left.y < right.y + right.height && right.y < left.y + left.height
+  return spansMeet(left.x, left.width, right.x, right.width) && spansMeet(left.y, left.height, right.y, right.height)
+}
+
+function spansMeet(left: number, leftExtent: number, right: number, rightExtent: number): boolean {
+  return leftExtent === 0 || rightExtent === 0
+    ? left <= right + rightExtent && right <= left + leftExtent
+    : left < right + rightExtent && right < left + leftExtent
 }
 
 export function intersectRects(left: Rect, right: Rect): Rect | null {

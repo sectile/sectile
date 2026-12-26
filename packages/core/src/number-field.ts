@@ -1,17 +1,14 @@
 import type { InteractionStateInput } from './interaction.js'
+import { settleTextState, TextDraftTracker, valueFieldIntent, writeTextState } from './internal/editing/draft.editing.js'
 import {
   brokenBound,
   checkNumberPolicies,
-  DraftTracker,
   MAX_NUMBER_CODE_UNITS,
-  numberFieldIntent,
   numberText,
   readNumberBounds,
   readNumberText,
   rewriteNumberText,
-  settledInput,
   stepNumber,
-  writeInput,
   type NumberBound,
   type NumberBounds,
   type NumberReading,
@@ -25,6 +22,7 @@ import {
   type ConfiguredController,
   type ConfiguredRuntime,
   type ControlHost,
+  type PreviewedController,
 } from './owned-controller.js'
 import { unwrap } from './result.js'
 import type { Result } from './shared.js'
@@ -100,7 +98,7 @@ export function tryCreateNumberFieldState(
   const parsed = value === null ? null : readValue(value)
   if (parsed !== null && !parsed.ok) return { ok: false, error: { ...parsed.error, class: 'construction' } }
   const canonical = parsed === null ? null : decimalToString(parsed.value)
-  const input = inputState === undefined ? settledInput(numberText(canonical, format)) : normalizeTextEditingState(inputState)
+  const input = inputState === undefined ? settleTextState(numberText(canonical, format)) : normalizeTextEditingState(inputState)
   return input.ok ? ok(Object.freeze({ value: canonical, inputState: input.value })) : input
 }
 
@@ -140,7 +138,7 @@ function transition(state: NumberFieldState, event: NumberFieldEvent, { policies
     return edited.ok ? createMachineUpdate(change(current, { inputState: edited.value.state })) : edited
   }
   if (event === 'cancel') {
-    const restored = settledInput(numberText(value, format), inputState)
+    const restored = settleTextState(numberText(value, format), inputState)
     return restored.ok ? createMachineUpdate(change(current, { inputState: restored.value })) : restored
   }
   if (event !== 'commit' && !(typeof event === 'object' && (event?.type === 'step' || event?.type === 'set-value'))) {
@@ -159,7 +157,7 @@ function transition(state: NumberFieldState, event: NumberFieldEvent, { policies
   }
   const broken = next === null ? null : brokenBound(next, limits.value)
   if (broken !== null) return outside(broken, next as ExactDecimal, policies)
-  const taken = next === null ? null : decimalToString(next), input = settledInput(numberText(taken, format), inputState)
+  const taken = next === null ? null : decimalToString(next), input = settleTextState(numberText(taken, format), inputState)
   return input.ok
     ? createMachineUpdate(
       change(current, { value: taken, inputState: input.value }),
@@ -247,7 +245,7 @@ export interface NumberFieldControllerOptions extends NumberFieldConfiguration, 
 /** A number field without a screen. */
 export interface NumberFieldController<Input, Effect> extends ConfiguredController<
   NumberFieldConfiguration, NumberFieldState, NumberFieldEvent, Input, Effect, NumberFieldControlledValues
-> {
+>, PreviewedController<NumberFieldState, NumberFieldEvent> {
   /** The text that the value has while it is edited. Another one in the input state is a draft. */
   getValueText(): string
   /** What the draft stands for, also when the bounds refuse it. Null without a draft. */
@@ -262,7 +260,7 @@ export function createNumberFieldController<Input, Effect>(
 ): Result<NumberFieldController<Input, Effect>> {
   const { value: ownedValue, defaultValue = null, inputState: ownedInput, defaultInputState } = options
   const controlled = { value: ownedValue !== undefined, inputState: ownedInput !== undefined }
-  const drafts = new DraftTracker()
+  const drafts = new TextDraftTracker()
   const valueText = ({ policies: { format } }: NumberFieldSetup, { value }: NumberFieldState): string => numberText(value, format)
   const hasDraft = (setup: NumberFieldSetup, state: NumberFieldState): boolean =>
     state.inputState.composition !== null || state.inputState.snapshot.text !== valueText(setup, state)
@@ -290,7 +288,7 @@ export function createNumberFieldController<Input, Effect>(
         yields: true,
       },
     },
-    intent: numberFieldIntent,
+    intent: valueFieldIntent,
     // The key that gives up a text belongs to whatever is around the field while there is none.
     refine: (event, state) => event === 'cancel' && created.ok && !hasDraft(created.value.setup(), state) ? null : event,
     apply: (setup, state, event) => transition(state, event, setup),
@@ -313,7 +311,7 @@ export function createNumberFieldController<Input, Effect>(
           : rewriteNumberText(typed, before.policies.format, format)
       // A text that is being composed belongs to the input method until it is done.
       const next = setup.editable && input.composition !== null ? ok(input)
-        : writeInput(input, text, controlled.inputState ? undefined : selection)
+        : writeTextState(input, text, controlled.inputState ? undefined : selection)
       if (!next.ok) return next
       drafts.settle()
       return createMachineUpdate(change(state, { value: taken.value.value, inputState: next.value }))

@@ -1,5 +1,6 @@
 /** A control without a screen: its state, its keys and events, and the values that its owner may hold. */
 import { controlledShapeError, createSemanticController } from './adapter-runtime.js'
+import type { CoreErrorCode } from './error-code.js'
 import {
   requireInteraction,
   tryCreateInteractionState,
@@ -103,13 +104,13 @@ export function createOwnedSearch<ID extends StableID, State>(
   }
 }
 
-export interface OwnedMachine<State, Event, Command, Input, Values extends object> {
+export interface OwnedMachine<State, Event, Command, Input, Values extends object, Code extends string = CoreErrorCode> {
   readonly name: string
-  readonly initial: Result<State>
+  readonly initial: Result<State, Code>
   readonly values: OwnedValues<State, Values, Event>
-  readonly apply: (state: State, event: Event) => Result<MachineUpdate<State, Command>>
+  readonly apply: (state: State, event: Event) => Result<MachineUpdate<State, Command>, Code>
   /** Keeps the parts that the owner holds and takes the others from the proposal. */
-  readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State>
+  readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State, Code>
   /** Whether a command still fits a state in which the owner kept a part. One that does not is dropped. */
   readonly fits?: ((command: Command, state: State) => boolean) | undefined
   readonly intent: (event: Event, state: State) => InteractionIntent
@@ -131,14 +132,14 @@ export interface OwnedConfiguration {
 
 /**
  * A control that a host connects to a screen. How an event from inside a callback is ordered is told at
- * `SemanticController`.
+ * `SemanticController`. `Code` names what the rules of the control can refuse, beside what Core refuses itself.
  */
-export interface OwnedController<State, Event, Input, Effect> {
+export interface OwnedController<State, Event, Input, Effect, Code extends string = CoreErrorCode> {
   getSnapshot(): RevisionSnapshot<State>
   /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
   follow(listener: () => void): () => void
-  handleKeyboardInput(input: Input, expectedRevision?: number): RevisionResult<State, Effect>
-  handleEvent(event: Event, expectedRevision?: number): RevisionResult<State, Effect>
+  handleKeyboardInput(input: Input, expectedRevision?: number): RevisionResult<State, Effect, CoreErrorCode | Code>
+  handleEvent(event: Event, expectedRevision?: number): RevisionResult<State, Effect, CoreErrorCode | Code>
 }
 
 /** A control whose items a person finds by typing their names. */
@@ -152,13 +153,13 @@ export interface SearchedController<Event, Input> {
 }
 
 /** A control whose host asks somebody before it sends an event, such as whether a dialog may close. */
-export interface PreviewedController<State, Event> {
+export interface PreviewedController<State, Event, Code extends string = CoreErrorCode> {
   /** Where an event leads from the present state, which stays as it is. Fails where `handleEvent` refuses the event. */
-  preview(event: Event): Result<State>
+  preview(event: Event): Result<State, CoreErrorCode | Code>
 }
 
-export interface OwnedRuntime<State, Event, Command, Input, Effect, Values extends object>
-  extends OwnedController<State, Event, Input, Effect>, PreviewedController<State, Event>, SearchedController<Event, Input> {
+export interface OwnedRuntime<State, Event, Command, Input, Effect, Values extends object, Code extends string = CoreErrorCode>
+  extends OwnedController<State, Event, Input, Effect, Code>, PreviewedController<State, Event, Code>, SearchedController<Event, Input> {
   /** Whether a person may use the control, and whether they may change something in it. */
   getInteraction(): InteractionState
   /** Says anew whether a person may use the control. The state stays as it is. */
@@ -170,16 +171,18 @@ export interface OwnedRuntime<State, Event, Command, Input, Effect, Values exten
    */
   take(
     values: Values,
-    step: (state: State) => Result<MachineUpdate<State, Command>>,
+    step: (state: State) => Result<MachineUpdate<State, Command>, Code>,
     configuration?: OwnedConfiguration,
-  ): Result<RevisionSnapshot<State>>
+  ): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
 }
 
-export function createOwnedController<State, Event, Command, Input, Effect, Values extends object>(
-  machine: OwnedMachine<State, Event, Command, Input, Values>,
+export function createOwnedController<
+  State, Event, Command, Input, Effect, Values extends object, Code extends string = CoreErrorCode,
+>(
+  machine: OwnedMachine<State, Event, Command, Input, Values, Code>,
   input: InteractionStateInput,
   host: ControlHost<Input, Event, Command, Effect, State>,
-): Result<OwnedRuntime<State, Event, Command, Input, Effect, Values>> {
+): Result<OwnedRuntime<State, Event, Command, Input, Effect, Values, Code>, CoreErrorCode | Code> {
   const created = tryCreateInteractionState(input)
   if (!created.ok) return created
   let interaction = created.value
@@ -195,7 +198,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
   let settled: State
   /** The written values that the owner was asked for and has not answered yet. */
   const written = new Map<string, unknown>()
-  const built = createSemanticController<State, Event, Command, Effect>({
+  const built = createSemanticController<State, Event, Command, Effect, Code>({
     initial: machine.initial,
     reducer: machine.apply,
     reconcile: (previous, proposed, event) => {
@@ -263,7 +266,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
     preview: (event) => {
       runtime.settle()
       const { state } = runtime.getSnapshot()
-      return runtime.compute(() => {
+      return runtime.compute<State, CoreErrorCode | Code>(() => {
         const permitted = requireInteraction(interaction, machine.intent(event, state))
         const update = permitted.ok ? machine.apply(state, event) : permitted
         return update.ok ? { ok: true, value: update.value.state } : update
@@ -333,51 +336,56 @@ export interface HostPresence extends OwnerPresence {
 }
 
 /** A control whose owner can put other items and rules in the place of the old ones. */
-export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, Values extends object>
-  extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'fits' | 'intent' | 'execute' | 'report' | 'refine'> {
+export interface ConfiguredMachine<
+  Configuration, Setup, State, Event, Command, Values extends object, Code extends string = CoreErrorCode,
+> extends Pick<OwnedMachine<State, Event, Command, unknown, Values>, 'name' | 'values' | 'fits' | 'intent' | 'execute' | 'report' | 'refine'> {
   /** Checks a configuration and makes from it what the rules need. */
-  readonly prepare: (configuration: Configuration) => Result<Setup>
-  readonly create: (setup: Setup) => Result<State>
-  readonly apply: (setup: Setup, state: State, event: Event) => Result<MachineUpdate<State, Command>>
-  readonly reconcile: (setup: Setup, previous: State, proposed: State, event: Event) => Result<State>
+  readonly prepare: (configuration: Configuration) => Result<Setup, Code>
+  readonly create: (setup: Setup) => Result<State, Code>
+  readonly apply: (setup: Setup, state: State, event: Event) => Result<MachineUpdate<State, Command>, Code>
+  readonly reconcile: (setup: Setup, previous: State, proposed: State, event: Event) => Result<State, Code>
   /** Takes the values of the owner for these items, which may be other ones than the state was made for. */
-  readonly synchronize: (setup: Setup, state: State, values: Values & HostPresence) => Result<MachineUpdate<State, Command>>
+  readonly synchronize: (setup: Setup, state: State, values: Values & HostPresence) => Result<MachineUpdate<State, Command>, Code>
   readonly search?: ((setup: Setup) => OwnedSearch<State, Event> | undefined) | undefined
 }
 
-export interface ConfiguredController<Configuration, State, Event, Input, Effect, Values extends object>
-  extends OwnedController<State, Event, Input, Effect> {
+export interface ConfiguredController<
+  Configuration, State, Event, Input, Effect, Values extends object, Code extends string = CoreErrorCode,
+> extends OwnedController<State, Event, Input, Effect, Code> {
   /** Whether a person may use the control, and whether they may change something in it. */
   getInteraction(): InteractionState
   /** Takes the values that the owner holds. Each value is given exactly when the control was created with it. */
-  syncControlledValues(values: Values & HostPresence): Result<RevisionSnapshot<State>>
+  syncControlledValues(values: Values & HostPresence): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
   /**
    * Puts other items and rules in the place of the old ones, together with the values that belong to them. What a
    * configuration leaves out takes its default. A person keeps the place, and an edit goes on, as far as the new items
    * allow it. A value that the control keeps itself stays too, unless another one is given with the items, such as one
    * that had to wait for its item.
    */
-  configure(configuration: Configuration, values?: Values & HostPresence): Result<RevisionSnapshot<State>>
+  configure(configuration: Configuration, values?: Values & HostPresence): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
 }
 
-export interface ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values extends object> {
-  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values>
-    & PreviewedController<State, Event> & SearchedController<Event, Input>
+export interface ConfiguredRuntime<
+  Configuration, Setup, State, Event, Input, Effect, Values extends object, Code extends string = CoreErrorCode,
+> {
+  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values, Code>
+    & PreviewedController<State, Event, Code> & SearchedController<Event, Input>
   /** The items and rules that are in place now. */
   setup(): Setup
 }
 
 export function createConfiguredController<
   Configuration extends InteractionStateInput, Setup, State, Event, Command, Input, Effect, Values extends object,
+  Code extends string = CoreErrorCode,
 >(
-  machine: ConfiguredMachine<Configuration, Setup, State, Event, Command, Values>,
+  machine: ConfiguredMachine<Configuration, Setup, State, Event, Command, Values, Code>,
   configuration: Configuration,
   host: ControlHost<Input, Event, Command, Effect, State>,
-): Result<ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values>> {
+): Result<ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values, Code>, CoreErrorCode | Code> {
   const first = machine.prepare(configuration)
   if (!first.ok) return first
   let setup = first.value
-  const created = createOwnedController<State, Event, Command, Input, Effect, Values>({
+  const created = createOwnedController<State, Event, Command, Input, Effect, Values, Code>({
     name: machine.name,
     initial: machine.create(setup),
     values: machine.values,

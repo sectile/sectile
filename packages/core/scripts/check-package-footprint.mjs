@@ -32,8 +32,10 @@ import { join } from 'node:path'
 // a dismissal closes, bring it to 620,688 bytes. DOM, Terminal and Vue decided these and are 17,659 bytes smaller.
 // One controller for the combobox, which keeps its value and what is searched apart from its text, and compositions that
 // bring their range bring it to 630,822 bytes. DOM, Terminal and Vue decided these and are 15,185 bytes smaller.
+// The text of a value, which every field of a number, a date or a time commits and gives up by one rule, brings it to
+// 634,348 bytes. With the calendars in Temporal, DOM, Terminal and Vue are 152,067 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 634_000,
+  javascriptBytes: 636_000,
 })
 
 async function files(directory) {

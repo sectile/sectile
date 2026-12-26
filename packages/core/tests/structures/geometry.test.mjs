@@ -159,9 +159,14 @@ function rectAt(index) {
   return { x: (index % 8) - 4.5, y: Math.floor(index / 8) - 3.25, width: index % 5, height: (index * 3) % 7 }
 }
 
+// What two spans share is a span of its own, or a single place where one of them has no extent.
+function shares(left, leftExtent, right, rightExtent) {
+  const shared = Math.min(left + leftExtent, right + rightExtent) - Math.max(left, right)
+  return shared > 0 || (shared === 0 && Math.min(leftExtent, rightExtent) === 0)
+}
+
 function intersectReference(left, right) {
-  if (!(left.x < right.x + right.width && right.x < left.x + left.width
-    && left.y < right.y + right.height && right.y < left.y + left.height)) return null
+  if (!shares(left.x, left.width, right.x, right.width) || !shares(left.y, left.height, right.y, right.height)) return null
   const x = Math.max(left.x, right.x)
   const y = Math.max(left.y, right.y)
   const rightEdge = Math.min(left.x + left.width, right.x + right.width)

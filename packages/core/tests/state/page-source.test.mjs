@@ -155,6 +155,29 @@ test('a total and the way through a list read by cursor may end apart', () => {
   assert.deepEqual(range(capped), [11, 20, 1000])
 })
 
+test('items that come or leave on the pages before do not stop the walk of a list read by cursor', () => {
+  const pages = (total, last) => readUpTo(4, (page) => ({ count: 10, total, nextCursor: page === last ? null : `c${page + 1}` }))
+  // Six items came on top of 45, so page 5 holds five of 51.
+  const grown = receive(goTo(pages(45), 5).next, { count: 5, total: 51, hasNextPage: false, nextCursor: null })
+  assert.deepEqual([grown.asked, grown.next.total, pager(grown.next)], [null, 51, 'first previous 1 2 3 4 [5]'])
+  // Six of 65 left there, and the server names the next page although a page number would say that 60 items were read.
+  let shrunk = receive(goTo(pages(65), 5).next, { count: 10, total: 59, nextCursor: 'c6' }).next
+  shrunk = receive(goTo(shrunk, 6).next, { count: 10, total: 59, nextCursor: 'c7' }).next
+  assert.equal(pager(shrunk), 'first previous 1 … 5 [6] 7 … next')
+  shrunk = receive(goTo(shrunk, 7).next, { count: 5, total: 59, nextCursor: null }).next
+  assert.deepEqual([shrunk.total, pager(shrunk)], [59, 'first previous 1 2 3 4 5 6 [7]'])
+  // The items of page 5 left, so the page before is the last one although the total would leave room for page 5.
+  const emptied = receive(goTo(pages(45), 5).next, { count: 0, total: 45, nextCursor: null })
+  assert.deepEqual([emptied.asked.page, emptied.asked.cursor], [4, 'c4'])
+})
+
+test('the pages of a list read by cursor need not be full', () => {
+  let state = receive(createPageSourceState(), { count: 8, total: 45, nextCursor: 'b' }).next
+  assert.deepEqual([state.total, pager(state)], [45, '[1] 2 … next'])
+  state = receive(goTo(state, 2).next, { count: 7, nextCursor: 'c' }).next
+  assert.equal(state.total, 45, 'the total stands until another one is told')
+})
+
 test('a page past the end moves to the last page that remains', () => {
   const state = goTo(receive(createPageSourceState(), { count: 10, total: 41 }).next, 5).next
   const moved = receive(state, { count: 0, total: 23 })
@@ -336,9 +359,13 @@ for (const [name, read] of Object.entries(servers)) {
           assert.equal(applyPageSourceEvent(state, event).error.code, 'stale-page-answer')
           return null
         }
-        // A list that shrank under a cursor answers with other items than its total leaves for the page number.
-        if (changed && !applyPageSourceEvent(state, event).ok) { send({ type: 'restart' }); changed = false; return null }
         send(event)
+        // Whatever came or left before the page, the pager follows what the server says about the page after it.
+        if (changed && state.page === request.page && request.cursor !== null) {
+          const { pageCount } = getPageSourcePagination(state)
+          const follows = links.hasNextPage ?? links.nextCursor !== null
+          assert.equal(pageCount > state.page, follows)
+        }
         return items
       }
       /** Answers what is awaited and compares the page the list ends up on with the list itself. */
@@ -367,7 +394,11 @@ for (const [name, read] of Object.entries(servers)) {
         else if (act === 6) send({ type: 'set-items-per-page', itemsPerPage: 1 + random(6) })
         else if (act === 7) { send({ type: 'restart' }); changed = false }
         else if (act === 8) send({ type: 'cancel' })
-        else if (act === 9 && random(3) === 0) { list = list.slice(0, random(list.length + 1)); changed = true }
+        else if (act === 9 && random(3) === 0) {
+          const place = random(list.length + 1)
+          list = [() => list.slice(0, place), () => list.slice(place), () => [String((Number(list[0] ?? 10)) - 1), ...list]][random(3)]()
+          changed = true
+        }
         else if (act === 10) asked.push({ generation: state.generation, request: getPageRequest(state) })
         if (random(3) > 0) settle()
       }
