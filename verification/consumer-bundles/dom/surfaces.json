@@ -32,7 +32,6 @@
         "createCascadeList",
         "createCascadeSelect",
         "createCheckbox",
-        "createCheckboxController",
         "createCheckboxGroup",
         "createColorPicker",
         "createColorPickerController",
@@ -41,7 +40,6 @@
         "createContextMenu",
         "createDialog",
         "createDisclosure",
-        "createDisclosureController",
         "createDrawer",
         "createEditable",
         "createEditableController",
@@ -77,7 +75,6 @@
         "createSpinButton",
         "createSpinButtonController",
         "createSwitch",
-        "createSwitchController",
         "createTabs",
         "createTagsInput",
         "createTagsInputController",
@@ -87,7 +84,6 @@
         "createTimer",
         "createToast",
         "createToggleButton",
-        "createToggleButtonController",
         "createToggleGroup",
         "createToolbar",
         "createTooltip",
@@ -381,7 +377,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createCheckbox",
-        "createCheckboxController",
         "getCheckboxAttributes",
         "getCheckboxInputAttributes",
         "tryCreateCheckbox"
@@ -549,7 +544,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createDisclosure",
-        "createDisclosureController",
         "getDisclosureContentAttributes",
         "getDisclosureTriggerAttributes",
         "tryCreateDisclosure"
@@ -1380,7 +1374,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createSwitch",
-        "createSwitchController",
         "getSwitchAttributes",
         "getSwitchInputAttributes",
         "tryCreateSwitch"
@@ -1912,7 +1905,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createToggleButton",
-        "createToggleButtonController",
         "getToggleButtonAttributes",
         "tryCreateToggleButton"
       ],

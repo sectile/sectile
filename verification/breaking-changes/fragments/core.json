@@ -214,8 +214,9 @@
       "id": "WI-002:checkbox-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./checkbox" },
-      "symbols": ["Result and machine-update declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./checkbox" }
+      "symbols": ["Result and machine-update declaration closure", "createCheckboxController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./checkbox" },
+      "removalReason": "createCheckboxController is new and keeps a checkbox with its owner. It takes the place of the one in @sectile/dom/checkbox. An event that changes nothing returns the same state."
     },
     {
       "id": "WI-002:collection-window-foundation-closure",
@@ -229,8 +230,9 @@
       "id": "WI-002:disclosure-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./disclosure" },
-      "symbols": ["Result and machine-update declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./disclosure" }
+      "symbols": ["Result and machine-update declaration closure", "createDisclosureController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./disclosure" },
+      "removalReason": "createDisclosureController is new and keeps a disclosure with its owner. It takes the place of the one in @sectile/dom/disclosure."
     },
     {
       "id": "WI-002:editable-foundation-closure",
@@ -252,30 +254,33 @@
       "id": "WI-002:layer-stack-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./layer-stack" },
-      "symbols": ["Result declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./layer-stack" }
+      "symbols": ["Result declaration closure", "LayerMode tooltip", "Layer.opened", "getDismissLayer", "getInteractiveLayerIDs", "layer-parent-not-topmost", "invalid-layer-event"],
+      "replacement": { "package": "@sectile/core", "subpath": "./layer-stack" },
+      "removalReason": "A layer has opened, a number that grows with every opening, so layers that move to another parent keep the order in which they were opened. A dismissal passes a tooltip that does not take it and reaches the layer below; getDismissLayer names the layer that a dismissal closes. Under a modal only what was opened from it stays interactive, not every layer above it. A parent that is not open gives layer-parent-missing in place of layer-parent-not-topmost, and an unknown event or reason gives invalid-layer-event instead of closing the top layer."
     },
     {
       "id": "WI-002:switch-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./switch" },
-      "symbols": ["Result and machine-update declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./switch" }
+      "symbols": ["Result and machine-update declaration closure", "createSwitchController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./switch" },
+      "removalReason": "createSwitchController is new and keeps a switch with its owner. It takes the place of the one in @sectile/dom/switch."
     },
     {
       "id": "WI-002:tooltip-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tooltip" },
-      "symbols": ["Result and machine-update declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./tooltip" }
+      "symbols": ["Result and machine-update declaration closure", "createTooltipController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./tooltip" },
+      "removalReason": "createTooltipController is new and keeps a tooltip with its owner. A tooltip can be closed while it is disabled."
     },
     {
       "id": "WI-009:collection-reconciliation",
       "change": "signature-changed",
       "before": { "subpath": "./adapter-runtime" },
-      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent", "SemanticControllerOptions.reconcile", "SemanticController.follow", "ControlledComponentController.settle", "order of callbacks", "controller-busy", "change-ceiling-exceeded", "ReconciledCollectionIdentities.awaited", "controlled-shape-mismatch"],
+      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent", "SemanticControllerOptions.reconcile", "SemanticController.follow", "createControlledComponentController", "ControlledComponentController", "ControlledComponentControllerOptions", "order of callbacks", "controller-busy", "change-ceiling-exceeded", "ReconciledCollectionIdentities.awaited", "controlled-shape-mismatch"],
       "replacement": { "package": "@sectile/core", "subpath": "./adapter-runtime" },
-      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone. An owner that gives a value which the control keeps itself, or leaves out one that it holds, gets controlled-shape-mismatch from every control, which controlledShapeError makes. Callbacks run in the order of the events. An event that a callback sends first tells what the running event still has to tell, then is answered from the present state, and handle returns that answer. For one event the commands run first, then notify, then the new report for each command, then complete. A callback that throws keeps the change, the other callbacks still run, and the caller gets the error afterwards: several errors as one AggregateError. An event that comes from inside a reducer, a reconcile or an interactionIntent is refused with controller-busy, and events that never stop following each other with change-ceiling-exceeded. A controller of your own needs follow, which tells a view of a new state before any callback, and a component controller also needs settle. ControllerView is new and draws a state once before the callbacks and calls onUpdate once after them."
+      "removalReason": "createHostAdapter, createCollectionComponentController and createControlledComponentController are removed with their types. The controller of a control, such as createCheckboxController or createDialogController, keeps an owner's value and asks it for a change. For a machine of your own use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone. An owner that gives a value which the control keeps itself, or leaves out one that it holds, gets controlled-shape-mismatch from every control, which controlledShapeError makes. Callbacks run in the order of the events. An event that a callback sends first tells what the running event still has to tell, then is answered from the present state, and handle returns that answer. For one event the commands run first, then notify, then the new report for each command, then complete. A callback that throws keeps the change, the other callbacks still run, and the caller gets the error afterwards: several errors as one AggregateError. An event that comes from inside a reducer, a reconcile or an interactionIntent is refused with controller-busy, and events that never stop following each other with change-ceiling-exceeded. A controller of your own needs follow, which tells a view of a new state before any callback. ControllerView is new and draws a state once before the callbacks and calls onUpdate once after them."
     },
     {
       "id": "WI-002:stable-id-accordion",
@@ -289,8 +294,9 @@
       "id": "WI-002:stable-id-alert-dialog",
       "change": "signature-changed",
       "before": { "subpath": "./alert-dialog" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./alert-dialog" }
+      "symbols": ["StableID declaration closure", "AlertDialogEvent set-open", "createAlertDialogController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./alert-dialog" },
+      "removalReason": "The events of ./dialog apply, with the changes named there. createAlertDialogController is new and keeps an alert dialog with its owner."
     },
     {
       "id": "WI-002:stable-id-carousel",
@@ -319,15 +325,17 @@
       "id": "WI-002:stable-id-dialog",
       "change": "signature-changed",
       "before": { "subpath": "./dialog" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./dialog" }
+      "symbols": ["StableID declaration closure", "DialogState", "DialogEvent set-open", "createDialogController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./dialog" },
+      "removalReason": "set-open takes the reason of a close. One that leaves the focus where it is, focus-leave or ancestor-closed, gives no request-focus-restore; without a reason every close gives it, as before. DialogState is an interface of its own, so a library can export a value of it. createDialogController is new and keeps a dialog with its owner; it gives its commands once the dialog is really open or closed, and closes a dialog even while it is disabled."
     },
     {
       "id": "WI-002:stable-id-drawer",
       "change": "signature-changed",
       "before": { "subpath": "./drawer" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./drawer" }
+      "symbols": ["StableID declaration closure", "DrawerEvent set-open", "createDrawerController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./drawer" },
+      "removalReason": "The open and close events of ./dialog apply, with the changes named there. createDrawerController is new and keeps a drawer with its owner."
     },
     {
       "id": "WI-002:stable-id-interaction",
@@ -372,8 +380,9 @@
       "id": "WI-002:stable-id-popover",
       "change": "signature-changed",
       "before": { "subpath": "./popover" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./popover" }
+      "symbols": ["StableID declaration closure", "PopoverState", "PopoverEvent set-open", "createPopoverController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./popover" },
+      "removalReason": "The state and the events of ./dialog apply, with the changes named there. createPopoverController is new and keeps a popover with its owner."
     },
     {
       "id": "WI-002:stable-id-quantity-field",
@@ -472,8 +481,9 @@
       "id": "WI-002:stable-id-toggle-button",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-button" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./toggle-button" }
+      "symbols": ["StableID declaration closure", "applyToggleButtonEvent", "createToggleButtonController"],
+      "replacement": { "package": "@sectile/core", "subpath": "./toggle-button" },
+      "removalReason": "An object event needs type set-pressed; any other gives invalid-checked-event, where it was carried out before. An event that changes nothing returns the same state. createToggleButtonController is new and takes the place of the one in @sectile/dom/toggle-button."
     },
     {
       "id": "WI-002:stable-id-toggle-group",

@@ -23,7 +23,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The order in which a change is told, the search by name and the controllers of the toasts and the timer bring them
   // to 345,149 bytes (docs/engineering/package-boundary.md).
   // The controller of the menus brings them to 353,681 bytes (docs/engineering/package-boundary.md).
-  core: { declarations: 356_000, sourceMaps: 570_000 },
+  // The controllers of the popups and of the controls with one value bring them to 367,182 bytes
+  // (docs/engineering/package-boundary.md).
+  core: { declarations: 370_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
@@ -105,11 +107,11 @@ export function validateInstallBaseline(baseline, current) {
     // Packed metadata is reported separately; the same allowance now protects
     // only the delivered payload, in addition to the individual category gates.
     assert.ok(payloadBytes(report) <= packedPayloadCeiling(before), `${packageName}: payload budget exceeded`)
-    // Core measures 1,437,147 bytes with the controllers of the choice controls, the tree, the grids, the feed, the
+    // Core measures 1,462,105 bytes with the controllers of the choice controls, the tree, the grids, the feed, the
     // carousel, the tags input, the editable, the sliders, the splitter, the spin button, the number field, the
-    // quantity field, the pin input, the color picker, the toasts, the timer and the menus, and with the search by
-    // name (docs/engineering/package-boundary.md).
-    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_444_000, 'core: absolute payload ceiling exceeded')
+    // quantity field, the pin input, the color picker, the toasts, the timer, the menus, the popups, the disclosure and
+    // the checked controls, and with the search by name (docs/engineering/package-boundary.md).
+    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_470_000, 'core: absolute payload ceiling exceeded')
     for (const category of payloadCategories) {
       const actualBytes = report.categories[category].bytes
       const baselineBytes = before.categories[category].bytes

@@ -788,11 +788,10 @@ test('Terminal overlay, choice and scalar support stays below public controls', 
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]))
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
   const entries = [
-    ['overlay/popup-control', 'overlay-popup'],
     ['overlay/menu-control', 'overlay-menu'],
     ['choice/cascade', 'choice-cascade'],
     ['choice/disabled-items', 'choice-disabled'],
-    ['scalar/checked-control', 'scalar-checked'],
+    ['scalar/value-control', 'foundation'],
   ]
   for (const [entry, role] of entries) {
     const source = `packages/terminal/src/${entry}.ts`
@@ -806,7 +805,7 @@ test('Terminal overlay, choice and scalar support stays below public controls', 
       if (owner.package === 'terminal') assert.ok(allowed.includes(owner.role), path)
       pending.push(...dependencies.get(path))
     }
-    const targets = ['dialog', 'menu', 'checkbox', 'cascade-list', 'listbox', ...entries.map(([target]) => target).filter(target => target !== entry)]
+    const targets = ['dialog', 'menu', 'checkbox', 'cascade-list', 'listbox', ...entries.filter(([target, targetRole]) => target !== entry && targetRole !== 'foundation').map(([target]) => target)]
     for (const target of targets) for (const phase of ['type', 'value']) {
       const reverse = { source, target: `packages/terminal/src/${target}.ts`, targetPackage: '@sectile/terminal', phase, kind: 'import' }
       assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u)

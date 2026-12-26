@@ -331,7 +331,7 @@ interaction/
   interaction.attributes.ts # disabled/read-only/native validity projection
   visibility.ts     # element-local hidden attribute ownership and restoration
 scalar/
-  checked-control.ts # checked/pressed controller and publication lifecycle
+  checked-control.ts # click, attributes and native state of checked controls
   percentage.ts      # exact ratio display delegated to Core
 ```
 
@@ -341,10 +341,9 @@ re-export of that same shape. `ReadingDirection` has the same lower owner. Other
 controls' distinct keyboard input contracts are not merged merely because their
 names are alike.
 
-Checked controls retain one semantic controller, one click handler and the
-existing publication revision. Reentrant notification and first-error propagation
-remain one transaction rather than being split into additional wrappers or
-owners. Visibility retains its previous/applied/active state and compare-before-
+A checked control connects one controller of Core to one element with one click
+handler. The state, the order of the callbacks and their errors belong to that
+controller. Visibility retains its previous/applied/active state and compare-before-
 restore cleanup, without adding listeners or observers. Percentage formatting
 continues to delegate to Core's exact ratio API.
 
@@ -881,21 +880,20 @@ Shared control support is grouped by its host responsibility:
 
 ```text
 overlay/
-  popup-control.ts   # controlled open state and revision publication
   menu-control.ts    # menu controller and keyboard translation
 choice/
   cascade.ts        # cascade input and Core tree/disabled projection
   disabled-items.ts # Core-backed disabled identity construction
 scalar/
-  checked-control.ts # checked/pressed state and revision publication
+  value-control.ts  # keys and updates of popups, disclosures and checked controls
 ```
 
 Public component modules retain their existing paths and compose these lower
 owners directly. Each helper keeps its original controller, callback order and
 resource lifetime. The typed text of a menu, its search and its pause belong to
 the Core typeahead; cascade and disabled identity construction continue to
-delegate to Core. Popup and checked controls retain their reentrant
-publication and callback-error handling within their connection owners.
+delegate to Core. The state of popups, disclosures and checked controls, the order
+of their callbacks and their errors belong to the controllers of Core.
 
 Role rules keep each support family below public controls and separate from
 unrelated helper families. The semantic-authority inventory covers the overlay,

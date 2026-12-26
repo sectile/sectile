@@ -418,6 +418,10 @@
       "layer": "public"
     },
     {
+      "path": "src/popup-controller.ts",
+      "layer": "public"
+    },
+    {
       "path": "src/progress.ts",
       "layer": "public"
     },
@@ -574,6 +578,10 @@
       "layer": "public"
     },
     {
+      "path": "src/value-controller.ts",
+      "layer": "public"
+    },
+    {
       "path": "src/window-splitter.ts",
       "layer": "public"
     }
@@ -671,7 +679,22 @@
     },
     {
       "source": "src/alert-dialog.ts",
-      "target": "src/dialog.ts",
+      "target": "src/internal/composites/popup.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/alert-dialog.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/alert-dialog.ts",
+      "target": "src/popup-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/alert-dialog.ts",
+      "target": "src/result.ts",
       "kind": "import"
     },
     {
@@ -856,13 +879,28 @@
     },
     {
       "source": "src/checkbox.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox.ts",
       "target": "src/internal/state/checked.state.ts",
       "kind": "export"
     },
     {
       "source": "src/checkbox.ts",
       "target": "src/internal/state/checked.state.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox.ts",
+      "target": "src/value-controller.ts",
+      "kind": "import"
     },
     {
       "source": "src/choice-controller.ts",
@@ -1011,7 +1049,22 @@
     },
     {
       "source": "src/dialog.ts",
+      "target": "src/popup-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/dialog.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/dialog.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/disclosure.ts",
+      "target": "src/interaction.ts",
       "kind": "import"
     },
     {
@@ -1022,7 +1075,17 @@
     {
       "source": "src/disclosure.ts",
       "target": "src/internal/state/open.state.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/disclosure.ts",
+      "target": "src/popup-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/disclosure.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
     },
     {
       "source": "src/drawer.ts",
@@ -1037,6 +1100,16 @@
     {
       "source": "src/drawer.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/drawer.ts",
+      "target": "src/internal/state/open.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/drawer.ts",
+      "target": "src/popup-controller.ts",
       "kind": "import"
     },
     {
@@ -1651,7 +1724,7 @@
     },
     {
       "source": "src/internal/composites/popup.composite.ts",
-      "target": "src/result.ts",
+      "target": "src/internal/state/open.state.ts",
       "kind": "import"
     },
     {
@@ -2636,6 +2709,16 @@
     },
     {
       "source": "src/layer-stack.ts",
+      "target": "src/internal/state/open.state.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/layer-stack.ts",
+      "target": "src/internal/state/open.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/layer-stack.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
@@ -3066,7 +3149,42 @@
     },
     {
       "source": "src/popover.ts",
+      "target": "src/popup-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popover.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popover.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popup-controller.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popup-controller.ts",
+      "target": "src/internal/composites/popup.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popup-controller.ts",
+      "target": "src/internal/state/open.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popup-controller.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/popup-controller.ts",
+      "target": "src/value-controller.ts",
       "kind": "import"
     },
     {
@@ -3656,6 +3774,11 @@
     },
     {
       "source": "src/switch.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/switch.ts",
       "target": "src/internal/state/checked.state.ts",
       "kind": "import"
     },
@@ -3667,6 +3790,11 @@
     {
       "source": "src/switch.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/switch.ts",
+      "target": "src/value-controller.ts",
       "kind": "import"
     },
     {
@@ -3826,7 +3954,17 @@
     },
     {
       "source": "src/toggle-button.ts",
-      "target": "src/internal/state/checked.state.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-button.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-button.ts",
+      "target": "src/internal/kernel/machine.ts",
       "kind": "import"
     },
     {
@@ -3837,6 +3975,11 @@
     {
       "source": "src/toggle-button.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-button.ts",
+      "target": "src/value-controller.ts",
       "kind": "import"
     },
     {
@@ -3922,7 +4065,17 @@
     {
       "source": "src/tooltip.ts",
       "target": "src/internal/state/open.state.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/tooltip.ts",
+      "target": "src/popup-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/tooltip.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
     },
     {
       "source": "src/transfer.ts",
@@ -4165,6 +4318,31 @@
       "kind": "import"
     },
     {
+      "source": "src/value-controller.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/value-controller.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/value-controller.ts",
+      "target": "src/owned-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/value-controller.ts",
+      "target": "src/revision.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/value-controller.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/window-splitter.ts",
       "target": "src/slider.ts",
       "kind": "export"
@@ -4235,7 +4413,10 @@
       "source": "src/alert-dialog.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/dialog.ts",
+        "src/internal/composites/popup.composite.ts",
+        "src/internal/kernel/machine.ts",
+        "src/popup-controller.ts",
+        "src/result.ts",
         "src/shared.ts"
       ]
     },
@@ -4298,8 +4479,11 @@
       "source": "src/checkbox.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/state/checked.state.ts",
-        "src/internal/state/checked.state.ts"
+        "src/internal/state/checked.state.ts",
+        "src/shared.ts",
+        "src/value-controller.ts"
       ]
     },
     {
@@ -4390,6 +4574,8 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/composites/popup.composite.ts",
+        "src/popup-controller.ts",
+        "src/result.ts",
         "src/shared.ts"
       ]
     },
@@ -4398,8 +4584,11 @@
       "source": "src/disclosure.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/state/open.state.ts",
-        "src/internal/state/open.state.ts"
+        "src/internal/state/open.state.ts",
+        "src/popup-controller.ts",
+        "src/shared.ts"
       ]
     },
     {
@@ -4410,6 +4599,8 @@
         "src/internal/composites/popup.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/internal/state/open.state.ts",
+        "src/popup-controller.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -4533,6 +4724,8 @@
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
+        "src/internal/state/open.state.ts",
+        "src/internal/state/open.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -4731,6 +4924,8 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/composites/popup.composite.ts",
+        "src/popup-controller.ts",
+        "src/result.ts",
         "src/shared.ts"
       ]
     },
@@ -4915,9 +5110,11 @@
       "source": "src/switch.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/state/checked.state.ts",
         "src/result.ts",
-        "src/shared.ts"
+        "src/shared.ts",
+        "src/value-controller.ts"
       ]
     },
     {
@@ -5016,9 +5213,12 @@
       "source": "src/toggle-button.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/state/checked.state.ts",
+        "src/interaction.ts",
+        "src/internal/kernel/foundation.ts",
+        "src/internal/kernel/machine.ts",
         "src/result.ts",
-        "src/shared.ts"
+        "src/shared.ts",
+        "src/value-controller.ts"
       ]
     },
     {
@@ -5056,7 +5256,9 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/state/open.state.ts",
-        "src/internal/state/open.state.ts"
+        "src/internal/state/open.state.ts",
+        "src/popup-controller.ts",
+        "src/shared.ts"
       ]
     },
     {
@@ -5190,14 +5392,19 @@
         "src/owned-controller.ts",
         "src/timer.ts"
       ],
-      "transitiveDependentCount": 37,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5209,16 +5416,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -5358,12 +5569,9 @@
     },
     {
       "module": "src/dialog.ts",
-      "directDependents": [
-        "src/alert-dialog.ts"
-      ],
-      "transitiveDependentCount": 1,
+      "directDependents": [],
+      "transitiveDependentCount": 0,
       "publicSubpaths": [
-        "./alert-dialog",
         "./dialog"
       ]
     },
@@ -5453,7 +5661,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 139,
+      "transitiveDependentCount": 141,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5562,14 +5770,19 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 38,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5582,16 +5795,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -5615,8 +5832,10 @@
         "src/cascade-select.ts",
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
+        "src/checkbox.ts",
         "src/choice-controller.ts",
         "src/color-picker.ts",
+        "src/disclosure.ts",
         "src/editable.ts",
         "src/feed.ts",
         "src/index.ts",
@@ -5625,27 +5844,36 @@
         "src/number-field.ts",
         "src/owned-controller.ts",
         "src/pin-input.ts",
+        "src/popup-controller.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
         "src/select.ts",
         "src/slider.ts",
         "src/spin-button.ts",
+        "src/switch.ts",
         "src/tabs.ts",
         "src/tags-input.ts",
         "src/toast.ts",
+        "src/toggle-button.ts",
         "src/toggle-group.ts",
-        "src/tree-view.ts"
+        "src/tree-view.ts",
+        "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 41,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
         "./cascade-list",
         "./cascade-select",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5658,17 +5886,21 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./select",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -5786,16 +6018,20 @@
     {
       "module": "src/internal/composites/popup.composite.ts",
       "directDependents": [
+        "src/alert-dialog.ts",
         "src/dialog.ts",
         "src/drawer.ts",
-        "src/popover.ts"
+        "src/popover.ts",
+        "src/popup-controller.ts"
       ],
-      "transitiveDependentCount": 4,
+      "transitiveDependentCount": 7,
       "publicSubpaths": [
         "./alert-dialog",
         "./dialog",
+        "./disclosure",
         "./drawer",
-        "./popover"
+        "./popover",
+        "./tooltip"
       ]
     },
     {
@@ -5899,14 +6135,19 @@
         "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
-      "transitiveDependentCount": 44,
+      "transitiveDependentCount": 55,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
         "./combobox",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5918,16 +6159,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./text",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-select",
         "./tree-view",
@@ -6100,12 +6345,13 @@
         "src/text-match.ts",
         "src/timer.ts",
         "src/toast.ts",
+        "src/toggle-button.ts",
         "src/toggle-group.ts",
         "src/transfer.ts",
         "src/typeahead.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 132,
+      "transitiveDependentCount": 134,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6188,13 +6434,18 @@
         "src/internal/kernel/typed-text.ts",
         "src/text-match.ts"
       ],
-      "transitiveDependentCount": 39,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -6206,16 +6457,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./text-match",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./typeahead",
@@ -6239,17 +6494,22 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 78,
+      "transitiveDependentCount": 89,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
         "./cascade-list",
         "./cascade-select",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
         "./combobox",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid",
@@ -6263,6 +6523,7 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./reorder",
@@ -6271,12 +6532,15 @@
         "./sequence",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./transfer",
         "./tree",
         "./tree-grid",
@@ -6290,6 +6554,7 @@
       "module": "src/internal/kernel/machine.ts",
       "directDependents": [
         "src/accordion.ts",
+        "src/alert-dialog.ts",
         "src/carousel.ts",
         "src/cascade-select.ts",
         "src/collection-window.ts",
@@ -6329,9 +6594,11 @@
         "src/tags-input.ts",
         "src/timer.ts",
         "src/toast.ts",
-        "src/transfer.ts"
+        "src/toggle-button.ts",
+        "src/transfer.ts",
+        "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 91,
+      "transitiveDependentCount": 93,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6392,14 +6659,19 @@
       "directDependents": [
         "src/adapter-runtime.ts"
       ],
-      "transitiveDependentCount": 38,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -6411,16 +6683,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -6431,13 +6707,18 @@
       "directDependents": [
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 37,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -6449,15 +6730,19 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./typeahead",
@@ -6638,14 +6923,19 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 39,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -6657,17 +6947,21 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./revision",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -6694,14 +6988,12 @@
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/reference/state/checked.reference.ts",
         "src/switch.ts",
-        "src/toggle-button.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 10,
+      "transitiveDependentCount": 9,
       "publicSubpaths": [
         "./checkbox",
         "./switch",
-        "./toggle-button",
         "./tree-select",
         "./tree-view"
       ]
@@ -6801,12 +7093,22 @@
       "module": "src/internal/state/open.state.ts",
       "directDependents": [
         "src/disclosure.ts",
+        "src/drawer.ts",
+        "src/internal/composites/popup.composite.ts",
         "src/internal/reference/state/open.reference.ts",
+        "src/layer-stack.ts",
+        "src/popup-controller.ts",
         "src/tooltip.ts"
       ],
-      "transitiveDependentCount": 3,
+      "transitiveDependentCount": 11,
       "publicSubpaths": [
+        ".",
+        "./alert-dialog",
+        "./dialog",
         "./disclosure",
+        "./drawer",
+        "./layer-stack",
+        "./popover",
         "./tooltip"
       ]
     },
@@ -6977,15 +7279,21 @@
         "src/toast.ts",
         "src/toolbar.ts",
         "src/tree-grid.ts",
-        "src/tree-view.ts"
+        "src/tree-view.ts",
+        "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 35,
+      "transitiveDependentCount": 46,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -6997,15 +7305,19 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -7047,6 +7359,26 @@
       "transitiveDependentCount": 0,
       "publicSubpaths": [
         "./popover"
+      ]
+    },
+    {
+      "module": "src/popup-controller.ts",
+      "directDependents": [
+        "src/alert-dialog.ts",
+        "src/dialog.ts",
+        "src/disclosure.ts",
+        "src/drawer.ts",
+        "src/popover.ts",
+        "src/tooltip.ts"
+      ],
+      "transitiveDependentCount": 6,
+      "publicSubpaths": [
+        "./alert-dialog",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
+        "./popover",
+        "./tooltip"
       ]
     },
     {
@@ -7093,6 +7425,7 @@
       "module": "src/result.ts",
       "directDependents": [
         "src/accordion.ts",
+        "src/alert-dialog.ts",
         "src/carousel.ts",
         "src/cascade-list.ts",
         "src/cascade-select.ts",
@@ -7100,6 +7433,7 @@
         "src/collection-window.ts",
         "src/color-picker.ts",
         "src/combobox.ts",
+        "src/dialog.ts",
         "src/drawer.ts",
         "src/editable.ts",
         "src/editing/number-field-format.ts",
@@ -7111,7 +7445,6 @@
         "src/internal/composites/linear-action.composite.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/menu.composite.ts",
-        "src/internal/composites/popup.composite.ts",
         "src/internal/composites/slider.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-select.composite.ts",
@@ -7132,6 +7465,7 @@
         "src/page-source.ts",
         "src/pagination.ts",
         "src/pin-input.ts",
+        "src/popover.ts",
         "src/progress.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
@@ -7162,7 +7496,7 @@
         "src/typeahead.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 137,
+      "transitiveDependentCount": 139,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7251,16 +7585,22 @@
         "src/choice-controller.ts",
         "src/feed.ts",
         "src/owned-controller.ts",
-        "src/toolbar.ts"
+        "src/toolbar.ts",
+        "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 38,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -7272,17 +7612,21 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./revision",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -7318,12 +7662,14 @@
         "src/cascade-select.ts",
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
+        "src/checkbox.ts",
         "src/choice-controller.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
         "src/combobox.ts",
         "src/data-source.ts",
         "src/dialog.ts",
+        "src/disclosure.ts",
         "src/drawer.ts",
         "src/editable.ts",
         "src/editing/color-text.ts",
@@ -7397,6 +7743,7 @@
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/popover.ts",
+        "src/popup-controller.ts",
         "src/progress.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
@@ -7425,13 +7772,15 @@
         "src/toggle-button.ts",
         "src/toggle-group.ts",
         "src/toolbar.ts",
+        "src/tooltip.ts",
         "src/transfer.ts",
         "src/tree-grid.ts",
         "src/tree-view.ts",
         "src/typeahead.ts",
-        "src/units.ts"
+        "src/units.ts",
+        "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 138,
+      "transitiveDependentCount": 140,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7692,17 +8041,22 @@
         "src/tree-view.ts",
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 76,
+      "transitiveDependentCount": 87,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./alert-dialog",
         "./carousel",
         "./cascade-list",
         "./cascade-select",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
         "./combobox",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid",
@@ -7716,6 +8070,7 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./reorder",
@@ -7724,12 +8079,15 @@
         "./sequence",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./timer",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./transfer",
         "./tree",
         "./tree-grid",
@@ -7822,13 +8180,18 @@
         "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 36,
+      "transitiveDependentCount": 47,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -7840,16 +8203,20 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./text",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -7943,13 +8310,18 @@
         "src/owned-controller.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 36,
+      "transitiveDependentCount": 47,
       "publicSubpaths": [
         ".",
         "./accordion",
+        "./alert-dialog",
         "./carousel",
+        "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
         "./editable",
         "./feed",
         "./grid-control",
@@ -7961,15 +8333,19 @@
         "./navigation-menu",
         "./number-field",
         "./pin-input",
+        "./popover",
         "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
+        "./switch",
         "./tabs",
         "./tags-input",
         "./toast",
+        "./toggle-button",
         "./toggle-group",
         "./toolbar",
+        "./tooltip",
         "./tree-grid",
         "./tree-view",
         "./typeahead",
@@ -7987,6 +8363,27 @@
         ".",
         "./quantity-field",
         "./units"
+      ]
+    },
+    {
+      "module": "src/value-controller.ts",
+      "directDependents": [
+        "src/checkbox.ts",
+        "src/popup-controller.ts",
+        "src/switch.ts",
+        "src/toggle-button.ts"
+      ],
+      "transitiveDependentCount": 10,
+      "publicSubpaths": [
+        "./alert-dialog",
+        "./checkbox",
+        "./dialog",
+        "./disclosure",
+        "./drawer",
+        "./popover",
+        "./switch",
+        "./toggle-button",
+        "./tooltip"
       ]
     },
     {

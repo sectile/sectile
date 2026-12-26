@@ -2,21 +2,21 @@
   "schemaVersion": 2,
   "packages": {
     "core": {
-      "tarballBytes": 349428,
-      "unpackedBytes": 1453655,
-      "unpackedFiles": 360,
+      "tarballBytes": 355707,
+      "unpackedBytes": 1478613,
+      "unpackedFiles": 366,
       "categories": {
         "runtimeJS": {
-          "files": 119,
-          "bytes": 613865
+          "files": 121,
+          "bytes": 620688
         },
         "declarations": {
-          "files": 119,
-          "bytes": 353681
+          "files": 121,
+          "bytes": 367182
         },
         "sourceMaps": {
-          "files": 119,
-          "bytes": 469601
+          "files": 121,
+          "bytes": 474235
         },
         "other": {
           "files": 3,
@@ -140,21 +140,21 @@
       }
     },
     "dom": {
-      "tarballBytes": 827520,
-      "unpackedBytes": 3270479,
+      "tarballBytes": 824469,
+      "unpackedBytes": 3252903,
       "unpackedFiles": 756,
       "categories": {
         "runtimeJS": {
           "files": 251,
-          "bytes": 1417772
+          "bytes": 1408277
         },
         "declarations": {
           "files": 251,
-          "bytes": 695675
+          "bytes": 693286
         },
         "sourceMaps": {
           "files": 251,
-          "bytes": 1136138
+          "bytes": 1130446
         },
         "other": {
           "files": 3,
@@ -163,21 +163,21 @@
       }
     },
     "terminal": {
-      "tarballBytes": 100383,
-      "unpackedBytes": 507475,
-      "unpackedFiles": 261,
+      "tarballBytes": 97943,
+      "unpackedBytes": 497343,
+      "unpackedFiles": 258,
       "categories": {
         "runtimeJS": {
-          "files": 86,
-          "bytes": 190694
+          "files": 85,
+          "bytes": 185543
         },
         "declarations": {
-          "files": 86,
-          "bytes": 167402
+          "files": 85,
+          "bytes": 166001
         },
         "sourceMaps": {
-          "files": 86,
-          "bytes": 134659
+          "files": 85,
+          "bytes": 131079
         },
         "other": {
           "files": 3,
@@ -186,21 +186,21 @@
       }
     },
     "vue": {
-      "tarballBytes": 603454,
-      "unpackedBytes": 2935128,
-      "unpackedFiles": 561,
+      "tarballBytes": 603591,
+      "unpackedBytes": 2931900,
+      "unpackedFiles": 564,
       "categories": {
         "runtimeJS": {
-          "files": 186,
-          "bytes": 989537
+          "files": 187,
+          "bytes": 986524
         },
         "declarations": {
-          "files": 186,
-          "bytes": 1087256
+          "files": 187,
+          "bytes": 1089231
         },
         "sourceMaps": {
-          "files": 186,
-          "bytes": 836142
+          "files": 187,
+          "bytes": 833952
         },
         "other": {
           "files": 3,
@@ -209,13 +209,13 @@
       }
     },
     "opus": {
-      "tarballBytes": 936830,
-      "unpackedBytes": 3938128,
+      "tarballBytes": 936772,
+      "unpackedBytes": 3938027,
       "unpackedFiles": 1527,
       "categories": {
         "runtimeJS": {
           "files": 648,
-          "bytes": 1431431
+          "bytes": 1431372
         },
         "declarations": {
           "files": 464,
@@ -223,11 +223,11 @@
         },
         "sourceMaps": {
           "files": 408,
-          "bytes": 987601
+          "bytes": 987556
         },
         "other": {
           "files": 7,
-          "bytes": 792687
+          "bytes": 792690
         }
       }
     }
@@ -235,9 +235,9 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 24852209,
-      "installedPayloadBytes": 24647664,
-      "installedFiles": 2276,
+      "installedBytes": 24856363,
+      "installedPayloadBytes": 24651818,
+      "installedFiles": 2285,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -588,9 +588,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 24886063,
-      "installedPayloadBytes": 24681518,
-      "installedFiles": 2285,
+      "installedBytes": 24890217,
+      "installedPayloadBytes": 24685672,
+      "installedFiles": 2294,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -882,9 +882,9 @@
   "opusInstalls": [
     {
       "packageManager": "npm",
-      "installedBytes": 62604218,
-      "installedPayloadBytes": 61973049,
-      "installedFiles": 9187,
+      "installedBytes": 62608271,
+      "installedPayloadBytes": 61977102,
+      "installedFiles": 9196,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -968,9 +968,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 62147686,
-      "installedPayloadBytes": 61535648,
-      "installedFiles": 9172,
+      "installedBytes": 62151739,
+      "installedPayloadBytes": 61539701,
+      "installedFiles": 9181,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",

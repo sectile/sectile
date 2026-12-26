@@ -139,6 +139,14 @@
           "role": "public",
           "kind": "owner"
         },
+        "src/popup-controller.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
+        "src/value-controller.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
         "src/collection-window.ts": {
           "role": "public",
           "kind": "owner"
@@ -3795,9 +3803,7 @@
             "foundation",
             "text-input",
             "text-grapheme",
-            "overlay-popup",
             "overlay-menu",
-            "scalar-checked",
             "choice-cascade",
             "choice-disabled"
           ]
@@ -3884,25 +3890,11 @@
             "text"
           ]
         },
-        "overlay-popup": {
-          "reason": "Shared Terminal popup connection and publication owner.",
-          "allows": [
-            "foundation",
-            "overlay-popup"
-          ]
-        },
         "overlay-menu": {
           "reason": "Shared Terminal menu controller, typeahead state and keyboard translation.",
           "allows": [
             "foundation",
             "overlay-menu"
-          ]
-        },
-        "scalar-checked": {
-          "reason": "Shared Terminal checked control and reentrant publication owner.",
-          "allows": [
-            "foundation",
-            "scalar-checked"
           ]
         },
         "choice-cascade": {
@@ -4024,16 +4016,13 @@
           "role": "choice-cascade",
           "kind": "owner"
         },
-        "src/scalar/checked-control.ts": {
-          "role": "scalar-checked",
-          "kind": "owner"
-        },
         "src/choice/disabled-items.ts": {
           "role": "choice-disabled",
           "kind": "owner"
         },
         "src/composite/terminal-control.ts": { "role": "foundation", "kind": "owner" },
         "src/scalar/range-control.ts": { "role": "foundation", "kind": "owner" },
+        "src/scalar/value-control.ts": { "role": "foundation", "kind": "owner" },
         "src/scalar/readout.ts": { "role": "foundation", "kind": "owner" },
         "src/choice/terminal-choice.ts": { "role": "foundation", "kind": "owner" },
         "src/text/grapheme.ts": {
@@ -4046,10 +4035,6 @@
         },
         "src/temporal/internal/temporal.input.ts": {
           "role": "temporal-input",
-          "kind": "owner"
-        },
-        "src/overlay/popup-control.ts": {
-          "role": "overlay-popup",
           "kind": "owner"
         },
         "src/temporal/internal/reference-date.ts": {
@@ -4875,6 +4860,10 @@
           "kind": "owner"
         },
         "src/internal/element-connection.ts": {
+          "role": "control-connection",
+          "kind": "owner"
+        },
+        "src/internal/value-control.ts": {
           "role": "control-connection",
           "kind": "owner"
         },

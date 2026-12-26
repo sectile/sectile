@@ -19,6 +19,44 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 popups and controls with one value
+
+DOM and Terminal each decided for themselves when a popup moves the focus, and did
+so when a change was asked for, also when its owner then refused it. A popup that
+was disabled while it was open could not be closed, a tooltip held back a press
+outside from the popup below it, and Vue brought a checkbox back to its owner's value
+by its own rule. Core has one controller for dialogs, popovers, drawers, tooltips,
+disclosures, checkboxes, switches and toggle buttons now, and one rule that names the
+layer which a dismissal closes. DOM and Terminal translate the input and move the
+focus, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 613,865 → 620,688 | 1,437,147 → 1,462,105 | 1.74% |
+| DOM | 1,417,772 → 1,408,277 | 3,249,585 → 3,232,009 | -0.54% |
+| Terminal | 190,694 → 185,543 | 492,755 → 482,623 | -2.06% |
+| Vue | 989,537 → 986,524 | 2,912,935 → 2,909,707 | -0.11% |
+
+The four packages shrink by 10,836 bytes of JavaScript together. The absolute
+ceilings of Core move: the declarations from 356,000 to 370,000 bytes for a measured
+367,182, the payload from 1,444,000 to 1,470,000 bytes, and the JavaScript from
+616,000 to 623,000 bytes.
+
+A page with nothing but one popup leaves its bundle budget:
+
+| Page | Bytes | With gzip |
+| --- | ---: | ---: |
+| Dialog of DOM | 70,174 → 74,760 | 20,977 → 22,699 |
+| Tooltip of DOM | 96,840 → 101,904 | 29,791 → 31,660 |
+| Popover of DOM | 103,948 → 109,011 | 32,050 → 33,888 |
+| Dialog of Vue | 106,451 → 111,039 | 32,573 → 34,280 |
+
+It now carries the controller that keeps a value with its owner (3,785 bytes), which
+every other control carries already. A page with a dialog, a select and a menu button
+grows by 792 bytes, from 179,070 to 179,862, and everything that Vue exports shrinks
+by 3,534 bytes. A smaller path for a popup alone would be a second set of the same
+rules, so the measured sizes become the baseline.
+
 ## December 2026 menus
 
 A menu bar that ran an item closed itself, although it is a part of the page, and

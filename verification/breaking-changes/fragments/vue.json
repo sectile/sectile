@@ -116,9 +116,9 @@
       "id": "WI-036:popover-positioning-props",
       "change": "signature-changed",
       "before": { "subpath": "./popover" },
-      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "PopoverRootProps.position", "PopoverRootProps.flip", "PopoverRootProps.shift"],
+      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "PopoverRootProps.position", "PopoverRootProps.flip", "PopoverRootProps.shift", "PopoverRootProps.disabled"],
       "replacement": { "package": "@sectile/dom", "subpath": "./position" },
-      "removalReason": "Use position=false when PopoverContent layout remains consumer-owned. Issue #235 adds independent flip/shift through the shared Vue position bridge; omitted overrides inherit avoidCollisions, preserving the existing defaults."
+      "removalReason": "A popover that is disabled while it is open can still be closed, as the dialogs, the drawer and the tooltip can. Use position=false when PopoverContent layout remains consumer-owned. Issue #235 adds independent flip/shift through the shared Vue position bridge; omitted overrides inherit avoidCollisions, preserving the existing defaults."
     },
     {
       "id": "WI-036:select-positioning-props",
@@ -172,9 +172,9 @@
       "id": "WI-036:tooltip-positioning-props",
       "change": "signature-changed",
       "before": { "subpath": "./tooltip" },
-      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "TooltipRootProps.position"],
+      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "TooltipRootProps.position", "press outside"],
       "replacement": { "package": "@sectile/dom", "subpath": "./position" },
-      "removalReason": "Use position=false when TooltipContent layout remains consumer-owned."
+      "removalReason": "An open tooltip lets a press outside through to the popup below it, which closes by its own rule. Use position=false when TooltipContent layout remains consumer-owned."
     },
     {
       "id": "WI-005:accordion-conditional-presence",

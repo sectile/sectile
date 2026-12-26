@@ -41,7 +41,6 @@
         "attemptAll",
         "controlledFieldError",
         "controlledShapeError",
-        "createControlledComponentController",
         "createFacadeConnection",
         "createSemanticController",
         "synchronizeControllerState",
@@ -61,6 +60,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyAlertDialogEvent",
+        "createAlertDialogController",
         "createAlertDialogState",
         "tryCreateAlertDialogState"
       ],
@@ -163,6 +163,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyCheckboxEvent",
+        "createCheckboxController",
         "createCheckboxState",
         "tryCreateCheckboxState"
       ],
@@ -342,6 +343,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDialogEvent",
+        "createDialogController",
         "createDialogState",
         "tryCreateDialogState"
       ],
@@ -358,6 +360,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDisclosureEvent",
+        "createDisclosureController",
         "createDisclosureState",
         "tryCreateDisclosureState"
       ],
@@ -374,6 +377,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDrawerEvent",
+        "createDrawerController",
         "createDrawerState",
         "tryCreateDrawerState"
       ],
@@ -588,9 +592,11 @@
         "applyLayerStackEvent",
         "createLayerPresentationState",
         "createLayerStackState",
+        "getDismissLayer",
         "getInteractiveLayerIDs",
         "getTopLayer",
         "isLayerHidden",
+        "returnsFocus",
         "tryCreateLayerPresentationState",
         "tryCreateLayerStackState"
       ],
@@ -629,7 +635,6 @@
         "createMenuController",
         "createMenuModel",
         "createMenuState",
-        "menuIntent",
         "resolveMenuHorizontalArrow",
         "tryCreateMenuModel",
         "tryCreateMenuState"
@@ -876,6 +881,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyPopoverEvent",
+        "createPopoverController",
         "createPopoverState",
         "tryCreatePopoverState"
       ],
@@ -1140,6 +1146,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applySwitchEvent",
+        "createSwitchController",
         "createSwitchState",
         "tryCreateSwitchState"
       ],
@@ -1311,6 +1318,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyToggleButtonEvent",
+        "createToggleButtonController",
         "createToggleButtonState",
         "tryCreateToggleButtonState"
       ],
@@ -1362,6 +1370,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTooltipEvent",
+        "createTooltipController",
         "createTooltipState",
         "tryCreateTooltipState"
       ],

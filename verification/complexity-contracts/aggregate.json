@@ -363,15 +363,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./adapter-runtime:createControlledComponentController",
-      "package": "core",
-      "subpath": "./adapter-runtime",
-      "exportName": "createControlledComponentController",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./adapter-runtime:createFacadeConnection",
       "package": "core",
       "subpath": "./adapter-runtime",
@@ -421,6 +412,15 @@
       "package": "core",
       "subpath": "./alert-dialog",
       "exportName": "applyAlertDialogEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./alert-dialog:createAlertDialogController",
+      "package": "core",
+      "subpath": "./alert-dialog",
+      "exportName": "createAlertDialogController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -745,6 +745,15 @@
       "package": "core",
       "subpath": "./checkbox",
       "exportName": "applyCheckboxEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./checkbox:createCheckboxController",
+      "package": "core",
+      "subpath": "./checkbox",
+      "exportName": "createCheckboxController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1398,12 +1407,21 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./dialog:createDialogController",
+      "package": "core",
+      "subpath": "./dialog",
+      "exportName": "createDialogController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./dialog:createDialogState",
       "package": "core",
       "subpath": "./dialog",
       "exportName": "createDialogState",
       "kind": "function",
-      "aliasOf": "core:./alert-dialog:createAlertDialogState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -1412,7 +1430,7 @@
       "subpath": "./dialog",
       "exportName": "tryCreateDialogState",
       "kind": "function",
-      "aliasOf": "core:./alert-dialog:tryCreateAlertDialogState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -1420,6 +1438,15 @@
       "package": "core",
       "subpath": "./disclosure",
       "exportName": "applyDisclosureEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./disclosure:createDisclosureController",
+      "package": "core",
+      "subpath": "./disclosure",
+      "exportName": "createDisclosureController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1447,6 +1474,15 @@
       "package": "core",
       "subpath": "./drawer",
       "exportName": "applyDrawerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./drawer:createDrawerController",
+      "package": "core",
+      "subpath": "./drawer",
+      "exportName": "createDrawerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2181,6 +2217,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./layer-stack:getDismissLayer",
+      "package": "core",
+      "subpath": "./layer-stack",
+      "exportName": "getDismissLayer",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./layer-stack:getInteractiveLayerIDs",
       "package": "core",
       "subpath": "./layer-stack",
@@ -2203,6 +2248,15 @@
       "package": "core",
       "subpath": "./layer-stack",
       "exportName": "isLayerHidden",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./layer-stack:returnsFocus",
+      "package": "core",
+      "subpath": "./layer-stack",
+      "exportName": "returnsFocus",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2311,15 +2365,6 @@
       "package": "core",
       "subpath": "./menu",
       "exportName": "createMenuState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./menu:menuIntent",
-      "package": "core",
-      "subpath": "./menu",
-      "exportName": "menuIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2937,12 +2982,21 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./popover:createPopoverController",
+      "package": "core",
+      "subpath": "./popover",
+      "exportName": "createPopoverController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./popover:createPopoverState",
       "package": "core",
       "subpath": "./popover",
       "exportName": "createPopoverState",
       "kind": "function",
-      "aliasOf": "core:./alert-dialog:createAlertDialogState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -2951,7 +3005,7 @@
       "subpath": "./popover",
       "exportName": "tryCreatePopoverState",
       "kind": "function",
-      "aliasOf": "core:./alert-dialog:tryCreateAlertDialogState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -3648,6 +3702,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./switch:createSwitchController",
+      "package": "core",
+      "subpath": "./switch",
+      "exportName": "createSwitchController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./switch:createSwitchState",
       "package": "core",
       "subpath": "./switch",
@@ -4116,6 +4179,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./toggle-button:createToggleButtonController",
+      "package": "core",
+      "subpath": "./toggle-button",
+      "exportName": "createToggleButtonController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./toggle-button:createToggleButtonState",
       "package": "core",
       "subpath": "./toggle-button",
@@ -4221,6 +4293,15 @@
       "exportName": "applyTooltipEvent",
       "kind": "function",
       "aliasOf": "core:./disclosure:applyDisclosureEvent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tooltip:createTooltipController",
+      "package": "core",
+      "subpath": "./tooltip",
+      "exportName": "createTooltipController",
+      "kind": "function",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -6069,15 +6150,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./checkbox:createCheckboxController",
-      "package": "dom",
-      "subpath": "./checkbox",
-      "exportName": "createCheckboxController",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./checkbox:getCheckboxAttributes",
       "package": "dom",
       "subpath": "./checkbox",
@@ -6460,15 +6532,6 @@
       "package": "dom",
       "subpath": "./disclosure",
       "exportName": "createDisclosure",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./disclosure:createDisclosureController",
-      "package": "dom",
-      "subpath": "./disclosure",
-      "exportName": "createDisclosureController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8094,15 +8157,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./switch:createSwitchController",
-      "package": "dom",
-      "subpath": "./switch",
-      "exportName": "createSwitchController",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./switch:getSwitchAttributes",
       "package": "dom",
       "subpath": "./switch",
@@ -9372,15 +9426,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./toggle-button:createToggleButtonController",
-      "package": "dom",
-      "subpath": "./toggle-button",
-      "exportName": "createToggleButtonController",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./toggle-button:getToggleButtonAttributes",
       "package": "dom",
       "subpath": "./toggle-button",
@@ -10101,15 +10146,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:createCheckboxController",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createCheckboxController",
-      "kind": "function",
-      "aliasOf": "dom:./checkbox:createCheckboxController",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:createCheckboxGroup",
       "package": "dom",
       "subpath": ".",
@@ -10179,15 +10215,6 @@
       "exportName": "createDisclosure",
       "kind": "function",
       "aliasOf": "dom:./disclosure:createDisclosure",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:createDisclosureController",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createDisclosureController",
-      "kind": "function",
-      "aliasOf": "dom:./disclosure:createDisclosureController",
       "inherits": "public-callable-v1"
     },
     {
@@ -10506,15 +10533,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:createSwitchController",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createSwitchController",
-      "kind": "function",
-      "aliasOf": "dom:./switch:createSwitchController",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:createTabs",
       "package": "dom",
       "subpath": ".",
@@ -10593,15 +10611,6 @@
       "exportName": "createToggleButton",
       "kind": "function",
       "aliasOf": "dom:./toggle-button:createToggleButton",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:createToggleButtonController",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createToggleButtonController",
-      "kind": "function",
-      "aliasOf": "dom:./toggle-button:createToggleButtonController",
       "inherits": "public-callable-v1"
     },
     {
@@ -29977,7 +29986,7 @@
       "benchmarkIDs": [
         "GH-30:canonical-layer-dismissal"
       ],
-      "specificationCeiling": "O(1)",
+      "specificationCeiling": "O(n)",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
@@ -29988,14 +29997,14 @@
           }
         ],
         "time": {
-          "bound": "O(1)",
-          "kind": "expected",
+          "bound": "O(n)",
+          "kind": "worst-case",
           "runtimeState": "trusted"
         },
         "space": {
-          "auxiliary": "O(1)",
+          "auxiliary": "O(n)",
           "output": "O(1)",
-          "retained": "O(1)"
+          "retained": "O(n)"
         },
         "resources": {
           "allocations": "O(1)",
@@ -30007,26 +30016,29 @@
         },
         "assumptions": [
           "Only canonical factory-owned immutable states take the trusted path; WeakMap membership is expected constant time.",
-          "The dismissal is ignored by the top layer policy or the stack is empty; changed transitions retain their existing linear work."
+          "No layer takes the reason, or the layer that is reached refuses it; changed transitions retain their existing linear work.",
+          "The visibility of a state is read once and answers every later question about that state in O(1): dismissal by either reason, the top layer, the topmost modal and the hidden layers."
         ],
         "ceilings": [
-          "Zero layer copies, full layer maps and identity Map writes on the trusted ignored path."
+          "Zero layer copies, full layer maps and identity Map writes on the trusted ignored path.",
+          "One visibility record per live canonical state; the hidden set holds only layers that are hidden, themselves or through an ancestor."
         ],
         "benchmarkIDs": [
-          "VAL-017:constant-work"
+          "VAL-017:linear-work"
         ],
         "deterministicWork": [
-          "Constructor, open, close and dismissal-produced states at 16, 4096 and 100000 scale retain their owner and emit no commands without collection validation."
+          "Constructor, open, close and dismissal-produced states at 16, 4096 and 100000 scale retain their owner and emit no commands without collection validation.",
+          "At those scales the first of three ignored dismissals asks once per parent whether it is hidden and the other two ask nothing."
         ],
-        "resourceRationale": "Reuse the shared weak canonical registry with one entry per live owner; it does not keep old states alive. Shallow close results inherit trust only from trusted predecessors.",
-        "proof": "applyLayerStackEvent validates foreign input fully; canonical input bypasses reconstruction and reads only the top layer and dismissal policy. tryCreateLayerStackState binds its normalized immutable output; closeFrom conditionally propagates provenance.",
-        "adversarialWitness": "Large canonical stacks and all state producers; frozen invalid foreign states and mutation of shallow foreign survivors continue to reject.",
+        "resourceRationale": "Reuse the shared weak canonical registry and one weak visibility cache, each with one entry per live owner; neither keeps old states alive. Shallow close results inherit trust only from trusted predecessors, and a foreign state is never cached.",
+        "proof": "applyLayerStackEvent validates foreign input fully; canonical input bypasses reconstruction. getVisibility walks the layers once, parents first, so hiding is carried down in the same pass, and keeps the index of the layer that each reason reaches: a layer that takes the reason, or none once a layer other than a tooltip refuses it. tryCreateLayerStackState binds its normalized immutable output; closeFrom conditionally propagates provenance.",
+        "adversarialWitness": "Large canonical stacks of tooltips that let every dismissal through, and all state producers; frozen invalid foreign states and mutation of shallow foreign survivors continue to reject.",
         "evidence": [
           "packages/core/tests/runtime/layer-stack.test.mjs"
         ],
         "fullScan": {
-          "allowed": false,
-          "rationale": "For this trusted no-op, owner provenance and top policy fully determine the result. External and changed paths are separate."
+          "allowed": true,
+          "rationale": "A tooltip lets a dismissal through to what it describes, and a layer may be hidden through any ancestor, so the answer can depend on every layer. The pass runs once per state, not once per event."
         }
       }
     },
@@ -30074,7 +30086,7 @@
         "assumptions": [
           "Factory-issued immutable runtime state is required; unowned copies reject by canonical provenance before field reads.",
           "Existing semantic layer transitions own ancestry, dismissal policy and close commands; presentations compose that result.",
-          "Ignored trusted dismissal is O(1) and does not traverse either presentation or semantic lists."
+          "Ignored trusted dismissal never traverses the presentation list; the semantic list is read once per state."
         ],
         "ceilings": [
           "Active plus exiting entries share the admitted inclusive capacity; no retained ID history or per-generation cache.",
@@ -30095,7 +30107,7 @@
         ],
         "fullScan": {
           "allowed": true,
-          "rationale": "Changed immutable order/phase output may affect every presentation rank; ignored trusted semantic events retain their constant-time path."
+          "rationale": "Changed immutable order/phase output may affect every presentation rank; an ignored trusted semantic event produces no output."
         }
       }
     },
@@ -30211,14 +30223,14 @@
           "At16,4096,100000entries, later-parent reparent visits the semantic list once for subtree membership and paint once for active indexing, performs exactly n active Map writes and at most n Set membership reads."
         ],
         "resourceRationale": "Only transient subtree membership and active-ID indexes are allocated; no retained ancestry cache, history or platform resource.",
-        "proof": "One endpoint scan establishes target positions. Earlier-parent changes share order; later-parent changes collect the interleaved subtree with one forward membership scan and emit its stable permutation once. The presentation reducer fills only active slots from that semantic order, leaving exiting entries untouched.",
+        "proof": "One endpoint scan establishes target positions. Earlier-parent changes share order; later-parent changes collect the interleaved subtree with one forward membership scan and merge it once with the layers above the parent by their opening number. The presentation reducer fills only active slots from that semantic order, leaving exiting entries untouched.",
         "adversarialWitness": "A large interleaved subtree moves behind the final independent parent. Descendant/self/missing targets reject before commit; retained exiting slots, active generations and unrelated relative order survive. Mutable foreign records are normalized before canonical provenance.",
         "evidence": [
           "packages/core/tests/runtime/layer-stack.test.mjs"
         ],
         "fullScan": {
           "allowed": true,
-          "rationale": "A reparented immutable order can change every active rank; trusted ignored dismissals are a separate constant-time path."
+          "rationale": "A reparented immutable order can change every active rank; trusted ignored dismissals are a separate path without output."
         }
       }
     },

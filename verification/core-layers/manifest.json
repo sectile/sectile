@@ -19,6 +19,8 @@
       "src/cell-controller.ts": "public",
       "src/choice-controller.ts": "public",
       "src/owned-controller.ts": "public",
+      "src/popup-controller.ts": "public",
+      "src/value-controller.ts": "public",
       "src/editing/color-text.ts": "editing",
       "src/editing/tel-text.ts": "editing",
       "src/editing/tel-format.ts": "editing",

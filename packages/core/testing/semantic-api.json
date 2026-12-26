@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "0d54a9ab49967701b3733308dd54e6bd981deed4faecb8c998de65a34017b247",
+    "publicSignatureFingerprint": "f8c2e8bfacab413a14ff74cfa44294f1beb4b36aa87999a6736c4b3ef21e2a2f",
     "subpaths": [
       ".",
       "./accordion",
@@ -262,6 +262,7 @@
       "invalid-json-data",
       "invalid-json-data-options",
       "invalid-json-text",
+      "invalid-layer-event",
       "invalid-linear-action-boundary",
       "invalid-linear-action-event",
       "invalid-linear-choice-boundary",
@@ -392,9 +393,9 @@
       "layer-id-duplicate",
       "layer-id-missing",
       "layer-mode-invalid",
+      "layer-opened-invalid",
       "layer-parent-cycle",
       "layer-parent-missing",
-      "layer-parent-not-topmost",
       "layer-presentation-counter-exhausted",
       "layer-presentation-generation-invalid",
       "layer-presentation-generation-stale",
@@ -552,6 +553,7 @@
       "unsupported-calculator-token",
       "unsupported-dom-key",
       "unsupported-dom-text-input",
+      "unsupported-input",
       "unsupported-json-data-key",
       "unsupported-terminal-key",
       "unsupported-terminal-text-input"
@@ -615,6 +617,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A menu that is a part of the page stays open, a menu keeps its place through other items, and one controller serves every menu."
+    "reason": "One controller keeps every popup, disclosure and checked control with its owner. A close names its reason and gives the focus back by it. A popup that is disabled while it is open can still be closed, and an unknown layer event is refused."
   }
 }

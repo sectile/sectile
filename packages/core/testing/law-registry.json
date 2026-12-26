@@ -244,12 +244,12 @@
     {
       "id": "LAY-02",
       "theory": "layer-stack",
-      "statement": "nested layers form a contiguous topmost chain"
+      "statement": "the parent of a layer is open below it"
     },
     {
       "id": "LAY-03",
       "theory": "layer-stack",
-      "statement": "only the topmost dismissible layer handles dismissal"
+      "statement": "a dismissal closes the topmost visible layer or nothing, and passes only a tooltip that does not take it"
     },
     {
       "id": "LAY-04",
@@ -259,7 +259,7 @@
     {
       "id": "LAY-05",
       "theory": "layer-stack",
-      "statement": "the topmost modal defines the interactive stack suffix"
+      "statement": "under a visible modal, only the topmost one and the visible layers opened from it take input"
     },
     {
       "id": "WIN-01",

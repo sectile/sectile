@@ -1522,23 +1522,23 @@
     },
     {
       "id": "layer-stack.ignored-dismissal",
-      "inherits": "constant-v1",
+      "inherits": "linear-v1",
       "source": "packages/core/src/layer-stack.ts",
       "benchmarkIDs": ["GH-30:canonical-layer-dismissal"],
-      "specificationCeiling": "O(1)",
+      "specificationCeiling": "O(n)",
       "contract": {
         "variables": [{ "name": "n", "meaning": "accepted layer count", "ceiling": "100000" }],
-        "time": { "bound": "O(1)", "kind": "expected", "runtimeState": "trusted" },
-        "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(1)" },
+        "time": { "bound": "O(n)", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(n)", "output": "O(1)", "retained": "O(n)" },
         "resources": { "allocations": "O(1)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "assumptions": ["Only canonical factory-owned immutable states take the trusted path; WeakMap membership is expected constant time.", "The dismissal is ignored by the top layer policy or the stack is empty; changed transitions retain their existing linear work."],
-        "ceilings": ["Zero layer copies, full layer maps and identity Map writes on the trusted ignored path."],
-        "deterministicWork": ["Constructor, open, close and dismissal-produced states at 16, 4096 and 100000 scale retain their owner and emit no commands without collection validation."],
-        "resourceRationale": "Reuse the shared weak canonical registry with one entry per live owner; it does not keep old states alive. Shallow close results inherit trust only from trusted predecessors.",
-        "proof": "applyLayerStackEvent validates foreign input fully; canonical input bypasses reconstruction and reads only the top layer and dismissal policy. tryCreateLayerStackState binds its normalized immutable output; closeFrom conditionally propagates provenance.",
-        "adversarialWitness": "Large canonical stacks and all state producers; frozen invalid foreign states and mutation of shallow foreign survivors continue to reject.",
+        "assumptions": ["Only canonical factory-owned immutable states take the trusted path; WeakMap membership is expected constant time.", "No layer takes the reason, or the layer that is reached refuses it; changed transitions retain their existing linear work.", "The visibility of a state is read once and answers every later question about that state in O(1): dismissal by either reason, the top layer, the topmost modal and the hidden layers."],
+        "ceilings": ["Zero layer copies, full layer maps and identity Map writes on the trusted ignored path.", "One visibility record per live canonical state; the hidden set holds only layers that are hidden, themselves or through an ancestor."],
+        "deterministicWork": ["Constructor, open, close and dismissal-produced states at 16, 4096 and 100000 scale retain their owner and emit no commands without collection validation.", "At those scales the first of three ignored dismissals asks once per parent whether it is hidden and the other two ask nothing."],
+        "resourceRationale": "Reuse the shared weak canonical registry and one weak visibility cache, each with one entry per live owner; neither keeps old states alive. Shallow close results inherit trust only from trusted predecessors, and a foreign state is never cached.",
+        "proof": "applyLayerStackEvent validates foreign input fully; canonical input bypasses reconstruction. getVisibility walks the layers once, parents first, so hiding is carried down in the same pass, and keeps the index of the layer that each reason reaches: a layer that takes the reason, or none once a layer other than a tooltip refuses it. tryCreateLayerStackState binds its normalized immutable output; closeFrom conditionally propagates provenance.",
+        "adversarialWitness": "Large canonical stacks of tooltips that let every dismissal through, and all state producers; frozen invalid foreign states and mutation of shallow foreign survivors continue to reject.",
         "evidence": ["packages/core/tests/runtime/layer-stack.test.mjs"],
-        "fullScan": { "allowed": false, "rationale": "For this trusted no-op, owner provenance and top policy fully determine the result. External and changed paths are separate." }
+        "fullScan": { "allowed": true, "rationale": "A tooltip lets a dismissal through to what it describes, and a layer may be hidden through any ancestor, so the answer can depend on every layer. The pass runs once per state, not once per event." }
       }
     },
     {
@@ -1552,14 +1552,14 @@
         "time": { "bound": "O(n + c)", "kind": "worst-case", "runtimeState": "trusted" },
         "space": { "auxiliary": "O(n + c)", "output": "O(n + c)", "retained": "O(n)" },
         "resources": { "allocations": "O(n + c)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "assumptions": ["Factory-issued immutable runtime state is required; unowned copies reject by canonical provenance before field reads.", "Existing semantic layer transitions own ancestry, dismissal policy and close commands; presentations compose that result.", "Ignored trusted dismissal is O(1) and does not traverse either presentation or semantic lists."],
+        "assumptions": ["Factory-issued immutable runtime state is required; unowned copies reject by canonical provenance before field reads.", "Existing semantic layer transitions own ancestry, dismissal policy and close commands; presentations compose that result.", "Ignored trusted dismissal never traverses the presentation list; the semantic list is read once per state."],
         "ceilings": ["Active plus exiting entries share the admitted inclusive capacity; no retained ID history or per-generation cache.", "Each changed operation materializes one presentation output list and shares unchanged entries and semantic commands."],
         "deterministicWork": ["16, 4096 and 100000 entries perform zero semantic/presentation maps or iterations for ignored dismissal.", "At those scales, changed dismissal visits each presentation exactly once, agrees with the existing semantic owner and preserves unaffected presentation identity."],
         "resourceRationale": "One immutable accepted state plus transient output; shared weak canonical provenance releases unreachable states. No platform resources are created.",
         "proof": "Constructor validates capacity before semantic input materialization. Retain/release use one bounded search and output pass. Close builds a closed-ID Set from existing commands and scans paint once. Reparent composes the semantic permutation with one active-ID Map and one active-slot output pass while preserving exiting slots and generations. Open appends one fresh generation; safe counters reject exhaustion. Missing release and ignored dismissal preserve state identity.",
         "adversarialWitness": "Ancestor close while paint is retained, same-ID reopen with old exits, stale completion, active cancellation, capacity held by exits, forged state and invalid generations.",
         "evidence": ["packages/core/tests/runtime/layer-stack.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "Changed immutable order/phase output may affect every presentation rank; ignored trusted semantic events retain their constant-time path." }
+        "fullScan": { "allowed": true, "rationale": "Changed immutable order/phase output may affect every presentation rank; an ignored trusted semantic event produces no output." }
       }
     },
     {
@@ -1597,10 +1597,10 @@
         "assumptions": ["Canonical order is parent-before-child; Set and Map membership is expected O(1). Foreign input is factory-normalized before reparenting.", "One structural event constructs one immutable semantic order and one presentation order; generations and entry capacity are unchanged."],
         "deterministicWork": ["At16,4096,100000entries, later-parent reparent visits the semantic list once for subtree membership and paint once for active indexing, performs exactly n active Map writes and at most n Set membership reads."],
         "resourceRationale": "Only transient subtree membership and active-ID indexes are allocated; no retained ancestry cache, history or platform resource.",
-        "proof": "One endpoint scan establishes target positions. Earlier-parent changes share order; later-parent changes collect the interleaved subtree with one forward membership scan and emit its stable permutation once. The presentation reducer fills only active slots from that semantic order, leaving exiting entries untouched.",
+        "proof": "One endpoint scan establishes target positions. Earlier-parent changes share order; later-parent changes collect the interleaved subtree with one forward membership scan and merge it once with the layers above the parent by their opening number. The presentation reducer fills only active slots from that semantic order, leaving exiting entries untouched.",
         "adversarialWitness": "A large interleaved subtree moves behind the final independent parent. Descendant/self/missing targets reject before commit; retained exiting slots, active generations and unrelated relative order survive. Mutable foreign records are normalized before canonical provenance.",
         "evidence": ["packages/core/tests/runtime/layer-stack.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "A reparented immutable order can change every active rank; trusted ignored dismissals are a separate constant-time path." }
+        "fullScan": { "allowed": true, "rationale": "A reparented immutable order can change every active rank; trusted ignored dismissals are a separate path without output." }
       }
     },
     {

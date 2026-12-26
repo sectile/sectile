@@ -20,7 +20,7 @@
     },
     { "id": "WI-008:dom-color-input-projection", "change": "signature-changed", "before": { "subpath": "./color-picker" }, "symbols": ["ColorPickerOptions", "ColorPickerPolicies.allowAlpha", "ColorPickerConnection.getAreaValue", "ColorPickerConnection.getCoordinates", "ColorPickerConnection.setNativeInputAttributes", "ColorPickerConnection.setTextInputAttributes", "ColorPickerConnection.setChannelInputAttributes", "ColorPickerConnection.setCoordinateInputAttributes", "ColorPickerConnection.setCoordinateSliderAttributes", "ColorPickerConnection.setAreaAttributes", "ColorPickerConnection.setAreaThumbAttributes", "ColorPickerConnection.setHueInputAttributes", "ColorPickerConnection.setAlphaInputAttributes", "ColorPickerConnection.setSwatchAttributes", "getColorPickerInputAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./color-picker" }, "removalReason": "A color is opaque unless allowAlpha is true, which was the default. setPartAttributes(element, part) takes the place of the methods for each part: 'native-input', 'text-input', 'hue-slider', 'alpha-slider', 'area', 'area-surface', 'area-saturation', 'area-brightness', 'area-thumb', 'swatch', { channel } and { format, coordinate, control }. An area finds its surface and its axes among the parts inside it. releasePart lets go of an element, and configure gives other rules and names while a drag or a typed text goes on. Read getAreaValue() with getColorAreaValue(state) and getCoordinates(format) with getColorCoordinates(state, format). For server rendering getColorPickerPartProjection(controller, part) takes the place of getColorPickerInputAttributes. An input has no step of channelStep or alphaStep, so every number can be typed; the arrow keys use them when they are named. A form control calls prepareSubmission before it reads the color." },
     { "id": "WI-008:dom-editable-binding", "change": "signature-changed", "before": { "subpath": "./editable" }, "symbols": ["EditableConnection", "EditableConnection.syncControlledValue", "EditableOptions.disabled", "EditableOptions.submitOnBlur"], "replacement": { "package": "@sectile/dom", "subpath": "./editable" }, "removalReason": "syncControlledValues takes { value } in place of syncControlledValue. configure gives other rules and names, setParts gives other elements, and an open edit stays through both. An editable that becomes disabled or read-only ends an open edit without a change. submitOnBlur commits when the focus leaves the whole editable, never when the window loses it, and leaves the focus where the person put it. Escape keeps the text and cancels only an open edit. prepareSubmission commits an open edit for a form, canCommit tells whether the policies take the text, and message gives the text of a refusal. createEditableController and connectEditable are new." },
-    { "id": "WI-008:dom-disclosure-until-found", "change": "signature-changed", "before": { "subpath": "./disclosure" }, "symbols": ["DisclosureContentAttributes", "DisclosureOptions", "getDisclosureContentAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./disclosure" }, "removalReason": "Content hidden may now be \"until-found\" when the caller opts in with hiddenUntilFound. Callers that never opt in still receive a boolean; code that narrows hidden to boolean must accept the keyword before opting in." },
+    { "id": "WI-008:dom-disclosure-until-found", "change": "signature-changed", "before": { "subpath": "./disclosure" }, "symbols": ["DisclosureContentAttributes", "DisclosureOptions", "getDisclosureContentAttributes", "createDisclosureController", "DisclosureController", "DisclosureControllerOptions", "DisclosureControllerOpenChangeHandler"], "replacement": { "package": "@sectile/dom", "subpath": "./disclosure" }, "removalReason": "The controller and its types come from @sectile/core/disclosure with the same options. Its handleEvent returns a result, whose ok tells what the boolean told. DisclosureControllerOpenChangeHandler is gone; use DisclosureControllerOptions['onOpenChange']. Content hidden may now be \"until-found\" when the caller opts in with hiddenUntilFound. Callers that never opt in still receive a boolean; code that narrows hidden to boolean must accept the keyword before opting in." },
     { "id": "WI-008:dom-meter-native-root", "change": "signature-changed", "before": { "subpath": "./meter" }, "symbols": ["MeterRootAttributesOptions", "getMeterRootAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./meter" }, "removalReason": "Adds optional native projection for a native meter root, which omits the role and range ARIA the element already exposes. Existing calls keep the ARIA projection." },
     { "id": "WI-008:dom-progress-native-root", "change": "signature-changed", "before": { "subpath": "./progress" }, "symbols": ["ProgressRootAttributesOptions", "getProgressRootAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./progress" }, "removalReason": "Adds optional native projection for a native progress root, which omits the role and range ARIA the element already exposes. Existing calls keep the ARIA projection." },
     { "id": "WI-008:dom-meter-group-projection", "change": "signature-changed", "before": { "subpath": "./meter-group" }, "symbols": ["MeterGroupAttributes", "getMeterGroupAttributes"], "replacement": { "package": "@sectile/dom", "subpath": "./meter-group" }, "removalReason": "Adds the aggregate root/track/segment attribute projection over the existing canonical group; existing focused projections remain available." },
@@ -132,9 +132,9 @@
       "id": "WI-030:dom-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "GridConnection.setCellAttributes", "DOMPopupConnection.prepareMove", "DOMPopupConnection.completeMove", "Rating and Stepper root re-exports", "onInteractOutside", "InteractOutsideEvent", "InteractOutsideHandler", "PopupCloseReason", "data-swiping", "data-sectile-drawer-swipe-ignore", "--sectile-drawer-swipe-movement-x", "connectAccordion", "AccordionHighlightChangeDetails", "AccordionTriggerAttributes", "AccordionValueChangeDetails", "AccordionControllerHighlightedValueChangeHandler", "AccordionControllerValueChangeHandler", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "TagsInputPasteHandler", "createSliderControllerFromRange", "toSliderEvent", "toSliderEffect", "SliderEffect", "SliderAttributeOptions", "SliderRangeControllerOptions", "SliderTransitionDetails", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "GridConnection.setCellAttributes", "DOMPopupConnection.prepareMove", "DOMPopupConnection.completeMove", "Rating and Stepper root re-exports", "onInteractOutside", "InteractOutsideEvent", "InteractOutsideHandler", "PopupCloseReason", "data-swiping", "data-sectile-drawer-swipe-ignore", "--sectile-drawer-swipe-movement-x", "connectAccordion", "AccordionHighlightChangeDetails", "AccordionTriggerAttributes", "AccordionValueChangeDetails", "AccordionControllerHighlightedValueChangeHandler", "AccordionControllerValueChangeHandler", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "TagsInputPasteHandler", "createSliderControllerFromRange", "toSliderEvent", "toSliderEffect", "SliderEffect", "SliderAttributeOptions", "SliderRangeControllerOptions", "SliderTransitionDetails", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock", "createCheckboxController", "createSwitchController", "createToggleButtonController", "createDisclosureController"],
       "replacement": { "package": "@sectile/dom", "subpath": "." },
-      "removalReason": "The names of the accordion, the listbox, the toolbar, the grid, the tree grid, the feed, the carousel, the tags input, the editable, the sliders, the window splitter and the spin button that their own subpaths no longer have are gone here as well; see those entries. Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. Popup factories take onOpenChangeRequest(details), called before a change, instead of onInteractOutside; read details.reason and call details.cancel(). PopupCloseReason is LayerCloseReason, popup handleEvent takes one cause record, and interactOutsideExclusions remains on popover only. PopupDismissalOptions requires closeOnFocusLeave; alert dialog omits it, and tooltip keeps closeOnEscape only, without closeOnInteractOutside. The drawer swipe styles with data-swipe only (data-swiping is removed) and --sectile-swipe-movement-x, --sectile-swipe-movement-y and --sectile-swipe-progress; mark elements to ignore with data-sectile-swipe-ignore."
+      "removalReason": "The names of the accordion, the checkbox, the switch, the toggle button, the disclosure, the listbox, the toolbar, the grid, the tree grid, the feed, the carousel, the tags input, the editable, the sliders, the window splitter and the spin button that their own subpaths no longer have are gone here as well; see those entries. Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. Popup factories take onOpenChangeRequest(details), called before a change, instead of onInteractOutside; read details.reason and call details.cancel(). PopupCloseReason is LayerCloseReason, popup handleEvent takes one cause record, and interactOutsideExclusions remains on popover only. PopupDismissalOptions requires closeOnFocusLeave; alert dialog omits it, and tooltip keeps closeOnEscape only, without closeOnInteractOutside. The drawer swipe styles with data-swipe only (data-swiping is removed) and --sectile-swipe-movement-x, --sectile-swipe-movement-y and --sectile-swipe-progress; mark elements to ignore with data-sectile-swipe-ignore."
     },
     {
       "id": "WI-047:dom-form-outcomes",
@@ -148,30 +148,33 @@
       "id": "WI-036:alert-dialog-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./alert-dialog" },
-      "symbols": ["Floating UI declaration closure", "PositionOptions"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./position" }
+      "symbols": ["Floating UI declaration closure", "PositionOptions", "AlertDialogOptions.disabled"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./position" },
+      "removalReason": "An alert dialog that is disabled while it is open can still be closed."
     },
     {
       "id": "WI-036:dialog-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./dialog" },
-      "symbols": ["Floating UI declaration closure", "PositionOptions"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./position" }
+      "symbols": ["Floating UI declaration closure", "PositionOptions", "DialogOptions.disabled"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./position" },
+      "removalReason": "A dialog that is disabled while it is open can still be closed. A close that the owner refuses leaves the focus where it is."
     },
     {
       "id": "WI-036:drawer-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./drawer" },
-      "symbols": ["Floating UI declaration closure", "PositionOptions"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./position" }
+      "symbols": ["Floating UI declaration closure", "PositionOptions", "DrawerOptions.disabled"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./position" },
+      "removalReason": "A drawer that is disabled while it is open can still be closed, by a swipe as well."
     },
     {
       "id": "WI-036:popover-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./popover" },
-      "symbols": ["middleware", "autoUpdate", "onPositionChange", "Floating UI type re-exports", "PopoverOptions.position", "PositionOptions.flip", "PositionOptions.shift"],
+      "symbols": ["middleware", "autoUpdate", "onPositionChange", "Floating UI type re-exports", "PopoverOptions.position", "PositionOptions.flip", "PositionOptions.shift", "PopoverOptions.disabled", "PopupTriggerGroup.syncTiming"],
       "replacement": { "package": "@sectile/dom", "subpath": "./position" },
-      "removalReason": "Use position=false when popup layout remains consumer-owned. Issue #235 adds independent optional flip and cross-axis shift overrides; omitted policies inherit avoidCollisions, preserving existing defaults."
+      "removalReason": "A popover that is disabled while it is open can still be closed. A trigger group has syncTiming, which gives other delays without a new group. Use position=false when popup layout remains consumer-owned.Issue #235 adds independent optional flip and cross-axis shift overrides; omitted policies inherit avoidCollisions, preserving existing defaults."
     },
     {
       "id": "WI-036:select-positioning-surface",
@@ -201,9 +204,9 @@
       "id": "WI-036:tooltip-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./tooltip" },
-      "symbols": ["middleware", "autoUpdate", "onPositionChange", "Floating UI type re-exports", "TooltipOptions.position"],
+      "symbols": ["middleware", "autoUpdate", "onPositionChange", "Floating UI type re-exports", "TooltipOptions.position", "press outside", "PopupTriggerGroup.syncTiming"],
       "replacement": { "package": "@sectile/dom", "subpath": "./position" },
-      "removalReason": "Use position=false when tooltip layout remains consumer-owned."
+      "removalReason": "Use position=false when tooltip layout remains consumer-owned. An open tooltip lets a press outside through to the popup below it, which closes by its own rule. A trigger group has syncTiming, which gives other delays without a new group."
     },
     {
       "id": "WI-008:dom-rating-removal",
@@ -217,22 +220,25 @@
       "id": "WI-002:checkbox-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./checkbox" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./checkbox" }
+      "symbols": ["Core Result declaration closure", "createCheckboxController", "CheckboxController", "CheckboxControllerOptions", "CheckboxControllerValueChangeHandler"],
+      "replacement": { "package": "@sectile/core", "subpath": "./checkbox" },
+      "removalReason": "The controller and its types come from @sectile/core/checkbox with the same options. Its handleEvent returns a result, whose ok tells what the boolean told. CheckboxControllerValueChangeHandler is gone; use CheckboxControllerOptions['onValueChange']."
     },
     {
       "id": "WI-002:switch-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./switch" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./switch" }
+      "symbols": ["Core Result declaration closure", "createSwitchController", "SwitchController", "SwitchControllerOptions", "SwitchControllerCheckedChangeHandler"],
+      "replacement": { "package": "@sectile/core", "subpath": "./switch" },
+      "removalReason": "The controller and its types come from @sectile/core/switch with the same options. Its handleEvent returns a result, whose ok tells what the boolean told. SwitchControllerCheckedChangeHandler is gone; use SwitchControllerOptions['onCheckedChange']."
     },
     {
       "id": "WI-002:toggle-button-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-button" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./toggle-button" }
+      "symbols": ["Core Result declaration closure", "createToggleButtonController", "ToggleButtonController", "ToggleButtonControllerOptions", "ToggleButtonControllerPressedChangeHandler"],
+      "replacement": { "package": "@sectile/core", "subpath": "./toggle-button" },
+      "removalReason": "The controller and its types come from @sectile/core/toggle-button with the same options. Its handleEvent returns a result, whose ok tells what the boolean told. ToggleButtonControllerPressedChangeHandler is gone; use ToggleButtonControllerOptions['onPressedChange']."
     },
     {
       "id": "WI-046:text-native-dispatch",

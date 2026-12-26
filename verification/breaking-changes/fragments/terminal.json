@@ -169,44 +169,49 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock", "popup and checked connections"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the listbox, the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. The connections of the popups, the checkbox, the switch, the toggle button and the disclosure have one shape, and their options are those of the controller in Core; see their entries. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the listbox, the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./alert-dialog" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./alert-dialog" }
+      "symbols": ["Core Result declaration closure", "AlertDialogConnection", "AlertDialogConnection.handleKeyboardInput"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./alert-dialog" },
+      "removalReason": "It changes as ./dialog does."
     },
     {
       "id": "WI-013:checkbox-canonical-engine",
       "change": "signature-changed",
       "before": { "subpath": "./checkbox" },
-      "symbols": ["Checkbox controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./checkbox" }
+      "symbols": ["Checkbox controller declaration closure", "CheckboxConnection", "CheckboxOptions.onUpdate"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./checkbox" },
+      "removalReason": "The options are those of createCheckboxController in Core and onUpdate, which runs only for a new state. An event that changes nothing makes no new revision."
     },
     {
       "id": "WI-002:dialog-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./dialog" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./dialog" }
+      "symbols": ["Core Result declaration closure", "DialogConnection", "DialogConnection.handleKeyboardInput", "DialogOptions.disabled"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./dialog" },
+      "removalReason": "handleKeyboardInput returns false for an Escape while nothing is open, so the application can give the key to what is around the dialog. A dialog that is disabled while it is open can still be closed. onInitialFocus and onFocusRestore run once the dialog is really open or closed, also for an owner that answers later, and not for a change that the owner refused."
     },
     {
       "id": "WI-002:drawer-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./drawer" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./drawer" }
+      "symbols": ["Core Result declaration closure", "DrawerConnection", "DrawerConnection.handleKeyboardInput", "DrawerOptions.disabled"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./drawer" },
+      "removalReason": "It changes as ./dialog does. set-side is carried out in a drawer whose owner holds the open state, and in a disabled one."
     },
     {
       "id": "WI-002:popover-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./popover" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./popover" }
+      "symbols": ["Core Result declaration closure", "PopoverConnection", "PopoverConnection.handleKeyboardInput", "PopoverOptions.disabled"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./popover" },
+      "removalReason": "It changes as ./dialog does."
     },
     {
       "id": "WI-008:terminal-rating-removal",
@@ -220,29 +225,33 @@
       "id": "WI-013:switch-canonical-engine",
       "change": "signature-changed",
       "before": { "subpath": "./switch" },
-      "symbols": ["Switch controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./switch" }
+      "symbols": ["Switch controller declaration closure", "SwitchConnection", "SwitchOptions.readOnly"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./switch" },
+      "removalReason": "It changes as ./checkbox does, and takes readOnly."
     },
     {
       "id": "WI-013:toggle-button-canonical-engine",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-button" },
-      "symbols": ["Toggle-button controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./toggle-button" }
+      "symbols": ["Toggle-button controller declaration closure", "ToggleButtonConnection", "ToggleButtonOptions.readOnly"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./toggle-button" },
+      "removalReason": "It changes as ./checkbox does, and takes readOnly. An object event needs type set-pressed."
     },
     {
       "id": "WI-002:tooltip-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tooltip" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./tooltip" }
+      "symbols": ["Core Result declaration closure", "TooltipConnection", "TooltipConnection.handleKeyboardInput", "TooltipOptions.disabled"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./tooltip" },
+      "removalReason": "handleKeyboardInput returns false for an Escape while nothing is open. A tooltip that is disabled while it is open can still be closed."
     },
     {
       "id": "WI-002:terminal-stable-id-layer-stack",
       "change": "signature-changed",
       "before": { "subpath": "./layer-stack" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./layer-stack" }
+      "symbols": ["StableID declaration closure", "TerminalLayerRegistration.close", "TerminalLayerScope.dismissTop"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./layer-stack" },
+      "removalReason": "close receives a LayerCloseReason. After a dismissal the dismissed layer gets its reason and the layers that were opened from it get ancestor-closed, where all of them got the reason before. A dismissal passes a tooltip that does not take it and reaches the layer below."
     },
     {
       "id": "WI-008:combobox-semantic-controller-closure",
@@ -319,17 +328,17 @@
       "id": "disclosure-order",
       "change": "signature-changed",
       "before": { "subpath": "./disclosure" },
-      "symbols": ["Disclosure controller declaration closure", "DisclosureOptions.onUpdate"],
+      "symbols": ["Disclosure controller declaration closure", "DisclosureOptions.onUpdate", "DisclosureOptions.readOnly"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./disclosure" },
-      "removalReason": "The names and their types stay. onUpdate runs only for a new state, once after onOpenChange."
+      "removalReason": "The names stay, and readOnly is taken. onUpdate runs only for a new state, once after onOpenChange."
     },
     {
       "id": "timer-order",
       "change": "signature-changed",
       "before": { "subpath": "./timer" },
-      "symbols": ["TimerOptions.onRunningChange", "TimerOptions.targetMs", "TimerOptions.onUpdate"],
+      "symbols": ["TimerOptions.onRunningChange", "TimerOptions.targetMs", "TimerOptions.onUpdate", "TimerConnection.handleKeyboardInput"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./timer" },
-      "removalReason": "onRunningChange is new. onTick, onRunningChange and onComplete run in this order, and onUpdate runs only for a new state. targetMs null is refused for a countdown, which always ends."
+      "removalReason": "handleKeyboardInput returns false for an Escape in a timer that has not begun. onRunningChange is new. onTick, onRunningChange and onComplete run in this order, and onUpdate runs only for a new state. targetMs null is refused for a countdown, which always ends."
     },
     {
       "id": "toast-list",
