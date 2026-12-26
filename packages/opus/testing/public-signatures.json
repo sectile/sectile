@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "dee27a1e0c7f14b766f67aad14338e5c97db38758bbb5b4561908d261e6c79a7",
+  "fingerprint": "cec249114ab8d5167ba184026d87646e40a1cb732cc00d95bd8ac694e337e5f7",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -419,7 +419,7 @@
     },
     {
       "path": "dist/components/clear/clearable.composition.d.ts",
-      "sha256": "e4ee732271e9d926a675d3b2cb768705a1639d55c843311f1e4354f960142a17"
+      "sha256": "b666bb16713909b899eaf08717e94d9e2f2f108f1643e5ba9d8ad4a5d74d483e"
     },
     {
       "path": "dist/components/clear/clearable.d.ts",
@@ -927,11 +927,11 @@
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
-      "sha256": "382422c3485273f30e1153a51971c952af9941fe982f33a6c896c7ab0423fd77"
+      "sha256": "334f1167a4b216577ca849e20242bf412af07e499cc897478f021a0958f06f79"
     },
     {
       "path": "dist/components/select/combobox.d.ts",
-      "sha256": "443720e1eef1c015a8c8899d3dfa2be9692741cdd29bd3ca14c9d8d075ab0a57"
+      "sha256": "4acb6b3b90d7cc867cde0dca86259e337b016868f6c1784dd44fa0e8b9c8d385"
     },
     {
       "path": "dist/components/select/select.context.d.ts",

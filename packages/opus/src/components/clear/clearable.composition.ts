@@ -26,7 +26,6 @@ type ControlModelOptions = { expose?: readonly string[] | undefined }
 type ClearOptions = {
   /** Built-in label of the clear control; `selection` by default. */
   message?: keyof ClearMessages
-  clearInput?: boolean
   placement?: 'inset' | 'end'
   defaultParts?: (attrs: Attrs) => VNode[]
 }
@@ -56,7 +55,7 @@ function wrapControlModel<Part extends Component>(
     inheritAttrs: false,
     ...inheritFormComponentMetadata(part),
     ...(clearOptions ? { props: clearableProps } : {}),
-    emits: clearOptions?.clearInput ? ['update:modelValue', 'update:inputValue'] : ['update:modelValue'],
+    emits: ['update:modelValue'],
     setup(props, { attrs, slots, emit, expose }) {
       const handle = exposedKeys ? shallowRef<ControlHandle>() : undefined
       const emptyValue = () => typeof empty === 'function' ? empty(attrs) : empty
@@ -65,15 +64,6 @@ function wrapControlModel<Part extends Component>(
         readAttr<ModelValue>(attrs, 'defaultValue', 'default-value') ?? emptyValue(),
         value => emit('update:modelValue', value),
       )
-      const input = clearOptions?.clearInput ? useControlValue(
-        () => readAttr<string>(attrs, 'inputValue', 'input-value'),
-        readAttr<string>(attrs, 'defaultInputValue', 'default-input-value') ?? '',
-        value => emit('update:inputValue', value),
-      ) : undefined
-      function reset() {
-        model.reset()
-        input?.reset()
-      }
       if (clearOptions) {
         provideClearable({
           enabled: () => props.clearable,
@@ -81,14 +71,11 @@ function wrapControlModel<Part extends Component>(
           message: clearOptions.message,
           disabled: () => controlFlag(attrs['disabled']),
           readonly: () => controlFlag(attrs['readonly']),
-          hasValue: () => hasClearableValue(model.value.value) || Boolean(input?.value.value),
-          clear() {
-            if (hasClearableValue(model.value.value)) model.set(emptyValue())
-            if (input?.value.value) input.set('')
-          },
-          reset,
+          hasValue: () => hasClearableValue(model.value.value),
+          clear: () => { model.set(emptyValue()) },
+          reset: model.reset,
         })
-      } else provideFormControlReset(reset)
+      } else provideFormControlReset(model.reset)
       if (exposedKeys && handle) {
         const exposed = Object.fromEntries(exposedKeys.filter(key => key !== 'element').map(key => [key, (...args: unknown[]) => {
           const method = handle.value?.[key]
@@ -101,12 +88,10 @@ function wrapControlModel<Part extends Component>(
       }
       const bindings = () => {
         const { 'model-value': _model, ...rest } = attrs
-        if (input) delete rest['input-value']
         return mergeProps(rest, {
           ...(handle ? { ref: handle } : {}),
           modelValue: model.value.value,
           'onUpdate:modelValue': model.set,
-          ...(input ? { inputValue: input.value.value, 'onUpdate:inputValue': input.set } : {}),
         })
       }
       return () => {

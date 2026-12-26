@@ -1,5 +1,4 @@
 import { SelectedIcon } from '../shared/icons'
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import {
   ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot, requestOpenChange,
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootExpose, type ComboboxRootProps, type ComboboxRootSlotProps,
@@ -8,16 +7,16 @@ import {
 import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, shallowRef, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { createSearchMatch } from '../../utils/search-text'
-import { useFieldClear } from '../clear/clearable'
+import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
 import { provideRequiredMessage } from '../form/required-message'
-import { definedProps } from '../shared/control.attributes'
+import { controlFlag, definedProps } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
-import type { SelectionOption } from '../selection/selection-options'
+import { useSelectionOptions, type SelectionOption } from '../selection/selection-options'
 import { selectMessages } from './select.messages'
 
 const SearchInput = withClearableControl(ComboboxInput, 'input')
@@ -25,12 +24,12 @@ const CustomEditor = withClearableControl(ComboboxEditor, 'input')
 const Suggestions = withAnimatedOverlayPart(ComboboxContent)
 
 type Instance = InstanceType<typeof ComboboxRoot>
-type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon'>
+type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
-type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; portal?: boolean }
+type DefaultProps = ClearableProps & { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; portal?: boolean }
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
-  $props: Omit<Instance['$props'], 'items' | 'asChild'>
+  $props: Omit<Instance['$props'], 'items' | 'disabledItems' | 'asChild'>
     & DefaultProps & { options: readonly ComboboxOption[] }
   $slots: ComboboxSlots
 }
@@ -44,40 +43,67 @@ export const ComboboxComposition = defineComponent({
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
     size: { type: controlSizeProp, default: 'md' },
     modelValue: String as PropType<ComboboxRootProps['modelValue']>,
+    defaultValue: String as PropType<ComboboxRootProps['defaultValue']>,
+    inputValue: String,
+    defaultInputValue: String,
+    clearable: Boolean,
+    clearLabel: String,
     policies: Object as PropType<ComboboxRootProps['policies']>,
     open: { type: Boolean, default: undefined },
     defaultOpen: Boolean,
     inline: Boolean,
     portal: { type: Boolean, default: true },
   },
-  emits: { 'update:open': (_open: boolean) => true, openChangeRequest: (_details: PopupOpenChangeRequestDetails) => true },
+  emits: {
+    'update:modelValue': (_value: string | null) => true, 'update:inputValue': (_value: string) => true,
+    'update:open': (_open: boolean) => true, openChangeRequest: (_details: PopupOpenChangeRequestDetails) => true,
+  },
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, emit, expose, slots }) {
     const rootRef = shallowRef<ComboboxRootExpose | null>(null)
-    expose({ requestClose: (reason) => { rootRef.value?.requestClose(reason) } } satisfies ComboboxRootExpose)
+    const clear = () => rootRef.value?.clear() ?? false
+    expose({ requestClose: (reason) => { rootRef.value?.requestClose(reason) }, clear } satisfies ComboboxRootExpose)
     const askToOpen = (details: PopupOpenChangeRequestDetails) => emit('openChangeRequest', details)
     const messages = useMessages('select', selectMessages)
-    const optionsByValue = computed(() => new Map(props.options.map(option => [option.value, option])))
+    const icons = computed(() => new Map(props.options.map(({ value, icon }) => [value, icon])))
     const items = computed(() => props.options.map(({ value, label }) => ({ id: value, label })))
+    const { disabledValues } = useSelectionOptions(() => props.options)
+    const selection = useControlValue(() => props.modelValue, props.defaultValue ?? null, value => emit('update:modelValue', value))
     const popup = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
-    const clear = useFieldClear()
+
+    const initialText = props.defaultInputValue ?? ''
+    /** The text as the control told it last. */
+    const text = shallowRef(initialText)
+    // A text without an owner names the value by itself, also once the option of that value arrives.
+    let ownsText = props.inputValue !== undefined
+    const textBindings = () => {
+      const given = props.inputValue
+      // An owner that only repeats what it hears takes nothing over. One that writes a text of its own starts to hold it.
+      if (given !== undefined && given !== text.value) ownsText = true
+      return { key: ownsText ? 'owned-text' : 'own-text', inputValue: ownsText ? given ?? text.value : undefined, defaultInputValue: props.defaultInputValue }
+    }
+    const hearText = (value: string) => {
+      text.value = value
+      emit('update:inputValue', value)
+    }
+
     provideRequiredMessage(formMessages => formMessages.requiredChoice)
-    provideFormControlReset(() => {
-      clear?.reset?.()
-      popup.reset()
+    provideClearable({
+      enabled: () => props.clearable,
+      label: () => props.clearLabel,
+      disabled: () => controlFlag(attrs['disabled']),
+      readonly: () => controlFlag(attrs['readonly']),
+      hasValue: () => selection.value.value !== null || (props.inputValue ?? text.value) !== '',
+      clear,
+      reset() {
+        selection.reset()
+        popup.reset()
+        text.value = initialText
+      },
     })
     const searchMatch = createSearchMatch()
-    const policies = computed(() => {
-      if (props.matches === false) return props.policies
-      const matches = typeof props.matches === 'function' ? props.matches : searchMatch
-      return {
-        ...props.policies,
-        matches(label: string, query: string, id: string) {
-          const selectedLabel = slots.editor || props.modelValue == null ? undefined : optionsByValue.value.get(props.modelValue)?.label
-          return matches(label, query === selectedLabel ? '' : query, id)
-        },
-      }
-    })
+    const policies = computed(() => props.matches === false ? props.policies
+      : { ...props.policies, matches: typeof props.matches === 'function' ? props.matches : searchMatch })
     return () => {
       const root: Component = ComboboxRoot
       const input = definedProps({
@@ -87,8 +113,11 @@ export const ComboboxComposition = defineComponent({
       // The root's highlight event reaches the author unchanged.
       return h(root, {
         ...attrs,
+        ...textBindings(),
         ref: rootRef,
-        modelValue: props.modelValue,
+        modelValue: selection.value.value,
+        'onUpdate:modelValue': selection.set,
+        'onUpdate:inputValue': hearText,
         policies: policies.value,
         open: popup.value.value,
         'onUpdate:open': popup.set,
@@ -96,6 +125,7 @@ export const ComboboxComposition = defineComponent({
         asChild: false,
         inline: props.inline,
         items: items.value,
+        disabledItems: disabledValues.value,
       }, {
         default: (state: ComboboxRootSlotProps) => {
           const editorAttrs = {
@@ -113,7 +143,7 @@ export const ComboboxComposition = defineComponent({
             h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, null, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
-                  const icon = optionsByValue.value.get(id)?.icon
+                  const icon = icons.value.get(id)
                   return h(ComboboxItem, { key: id, value: id }, {
                     default: ({ selected }: ComboboxItemSlotProps) => [
                       icon && h(UIItemIcon, { icon }), label,

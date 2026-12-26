@@ -68,7 +68,7 @@ const directPorts = {
   CheckboxGroup: { form: model },
   CheckboxTree: { collection: ['prop:nodes', 'prop:expandedValues', 'prop:highlightedValue'], form: model, presence },
   ColorPicker: { form: [...model, 'prop:draft', 'prop:onUpdate:format'] },
-  Combobox: { collection: ['prop:options', 'prop:itemID', 'prop:onHighlight'], overlay: popup, form: model, presence },
+  Combobox: { collection: ['prop:options', 'prop:onSearch', 'prop:itemID', 'prop:onHighlight'], overlay: popup, form: model, presence },
   CommandPalette: { data: ['prop:groups', 'prop:onSelect', 'slot:item'], overlay: [...popup, 'prop:inline', 'slot:trigger'], presence },
   ConfirmProvider: { action: ['slot:dialog'] },
   ContextMenu: { action: commands, overlay: popup, presence },
