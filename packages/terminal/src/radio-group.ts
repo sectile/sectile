@@ -18,7 +18,6 @@ export type RadioGroupEffect<ID extends StableID = StableID> =
   { readonly type: 'move-radio-highlight'; readonly id: ID }
 
 export interface RadioGroupOptions<ID extends StableID = StableID> extends RadioGroupControllerOptions<ID> {
-  readonly orientation?: 'horizontal' | 'vertical'
   readonly onUpdate?: () => void
 }
 
@@ -49,7 +48,7 @@ function tryCreateRadioGroupConnection<ID extends StableID>(
   options: RadioGroupOptions<ID>,
 ): Result<RadioGroupConnection<ID>> {
   const controller = createRadioGroupController<ID, TerminalKeyboardInput, RadioGroupEffect<ID>>(options, {
-    toEvent: (input) => toRadioGroupEvent<ID>(input, options.orientation),
+    toEvent: (input) => toRadioGroupEvent<ID>(input),
     toEffect: (command) => Object.freeze({ type: 'move-radio-highlight', id: command.id }),
     unsupported: unsupportedKey,
   })
@@ -58,14 +57,11 @@ function tryCreateRadioGroupConnection<ID extends StableID>(
 
 export function toRadioGroupEvent<ID extends StableID = StableID>(
   input: TerminalKeyboardInput,
-  orientation: 'horizontal' | 'vertical' = 'vertical',
 ): RadioGroupEvent<ID> | null {
   if (input.key === 'home') return 'first'
   if (input.key === 'end') return 'last'
   if (input.key === 'enter' || input.key === 'space') return 'check'
-  if (orientation === 'horizontal' && input.key === 'right') return 'next'
-  if (orientation === 'horizontal' && input.key === 'left') return 'previous'
-  if (orientation === 'vertical' && input.key === 'down') return 'next'
-  if (orientation === 'vertical' && input.key === 'up') return 'previous'
+  if (input.key === 'down' || input.key === 'right') return 'next'
+  if (input.key === 'up' || input.key === 'left') return 'previous'
   return null
 }

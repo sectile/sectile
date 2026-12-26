@@ -34,6 +34,7 @@ test('terminal linear controls own key normalization', () => {
   assert.equal(toTabsEvent({ key: 'right' }), 'next')
   assert.equal(toTabsEvent({ key: 'down' }, 'vertical'), 'next')
   assert.equal(toRadioGroupEvent({ key: 'space' }), 'check')
+  assert.deepEqual(['down', 'right', 'up', 'left'].map((key) => toRadioGroupEvent({ key })), ['next', 'next', 'previous', 'previous'])
   assert.equal(toToolbarEvent({ key: 'enter' }), 'invoke')
   assert.equal(toToolbarEvent({ key: 'down' }), null)
 })

@@ -98,7 +98,8 @@ function toMenuEvent<ID extends StableID>(
   if (kind === 'navigation-menu') {
     const { current } = state.cursor, atRoot = current === null || tree.parentOf(current) === null
     if (key === 'right' || key === 'left') return resolveMenuHorizontalArrow(tree, state, kind, key === 'right' ? 'next' : 'previous')
-    if (atRoot && (key === 'down' || key === 'up')) return 'open-submenu'
+    if (atRoot && key === 'down') return 'open-submenu'
+    if (atRoot && key === 'up') return 'previous-root'
   }
   if (key === 'down') return 'next'
   if (key === 'up') return 'previous'

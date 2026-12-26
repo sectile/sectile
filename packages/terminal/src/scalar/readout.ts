@@ -50,11 +50,11 @@ export function tryCreateReadout<State, Values, Plan, Tie = void>(
 export function countFilledCells(ratio: ExactRatio, width: number, tiePolicy: TiePolicy = 'lower'): Result<number> {
   const filled = getNearestTick(ratio, width, tiePolicy)
   return filled === null
-    ? refuse('invalid-boundary', 'The tie policy is lower, upper or even-tick.', { tiePolicy })
+    ? refuse('invalid-option', 'The tie policy is lower, upper or even-tick.', { tiePolicy })
     : { ok: true, value: filled }
 }
 
-function refuse(code: 'invalid-count' | 'invalid-boundary', message: string, details: Readonly<Record<string, unknown>>): Result<never> {
+function refuse(code: 'invalid-count' | 'invalid-option', message: string, details: Readonly<Record<string, unknown>>): Result<never> {
   return { ok: false, error: { class: 'construction', code, message, details } }
 }
 

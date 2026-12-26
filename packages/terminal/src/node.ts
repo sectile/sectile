@@ -28,6 +28,11 @@ const ownedTTYInputs = new WeakSet<ReadStream>()
 
 export type TTYKeyboardInputHandler = (input: TerminalKeyboardInput) => void
 
+export type TTYKeyboardErrorCode =
+  | 'terminal.tty-required'
+  | 'terminal.tty-owned'
+  | 'terminal.tty-setup-failed'
+
 export interface NodeTerminalOutput {
   readonly isTTY?: boolean
   readonly columns?: number
@@ -87,13 +92,13 @@ export function toTerminalKeyboardInput(
 export function createTTYKeyboard(
   input: ReadStream,
   listener: TTYKeyboardInputHandler,
-): Result<TTYKeyboard> {
+): Result<TTYKeyboard, TTYKeyboardErrorCode> {
   if (!input.isTTY || input.setRawMode === undefined) {
     return {
       ok: false,
       error: {
         class: 'construction',
-        code: 'interactive-tty-required',
+        code: 'terminal.tty-required',
         message: 'Terminal keyboard input requires an interactive TTY.',
       },
     }
@@ -103,7 +108,7 @@ export function createTTYKeyboard(
       ok: false,
       error: {
         class: 'construction',
-        code: 'tty-input-already-owned',
+        code: 'terminal.tty-owned',
         message: 'Terminal keyboard input allows one active owner per TTY stream.',
       },
     }
@@ -164,7 +169,7 @@ export function createTTYKeyboard(
       ok: false,
       error: {
         class: 'construction',
-        code: 'tty-input-setup-failed',
+        code: 'terminal.tty-setup-failed',
         message: 'Terminal keyboard input could not acquire the TTY stream.',
         details: { cause: cause instanceof Error ? cause.message : String(cause) },
       },

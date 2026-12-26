@@ -120,7 +120,8 @@ test('terminal navigation menu keeps horizontal roots and uses vertical nested p
   const navigation = createNavigationMenu({ items, defaultHighlightedValue: 'file' })
   for (const [key, ...expected] of [
     ['right', true, 'edit', ''], ['left', true, 'file', ''], ['down', true, 'new', 'file'], ['down', true, 'open', 'file'], ['left', true, 'file', ''],
-    ['up', true, 'new', 'file'],
+    // Up goes along the row as Left does. Only Down enters the panel of an item.
+    ['up', true, 'help', ''],
   ]) {
     press(navigation, key)
     assert.deepEqual(read(navigation), expected, key)

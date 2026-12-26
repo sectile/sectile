@@ -166,7 +166,7 @@ class TerminalListboxConnection<ID extends StableID> implements ListboxConnectio
     return this.#view.run(() => {
       const result = run()
       // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
-      if (result.ok || result.error.code !== 'unsupported-terminal-key') {
+      if (result.ok || result.error.code !== 'unsupported-key') {
         this.#options.onTransition?.(Object.freeze({ event, result }))
       }
       return result.ok

@@ -9,7 +9,7 @@ import type { TerminalKeyboardInput } from '../keyboard.js'
 export function unsupportedKey(input: TerminalKeyboardInput, name: string): SectileError {
   return {
     class: 'transition-rejection',
-    code: 'unsupported-terminal-key',
+    code: 'unsupported-key',
     message: `Terminal keyboard input does not map to a ${name} semantic event.`,
     details: { key: input.key },
   }
