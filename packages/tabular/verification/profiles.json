@@ -8,55 +8,73 @@
       "id": "TAB-GRD-01",
       "title": "TAB-GRD-01: direct focus and axis movement skip disabled cells deterministically",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-02",
       "title": "TAB-GRD-02: edit events emit exact semantic payloads without reveal or native-table commands",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-03",
       "title": "TAB-GRD-03: hierarchical views reject before changing the flat profile state",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-04",
       "title": "TAB-GRD-04: removed edit targets cancel before cursor recovery and source reset",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-05",
       "title": "TAB-GRD-05: request execution remains single-owner and disposable",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-06",
       "title": "TAB-GRD-06: projection cells and indexes are retained across adjacent movement",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-07",
       "title": "TAB-GRD-07: controlled cursor and edit proposals wait for owner sync including null and navigation",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-08",
       "title": "TAB-GRD-08: async first-view default cursor is applied exactly once",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GRD-09",
       "title": "TAB-GRD-09: grid profile revisions stop at the safe-integer ceiling",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "b64bad3eb77d5e73109729c060d0c7cb616349327ee300fb39f6ff6eef18fb0a"
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
+    },
+    {
+      "id": "TAB-GRD-12",
+      "title": "TAB-GRD-12: an edit of the grid is left by going to another cell, although the cursor waits for its owner",
+      "file": "tests/profiles/data-grid.test.mjs",
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
+    },
+    {
+      "id": "TAB-GRD-13",
+      "title": "TAB-GRD-13: a cursor of the grid moves although the edit waits for its owner, and follows an edit the owner opens",
+      "file": "tests/profiles/data-grid.test.mjs",
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
+    },
+    {
+      "id": "TAB-GRD-14",
+      "title": "TAB-GRD-14: columns that the owner hides take the cursor of the grid along and ask the owner of the cursor for another",
+      "file": "tests/profiles/data-grid.test.mjs",
+      "sha256": "b0072cd8debc202b8a36f3917ce0f6f09997afa5d6e9d70803c6b92310db357f"
     },
     {
       "id": "TAB-GWIN-01",
@@ -80,133 +98,133 @@
       "id": "TAB-SPN-01",
       "title": "TAB-SPN-01: equal adjacent rows and policy column spans project once per view with their owners",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-02",
       "title": "TAB-SPN-02: a table projects the same spans and a span-free schema pays one shared empty projection",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-03",
       "title": "TAB-SPN-03: a custom equality policy decides which neighbours merge",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-04",
       "title": "TAB-SPN-04: spans clip at limits.maxCellSpan and at the partition edge",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-05",
       "title": "TAB-SPN-05: overlapping spans keep the first owner in row-major order and report the loser",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-06",
       "title": "TAB-SPN-06: a policy that throws or returns a non-count is reported and leaves the cell unmerged",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-07",
       "title": "TAB-SPN-07: a policy that is not a function is rejected and an unregistered name is reported",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-08",
       "title": "TAB-SPN-08: focus on a covered cell resolves to its owner and vertical moves keep the original column",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-09",
       "title": "TAB-SPN-09: arrows leave a merged cell from its far edge",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-10",
       "title": "TAB-SPN-10: a row-spanned cell is read-only and a column-spanned cell edits its owner column",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-11",
       "title": "TAB-SPN-11: the spanSemantics option reaches the projection and defaults to visual",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-SPN-13",
       "title": "TAB-SPN-13: the virtual grid locates a covered cell at its owner and renders the owner of a covered row",
       "file": "tests/profiles/spans.test.mjs",
-      "sha256": "44a34fa1d9c07178b27abc9221c6cfb57a4ee99a7dc27531ce7d4b5650f006d3"
+      "sha256": "278e32995524469501d611ca1d1f55cc03227a4b2c534abd700eb862dc42a802"
     },
     {
       "id": "TAB-TBL-01",
       "title": "TAB-TBL-01: controller begins pending and one executor resolves the current native-table projection",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-02",
       "title": "TAB-TBL-02: observer and sole executor channels remain distinct and disposable",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-03",
       "title": "TAB-TBL-03: response envelopes, abandonment, and stale requests are failure-atomic",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-04",
       "title": "TAB-TBL-04: DataTable value commit is application intent without cell cursor or edit authority",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-05",
       "title": "TAB-TBL-05: controlled query proposes once and requests only after external synchronization",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-06",
       "title": "TAB-TBL-06: DataTable events and controlled sync share slice canonicalization failures",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-07",
       "title": "TAB-TBL-07: command delivery snapshots observers, completes channels, and rolls back failed attachment",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-08",
       "title": "TAB-TBL-08: request-basis and projection counters stop at the safe-integer ceiling",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-09",
       "title": "TAB-TBL-09: unchanged projection reads retain column partitions across domain sizes",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TBL-10",
       "title": "TAB-TBL-10: row range events use accepted leaf order and reject stale endpoints",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "c77c9d19e6e614e06a624a63be486693184de866c2ea2b167f076921de222ebb"
+      "sha256": "2303297930abfa96a21dfd80d6ac4465226337acca45f8caf72037dcb7f35475"
     },
     {
       "id": "TAB-TGR-01",

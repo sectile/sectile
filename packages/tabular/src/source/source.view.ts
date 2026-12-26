@@ -1,17 +1,11 @@
-import { fail, nextRevision, ok, retainVisibleRowIndex } from '../foundation.js'
+import { fail, ok, retainVisibleRowIndex } from '../foundation.js'
 import type { TabularLimits, TabularRequest, TabularResolvedRow, TabularResult, TabularRowID, TabularView, TabularViewResponse } from '../tabular.contracts.js'
 
-export function nextClientViewRevision(
-  currentSourceGeneration: number,
-  sourceGeneration: number,
-  currentViewRevision: number,
-): TabularResult<number> {
-  return sourceGeneration === currentSourceGeneration
-    ? nextRevision(currentViewRevision)
-    : ok(1)
-}
+/** Tells whether the source of a view holds a row. The same records are asked by the same function. */
+export type TabularRowLookup = (rowID: TabularRowID) => boolean
 
 const removedRowsByView = new WeakMap<object, readonly TabularRowID[]>()
+const rowLookupsByView = new WeakMap<object, TabularRowLookup>()
 const preparedViews = new WeakMap<object, {
   readonly request: TabularRequest
   readonly currentView: TabularView | null
@@ -26,6 +20,15 @@ export function retainRemovedRowIDs<View extends TabularView>(
   removedRowsByView.set(view, removedRowIDs)
   if (indexes !== undefined) retainVisibleRowIndex(view, indexes)
   return view
+}
+
+export function retainRowLookup(view: TabularView, hasRow: TabularRowLookup): void {
+  rowLookupsByView.set(view, hasRow)
+}
+
+/** Only a view as its source answered it has one; it is undefined for a source that does not hold all of its rows. */
+export function rowLookupOf(view: TabularView): TabularRowLookup | undefined {
+  return rowLookupsByView.get(view)
 }
 
 export function removedRowIDsOf(view: TabularView): readonly TabularRowID[] {

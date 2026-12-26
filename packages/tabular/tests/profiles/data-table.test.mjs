@@ -18,6 +18,54 @@ const source = createClientTabularSource({
   getValue: (record, columnID) => record[columnID],
 })
 
+test('a source without a row that the former one held takes it out of the selection, the statuses and the open details', () => {
+  const sourceOf = (ids) => createClientTabularSource({
+    records: ids.map((id) => ({ id, name: id, score: 1 })),
+    columnSchema: { revision: 0, columns, headers: [] },
+    getRowID: (record) => record.id, getValue: (record, columnID) => record[columnID],
+  })
+  const selections = []
+  // The page shows one row, so the table itself cannot see which of the others are left.
+  const table = createDataTable({
+    columns, initialValues: { accessState: { kind: 'page', page: 1, itemsPerPage: 1, visibleRowCount: null, pagination: null }, rowSelection: { kind: 'explicit-rows', rowIDs: ['a', 'b', 'd', 'remote'] } },
+    onRowSelectionChange: (selection) => selections.push(selection.rowIDs),
+  })
+  const answer = (source) => {
+    const request = table.getSnapshot().state.requestState.pendingRequest
+    const { value } = resolveClientTabularRequest(source, request)
+    assert.equal(table.synchronizeView({ ...value, viewRevision: request.requestID, hasRow: value.hasRow }).ok, true)
+  }
+  answer(sourceOf(['a', 'b', 'c', 'd']))
+  assert.equal(table.dispatch({ type: 'set-detail-expansion', detailExpansion: ['a', 'd'] }).ok, true)
+  assert.deepEqual(table.getSnapshot().state.rowSelection.rowIDs, ['a', 'b', 'd', 'remote'], 'a row that no source held may still arrive')
+  table.requestView()
+  answer(sourceOf(['a', 'b', 'c']))
+  const { rowSelection, detailExpansion } = table.getSnapshot().state
+  assert.deepEqual([rowSelection.rowIDs, detailExpansion, selections], [['a', 'b', 'remote'], ['a'], [['a', 'b', 'remote']]])
+  table.dispose()
+})
+
+test('an owner of the selection and the open details is told which rows are left and keeps what it holds until it answers', () => {
+  const told = []
+  const chosen = { rowSelection: { kind: 'explicit-rows', rowIDs: ['a', 'b'] }, detailExpansion: ['b'] }
+  const table = createDataTable({
+    columns, controlled: { rowSelection: true, detailExpansion: true }, initialValues: chosen,
+    onRowSelectionChange: ({ rowIDs }) => told.push(rowIDs), onDetailExpansionChange: (rowIDs) => told.push(rowIDs),
+  })
+  const answer = (rows, removedRowIDs = []) => {
+    const response = createTabularViewResponse(table.getSnapshot().state.requestState.pendingRequest, { columns, rows, removedRowIDs })
+    assert.equal(table.synchronizeView(response).ok, true)
+  }
+  const row = (id) => ({ id, cells: { name: id, score: 1 } })
+  answer([row('a'), row('b')])
+  table.requestView()
+  answer([row('a')], ['b'])
+  assert.deepEqual([told, table.getSnapshot().state.rowSelection.rowIDs], [[['a'], []], ['a', 'b']])
+  assert.equal(table.syncControlledValues({ rowSelection: { kind: 'explicit-rows', rowIDs: ['a'] }, detailExpansion: [] }).ok, true)
+  assert.deepEqual([told.length, table.getSnapshot().state.rowSelection.rowIDs], [2, ['a']])
+  table.dispose()
+})
+
 test('controlled selection updates preserve an equivalent query and reject obsolete scope', () => {
   const filter = { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: { a: ['x'], b: 1 } }
   const query = { sort: [], filters: [filter], groups: [], aggregates: [], pivots: [] }

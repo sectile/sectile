@@ -1,6 +1,7 @@
 import { applyPageAnswer, EMPTY_PAGE_TRAIL, getPageCursor, getPageRequest, getPageSourcePagination, type PagePosition } from '@sectile/core/page-source'
 import { fail, ok } from '../foundation.js'
 import { pageAnswerOf } from '../model/access.js'
+import { getTabularCellValue } from '../model/cell-values.js'
 import type {
   TabularAbortSignal,
   TabularCellAddress,
@@ -199,6 +200,10 @@ async function* selectedChunks(context: ExportContext, rowIDs: readonly TabularR
   }
 }
 
+function incomplete(details: Readonly<Record<string, unknown>>): ExportStop {
+  return new ExportStop('interchange-failed', 'The source ended before the rows that it counts, as one does that answers fewer rows than the export asks for.', details)
+}
+
 /** Asks the way the table asks, so a source that answers only pages can be exported as well as one that answers windows. */
 async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<TabularRowID> | null): AsyncGenerator<readonly TabularLeafRow[]> {
   const { chunkSize } = context
@@ -206,17 +211,25 @@ async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<Tab
     rows.filter((row): row is TabularLeafRow => isLeaf(row) && (excluded === null || !excluded.has(row.id)))
   if (context.state.accessState.kind === 'page') {
     let position: PagePosition = { page: 1, itemsPerPage: chunkSize, total: null, trail: EMPTY_PAGE_TRAIL }
+    let written = 0
+    let fewest = 0
     for (;;) {
       const { page, cursor } = getPageRequest(position)
       const response = await answer(context, { kind: 'page', page, itemsPerPage: chunkSize, cursor })
-      const read = applyPageAnswer(position, pageAnswerOf(response))
+      const told = pageAnswerOf(response)
+      const read = applyPageAnswer(position, told)
       if (!read.ok) throw new ExportStop('interchange-failed', read.error.message, { page, ...read.error.details })
-      // The rows ended before this page, so all of them are written.
-      if (read.value.redirected) return
-      const leaves = leavesOf(response.rows)
+      const { redirected } = read.value
+      const leaves = redirected ? [] : leavesOf(response.rows)
       if (leaves.length > 0) yield leaves
+      if (!redirected) written += told.count
+      if (told.total !== undefined) fewest = page === 1 ? told.total : Math.min(fewest, told.total)
       position = read.value.position
-      if (page >= getPageSourcePagination(position).pageCount) return
+      if (redirected || page >= getPageSourcePagination(position).pageCount) {
+        // Rows may come and go while the pages are read, so only the smallest total is a promise.
+        if (written < fewest) throw incomplete({ rows: written, total: fewest })
+        return
+      }
       const next = getPageCursor(position.trail, page + 1)
       // Page numbers count full pages, so rows would be left out silently past a short one. A cursor names its place itself.
       if (next === null ? response.rows.length < chunkSize : next === cursor) {
@@ -234,6 +247,7 @@ async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<Tab
     if (leaves.length > 0) yield leaves
     read += got
     if (response.visibleRowCount.kind === 'known') total = response.visibleRowCount.value
+    if (got === 0 && total !== null && read < total) throw incomplete({ rows: read, total })
     if (got === 0 || !(total === null ? response.pageInfo?.hasNextPage ?? got === chunkSize : read < total)) return
   }
 }
@@ -246,11 +260,10 @@ function toExportRows(
   const rows = new Array<TabularExportRow>(chunk.length)
   for (let index = 0; index < chunk.length; index += 1) {
     const row = chunk[index]!
-    const cells = row.cells as Readonly<Record<string, TabularWireValue | undefined>>
     const values = new Array<TabularWireValue>(columns.length)
     for (let column = 0; column < columns.length; column += 1) {
       const id = columns[column]!.id
-      const value = cells[id] ?? null
+      const value = getTabularCellValue(row.cells, id)
       values[column] = format === undefined ? value : format(value, { rowID: row.id, columnID: id })
     }
     rows[index] = { rowID: row.id, values }

@@ -4,6 +4,7 @@ import {
   createDataGridVirtualAdapter,
   createDataTableVirtualAdapter,
   createDataTreeGridVirtualAdapter,
+  getTabularVirtualRowKey,
   measureTabularVirtualSpan,
   planTabularVirtualAccess,
   planTabularVirtualWindow,
@@ -403,7 +404,7 @@ test('TAB-VIR-09: the window renders the plan, the retained rows and the owners 
   })
   const rowPlan = plan(adapter.state.rows, adapter.rowStrategy, { x: 0, y: 52 * 20, width: 400, height: 100 })
   const columnPlan = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 10 * 50, width: 200, y: 0, height: 1 })
-  const window = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: columnPlan, retain: ['r5', null, 'missing', 'r5'] })
+  const window = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: columnPlan, layouts: adapter.state, retain: ['r5', null, 'missing', 'r5'] })
   // 5 rows at 52..56 plus the retained r5 and the owner of the merged block that covers r52, r53 and r54.
   assert.deepEqual(window.rows.map(({ key }) => key), ['r5', 'r50', 'r52', 'r53', 'r54', 'r55', 'r56'].toSorted((left, right) => Number(left.slice(1)) - Number(right.slice(1))))
   assert.deepEqual(window.rows[0], { index: 5, key: 'r5', offset: 100, extent: 20 })
@@ -416,21 +417,67 @@ test('TAB-VIR-09: the window renders the plan, the retained rows and the owners 
 
   // Scrolled so that only c11 of the span is in the window: its owner at c10 is added.
   const narrow = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 11 * 50, width: 40, y: 0, height: 1 })
-  const closed = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: narrow })
+  const closed = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: narrow, layouts: adapter.state })
   assert.equal(closed.columns.start, 10)
   assert.equal(closed.columns.before, 500)
   // A covered cell of an unrendered column asks nothing of its owner.
   const away = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 30 * 50, width: 100, y: 0, height: 1 })
-  const far = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: away })
+  const far = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: away, layouts: adapter.state })
   assert.equal(far.columns.start, 30)
   assert.deepEqual(far.rows.map(({ key }) => key), ['r52', 'r53', 'r54', 'r55', 'r56'])
 
+  // Rows measured and columns resized since the adapter was made move what lies outside the plans too.
+  const measure = (strategy, state, count, value) => strategy.tryMeasure(state, { generation: state.generation, measurements: Array.from({ length: count }, (_, index) => ({ index, extent: exact(value) })) }).value.state
+  const layouts = { rows: measure(adapter.rowStrategy, adapter.state.rows, 60, 10), columns: measure(adapter.columnStrategy, adapter.state.columns, 11, 30) }
+  const measured = planTabularVirtualWindow(adapter, { columns, spans }, {
+    layouts, retain: ['r5'],
+    rows: plan(layouts.rows, adapter.rowStrategy, { x: 0, y: 520, width: 400, height: 50 }),
+    columns: plan(layouts.columns, adapter.columnStrategy, { x: 30 + 10 * 30, width: 200, y: 0, height: 1 }),
+  })
+  assert.deepEqual(measured.rows[0], { index: 5, key: 'r5', offset: 50, extent: 10 })
+  assert.equal(measured.columns.before, 300)
+
   const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
   const tablePlan = plan(table.state, table.strategy, { x: 0, y: 52 * 20, width: 320, height: 40 })
-  const rowspan = planTabularVirtualWindow(table, { spans: spansOf([[{ rowID: 'r50', columns: ['name'], columnIndex: 0 }, 4, 1]]) }, { rows: tablePlan })
+  const rowspan = planTabularVirtualWindow(table, { spans: spansOf([[{ rowID: 'r50', columns: ['name'], columnIndex: 0 }, 4, 1]]) }, { rows: tablePlan, layouts: { rows: table.state } })
   // A native table keeps the rows between the owner and the plan, so a rowspan never crosses omitted rows.
   assert.deepEqual(rowspan.rows.map(({ key }) => key), ['r50', 'r51', 'r52', 'r53'])
   assert.equal(rowspan.columns, null)
+})
+
+test('TAB-VIR-16: a retained row of a table brings only itself, and the rows up to its merged cell', () => {
+  const ids = Array.from({ length: 1_000 }, (_, index) => `r${index}`)
+  const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
+  const keys = (top, retain, spans = noSpans) => planTabularVirtualWindow(table, { spans }, {
+    rows: plan(table.state, table.strategy, { x: 0, y: top * 20, width: 320, height: 40 }), layouts: { rows: table.state }, retain,
+  }).rows.map(({ key }) => key)
+  assert.deepEqual(keys(500, ['r3']), ['r3', 'r500', 'r501'])
+  assert.deepEqual(keys(500, ['r900']), ['r500', 'r501', 'r900'])
+  const merged = spansOf([[{ rowID: 'r100', columns: ['name'], columnIndex: 0 }, 5, 1]])
+  assert.deepEqual(keys(0, ['r103'], merged), ['r0', 'r1', 'r100', 'r101', 'r102', 'r103'])
+})
+
+test('TAB-VIR-15: a row whose ID reads like the key of a detail or a gap has a key of its own', () => {
+  const extents = { kind: 'entries', row: estimated(40), detail: estimated(120), gapRow: estimated(40) }
+  const entries = [row('a'), detail('a'), row('detail:a'), detail('detail:a'), row('row:detail:a'), row('gap:6:4'), gap(6, 4)]
+  const adapter = createDataTableVirtualAdapter({ projection: { ...tableProjection([]), rows: entries }, rowExtents: extents, crossExtent: 320 })
+  assert.equal(new Set(adapter.state.domain.ids).size, entries.length)
+  assert.deepEqual(entries.map(getTabularVirtualRowKey), adapter.state.domain.ids)
+  const index = (id) => adapter.locateRow(id)?.index ?? null
+  assert.deepEqual(['a', 'detail:a', 'row:detail:a', 'gap:6:4', 'detail:detail:a', 'missing'].map(index), [0, 2, 4, 5, 3, null], 'a row goes before the entry its ID reads like')
+
+  const columns = { start: [], center: ['name', 'score'], end: [] }
+  const projection = gridProjection(['a', 'detail:a', 'z'], columns)
+  const spans = { count: 1, cells: new Map([['detail:a', new Map([['name', { owner: { rowID: 'detail:a', columnID: 'name' }, rows: 2, columns: 1 }]])], ['z', new Map([['name', { owner: { rowID: 'detail:a', columnID: 'name' }, rows: 2, columns: 1 }]])]]), diagnostics: [], diagnosticCount: 0 }
+  const rows = projection.rows.toSpliced(1, 0, profileRow(detail('a')))
+  const grid = createDataGridVirtualAdapter({ projection: { ...projection, rows, spans }, rowExtents: { kind: 'by-id', getExtent: (id) => exact(id === 'detail:a' ? 30 : 10) }, columnExtents: { kind: 'uniform', extent: exact(30) } })
+  assert.deepEqual(grid.locateCell({ rowID: 'z', columnID: 'name' }), { cell: { rowID: 'detail:a', columnID: 'name' }, rowIndex: 2, columnIndex: 0 })
+  assert.equal(grid.state.rows.extents.extentAt(2).value, 30, 'the policy is asked for the row by its ID')
+  assert.deepEqual(measureTabularVirtualSpan(grid.state.rows, rows.map(({ row: entry }) => entry), { rowID: 'detail:a', rows: 2 }), { size: 40, own: 30 })
+  const window = planTabularVirtualWindow(grid, { columns, spans }, {
+    rows: plan(grid.state.rows, grid.rowStrategy, { x: 0, y: 70, width: 60, height: 10 }), layouts: grid.state,
+  })
+  assert.deepEqual(window.rows.map(({ index: at }) => at), [2, 3])
 })
 
 test('TAB-VIR-10: a gap maps to the rows of its extent and the access is aligned to blocks', () => {

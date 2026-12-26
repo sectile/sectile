@@ -1,3 +1,4 @@
+import { getTabularCellValue } from './cell-values.js'
 import type { TabularColumnPartitions } from './columns.js'
 import { projectTabularRows } from './window.js'
 import type {
@@ -163,11 +164,11 @@ function computeSpans(
       }
       let rowSpan = 1
       if (column.rowSpan !== null) {
-        let previous = valueOf(row, column.id)
+        let previous = getTabularCellValue(row.cells, column.id)
         while (previous !== null && rowSpan < ceiling) {
           const next = rows[rowIndex + rowSpan]
           if (next === undefined || next.kind !== 'leaf') break
-          const value = valueOf(next, column.id)
+          const value = getTabularCellValue(next.cells, column.id)
           if (value === null || !(column.rowSpan.equal ?? sameValue)(previous, value, column.id)) break
           let blocker: TabularCellSpan | undefined
           for (let offset = 0; offset < columnSpan && blocker === undefined; offset += 1) blocker = claimed(next.id, ordered[column.index + offset]!)
@@ -205,10 +206,6 @@ function requestedColumnSpan(policy: TabularColumnSpanPolicy, row: TabularLeafRo
   let requested: unknown
   try { requested = policy(row, columnID) } catch { return null }
   return typeof requested === 'number' && Number.isSafeInteger(requested) && requested >= 1 ? requested : null
-}
-
-function valueOf(row: TabularLeafRow, columnID: TabularColumnID): TabularWireValue | null {
-  return Object.hasOwn(row.cells, columnID) ? (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null : null
 }
 
 /** Strict equality of primitive values; a value that is not a primitive merges only through a policy. */

@@ -134,9 +134,9 @@ test('TAB-ADV-03: synthetic group identities cannot collide with records or anot
   assert.equal(collision.ok, false)
   assert.equal(collision.error.code, 'duplicate-identity')
 
-  const unknownExpansion = resolveClientTabularRequest(makeSource(), request(['missing-group']))
-  assert.equal(unknownExpansion.ok, false)
-  assert.equal(unknownExpansion.error.code, 'response-envelope-mismatch')
+  // A group that a person opened stays open in the state while a filter leaves it out, and opens nothing until it is back.
+  const unknownExpansion = resolveClientTabularRequest(makeSource(), request(['missing-group', '0:team:A']))
+  assert.deepEqual(unknownExpansion.value.rows.map((row) => row.id), ['0:team:B', '0:team:A', 'r1', 'r3'])
 })
 
 test('TAB-ADV-04: aggregate and group policies are required and failures stay atomic', () => {

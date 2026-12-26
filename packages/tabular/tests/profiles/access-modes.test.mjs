@@ -47,6 +47,31 @@ const moveWindow = (table, start, size) => table.dispatch({
   accessState: { kind: 'window', window: { ...table.getSnapshot().state.accessState.window, start, size } },
 })
 
+const loadedRanges = (table) => {
+  const { view } = table.getSnapshot().state.acceptedViewState
+  return view.windowBlocks.map(({ start, count }) => [start, count])
+}
+
+test('a list that shrank or grew keeps no rows past its end and asks for those that its last block lacks', () => {
+  const table = windowTable(0, 20)
+  serveWindow(table, 100)
+  moveWindow(table, 80, 20)
+  serveWindow(table, 100)
+  assert.deepEqual(loadedRanges(table), [[0, 10], [10, 10], [80, 10], [90, 10]])
+  // A block that is not full tells the end although the source does not count.
+  moveWindow(table, 40, 20)
+  const request = pending(table)
+  assert.equal(table.synchronizeView(createTabularViewResponse(request, { columns, rows: makeRows(40, 7), visibleRowCount: 'unknown' })).ok, true)
+  assert.deepEqual([loadedRanges(table), table.getSnapshot().state.acceptedViewState.view.visibleRowCount.value], [[[0, 10], [10, 10], [40, 7]], 47])
+
+  moveWindow(table, 20, 10)
+  serveWindow(table, 60)
+  moveWindow(table, 40, 20)
+  serveWindow(table, 60)
+  assert.deepEqual(loadedRanges(table), [[0, 10], [10, 10], [20, 10], [40, 10], [50, 10]])
+  table.dispose()
+})
+
 test('page access with an unknown total pages by cursor and reports next-only navigation', () => {
   const table = pageTable()
   try {

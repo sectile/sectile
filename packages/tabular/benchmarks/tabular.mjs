@@ -934,7 +934,7 @@ function measureVirtualWindowing() {
     const rowPlan = adapter.rowStrategy.tryQuery(adapter.state.rows, { viewport: { x: 0, y, width: viewportWidth, height: viewportHeight }, overscan: 240 })
     const columnPlan = adapter.columnStrategy.tryQuery(adapter.state.columns, { viewport: { x, y: 0, width: viewportWidth, height: 1 }, overscan: 180 })
     assert.equal(rowPlan.ok && columnPlan.ok, true)
-    const window = planTabularVirtualWindow(adapter, projection, { rows: rowPlan.value, columns: columnPlan.value, retain: ['r3', 'r90000'] })
+    const window = planTabularVirtualWindow(adapter, projection, { rows: rowPlan.value, columns: columnPlan.value, layouts: adapter.state, retain: ['r3', 'r90000'] })
     const access = planTabularVirtualAccess(adapter, rowEntries, rowPlan.value, { blockSize: 100 })
     assert.ok(access !== null)
     maxRows = Math.max(maxRows, window.rows.length)

@@ -1,4 +1,5 @@
 import { fail, ok } from '../foundation.js'
+import { getTabularCellValue } from '../model/cell-values.js'
 import type {
   TabularCellAddress,
   TabularColumnID,
@@ -90,9 +91,8 @@ export function getTabularRangeValues(projection: TabularRangeProjection, range?
     const row = projection.rows[index]!.row
     if (row.kind === 'detail') continue
     if (row.kind === 'gap') { complete = false; continue }
-    const cells = row.cells as Readonly<Record<string, TabularWireValue | undefined>>
     const line = new Array<TabularWireValue>(columnIDs.length)
-    for (let column = 0; column < columnIDs.length; column += 1) line[column] = cells[columnIDs[column]!] ?? null
+    for (let column = 0; column < columnIDs.length; column += 1) line[column] = getTabularCellValue(row.cells, columnIDs[column]!)
     rowIDs.push(row.id)
     values.push(line)
   }

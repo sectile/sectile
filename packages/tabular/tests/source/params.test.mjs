@@ -58,6 +58,8 @@ test('parameters that do not fit their column are left out and take no other wit
     [{ from: '2024-04-31', until: '2024-05-01' }, [['created', { max: '2024-05-01' }]]],
     [{ from: '2024-05-02', until: '2024-05-01' }, []],
     [{ from: '2024-05-01T00:00:00Z' }, []],
+    [{ from: '0000-05-01' }, []],
+    [{ from: '0001-01-01' }, [['created', { min: '0001-01-01' }]]],
     [{ getAll: 'x', paid: 'true' }, [['paid', true]]],
   ]) assert.deepEqual(filtersOf(input), expected, JSON.stringify(input))
   const rules = (input) => params.fromParams({ sort: input }).sort.map(({ columnID, direction }) => `${columnID} ${direction}`)

@@ -3,7 +3,8 @@ import test from 'node:test'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
 import { createDataTreeGrid } from '../../.verification-dist/profiles/data-tree-grid.js'
-import { getTabularCellCommit, getTabularCellDisplayState } from '../../.verification-dist/model/model.js'
+import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellValue } from '../../.verification-dist/model/model.js'
+import { getTabularRangeValues } from '../../.verification-dist/interchange/interchange.js'
 
 const columns = [
   { id: 'name', capabilities: ['edit'] },
@@ -20,18 +21,21 @@ const stateOf = (controller) => {
 }
 const snapshotOf = (controller) => controller.getSnapshot().tabular ?? controller.getSnapshot()
 
+const respondTo = (request, rows, details = {}) => ({
+  ...request,
+  viewRevision: request.requestID,
+  matchingLeafCount: { kind: 'known', value: rows.length },
+  visibleRowCount: { kind: 'known', value: rows.length },
+  rows,
+  columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] },
+  removedRowIDs: details.removedRowIDs ?? [],
+})
+const unwrapped = (result) => { assert.equal(result.ok, true, JSON.stringify(result)); return result.value }
+
 function respond(controller, rows, details = {}) {
   const request = stateOf(controller).requestState.pendingRequest
   assert.notEqual(request, null)
-  return controller.synchronizeView({
-    ...request,
-    viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    rows,
-    columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] },
-    removedRowIDs: details.removedRowIDs ?? [],
-  })
+  return controller.synchronizeView(respondTo(request, rows, details))
 }
 
 function load(create = createDataTable, options = {}) {
@@ -105,6 +109,9 @@ test('COMMIT-04: a partial failure fails the named cells and saves the others', 
   assert.deepEqual(['r1', 'r2', 'r3'].map((id) => display(table, cell(id))), ['saved', 'save-failed', 'save-failed'])
   assert.equal(commit(table, { cell: cell('r4'), value: 'D' }).ok, true)
   assert.equal(table.dispatch({ type: 'fail-value-commit', requestID: 2, error: 'no', cells: [cell('r1')] }).error.code, 'invalid-data-table-event')
+  for (const cells of [null, 'r4', [null]]) {
+    assert.equal(table.dispatch({ type: 'fail-value-commit', requestID: 2, error: 'no', cells }).error.code, 'invalid-data-table-event')
+  }
   table.dispose()
 })
 
@@ -364,6 +371,29 @@ test('EDIT-07: a source change under an edit signals a conflict and keeps the dr
   respond(grid, changed)
   const committed = grid.dispatch({ type: 'commit-edit', value: 'Mine' })
   assert.equal(committed.value.commands[0].changes[0].baseValue, 'Name 1', 'the commit carries the value the edit began from')
+  grid.dispose()
+})
+
+test('EDIT-09: a column id that names a path is read, edited, copied and laid over where the path leads', () => {
+  const nested = ['address.city', 'items[0].price'].map((id) => ({ id, capabilities: ['edit'], commit: 'optimistic', rowSpan: { kind: 'equal-adjacent' } }))
+  const rows = ['Seoul', 'Daegu'].map((city, index) => ({ kind: 'leaf', id: `r${index + 1}`, cells: { address: { city, zip: index }, items: [{ price: 1 }] } }))
+  const grid = createDataGrid({ columns: nested, cellSelection: true, initialValues: { accessState: page(20) } })
+  const request = stateOf(grid).requestState.pendingRequest
+  assert.equal(grid.synchronizeView({ ...respondTo(request, rows), columnSchema: { revision: request.columnSchemaRevision, columns: nested, headers: [] } }).ok, true)
+
+  const city = cell('r1', 'address.city')
+  grid.dispatch({ type: 'focus-cell', cell: city })
+  assert.equal(grid.getProjection().spans.count, 1, 'equal prices merge')
+  grid.dispatch({ type: 'begin-edit' })
+  assert.deepEqual([editOf(grid).baseValue, editOf(grid).draft], ['Seoul', 'Seoul'])
+  assert.deepEqual(grid.dispatch({ type: 'commit-edit', value: 'Seoul' }).value.commands.map(({ type }) => type), ['cancel-edit'], 'the same value commits nothing')
+
+  assert.equal(commit(grid, { cell: city, value: 'Busan' }).ok, true)
+  assert.equal(commit(grid, { cell: cell('r2', 'items[0].price'), value: 9 }).ok, true)
+  assert.deepEqual(unwrapped(getTabularRangeValues(grid.getProjection(), { anchor: city, focus: cell('r2', 'items[0].price') })).values, [['Busan', 1], ['Daegu', 9]])
+  assert.deepEqual(rows[0].cells.address, { city: 'Seoul', zip: 0 }, 'the accepted row stays as it is')
+  assert.equal(getTabularCellValue(rows[0].cells, 'address.street'), null)
+  assert.equal(getTabularCellValue({ 'address.city': 'own', address: { city: 'path' } }, 'address.city'), 'own')
   grid.dispose()
 })
 

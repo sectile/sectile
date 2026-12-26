@@ -7,12 +7,12 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "fab287bf1517e283e221284f1916648f6d7375b058d4973ea7aeff05239ccced"
+      "sha256": "e9d34e53d9157268b4818de3fb7f4822b8e77f2c643f7976e32d51448a4b0681"
     },
     {
       "group": "source",
-      "tests": 18,
-      "sha256": "35a0038adb1b5b0c83a604beb9460d3c03d18150e41e6216ac7f0874f17435b7"
+      "tests": 19,
+      "sha256": "3da3286b62886d0010b61b48227c0d78b579a270cfc66f3ad27e68859eca74e4"
     },
     {
       "group": "columns",
@@ -27,22 +27,22 @@
     {
       "group": "advanced",
       "tests": 7,
-      "sha256": "b2aa3c76683d45760b6b8515532b6a542e5f341a9d30bdc25e2883249ce20c6f"
+      "sha256": "3e86179ed3d051436fbb7816b8b056002fbb1ff5295bafa5be56112674aeefe4"
     },
     {
       "group": "profiles",
-      "tests": 39,
-      "sha256": "32ea8a4a8210f85eaef78782748c271d64d2263308754ea591dbd6afa30c6549"
+      "tests": 42,
+      "sha256": "ffae7f88b5fb5be724bcbcd206203d89a351109796c0053dcbb9b8b8588f3b93"
     },
     {
       "group": "virtual",
-      "tests": 14,
-      "sha256": "bc8914d6bf239ef3596ebf5a38dcf49330493660b9580216af8ab4c4fd9a0ef9"
+      "tests": 16,
+      "sha256": "9f945815bb0c69793cc625f5ab4e8d5be50d1b4f1db3bcc0f239486870dc076c"
     },
     {
       "group": "virtual-witnesses",
       "tests": 2,
-      "sha256": "b637069b4c700a3c017b37cb2ff2db728e7eefff9d6fa53ea6077024614cd4c8"
+      "sha256": "c91ec8ee81cf62704173c3f9b41839f52c0976f8c78a8a7f5322493682054add"
     }
   ],
   "benchmark": {
@@ -78,11 +78,11 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 340031,
-    "declarationBytes": 163754,
-    "sourceMapBytes": 252974,
+    "javascriptBytes": 345536,
+    "declarationBytes": 166613,
+    "sourceMapBytes": 257099,
     "packedBytes": 185602,
-    "declarationFiles": 30,
+    "declarationFiles": 31,
     "publicSubpaths": 12
   },
   "consumerScenarios": [

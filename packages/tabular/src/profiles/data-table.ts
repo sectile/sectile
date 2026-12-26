@@ -22,6 +22,7 @@ import {
   takeTabularAccess,
   type TabularPageReading,
 } from '../model/access.js'
+import { getTabularCellValue } from '../model/cell-values.js'
 import { mergeTabularWindowBlock, settleGroupedWindowTotal, windowBlocksAreCurrent } from '../model/window.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import {
@@ -60,7 +61,7 @@ import {
   toggleColumnSort,
   windowKeeps,
 } from './table-state.js'
-import { removedRowIDsOf, retainRemovedRowIDs } from '../source/source.view.js'
+import { removedRowIDsOf, retainRemovedRowIDs, rowLookupOf, type TabularRowLookup } from '../source/source.view.js'
 import {
   applyRowSelectionIDs,
   canonicalizeRowSelection,
@@ -312,12 +313,17 @@ function proposeDataTableEvent(
   }))
 }
 
+/** What the selection and the open details still name once rows left the source. */
+type RemainingRows = Pick<TabularState, 'rowSelection' | 'detailExpansion'>
+
 class DataTableRuntime implements DataTableController {
   readonly #options: DataTableOptions
   readonly #model: TabularModel
   #snapshot: TabularSnapshot
   readonly #listeners = new Set<(command: DataTableCommand) => void>()
   #executor: ((command: Extract<DataTableCommand, { readonly type: 'request-view' }>) => void) | null = null
+  /** Tells the rows of the source that answered last, when that source holds all of its rows. */
+  #hasRow: TabularRowLookup | undefined
   #disposed = false
 
   public constructor(options: DataTableOptions, model: TabularModel, snapshot: TabularSnapshot) {
@@ -404,7 +410,7 @@ class DataTableRuntime implements DataTableController {
     const former = this.#snapshot.state.accessState
     const page = normalized.value.access.kind === 'page' ? readPageAnswer(this.#snapshot.state, normalized.value, this.#model.limits) : null
     if (page !== null && !page.ok) return page
-    if (page?.value.redirected === true) return this.#followRedirect(page.value, removedRowIDsOf(normalized.value))
+    if (page?.value.redirected === true) return this.#followRedirect(page.value, normalized.value)
     const view = page === null ? this.#mergeWindowBlock(normalized.value) : ok(withCounts(normalized.value, page.value.counts))
     if (!view.ok) return view
     const settledAccess = page?.value.accessState ?? (former.kind === 'window' ? settleWindowAccess(former, normalized.value, view.value) : former)
@@ -430,8 +436,10 @@ class DataTableRuntime implements DataTableController {
       ? nextRevision(this.#snapshot.state.projectionGeneration)
       : ok(this.#snapshot.state.projectionGeneration)
     if (!projectionGeneration.ok) return projectionGeneration
+    const { state: kept, remaining } = this.#withoutRemovedRows(normalized.value)
+    const chosen = { accessState: moved ? settledAccess : undefined, ...remaining }
     const settled = announceSettledLoad(Object.freeze({
-      ...this.#withoutRows(removedRowIDsOf(view.value)),
+      ...kept,
       columnState: columnState.value,
       accessState,
       columnSchemaRevision: view.value.columnSchema.revision,
@@ -441,24 +449,48 @@ class DataTableRuntime implements DataTableController {
       projectionGeneration: projectionGeneration.value,
     }), false)
     // A window whose viewport still lacks blocks asks for the next one; nothing is delayed in between.
-    if (accessState.kind !== 'window' || (moved && this.#model.controlled.accessState)) return this.#settle(settled, moved ? settledAccess : undefined)
+    if (accessState.kind !== 'window' || (moved && this.#model.controlled.accessState)) return this.#settle(settled, chosen)
     const chained = issueDataTableRequest(this.#model, settled.state)
     return this.#settle(chained.ok && chained.value.commands.length > 0
       ? { state: chained.value.state, commands: [...settled.commands, ...chained.value.commands] }
-      : settled, moved ? settledAccess : undefined)
+      : settled, chosen)
   }
 
-  /** The current state without what it holds about rows the source removed. */
-  #withoutRows(removedRowIDs: readonly TabularRowID[]): TabularState {
+  /**
+   * The current state without what it holds about rows the source removed: those the answer names, and those that the
+   * source of the answer before held and this one does not. An owner keeps what it holds and is told what `remaining`
+   * rows its selection and open details name. Cost: one lookup per row held, and only when the source changed.
+   */
+  #withoutRemovedRows(answered: TabularView): { readonly state: TabularState; readonly remaining: RemainingRows } {
     const state = this.#snapshot.state
+    const former = this.#hasRow
+    const hasRow = rowLookupOf(answered)
+    this.#hasRow = hasRow
+    let removedRowIDs = removedRowIDsOf(answered)
+    if (former !== undefined && hasRow !== undefined && former !== hasRow) {
+      const { rowSelection } = state
+      const held = new Set<TabularRowID>([
+        ...(rowSelection.kind === 'explicit-rows' ? rowSelection.rowIDs : rowSelection.excludedRowIDs),
+        ...state.commits.rows.keys(), ...state.cellStatuses.rows.keys(), ...state.detailExpansion,
+      ])
+      const gone = [...held].filter((id) => former(id) && !hasRow(id))
+      if (gone.length > 0) removedRowIDs = [...removedRowIDs, ...gone]
+    }
     const pruned = pruneTabularCommits(state, removedRowIDs)
-    return {
-      ...state,
-      commits: pruned.commits,
-      commitCellCount: pruned.commitCellCount,
+    const remaining = {
       rowSelection: reconcileAuthoritativeRowRemoval(state.rowSelection, removedRowIDs),
-      cellStatuses: pruneTabularCellStatuses(state.cellStatuses, removedRowIDs),
-      detailExpansion: this.#model.controlled.detailExpansion ? state.detailExpansion : pruneDetailExpansion(state.detailExpansion, removedRowIDs),
+      detailExpansion: pruneDetailExpansion(state.detailExpansion, removedRowIDs),
+    }
+    return {
+      remaining,
+      state: {
+        ...state,
+        commits: pruned.commits,
+        commitCellCount: pruned.commitCellCount,
+        cellStatuses: pruneTabularCellStatuses(state.cellStatuses, removedRowIDs),
+        rowSelection: this.#model.controlled.rowSelection ? state.rowSelection : remaining.rowSelection,
+        detailExpansion: this.#model.controlled.detailExpansion ? state.detailExpansion : remaining.detailExpansion,
+      },
     }
   }
 
@@ -468,14 +500,15 @@ class DataTableRuntime implements DataTableController {
    */
   #followRedirect(
     { accessState, pageCursors }: TabularPageReading,
-    removedRowIDs: readonly TabularRowID[],
+    answered: TabularView,
   ): TabularResult<TabularSnapshot> {
-    const state = { ...this.#withoutRows(removedRowIDs), pageCursors }
+    const { state: kept, remaining } = this.#withoutRemovedRows(answered)
+    const state = { ...kept, pageCursors }
     if (this.#model.controlled.accessState) {
-      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, accessState)
+      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, { accessState, ...remaining })
     }
     const requested = issueDataTableRequest(this.#model, Object.freeze({ ...state, accessState }))
-    return requested.ok ? this.#settle(requested.value, accessState) : requested
+    return requested.ok ? this.#settle(requested.value, { accessState, ...remaining }) : requested
   }
 
   /** Flat window responses join the retained blocks; every other response is the whole view. */
@@ -535,12 +568,12 @@ class DataTableRuntime implements DataTableController {
     if (state.requestState.pendingRequest?.requestID !== requestID) return fail('transition-rejection', 'stale-request', 'Request ID does not identify the active request.')
     const shown = goBack ? getShownPageAccess(state) : null
     if (shown === null || this.#model.controlled.accessState) {
-      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, shown ?? undefined)
+      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, { accessState: shown ?? undefined })
     }
     // The rows on the screen are those of the page the table goes back to, so they are current again.
     const accepted = state.acceptedViewState.kind === 'stale' ? Object.freeze({ kind: 'current' as const, view: state.acceptedViewState.view }) : state.acceptedViewState
     const restored = { ...state, accessState: shown, acceptedViewState: accepted }
-    return this.#settle({ state: Object.freeze({ ...restored, requestState: settledRequest(restored) }), commands: [] }, shown)
+    return this.#settle({ state: Object.freeze({ ...restored, requestState: settledRequest(restored) }), commands: [] }, { accessState: shown })
   }
 
   public subscribeCommands(listener: (command: DataTableCommand) => void): () => void {
@@ -573,12 +606,19 @@ class DataTableRuntime implements DataTableController {
     this.#executor = null
   }
 
-  /** `moved` is the access that the table chose itself, which a table with an owner only proposes. */
-  #settle(settled: { readonly state: TabularState; readonly commands: readonly DataTableCommand[] }, moved?: TabularAccessState): TabularResult<TabularSnapshot> {
+  /** `chosen` are the values that the table changed itself, which a table with an owner only proposes. */
+  #settle(
+    settled: { readonly state: TabularState; readonly commands: readonly DataTableCommand[] },
+    chosen: { readonly accessState?: TabularAccessState | undefined } & Partial<RemainingRows> = {},
+  ): TabularResult<TabularSnapshot> {
+    const { rowSelection: formerSelection, detailExpansion: formerDetails } = this.#snapshot.state
     const replaced = this.#replaceState(settled.state)
     if (!replaced.ok) return replaced
+    const { accessState, rowSelection = formerSelection, detailExpansion = formerDetails } = chosen
     if (settled.commands.length > 0) this.#emit(settled.commands)
-    if (moved !== undefined) this.#options.onAccessStateChange?.(moved)
+    if (rowSelection !== formerSelection) this.#options.onRowSelectionChange?.(rowSelection)
+    if (accessState !== undefined) this.#options.onAccessStateChange?.(accessState)
+    if (detailExpansion !== formerDetails) this.#options.onDetailExpansionChange?.(detailExpansion)
     // A listener may have changed the table in turn.
     return ok(this.#snapshot)
   }
@@ -994,7 +1034,7 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
     if (columnsOfRow === undefined) seen.set(rowID, columnsOfRow = new Set())
     if (columnsOfRow.has(columnID)) return fail('transition-rejection', 'invalid-data-table-event', 'A commit may change a cell once.', { cell: input.cell })
     columnsOfRow.add(columnID)
-    const accepted = (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null
+    const accepted = getTabularCellValue(row.cells, columnID)
     // A value the cell already holds changes nothing, so it asks for nothing. A pending or saved
     // commit of the cell is what it holds now, so reverting to the accepted value while one is
     // retained is a change; a failed commit wrote nothing and leaves the accepted value in force.

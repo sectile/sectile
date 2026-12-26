@@ -1,3 +1,4 @@
+import { writeCellValue } from './cell-values.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import type {
   TabularCellAddress,
@@ -225,6 +226,9 @@ export function failTabularCommit(
   let count = record.changes.length
   let first = record.changes[0]!.cell
   if (details.cells !== undefined) {
+    if (!Array.isArray(details.cells) || details.cells.some((cell) => cell === null || typeof cell !== 'object')) {
+      return fail('transition-rejection', 'invalid-data-table-event', 'Failed cells must be a list of cells.', { requestID: details.requestID })
+    }
     const named = new Map<TabularRowID, Set<TabularColumnID>>()
     for (const cell of details.cells) {
       let columns = named.get(cell.rowID)
@@ -307,7 +311,7 @@ export function overlayCommittedRows<Row extends TabularProjectedRow>(rows: read
     for (const [columnID, entry] of entries) {
       if (entry.change.mode !== 'optimistic' || commits.records.get(entry.requestID)?.status !== 'pending') continue
       cells ??= { ...row.cells }
-      cells[columnID] = entry.change.value
+      writeCellValue(cells, columnID, entry.change.value)
     }
     if (cells === null) continue
     overlaid ??= rows.slice()

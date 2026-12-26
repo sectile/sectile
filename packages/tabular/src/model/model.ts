@@ -21,6 +21,7 @@ export { getTabularRowOffset, getTabularRowTotal, projectTabularDetails, project
 export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_SPAN_DIAGNOSTIC_LIMIT } from './spans.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
 export { getTabularCellCommit, overlayCommittedRows } from './commits.js'
+export { getTabularCellValue } from './cell-values.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
 import { EMPTY_COMMITS } from './commits.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
@@ -38,6 +39,7 @@ import type {
   TabularControlledValues,
   TabularEvent,
   TabularFilter,
+  TabularGroupID,
   TabularHeaderNode,
   TabularLimits,
   TabularLoadStatus,
@@ -46,6 +48,7 @@ import type {
   TabularQuery,
   TabularResult,
   TabularColumnSpanDefinition,
+  TabularRowID,
   TabularRowSelection,
   TabularRowSpanDefinition,
   TabularSnapshot,
@@ -169,13 +172,18 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
   }))
 }
 
+/** The slices that hold a value. A key written as undefined leaves the default in place. */
+function givenSlices(values: TabularControlledValues | undefined): TabularControlledValues {
+  const given: Record<string, unknown> = {}
+  for (const key of CONTROLLED_KEYS) if (values?.[key] !== undefined) given[key] = values[key]
+  return given
+}
+
 export function tryCreateTabularState(
   model: TabularModel,
   values?: TabularControlledValues,
 ): TabularResult<TabularState> {
-  const suppliedValues = values === undefined
-    ? model.initialValues
-    : { ...model.initialValues, ...values }
+  const suppliedValues = { ...givenSlices(model.initialValues), ...givenSlices(values) }
   const columnOrder = model.columns.map((column) => column.id)
   const defaults: TabularControlledValues = {
     query: EMPTY_QUERY,
@@ -375,6 +383,17 @@ export function canonicalizeTabularStateQuery(
   return query
 }
 
+const ENTRY_KEY = /^(?:row|detail|gap):/
+
+/**
+ * The key of a row or group among the entries of a projection, where a detail is `detail:${parentRowID}` and an
+ * unloaded range starts with `gap:`. It is the ID itself, except that an ID which starts like the key of an entry is
+ * written as `row:${rowID}`, so that no row has the key of a detail or a gap.
+ */
+export function getTabularRowKey(rowID: TabularRowID | TabularGroupID): string {
+  return ENTRY_KEY.test(rowID) ? `row:${rowID}` : rowID
+}
+
 export function encodeTabularCellID(
   address: TabularCellAddress,
   limits: Pick<TabularLimits, 'maxIDCodeUnits'> = DEFAULT_TABULAR_LIMITS,
@@ -434,7 +453,7 @@ export function tryResolveTabularLimits(input: Partial<TabularLimits> | undefine
 function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResult<TabularLimits> {
   let result: TabularLimits
   try {
-    result = { ...DEFAULT_TABULAR_LIMITS, ...input }
+    result = { ...DEFAULT_TABULAR_LIMITS, ...Object.fromEntries(Object.entries(input ?? {}).filter(([, value]) => value !== undefined)) }
     // Without its own ceiling, the retained window follows the row ceiling.
     if (input?.maxRetainedWindowRows === undefined) result = { ...result, maxRetainedWindowRows: result.maxRows }
     // A commit is rejected for the same reason a projection is: more cells than the table is allowed to hold.

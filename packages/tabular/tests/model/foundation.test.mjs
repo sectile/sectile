@@ -72,6 +72,17 @@ test('TAB-MOD-02: every resource limit is a positive safe integer', () => {
   }
 })
 
+test('a limit or a value written as undefined leaves the default in place', () => {
+  const given = createTabularModel({ columns })
+  const undefinedLimits = Object.fromEntries(Object.keys(given.limits).map((key) => [key, undefined]))
+  assert.deepEqual(createTabularModel({ columns, limits: undefinedLimits }).limits, given.limits)
+  const absent = tryCreateTabularState(given).value
+  for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion']) {
+    assert.deepEqual(tryCreateTabularState(createTabularModel({ columns, initialValues: { [key]: undefined } })).value, absent, key)
+    assert.deepEqual(tryCreateTabularState(given, { [key]: undefined }).value, absent, key)
+  }
+})
+
 test('a cursor ceiling below the current and next page is rejected', () => {
   const rejected = tryCreateTabularModel({ columns: [], limits: { maxRetainedCursors: 1 } })
   assert.equal(rejected.ok, false)

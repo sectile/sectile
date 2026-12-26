@@ -16,13 +16,14 @@ import type {
 
 const projected = new WeakMap<TabularView, readonly TabularProjectedRow[]>()
 
-function hasBlockAt(blocks: readonly TabularWindowBlock[], start: number): boolean {
+/** Whether a block at `start` holds at least `count` rows. A list that grew goes on past what was its last block. */
+function hasBlockAt(blocks: readonly TabularWindowBlock[], start: number, count: number): boolean {
   let low = 0
   let high = blocks.length - 1
   while (low <= high) {
     const middle = (low + high) >>> 1
     const found = blocks[middle]!.start
-    if (found === start) return true
+    if (found === start) return blocks[middle]!.count >= count
     if (found < start) low = middle + 1
     else high = middle - 1
   }
@@ -101,7 +102,11 @@ export function planTabularWindowRequest(
   }
   const retained = current?.windowBlocks ?? []
   const missing: number[] = []
-  for (let block = first; block <= last; block += 1) if (!hasBlockAt(retained, block * blockSize)) missing.push(block)
+  // Without a total nothing tells how many rows a block lacks, so one that is there is not asked for again.
+  const rowsOf = (blockStart: number): number => knownTotal === null ? 0 : Math.min(blockSize, knownTotal - blockStart)
+  for (let block = first; block <= last; block += 1) {
+    if (!hasBlockAt(retained, block * blockSize, rowsOf(block * blockSize))) missing.push(block)
+  }
   if (missing.length === 0 && current !== null) return ok(null)
   const block = missing.length === 0 ? first : pending?.direction === 'before' ? missing[missing.length - 1]! : missing[0]!
   const blockStart = block * blockSize
@@ -147,12 +152,16 @@ export function mergeTabularWindowBlock(
     if (current.rows.some((row) => removed.has(row.id))) retained = []
   }
   const kept: { readonly block: TabularWindowBlock; readonly offset: number }[] = []
-  // Rows past the end that the answer tells are gone.
-  const told = incoming.visibleRowCount.kind === 'known' ? incoming.visibleRowCount.value : Infinity
+  const former = current?.visibleRowCount.kind === 'known' ? current.visibleRowCount.value : null
+  const total = incoming.visibleRowCount.kind === 'known' ? incoming.visibleRowCount.value : settleWindowTotal(former, access, incomingBlock.count, {
+    hasNext: incoming.pageInfo?.hasNextPage,
+    follows: retained.some((block) => block.start + block.count === access.start),
+  })
+  // Rows past the end that the answer tells or shows are gone.
   let offset = 0
   for (const block of retained) {
     const end = block.start + block.count
-    if (end <= told && (end <= incomingBlock.start || block.start >= incomingBlock.start + incomingBlock.count)) {
+    if ((total === null || end <= total) && (end <= incomingBlock.start || block.start >= incomingBlock.start + incomingBlock.count)) {
       kept.push({ block, offset })
     }
     offset += block.count
@@ -213,16 +222,9 @@ export function mergeTabularWindowBlock(
   }
   let visibleRowCount: TabularCount = incoming.visibleRowCount
   let matchingLeafCount: TabularCount = incoming.matchingLeafCount
-  if (visibleRowCount.kind === 'unknown') {
-    const former = current?.visibleRowCount.kind === 'known' ? current.visibleRowCount.value : null
-    const total = settleWindowTotal(former, access, incomingBlock.count, {
-      hasNext: incoming.pageInfo?.hasNextPage,
-      follows: blocks.some((block) => block.start + block.count === access.start),
-    })
-    if (total !== null) {
-      visibleRowCount = Object.freeze({ kind: 'known' as const, value: total })
-      if (matchingLeafCount.kind === 'unknown' && total === former) matchingLeafCount = current!.matchingLeafCount
-    }
+  if (visibleRowCount.kind === 'unknown' && total !== null) {
+    visibleRowCount = Object.freeze({ kind: 'known' as const, value: total })
+    if (matchingLeafCount.kind === 'unknown' && total === former) matchingLeafCount = current!.matchingLeafCount
   }
   // Every row of a flat window matches, so the total counts the matches too.
   if (matchingLeafCount.kind === 'unknown' && countLeaves(rows) === rows.length) matchingLeafCount = visibleRowCount

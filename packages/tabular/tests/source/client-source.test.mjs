@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { nextClientViewRevision } from '../../.verification-dist/source/source.view.js'
 import {
   createClientTabularSource,
   resolveClientTabularRequest,
@@ -121,7 +120,7 @@ test('range materialization reads only requested cells and reuses the last succe
   assert.equal(client.resolve({ ...late, sourceGeneration: 1 }).ok, true)
   assert.deepEqual([ids, reads], [10000, 160])
   assert.equal(client.resolve({ ...late, sourceGeneration: 1, queryRevision: 1 }).ok, true)
-  assert.deepEqual([ids, reads], [10000, 320])
+  assert.deepEqual([ids, reads], [10000, 160], 'the same query needs no other answer')
 })
 
 test('range materialization preflights bounds and preserves eager error discovery', () => {
@@ -232,7 +231,7 @@ test('TAB-SRC-02: client source revisions advance strictly per source generation
   const second = resolveClientTabularRequest(local, request({ requestID: 2, sourceGeneration: 4 }))
   const independent = resolveClientTabularRequest(local, request({ requestID: 1, sourceGeneration: 5 }))
   assert.equal(first.ok && second.ok && independent.ok, true)
-  assert.deepEqual([first.value.viewRevision, second.value.viewRevision, independent.value.viewRevision], [1, 2, 1])
+  assert.deepEqual([first.value.viewRevision, second.value.viewRevision, independent.value.viewRevision], [1, 2, 3])
 })
 
 test('ISSUE-135: client source rejects synchronous policy reentrancy without disturbing the current owner', () => {
@@ -313,30 +312,25 @@ test('ISSUE-135: client source rejects synchronous policy reentrancy without dis
       query: activeQuery,
     }))
     assert.equal(next.ok, true, site)
-    assert.equal(next.value.viewRevision, 1, site)
-    const stale = resolveClientTabularRequest(local, request({
-      requestID: 5,
-      sourceGeneration: 0,
-      queryRevision: site === 'predicate' ? 1 : 0,
-      query: activeQuery,
-    }))
-    assert.equal(stale.ok, false, site)
-    assert.equal(stale.error.code, 'stale-source-generation', site)
+    assert.equal(next.value.viewRevision, 3, site)
   }
 })
 
-test('TAB-SRC-13: client view revisions use the final safe value and reject exhaustion', () => {
-  const maximum = Number.MAX_SAFE_INTEGER
-  const finalSafe = nextClientViewRevision(7, 7, maximum - 1)
-  assert.equal(finalSafe.ok, true)
-  assert.equal(finalSafe.value, maximum)
-  const exhausted = nextClientViewRevision(7, 7, maximum)
-  assert.equal(exhausted.ok, false)
-  assert.equal(exhausted.error.class, 'resource-rejection')
-  assert.equal(exhausted.error.code, 'revision-ceiling-reached')
-  const reset = nextClientViewRevision(7, 8, maximum)
-  assert.equal(reset.ok, true)
-  assert.equal(reset.value, 1)
+test('TAB-SRC-13: tables that share a source are each answered for their own query, whatever revisions they count', () => {
+  const local = source()
+  const queryOf = (value) => ({ sort: [], filters: [{ id: 'team', columnID: 'team', scope: 'column', predicate: 'equals', value }], groups: [], aggregates: [], pivots: [] })
+  const ask = (value, sourceGeneration) => resolveClientTabularRequest(local, request({ query: queryOf(value), queryRevision: 1, sourceGeneration })).value.rows.map((row) => row.id)
+  assert.deepEqual(ask('A', 3), ['r1', 'r3', 'r4'])
+  assert.deepEqual(ask('B', 3), ['r2'])
+  assert.deepEqual(ask('A', 0), ['r1', 'r3', 'r4'], 'a table that began later counts from zero')
+})
+
+test('TAB-SRC-15: the answer of a client source tells which rows it holds and still travels without that', () => {
+  const answer = resolveClientTabularRequest(source(), request({ access: { kind: 'page', page: 1, itemsPerPage: 2 } })).value
+  assert.deepEqual(['r1', 'r4', 'r9'].map(answer.hasRow), [true, true, false])
+  assert.deepEqual(structuredClone(answer), JSON.parse(JSON.stringify(answer)))
+  const { hasRow } = resolveClientTabularRequest(source(), request()).value
+  assert.notEqual(hasRow, answer.hasRow, 'other records are asked by another function')
 })
 
 test('ISSUE-073: source request and response validation reject unsafe page starts while accepting the last safe boundary', () => {
@@ -938,7 +932,7 @@ test('TAB-SRC-12: initial client schema bootstrap advances later request echo mo
   assert.equal(stale.error.code, 'response-envelope-mismatch')
 })
 
-test('TAB-SRC-09: one current source, query, and expansion stage is retained by explicit revisions', () => {
+test('TAB-SRC-09: one current source stage is retained by its generation, and its query and expansion by their content', () => {
   const counters = {
     getRowID: 0, getValue: 0, predicate: 0, comparator: 0,
     grouping: 0, aggregation: 0, pivot: 0,
@@ -1015,7 +1009,8 @@ test('TAB-SRC-09: one current source, query, and expansion stage is retained by 
   assert.equal(warm.ok, true)
   assert.deepEqual(counters, afterCold)
 
-  const invalidatedQuery = resolveClientTabularRequest(local, request({ requestID: 3, queryRevision: 2, query: structuredClone(query) }))
+  query.sort[0].direction = 'descending'
+  const invalidatedQuery = resolveClientTabularRequest(local, request({ requestID: 3, queryRevision: 1, query: structuredClone(query) }))
   assert.equal(invalidatedQuery.ok, true)
   assert.equal(counters.getRowID, afterCold.getRowID)
   assert.ok(counters.predicate > afterCold.predicate)
@@ -1053,10 +1048,6 @@ test('TAB-SRC-09: one current source, query, and expansion stage is retained by 
   assert.equal(refreshed.ok, true)
   assert.equal(refreshed.value.rows.find((row) => row.id === 'r1').cells.name, 'Changed')
   assert.ok(counters.getRowID > afterQuery.getRowID)
-
-  const stale = resolveClientTabularRequest(local, request({ requestID: 7, sourceGeneration: 0, queryRevision: 2, query }))
-  assert.equal(stale.ok, false)
-  assert.equal(stale.error.code, 'stale-source-generation')
 })
 
 test('TAB-SRC-10: response columns resolve nested object and array cell paths while direct keys win', () => {

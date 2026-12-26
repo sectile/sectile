@@ -16,7 +16,7 @@ import type { VirtualLayoutPlan, VirtualLayoutStrategy } from '@sectile/virtual/
 import type { DataGridProjection } from './profiles/data-grid.js'
 import type { DataTableProjection } from './profiles/data-table.js'
 import type { DataTreeGridProjection } from './profiles/data-tree-grid.js'
-import { getTabularCellSpan } from './model/model.js'
+import { getTabularCellSpan, getTabularRowKey } from './model/model.js'
 import type {
   TabularCellAddress,
   TabularColumnID,
@@ -177,7 +177,17 @@ const UNBOUNDED_CROSS_EXTENT = 2 ** 40
  * window finds an entry's slot by this key.
  */
 export function getTabularVirtualRowKey(row: TabularProjectedRow): TabularRowID {
-  return row.kind === 'gap' ? `gap:${row.start}:${row.count ?? 'open'}` : row.kind === 'detail' ? `detail:${row.parentRowID}` : row.id
+  return row.kind === 'gap' ? `gap:${row.start}:${row.count ?? 'open'}` : row.kind === 'detail' ? `detail:${row.parentRowID}` : getTabularRowKey(row.id)
+}
+
+/** The row an entry's key stands for; null for a detail and a gap. */
+function rowIDOfKey(key: string): TabularRowID | null {
+  return key.startsWith('row:') ? key.slice(4) : key.startsWith('detail:') || key.startsWith('gap:') ? null : key
+}
+
+/** Where the entry of a row is, or else the detail or gap with this key. */
+function entryLocator(state: RowLayoutState, id: TabularRowID): TabularVirtualLocator<TabularRowID> | null {
+  return sequenceLocator(state.domain, getTabularRowKey(id)) ?? sequenceLocator(state.domain, id)
 }
 
 export function createDataTableVirtualAdapter(options: DataTableVirtualAdapterOptions): DataTableVirtualAdapter {
@@ -315,7 +325,7 @@ function createRowAdapter(
     projectionGeneration,
     state,
     strategy: linearLayoutStrategy as RowStrategy,
-    locateRow: (rowID: TabularRowID) => sequenceLocator(state.domain, rowID),
+    locateRow: (rowID: TabularRowID) => entryLocator(state, rowID),
   })
   tablePrivate.set(adapter, Object.freeze({ rowExtents, limits }))
   return adapter
@@ -337,12 +347,12 @@ function createGridAdapter(
     rowStrategy: linearLayoutStrategy as RowStrategy,
     columnStrategy: linearLayoutStrategy as unknown as ColumnStrategy,
     partitions: Object.freeze({ start: projection.columns.start.length, center: projection.columns.center.length, end: projection.columns.end.length }),
-    locateRow: (rowID: TabularRowID) => sequenceLocator(state.rows.domain, rowID),
+    locateRow: (rowID: TabularRowID) => entryLocator(state.rows, rowID),
     locateColumn: (columnID: TabularColumnID) => sequenceLocator(state.columns.domain, columnID),
     // A covered cell has no place of its own: it is located at the merged cell that covers it.
     locateCell: (requested: TabularCellAddress) => {
       const cell = getTabularCellSpan(spans, requested)?.owner ?? requested
-      const rowIndex = state.rows.domain.indexOf(cell.rowID)
+      const rowIndex = state.rows.domain.indexOf(getTabularRowKey(cell.rowID))
       const columnIndex = state.columns.domain.indexOf(cell.columnID)
       // A row without cells, such as a context-only group, holds no cell to locate.
       return rowIndex === null || columnIndex === null || projection.rows[rowIndex]!.cells.length === 0 ? null : Object.freeze({ cell: Object.freeze({ rowID: cell.rowID, columnID: cell.columnID }), rowIndex, columnIndex })
@@ -408,7 +418,7 @@ function entryExtentSource(
   keys: readonly TabularRowID[],
   policy: TabularVirtualRowExtents,
 ): (id: TabularRowID, index: number) => TabularVirtualResult<Extent> {
-  if (policy.kind !== 'entries') return (id, index) => tryExtentFor(policy, id, index, 'row')
+  if (policy.kind !== 'entries') return (key, index) => tryExtentFor(policy, rowIDOfKey(key) ?? key, index, 'row')
   let byKey: Map<TabularRowID, TabularProjectedRow> | null = null
   return (id, index) => {
     // A key at its own position needs no lookup; an inserted key is found once through a map of the entries.
@@ -557,7 +567,8 @@ function replaceLinear<ID extends string>(
 function normalizeLimits(input: Partial<TabularVirtualLimits> | undefined): TabularVirtualResult<TabularVirtualLimits> {
   let limits: TabularVirtualLimits
   try {
-    limits = Object.freeze({ ...DEFAULT_LIMITS, ...input })
+    // A key written as undefined leaves the default in place.
+    limits = Object.freeze({ ...DEFAULT_LIMITS, ...Object.fromEntries(Object.entries(input ?? {}).filter(([, value]) => value !== undefined)) })
   } catch {
     return failure('construction', 'invalid-max-items', 'Virtual adapter ceilings must be readable.')
   }
@@ -633,6 +644,11 @@ export interface TabularVirtualWindowInput {
   readonly rows: VirtualLayoutPlan<TabularRowID>
   readonly columns?: VirtualLayoutPlan<TabularColumnID> | null | undefined
   /**
+   * The layouts the plans were made from, with what was measured and resized since the adapter was created. Rows
+   * outside the plan and the room around the center columns are placed by them.
+   */
+  readonly layouts: { readonly rows: RowLayoutState; readonly columns?: LinearLayoutState<TabularColumnID> | undefined }
+  /**
    * Rows that stay rendered wherever the viewport is: the cursor row and the row being edited, so
    * focus and an open editor survive scrolling. A row that is not projected is ignored.
    */
@@ -651,32 +667,37 @@ export function planTabularVirtualWindow(
   input: TabularVirtualWindowInput,
 ): TabularVirtualWindow {
   const grid = 'rowStrategy' in adapter ? adapter : null
-  const rows = grid === null ? (adapter as DataTableVirtualAdapter).state : grid.state.rows
+  const { rows, columns: columnLayout } = input.layouts
   const placements = input.rows.placements
   const first = placements.length === 0 ? 0 : placements[0]!.index
   const last = placements.length === 0 ? -1 : placements[placements.length - 1]!.index
   const spans = projection.spans
-  const window = grid === null || input.columns == null ? null : centerWindow(grid, input.columns)
+  const window = grid === null || input.columns == null || columnLayout === undefined ? null : centerWindow(grid, input.columns)
   const extra = new Set<number>()
   const queue: number[] = []
-  const include = (index: number | null): void => {
-    if (index === null) return
-    // A native table cannot lay a rowspan over omitted rows, so its owner brings the rows up to the window.
-    const to = grid === null && index < first ? first - 1 : index
-    for (let at = index; at <= to; at += 1) {
-      if ((at < first || at > last) && !extra.has(at)) { extra.add(at); queue.push(at) }
-    }
+  const include = (index: number): void => {
+    if ((index < first || index > last) && !extra.has(index)) { extra.add(index); queue.push(index) }
   }
-  for (const rowID of input.retain ?? []) include(rowID == null ? null : rows.domain.indexOf(rowID))
+  const includeOwner = (index: number | null, covered: number): void => {
+    if (index === null) return
+    include(index)
+    // A native table cannot lay a rowspan over omitted rows, so its owner brings the rows up to the covered one.
+    if (grid === null) for (let at = index + 1; at < covered; at += 1) include(at)
+  }
+  for (const rowID of input.retain ?? []) {
+    const located = rowID == null ? null : entryLocator(rows, rowID)
+    if (located !== null) include(located.index)
+  }
   if (spans.count > 0) {
     // Cells covered from above or from the left need their owners; the owner of an owner is closed in turn.
-    const columns = grid === null ? null : grid.state.columns.domain
+    const columns = grid === null || columnLayout === undefined ? null : columnLayout.domain
     let changed = true
     while (changed) {
       changed = false
       const visit = (index: number): void => {
-        const rowID = rows.domain.at(index)
-        const cells = rowID == null ? undefined : spans.cells.get(rowID)
+        const key = rows.domain.at(index)
+        const rowID = key === null ? null : rowIDOfKey(key)
+        const cells = rowID === null ? undefined : spans.cells.get(rowID)
         if (cells === undefined) return
         for (const [columnID, span] of cells) {
           if (span.owner.rowID === rowID && span.owner.columnID === columnID) continue
@@ -684,7 +705,7 @@ export function planTabularVirtualWindow(
           const inCenter = local !== null && grid !== null && local >= grid.partitions.start && local < grid.partitions.start + grid.partitions.center
           // A covered cell of a column that is not rendered needs no owner.
           if (window !== null && inCenter && (local! - grid!.partitions.start < window.start || local! - grid!.partitions.start >= window.end)) continue
-          include(rows.domain.indexOf(span.owner.rowID))
+          includeOwner(rows.domain.indexOf(getTabularRowKey(span.owner.rowID)), index)
           if (window !== null && columns !== null && grid !== null && span.owner.columnID !== columnID) {
             const ownerColumn = columns.indexOf(span.owner.columnID)
             const ownerLocal = ownerColumn === null ? null : ownerColumn - grid.partitions.start
@@ -718,7 +739,7 @@ export function planTabularVirtualWindow(
   return Object.freeze({
     rows: Object.freeze(slots),
     tail,
-    columns: grid === null || window === null ? null : columnRoom(grid, window),
+    columns: grid === null || window === null || columnLayout === undefined ? null : columnRoom(grid, columnLayout, window),
   })
 }
 
@@ -739,7 +760,7 @@ export function measureTabularVirtualSpan(
   entries: readonly TabularProjectedRow[],
   span: { readonly rowID: TabularRowID; readonly rows: number },
 ): TabularVirtualSpanExtent | null {
-  const at = state.domain.indexOf(span.rowID)
+  const at = state.domain.indexOf(getTabularRowKey(span.rowID))
   if (at === null) return null
   const first = linearRectAt(state, at)
   if (first === null) return null
@@ -770,9 +791,12 @@ function centerWindow(adapter: DataGridVirtualAdapter, plan: VirtualLayoutPlan<T
   return to < 0 ? { start: 0, end: 0 } : { start: from, end: to + 1 }
 }
 
-function columnRoom(adapter: DataGridVirtualAdapter, window: { readonly start: number; readonly end: number }): TabularVirtualColumnWindow {
+function columnRoom(
+  adapter: DataGridVirtualAdapter,
+  columns: LinearLayoutState<TabularColumnID>,
+  window: { readonly start: number; readonly end: number },
+): TabularVirtualColumnWindow {
   const { start, center } = adapter.partitions
-  const columns = adapter.state.columns
   const offset = (index: number): number => index >= columns.domain.size ? columns.extents.totalExtent : columns.extents.offsetAt(index) ?? 0
   const base = offset(start)
   const centerEnd = offset(start + center)

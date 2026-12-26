@@ -1,9 +1,10 @@
 import { unwrap } from '@sectile/core/result'
 import { checkPageAnswer, countLeaves, deriveSafeTabularPageStart, hasNoClosedGroup, sameCount } from '../model/access.js'
-import { fail, ok, validateID } from '../foundation.js'
-import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, nextClientViewRevision, preparedViewOf, retainRemovedRowIDs } from './source.view.js'
+import { hasCellValue, parseCellPath, type CellPath } from '../model/cell-values.js'
+import { fail, nextRevision, ok, sameQueryValue, validateID } from '../foundation.js'
+import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, preparedViewOf, retainRemovedRowIDs, retainRowLookup } from './source.view.js'
 import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryResolveTabularLimits } from '../model/model.js'
-import { tryCreateTabularQuery } from './query.js'
+import { sameTabularQuery, tryCreateTabularQuery } from './query.js'
 import type {
   TabularAccessRange,
   TabularAggregationPolicy,
@@ -39,28 +40,36 @@ interface ClientSource<RecordValue> extends TabularSource {
   readonly staticColumnIDs: ReadonlySet<string>
   resolveProjection(request: TabularRequest): TabularResult<ClientProjectionStage<RecordValue>>
   resolveRows(request: TabularRequest, rowIDs: readonly TabularRowID[]): TabularResult<readonly TabularResolvedRow[]>
+  resolveRowLookup(sourceGeneration: number): TabularResult<(rowID: TabularRowID) => boolean>
 }
 
 interface ClientSourceStage<RecordValue> {
   readonly sourceGeneration: number
   readonly records: readonly ClientRecordItem<RecordValue>[]
+  /** The records by identity, from an index that the first use builds. */
+  readonly recordOf: (rowID: TabularRowID) => ClientRecordItem<RecordValue> | undefined
+  readonly hasRow: (rowID: TabularRowID) => boolean
 }
 
 interface ClientQueryStage<RecordValue> {
   readonly source: ClientSourceStage<RecordValue>
-  readonly queryRevision: number
+  readonly query: TabularQuery
   readonly prepared: ClientPreparedProjection<RecordValue>
 }
 
 interface ClientProjectionStage<RecordValue> {
   readonly query: ClientQueryStage<RecordValue>
-  readonly expansionRevision: number
+  readonly expansion: readonly TabularGroupID[]
   readonly rowCount: number
   readonly matchingLeafCount: TabularCount
   readonly visibleRowCount: TabularCount
   readonly readRows: (start: number, end: number) => TabularResult<readonly TabularResolvedRow[]>
 }
 
+/**
+ * What one step of an answer computed is kept for the next request. Several tables, or the callers of a server, can ask
+ * the same source, and each counts its revisions for itself, so the query and the expansion are compared by content.
+ */
 class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
   // sourceGeneration covers records, row/value accessors, and callback-policy observations.
   public readonly options: TabularClientSourceOptions<RecordValue>
@@ -69,8 +78,6 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
   #s: ClientSourceStage<RecordValue> | null = null
   #q: ClientQueryStage<RecordValue> | null = null
   #p: ClientProjectionStage<RecordValue> | null = null
-  #byID: Map<TabularRowID, ClientRecordItem<RecordValue>> | null = null
-  #g = -1
   #r = 0
   #b = false
 
@@ -87,16 +94,10 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
       const normalized = normalizeRequest(request, this.limits)
       if (!normalized.ok) return normalized
       request = normalized.value
-      if (this.#g >= 0 && request.sourceGeneration < this.#g) {
-        return fail('transition-rejection', 'stale-source-generation', 'Client source generation cannot move backward.')
-      }
-      const viewRevision = nextClientViewRevision(this.#g, request.sourceGeneration, this.#r)
+      const viewRevision = nextRevision(this.#r)
       if (!viewRevision.ok) return viewRevision
       const response = resolveClient(this, request, viewRevision.value)
-      if (response.ok) {
-        this.#g = request.sourceGeneration
-        this.#r = response.value.viewRevision
-      }
+      if (response.ok) this.#r = response.value.viewRevision
       return response
     } finally {
       this.#b = false
@@ -112,8 +113,13 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
     this.#s = normalized.value
     this.#q = null
     this.#p = null
-    this.#byID = null
     return normalized
+  }
+
+  /** Tells which rows the records of a generation hold. The same records always give the same function. */
+  public resolveRowLookup(sourceGeneration: number): TabularResult<(rowID: TabularRowID) => boolean> {
+    const stage = this.#stage(sourceGeneration)
+    return stage.ok ? ok(stage.value.hasRow) : stage
   }
 
   /**
@@ -123,15 +129,9 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
   public resolveRows(request: TabularRequest, rowIDs: readonly TabularRowID[]): TabularResult<readonly TabularResolvedRow[]> {
     const stage = this.#stage(request.sourceGeneration)
     if (!stage.ok) return stage
-    let byID = this.#byID
-    if (byID === null) {
-      byID = new Map()
-      for (const item of stage.value.records) byID.set(item.rowID, item)
-      this.#byID = byID
-    }
     const rows: TabularResolvedRow[] = []
     for (const rowID of rowIDs) {
-      const item = byID.get(rowID)
+      const item = stage.value.recordOf(rowID)
       if (item === undefined) continue
       const row = createClientLeafRow(this, item, this.options.columnSchema.columns)
       if (!row.ok) return row
@@ -147,7 +147,7 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
     let query = this.#q
     if (query === null
       || query.source !== source
-      || query.queryRevision !== request.queryRevision
+      || !sameTabularQuery(query.query, request.query)
       || query.prepared.schema.revision < request.columnSchemaRevision) {
       const filtered = filterAndSortClientRecords(this, source.records, request.query)
       if (!filtered.ok) return filtered
@@ -155,7 +155,7 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
       if (!prepared.ok) return prepared
       query = Object.freeze({
         source,
-        queryRevision: request.queryRevision,
+        query: request.query,
         prepared: prepared.value,
       })
       this.#q = query
@@ -164,7 +164,7 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
     const retained = this.#p
     if (retained !== null
       && retained.query === query
-      && retained.expansionRevision === request.expansionRevision) {
+      && sameQueryValue(retained.expansion, request.expansion)) {
       return ok(retained)
     }
     const projection = projectClientExpansion(query.prepared, request.expansion)
@@ -172,7 +172,7 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
     const { rowCount, readRows } = projection.value
     const stage = Object.freeze({
       query,
-      expansionRevision: request.expansionRevision,
+      expansion: request.expansion,
       rowCount,
       matchingLeafCount: Object.freeze({ kind: 'known' as const, value: query.prepared.records.length }),
       visibleRowCount: Object.freeze({ kind: 'known' as const, value: rowCount }),
@@ -338,7 +338,7 @@ export interface TabularPlainRow<Cells extends object = Readonly<Record<string, 
  * says so. A list that is read page by page follows the same rules.
  */
 export interface TabularAnswer<Row extends TabularRow | TabularPlainRow = TabularRow | TabularPlainRow> {
-  /** Every page but the last is full. */
+  /** Without cursors every page but the last is full. */
   readonly rows: readonly Row[]
   /** How many rows match on all pages. It stands for both counts below, which differ only in a grouped table. */
   readonly total?: number | undefined
@@ -425,7 +425,7 @@ function pageInfoOf(access: TabularRequestAccess, { nextCursor, previousCursor, 
 /** How deep a column id such as `address.city` may point into a plain row; it is the default depth of a cell value. */
 const MAX_CELL_PATH = 32
 
-function completeRow(row: TabularPlainRow, columns: readonly { readonly id: string; readonly segments: readonly CellPathSegment[] | null }[]): TabularRow {
+function completeRow(row: TabularPlainRow, columns: readonly { readonly id: string; readonly segments: CellPath | null }[]): TabularRow {
   const cells = Object.fromEntries(Object.entries(row.cells).map(([id, value]) => [id, value ?? null]))
   for (const { id, segments } of columns) if (!hasCellValue(cells, id, segments)) cells[id] = null
   return { kind: 'leaf', id: row.id, cells }
@@ -469,7 +469,9 @@ export function synchronizeTabularView(
   let removedRowIDsInput: unknown
   let columnSchemaInput: unknown
   let pageInfoInput: unknown
+  let hasRow: unknown
   try {
+    hasRow = response.hasRow
     protocolVersion = response.protocolVersion
     requestID = response.requestID
     sourceGeneration = response.sourceGeneration
@@ -563,6 +565,7 @@ export function synchronizeTabularView(
     pageInfo: pageInfo.value,
     windowBlocks: null,
   })
+  if (typeof hasRow === 'function') retainRowLookup(view, hasRow as (rowID: TabularRowID) => boolean)
   return ok(retainRemovedRowIDs(view, removed.value, rows.value.indexes))
 }
 
@@ -628,6 +631,8 @@ function resolveClient<RecordValue>(
   }
   const projected = source.resolveProjection(request)
   if (!projected.ok) return projected
+  const hasRow = source.resolveRowLookup(request.sourceGeneration)
+  if (!hasRow.ok) return hasRow
   const total = projected.value.rowCount
   const start = access.kind === 'page' ? deriveSafeTabularPageStart(access.page, access.itemsPerPage) : access.start
   const count = access.kind === 'page' ? access.itemsPerPage : access.count
@@ -635,7 +640,7 @@ function resolveClient<RecordValue>(
   // A range past the end holds no row; its count tells which rows remain.
   const rows = start >= total ? ok(Object.freeze([])) : projected.value.readRows(start, Math.min(total, start + count))
   if (!rows.ok) return rows
-  return ok(Object.freeze({
+  const response: TabularViewResponse = {
     protocolVersion: 1,
     requestID: request.requestID,
     sourceGeneration: request.sourceGeneration,
@@ -648,7 +653,9 @@ function resolveClient<RecordValue>(
     rows: rows.value,
     columnSchema: projected.value.query.prepared.schema,
     removedRowIDs: EMPTY_ROW_IDS,
-  }))
+  }
+  // A function cannot travel, so it stays out of what is copied to another thread or to another machine.
+  return ok(Object.freeze(Object.defineProperty(response, 'hasRow', { value: hasRow.value })))
 }
 
 function normalizeClientRecords<RecordValue>(
@@ -671,7 +678,14 @@ function normalizeClientRecords<RecordValue>(
     rowIDs.add(rowID)
     records.push(Object.freeze({ record, rowID, inputIndex: index }))
   }
-  return ok(Object.freeze({ sourceGeneration, records: Object.freeze(records) }))
+  let byID: Map<TabularRowID, ClientRecordItem<RecordValue>> | null = null
+  const recordOf = (rowID: TabularRowID): ClientRecordItem<RecordValue> | undefined => {
+    byID ??= new Map(records.map((item) => [item.rowID, item]))
+    return byID.get(rowID)
+  }
+  return ok(Object.freeze({
+    sourceGeneration, records: Object.freeze(records), recordOf, hasRow: (rowID: TabularRowID) => recordOf(rowID) !== undefined,
+  }))
 }
 
 function filterAndSortClientRecords<RecordValue>(
@@ -905,7 +919,6 @@ interface ClientPreparedProjection<RecordValue> {
   readonly schema: TabularColumnSchema
   readonly pivots: readonly ClientPivotRuntime<RecordValue>[]
   readonly groups: readonly ClientGroupNode<RecordValue>[]
-  readonly groupIDs: ReadonlySet<string>
   readonly leafRows: Map<string, TabularResolvedRow>
   readonly groupCells: Map<string, Readonly<Record<string, TabularWireValue>>>
 }
@@ -939,10 +952,9 @@ function prepareClientProjection<RecordValue>(
       }
     }
   }
-  const groupIDs = new Set<string>()
   let groups: readonly ClientGroupNode<RecordValue>[] = []
   if (grouped) {
-    const built = buildClientGroups(source, records, query, { depth: 0, parentGroupID: null }, groupIDs, new Set(records.map((item) => item.rowID)))
+    const built = buildClientGroups(source, records, query, { depth: 0, parentGroupID: null }, new Set(), new Set(records.map((item) => item.rowID)))
     if (!built.ok) return built
     groups = built.value
   }
@@ -953,7 +965,6 @@ function prepareClientProjection<RecordValue>(
     schema: pivotProjection.value.schema,
     pivots: pivotProjection.value.pivots,
     groups,
-    groupIDs,
     leafRows: new Map<string, TabularResolvedRow>(),
     groupCells: new Map<string, Readonly<Record<string, TabularWireValue>>>(),
   }))
@@ -1137,12 +1148,8 @@ function buildClientExpansion<Row, RecordValue>(
     }
     return ok(rows)
   }
+  // The table keeps the groups a person opened while the query or the records change, so one that is not here now opens nothing.
   const expandedIDs = new Set(expansion)
-  for (const groupID of expandedIDs) {
-    if (!prepared.groupIDs.has(groupID)) {
-      return fail('transition-rejection', 'response-envelope-mismatch', 'Expansion identifies an unknown group.', { groupID })
-    }
-  }
   const { maxRows } = prepared.source.limits
   const ceiling = () => fail('resource-rejection', 'row-ceiling-exceeded', 'Grouped visible rows exceed the configured ceiling.')
   const visitGroup = (group: ClientGroupNode<RecordValue>, parentID: string | null): TabularResult<true> => {
@@ -1421,58 +1428,6 @@ function normalizeRows(
     }
   }
   return ok(Object.freeze({ rows: Object.freeze(result), indexes }))
-}
-
-type CellPathSegment = string | number
-
-function parseCellPath(path: string, maxDepth: number): readonly CellPathSegment[] | null {
-  if (path.length === 0) return null
-  const segments: CellPathSegment[] = []
-  let index = 0
-  while (index < path.length) {
-    const propertyStart = index
-    while (index < path.length && path[index] !== '.' && path[index] !== '[' && path[index] !== ']') index += 1
-    if (propertyStart === index) return null
-    segments.push(path.slice(propertyStart, index))
-    while (path[index] === '[') {
-      const end = path.indexOf(']', index + 1)
-      if (end < 0) return null
-      const value = path.slice(index + 1, end)
-      if (!/^\d+$/u.test(value)) return null
-      const numeric = Number(value)
-      if (!Number.isSafeInteger(numeric)) return null
-      segments.push(numeric)
-      index = end + 1
-    }
-    if (index === path.length) break
-    if (path[index] !== '.') return null
-    index += 1
-    if (index === path.length) return null
-  }
-  if (segments.length > maxDepth) return null
-  return Object.freeze(segments)
-}
-
-function hasCellValue(
-  cells: Readonly<Record<string, TabularWireValue>>,
-  columnID: string,
-  path: readonly CellPathSegment[] | null,
-): boolean {
-  if (Object.hasOwn(cells, columnID)) return true
-  if (path === null) return false
-  let current: TabularWireValue = cells
-  for (const segment of path) {
-    if (current === null || typeof current !== 'object') return false
-    if (Array.isArray(current)) {
-      if (typeof segment !== 'number' || !Object.hasOwn(current, segment)) return false
-      current = current[segment]!
-      continue
-    }
-    const record = current as Readonly<Record<string, TabularWireValue>>
-    if (typeof segment !== 'string' || !Object.hasOwn(record, segment)) return false
-    current = record[segment]!
-  }
-  return true
 }
 
 function normalizeWireValue(value: unknown, limits: TabularLimits): TabularResult<TabularWireValue> {

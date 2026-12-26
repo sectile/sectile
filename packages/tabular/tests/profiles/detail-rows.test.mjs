@@ -41,6 +41,15 @@ const stateOf = (controller) => {
 const kinds = (controller) => controller.getProjection().rows.map((row) => (row.kind === 'detail' ? `detail:${row.parentRowID}` : row.kind === 'gap' ? 'gap' : row.id))
 const open = (controller, rowID, value = true) => controller.dispatch({ type: 'set-row-detail-expanded', rowID, open: value })
 
+test('DET-00: the cursor of a row that left goes to the next row, whatever details are open above it', () => {
+  const grid = load(createDataGrid, 8)
+  for (const rowID of ['r1', 'r2']) assert.equal(open(grid, rowID).ok, true)
+  assert.equal(grid.dispatch({ type: 'focus-cell', cell: { rowID: 'r4', columnID: 'b' } }).ok, true)
+  assert.equal(grid.requestView().ok, true)
+  assert.equal(respond(grid, leaves(8).filter((row) => row.id !== 'r4')).ok, true)
+  assert.deepEqual(grid.getSnapshot().cursor.current, { rowID: 'r5', columnID: 'a' })
+})
+
 test('DET-01: a detail follows its leaf row, and nothing is added while none is open', () => {
   const table = load(createDataTable)
   const before = table.getProjection()

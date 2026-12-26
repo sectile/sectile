@@ -695,6 +695,12 @@ export interface TabularViewResponse<Row extends TabularRow = TabularRow> {
    * keeps the count that an earlier page of the same query told; without one it is the last page.
    */
   readonly pageInfo?: TabularPageInfo
+  /**
+   * Whether the source holds a row, from a source that has all of its rows at hand. A row that the source of the view
+   * before held and this one does not is removed, as if `removedRowIDs` named it. The client source tells it with a
+   * property that is not enumerable, because a function cannot travel, so a copy of its answer has to name it.
+   */
+  readonly hasRow?: (rowID: TabularRowID) => boolean
 }
 
 export type TabularAccessorPolicy<RecordValue> = (

@@ -41,6 +41,8 @@ test('TAB-GRD-01: direct focus and axis movement skip disabled cells determinist
   assert.equal(controller.dispatch({ type: 'move-cell', direction: 'down' }).ok, true)
   assert.deepEqual(controller.getSnapshot().cursor.current, { rowID: 'r3', columnID: 'name' })
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: 'missing', columnID: 'name' } }).ok, false)
+  for (const event of [null, undefined, 'focus-cell']) assert.equal(controller.dispatch(event).error.code, 'invalid-data-table-event')
+  for (const cell of [null, undefined]) assert.equal(controller.dispatch({ type: 'focus-cell', cell }).error.code, 'invalid-edit-target')
 
   // The projection answers what `focus-cell` accepts, so a grid that enters at its first enabled cell can ask it cell by cell.
   const projection = controller.getProjection()
@@ -225,7 +227,7 @@ test('ISSUE-059: failed controlled Grid synchronization leaves the shared base a
   assert.equal(controller.syncControlledValues({ columnState: visible, cursor: { current: cell } }).ok, true)
   const before = controller.getSnapshot()
   const beforeProjection = controller.getProjection()
-  const rejected = controller.syncControlledValues({ columnState: hidden, cursor: { current: cell } })
+  const rejected = controller.syncControlledValues({ columnState: hidden, cursor: { current: { ...cell, rowID: 'r2' } } })
   assert.equal(rejected.ok, false)
   assert.equal(rejected.error.code, 'invalid-edit-target')
   assert.equal(controller.getSnapshot(), before)
@@ -378,6 +380,82 @@ test('TAB-GRD-07: controlled cursor and edit proposals wait for owner sync inclu
   assert.equal(controller.syncControlledValues({ cursor: { current: null }, edit: { kind: 'navigation' } }).ok, true)
   assert.equal(controller.getSnapshot().cursor.current, null)
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })
+})
+
+/** A loaded grid whose edit is open on r1, with what it told and sent since. */
+function editingGrid(controlled) {
+  const cell = { rowID: 'r1', columnID: 'name' }
+  const target = { rowID: 'r2', columnID: 'name' }
+  const seen = []
+  const grid = createDataGrid({
+    columns,
+    controlled,
+    initialValues: { ...(controlled.cursor ? { cursor: { current: null } } : {}), ...(controlled.edit ? { edit: { kind: 'navigation' } } : {}) },
+    onCursorChange: ({ current }) => seen.push(`cursor ${current?.rowID}`),
+    onEditStateChange: ({ kind }) => seen.push(kind),
+  })
+  assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+  grid.dispatch({ type: 'focus-cell', cell })
+  if (controlled.cursor) grid.syncControlledValues({ cursor: { current: cell } })
+  grid.dispatch({ type: 'begin-edit' })
+  if (controlled.edit) grid.syncControlledValues({ edit: { kind: 'editing', cell, baseValue: 'Alpha' } })
+  assert.equal(grid.getSnapshot().edit.kind, 'editing')
+  grid.subscribeCommands((command) => seen.push(command.type))
+  seen.length = 0
+  const state = () => [grid.getSnapshot().cursor.current?.rowID, grid.getSnapshot().edit.kind]
+  return { grid, cell, target, state, take: () => seen.splice(0) }
+}
+
+test('TAB-GRD-12: an edit of the grid is left by going to another cell, although the cursor waits for its owner', () => {
+  const { grid, target, state, take } = editingGrid({ cursor: true })
+  assert.equal(grid.dispatch({ type: 'focus-cell', cell: target, settle: { kind: 'commit', value: 'Changed' } }).ok, true)
+  assert.deepEqual([state(), take()], [['r1', 'navigation'], ['request-value-commit', 'cursor r2', 'navigation']])
+  assert.equal(grid.syncControlledValues({ cursor: { current: target } }).ok, true)
+  assert.deepEqual([state(), take()], [['r2', 'navigation'], []])
+
+  // An edit that opens on another cell waits for the cursor there, and stays closed when the owner sends it elsewhere.
+  assert.equal(grid.dispatch({ type: 'begin-edit', cell: { rowID: 'r3', columnID: 'name' } }).ok, true)
+  assert.deepEqual([state(), take()], [['r2', 'navigation'], ['cursor r3']])
+  assert.equal(grid.syncControlledValues({ cursor: { current: { rowID: 'r3', columnID: 'name' } } }).ok, true)
+  assert.deepEqual([state(), take()], [['r3', 'editing'], ['begin-edit', 'editing']])
+  // The owner moves the cursor by itself, so the edit has lost its cell.
+  assert.equal(grid.syncControlledValues({ cursor: { current: target } }).ok, true)
+  assert.deepEqual([state(), take()], [['r2', 'navigation'], ['cancel-edit', 'navigation']])
+})
+
+test('TAB-GRD-13: a cursor of the grid moves although the edit waits for its owner, and follows an edit the owner opens', () => {
+  const { grid, target, state, take } = editingGrid({ edit: true })
+  assert.equal(grid.dispatch({ type: 'focus-cell', cell: target }).ok, true)
+  assert.deepEqual([state(), take()], [['r2', 'editing'], ['cursor r2', 'navigation']])
+  assert.equal(grid.syncControlledValues({ edit: { kind: 'navigation' } }).ok, true)
+  assert.deepEqual([state(), take()], [['r2', 'navigation'], []])
+  assert.equal(grid.syncControlledValues({ edit: { kind: 'editing', cell: { rowID: 'r3', columnID: 'name' }, baseValue: 'Gamma' } }).ok, true)
+  assert.deepEqual([state(), take()], [['r3', 'editing'], ['cursor r3']])
+  assert.equal(grid.syncControlledValues({ edit: { kind: 'editing', cell: { rowID: 'r3', columnID: 'score' }, baseValue: 3 } }).error.code, 'invalid-edit-target')
+})
+
+test('TAB-GRD-14: columns that the owner hides take the cursor of the grid along and ask the owner of the cursor for another', () => {
+  const visible = { order: ['name', 'score'], hidden: [], pinnedStart: [], pinnedEnd: [] }
+  const hidden = { ...visible, hidden: ['name'] }
+  const cell = { rowID: 'r2', columnID: 'name' }
+  for (const owned of [false, true]) {
+    const cursors = []
+    const grid = createDataGrid({
+      columns,
+      controlled: { columnState: true, ...(owned ? { cursor: true } : {}) },
+      initialValues: { columnState: visible, ...(owned ? { cursor: { current: null } } : {}) },
+      onCursorChange: ({ current }) => cursors.push(current),
+    })
+    const given = (columnState) => ({ columnState, ...(owned ? { cursor: { current: cell } } : {}) })
+    assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+    grid.dispatch({ type: 'focus-cell', cell })
+    assert.equal(grid.syncControlledValues(given(visible)).ok, true)
+    cursors.length = 0
+    assert.equal(grid.syncControlledValues(given(hidden)).ok, true)
+    assert.deepEqual(grid.getProjection().columns.center, ['score'])
+    assert.deepEqual(cursors, [{ rowID: 'r2', columnID: 'score' }])
+    assert.deepEqual(grid.getSnapshot().cursor.current, owned ? cell : cursors[0])
+  }
 })
 
 test('TAB-GRD-09: grid profile revisions stop at the safe-integer ceiling', () => {

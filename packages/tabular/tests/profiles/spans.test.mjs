@@ -205,7 +205,7 @@ test('TAB-SPN-13: the virtual grid locates a covered cell at its owner and rende
   // Rows 4 and 5 are in view; the merged cell of (r3,group) covers r3 to r5, so its owner row is added.
   const plan = created.rowStrategy.tryQuery(created.state.rows, { viewport: { x: 0, y: 60, width: 1, height: 40 } })
   assert.equal(plan.ok, true)
-  const window = planTabularVirtualWindow(created, projection, { rows: plan.value })
+  const window = planTabularVirtualWindow(created, projection, { rows: plan.value, layouts: created.state })
   assert.deepEqual(window.rows.map(({ key }) => key), ['r3', 'r4', 'r5'])
 
   const plain = loaded(createDataGrid, { columns: [{ id: 'group' }, { id: 'name' }] })

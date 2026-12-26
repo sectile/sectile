@@ -8,13 +8,13 @@
       "id": "TAB-VIW-01",
       "title": "TAB-VIW-01: raw Virtual consumes adapter state strategy and locators without an application mapper",
       "file": "verification/cross-host/tabular-virtual.test.mjs",
-      "sha256": "fab5545f5f30ec27db790a8703f10a97a3dee494a47e3209e093bcda01731085"
+      "sha256": "8b86f25a52c673b05f8bb653052ef83d736b41848e0e3cbf9d92445723719cc1"
     },
     {
       "id": "TAB-VIW-02",
       "title": "TAB-VIW-02: off-window reveal uses adapter locator then registration completes DOM focus",
       "file": "verification/cross-host/tabular-virtual.test.mjs",
-      "sha256": "fab5545f5f30ec27db790a8703f10a97a3dee494a47e3209e093bcda01731085"
+      "sha256": "8b86f25a52c673b05f8bb653052ef83d736b41848e0e3cbf9d92445723719cc1"
     }
   ],
   "expectedFailures": [

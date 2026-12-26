@@ -180,9 +180,9 @@ function readNumber(text: string | undefined): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-/** A date that exists: an engine may move February 30 into March, and then the text no longer matches. */
+/** A date that exists: an engine may move February 30 into March, and then the text no longer matches. Years begin at 1. */
 function readDate(text: string | undefined): string | null {
-  if (text === undefined || !DATE.test(text)) return null
+  if (text === undefined || !DATE.test(text) || text.startsWith('0000')) return null
   const at = Date.parse(text)
   return at === at && new Date(at).toISOString().startsWith(text) ? text : null
 }

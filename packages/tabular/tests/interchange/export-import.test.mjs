@@ -205,6 +205,7 @@ test('EXPORT-08: a table of pages exports in pages, each with the cursor of the 
     [server((end) => ({ nextCursor: end < records.length ? String(end) : null })), [[1, null], [2, '10'], [3, '20']]],
     // A server that gives fewer rows than it was asked for still leads to all of them by its cursors.
     [server((end) => ({ nextCursor: end < records.length ? String(end) : null }), 9), [[1, null], [2, '9'], [3, '18']]],
+    [server((end) => ({ total: records.length, nextCursor: end < records.length ? String(end) : null }), 9), [[1, null], [2, '9'], [3, '18']]],
   ]
   for (const [{ asked, resolve: answer }, expected] of cases) {
     const adapter = collector()
@@ -218,6 +219,11 @@ test('EXPORT-08: a table of pages exports in pages, each with the cursor of the 
     const short = await exportTabular(paged, adapter, { scope: 'all-matching', chunkSize: 10, resolve: server(links, 9).resolve })
     assert.equal(short.error?.code, 'interchange-failed')
     assert.equal(adapter.calls.at(-1)[0], 'abort')
+  }
+  // Every row fits the page that the export asks for, so the short answer looks like the last page of the list.
+  for (const links of [() => ({ total: records.length }), () => ({ total: records.length, hasNextPage: true }), () => ({ total: records.length, nextCursor: null })]) {
+    const capped = await exportTabular(paged, collector(), { scope: 'all-matching', chunkSize: 100, resolve: server(links, 9).resolve })
+    assert.deepEqual([capped.error?.code, capped.error?.details.total], ['interchange-failed', records.length])
   }
   // A server that ignores the page size does not say which rows the next page would hold.
   const whole = await exportTabular(paged, collector(), { scope: 'all-matching', chunkSize: 10,
