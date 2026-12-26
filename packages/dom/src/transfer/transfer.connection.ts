@@ -1,213 +1,373 @@
-import type {Result,StableID} from '@sectile/core'
-import {attemptAll,createFacadeConnection,type FacadeConnection} from '@sectile/core/adapter-runtime'
-import {unwrap} from '@sectile/core/result'
-import type {RevisionResult,RevisionSnapshot} from '@sectile/core/revision'
-import {getTransferItems,type TransferEvent,type TransferSide,type TransferState} from '@sectile/core/transfer'
-import type {InteractionState} from '@sectile/core/interaction'
-import {getListboxRootAttributes,getListboxItemAttributes} from '../listbox.js'
-import {stableIDElementToken} from '../identity.js'
-import {findDelegatedIdentity,isNativeInteractionTarget} from '../identity/delegated-event.js'
-import {ConnectionListeners} from '../internal/connection-listeners.js'
-import {createDOMAttributeBinding,type DOMAttributeBinding} from '../interaction/interaction.attributes.js'
-import {usesKey,type ReadingDirection} from '../interaction/keyboard.js'
-import {createTransferController,type TransferController,type TransferControllerOptions,type TransferControlledValues,type TransferEffect} from './transfer.controller.js'
+/** The page side of a transfer: two lists that keep the focus on themselves and name their current item. */
+import type { Result, StableID } from '@sectile/core'
+import { attemptAll, ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import type { ListboxState } from '@sectile/core/listbox'
+import { unwrap } from '@sectile/core/result'
+import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
+import {
+  getTransferItems,
+  type TransferControlledValues,
+  type TransferEvent,
+  type TransferSide,
+  type TransferState,
+} from '@sectile/core/transfer'
+import type { TreeNodeInput } from '@sectile/core/tree'
+import { directionOf } from '../composite/reading-direction.js'
+import { stableIDElementToken } from '../identity.js'
+import { findDelegatedElement } from '../identity/delegated-event.js'
+import {
+  createDOMAttributeBinding,
+  projectAccessibleLabel,
+  writeAttributes,
+  type DOMAttributeBinding,
+} from '../interaction/interaction.attributes.js'
+import { CONTROLS } from '../interaction/gesture.js'
+import { ownsKey, usesKey } from '../interaction/keyboard.js'
+import { ConnectionListeners } from '../internal/connection-listeners.js'
+import { focusedElementOf, holdsFocus, watchFocusTurn } from '../internal/focus-loss.js'
+import { getListboxItemAttributes, getListboxRootAttributes } from '../listbox.js'
+import {
+  createTransferController,
+  type TransferConfiguration,
+  type TransferController,
+  type TransferControllerOptions,
+  type TransferEffect,
+} from './transfer.controller.js'
 
-export interface TransferConnectionOptions<ID extends StableID = StableID> {
-  readonly controller: TransferController<ID>
+export interface TransferConnectionOptions<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> {
+  readonly controller: TransferController<ID, Node>
   readonly sourceRoot: HTMLElement
   readonly targetRoot: HTMLElement
   readonly sourceLabel?: string
   readonly targetLabel?: string
-  readonly direction?: ReadingDirection
-  readonly getItemElementID?: (side: TransferSide,id: NoInfer<ID>) => string
-  readonly onActivate?: (side: TransferSide,id: NoInfer<ID>) => void
   readonly onUpdate?: () => void
 }
-export type TransferOptions<ID extends StableID = StableID> = TransferControllerOptions<ID> & Omit<TransferConnectionOptions<ID>,'controller'>
-export interface TransferConnection<ID extends StableID = StableID> {
-  getSnapshot(): RevisionSnapshot<TransferState<ID>>
-  getActive(): boolean
-  syncControlledValues(values: TransferControlledValues<NoInfer<ID>>): Result<RevisionSnapshot<TransferState<ID>>>
-  setPaneAttributes(side: TransferSide,label?: string): void
-  setItemAttributes(element: HTMLElement,attributes: {readonly side: TransferSide;readonly id: NoInfer<ID>}): void
-  releaseItem(element: HTMLElement,id: NoInfer<ID>): void
-  handleEvent(event: TransferEvent<NoInfer<ID>>): boolean
-  handleKeyboardEvent(side: TransferSide,event: KeyboardEvent): boolean
-  move(from: TransferSide,ids?: readonly NoInfer<ID>[]): boolean
-  /** Moves every item on `from` that is neither disabled nor ineligible. */
+
+export type TransferOptions<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> =
+  TransferControllerOptions<ID, Node> & Omit<TransferConnectionOptions<ID, Node>, 'controller'>
+
+export interface TransferItemAttributes<ID extends StableID = StableID> {
+  readonly side: TransferSide
+  readonly id: ID
+}
+
+export interface TransferConnection<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> {
+  getSnapshot(): RevisionSnapshot<TransferState<ID, Node>>
+  /** Takes the values that the owner holds now. This does not move the focus. */
+  syncControlledValues(values: TransferControlledValues<ID, Node>): Result<RevisionSnapshot<TransferState<ID, Node>>>
+  /** Puts other lists and rules in the place of the old ones, together with the values that belong to them. */
+  configure(
+    configuration: TransferConfiguration<ID>,
+    values?: TransferControlledValues<ID, Node>,
+  ): Result<RevisionSnapshot<TransferState<ID, Node>>>
+  /** Names a list, unless its author did. */
+  setPaneAttributes(side: TransferSide, label?: string): void
+  /** Gives an item its element in a list. The element may be there before or after the item is. */
+  setItemAttributes(element: HTMLElement, attributes: TransferItemAttributes<ID>): void
+  /** Lets go of an item whose element leaves its list. */
+  releaseItem(element: HTMLElement, id: ID): void
+  handleEvent(event: TransferEvent<ID>): boolean
+  /** Whether the list used the key, so the browser must not act on it as well. */
+  handleKeyboardEvent(side: TransferSide, event: KeyboardEvent): boolean
+  /** Moves the chosen items that may go, or all of `ids`. */
+  move(from: TransferSide, ids?: readonly ID[]): boolean
+  /** Moves every item that may go. */
   moveAll(from: TransferSide): boolean
-  focus(side: TransferSide): void
+  focus(side: TransferSide, options?: FocusOptions): void
+  /** Writes what the elements show again, after a rule has changed its mind without a new configuration. */
   render(): void
-  suspend(): void
-  resume(): void
   disconnect(): void
 }
-export function createTransfer<ID extends StableID>(options: Omit<TransferOptions<NoInfer<ID>>,'nodes'> & Pick<TransferOptions<ID>,'nodes'>): FacadeConnection<TransferConnection<ID>> {
+
+interface Pane<ID extends StableID> {
+  readonly side: TransferSide
+  readonly root: HTMLElement
+  readonly attributes: DOMAttributeBinding
+  readonly rows: Map<ID, HTMLElement>
+  /** Whether a direction was ever given. Until then the one that the author wrote on the root stands. */
+  directed: boolean
+}
+
+interface Live<ID extends StableID> {
+  readonly panes: Readonly<Record<TransferSide, Pane<ID>>>
+  readonly owners: WeakMap<HTMLElement, TransferItemAttributes<ID>>
+  readonly prefix: string
+  shown: TransferState<ID>
+  /** Whether new rules come with the state, so that every row can show something else. */
+  configured: boolean
+}
+
+type Outcome<ID extends StableID, Node extends TreeNodeInput<ID>> = RevisionResult<TransferState<ID, Node>, TransferEffect<ID, Node>>
+
+const SIDES: readonly TransferSide[] = ['source', 'target']
+const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+let nextTransferID = 0
+
+/** Connects a transfer to its two lists. */
+export function connectTransfer<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TransferConnectionOptions<ID, Node>,
+): TransferConnection<ID, Node> {
+  const roots = checkRoots(options.sourceRoot, options.targetRoot)
+  if (!roots.ok) throw new TypeError(roots.error.message)
+  return new DOMTransfer(options)
+}
+
+export function createTransfer<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TransferOptions<ID, Node>,
+): FacadeConnection<TransferConnection<ID, Node>> {
   return unwrap(tryCreateTransfer(options))
 }
-export function tryCreateTransfer<ID extends StableID>(options: Omit<TransferOptions<NoInfer<ID>>,'nodes'> & Pick<TransferOptions<ID>,'nodes'>): Result<FacadeConnection<TransferConnection<ID>>> {
-  return createFacadeConnection(options,createOwnedConnection)
+
+export function tryCreateTransfer<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TransferOptions<ID, Node>,
+): Result<FacadeConnection<TransferConnection<ID, Node>>> {
+  return createFacadeConnection(options, (connected: TransferOptions<ID, Node>): Result<TransferConnection<ID, Node>> => {
+    const roots = checkRoots(connected.sourceRoot, connected.targetRoot)
+    if (!roots.ok) return roots
+    // The controller keeps what it was created with, and the page is no part of that.
+    const { sourceRoot: _source, targetRoot: _target, ...rules } = connected
+    const controller = createTransferController<ID, Node>(rules)
+    return controller.ok ? { ok: true, value: new DOMTransfer({ ...connected, controller: controller.value }) } : controller
+  })
 }
-export function connectTransfer<ID extends StableID>(options: TransferConnectionOptions<ID>): TransferConnection<ID> { return new DOMTransferConnection(options) }
-function createOwnedConnection<ID extends StableID>(options: TransferOptions<ID>): Result<TransferConnection<ID>> {
-  const valid=validateRoots(options.sourceRoot,options.targetRoot);if(!valid.ok)return valid
-  const relay=createRelay(options.onEffect,options.onUpdate)
-  const controller=createTransferController({...options,onEffect:relay.effect,onUpdate:relay.update})
-  if(!controller.ok){relay.clear();return controller}
-  try{
-    const {onEffect:_effect,onUpdate:_update,...presentation}=options
-    const connection=new DOMTransferConnection({...presentation,controller:controller.value},controller.value,relay.clear)
-    relay.attach(connection);return {ok:true,value:connection}
-  }catch(error){relay.clear();try{controller.value.dispose()}catch{/* Preserve construction failure. */}throw error}
+
+function checkRoots(source: HTMLElement, target: HTMLElement): Result<void> {
+  return source.contains(target) || target.contains(source)
+    ? { ok: false, error: { class: 'construction', code: 'invalid-boundary', message: 'A transfer needs two lists, neither inside the other.' } }
+    : { ok: true, value: undefined }
 }
-function createRelay<ID extends StableID>(effect: ((effect:TransferEffect<ID>)=>void)|undefined,update: (()=>void)|undefined) {
-  let target: {refresh():void;publishEffect(value:TransferEffect<ID>):void}|undefined
-  return {effect:(value:TransferEffect<ID>)=>completeAll([()=>target?.publishEffect(value),()=>effect?.(value)]),
-    update:()=>completeAll([()=>target?.refresh(),()=>update?.()]),attach:(value:NonNullable<typeof target>)=>{target=value},
-    clear:()=>{target=undefined;effect=undefined;update=undefined}}
-}
-type Pane={readonly root:HTMLElement;readonly attributes:DOMAttributeBinding;readonly listeners:Readonly<Record<'keydown'|'click'|'focus',EventListener>>;label:string|undefined}
-type Row<ID extends StableID>={readonly id:ID;readonly side:TransferSide;readonly element:HTMLElement;readonly elementID:string;readonly attributes:DOMAttributeBinding}
-interface Presentation<ID extends StableID> {
-  readonly controller:TransferController<ID>;readonly owned:TransferController<ID>|undefined;readonly release:(()=>void)|undefined
-  readonly panes:Record<TransferSide,Pane>;readonly rows:Map<ID,Row<ID>>;readonly owners:WeakMap<HTMLElement,ID>
-  readonly prefix:string;readonly elementID:TransferConnectionOptions<ID>['getItemElementID'];readonly direction:ReadingDirection|undefined
-  readonly onActivate:TransferConnectionOptions<ID>['onActivate'];readonly onUpdate:(()=>void)|undefined
-  active:boolean;gesture:TransferSide|undefined;renderedRevision:number;lastState:TransferState<ID>|undefined;lastInteraction:InteractionState|undefined;lastActive:boolean
-}
-const sides:readonly TransferSide[]=['source','target'];let nextTransferID=0
-class DOMTransferConnection<ID extends StableID> implements TransferConnection<ID> {
-  readonly #listeners=new ConnectionListeners()
-  #scope:Presentation<ID>|undefined
-  #snapshot:RevisionSnapshot<TransferState<ID>>
-  public constructor(options:TransferConnectionOptions<ID>,owned?:TransferController<ID>,release?:()=>void){
-    const {controller,sourceRoot,targetRoot}=options,valid=validateRoots(sourceRoot,targetRoot);if(!valid.ok)throw new TypeError(valid.error.message)
-    this.#snapshot=controller.getSnapshot()
-    const pane=(side:TransferSide,root:HTMLElement,label:string|undefined):Pane=>({root,label,attributes:createDOMAttributeBinding(root),listeners:{
-      keydown:event=>{if(this.handleKeyboardEvent(side,event as KeyboardEvent))event.preventDefault()},
-      click:event=>this.#click(side,event),focus:event=>this.#enter(side,event)}})
-    this.#scope={controller,owned,release,panes:{source:pane('source',sourceRoot,options.sourceLabel),target:pane('target',targetRoot,options.targetLabel)},
-      rows:new Map(),owners:new WeakMap(),prefix:`sectile-transfer-${++nextTransferID}`,elementID:options.getItemElementID,direction:options.direction,
-      onActivate:options.onActivate,onUpdate:options.onUpdate,active:true,gesture:undefined,renderedRevision:-1,lastState:undefined,lastInteraction:undefined,lastActive:false}
-    try{this.#bind(this.#scope);this.render()}catch(error){try{this.disconnect()}catch{/* Preserve acquisition failure. */}throw error}
+
+class DOMTransfer<ID extends StableID, Node extends TreeNodeInput<ID>> implements TransferConnection<ID, Node> {
+  readonly #controller: TransferController<ID, Node>
+  readonly #view: ControllerView
+  readonly #listeners = new ConnectionListeners()
+  /** Dropped with the connection, so whoever still holds the connection does not hold the page. */
+  #live: Live<ID> | undefined
+  /** How the focus comes to a list now, unless the person brings it. */
+  #comes: 'invited' | 'pressed' | undefined
+
+  public constructor({ controller, sourceRoot, targetRoot, sourceLabel, targetLabel, onUpdate }: TransferConnectionOptions<ID, Node>) {
+    this.#controller = controller
+    this.#view = new ControllerView(controller, () => { this.#show() }, onUpdate)
+    const pane = (side: TransferSide, root: HTMLElement): Pane<ID> =>
+      ({ side, root, attributes: createDOMAttributeBinding(root), rows: new Map(), directed: false })
+    this.#live = {
+      panes: { source: pane('source', sourceRoot), target: pane('target', targetRoot) },
+      owners: new WeakMap(), prefix: `sectile-transfer-${nextTransferID += 1}`,
+      shown: controller.getSnapshot().state, configured: false,
+    }
+    try {
+      for (const side of SIDES) this.#listen(this.#live.panes[side])
+      this.setPaneAttributes('source', sourceLabel)
+      this.setPaneAttributes('target', targetLabel)
+    } catch (error) {
+      this.disconnect()
+      throw error
+    }
   }
-  public getSnapshot():RevisionSnapshot<TransferState<ID>>{return this.#scope?.controller.getSnapshot()??this.#snapshot}
-  public getActive():boolean{const scope=this.#scope;return !!scope&&scope.active&&scope.controller.getActive()}
-  public syncControlledValues(values:TransferControlledValues<ID>):Result<RevisionSnapshot<TransferState<ID>>>{
-    const scope=this.#scope;if(!scope)return {ok:false,error:{class:'resource-rejection',code:'connection-destroyed',message:'Transfer is disconnected.'}}
-    const before=scope.controller.getSnapshot();let result!:Result<RevisionSnapshot<TransferState<ID>>>
-    completeAll([()=>{result=scope.controller.syncControlledValues(values)},()=>this.#ensureRender(scope),()=>{
-      if(this.#scope!==scope||scope.owned)return
-      const next=scope.controller.getSnapshot();if(next.revision===before.revision)return
-      for(const side of sides)if(next.state[side].cursor.current!==before.state[side].cursor.current)this.publishEffect({type:'focus-element',side,id:next.state[side].cursor.current})
-    },()=>{if(this.#scope===scope)scope.onUpdate?.()}]);return result
+
+  #listen(pane: Pane<ID>): void {
+    const { side, root } = pane
+    this.#listeners.add(root, 'keydown', (event) => {
+      let used = true
+      // An accepted key is used also when a callback of the application fails.
+      try { used = this.handleKeyboardEvent(side, event) }
+      finally { if (used) event.preventDefault() }
+    })
+    this.#listeners.add(root, 'click', (event) => { this.#click(pane, event) })
+    this.#listeners.add(root, 'focus', () => { this.#enter(pane) })
   }
-  public handleEvent(event:TransferEvent<ID>):boolean{
-    const scope=this.#scope;if(!scope||!this.getActive())return false
-    return this.#invoke(scope,()=>scope.controller.handleEvent(event))?.ok===true
+
+  public getSnapshot(): RevisionSnapshot<TransferState<ID, Node>> { return this.#controller.getSnapshot() }
+
+  public syncControlledValues(values: TransferControlledValues<ID, Node>): Result<RevisionSnapshot<TransferState<ID, Node>>> {
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
-  public move(from:TransferSide,ids?:readonly ID[]):boolean{return this.handleEvent({type:'move',from,...(ids===undefined?{}:{ids})})}
-  public moveAll(from:TransferSide):boolean{return this.handleEvent({type:'move-all',from})}
-  public handleKeyboardEvent(side:TransferSide,event:KeyboardEvent):boolean{
-    const scope=this.#scope;if(!scope||!this.getActive()||event.defaultPrevented)return false
-    if(!this.#allowed(scope,side,event.target)||this.#scope!==scope)return false
-    const result=this.#invoke(scope,()=>scope.controller.handleKeyboardInput(side,event));return result!==undefined&&usesKey(result,event)
+
+  public configure(
+    configuration: TransferConfiguration<ID>,
+    values?: TransferControlledValues<ID, Node>,
+  ): Result<RevisionSnapshot<TransferState<ID, Node>>> {
+    if (this.#live !== undefined) this.#live.configured = true
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
-  #invoke(scope:Presentation<ID>,action:()=>RevisionResult<TransferState<ID>,TransferEffect<ID>>):RevisionResult<TransferState<ID>,TransferEffect<ID>>|undefined{
-    const before=scope.controller.getSnapshot();let result:RevisionResult<TransferState<ID>,TransferEffect<ID>>|undefined
-    completeAll([()=>{result=action()},()=>this.#ensureRender(scope),()=>{
-      if(this.#scope!==scope||scope.owned)return
-      if(result?.ok){for(const effect of result.commands){if(scope.controller.getSnapshot().revision!==result.snapshot.revision)break;this.publishEffect(effect)}}
-      else if(!result&&scope.controller.getSnapshot().revision!==before.revision){
-        for(const side of sides){const id=scope.controller.getSnapshot().state[side].cursor.current;if(id!==before.state[side].cursor.current)this.publishEffect({type:'focus-element',side,id})}
+
+  public setPaneAttributes(side: TransferSide, label?: string): void {
+    const pane = this.#live?.panes[side]
+    if (pane === undefined) return
+    projectAccessibleLabel(pane.root, LABELS, () => label)
+    this.#projectPane(pane)
+  }
+
+  public setItemAttributes(element: HTMLElement, { side, id }: TransferItemAttributes<ID>): void {
+    const live = this.#live
+    if (live === undefined) return
+    const owner = live.owners.get(element), pane = live.panes[side]
+    if (owner !== undefined && (owner.id !== id || owner.side !== side)) this.releaseItem(element, owner.id)
+    const former = pane.rows.get(id)
+    if (former !== undefined && former !== element) live.owners.delete(former)
+    if (!element.id) element.id = `${live.prefix}-${side}-${stableIDElementToken(id)}`
+    live.owners.set(element, { side, id })
+    pane.rows.set(id, element)
+    this.#projectRow(pane, id, element)
+    if (this.getSnapshot().state[side].cursor.current === id) this.#projectPane(pane)
+  }
+
+  public releaseItem(element: HTMLElement, id: ID): void {
+    const live = this.#live, owner = live?.owners.get(element)
+    if (live === undefined || owner === undefined || owner.id !== id) return
+    const pane = live.panes[owner.side], { root } = pane
+    const focused = focusedElementOf(root), { state } = this.getSnapshot()
+    live.owners.delete(element)
+    pane.rows.delete(id)
+    if (state[pane.side].cursor.current === id) this.#projectPane(pane)
+    // A control inside an item that has gone to the other list leaves the person where they were.
+    if (focused !== null && element.contains(focused) && !getTransferItems(state, pane.side).contains(id)) this.#focus(pane, 'pressed')
+  }
+
+  public handleEvent(event: TransferEvent<ID>): boolean {
+    return this.#live !== undefined && this.#view.run(() => this.#controller.handleEvent(event)).ok
+  }
+
+  public handleKeyboardEvent(side: TransferSide, event: KeyboardEvent): boolean {
+    const pane = this.#live?.panes[side]
+    if (pane === undefined || !ownsKey(event, pane.root, this.#rowOf(pane, event.target))) return false
+    return this.#act(pane, () => this.#controller.handleKeyboardInput(side, event), (result) => usesKey(result, event))
+  }
+
+  public move(from: TransferSide, ids?: readonly ID[]): boolean {
+    return this.handleEvent({ type: 'move', from, ...(ids === undefined ? {} : { ids }) })
+  }
+
+  public moveAll(from: TransferSide): boolean { return this.handleEvent({ type: 'move-all', from }) }
+
+  public focus(side: TransferSide, options?: FocusOptions): void {
+    const pane = this.#live?.panes[side]
+    if (pane !== undefined) this.#focus(pane, 'invited', options)
+  }
+
+  public render(): void {
+    if (this.#live === undefined) return
+    this.#live.configured = true
+    this.#show()
+  }
+
+  public disconnect(): void {
+    const live = this.#live
+    if (live === undefined) return
+    this.#live = undefined
+    attemptAll((attempt) => {
+      this.#view.disconnect()
+      attempt(() => { this.#listeners.remove() })
+      for (const side of SIDES) {
+        const { root, attributes, rows } = live.panes[side]
+        rows.clear()
+        attempt(() => { projectAccessibleLabel(root, LABELS, () => undefined) })
+        attempt(() => { attributes.disconnect() })
       }
-    },()=>{if(this.#scope===scope&&(result?.ok||scope.controller.getSnapshot().revision!==before.revision))scope.onUpdate?.()}]);return result
+    })
   }
-  #click(side:TransferSide,event:Event):void{
-    const scope=this.#scope;if(!scope||!this.getActive()||event.defaultPrevented)return
-    const id=findDelegatedIdentity(event.target,scope.panes[side].root,scope.owners),row=id===null?undefined:scope.rows.get(id)
-    if(!row||row.side!==side||!this.#allowed(scope,side,event.target,row.element)||scope.controller.isDisabled(row.id)!==false||this.#scope!==scope)return
-    const previous=scope.gesture;scope.gesture=side
-    try{scope.panes[side].root.focus();if(this.#scope===scope)this.handleEvent({type:'listbox',side,event:{type:'toggle',id:row.id}})}finally{scope.gesture=previous}
+
+  #rowOf({ root }: Pane<ID>, target: EventTarget | null): HTMLElement | null {
+    return this.#live === undefined ? null : findDelegatedElement(target, root, this.#live.owners)
   }
-  #enter(side:TransferSide,event:Event):void{
-    const scope=this.#scope;if(!scope||!this.getActive()||scope.gesture===side||event.target!==scope.panes[side].root)return
-    const state=scope.controller.getSnapshot().state
-    if(state[side].cursor.current===null&&scope.controller.getItems(side).size>0)this.handleEvent({type:'listbox',side,event:'first'})
+
+  #click(pane: Pane<ID>, event: MouseEvent): void {
+    const row = event.defaultPrevented ? null : this.#rowOf(pane, event.target)
+    const id = row === null ? undefined : this.#live?.owners.get(row)?.id
+    // A control inside an item acts for itself.
+    if (id === undefined || !this.#controller.available(id) || pressesControl(event.target, row)) return
+    this.#act(pane, () => this.#controller.handleEvent({ type: 'listbox', side: pane.side, event: { type: 'toggle', id } }), () => true)
   }
-  #allowed(scope:Presentation<ID>,side:TransferSide,target:EventTarget|null,boundary=scope.panes[side].root):boolean{
-    const root=scope.panes[side].root;let element=target as HTMLElement|null
-    if(element!==root&&!root.contains(element))return false
-    while(element&&element!==boundary&&element!==root){if(isNativeInteractionTarget(element))return false;element=element.parentElement}
-    return true
+
+  /** Runs what a person did in a list, and brings the focus to that list unless the application took it elsewhere. */
+  #act(pane: Pane<ID>, run: () => Outcome<ID, Node>, used: (result: Outcome<ID, Node>) => boolean): boolean {
+    const mayFocus = watchFocusTurn(pane.root, true)
+    let taken = true
+    try { taken = used(this.#view.run(run)) }
+    finally { if (taken && this.#live !== undefined && mayFocus()) this.#focus(pane, 'pressed') }
+    return taken
   }
-  public focus(side:TransferSide):void{const scope=this.#scope;if(scope&&this.getActive())scope.panes[side].root.focus()}
-  public publishEffect(effect:TransferEffect<ID>):void{
-    const scope=this.#scope;if(!scope||!this.getActive()||scope.controller.getSnapshot().state[effect.side].cursor.current!==effect.id)return
-    this.#ensureRender(scope);if(this.#scope!==scope)return
-    if(effect.type==='dispatch-activation'){scope.onActivate?.(effect.side,effect.id);return}
-    const root=scope.panes[effect.side].root,active=root.ownerDocument?.activeElement
-    if(active&&root.contains(active))root.focus()
+
+  #focus({ root }: Pane<ID>, comes: 'invited' | 'pressed', options?: FocusOptions): void {
+    if (focusedElementOf(root) === root) return
+    const outer = this.#comes
+    this.#comes = comes
+    try { root.focus(options) } finally { this.#comes = outer }
   }
-  public setPaneAttributes(side:TransferSide,label?:string):void{const scope=this.#scope;if(!scope)return;if(label!==undefined)scope.panes[side].label=label;this.#projectPane(scope,side)}
-  public setItemAttributes(element:HTMLElement,attributes:{readonly side:TransferSide;readonly id:ID}):void{
-    const scope=this.#scope;if(!scope)return;const {side,id}=attributes
-    if(!scope.controller.getItems(side).contains(id)||element===scope.panes[side].root)return
-    const previous=scope.owners.get(element);if(previous!==undefined&&previous!==id)this.releaseItem(element,previous)
-    const displaced=scope.rows.get(id)
-    if(displaced&&(displaced.element!==element||displaced.side!==side))this.releaseItem(displaced.element,id)
-    if(this.#scope!==scope)return
-    let row=scope.rows.get(id)
-    if(!row){const elementID=scope.elementID?.(side,id)??(element.id||`${scope.prefix}-${side}-${stableIDElementToken(id)}`)
-      if(this.#scope!==scope)return
-      if(typeof elementID!=='string'||!elementID||/[\t\n\f\r ]/u.test(elementID))throw new TypeError('Transfer item IDs must be nonempty ID-reference tokens.')
-      row={id,side,element,elementID,attributes:createDOMAttributeBinding(element)};scope.rows.set(id,row);scope.owners.set(element,id)}
-    this.#projectRow(scope,row);this.#projectPane(scope,side)
+
+  /** The focus that came by a key, or that the application brought, enters the list at an item. */
+  #enter({ side, root }: Pane<ID>): void {
+    const { state } = this.getSnapshot()
+    if (this.#comes === 'pressed' || state[side].cursor.current !== null || getTransferItems(state, side).size === 0) return
+    if (this.#comes === 'invited' || root.matches(':focus-visible')) this.handleEvent({ type: 'listbox', side, event: 'next' })
   }
-  public releaseItem(element:HTMLElement,id:ID):void{
-    const scope=this.#scope,row=scope?.rows.get(id);if(!scope||!row||row.element!==element)return
-    scope.rows.delete(id);scope.owners.delete(element);completeAll([()=>row.attributes.disconnect(),()=>{if(this.#scope===scope)this.#projectPane(scope,row.side)}])
+
+  #show(): void {
+    const live = this.#live
+    if (live === undefined) return
+    const { state } = this.getSnapshot(), { shown, configured } = live
+    live.shown = state
+    live.configured = false
+    for (const side of SIDES) {
+      const pane = live.panes[side], { rows } = pane
+      if (configured || getTransferItems(shown, side) !== getTransferItems(state, side)) {
+        for (const [id, element] of rows) this.#projectRow(pane, id, element)
+      } else {
+        for (const id of changedItems(shown[side], state[side])) {
+          const element = rows.get(id)
+          if (element !== undefined) this.#projectRow(pane, id, element)
+        }
+      }
+      this.#projectPane(pane)
+      const { current } = state[side].cursor
+      // The browser scrolls to what holds the focus, and that is the list.
+      if (current !== null && current !== shown[side].cursor.current && holdsFocus(pane.root)) {
+        rows.get(current)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      }
+    }
   }
-  #projectRow(scope:Presentation<ID>,row:Row<ID>):void{
-    const disabled=!this.getActive()||scope.controller.isDisabled(row.id)!==false;if(this.#scope!==scope)return
-    row.attributes.apply({...getListboxItemAttributes(scope.controller.getSnapshot().state[row.side],{id:row.id},{elementID:row.elementID,disabled}),
-      'data-scope':'transfer','data-part':'item','data-transfer-side':row.side})
+
+  #projectRow({ side }: Pane<ID>, id: ID, element: HTMLElement): void {
+    const { state } = this.getSnapshot()
+    writeAttributes(element, {
+      ...getListboxItemAttributes(state[side], { id }, {
+        elementID: element.id,
+        disabled: !this.#controller.available(id) && (this.#controller.getInteraction().disabled || getTransferItems(state, side).contains(id)),
+      }),
+      'data-scope': 'transfer', 'data-transfer-side': side,
+    })
+    if (element.getAttribute('tabindex') !== '-1') element.setAttribute('tabindex', '-1')
   }
-  #projectPane(scope:Presentation<ID>,side:TransferSide):void{
-    const pane=scope.panes[side],state=scope.controller.getSnapshot().state[side],interaction=scope.controller.getInteraction(),active=this.getActive()
-    const row=state.cursor.current===null?undefined:scope.rows.get(state.cursor.current)
-    const {'aria-label':_label,dir:_direction,...attributes}=getListboxRootAttributes({selectionMode:'multiple',disabled:interaction.disabled,readOnly:interaction.readOnly})
-    pane.attributes.apply({...attributes,...(pane.label===undefined?{}:{'aria-label':pane.label}),...(scope.direction===undefined?{}:{dir:scope.direction}),
-      tabindex:active&&!interaction.disabled?0:-1,'aria-disabled':!active||interaction.disabled?'true':undefined,'aria-readonly':interaction.readOnly?'true':undefined,
-      'aria-activedescendant':active&&row?.side===side&&pane.root.contains(row.element)?row.elementID:undefined,'data-scope':'transfer','data-part':side})
-  }
-  #ensureRender(scope:Presentation<ID>):void{if(this.#scope===scope&&scope.renderedRevision!==scope.controller.getSnapshot().revision)this.refresh()}
-  public render():void{this.#render(true)}
-  public refresh():void{this.#render(false)}
-  #render(full:boolean):void{
-    const scope=this.#scope;if(!scope)return;const snapshot=scope.controller.getSnapshot(),state=snapshot.state,interaction=scope.controller.getInteraction(),active=this.getActive(),before=scope.lastState
-    const local=!full&&before&&before.nodes===state.nodes&&before.source.selection===state.source.selection&&before.target.selection===state.target.selection
-      &&scope.lastInteraction?.disabled===interaction.disabled&&scope.lastInteraction.readOnly===interaction.readOnly&&scope.lastActive===active
-    const operations:(()=>void)[]=[]
-    if(local){const ids=new Set<ID>();for(const side of sides){if(before[side].cursor.current!==null)ids.add(before[side].cursor.current);if(state[side].cursor.current!==null)ids.add(state[side].cursor.current!)}
-      for(const id of ids){const row=scope.rows.get(id);if(row)operations.push(()=>{if(this.#scope===scope)this.#projectRow(scope,row)})}}
-    else for(const [id,row]of scope.rows)operations.push(()=>{if(this.#scope!==scope)return;if(scope.controller.getItems(row.side).contains(id))this.#projectRow(scope,row);else this.releaseItem(row.element,id)})
-    for(const side of sides)operations.push(()=>{if(this.#scope===scope)this.#projectPane(scope,side)})
-    completeAll(operations);if(this.#scope!==scope)return
-    scope.renderedRevision=snapshot.revision;scope.lastState=state;scope.lastInteraction=interaction;scope.lastActive=active
-  }
-  #bind(scope:Presentation<ID>):void{for(const side of sides)for(const [type,listener]of Object.entries(scope.panes[side].listeners))this.#listeners.add(scope.panes[side].root,type,listener)}
-  public suspend():void{const scope=this.#scope;if(!scope||!scope.active)return;scope.active=false;completeAll([()=>this.#listeners.remove(),()=>this.render()])}
-  public resume():void{const scope=this.#scope;if(!scope||scope.active||!scope.controller.getActive())return;scope.active=true;try{this.#bind(scope);this.render()}catch(error){try{this.suspend()}catch{/* Preserve resume failure. */}throw error}}
-  public disconnect():void{
-    const scope=this.#scope;if(!scope)return;this.#snapshot=scope.controller.getSnapshot();this.#scope=undefined
-    completeAll([()=>this.#listeners.remove(),...Array.from(scope.rows.values(),row=>()=>row.attributes.disconnect()),()=>scope.rows.clear(),
-      ...sides.map(side=>()=>scope.panes[side].attributes.disconnect()),()=>scope.owned?.dispose(),()=>scope.release?.()])
+
+  #projectPane(pane: Pane<ID>): void {
+    const { side, attributes, rows } = pane, { direction } = directionOf(this.#controller)
+    const { current } = this.getSnapshot().state[side].cursor, row = current === null ? undefined : rows.get(current)
+    const { dir, ...shown } = getListboxRootAttributes({
+      selectionMode: 'multiple', ...this.#controller.getInteraction(), ...(direction === undefined ? {} : { direction }),
+      ...(row === undefined ? {} : { activeDescendantID: row.id }),
+    })
+    pane.directed ||= dir !== undefined
+    attributes.apply({ ...shown, ...(pane.directed ? { dir } : {}), 'data-scope': 'transfer', 'data-part': side })
   }
 }
-function completeAll(operations:readonly (()=>void)[]):void{attemptAll(attempt=>{for(const operation of operations)attempt(operation)})}
-function validateRoots(source:HTMLElement,target:HTMLElement):Result<void>{
-  if(!source||!target||source===target||typeof source.addEventListener!=='function'||typeof target.addEventListener!=='function'||source.contains?.(target)||target.contains?.(source)||source.ownerDocument!==target.ownerDocument)
-    return {ok:false,error:{class:'construction',code:'invalid-boundary',message:'Transfer requires two distinct nonnested roots in one document.'}}
-  return {ok:true,value:undefined}
+
+/** The items that a new state of a list shows in another way. */
+function changedItems<ID extends StableID>(previous: ListboxState<ID>, state: ListboxState<ID>): ReadonlySet<ID> {
+  const ids = new Set<ID>()
+  if (previous.cursor.current !== state.cursor.current) {
+    for (const { cursor: { current } } of [previous, state]) if (current !== null) ids.add(current)
+  }
+  if (previous.selection !== state.selection) {
+    for (const id of previous.selection.selected) if (!state.selection.has(id)) ids.add(id)
+    for (const id of state.selection.selected) if (!previous.selection.has(id)) ids.add(id)
+  }
+  return ids
+}
+
+function pressesControl(target: EventTarget | null, row: HTMLElement | null): boolean {
+  for (let element = target as Element | null; element !== null && element !== row; element = element.parentElement) {
+    if (element.matches(CONTROLS)) return true
+  }
+  return false
 }

@@ -1,4 +1,4 @@
-import {createTransfer,tryCreateTransfer,connectTransfer,createTransferController,toTransferEvent,type TransferController,type TransferMoveProposal,type TransferConnection} from '@sectile/dom/transfer'
+import {createTransfer,tryCreateTransfer,connectTransfer,createTransferController,toTransferEvent,type TransferController,type TransferMove,type TransferConnection} from '@sectile/dom/transfer'
 import { createDataTransferFormat, connectDragSource, connectDropTarget, type DataTransferFormat, type DataTransferPayload, type DataTransferRequest } from '@sectile/dom/drag-drop'
 const parcelFormat = createDataTransferFormat({ type: 'application/vnd.sectile.parcel+json', maxBytes: 512,
   decode: source => ({ ok: true, value: { id: source, kind: 'parcel' as const } }),
@@ -34,18 +34,23 @@ connectDropTarget({ element: dragElement, format: parcelFormat, operations: ['co
 // @ts-expect-error Native staging must finish synchronously before drop acknowledgement.
 connectDropTarget({ element: dragElement, format: parcelFormat, operations: ['copy'], maxTypes: 8, onDrop: async () => {} })
 const nodes=[{id:'left',parentID:null},{id:'right',parentID:null},{id:'a',parentID:'left'}] as const
-const result=createTransferController({nodes,sourceID:'left',targetID:'right',source:{value:['a'],highlightedValue:'a'},onMove:proposal=>{const exact:TransferMoveProposal<'left'|'right'|'a'>=proposal;void exact},onValueChange:(_side,value)=>{const exact:readonly ('left'|'right'|'a')[]=value;void exact}})
+const result=createTransferController({nodes,sourceID:'left',targetID:'right',sourceValue:['a'],sourceHighlightedValue:'a',onMove:move=>{const exact:TransferMove<'left'|'right'|'a'>=move;void exact},onSourceValueChange:({value,previousValue})=>{const exact:readonly ('left'|'right'|'a')[]=value;void [exact,previousValue]}})
 toTransferEvent('source',{key:'ArrowRight',ctrlKey:true},'rtl')
-if(result.ok){const controller:TransferController<'left'|'right'|'a'>=result.value;controller.syncControlledValues({source:{value:['a'],highlightedValue:null}});controller.handleEvent({type:'move',from:'source',ids:['a']})
+if(result.ok){const controller:TransferController<'left'|'right'|'a'>=result.value;controller.syncControlledValues({nodes,sourceValue:['a'],sourceHighlightedValue:null});controller.handleEvent({type:'move',from:'source',ids:['a']})
 // @ts-expect-error Events cannot widen source identities.
 controller.handleEvent({type:'move',from:'source',ids:['missing']})
 // @ts-expect-error Controlled pane values retain the source identity domain.
-controller.syncControlledValues({source:{value:['missing']}})
-controller.dispose()}
+controller.syncControlledValues({sourceValue:['missing']})
+// @ts-expect-error The lists are named by the items of the tree.
+controller.configure({sourceID:'missing',targetID:'right'})}
+const records=createTransferController({defaultNodes:[{id:'left',parentID:null,label:'Left'},{id:'right',parentID:null,label:'Right'}],sourceID:'left',targetID:'right',onMove:({nodes})=>{const labels:string[]=nodes.map(node=>node.label);void labels}})
+if(records.ok){const label:string|undefined=records.value.getSnapshot().state.nodes[0]?.label;void label
+// @ts-expect-error The owner gives records of the same kind.
+records.value.syncControlledValues({nodes:[{id:'left',parentID:null}]})}
 // @ts-expect-error Bucket identities cannot widen source node identities.
 createTransferController({nodes,sourceID:'missing',targetID:'right'})
 // @ts-expect-error Default pane values cannot widen source node identities.
-createTransferController({nodes,sourceID:'left',targetID:'right',source:{defaultValue:['missing']}})
+createTransferController({nodes,sourceID:'left',targetID:'right',defaultSourceValue:['missing']})
 declare const sourceRoot:HTMLElement,targetRoot:HTMLElement
 const connection=createTransfer({nodes,sourceID:'left',targetID:'right',sourceRoot,targetRoot,onActivate:(_side,id)=>{const exact:'left'|'right'|'a'=id;void exact}})
 const exact:TransferConnection<'left'|'right'|'a'>=connection
