@@ -1,96 +1,67 @@
+import type { MachineUpdate } from '@sectile/core/revision'
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../error.js'
-import { transitionFailure, fail, ok } from '../internal/foundation.js'
+import type { DateFieldConfiguration, DateFieldController } from '../fields/date-field.js'
+import { dateField } from '../fields/date-format.js'
+import type { DateTimeFieldConfiguration, DateTimeFieldController } from '../fields/date-time-field.js'
+import { dateTimeField } from '../fields/date-time-format.js'
+import type { TimeFieldConfiguration, TimeFieldController, TimeFieldPolicies } from '../fields/time-field.js'
+import { timeField } from '../fields/time-format.js'
+import { isCalendarValueAvailable } from '../internal/calendar-policies.js'
+import { askTime, dayFieldRules, isAnyOf, timeFieldRules, type DateTimePickerFormats } from '../internal/date-time-picker-fields.js'
+import { ok, transitionFailure } from '../internal/foundation.js'
 import { createMachineUpdate } from '../internal/machine.js'
-import { nearestTime, timeLimits } from '../internal/time-bounds.js'
-import { compareDateValues, createDateValue, type DateValue, tryCreateDateValue } from '../values/date.js'
-import { isCalendarValueAvailable, type CalendarViewMode } from '../calendar.js'
 import {
-  compareDateTimeValues,
-  createDateTimeValue,
-  type DateTimeValue,
-  tryCreateDateTimeValue,
-} from '../values/date-time.js'
+  createPickerController,
+  type CalendarCellEvent,
+  type PickerControl,
+  type PickerHost,
+  type PickerListeners,
+  type PickerMachine,
+  type PickerValues,
+} from '../internal/picker-controller.js'
+import { pickerField, type PickerField } from '../internal/picker-fields.js'
 import {
-  applyDatePickerEvent,
-  createDatePickerState,
+  browsePicker,
+  showPickerDate,
+  tryCreatePickerUnitState,
+  type DatePickerEvent,
   type DatePickerPolicies,
   type DatePickerState,
-  tryCreateDatePickerState,
-} from './date-picker.js'
-import { compareTimeValues, createTimeValue, type TimeValue, tryCreateTimeValue } from '../values/time.js'
-import type { TimeFieldPolicies } from '../fields/time-field.js'
+} from '../internal/picker-transition.js'
+import {
+  boundsOf,
+  checkDateTime,
+  checkTime,
+  dateTimeCalendarPolicies,
+  dateTimeChoiceInterval,
+  dateTimeRequired,
+  dateUnavailable,
+  nearestTime,
+  timeLimits,
+  validateDateTimePolicies,
+  type TimeChoiceInterval,
+} from '../internal/time-bounds.js'
+import { compareDateTimeValues, tryCreateDateTimeValue, type DateTimeValue } from '../values/date-time.js'
+import { tryCreateDateValue, type DateValue } from '../values/date.js'
+import { compareTimeValues, tryCreateTimeValue, type TimeValue } from '../values/time.js'
 
-export interface DateTimeChoiceLimits extends Pick<TimeFieldPolicies, 'min' | 'max'> {
-  readonly date: DateValue | null
-  readonly dateTimeMin?: DateTimeValue
-  readonly dateTimeMax?: DateTimeValue
-  readonly opposite?: DateTimeValue
-  readonly endpoint?: 'start' | 'end'
-}
-
-export interface TimeChoiceInterval extends Pick<TimeFieldPolicies, 'min' | 'max'> {
-  readonly empty: boolean
-}
-
-/** Intersect the numeric limits of a time choice for one civil date. */
-export function dateTimeChoiceInterval(limits: DateTimeChoiceLimits): TimeChoiceInterval {
-  const { date, opposite, endpoint } = limits
-  let { min, max, dateTimeMin: lower, dateTimeMax: upper } = limits
-  if (date !== null) {
-    if (opposite !== undefined) {
-      if (endpoint === 'end' && (lower === undefined || compareDateTimeValues(opposite, lower) > 0)) lower = opposite
-      if (endpoint === 'start' && (upper === undefined || compareDateTimeValues(opposite, upper) < 0)) upper = opposite
-    }
-    if (lower !== undefined) {
-      const order = compareDateValues(date, lower.date)
-      if (order < 0) return { empty: true }
-      if (order === 0 && (min === undefined || compareTimeValues(min, lower.time) < 0)) min = lower.time
-    }
-    if (upper !== undefined) {
-      const order = compareDateValues(date, upper.date)
-      if (order > 0) return { empty: true }
-      if (order === 0 && (max === undefined || compareTimeValues(max, upper.time) > 0)) max = upper.time
-    }
-  }
-  return { empty: min !== undefined && max !== undefined && compareTimeValues(min, max) > 0,
-    ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) }
-}
+export { dateTimeCalendarPolicies, dateTimeChoiceInterval } from '../internal/time-bounds.js'
+export type { DateTimeChoiceLimits, TimeChoiceInterval } from '../internal/time-bounds.js'
 
 export interface DateTimePickerState {
   readonly value: DateTimeValue | null
+  /** The time of the value, or the time that the day to be picked takes. */
   readonly time: TimeValue
   readonly calendar: DatePickerState
 }
 
 export type DateTimePickerEvent =
-  | 'open'
-  | 'close'
-  | 'toggle'
-  | 'previous-month'
-  | 'next-month'
-  | 'previous-year'
-  | 'next-year'
-  | 'previous-day'
-  | 'next-day'
-  | 'previous-week'
-  | 'next-week'
-  | 'start-of-week'
-  | 'end-of-week'
-  | 'select-highlighted'
-  | { readonly type: 'set-view-mode'; readonly value: CalendarViewMode }
-  | { readonly type: 'select-month'; readonly value: { readonly year: number; readonly month: number } }
+  | Exclude<DatePickerEvent, { readonly type: 'select' | 'set-value' }>
   | { readonly type: 'select-date'; readonly value: DateValue }
   | { readonly type: 'set-date'; readonly value: DateValue }
   | { readonly type: 'set-time'; readonly value: TimeValue }
   | { readonly type: 'set-value'; readonly value: DateTimeValue | null }
-
-export type DateTimePickerCommand =
-  | { readonly type: 'value-committed'; readonly value: DateTimeValue | null }
-  | { readonly type: 'time-changed'; readonly value: TimeValue }
-  | { readonly type: 'highlight-changed'; readonly value: DateValue }
-  | { readonly type: 'view-mode-changed'; readonly value: CalendarViewMode }
-  | { readonly type: 'open-changed'; readonly open: boolean }
 
 export interface DateTimePickerPolicies {
   readonly date?: DatePickerPolicies
@@ -108,28 +79,7 @@ export interface DateTimePickerPolicies {
 
 export type DateTimePickerUnavailablePredicate = NonNullable<DateTimePickerPolicies['unavailable']>
 
-const noDate = (): boolean => true
-
-/**
- * The calendar policies of a date-time picker: its date policies narrowed to the dates its `min` and `max` reach.
- * Returns `policies.date` itself when neither bound is set.
- */
-export function dateTimeCalendarPolicies(
-  policies: Pick<DateTimePickerPolicies, 'date' | 'min' | 'max'>,
-): DatePickerPolicies | undefined {
-  const { date, min, max } = policies
-  if (min === undefined && max === undefined) return date
-  const start = min !== undefined && (date?.min === undefined || compareDateValues(min.date, date.min) > 0) ? min.date : date?.min
-  const end = max !== undefined && (date?.max === undefined || compareDateValues(max.date, date.max) < 0) ? max.date : date?.max
-  // Disjoint date and date-time bounds leave no selectable day.
-  if (start !== undefined && end !== undefined && compareDateValues(start, end) > 0) return { ...date, unavailable: noDate }
-  return { ...date, ...(start === undefined ? {} : { min: start }), ...(end === undefined ? {} : { max: end }) }
-}
-
-export interface DateTimePickerUpdate {
-  readonly state: DateTimePickerState
-  readonly commands: readonly DateTimePickerCommand[]
-}
+export type DateTimePickerUpdate = MachineUpdate<DateTimePickerState, never>
 
 export interface DateTimePickerStateInput {
   readonly value?: DateTimeValue | null
@@ -138,195 +88,157 @@ export interface DateTimePickerStateInput {
   readonly calendar?: Partial<DatePickerState>
 }
 
-export function createDateTimePickerState(
-  input: DateTimePickerStateInput = {},
-): DateTimePickerState {
-  return unwrap(tryCreateDateTimePickerState(input))
-}
+const MIDNIGHT: TimeValue = /* @__PURE__ */ Object.freeze({ hour: 0, minute: 0, second: 0, millisecond: 0 })
 
-export function tryCreateDateTimePickerState(
-  input: DateTimePickerStateInput = {},
-): TemporalResult<DateTimePickerState> {
-  const value = input.value ?? null
-  const validValue = value === null ? ok(null) : tryCreateDateTimeValue(value.date, value.time)
-  if (!validValue.ok) return validValue
-  const requestedTime = validValue.value?.time ?? input.time ?? Object.freeze({
-    hour: 0,
-    minute: 0,
-    second: 0,
-    millisecond: 0,
-  })
-  const time = tryCreateTimeValue(
-    requestedTime.hour,
-    requestedTime.minute,
-    requestedTime.second,
-    requestedTime.millisecond,
-  )
+export function createDateTimePickerState(input: DateTimePickerStateInput = {}): DateTimePickerState { return unwrap(tryCreateDateTimePickerState(input)) }
+
+export function tryCreateDateTimePickerState(input: DateTimePickerStateInput = {}): TemporalResult<DateTimePickerState> {
+  const value = input.value === undefined || input.value === null ? ok(null) : tryCreateDateTimeValue(input.value.date, input.value.time)
+  if (!value.ok) return value
+  const { hour, minute, second, millisecond } = value.value?.time ?? input.time ?? MIDNIGHT
+  const time = tryCreateTimeValue(hour, minute, second, millisecond)
   if (!time.ok) return time
-  const fallback = validValue.value?.date
-  const calendar = tryCreateDatePickerState({
-    value: null,
-    ...(input.referenceDate === undefined ? {} : { referenceDate: input.referenceDate }),
-    ...input.calendar,
-    ...(input.calendar?.highlighted === undefined && fallback !== undefined ? { highlighted: fallback } : {}),
-  })
-  if (!calendar.ok) return calendar
-  return ok(Object.freeze({ value: validValue.value, time: time.value, calendar: calendar.value }))
+  const highlighted = input.calendar?.highlighted ?? value.value?.date
+  const calendar = tryCreatePickerUnitState({
+    ...input.referenceDate === undefined ? {} : { referenceDate: input.referenceDate },
+    ...input.calendar, ...highlighted === undefined ? {} : { highlighted }, value: null,
+  }, 'day')
+  return calendar.ok ? ok(Object.freeze({ value: value.value, time: time.value, calendar: calendar.value })) : calendar
 }
 
+/** Picks a day and a time apart from each other. The picker stays open, because the time may follow the day. */
 export function applyDateTimePickerEvent(
-  state: DateTimePickerState,
-  event: DateTimePickerEvent,
-  policies: DateTimePickerPolicies = {},
+  state: DateTimePickerState, event: DateTimePickerEvent, policies: DateTimePickerPolicies = {},
 ): TemporalResult<DateTimePickerUpdate> {
   const valid = tryCreateDateTimePickerState(state)
   if (!valid.ok) return transitionFailure(valid)
-  const policy = validatePolicies(policies)
-  if (!policy.ok) return policy
-
-  if (typeof event === 'object' && event.type === 'set-value') {
-    return commitValue(valid.value, event.value, policies)
-  }
-  if (typeof event === 'object' && event.type === 'set-time') {
-    const time = validateTime(event.value, policies.time)
-    if (!time.ok) return time
-    // Without a day there is no value to commit: the time waits for the day the user picks.
-    if (valid.value.value === null) {
-      return createMachineUpdate(
-        Object.freeze({ ...valid.value, time: time.value }),
-        compareTimeValues(valid.value.time, time.value) === 0 ? [] : [{ type: 'time-changed', value: time.value }],
-      )
+  const checked = checkPolicies(policies)
+  if (!checked.ok) return checked
+  const { value } = valid.value
+  if (event === 'select-highlighted') return pickDate(state, state.calendar.highlighted, policies)
+  if (typeof event === 'object') {
+    switch (event.type) {
+      case 'select-date':
+      case 'set-date': return pickDate(state, event.value, policies)
+      case 'set-value':
+        if (event.value !== null) return commit(state, event.value, policies, event.value.date)
+        return policies.required === true ? dateTimeRequired('date-time') : createMachineUpdate(pickerState(state, { ...state, value: null }))
+      case 'set-time': {
+        if (value !== null) return commit(state, { date: value.date, time: event.value }, policies)
+        // Without a day there is no value to commit: the time waits for the day that a person picks.
+        const time = checkTime(event.value, policies.time, 'date-time-picker-time')
+        return time.ok ? createMachineUpdate(pickerState(state, { ...state, time: time.value })) : time
+      }
     }
-    const value = tryCreateDateTimeValue(valid.value.value.date, time.value)
-    return value.ok ? commitValue(valid.value, value.value, policies) : value
   }
-  if (event === 'select-highlighted') {
-    return selectDate(valid.value, valid.value.calendar.highlighted, policies)
-  }
-  if (typeof event === 'object' && (event.type === 'select-date' || event.type === 'set-date')) {
-    return selectDate(valid.value, event.value, policies)
-  }
-
-  const update = applyDatePickerEvent(valid.value.calendar, event, dateTimeCalendarPolicies(policies))
-  if (!update.ok) return update
-  return createMachineUpdate(
-    Object.freeze({ value: valid.value.value, time: valid.value.time, calendar: update.value.state }),
-    update.value.commands.flatMap((command): DateTimePickerCommand[] =>
-      command.type === 'highlight-changed' || command.type === 'view-mode-changed' || command.type === 'open-changed' ? [command] : []),
-  )
+  const calendar = browsePicker(state.calendar, event, dateTimeCalendarPolicies(policies))
+  return calendar.ok ? createMachineUpdate(pickerState(state, { ...state, calendar: calendar.value.state })) : calendar
 }
 
-function selectDate(
-  state: DateTimePickerState,
-  requested: DateValue,
-  policies: DateTimePickerPolicies,
-): TemporalResult<DateTimePickerUpdate> {
+/** The times that `set-time` takes in this state, as far as the bounds decide it. */
+export function dateTimePickerTimeInterval({ value }: Pick<DateTimePickerState, 'value'>, policies: DateTimePickerPolicies = {}): TimeChoiceInterval {
+  return dateTimeChoiceInterval(value === null ? { ...boundsOf(policies.time), date: null } : timeLimits(value.date, policies.time, policies))
+}
+
+function checkPolicies(policies: DateTimePickerPolicies): TemporalResult<unknown> {
+  const checked = validateDateTimePolicies(policies, 'date-time')
+  return checked.ok && policies.defaultTime !== undefined ? checkTime(policies.defaultTime, policies.time, 'date-time-picker-time') : checked
+}
+
+function pickDate(state: DateTimePickerState, requested: DateValue, policies: DateTimePickerPolicies): TemporalResult<DateTimePickerUpdate> {
   const date = tryCreateDateValue(requested.year, requested.month, requested.day)
   if (!date.ok) return transitionFailure(date)
-  if (!isCalendarValueAvailable(date.value, dateTimeCalendarPolicies(policies))) {
-    return fail(
-      'transition-rejection',
-      'date-time-picker-date-unavailable',
-      'Date-time picker date is outside its selectable domain.',
-    )
-  }
+  if (!isCalendarValueAvailable(date.value, dateTimeCalendarPolicies(policies))) return dateUnavailable('date-time')
   // The calendar offers this day, so a time the day does not allow moves to the nearest one it does.
   const time = nearestTime(state.time, dateTimeChoiceInterval(timeLimits(date.value, policies.time, policies)))
-  const value = tryCreateDateTimeValue(date.value, time)
-  return value.ok ? commitValue(state, value.value, policies) : value
+  return commit(state, { date: date.value, time }, policies, date.value)
 }
 
-function commitValue(
-  state: DateTimePickerState,
-  requested: DateTimeValue | null,
-  policies: DateTimePickerPolicies,
+/** Takes a value and shows a day. Without a day the calendar stays where a person browsed to. */
+function commit(
+  state: DateTimePickerState, requested: DateTimeValue, policies: DateTimePickerPolicies, shown?: DateValue,
 ): TemporalResult<DateTimePickerUpdate> {
-  if (requested === null) {
-    if (policies.required === true) {
-      return fail(
-        'transition-rejection',
-        'date-time-picker-value-required',
-        'Date-time picker requires a value.',
-      )
-    }
-    return createMachineUpdate(
-      Object.freeze({ value: null, time: state.time, calendar: state.calendar }),
-      [{ type: 'value-committed', value: null }],
-    )
-  }
-  const value = validateValue(requested, policies)
-  if (!value.ok) return value
-  const calendar = tryCreateDatePickerState({
-    value: null,
-    highlighted: value.value.date,
-    view: { year: value.value.date.year, month: value.value.date.month },
-    viewMode: state.calendar.viewMode,
-    open: state.calendar.open,
-  })
-  if (!calendar.ok) return calendar
-  return createMachineUpdate(
-    Object.freeze({ value: value.value, time: value.value.time, calendar: calendar.value }),
-    [
-      { type: 'value-committed', value: value.value },
-      ...(compareTimeValues(state.time, value.value.time) === 0
-        ? []
-        : [{ type: 'time-changed' as const, value: value.value.time }]),
-      ...(compareDateValues(state.calendar.highlighted, value.value.date) === 0
-        ? []
-        : [{ type: 'highlight-changed' as const, value: value.value.date }]),
-    ],
-  )
+  const value = checkDateTime(requested, policies, 'date-time-picker-time')
+  return value.ok ? createMachineUpdate(pickerState(state, {
+    value: value.value, time: value.value.time, calendar: shown === undefined ? state.calendar : showPickerDate(state.calendar, shown),
+  })) : value
 }
 
-function validateValue(
-  requested: DateTimeValue,
-  policies: DateTimePickerPolicies,
-): TemporalResult<DateTimeValue> {
-  const value = tryCreateDateTimeValue(requested.date, requested.time)
-  if (!value.ok) return transitionFailure(value)
-  if (!isCalendarValueAvailable(value.value.date, policies.date)) {
-    return fail('transition-rejection', 'date-time-picker-date-unavailable', 'Date-time picker date is outside its selectable domain.')
-  }
-  const time = validateTime(value.value.time, policies.time)
-  if (!time.ok) return time
-  if (policies.min !== undefined && compareDateTimeValues(value.value, policies.min) < 0) {
-    return fail('transition-rejection', 'date-time-picker-value-below-minimum', 'Date-time picker value is below its minimum.')
-  }
-  if (policies.max !== undefined && compareDateTimeValues(value.value, policies.max) > 0) {
-    return fail('transition-rejection', 'date-time-picker-value-above-maximum', 'Date-time picker value is above its maximum.')
-  }
-  if (policies.unavailable?.(value.value) === true) {
-    return fail('transition-rejection', 'date-time-picker-value-unavailable', 'Date-time picker value is unavailable.')
-  }
-  return value
+/** The state with these parts. What is the same as before stays the same object. */
+function pickerState(previous: DateTimePickerState, next: DateTimePickerState): DateTimePickerState {
+  const same = previous.value === next.value || (previous.value !== null && next.value !== null && compareDateTimeValues(previous.value, next.value) === 0)
+  const value = same ? previous.value : next.value
+  const time = compareTimeValues(previous.time, next.time) === 0 ? previous.time : next.time
+  const { calendar } = next
+  return same && time === previous.time && calendar === previous.calendar ? previous : Object.freeze({ value, time, calendar })
 }
 
-function validateTime(value: TimeValue, policies: TimeFieldPolicies = {}): TemporalResult<TimeValue> {
-  const valid = tryCreateTimeValue(value.hour, value.minute, value.second, value.millisecond)
-  if (!valid.ok) return transitionFailure(valid)
-  if (policies.min !== undefined && compareTimeValues(valid.value, policies.min) < 0) {
-    return fail('transition-rejection', 'date-time-picker-time-below-minimum', 'Date-time picker time is below its minimum.')
-  }
-  if (policies.max !== undefined && compareTimeValues(valid.value, policies.max) > 0) {
-    return fail('transition-rejection', 'date-time-picker-time-above-maximum', 'Date-time picker time is above its maximum.')
-  }
-  return valid
+/** What an application can change while the picker is in use. What it leaves out takes its default. */
+export interface DateTimePickerConfiguration extends DateTimePickerFormats {
+  readonly policies?: DateTimePickerPolicies
 }
 
-function validatePolicies(policies: DateTimePickerPolicies): TemporalResult<true> {
-  if (policies.unavailable !== undefined && typeof policies.unavailable !== 'function') {
-    return fail('construction', 'invalid-date-time-picker-unavailable-policy', 'Date-time picker unavailable policy must be a function.')
+/** What the owner holds now. Each value is given exactly when the picker was created with it. */
+export type DateTimePickerControlledValues = PickerValues<DateTimeValue>
+export interface DateTimePickerControllerOptions extends DateTimePickerConfiguration, DateTimePickerControlledValues, PickerListeners<DateTimeValue> {}
+
+/** A picker of a date with a time without a screen. */
+export interface DateTimePickerController<Input>
+  extends PickerControl<
+    DateTimePickerConfiguration, DateTimePickerState, DateTimePickerEvent, Input, DateTimePickerControlledValues, CalendarCellEvent<DateTimePickerEvent>
+  > {
+  /**
+   * The text fields of the picker: one for the whole value, and one each for its date and its time. They ask the picker
+   * for what a person types, so a host only shows the ones it has room for.
+   */
+  readonly fields: {
+    readonly dateTime: PickerField<DateTimeFieldController<Input>, DateTimeFieldConfiguration>
+    readonly date: PickerField<DateFieldController<Input>, DateFieldConfiguration>
+    readonly time: PickerField<TimeFieldController<Input>, TimeFieldConfiguration>
   }
-  if (policies.defaultTime !== undefined) {
-    const time = validateTime(policies.defaultTime, policies.time)
-    if (!time.ok) return time
-  }
-  for (const bound of [policies.min, policies.max]) {
-    const valid = bound === undefined ? undefined : tryCreateDateTimeValue(bound.date, bound.time)
-    if (valid?.ok === false) return valid
-  }
-  if (policies.min !== undefined && policies.max !== undefined && compareDateTimeValues(policies.min, policies.max) > 0) {
-    return fail('construction', 'inverted-date-time-picker-bounds', 'Date-time picker minimum must not follow its maximum.')
-  }
-  return ok(true)
+}
+
+const machine: PickerMachine<
+  DateTimePickerConfiguration, DateTimePickerState, DateTimePickerEvent, DateTimeValue, CalendarCellEvent<DateTimePickerEvent>
+> = {
+  name: 'date-time picker', unit: 'day', nested: true,
+  rules: ({ policies = {} }) => {
+    const checked = checkPolicies(policies)
+    return checked.ok ? ok(dateTimeCalendarPolicies(policies) ?? {}) : checked
+  },
+  create: ({ policies }, input) => tryCreateDateTimePickerState({ ...(policies?.defaultTime && { time: policies.defaultTime }), ...input }),
+  apply: ({ policies }, state, event) => applyDateTimePickerEvent(state, event, policies),
+  hold: ({ value, time }, proposed) => Object.freeze({ ...proposed, value, time }),
+  days: ({ date }) => [date],
+  same: (left, right) => compareDateTimeValues(left, right) === 0,
+  pick: (value) => ({ type: 'select-date', value }),
+}
+
+export function createDateTimePickerController<Input>(
+  options: DateTimePickerControllerOptions, host: PickerHost<Input>,
+): TemporalResult<DateTimePickerController<Input>> {
+  const created = createPickerController(machine, options, { host, parts: {
+    dateTime: pickerField(dateTimeField, {
+      configuration: ({ format, policies: { time, unavailable, required = false, ...policies } = {}, disabled = false, readOnly = false }: DateTimePickerConfiguration) => ({
+        ...(format && { format }), disabled, readOnly,
+        policies: { ...boundsOf(policies), required, ...(unavailable && { unavailable }), ...(time?.step && { step: time.step }) },
+      }),
+      read: ({ value }: DateTimePickerState) => value,
+      ask: (value) => ok<DateTimePickerEvent>({ type: 'set-value', value }),
+      replaces: isAnyOf('select-highlighted', 'select-date', 'set-date', 'set-time', 'set-value'),
+    }),
+    date: pickerField(dateField, {
+      configuration: (configuration: DateTimePickerConfiguration) => dayFieldRules(configuration),
+      read: ({ value }: DateTimePickerState) => value?.date ?? null,
+      ask: (value) => ok<DateTimePickerEvent>(value === null ? { type: 'set-value', value } : { type: 'set-date', value }),
+      replaces: isAnyOf('select-highlighted', 'select-date', 'set-date', 'set-value'),
+    }),
+    time: pickerField(timeField, {
+      configuration: (configuration: DateTimePickerConfiguration) => timeFieldRules(configuration, configuration.policies?.time),
+      read: ({ time }: DateTimePickerState) => time,
+      ask: (value, picker) => askTime(value, picker, (time): DateTimePickerEvent => ({ type: 'set-time', value: time })),
+      replaces: isAnyOf('set-time', 'set-value'),
+    }),
+  } })
+  return created.ok ? ok(Object.freeze({ ...created.value.controller, fields: created.value.fields })) : created
 }

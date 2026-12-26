@@ -1,69 +1,74 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../../error.js'
-import { applyPeriodPickerNavigation, type PeriodPickerNavigationEvent } from './period.navigation.js'
-export type {
-  PeriodPickerNavigationEvent,
-} from './period.navigation.js'
-import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
-import { createCalendarPeriodPolicies, isCalendarPeriodAvailable } from '../../calendar.js'
+import { isCalendarPeriodAvailable, type CalendarEvent } from '../../calendar.js'
 import {
-  applyDatePickerEvent,
-  tryCreateDatePickerState,
-  type DatePickerCommand,
+  createUnitCalendarController,
+  createUnitPickerController,
+  type UnitCalendarController,
+  type UnitCalendarOptions,
+  type UnitPickerController,
+  type UnitPickerOptions,
+} from '../../internal/date-picker-controller.js'
+import type { CalendarHost, PickerHost } from '../../internal/picker-controller.js'
+import {
+  applyPickerUnitEvent,
+  tryCreatePickerUnitState,
   type DatePickerEvent,
   type DatePickerPolicies,
   type DatePickerState,
   type DatePickerStateInput,
   type DatePickerUpdate,
-} from '../date-picker.js'
+} from '../../internal/picker-transition.js'
+import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
+
+export type { PeriodPickerNavigationEvent } from '../../calendar.js'
+
+/** A month is named by its first day. */
 export type MonthPickerValue = DateValue
 export type MonthPickerState = DatePickerState
 export type MonthPickerStateInput = DatePickerStateInput
-export type MonthPickerEvent = DatePickerEvent | PeriodPickerNavigationEvent
-export type MonthPickerCommand = DatePickerCommand
+export type MonthPickerEvent = DatePickerEvent
 export type MonthPickerPolicies = DatePickerPolicies
 export type MonthPickerUpdate = DatePickerUpdate
 
-export function createMonthPickerValue(year: number, month: number): MonthPickerValue {
-  return createDateValue(year, month, 1)
-}
+export function createMonthPickerValue(year: number, month: number): MonthPickerValue { return createDateValue(year, month, 1) }
 
-export function tryCreateMonthPickerValue(year: number, month: number): TemporalResult<MonthPickerValue> {
-  return tryCreateDateValue(year, month, 1)
-}
+export function tryCreateMonthPickerValue(year: number, month: number): TemporalResult<MonthPickerValue> { return tryCreateDateValue(year, month, 1) }
 
-export function createMonthPickerState(input: MonthPickerStateInput = {}): MonthPickerState {
-  return unwrap(tryCreateMonthPickerState(input))
-}
+export function createMonthPickerState(input: MonthPickerStateInput = {}): MonthPickerState { return unwrap(tryCreateMonthPickerState(input)) }
 
 export function tryCreateMonthPickerState(input: MonthPickerStateInput = {}): TemporalResult<MonthPickerState> {
-  if (input.value === undefined || input.value === null) return tryCreateDatePickerState(input)
-  const value = tryCreateMonthPickerValue(input.value.year, input.value.month)
-  return value.ok ? tryCreateDatePickerState({ ...input, value: value.value }) : value
+  return tryCreatePickerUnitState(input, 'month')
 }
 
-export function applyMonthPickerEvent(state: MonthPickerState, event: MonthPickerEvent, requested: MonthPickerPolicies = {}): TemporalResult<MonthPickerUpdate> {
-  const policies = createCalendarPeriodPolicies(requested, { unit: 'month' })
-  const valid = tryCreateMonthPickerState(state)
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
-  if (typeof event === 'object' && event.type === 'navigate-period') return applyPeriodPickerNavigation(valid.value, event, policies)
-  if (event === 'select-highlighted' || (typeof event === 'object' && event.type === 'select-month')) {
-    const requested = event === 'select-highlighted' ? valid.value.highlighted : event.value
-    const value = tryCreateMonthPickerValue(requested.year, requested.month)
-    if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
-    return applyDatePickerEvent(valid.value, { type: 'select', value: value.value }, policies)
-  }
-  if (typeof event === 'object' && (event.type === 'select' || event.type === 'set-value') && event.value !== null) {
-    const value = tryCreateMonthPickerValue(event.value.year, event.value.month)
-    if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
-    return applyDatePickerEvent(valid.value, { ...event, value: value.value }, policies)
-  }
-  return applyDatePickerEvent(valid.value, event, policies)
+/** Moves from month to month and stops only at one that can be picked. `select-month` picks here instead of browsing. */
+export function applyMonthPickerEvent(state: MonthPickerState, event: MonthPickerEvent, policies: MonthPickerPolicies = {}): TemporalResult<MonthPickerUpdate> {
+  return applyPickerUnitEvent(state, event, policies, 'month')
 }
 
 /** A month is available when it overlaps the bounds and its first day is not refused, as the picker decides. */
 export function isMonthPickerValueAvailable(value: MonthPickerValue, policies: MonthPickerPolicies = {}): boolean {
   return isCalendarPeriodAvailable(value, { unit: 'month', policies })
+}
+
+export type MonthPickerControllerOptions = UnitPickerOptions<MonthPickerValue>
+/** A picker of a month without a screen. */
+export type MonthPickerController<Input> = UnitPickerController<MonthPickerEvent, Input>
+
+export function createMonthPickerController<Input>(
+  options: MonthPickerControllerOptions, host: PickerHost<Input>,
+): TemporalResult<MonthPickerController<Input>> {
+  return createUnitPickerController('month', options, host)
+}
+
+export type MonthCalendarControllerOptions = UnitCalendarOptions<MonthPickerValue>
+/** A calendar for a month without a screen. */
+export type MonthCalendarController<Input> = UnitCalendarController<CalendarEvent, Input>
+
+export function createMonthCalendarController<Input>(
+  options: MonthCalendarControllerOptions, host: CalendarHost<Input>,
+): TemporalResult<MonthCalendarController<Input>> {
+  return createUnitCalendarController('month', options, host)
 }
 
 export {

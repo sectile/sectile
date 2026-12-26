@@ -110,7 +110,8 @@ export function isLeapYear(year: number): boolean {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
 }
 
-function dateToOrdinal(value: DateValue): number {
+/** The number of a day, counted from a fixed one. Not part of a public entry. */
+export function dateToOrdinal(value: DateValue): number {
   let year = value.year
   const month = value.month
   year -= month <= 2 ? 1 : 0
@@ -122,7 +123,8 @@ function dateToOrdinal(value: DateValue): number {
   return era * 146097 + dayOfEra
 }
 
-function ordinalToDate(ordinal: number): DateValue {
+/** The day that `dateToOrdinal` gave the number to. Not part of a public entry. */
+export function ordinalToDate(ordinal: number): DateValue {
   const era = Math.floor(ordinal / 146097)
   const dayOfEra = ordinal - era * 146097
   const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36524) - Math.floor(dayOfEra / 146096)) / 365)

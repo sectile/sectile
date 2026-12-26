@@ -1,60 +1,91 @@
+import type { InteractionStateInput } from '@sectile/core/interaction'
+import type { ControlHost } from '@sectile/core/owned-controller'
 import { unwrap } from '@sectile/core/result'
 import type { TextEditingState } from '@sectile/core/text'
 import type { TemporalResult } from '../error.js'
-import { applyDateFieldEvent, tryCreateDateFieldState, reformatDateFieldState, type DateFieldEvent, type DateFieldGranularity, type DateFieldPolicies, type DateFieldState, type DateFieldFormat } from './date-field.js'
-import { compareDateValues, tryCreateDateRange, type DateRange, type DateValue } from '../values/date.js'
-import { fail } from '../internal/foundation.js'
-import { applyRangeFieldEvent, tryCreateRangeFieldState, reformatRangeFieldState,
-  type RangeFieldConstruction, type RangeFieldTransition, type RangeFieldPresentation } from '../internal/range-field.js'
+import { createRangeFieldController, type RangeFieldControlledValues, type RangeFieldController, type RangeFieldControllerListeners } from '../internal/range-field-controller.js'
+import { applyRangeFieldEvent, tryCreateRangeFieldState } from '../internal/range-field.js'
+import type { DateRange, DateValue } from '../values/date.js'
+import type { DateFieldEvent, DateFieldPolicies, DateFieldState } from './date-field.js'
+import { dateField, type DateFieldFormat, type DateFieldGranularity, type DateFieldStyle } from './date-format.js'
 
 export type DateRangeFieldEndpoint = 'start' | 'end'
-export interface DateRangeFieldState { readonly value: DateRange | null; readonly start: DateFieldState; readonly end: DateFieldState; readonly active: DateRangeFieldEndpoint }
-export interface DateRangeFieldStateInput { readonly value?: DateRange | null; readonly startValue?: DateValue | null; readonly endValue?: DateValue | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly startFormat?: DateFieldFormat; readonly endFormat?: DateFieldFormat; readonly active?: DateRangeFieldEndpoint; readonly granularity?: DateFieldGranularity }
-export type DateRangeFieldEvent = { readonly type: 'field'; readonly endpoint: DateRangeFieldEndpoint; readonly event: DateFieldEvent } | { readonly type: 'focus'; readonly endpoint: DateRangeFieldEndpoint } | 'cancel'
-export type DateRangeFieldCommand = { readonly type: 'input-state-changed'; readonly endpoint: DateRangeFieldEndpoint; readonly value: TextEditingState } | { readonly type: 'range-committed'; readonly value: DateRange | null } | { readonly type: 'focus-endpoint'; readonly endpoint: DateRangeFieldEndpoint }
+
+export interface DateRangeFieldState {
+  /** The range, or null while an end is empty. */
+  readonly value: DateRange | null
+  readonly start: DateFieldState
+  readonly end: DateFieldState
+  /** The end that a person is in. */
+  readonly active: DateRangeFieldEndpoint
+}
+
+export interface DateRangeFieldStateInput {
+  readonly value?: DateRange | null
+  readonly startValue?: DateValue | null
+  readonly endValue?: DateValue | null
+  readonly startInputState?: TextEditingState
+  readonly endInputState?: TextEditingState
+  readonly startFormat?: DateFieldFormat
+  readonly endFormat?: DateFieldFormat
+  readonly active?: DateRangeFieldEndpoint
+  readonly granularity?: DateFieldGranularity
+}
+
+export type DateRangeFieldEvent =
+  | { readonly type: 'field'; readonly endpoint: DateRangeFieldEndpoint; readonly event: DateFieldEvent }
+  | { readonly type: 'focus'; readonly endpoint: DateRangeFieldEndpoint }
+  /** Takes both typed texts together, so that a later range may be typed over an earlier one. */
+  | 'commit'
+  | 'cancel'
+
+export interface DateRangeFieldCommand {
+  readonly type: 'focus-endpoint'
+  readonly endpoint: DateRangeFieldEndpoint
+}
+
+/** `required` counts for the range: one end may still be empty while the other is typed. */
 export interface DateRangeFieldPolicies extends DateFieldPolicies {}
-export interface DateRangeFieldUpdate { readonly state: DateRangeFieldState; readonly commands: readonly DateRangeFieldCommand[] }
 
-const construction: RangeFieldConstruction<DateValue, DateRange, DateFieldState, DateFieldFormat> = {
-  createField: tryCreateDateFieldState, createRange: tryCreateDateRange,
-  endpointError: { code: 'invalid-date-range-field-endpoint', message: 'Date range field active endpoint must be start or end.' },
-  invertedError: { code: 'inverted-date-range-field', message: 'Date range field start must not be after end.' },
-}
-// Only private plain data is copied; unused editing/presentation records have no effects.
-const transition: RangeFieldTransition<DateValue, DateRange, DateFieldState, DateFieldFormat, DateFieldEvent, DateRangeFieldPolicies> = /* @__PURE__ */ Object.assign({}, construction, {
-  applyField: applyDateFieldEvent, compare: compareDateValues,
-  requiredError: { code: 'date-range-field-value-required' as const, message: 'Date range field requires a range.' },
-})
-const presentation: RangeFieldPresentation<DateValue, DateRange, DateFieldState, DateFieldFormat> = /* @__PURE__ */ Object.assign({}, construction, { reformatField: reformatDateFieldState })
-
-function fieldConstructions<Spec extends typeof construction>(spec: Spec): Readonly<Record<DateFieldGranularity, Spec>> {
-  const forPeriod = (granularity: 'month' | 'year'): Spec => ({ ...spec,
-    createField: (value: DateValue | null, input?: TextEditingState, format?: DateFieldFormat) =>
-      tryCreateDateFieldState(value, input, format, granularity) })
-  return { day: spec, month: forPeriod('month'), year: forPeriod('year') }
-}
-const constructions = /* @__PURE__ */ fieldConstructions(construction)
-const transitions = /* @__PURE__ */ fieldConstructions(transition)
-const presentations = /* @__PURE__ */ fieldConstructions(presentation)
-
-function validGranularity(value: DateFieldGranularity): boolean {
-  return value === 'day' || value === 'month' || value === 'year'
+export interface DateRangeFieldUpdate {
+  readonly state: DateRangeFieldState
+  readonly commands: readonly DateRangeFieldCommand[]
 }
 
-function invalidGranularity(errorClass: 'construction' | 'transition-rejection' = 'construction'): TemporalResult<never> {
-  return fail(errorClass, 'invalid-date-field-format', 'Date field granularity must be day, month or year.')
+export function createDateRangeFieldState(input: DateRangeFieldStateInput = {}): DateRangeFieldState {
+  return unwrap(tryCreateDateRangeFieldState(input))
 }
 
-export function createDateRangeFieldState(input: DateRangeFieldStateInput = {}): DateRangeFieldState { return unwrap(tryCreateDateRangeFieldState(input)) }
 export function tryCreateDateRangeFieldState(input: DateRangeFieldStateInput = {}): TemporalResult<DateRangeFieldState> {
-  const granularity = input.granularity ?? 'day'
-  return validGranularity(granularity) ? tryCreateRangeFieldState(constructions[granularity], input) : invalidGranularity()
+  return tryCreateRangeFieldState(dateField, input, granularityOf(input))
 }
-export function applyDateRangeFieldEvent(state: DateRangeFieldState, event: DateRangeFieldEvent, policies: DateRangeFieldPolicies = {}): TemporalResult<DateRangeFieldUpdate> {
-  const granularity = state.start.granularity ?? 'day'
-  return validGranularity(granularity) ? applyRangeFieldEvent(transitions[granularity], state, event, policies) : invalidGranularity('transition-rejection')
+
+export function applyDateRangeFieldEvent(
+  state: DateRangeFieldState, event: DateRangeFieldEvent, policies: DateRangeFieldPolicies = {},
+): TemporalResult<DateRangeFieldUpdate> {
+  return applyRangeFieldEvent(dateField, state, event, policies)
 }
-export function reformatDateRangeFieldState(state: DateRangeFieldState, format?: DateFieldFormat): TemporalResult<DateRangeFieldState> {
-  const granularity = state.start.granularity ?? 'day'
-  return validGranularity(granularity) ? reformatRangeFieldState(presentations[granularity], state, format) : invalidGranularity()
+
+/** What an application can change while the field is in use. What it leaves out takes its default. */
+export interface DateRangeFieldConfiguration extends InteractionStateInput, DateFieldStyle {
+  readonly policies?: DateRangeFieldPolicies
+}
+
+/** What the owner holds now. Each value is given exactly when the field was created with it. */
+export type DateRangeFieldControlledValues = RangeFieldControlledValues<DateValue>
+export interface DateRangeFieldControllerOptions
+  extends DateRangeFieldConfiguration, DateRangeFieldControlledValues, RangeFieldControllerListeners<DateValue> {}
+
+/** The two fields of a date range, without a screen. */
+export type DateRangeFieldController<Input, Effect> =
+  RangeFieldController<DateValue, DateRangeFieldConfiguration, DateRangeFieldState, DateRangeFieldEvent, Input, Effect>
+
+export function createDateRangeFieldController<Input, Effect>(
+  options: DateRangeFieldControllerOptions, host: ControlHost<Input, DateRangeFieldEvent, DateRangeFieldCommand, Effect, DateRangeFieldState>,
+): TemporalResult<DateRangeFieldController<Input, Effect>> {
+  return createRangeFieldController(dateField, options, host)
+}
+
+function granularityOf({ granularity }: { readonly granularity?: DateFieldGranularity }): { readonly granularity?: DateFieldGranularity } {
+  return granularity === undefined ? {} : { granularity }
 }

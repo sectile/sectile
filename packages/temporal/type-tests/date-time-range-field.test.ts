@@ -3,7 +3,7 @@ import { createTimeValue, createTimeFieldFormat } from '@sectile/temporal/time-f
 import { createDateTimeValue, createDateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import {
   createDateTimeRangeFieldState, tryCreateDateTimeRangeFieldState, applyDateTimeRangeFieldEvent,
-  reformatDateTimeRangeFieldState, type DateTimeRangeFieldState, type DateTimeRangeFieldEvent,
+  type DateTimeRangeFieldState, type DateTimeRangeFieldEvent,
   type DateTimeRangeFieldPolicies, type DateTimeRangeFieldCommand,
 } from '@sectile/temporal/date-time-range-field'
 import type { TemporalOwnErrorCode } from '@sectile/temporal'
@@ -21,11 +21,12 @@ const result = applyDateTimeRangeFieldEvent(state, event, policies)
 if (result.ok) {
   for (const command of result.value.commands) {
     const typed: DateTimeRangeFieldCommand = command
-    if (typed.type === 'range-committed') typed.value?.end.time.minute satisfies number | undefined
+    typed.endpoint satisfies 'start' | 'end'
   }
+  result.value.state.value?.end.time.minute satisfies number | undefined
 }
+applyDateTimeRangeFieldEvent(state, 'commit', policies)
 tryCreateDateTimeRangeFieldState({ value: { start: value, end: value } })
-reformatDateTimeRangeFieldState(state, format)
 const newErrors: readonly TemporalOwnErrorCode[] = [
   'date-time-range-field-value-required', 'invalid-date-time-range-field-endpoint', 'inverted-date-time-range-field',
 ]

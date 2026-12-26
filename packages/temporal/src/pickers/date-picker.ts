@@ -1,72 +1,44 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../error.js'
+import { createUnitPickerController, type UnitPickerController, type UnitPickerOptions } from '../internal/date-picker-controller.js'
+import type { PickerHost, PickerValues } from '../internal/picker-controller.js'
 import {
-  applyCalendarEvent,
-  tryCreateCalendarState,
-  type CalendarCommand,
-  type CalendarEvent,
-  type CalendarPolicies,
-  type CalendarState,
-  type CalendarStateInput,
-} from '../calendar.js'
-import { transitionFailure, fail, ok } from '../internal/foundation.js'
-import { createMachineUpdate } from '../internal/machine.js'
+  applyPickerUnitEvent,
+  tryCreatePickerUnitState,
+  type DatePickerEvent,
+  type DatePickerPolicies,
+  type DatePickerState,
+  type DatePickerStateInput,
+  type DatePickerUpdate,
+} from '../internal/picker-transition.js'
+import type { DateValue } from '../values/date.js'
 
-export interface DatePickerState extends CalendarState {
-  readonly open: boolean
-}
-
-export type DatePickerEvent = CalendarEvent | 'open' | 'close' | 'toggle'
-
-export type DatePickerCommand = CalendarCommand | { readonly type: 'open-changed'; readonly open: boolean }
-
-export interface DatePickerPolicies extends CalendarPolicies {}
+export type { DatePickerConfiguration } from '../internal/date-picker-controller.js'
+export type { PickerControl, PickerFieldKeyEvent, PickerHost } from '../internal/picker-controller.js'
+export type { PickerField } from '../internal/picker-fields.js'
+export type { DatePickerEvent, DatePickerPolicies, DatePickerState, DatePickerStateInput, DatePickerUpdate } from '../internal/picker-transition.js'
 
 export type DatePickerUnavailablePredicate = NonNullable<DatePickerPolicies['unavailable']>
 
-export interface DatePickerUpdate {
-  readonly state: DatePickerState
-  readonly commands: readonly DatePickerCommand[]
-}
-
-export interface DatePickerStateInput extends CalendarStateInput {
-  readonly open?: boolean
-}
-
-export function createDatePickerState(input: DatePickerStateInput = {}): DatePickerState {
-  return unwrap(tryCreateDatePickerState(input))
-}
+export function createDatePickerState(input: DatePickerStateInput = {}): DatePickerState { return unwrap(tryCreateDatePickerState(input)) }
 
 export function tryCreateDatePickerState(input: DatePickerStateInput = {}): TemporalResult<DatePickerState> {
-  const calendar = tryCreateCalendarState(input)
-  if (!calendar.ok) return calendar
-  if (typeof input.open !== 'undefined' && typeof input.open !== 'boolean') return fail('construction', 'invalid-date-picker-open', 'Date picker open state must be boolean.')
-  return ok(pickerState(calendar.value, input.open ?? false))
+  return tryCreatePickerUnitState(input, 'day')
 }
 
+/** Moves and picks as a calendar does. Picking a day closes the picker. */
 export function applyDatePickerEvent(state: DatePickerState, event: DatePickerEvent, policies: DatePickerPolicies = {}): TemporalResult<DatePickerUpdate> {
-  const valid = tryCreateDatePickerState(state)
-  if (!valid.ok) return transitionFailure(valid)
-  if (event === 'open' || event === 'close' || event === 'toggle') {
-    const open = event === 'toggle' ? !state.open : event === 'open'
-    if (open === state.open) return createMachineUpdate(state)
-    return createMachineUpdate(pickerState(state, open), [{ type: 'open-changed', open }])
-  }
-  const calendar = applyCalendarEvent(state, event, policies)
-  if (!calendar.ok) return calendar
-  const open = closesPicker(event) ? false : state.open
-  return createMachineUpdate(pickerState(calendar.value.state, open), [
-    ...calendar.value.commands,
-    ...openChanged(state.open, open),
-  ])
+  return applyPickerUnitEvent(state, event, policies, 'day')
 }
 
-function pickerState(calendar: CalendarState, open: boolean): DatePickerState {
-  return Object.freeze({ ...calendar, open })
-}
-function closesPicker(event: CalendarEvent): boolean {
-  return event === 'select-highlighted' || (typeof event === 'object' && event.type === 'select')
-}
-function openChanged(previous: boolean, next: boolean): DatePickerCommand[] {
-  return previous === next ? [] : [{ type: 'open-changed', open: next }]
+/** What the owner holds now. Each value is given exactly when the picker was created with it. */
+export type DatePickerControlledValues = PickerValues<DateValue>
+export type DatePickerControllerOptions = UnitPickerOptions<DateValue>
+/** A picker of a day without a screen. */
+export type DatePickerController<Input> = UnitPickerController<DatePickerEvent, Input>
+
+export function createDatePickerController<Input>(
+  options: DatePickerControllerOptions, host: PickerHost<Input>,
+): TemporalResult<DatePickerController<Input>> {
+  return createUnitPickerController('day', options, host)
 }

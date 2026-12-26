@@ -1,30 +1,37 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../../error.js'
-import { applyPeriodPickerNavigation, type PeriodPickerNavigationEvent } from './period.navigation.js'
-export type {
-  PeriodPickerNavigationEvent,
-} from './period.navigation.js'
-import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
-import { fail, freezeArray, ok } from '../../internal/foundation.js'
-import { createCalendarPeriodPolicies, tryCreateCalendarYearList, type CalendarYearListOptions } from '../../calendar.js'
+import { tryCreateCalendarYearList, type CalendarEvent, type CalendarYearListOptions } from '../../calendar.js'
 import { createCalendarList, type CalendarList } from '../../internal/calendar-list.js'
+import type { SelectYearEvent } from '../../internal/calendar-transition.js'
 import {
-  applyDatePickerEvent,
-  tryCreateDatePickerState,
-  type DatePickerCommand,
+  createUnitCalendarController,
+  createUnitPickerController,
+  type UnitCalendarController,
+  type UnitCalendarOptions,
+  type UnitPickerController,
+  type UnitPickerOptions,
+} from '../../internal/date-picker-controller.js'
+import { fail, freezeArray, ok } from '../../internal/foundation.js'
+import type { CalendarHost, PickerHost } from '../../internal/picker-controller.js'
+import {
+  applyPickerUnitEvent,
+  tryCreatePickerUnitState,
   type DatePickerEvent,
   type DatePickerPolicies,
   type DatePickerState,
   type DatePickerStateInput,
   type DatePickerUpdate,
-} from '../date-picker.js'
+} from '../../internal/picker-transition.js'
+import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
 
+export type { PeriodPickerNavigationEvent } from '../../calendar.js'
+
+/** A year is named by its first day. */
 export type YearPickerValue = DateValue
 export interface YearPickerCellValue { readonly year: number }
 export type YearPickerState = DatePickerState
 export type YearPickerStateInput = DatePickerStateInput
-export type YearPickerEvent = DatePickerEvent | PeriodPickerNavigationEvent | { readonly type: 'select-year'; readonly value: YearPickerCellValue }
-export type YearPickerCommand = DatePickerCommand
+export type YearPickerEvent = DatePickerEvent | SelectYearEvent
 export type YearPickerPolicies = DatePickerPolicies
 export type YearPickerUpdate = DatePickerUpdate
 
@@ -99,26 +106,30 @@ export function createYearPickerState(input: YearPickerStateInput = {}): YearPic
 }
 
 export function tryCreateYearPickerState(input: YearPickerStateInput = {}): TemporalResult<YearPickerState> {
-  if (input.value === undefined || input.value === null) return tryCreateDatePickerState(input)
-  const value = tryCreateYearPickerValue(input.value.year)
-  return value.ok ? tryCreateDatePickerState({ ...input, value: value.value }) : value
+  return tryCreatePickerUnitState(input, 'year')
 }
 
-export function applyYearPickerEvent(state: YearPickerState, event: YearPickerEvent, requested: YearPickerPolicies = {}): TemporalResult<YearPickerUpdate> {
-  const policies = createCalendarPeriodPolicies(requested, { unit: 'year' })
-  const valid = tryCreateYearPickerState(state)
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
-  if (typeof event === 'object' && event.type === 'navigate-period') return applyPeriodPickerNavigation(valid.value, event, policies)
-  if (event === 'select-highlighted' || (typeof event === 'object' && event.type === 'select-year')) {
-    const requested = event === 'select-highlighted' ? valid.value.highlighted : event.value
-    const value = tryCreateYearPickerValue(requested.year)
-    if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
-    return applyDatePickerEvent(valid.value, { type: 'select', value: value.value }, policies)
-  }
-  if (typeof event === 'object' && (event.type === 'select' || event.type === 'set-value') && event.value !== null) {
-    const value = tryCreateYearPickerValue(event.value.year)
-    if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
-    return applyDatePickerEvent(valid.value, { ...event, value: value.value }, policies)
-  }
-  return applyDatePickerEvent(valid.value, event, policies)
+/** Moves from year to year and stops only at one that can be picked. */
+export function applyYearPickerEvent(state: YearPickerState, event: YearPickerEvent, policies: YearPickerPolicies = {}): TemporalResult<YearPickerUpdate> {
+  return applyPickerUnitEvent(state, event, policies, 'year')
+}
+
+export type YearPickerControllerOptions = UnitPickerOptions<YearPickerValue>
+/** A picker of a year without a screen. */
+export type YearPickerController<Input> = UnitPickerController<YearPickerEvent, Input>
+
+export function createYearPickerController<Input>(
+  options: YearPickerControllerOptions, host: PickerHost<Input>,
+): TemporalResult<YearPickerController<Input>> {
+  return createUnitPickerController('year', options, host)
+}
+
+export type YearCalendarControllerOptions = UnitCalendarOptions<YearPickerValue>
+/** A calendar for a year without a screen. */
+export type YearCalendarController<Input> = UnitCalendarController<CalendarEvent, Input>
+
+export function createYearCalendarController<Input>(
+  options: YearCalendarControllerOptions, host: CalendarHost<Input>,
+): TemporalResult<YearCalendarController<Input>> {
+  return createUnitCalendarController('year', options, host)
 }

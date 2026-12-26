@@ -1,27 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applyDateRangeFieldEvent, createDateRangeFieldState, reformatDateRangeFieldState } from '../../.verification-dist/fields/date-range-field.js'
+import { applyDateRangeFieldEvent, createDateRangeFieldState } from '../../.verification-dist/fields/date-range-field.js'
 import { createDateValue, createDateFieldFormat, formatDateValue } from '../../.verification-dist/fields/date-field.js'
 import { createTextEditingState } from '@sectile/core/text'
 
 const date = (year, month, day) => createDateValue(year, month, day)
 
-test('range editing retains both admitted formats and projects them atomically', () => {
+test('a date range keeps the format of each end', () => {
   const us = createDateFieldFormat({ order: ['month', 'day', 'year'], literals: ['', '/', '/', ''] })
-  const gb = createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] })
   const range = { start: date(2026, 10, 14), end: date(2026, 11, 1) }
   let state = createDateRangeFieldState({ value: range, startFormat: us, endFormat: us, active: 'end' })
   const focused = applyDateRangeFieldEvent(state, { type: 'focus', endpoint: 'end' })
   assert.equal(focused.ok, true); state = focused.value.state
   assert.equal(state.start.format, us); assert.equal(state.end.format, us)
-  const converted = reformatDateRangeFieldState(state, gb); assert.equal(converted.ok, true)
-  assert.equal(converted.value.start.inputState.snapshot.text, '14/10/2026'); assert.equal(converted.value.end.inputState.snapshot.text, '01/11/2026')
-  assert.equal(converted.value.active, 'end'); assert.deepEqual(converted.value.value, range)
-  const changed = applyDateRangeFieldEvent(converted.value, { type: 'field', endpoint: 'end', event: { type: 'set-value', value: date(2026, 11, 2) } })
-  assert.equal(changed.ok, true); assert.equal(changed.value.state.end.inputState.snapshot.text, '02/11/2026'); assert.equal(changed.value.state.start.format, gb)
+  const changed = applyDateRangeFieldEvent(state, { type: 'field', endpoint: 'end', event: { type: 'set-value', value: date(2026, 11, 2) } })
+  assert.equal(changed.ok, true); assert.equal(changed.value.state.end.inputState.snapshot.text, '11/02/2026'); assert.equal(changed.value.state.start.format, us)
   const dirty = createDateRangeFieldState({ value: range, startFormat: us, endFormat: us, endInputState: createTextEditingState('11/') })
-  const rejected = reformatDateRangeFieldState(dirty, gb); assert.equal(rejected.ok, false); assert.equal(rejected.error.code, 'date-field-format-draft-active')
-  assert.equal(dirty.start.inputState.snapshot.text, '10/14/2026'); assert.equal(dirty.end.inputState.snapshot.text, '11/')
   const cancelled = applyDateRangeFieldEvent(dirty, 'cancel'); assert.equal(cancelled.ok, true)
   assert.equal(cancelled.value.state.end.inputState.snapshot.text, '11/01/2026'); assert.equal(cancelled.value.state.end.format, us)
 })
@@ -37,10 +31,10 @@ test('date range field exposes only complete ordered ranges', () => {
   update = applyDateRangeFieldEvent(state, { type: 'field', endpoint: 'end', event: { type: 'set-value', value: date(2026, 8, 28) } })
   assert.equal(formatDateValue(update.value.state.value.start), '2026-08-22')
   assert.equal(formatDateValue(update.value.state.value.end), '2026-08-28')
-  assert.deepEqual(update.value.commands.at(-1), { type: 'range-committed', value: update.value.state.value })
+  assert.deepEqual(update.value.commands, [])
 })
 
-test('required ranges stage either first endpoint and publish a subsequent step', () => {
+test('a required range is filled from either end, and a step changes it', () => {
   for (const first of ['start', 'end']) {
     const other = first === 'start' ? 'end' : 'start'
     const dates = { start: date(2026, 8, 22), end: date(2026, 8, 28) }
@@ -49,15 +43,12 @@ test('required ranges stage either first endpoint and publish a subsequent step'
     }, { required: true }).value
     const staged = accept(createDateRangeFieldState(), first, dates[first])
     assert.equal(staged.state.value, null)
-    assert.equal(staged.commands.some(command => command.type === 'range-committed'), false)
     const completed = accept(staged.state, other, dates[other])
     assert.deepEqual(completed.state.value, dates)
     const stepped = applyDateRangeFieldEvent(completed.state, {
       type: 'field', endpoint: 'end', event: 'increment-segment',
     }, { required: true }).value
-    assert.deepEqual(stepped.commands.filter(command => command.type === 'range-committed'), [
-      { type: 'range-committed', value: { start: dates.start, end: date(2026, 8, 29) } },
-    ])
+    assert.deepEqual(stepped.state.value, { start: dates.start, end: date(2026, 8, 29) })
   }
 })
 

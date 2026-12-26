@@ -4,7 +4,7 @@ import { createTextEditingState } from '@sectile/core/text'
 import { createDateValue, createDateFieldFormat } from '../../.verification-dist/fields/date-field.js'
 import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time-field.js'
 import { createDateTimeValue, createDateTimeFieldFormat, formatDateTimeValue } from '../../.verification-dist/fields/date-time-field.js'
-import { createDateTimeRangeFieldState, tryCreateDateTimeRangeFieldState, applyDateTimeRangeFieldEvent, reformatDateTimeRangeFieldState } from '../../.verification-dist/fields/date-time-range-field.js'
+import { createDateTimeRangeFieldState, tryCreateDateTimeRangeFieldState, applyDateTimeRangeFieldEvent } from '../../.verification-dist/fields/date-time-range-field.js'
 
 const at = (day, hour, minute = 0) => createDateTimeValue(createDateValue(2026, 10, day), createTimeValue(hour, minute))
 const set = (endpoint, value) => ({ type: 'field', endpoint, event: { type: 'set-value', value } })
@@ -14,11 +14,10 @@ test('date-time ranges retain partial endpoints and commit complete chronologica
   assert.equal(partial.ok, true)
   assert.equal(partial.value.state.value, null)
   assert.deepEqual(partial.value.state.start.value, at(14, 23))
-  assert.equal(partial.value.commands.some(command => command.type === 'range-committed'), false)
   const complete = applyDateTimeRangeFieldEvent(partial.value.state, set('end', at(15, 1)))
   assert.equal(complete.ok, true)
   assert.deepEqual(complete.value.state.value, { start: at(14, 23), end: at(15, 1) })
-  assert.deepEqual(complete.value.commands.at(-1), { type: 'range-committed', value: complete.value.state.value })
+  assert.deepEqual(complete.value.commands, [])
   const rejected = applyDateTimeRangeFieldEvent(complete.value.state, set('end', at(14, 22)))
   assert.equal(rejected.ok, false)
   assert.equal(rejected.error.code, 'inverted-date-time-range-field')
@@ -39,7 +38,7 @@ test('aggregate required policy permits drafts but refuses committing an incompl
   assert.equal(applyDateTimeRangeFieldEvent(draft.value.state, { type: 'field', endpoint: 'end', event: 'commit' }, { required: true }).error.code, 'date-time-range-field-value-required')
   const optional = applyDateTimeRangeFieldEvent(draft.value.state, { type: 'field', endpoint: 'end', event: 'commit' })
   assert.equal(optional.ok, true)
-  assert.deepEqual(optional.value.commands.at(-1), { type: 'range-committed', value: null })
+  assert.equal(optional.value.state.value, null)
 })
 
 test('endpoint edits delegate date-time bounds, availability and segment steps', () => {
@@ -55,29 +54,18 @@ test('endpoint edits delegate date-time bounds, availability and segment steps',
   assert.equal(applyDateTimeRangeFieldEvent(state, set('end', at(14, 17)), { max: at(14, 16) }).ok, false)
 })
 
-test('two-endpoint presentation rebases atomically, retains focus and cancels both drafts', () => {
+test('a range retains the end a person is in and cancels both drafts', () => {
   const first = createDateTimeFieldFormat({
     date: createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] }),
     time: createTimeFieldFormat({ precision: 'minute' }),
-  })
-  const next = createDateTimeFieldFormat({
-    date: createDateFieldFormat({ order: ['year', 'month', 'day'] }),
-    time: createTimeFieldFormat({ precision: 'second' }), order: ['time', 'date'],
   })
   const value = { start: at(14, 23), end: at(15, 1) }
   const state = createDateTimeRangeFieldState({ value, startFormat: first, endFormat: first })
   const focused = applyDateTimeRangeFieldEvent(state, { type: 'focus', endpoint: 'end' })
   assert.deepEqual(focused.value.commands, [{ type: 'focus-endpoint', endpoint: 'end' }])
-  const rebased = reformatDateTimeRangeFieldState(focused.value.state, next)
-  assert.equal(rebased.ok, true)
-  assert.equal(rebased.value.active, 'end')
-  assert.equal(rebased.value.start.inputState.snapshot.text, '23:00:00 2026-10-14')
-  assert.equal(rebased.value.end.inputState.snapshot.text, '01:00:00 2026-10-15')
-  assert.deepEqual(rebased.value.value, value)
+  assert.equal(focused.value.state.active, 'end')
   const dirty = createDateTimeRangeFieldState({ value, startFormat: first, endFormat: first,
     startInputState: createTextEditingState('14/'), endInputState: createTextEditingState('15/'), active: 'end' })
-  assert.equal(reformatDateTimeRangeFieldState(dirty, next).error.code, 'date-time-field-format-draft-active')
-  assert.equal(dirty.start.inputState.snapshot.text, '14/')
   const cancelled = applyDateTimeRangeFieldEvent(dirty, 'cancel')
   assert.equal(cancelled.ok, true)
   assert.equal(cancelled.value.state.active, 'end')
@@ -85,10 +73,4 @@ test('two-endpoint presentation rebases atomically, retains focus and cancels bo
   assert.equal(cancelled.value.state.end.inputState.snapshot.text, '15/10/2026 01:00')
   assert.equal(cancelled.value.state.start.format, first)
   assert.equal(cancelled.value.state.end.format, first)
-  const composing = applyDateTimeRangeFieldEvent(state, { type: 'field', endpoint: 'end', event: { type: 'text', event: {
-    type: 'composition-start', startCodeUnitOffset: 0, endCodeUnitOffset: 0, text: '',
-    selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 },
-  } } })
-  assert.equal(composing.ok, true)
-  assert.equal(reformatDateTimeRangeFieldState(composing.value.state, next).error.code, 'date-time-field-format-draft-active')
 })

@@ -31,7 +31,6 @@ import {
   applyDateTimeFieldEvent,
   createDateTimeFieldState,
   createDateTimeValue,
-  dateTimeSegmentAt,
   formatDateTimeValue,
   parseDateTimeValue,
   createDateTimeFieldFormat,
@@ -39,12 +38,12 @@ import {
   formatDateTimeFieldValue,
   parseDateTimeFieldValue,
   parseLenientDateTimeFieldValue,
-  reformatDateTimeFieldState,
   tryCreateDateTimeFieldState,
 } from '../../.verification-dist/fields/date-time-field.js'
 
 const date = (year, month, day) => createDateValue(year, month, day)
 const time = (hour, minute, second = 0, millisecond = 0) => createTimeValue(hour, minute, second, millisecond)
+const typed = (text, anchor = text.length, focus = anchor) => createTextEditingState(text, { anchorCodeUnitOffset: anchor, focusCodeUnitOffset: focus })
 
 test('date-time formats compose issued layouts and existing parsers in either group order', () => {
   const day = createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] })
@@ -78,8 +77,8 @@ test('date-time composition admits its exact 418-unit bound and rejects an overs
   const value = createDateTimeValue(date(2026, 10, 14), time(15, 24, 38, 125))
   const text = formatDateTimeFieldValue(value, format); assert.equal(text.length, 418)
   assert.deepEqual(parseDateTimeFieldValue(text, format).value, value)
-  assert.equal(createDateTimeFieldState(value, undefined, format).inputState.snapshot.text, text)
-  assert.equal(tryCreateDateTimeFieldState(value, createTextEditingState(text + 'x'), format).error.code, 'date-time-field-draft-too-long')
+  assert.equal(createDateTimeFieldState({ value, format }).inputState.snapshot.text, text)
+  assert.equal(tryCreateDateTimeFieldState({ value, inputState: typed(text + 'x'), format }).error.code, 'date-time-field-draft-too-long')
   assert.equal(tryCreateDateTimeFieldFormat({ date: day, time: clock, separator: literal + 'x' }).ok, false)
 })
 
@@ -87,7 +86,7 @@ test('formatted date-time editing retains format, logical parts, period date and
   const day = createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] })
   const half = createDateTimeFieldFormat({ date: day, time: createTimeFieldFormat({ precision: 'minute', hourCycle: 'h12' }) })
   const value = createDateTimeValue(date(2026, 10, 14), time(15, 24))
-  let state = createDateTimeFieldState(value, createTextEditingState('14/10/2026 03:24 PM', { anchorCodeUnitOffset: 17, focusCodeUnitOffset: 19 }), half)
+  let state = createDateTimeFieldState({ value, inputState: typed('14/10/2026 03:24 PM', 17, 19), format: half })
   const period = applyDateTimeFieldEvent(state, 'increment-segment'); assert.equal(period.ok, true)
   assert.equal(period.value.state.format, half); assert.deepEqual(period.value.state.value.date, value.date); assert.equal(period.value.state.value.time.hour, 3)
   assert.equal(period.value.state.inputState.snapshot.text, '14/10/2026 03:24 AM')
@@ -96,46 +95,17 @@ test('formatted date-time editing retains format, logical parts, period date and
   const committed = applyDateTimeFieldEvent(state, 'commit'); assert.equal(committed.ok, true); assert.equal(committed.value.state.value.date.day, 15); assert.equal(committed.value.state.value.time.hour, 16)
   const cancelled = applyDateTimeFieldEvent(state, 'cancel'); assert.equal(cancelled.value.state.inputState.snapshot.text, '14/10/2026 03:24 PM')
   const full = createDateTimeFieldFormat({ date: day, time: createTimeFieldFormat({ precision: 'minute' }), order: ['time', 'date'] })
-  const midnight = createDateTimeFieldState(createDateTimeValue(date(2024, 1, 31), time(23, 59)), createTextEditingState('23:59 31/01/2024', { anchorCodeUnitOffset: 3, focusCodeUnitOffset: 5 }), full)
+  const midnight = createDateTimeFieldState({ value: createDateTimeValue(date(2024, 1, 31), time(23, 59)), inputState: typed('23:59 31/01/2024', 3, 5), format: full })
   const carried = applyDateTimeFieldEvent(midnight, 'increment-segment'); assert.equal(carried.ok, true)
   assert.equal(carried.value.state.inputState.snapshot.text, '00:00 01/02/2024'); assert.equal(carried.value.state.format, full)
-  assert.equal(tryCreateDateTimeFieldState(createDateTimeValue(value.date, time(15, 24, 1)), undefined, half).error.code, 'time-field-format-precision-loss')
+  assert.equal(tryCreateDateTimeFieldState({ value: createDateTimeValue(value.date, time(15, 24, 1)), format: half }).error.code, 'time-field-format-precision-loss')
 })
 
-test('date-time reformat preserves logical selection direction and refuses drafts, IME and loss', () => {
+test('a date-time draft has the length that its format allows', () => {
   const day = createDateFieldFormat({ order: ['day', 'month', 'year'], literals: ['', '/', '/', ''] })
-  const first = createDateTimeFieldFormat({ date: day, time: createTimeFieldFormat({ precision: 'minute' }), order: ['time', 'date'] })
-  const next = createDateTimeFieldFormat({ date: createDateFieldFormat({ order: ['year', 'month', 'day'] }), time: createTimeFieldFormat({ precision: 'second' }) })
-  const value = createDateTimeValue(date(2026, 10, 14), time(15, 24))
-  const state = createDateTimeFieldState(value, createTextEditingState('15:24 14/10/2026', { anchorCodeUnitOffset: 11, focusCodeUnitOffset: 9 }), first)
-  const converted = reformatDateTimeFieldState(state, next); assert.equal(converted.ok, true)
-  assert.equal(converted.value.inputState.snapshot.text, '2026-10-14 15:24:00')
-  assert.equal(converted.value.inputState.snapshot.selection.anchorCodeUnitOffset, 7); assert.equal(converted.value.inputState.snapshot.selection.focusCodeUnitOffset, 5)
-  assert.deepEqual(converted.value.value, value)
-  for (const [selection, expected] of [
-    [{ anchorCodeUnitOffset: 0, focusCodeUnitOffset: 16 }, [0, 19]],
-    [{ anchorCodeUnitOffset: 9, focusCodeUnitOffset: 9 }, [7, 7]],
-  ]) {
-    const selected = createDateTimeFieldState(value, createTextEditingState('15:24 14/10/2026', selection), first)
-    const result = reformatDateTimeFieldState(selected, next); assert.equal(result.ok, true)
-    assert.deepEqual([result.value.inputState.snapshot.selection.anchorCodeUnitOffset, result.value.inputState.snapshot.selection.focusCodeUnitOffset], expected)
-  }
   const half = createDateTimeFieldFormat({ date: day, time: createTimeFieldFormat({ precision: 'minute', hourCycle: 'h12' }) })
-  const period = createDateTimeFieldState(value, createTextEditingState('14/10/2026 03:24 PM', { anchorCodeUnitOffset: 17, focusCodeUnitOffset: 19 }), half)
-  const noPeriod = reformatDateTimeFieldState(period, next).value.inputState.snapshot.selection
-  assert.deepEqual([noPeriod.anchorCodeUnitOffset, noPeriod.focusCodeUnitOffset], [11, 13])
-  const seconds = createDateTimeFieldState(value, createTextEditingState('2026-10-14 15:24:00', { anchorCodeUnitOffset: 17, focusCodeUnitOffset: 19 }), next)
-  const noSeconds = reformatDateTimeFieldState(seconds, first).value.inputState.snapshot.selection
-  assert.deepEqual([noSeconds.anchorCodeUnitOffset, noSeconds.focusCodeUnitOffset], [3, 5])
-  const dirty = createDateTimeFieldState(value, createTextEditingState('15:'), first)
-  assert.equal(reformatDateTimeFieldState(dirty, next).error.code, 'date-time-field-format-draft-active')
-  const composing = applyDateTimeFieldEvent(state, { type: 'text', event: { type: 'composition-start', startCodeUnitOffset: 0, endCodeUnitOffset: 0, text: '', selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } } }).value.state
-  assert.equal(reformatDateTimeFieldState(composing, next).error.code, 'date-time-field-format-draft-active')
-  const precise = createDateTimeFieldState(createDateTimeValue(value.date, time(15, 24, 1)), undefined, next)
-  assert.equal(reformatDateTimeFieldState(precise, first).error.code, 'time-field-format-precision-loss')
-  const expanded = createDateTimeFieldState(value, createTextEditingState('2026-10-14T15:24:00.000'))
-  assert.equal(reformatDateTimeFieldState(expanded, first).value.inputState.snapshot.text, '15:24 14/10/2026')
-  assert.equal(tryCreateDateTimeFieldState(value, createTextEditingState('x'.repeat(20)), half).error.code, 'date-time-field-draft-too-long')
+  const value = createDateTimeValue(date(2026, 10, 14), time(15, 24))
+  assert.equal(tryCreateDateTimeFieldState({ value, inputState: typed('x'.repeat(20)), format: half }).error.code, 'date-time-field-draft-too-long')
 })
 
 test('time formatting captures extended fields once and preserves all formats', () => {
@@ -165,7 +135,7 @@ test('wall-clock deltas and segment steps are exact at safe-integer limits', () 
     assert.equal(((actual.hour * 60 + actual.minute) * 60 + actual.second) * 1000 + actual.millisecond, expected)
   }
   for (const [segment, offset, unit] of [['hour', 0, 3_600_000], ['minute', 3, 60_000], ['second', 6, 1000], ['millisecond', 9, 1]]) {
-    let state = createTimeFieldState(value)
+    let state = createTimeFieldState({ value })
     const selected = applyTimeFieldEvent(state, { type: 'text', event: {
       type: 'replace', startCodeUnitOffset: offset, endCodeUnitOffset: offset, text: '',
       selection: { anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset },
@@ -193,7 +163,7 @@ test('field bounds enforce the validated capture for all three temporal fields',
     let maxReads = 0
     let componentReads = 0
     const min = { ...minimum, get [key]() { componentReads += 1; return componentReads === 1 ? minimum[key] : undefined } }
-    const result = apply(create(value), { type: 'set-value', value }, {
+    const result = apply(create({ value }), { type: 'set-value', value }, {
       get min() { minReads += 1; return minReads === 1 ? min : maximum },
       get max() { maxReads += 1; return maxReads === 1 ? maximum : minimum },
     })
@@ -209,7 +179,7 @@ const dateTime = (year, month, day, hour, minute, second = 0, millisecond = 0) =
   createDateTimeValue(date(year, month, day), time(hour, minute, second, millisecond))
 
 test('date-time stepping consumes a validated step getter only once', () => {
-  const state = createDateTimeFieldState(dateTime(2024, 6, 1, 12, 0))
+  const state = createDateTimeFieldState({ value: dateTime(2024, 6, 1, 12, 0) })
   let reads = 0
   const step = { get minute() { reads += 1; return reads === 1 ? 2 : NaN } }
   const selected = applyDateTimeFieldEvent(state, { type: 'text', event: {
@@ -260,21 +230,20 @@ test('lenient parsing reads full-width, compact and year-first text that misses 
 })
 
 test('field commits fall back to lenient text and keep the format error when it does not fit', () => {
-  const draft = text => createTextEditingState(text)
-  let committed = applyDateFieldEvent(createDateFieldState(null, draft('2026.1.5')), 'commit')
+  let committed = applyDateFieldEvent(createDateFieldState({ inputState: typed('2026.1.5') }), 'commit')
   assert.equal(formatDateValue(committed.value.state.value), '2026-01-05')
   assert.equal(committed.value.state.inputState.snapshot.text, '2026-01-05')
-  committed = applyTimeFieldEvent(createTimeFieldState(null, draft('0930')), 'commit')
+  committed = applyTimeFieldEvent(createTimeFieldState({ inputState: typed('0930') }), 'commit')
   assert.equal(committed.value.state.inputState.snapshot.text, '09:30')
   const minute = createTimeFieldFormat({ precision: 'minute' })
-  assert.equal(applyTimeFieldEvent(createTimeFieldState(null, draft('93045'), minute), 'commit').error.code,
-    applyTimeFieldEvent(createTimeFieldState(null, draft('9x'), minute), 'commit').error.code)
-  committed = applyDateTimeFieldEvent(createDateTimeFieldState(null, draft('2026.1.5 9:30')), 'commit')
+  assert.equal(applyTimeFieldEvent(createTimeFieldState({ inputState: typed('93045'), format: minute }), 'commit').error.code, 'invalid-time-format')
+  assert.equal(applyTimeFieldEvent(createTimeFieldState({ inputState: typed('9x'), format: minute }), 'commit').error.code, 'invalid-time-format')
+  committed = applyDateTimeFieldEvent(createDateTimeFieldState({ inputState: typed('2026.1.5 9:30') }), 'commit')
   assert.equal(formatDateTimeValue(committed.value.state.value), '2026-01-05T09:30')
 })
 
 test('date field preserves drafts, commits atomically, and adjusts the active segment', () => {
-  let state = createDateFieldState(date(2024, 1, 31))
+  let state = createDateFieldState({ value: date(2024, 1, 31) })
   state = applyDateFieldEvent(state, {
     type: 'text',
     event: { type: 'replace', startCodeUnitOffset: 5, endCodeUnitOffset: 7, text: '02', selection: { anchorCodeUnitOffset: 7, focusCodeUnitOffset: 7 } },
@@ -282,7 +251,7 @@ test('date field preserves drafts, commits atomically, and adjusts the active se
   assert.equal(state.value.month, 1)
   assert.equal(applyDateFieldEvent(state, 'commit').error.code, 'invalid-date-day')
 
-  state = createDateFieldState(date(2024, 1, 31), createDateFieldState(date(2024, 1, 31)).inputState)
+  state = createDateFieldState({ value: date(2024, 1, 31) })
   state = applyDateFieldEvent(state, { type: 'text', event: { type: 'replace', startCodeUnitOffset: 5, endCodeUnitOffset: 5, text: '', selection: { anchorCodeUnitOffset: 5, focusCodeUnitOffset: 5 } } }).value.state
   const incremented = applyDateFieldEvent(state, 'increment-segment')
   assert.equal(formatDateValue(incremented.value.state.value), '2024-02-29')
@@ -318,7 +287,7 @@ test('time values use a 24-hour wall clock and wrap inside one day', () => {
 })
 
 test('time field commits, bounds, and adjusts its caret segment', () => {
-  let state = createTimeFieldState(time(10, 30))
+  let state = createTimeFieldState({ value: time(10, 30) })
   state = applyTimeFieldEvent(state, { type: 'text', event: { type: 'replace', startCodeUnitOffset: 3, endCodeUnitOffset: 3, text: '', selection: { anchorCodeUnitOffset: 3, focusCodeUnitOffset: 3 } } }).value.state
   const next = applyTimeFieldEvent(state, 'increment-segment', { step: { minute: 15 } })
   assert.equal(formatTimeValue(next.value.state.value), '10:45')
@@ -341,7 +310,7 @@ test('time field commits, bounds, and adjusts its caret segment', () => {
 })
 
 test('time field keeps active optional segments represented while repeated adjustment crosses zero', () => {
-  let seconds = createTimeFieldState(time(10, 30, 1))
+  let seconds = createTimeFieldState({ value: time(10, 30, 1) })
   seconds = applyTimeFieldEvent(seconds, {
     type: 'text',
     event: { type: 'replace', startCodeUnitOffset: 6, endCodeUnitOffset: 6, text: '', selection: { anchorCodeUnitOffset: 6, focusCodeUnitOffset: 6 } },
@@ -354,7 +323,7 @@ test('time field keeps active optional segments represented while repeated adjus
   const secondPrevious = applyTimeFieldEvent(secondZero.value.state, 'decrement-segment')
   assert.equal(formatTimeValue(secondPrevious.value.state.value), '10:29:59')
 
-  let secondForward = createTimeFieldState(time(10, 30, 59))
+  let secondForward = createTimeFieldState({ value: time(10, 30, 59) })
   secondForward = applyTimeFieldEvent(secondForward, {
     type: 'text',
     event: { type: 'replace', startCodeUnitOffset: 6, endCodeUnitOffset: 6, text: '', selection: { anchorCodeUnitOffset: 6, focusCodeUnitOffset: 6 } },
@@ -363,7 +332,7 @@ test('time field keeps active optional segments represented while repeated adjus
   assert.equal(nextMinute.value.state.inputState.snapshot.text, '10:31:00')
   assert.equal(formatTimeValue(applyTimeFieldEvent(nextMinute.value.state, 'increment-segment').value.state.value), '10:31:01')
 
-  let milliseconds = createTimeFieldState(time(10, 30, 1, 1))
+  let milliseconds = createTimeFieldState({ value: time(10, 30, 1, 1) })
   milliseconds = applyTimeFieldEvent(milliseconds, {
     type: 'text',
     event: { type: 'replace', startCodeUnitOffset: 9, endCodeUnitOffset: 9, text: '', selection: { anchorCodeUnitOffset: 9, focusCodeUnitOffset: 9 } },
@@ -374,7 +343,7 @@ test('time field keeps active optional segments represented while repeated adjus
   assert.equal(millisecondZero.value.state.inputState.snapshot.selection.focusCodeUnitOffset, 12)
   assert.equal(formatTimeValue(applyTimeFieldEvent(millisecondZero.value.state, 'decrement-segment').value.state.value), '10:30:00.999')
 
-  let millisecondForward = createTimeFieldState(time(10, 30, 1, 999))
+  let millisecondForward = createTimeFieldState({ value: time(10, 30, 1, 999) })
   millisecondForward = applyTimeFieldEvent(millisecondForward, {
     type: 'text',
     event: { type: 'replace', startCodeUnitOffset: 9, endCodeUnitOffset: 9, text: '', selection: { anchorCodeUnitOffset: 9, focusCodeUnitOffset: 9 } },
@@ -403,7 +372,7 @@ test('date-time arithmetic carries wall-clock changes across civil day boundarie
 })
 
 test('date-time field steps the active segment and recovers invalid drafts atomically', () => {
-  let state = createDateTimeFieldState(dateTime(2024, 1, 31, 23, 45))
+  let state = createDateTimeFieldState({ value: dateTime(2024, 1, 31, 23, 45) })
   state = applyDateTimeFieldEvent(state, {
     type: 'text',
     event: {
@@ -416,7 +385,6 @@ test('date-time field steps the active segment and recovers invalid drafts atomi
   }).value.state
   const next = applyDateTimeFieldEvent(state, 'increment-segment', { step: { minute: 30 } })
   assert.equal(formatDateTimeValue(next.value.state.value), '2024-02-01T00:15')
-  assert.equal(dateTimeSegmentAt(14), 'minute')
   assert.deepEqual(next.value.state.inputState.snapshot.selection, {
     anchorCodeUnitOffset: 14,
     direction: 'forward',
@@ -442,7 +410,7 @@ test('date-time field steps the active segment and recovers invalid drafts atomi
 })
 
 test('date-time field preserves active seconds and milliseconds through zero and civil day carry', () => {
-  let seconds = createDateTimeFieldState(dateTime(2024, 1, 31, 23, 59, 59))
+  let seconds = createDateTimeFieldState({ value: dateTime(2024, 1, 31, 23, 59, 59) })
   seconds = applyDateTimeFieldEvent(seconds, {
     type: 'text',
     event: {
@@ -463,7 +431,7 @@ test('date-time field preserves active seconds and milliseconds through zero and
     '2024-02-01T00:00:01',
   )
 
-  let milliseconds = createDateTimeFieldState(dateTime(2024, 1, 31, 23, 59, 59, 999))
+  let milliseconds = createDateTimeFieldState({ value: dateTime(2024, 1, 31, 23, 59, 59, 999) })
   milliseconds = applyDateTimeFieldEvent(milliseconds, {
     type: 'text',
     event: {

@@ -1,9 +1,10 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../error.js'
+import { checkFieldValue, prepareField } from '../internal/field-transition.js'
 import { fail, ok } from '../internal/foundation.js'
 import { addTimeMilliseconds, compareTimeValues, createTimeValue, timeToMilliseconds, tryCreateTimeRange, tryCreateTimeValue, type TimeRange, type TimeValue } from '../values/time.js'
-import { applyTimeFieldEvent, tryCreateTimeFieldState, type TimeFieldPolicies, type TimeFieldState } from '../fields/time-field.js'
-import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, timeFieldFormatLayout, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPrecision } from '../fields/time-format.js'
+import type { TimeFieldPolicies } from '../fields/time-field.js'
+import { createTimeFieldFormat, formatTimeFieldValue, PART_LENGTHS, timeField, timeFieldFormatLayouts, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPrecision } from '../fields/time-format.js'
 
 export function timeChoicePrecision(configured: TimeFieldPrecision, ...values: readonly (TimeValue | null | undefined)[]): TimeFieldPrecision {
   if (configured === 'millisecond' || values.some(value => (value?.millisecond ?? 0) !== 0)) return 'millisecond'
@@ -40,37 +41,19 @@ export interface TimePicker {
 }
 interface Choice { readonly id: number; readonly label: string }
 export interface TimePickerColumnIdentity { readonly part: TimeFieldFormatPart; readonly choices: readonly Choice[] }
-interface Column extends TimePickerColumnIdentity { readonly index: number }
-interface Frame {
-  readonly state: TimeFieldState
-  readonly text: string
-  readonly layout: { readonly starts: readonly number[]; readonly ends: readonly number[] }
-}
-const priority = { dayPeriod: 0, hour: 1, minute: 2, second: 3, millisecond: 4 } as const
-const choiceLabels = /* @__PURE__ */ new WeakMap<TimeFieldFormat, readonly Column[]>()
+const choiceLabels = /* @__PURE__ */ new WeakMap<TimeFieldFormat, readonly TimePickerColumnIdentity[]>()
 
 export function createTimePicker(options: TimePickerOptions = {}): TimePicker {
   return unwrap(tryCreateTimePicker(options))
 }
 export function tryCreateTimePicker(options: TimePickerOptions = {}): TemporalResult<TimePicker> {
   const format = options.format ?? createTimeFieldFormat({ precision: 'minute' })
-  const empty = tryCreateTimeFieldState(null, undefined, format)
-  if (!empty.ok) return empty
-  const bounds: { min?: TimeValue; max?: TimeValue } = {}
-  for (const key of ['min', 'max'] as const) {
-    const value = options[key]
-    if (value === undefined) continue
-    const captured = tryCreateTimeValue(value.hour, value.minute, value.second, value.millisecond)
-    if (!captured.ok) return captured
-    bounds[key] = captured.value
-  }
-  const admitted = applyTimeFieldEvent(empty.value, 'cancel', bounds)
-  if (!admitted.ok) return admitted
-  Object.freeze(bounds)
-  const midnight = createTimeValue(0)
-  const quantum = format.precision === 'minute' ? 60_000 : format.precision === 'second' ? 1_000 : 1
-  const lower = Math.ceil(timeToMilliseconds(bounds.min ?? midnight) / quantum) * quantum
-  const upper = Math.floor(timeToMilliseconds(bounds.max ?? createTimeValue(23, 59, 59, 999)) / quantum) * quantum
+  const setup = prepareField(timeField, { format }, options)
+  if (!setup.ok) return setup
+  const { notation, rules } = setup.value
+  const midnight = createTimeValue(0), quantum = PART_LENGTHS[format.precision], day = format.dayPeriods === undefined ? 24 : 12
+  const lower = Math.ceil(timeToMilliseconds(rules.min ?? midnight) / quantum) * quantum
+  const upper = Math.floor(timeToMilliseconds(rules.max ?? createTimeValue(23, 59, 59, 999)) / quantum) * quantum
   const hasCandidates = lower <= upper
   const first = hasCandidates ? unwrap(addTimeMilliseconds(midnight, lower)) : midnight
   const last = hasCandidates ? unwrap(addTimeMilliseconds(midnight, upper)) : midnight
@@ -80,60 +63,46 @@ export function tryCreateTimePicker(options: TimePickerOptions = {}): TemporalRe
     choiceLabels.set(format, columns)
   }
   const availableColumns = columns
-  const frame = (value: TimeValue | null): TemporalResult<Frame> => {
-    const state = tryCreateTimeFieldState(value ?? first, undefined, format)
-    if (!state.ok) return state
-    const layout = timeFieldFormatLayout(format, state.value.value)
-    return layout.ok ? ok({ state: state.value, text: state.value.inputState.snapshot.text, layout: layout.value }) : layout
+  /** The time that a choice starts from, when the format can write it. */
+  const sourceOf = (value: TimeValue | null): TemporalResult<TimeValue> => {
+    const source = value === null ? ok(first) : timeField.normalize(value)
+    const written = source.ok ? notation.write(source.value) : source
+    return written.ok ? source : written
   }
-  const choose = (source: Frame, column: Column, choice: Choice): TemporalResult<TimeValue> => {
-    const text = source.text.slice(0, source.layout.starts[column.index]) + choice.label + source.text.slice(source.layout.ends[column.index])
-    const parsed = parseTimeFieldValue(text, format)
-    if (!parsed.ok) return parsed
-    let candidate = parsed.value
+  const choiceOf = (value: TimeValue, part: TimeFieldFormatPart): number =>
+    part === 'dayPeriod' ? Number(value.hour >= 12) : part === 'hour' ? value.hour % day : value[part]
+  const choose = (source: TimeValue, part: TimeFieldFormatPart, id: number): TemporalResult<TimeValue> => {
+    const candidate = createTimeValue(
+      part === 'dayPeriod' ? source.hour % 12 + 12 * id : part === 'hour' ? source.hour - source.hour % day + id : source.hour,
+      part === 'minute' ? id : source.minute, part === 'second' ? id : source.second, part === 'millisecond' ? id : source.millisecond,
+    )
     const ticks = timeToMilliseconds(candidate)
     const bounded = !hasCandidates ? candidate : ticks < lower ? first : ticks > upper ? last : candidate
-    if (bounded !== candidate) {
-      const boundedText = formatTimeFieldValue(bounded, format), layout = unwrap(timeFieldFormatLayout(format, bounded))
-      let samePrefix = true
-      for (const other of availableColumns) {
-        if (priority[other.part] > priority[column.part]) continue
-        const expected = other === column ? choice.label : source.text.slice(source.layout.starts[other.index], source.layout.ends[other.index])
-        if (boundedText.slice(layout.starts[other.index], layout.ends[other.index]) !== expected) { samePrefix = false; break }
-      }
-      if (samePrefix) candidate = bounded
-    }
-    const result = applyTimeFieldEvent(source.state, { type: 'set-value', value: candidate }, bounds)
-    return result.ok ? ok(result.value.state.value!) : result
+    // The smaller parts follow into the bounds. The chosen part and the larger ones stay as they are.
+    const follows = availableColumns.every(({ part: other }) =>
+      PART_LENGTHS[other] < PART_LENGTHS[part] || choiceOf(bounded, other) === choiceOf(candidate, other))
+    const taken = checkFieldValue(setup.value, follows ? bounded : candidate)
+    return taken.ok ? ok(taken.value!) : taken
   }
   return ok(Object.freeze({
     format, columns: availableColumns,
     resolve(value: TimeValue | null = null): TemporalResult<TimePickerState> {
-      const source = frame(value)
+      const source = sourceOf(value)
       if (!source.ok) return source
-      const projected: TimePickerColumn[] = []
-      for (const column of availableColumns) {
-        let selected: number | null = null
-        const label = source.value.text.slice(source.value.layout.starts[column.index], source.value.layout.ends[column.index])
-        const choices: TimePickerChoice[] = []
-        for (const choice of column.choices) {
-          if (value !== null && choice.label === label) selected = choice.id
-          const result = choose(source.value, column, choice)
-          if (!result.ok && result.error.code !== 'time-field-value-below-minimum' && result.error.code !== 'time-field-value-above-maximum') return result
-          choices.push(result.ok
-            ? Object.freeze({ ...choice, value: result.value, disabled: false as const })
-            : Object.freeze({ ...choice, value: null, disabled: true as const }))
-        }
-        projected.push(Object.freeze({ part: column.part, selected, choices: Object.freeze(choices) }))
-      }
-      return ok(Object.freeze({ value: value === null ? null : source.value.state.value, columns: Object.freeze(projected) }))
+      return ok(Object.freeze({ value: value === null ? null : source.value, columns: Object.freeze(availableColumns.map(({ part, choices }) => Object.freeze({
+        part, selected: value === null ? null : choiceOf(source.value, part),
+        choices: Object.freeze(choices.map((choice): TimePickerChoice => {
+          const taken = choose(source.value, part, choice.id)
+          return Object.freeze(taken.ok ? { ...choice, value: taken.value, disabled: false } : { ...choice, value: null, disabled: true })
+        })),
+      }))) }))
     },
     select(value: TimeValue | null, part: TimeFieldFormatPart, choiceId: number): TemporalResult<TimeValue> {
       const column = availableColumns.find(column => column.part === part)
       if (column === undefined) return fail('transition-rejection', 'invalid-time-picker-part', 'Time picker part must be present in its admitted format.')
       if (!Number.isSafeInteger(choiceId) || choiceId < 0 || choiceId >= column.choices.length) return fail('transition-rejection', 'invalid-time-picker-choice', 'Time picker choice must be an ID from its part column.')
-      const source = frame(value)
-      return source.ok ? choose(source.value, column, column.choices[choiceId]!) : source
+      const source = sourceOf(value)
+      return source.ok ? choose(source.value, part, choiceId) : source
     },
   }))
 }
@@ -201,7 +170,8 @@ export function tryCreateTimeRangePicker(options: TimePickerOptions = {}): Tempo
   return ok(Object.freeze(picker))
 }
 
-function createChoiceColumns(format: TimeFieldFormat): readonly Column[] {
+function createChoiceColumns(format: TimeFieldFormat): readonly TimePickerColumnIdentity[] {
+  const { starts, ends } = timeFieldFormatLayouts(format)![0]!
   return Object.freeze(format.order.map((part, index) => {
     const count = part === 'dayPeriod' ? 2 : part === 'hour' ? format.dayPeriods === undefined ? 24 : 12 : part === 'millisecond' ? 1_000 : 60
     const choices: Choice[] = []
@@ -211,11 +181,11 @@ function createChoiceColumns(format: TimeFieldFormat): readonly Column[] {
       else {
         const value = createTimeValue(part === 'hour' ? id : 0, part === 'minute' ? id : 0,
           part === 'second' ? id : 0, part === 'millisecond' ? id : 0)
-        const text = formatTimeFieldValue(value, format), layout = unwrap(timeFieldFormatLayout(format, value))
-        label = text.slice(layout.starts[index], layout.ends[index])
+        // An hour of the afternoon is only made for a day of 24 hours, which has one layout.
+        label = formatTimeFieldValue(value, format).slice(starts[index], ends[index])
       }
       choices.push(Object.freeze({ id, label }))
     }
-    return Object.freeze({ part, index, choices: Object.freeze(choices) })
+    return Object.freeze({ part, choices: Object.freeze(choices) })
   }))
 }

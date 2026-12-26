@@ -25,8 +25,7 @@ test('calendar period browsing uses the displayed boundary and preserves the sel
   assert.deepEqual(update.value.state.highlighted, may)
   assert.deepEqual(update.value.state.view, { year: 2026, month: 5 })
   assert.equal(update.value.state.value, state.value)
-  assert.deepEqual(update.value.commands, [{ type: 'highlight-changed', value: may }])
-  assert.equal(applyCalendarEvent(state, 'next-month', policies).error.code, 'calendar-scan-exhausted')
+  assert.deepEqual(applyCalendarEvent(state, 'next-month', policies).value.state.highlighted, may, 'a move and a turned page find the same day')
 })
 
 test('calendar period search skips blocked periods and stops at the domain or work limit', () => {
@@ -103,7 +102,7 @@ test('date picker moves by semantic calendar units and selects atomically', () =
   const selected = applyDatePickerEvent(state, 'select-highlighted')
   assert.equal(formatDateValue(selected.value.state.value), '2024-02-29')
   assert.equal(selected.value.state.open, false)
-  assert.deepEqual(selected.value.commands.map(({ type }) => type), ['value-committed', 'highlight-changed', 'open-changed'])
+  assert.equal(applyDatePickerEvent(selected.value.state, 'select-highlighted').value.state, selected.value.state, 'picking the same day changes nothing')
 })
 
 test('month and year pickers normalize committed values in Temporal', () => {
@@ -112,14 +111,14 @@ test('month and year pickers normalize committed values in Temporal', () => {
   assert.equal(formatDateValue(month.value), '2026-08-01')
   const selectedMonth = applyMonthPickerEvent(month, { type: 'select-month', value: { year: 2026, month: 9 } })
   assert.equal(formatDateValue(selectedMonth.value.state.value), '2026-09-01')
-  assert.equal(selectedMonth.value.commands.some(({ type }) => type === 'value-committed'), true)
+  assert.equal(selectedMonth.value.state.open, false)
 
   assert.deepEqual(createYearPickerValue(2026), date(2026, 1, 1))
   let year = createYearPickerState({ value: date(2026, 8, 15), highlighted: date(2026, 8, 15), open: true })
   assert.equal(formatDateValue(year.value), '2026-01-01')
   const selectedYear = applyYearPickerEvent(year, { type: 'select-year', value: { year: 2027 } })
   assert.equal(formatDateValue(selectedYear.value.state.value), '2027-01-01')
-  assert.equal(selectedYear.value.commands.some(({ type }) => type === 'value-committed'), true)
+  assert.equal(selectedYear.value.state.open, false)
 })
 
 test('month and year range pickers normalize both committed endpoints', () => {
@@ -386,7 +385,7 @@ test('date picker changes view mode and selects a month without committing a dat
   assert.equal(state.viewMode, 'month')
   assert.equal(formatDateValue(state.highlighted), '2026-02-28')
   assert.equal(state.value, null)
-  assert.deepEqual(selected.value.commands.map(({ type }) => type), ['highlight-changed', 'view-mode-changed'])
+  assert.equal(state.open, true)
   const week = applyDatePickerEvent(state, { type: 'set-view-mode', value: 'week' })
   assert.equal(week.value.state.viewMode, 'week')
 })
@@ -414,7 +413,6 @@ test('range picker keeps an anchor, normalizes direction, and stays open', () =>
   assert.equal(formatDateValue(completed.value.state.value.start), '2026-08-18')
   assert.equal(formatDateValue(completed.value.state.value.end), '2026-08-22')
   assert.equal(completed.value.state.calendar.open, true)
-  assert.equal(completed.value.commands.some(({ type }) => type === 'open-changed'), false)
 })
 
 test('date-time picker combines calendar selection with its wall-clock time', () => {
@@ -438,7 +436,7 @@ test('date-time bounds narrow the days a date-time picker offers', () => {
   assert.equal(dateTimeCalendarPolicies({ min: at(date(2026, 8, 25), 0), date: policies.date }).unavailable(date(2026, 8, 22)), true)
   const state = createDateTimePickerState({ calendar: { highlighted: date(2026, 8, 20), open: true } })
   assert.equal(applyDateTimePickerEvent(state, { type: 'select-date', value: date(2026, 8, 19) }, policies).error.code, 'date-time-picker-date-unavailable')
-  assert.equal(applyDateTimePickerEvent(state, 'previous-day', policies).ok, false)
+  assert.equal(applyDateTimePickerEvent(state, 'previous-day', policies).value.state, state, 'a key at the first day changes nothing')
   assert.equal(formatDateValue(applyDateTimePickerEvent(state, 'next-day', policies).value.state.calendar.highlighted), '2026-08-21')
   const range = createDateTimeRangePickerState({ calendar: { highlighted: date(2026, 8, 20), open: true } })
   assert.equal(applyDateTimeRangePickerEvent(range, { type: 'select-date', value: date(2026, 8, 19) }, policies).error.code, 'date-time-range-picker-date-unavailable')
@@ -456,14 +454,14 @@ test('date-time range picker owns independent endpoint times', () => {
   assert.equal(completed.value.state.calendar.open, true)
 })
 
-test('date-time range picker rejects an inverted same-day time range', () => {
+test('a day picked twice makes a range whose end does not come before its start', () => {
   let state = createDateTimeRangePickerState({
     startTime: createTimeValue(18, 0),
     endTime: createTimeValue(9, 0),
     calendar: { highlighted: date(2026, 8, 22), open: true },
   })
   state = applyDateTimeRangePickerEvent(state, 'select-highlighted').value.state
-  const rejected = applyDateTimeRangePickerEvent(state, 'select-highlighted')
-  assert.equal(rejected.ok, false)
-  assert.equal(rejected.error.code, 'inverted-date-time-range')
+  const picked = applyDateTimeRangePickerEvent(state, 'select-highlighted')
+  assert.equal(formatDateTimeRange(picked.value.state.value), '2026-08-22T18:00/2026-08-22T18:00')
+  assert.equal(applyDateTimeRangePickerEvent(picked.value.state, { type: 'set-end-time', value: createTimeValue(9) }).error.code, 'inverted-date-time-range')
 })

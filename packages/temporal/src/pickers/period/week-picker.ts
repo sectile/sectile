@@ -1,17 +1,25 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../../error.js'
-import { createCalendarPeriodPolicies, tryCreateDatePeriodStart, type CalendarPolicies } from '../../calendar.js'
-import type { DateValue } from '../../values/date.js'
+import { tryCreateDatePeriodStart, type CalendarEvent, type CalendarPolicies } from '../../calendar.js'
 import {
-  applyDatePickerEvent,
-  tryCreateDatePickerState,
-  type DatePickerCommand,
+  createUnitCalendarController,
+  createUnitPickerController,
+  type UnitCalendarController,
+  type UnitCalendarOptions,
+  type UnitPickerController,
+  type UnitPickerOptions,
+} from '../../internal/date-picker-controller.js'
+import type { CalendarHost, PickerHost } from '../../internal/picker-controller.js'
+import {
+  applyPickerUnitEvent,
+  tryCreatePickerUnitState,
   type DatePickerEvent,
   type DatePickerPolicies,
   type DatePickerState,
   type DatePickerStateInput,
   type DatePickerUpdate,
-} from '../date-picker.js'
+} from '../../internal/picker-transition.js'
+import type { DateValue } from '../../values/date.js'
 
 /** A week is named by its first day, which follows the `weekStartsOn` policy. */
 export type WeekPickerValue = DateValue
@@ -21,7 +29,6 @@ export interface WeekPickerStateInput extends DatePickerStateInput {
   readonly weekStartsOn?: NonNullable<CalendarPolicies['weekStartsOn']>
 }
 export type WeekPickerEvent = DatePickerEvent
-export type WeekPickerCommand = DatePickerCommand
 export type WeekPickerPolicies = DatePickerPolicies
 export type WeekPickerUpdate = DatePickerUpdate
 
@@ -33,27 +40,33 @@ export function tryCreateWeekPickerValue(value: DateValue, weekStartsOn: NonNull
   return tryCreateDatePeriodStart(value, { unit: 'week', weekStartsOn })
 }
 
-export function createWeekPickerState(input: WeekPickerStateInput = {}): WeekPickerState {
-  return unwrap(tryCreateWeekPickerState(input))
+export function createWeekPickerState(input: WeekPickerStateInput = {}): WeekPickerState { return unwrap(tryCreateWeekPickerState(input)) }
+
+export function tryCreateWeekPickerState({ weekStartsOn, ...input }: WeekPickerStateInput = {}): TemporalResult<WeekPickerState> {
+  return tryCreatePickerUnitState(input, 'week', weekStartsOn)
 }
 
-export function tryCreateWeekPickerState(input: WeekPickerStateInput = {}): TemporalResult<WeekPickerState> {
-  const { weekStartsOn, ...state } = input
-  if (state.value === undefined || state.value === null) return tryCreateDatePickerState(state)
-  const value = tryCreateWeekPickerValue(state.value, weekStartsOn)
-  return value.ok ? tryCreateDatePickerState({ ...state, value: value.value }) : value
+/** Moves from day to day and stops only at one whose week can be picked. */
+export function applyWeekPickerEvent(state: WeekPickerState, event: WeekPickerEvent, policies: WeekPickerPolicies = {}): TemporalResult<WeekPickerUpdate> {
+  return applyPickerUnitEvent(state, event, policies, 'week')
 }
 
-export function applyWeekPickerEvent(state: WeekPickerState, event: WeekPickerEvent, requested: WeekPickerPolicies = {}): TemporalResult<WeekPickerUpdate> {
-  const weekStartsOn = requested.weekStartsOn ?? 1
-  const policies = createCalendarPeriodPolicies(requested, { unit: 'week', weekStartsOn })
-  const valid = tryCreateWeekPickerState({ ...state, weekStartsOn })
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
-  const picked = event === 'select-highlighted' ? valid.value.highlighted
-    : typeof event === 'object' && (event.type === 'select' || event.type === 'set-value') ? event.value
-      : undefined
-  if (picked === undefined || picked === null) return applyDatePickerEvent(valid.value, event, policies)
-  const value = tryCreateWeekPickerValue(picked, weekStartsOn)
-  if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
-  return applyDatePickerEvent(valid.value, typeof event === 'object' && event.type === 'set-value' ? { ...event, value: value.value } : { type: 'select', value: value.value }, policies)
+export type WeekPickerControllerOptions = UnitPickerOptions<WeekPickerValue>
+/** A picker of a week without a screen. A day that is typed or given stands for its week. */
+export type WeekPickerController<Input> = UnitPickerController<WeekPickerEvent, Input>
+
+export function createWeekPickerController<Input>(
+  options: WeekPickerControllerOptions, host: PickerHost<Input>,
+): TemporalResult<WeekPickerController<Input>> {
+  return createUnitPickerController('week', options, host)
+}
+
+export type WeekCalendarControllerOptions = UnitCalendarOptions<WeekPickerValue>
+/** A calendar for a week without a screen. */
+export type WeekCalendarController<Input> = UnitCalendarController<CalendarEvent, Input>
+
+export function createWeekCalendarController<Input>(
+  options: WeekCalendarControllerOptions, host: CalendarHost<Input>,
+): TemporalResult<WeekCalendarController<Input>> {
+  return createUnitCalendarController('week', options, host)
 }

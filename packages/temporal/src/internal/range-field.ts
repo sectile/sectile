@@ -1,120 +1,168 @@
+/** Two fields that hold the start and the end of one range. Either may be empty, and the end never comes before the start. */
 import type { ErrorClass } from '@sectile/core'
+import type { MachineUpdate } from '@sectile/core/revision'
 import type { TextEditingState } from '@sectile/core/text'
-import type { TemporalOwnErrorCode, TemporalResult } from '../error.js'
-import { fail, ok, transitionFailure } from './foundation.js'
+import type { TemporalResult } from '../error.js'
+import {
+  editField,
+  prepareField,
+  tryCreateFieldState,
+  type FieldDefinition,
+  type FieldEvent,
+  type FieldPolicies,
+  type FieldSetup,
+  type FieldState,
+  type FieldStyle,
+} from './field-transition.js'
+import { fail, ok } from './foundation.js'
 import { createMachineUpdate } from './machine.js'
 
-type Endpoint = 'start' | 'end'
-interface RangeValue<Value> { readonly start: Value; readonly end: Value }
-interface FieldState<Value, Format> { readonly value: Value | null; readonly inputState: TextEditingState; readonly format?: Format }
-interface ErrorSpec { readonly code: TemporalOwnErrorCode; readonly message: string }
-interface RangeInput<Value, Range, Format> {
-  readonly value?: Range | null; readonly startValue?: Value | null; readonly endValue?: Value | null
-  readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState
-  readonly startFormat?: Format; readonly endFormat?: Format; readonly active?: Endpoint
-}
-interface RangeState<Range, State> { readonly value: Range | null; readonly start: State; readonly end: State; readonly active: Endpoint }
-type RangeCommand<Range> = { readonly type: 'input-state-changed'; readonly endpoint: Endpoint; readonly value: TextEditingState }
-  | { readonly type: 'range-committed'; readonly value: Range | null } | { readonly type: 'focus-endpoint'; readonly endpoint: Endpoint }
-interface RangeUpdate<Range, State> { readonly state: RangeState<Range, State>; readonly commands: readonly RangeCommand<Range>[] }
-type InputCommand<Value> = { readonly type: 'input-state-changed'; readonly value: TextEditingState } | { readonly type: 'value-committed'; readonly value: Value | null }
-type RangeEvent<Event> = { readonly type: 'field'; readonly endpoint: Endpoint; readonly event: Event } | { readonly type: 'focus'; readonly endpoint: Endpoint } | 'cancel'
+export type RangeEndpoint = 'start' | 'end'
 
-/** Operation-specific records keep constructors independent of editing reducers. */
-export interface RangeFieldConstruction<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format> {
-  readonly createField: (value: Value | null, input?: TextEditingState, format?: Format) => TemporalResult<State>
-  readonly createRange: (start: Value, end: Value) => TemporalResult<Range>
-  readonly endpointError: ErrorSpec; readonly invertedError: ErrorSpec
-}
-export interface RangeFieldTransition<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format,
-  Event extends string | { readonly type: string }, Policies extends { readonly required?: boolean }>
-  extends RangeFieldConstruction<Value, Range, State, Format> {
-  readonly applyField: (state: State, event: Event | 'cancel', policies: Omit<Policies, 'required'>) => TemporalResult<{ readonly state: State; readonly commands: readonly InputCommand<Value>[] }>
-  readonly compare: (left: Value, right: Value) => number
-  readonly requiredError: ErrorSpec
-}
-export interface RangeFieldPresentation<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format>
-  extends RangeFieldConstruction<Value, Range, State, Format> {
-  readonly reformatField: (state: State, format?: Format) => TemporalResult<State>
+export interface RangeFieldValue<Value> {
+  readonly start: Value
+  readonly end: Value
 }
 
-export function tryCreateRangeFieldState<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format>(
-  spec: RangeFieldConstruction<Value, Range, State, Format>, input: RangeInput<Value, Range, Format>,
-): TemporalResult<RangeState<Range, State>> {
-  const range = input.value === undefined || input.value === null ? ok<Range | null>(null) : completeRange(spec, input.value.start, input.value.end, 'construction')
+/** Both ends as they are, also when one is empty and there is no range. */
+export interface RangeFieldEnds<Value, Style> {
+  readonly start: FieldState<Value> & Style
+  readonly end: FieldState<Value> & Style
+  /** The end that a person is in. */
+  readonly active: RangeEndpoint
+}
+
+export interface RangeFieldState<Value, Style> extends RangeFieldEnds<Value, Style> {
+  readonly value: RangeFieldValue<Value> | null
+}
+
+export interface RangeFieldStateInput<Value, Format> {
+  readonly value?: RangeFieldValue<Value> | null
+  readonly startValue?: Value | null
+  readonly endValue?: Value | null
+  readonly startInputState?: TextEditingState
+  readonly endInputState?: TextEditingState
+  readonly startFormat?: Format
+  readonly endFormat?: Format
+  readonly active?: RangeEndpoint
+}
+
+export type RangeFieldEvent<Value> =
+  | { readonly type: 'field'; readonly endpoint: RangeEndpoint; readonly event: FieldEvent<Value> }
+  | { readonly type: 'focus'; readonly endpoint: RangeEndpoint }
+  | 'commit'
+  | 'cancel'
+
+export interface RangeFieldCommand { readonly type: 'focus-endpoint'; readonly endpoint: RangeEndpoint }
+
+export type RangeFieldUpdate<Value, Style> = MachineUpdate<RangeFieldState<Value, Style>, RangeFieldCommand>
+
+/** A range field with the notations and the rules that are in place now. */
+export interface RangeFieldSetup<Value, Part extends string, Style extends FieldStyle> {
+  readonly start: FieldSetup<Value, Part, Style>
+  readonly end: FieldSetup<Value, Part, Style>
+  readonly required: boolean
+}
+
+export function prepareRangeField<Value, Part extends string, Style extends FieldStyle>(
+  field: FieldDefinition<Value, Part, Style>, styles: { readonly start: Style; readonly end: Style }, policies: FieldPolicies<Value, NoInfer<Part>>,
+): TemporalResult<RangeFieldSetup<Value, Part, Style>> {
+  const prepared = prepareField(field, styles.start, policies), end = field.notation(styles.end)
+  if (!prepared.ok) return prepared
+  if (!end.ok) return end
+  // A person fills one end after the other, so only the range as a whole is required.
+  const { notation, rules: { required, ...others } } = prepared.value, rules = { ...others, required: false }
+  return ok({ start: { field, notation, rules }, end: { field, notation: end.value, rules }, required })
+}
+
+export function tryCreateRangeFieldState<Value, Part extends string, Style extends FieldStyle>(
+  field: FieldDefinition<Value, Part, Style>, input: RangeFieldStateInput<Value, NonNullable<Style['format']>>, style?: NoInfer<Style>,
+): TemporalResult<RangeFieldState<Value, Style>> {
+  const { value, startValue, endValue, startInputState, endInputState, startFormat, endFormat, active = 'start' } = input
+  const create = (end: Value | null, inputState: TextEditingState | undefined, format: Style['format']): TemporalResult<FieldState<Value> & Style> =>
+    tryCreateFieldState(field, { ...style as Style, ...(format !== undefined && { format }), value: end, ...(inputState && { inputState }) })
+  const start = create(startValue === undefined ? value?.start ?? null : startValue, startInputState, startFormat); if (!start.ok) return start
+  const end = create(endValue === undefined ? value?.end ?? null : endValue, endInputState, endFormat); if (!end.ok) return end
+  if (!isEndpoint(active)) return invalidEndpoint(field, 'construction')
+  const range = rangeOf(field, { start: start.value, end: end.value }, 'construction')
+  return range.ok ? ok(Object.freeze({ value: range.value, start: start.value, end: end.value, active })) : range
+}
+
+export function applyRangeFieldEvent<Value, Part extends string, Style extends FieldStyle>(
+  field: FieldDefinition<Value, Part, Style>, state: RangeFieldState<Value, Style>, event: RangeFieldEvent<Value>, policies: FieldPolicies<Value, NoInfer<Part>>,
+): TemporalResult<RangeFieldUpdate<Value, Style>> {
+  const setup = prepareRangeField(field, state, policies)
+  return setup.ok ? editRangeField(setup.value, state, event) : setup
+}
+
+export function editRangeField<Value, Part extends string, Style extends FieldStyle>(
+  setup: RangeFieldSetup<Value, Part, Style>, state: RangeFieldState<Value, Style>, event: RangeFieldEvent<Value>,
+): TemporalResult<RangeFieldUpdate<Value, Style>> {
+  const { start: { field }, required } = setup
+  if (!isEndpoint(state.active)) return invalidEndpoint(field, 'transition-rejection')
+  const change = (ends: Partial<RangeFieldEnds<Value, Style>>, commands: readonly RangeFieldCommand[] = []): TemporalResult<RangeFieldUpdate<Value, Style>> => {
+    const next = changeRangeFieldState(field, state, ends)
+    return next.ok ? createMachineUpdate(next.value, commands) : next
+  }
+  const edit = (endpoint: RangeEndpoint, step: FieldEvent<Value>): TemporalResult<FieldState<Value> & Style> => {
+    const changed = editField(setup[endpoint], state[endpoint], step)
+    return changed.ok ? ok(changed.value.state) : refusedAt(changed, endpoint)
+  }
+  if (event === 'commit' || event === 'cancel') {
+    const start = edit('start', event); if (!start.ok) return start
+    const end = edit('end', event); if (!end.ok) return end
+    const empty = start.value.value === null ? 'start' : end.value.value === null ? 'end' : null
+    return required && event === 'commit' && empty !== null ? valueRequired(field, empty) : change({ start: start.value, end: end.value })
+  }
+  if (typeof event !== 'object' || (event?.type !== 'focus' && event?.type !== 'field')) {
+    return fail('transition-rejection', `unsupported-${field.kind}-field-event`, `A ${field.kind} range field takes an event of an end, a focus, a commit or a cancel.`, { event })
+  }
+  const { endpoint } = event
+  if (!isEndpoint(endpoint)) return invalidEndpoint(field, 'transition-rejection')
+  if (event.type === 'focus') return change({ active: endpoint }, [{ type: 'focus-endpoint', endpoint }])
+  const edited = edit(endpoint, event.event)
+  if (!edited.ok) return edited
+  if (required && edited.value.value === null && (event.event === 'commit' || (typeof event.event === 'object' && event.event.type === 'set-value'))) {
+    return valueRequired(field, endpoint)
+  }
+  const next = change({ [endpoint]: edited.value, active: endpoint })
+  return next.ok ? next : refusedAt(next, endpoint)
+}
+
+/** The state with these ends. A range and a state that stay the same stay the same object. */
+export function changeRangeFieldState<Value, Part extends string, Style extends FieldStyle>(
+  field: FieldDefinition<Value, Part, Style>, state: RangeFieldState<Value, Style>, ends: Partial<RangeFieldEnds<Value, Style>>,
+): TemporalResult<RangeFieldState<Value, Style>> {
+  const { start = state.start, end = state.end, active = state.active } = ends
+  const range = rangeOf(field, { start, end }, 'transition-rejection')
   if (!range.ok) return range
-  const startValue = input.startValue !== undefined ? input.startValue : range.value?.start ?? null
-  const endValue = input.endValue !== undefined ? input.endValue : range.value?.end ?? null
-  const start = spec.createField(startValue, input.startInputState, input.startFormat); if (!start.ok) return start
-  const end = spec.createField(endValue, input.endInputState, input.endFormat); if (!end.ok) return end
-  const value = completeRange(spec, start.value.value, end.value.value, 'construction'); if (!value.ok) return value
-  const active = input.active ?? 'start'
-  if (active !== 'start' && active !== 'end') return fail('construction', spec.endpointError.code, spec.endpointError.message)
-  return ok(Object.freeze({ value: value.value, start: start.value, end: end.value, active }))
+  const same = state.value !== null && state.value.start === start.value && state.value.end === end.value
+  const value = same ? state.value : range.value
+  return ok(value === state.value && start === state.start && end === state.end && active === state.active
+    ? state : Object.freeze({ value, start, end, active }))
 }
 
-export function applyRangeFieldEvent<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format,
-  Event extends string | { readonly type: string }, Policies extends { readonly required?: boolean }>(
-  spec: RangeFieldTransition<Value, Range, State, Format, Event, Policies>, state: RangeState<Range, State>, event: RangeEvent<Event>, policies: Policies,
-): TemporalResult<RangeUpdate<Range, State>> {
-  const valid = normalize(spec, state); if (!valid.ok) return transitionFailure(valid)
-  if (event === 'cancel') {
-    const start = spec.applyField(valid.value.start, 'cancel', endpointPolicies(policies)); if (!start.ok) return start
-    const end = spec.applyField(valid.value.end, 'cancel', endpointPolicies(policies)); if (!end.ok) return end
-    return compose(spec, start.value.state, end.value.state, valid.value.active, [
-      { type: 'input-state-changed', endpoint: 'start', value: start.value.state.inputState },
-      { type: 'input-state-changed', endpoint: 'end', value: end.value.state.inputState },
-    ])
-  }
-  if (event.type === 'focus') return createMachineUpdate(Object.freeze({ ...valid.value, active: event.endpoint }), [{ type: 'focus-endpoint', endpoint: event.endpoint }])
-  const active = event.endpoint
-  const changed = spec.applyField(active === 'start' ? valid.value.start : valid.value.end, event.event, endpointPolicies(policies)); if (!changed.ok) return changed
-  const start = active === 'start' ? changed.value.state : valid.value.start, end = active === 'end' ? changed.value.state : valid.value.end
-  const next = completeRange(spec, start.value, end.value); if (!next.ok) return next
-  const committed = changed.value.commands.find(command => command.type === 'value-committed')
-  if (committed !== undefined && policies.required === true && next.value === null && committed.value === null) {
-    return fail('transition-rejection', spec.requiredError.code, spec.requiredError.message)
-  }
-  const commands: RangeCommand<Range>[] = changed.value.commands.filter(command => command.type === 'input-state-changed')
-    .map(command => ({ type: 'input-state-changed', endpoint: active, value: command.value }))
-  if (committed !== undefined && !sameRange(spec.compare, valid.value.value, next.value)) commands.push({ type: 'range-committed', value: next.value })
-  return compose(spec, start, end, active, commands)
+function rangeOf<Value, Part extends string, Style extends FieldStyle>(
+  { kind, compare }: FieldDefinition<Value, Part, Style>, { start, end }: { readonly start: FieldState<Value>; readonly end: FieldState<Value> }, errorClass: ErrorClass,
+): TemporalResult<RangeFieldValue<Value> | null> {
+  if (start.value === null || end.value === null) return ok(null)
+  return compare(start.value, end.value) > 0
+    ? fail(errorClass, `inverted-${kind}-range-field`, `The start of a ${kind} range field must not be after its end.`)
+    : ok(Object.freeze({ start: start.value, end: end.value }))
 }
 
-export function reformatRangeFieldState<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format>(
-  spec: RangeFieldPresentation<Value, Range, State, Format>, state: RangeState<Range, State>, format?: Format,
-): TemporalResult<RangeState<Range, State>> {
-  const valid = normalize(spec, state); if (!valid.ok) return valid
-  const start = spec.reformatField(valid.value.start, format); if (!start.ok) return start
-  const end = spec.reformatField(valid.value.end, format); if (!end.ok) return end
-  return ok(Object.freeze({ value: valid.value.value, start: start.value, end: end.value, active: valid.value.active }))
+function isEndpoint(value: unknown): value is RangeEndpoint {
+  return value === 'start' || value === 'end'
 }
 
-function normalize<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format>(
-  spec: RangeFieldConstruction<Value, Range, State, Format>, state: RangeState<Range, State>,
-): TemporalResult<RangeState<Range, State>> {
-  return tryCreateRangeFieldState<Value, Range, State, Format>(spec, { startValue: state.start.value, endValue: state.end.value,
-    startInputState: state.start.inputState, endInputState: state.end.inputState,
-    ...(state.start.format === undefined ? {} : { startFormat: state.start.format }),
-    ...(state.end.format === undefined ? {} : { endFormat: state.end.format }), active: state.active })
+function invalidEndpoint({ kind }: Pick<FieldDefinition<never, never, FieldStyle>, 'kind'>, errorClass: ErrorClass): TemporalResult<never> {
+  return fail(errorClass, `invalid-${kind}-range-field-endpoint`, `An end of a ${kind} range field is start or end.`)
 }
-function compose<Value, Range extends RangeValue<Value>, State extends FieldState<Value, Format>, Format>(
-  spec: RangeFieldConstruction<Value, Range, State, Format>, start: State, end: State, active: Endpoint, commands: readonly RangeCommand<Range>[],
-): TemporalResult<RangeUpdate<Range, State>> {
-  const value = completeRange(spec, start.value, end.value)
-  return value.ok ? createMachineUpdate(Object.freeze({ value: value.value, start, end, active }), commands) : value
+
+function valueRequired({ kind }: Pick<FieldDefinition<never, never, FieldStyle>, 'kind'>, endpoint: RangeEndpoint): TemporalResult<never> {
+  return fail('transition-rejection', `${kind}-range-field-value-required`, `A ${kind} range field requires both ends.`, { endpoint })
 }
-function completeRange<Value, Range extends RangeValue<Value>>(
-  spec: { readonly createRange: (start: Value, end: Value) => TemporalResult<Range>; readonly invertedError: ErrorSpec },
-  start: Value | null, end: Value | null, errorClass: ErrorClass = 'transition-rejection',
-): TemporalResult<Range | null> {
-  if (start === null || end === null) return ok(null)
-  const range = spec.createRange(start, end)
-  return range.ok ? ok(range.value) : fail(errorClass, spec.invertedError.code, spec.invertedError.message)
-}
-function endpointPolicies<Policies extends { readonly required?: boolean }>(policies: Policies): Omit<Policies, 'required'> {
-  const { required: _required, ...rest } = policies; return rest
-}
-function sameRange<Value, Range extends RangeValue<Value>>(compare: (left: Value, right: Value) => number, left: Range | null, right: Range | null): boolean {
-  return left === null || right === null ? left === right : compare(left.start, right.start) === 0 && compare(left.end, right.end) === 0
+
+function refusedAt(refusal: Extract<TemporalResult<unknown>, { readonly ok: false }>, endpoint: RangeEndpoint): TemporalResult<never> {
+  return { ok: false, error: { ...refusal.error, details: { ...refusal.error.details, endpoint } } }
 }

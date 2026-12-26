@@ -157,7 +157,7 @@ test('TMP-07: unavailable scans perform exactly the declared candidate work', ()
   })
   assert.equal(accepted.ok, true)
   assert.equal(calls, 3)
-  assert.equal(accepted.value.commands.length, 1)
+  assert.deepEqual(accepted.value.state.highlighted, date(5000, 1, 4))
 })
 
 test('TMP-08: supported year boundaries reject overflow without mutation', () => {

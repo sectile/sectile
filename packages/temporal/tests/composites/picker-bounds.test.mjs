@@ -45,14 +45,13 @@ test('a committed range of periods names each period by its first day', () => {
     [applyWeekRangePickerEvent(createWeekRangePickerState(input), event(range)), '2026-08-10', '2026-10-19'],
   ]) {
     assert.deepEqual([result.value.state.value.start, result.value.state.value.end].map(formatDateValue), [start, end])
-    assert.deepEqual(result.value.commands[0].value, result.value.state.value)
   }
 })
 
 test('typing a month or a year admits the period a minimum cuts, as picking it does', () => {
   const min = date(2026, 9, 15)
   for (const [granularity, text, expected] of [['month', '2026-09', '2026-09-01'], ['year', '2026', '2026-01-01']]) {
-    const state = createDateFieldState(null, undefined, undefined, granularity)
+    const state = createDateFieldState({ granularity })
     const result = applyDateFieldEvent(state, { type: 'set-value', value: date(2026, 9, 1) }, { min })
     assert.ok(result.ok, text)
     assert.equal(formatDateValue(result.value.state.value), expected)
@@ -72,29 +71,28 @@ test('a row of years ends at the supported years', () => {
   }
 })
 
-test('committing a range shows its end and starting one reports the popup it opens', () => {
-  const committed = applyDateRangePickerEvent(createDateRangePickerState({ referenceDate: date(2026, 8, 1) }), {
-    type: 'commit-range', value: { start: date(2027, 3, 1), end: date(2027, 3, 5) },
-  })
+test('a typed range shows its start, and the first pick of one opens the popup', () => {
+  const value = { start: date(2027, 3, 1), end: date(2027, 5, 5) }
+  const committed = applyDateRangePickerEvent(createDateRangePickerState({ referenceDate: date(2026, 8, 1) }), { type: 'commit-range', value })
   assert.deepEqual(committed.value.state.calendar.view, { year: 2027, month: 3 })
-  assert.deepEqual(committed.value.commands.at(-1), { type: 'highlight-changed', value: date(2027, 3, 5) })
+  assert.deepEqual(committed.value.state.calendar, createDateRangePickerState({ value }).calendar, 'as a range that was there at first')
+  assert.equal(applyDateRangePickerEvent(committed.value.state, { type: 'commit-range', value }).value.state, committed.value.state)
   for (const [apply, state, event] of [
     [applyDateRangePickerEvent, createDateRangePickerState({ referenceDate: date(2026, 8, 1) }), { type: 'select', value: date(2026, 8, 3) }],
     [applyDateTimeRangePickerEvent, createDateTimeRangePickerState({ referenceDate: date(2026, 8, 1) }), { type: 'select-date', value: date(2026, 8, 3) }],
   ]) {
-    const first = apply(state, event).value
-    assert.deepEqual(first.commands.at(-1), { type: 'open-changed', open: true })
-    assert.equal(first.commands.filter(command => command.type === 'open-changed').length, 1)
+    const { calendar, anchor } = apply(state, event).value.state
+    assert.deepEqual([calendar.open, calendar.highlighted, anchor], [true, event.value, event.value])
   }
 })
 
 test('a time chosen while a range is being picked belongs to the new range', () => {
   const value = { start: at(date(2026, 8, 1), 9), end: at(date(2026, 8, 3), 18) }
   let state = createDateTimeRangePickerState({ value })
-  const apply = event => { const result = applyDateTimeRangePickerEvent(state, event); assert.ok(result.ok); state = result.value.state; return result.value.commands }
+  const apply = event => { const result = applyDateTimeRangePickerEvent(state, event); assert.ok(result.ok); state = result.value.state }
   apply({ type: 'select-date', value: date(2026, 8, 20) })
-  assert.deepEqual(apply({ type: 'set-start-time', value: createTimeValue(10, 0) }).map(command => command.type), ['start-time-changed'])
-  assert.deepEqual([state.anchor, state.value], [date(2026, 8, 20), value])
+  apply({ type: 'set-start-time', value: createTimeValue(10, 0) })
+  assert.deepEqual([state.anchor, state.value, state.startTime], [date(2026, 8, 20), value, createTimeValue(10, 0)])
   apply({ type: 'select-date', value: date(2026, 8, 22) })
   assert.equal(formatDateTimeRange(state.value), '2026-08-20T10:00/2026-08-22T18:00')
 })
@@ -141,17 +139,17 @@ test('every day a date-time picker offers can be picked, at the nearest time the
 
 test('a time chosen before the day waits for the day', () => {
   let state = createDateTimePickerState({ referenceDate: date(2026, 8, 1) })
-  const apply = event => { const result = applyDateTimePickerEvent(state, event); assert.ok(result.ok); state = result.value.state; return result.value.commands }
-  assert.deepEqual(apply({ type: 'set-time', value: createTimeValue(9, 30) }), [{ type: 'time-changed', value: createTimeValue(9, 30) }])
-  assert.equal(state.value, null)
-  assert.deepEqual(apply({ type: 'set-time', value: createTimeValue(9, 30) }), [])
+  const apply = event => { const result = applyDateTimePickerEvent(state, event); assert.ok(result.ok); const before = state; state = result.value.state; return state !== before }
+  assert.equal(apply({ type: 'set-time', value: createTimeValue(9, 30) }), true)
+  assert.deepEqual([state.value, state.time], [null, createTimeValue(9, 30)])
+  assert.equal(apply({ type: 'set-time', value: createTimeValue(9, 30) }), false)
   apply({ type: 'select-date', value: date(2026, 8, 20) })
   assert.equal(formatDateTimeValue(state.value), '2026-08-20T09:30')
 })
 
 test('a state restored with an absent highlight falls back to its value, and a bound that is no date is refused', () => {
   const value = { start: date(2026, 8, 1), end: date(2026, 8, 3) }
-  assert.deepEqual(createDateRangePickerState({ value, calendar: { highlighted: undefined } }).calendar.highlighted, value.end)
+  assert.deepEqual(createDateRangePickerState({ value, calendar: { highlighted: undefined } }).calendar.highlighted, value.start)
   const min = { date: { year: 2026, month: 2, day: 31 }, time: createTimeValue(0, 0) }
   const event = { type: 'set-view-mode', value: 'year' }
   assert.equal(applyDateTimePickerEvent(createDateTimePickerState({ referenceDate: value.start }), event, { min }).ok, false)
