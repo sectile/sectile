@@ -254,7 +254,7 @@ const editable = {
   },
 }
 const editableOpen = (connection) => { const { state } = connection.getSnapshot(); return state.popupOpen ?? state.open }
-const editableValue = (connection) => connection.getSnapshot().state.selection.selected[0] ?? null
+const editableValue = (connection) => { const { state } = connection.getSnapshot(); return state.value ?? state.selection?.selected[0] ?? null }
 const type = (view, text) => {
   view.input.value = text; view.input.setSelectionRange(text.length, text.length)
   view.input.dispatchEvent(new view.window.InputEvent('input', { inputType: 'insertText', bubbles: true }))

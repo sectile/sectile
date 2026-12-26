@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
-import { createSequence } from '@sectile/core/sequence'
 import { createTextEditingState } from '@sectile/core/text'
 import {
+  connectCombobox,
   createCombobox,
   tryCreateCombobox,
   createComboboxController,
@@ -40,32 +40,41 @@ test('DOM combobox borrows external text while owning only candidate navigation 
   for (const listeners of popup.listeners.values()) assert.equal(listeners.size, 0)
 })
 
-test('DOM combobox rendered publication leaves full-domain navigation and semantic revisions intact', () => {
+test('only a candidate that has an element is named as the current one, and only while the list shows', () => {
   const input = new FakeTextElement(), popup = new FakeElement(), accepted = []
-  let visible = new Set(['a']), reads = 0, identities = 0
   const connection = createCombobox({ input, popup, items: items(), inline: true, defaultOpen: true,
-    defaultHighlightedValue: 'a', isItemRendered: id => { reads++; return visible.has(id) },
-    getItemElementID: id => { identities++; return 'option-' + id }, onAccept: id => accepted.push(id) })
+    defaultHighlightedValue: 'a', getItemElementID: id => 'option-' + id, onAccept: id => accepted.push(id) })
+  const named = () => input.attributes.get('aria-activedescendant')
+  const [first, second] = [new FakeElement(), new FakeElement()]
   try {
-    assert.equal(input.attributes.get('aria-activedescendant'), 'option-a')
-    connection.handleEvent('next'); assert.equal(connection.getSnapshot().state.cursor.current, 'b')
-    assert.equal(input.attributes.has('aria-activedescendant'), false)
-    const snapshot = connection.getSnapshot(); reads = 0; identities = 0
-    connection.setInputAttributes(); assert.equal(reads, 1); assert.equal(identities, 0)
-    visible = new Set(['b']); connection.setInputAttributes()
-    assert.equal(input.attributes.get('aria-activedescendant'), 'option-b'); assert.equal(connection.getSnapshot(), snapshot)
-    visible.clear(); connection.setInputAttributes(); assert.equal(input.attributes.has('aria-activedescendant'), false)
-    assert.equal(connection.getSnapshot(), snapshot)
+    assert.equal(named(), undefined)
+    connection.setItemAttributes(first, { id: 'a' }); assert.equal(named(), 'option-a')
+    connection.handleEvent('next'); assert.equal(connection.getSnapshot().state.cursor.current, 'b'); assert.equal(named(), undefined)
+    const snapshot = connection.getSnapshot()
+    connection.setItemAttributes(second, { id: 'b' }); assert.equal(named(), 'option-b')
+    // A list that shows a window of its candidates gives an element to another one.
+    connection.setItemAttributes(second, { id: 'c' }); assert.equal(named(), undefined)
+    connection.setItemAttributes(first, { id: 'b' }); assert.equal(named(), 'option-b')
+    connection.releaseItem(second, 'b'); assert.equal(named(), 'option-b')
+    connection.releaseItem(first, 'b'); assert.equal(named(), undefined)
+    connection.setItemAttributes(first, { id: 'b' }); assert.equal(connection.getSnapshot(), snapshot)
+    connection.suspend(); assert.deepEqual([named(), input.attributes.get('aria-expanded')], [undefined, 'false'])
+    connection.resume(); assert.deepEqual([named(), input.attributes.get('aria-expanded')], ['option-b', 'true'])
     connection.handleEvent('accept'); assert.deepEqual(accepted, ['b'])
+    assert.deepEqual([named(), input.attributes.get('aria-expanded')], [undefined, 'false'])
   } finally { connection.disconnect() }
+  const closed = new FakeTextElement()
+  const start = createCombobox({ input: closed, popup, items: items(), autocomplete: 'none', defaultHighlightedValue: 'a' })
+  start.setItemAttributes(first, { id: 'a' })
+  assert.deepEqual([closed.attributes.get('aria-activedescendant'), closed.attributes.get('aria-autocomplete')], [undefined, 'none'])
+  start.disconnect()
 })
 
-test('DOM combobox releases rendered-publication payload with a disconnected facade held', { skip: typeof global.gc !== 'function' }, async () => {
+test('a disconnected combobox that is still held lets go of its editor', { skip: typeof global.gc !== 'function' }, async () => {
   function disconnected() {
-    const payload = { visible: new Set(['a']) }
+    const payload = { composing: false }
     const connection = createCombobox({ input: new FakeTextElement(), popup: new FakeElement(), items: items(),
-      inline: true, defaultOpen: true, defaultHighlightedValue: 'a',
-      isItemRendered: id => payload.visible.has(id), manageText: false, isInputComposing: () => payload.visible.size === 0 })
+      inline: true, defaultOpen: true, defaultHighlightedValue: 'a', manageText: false, isInputComposing: () => payload.composing })
     connection.disconnect()
     connection.disconnect()
     return { connection, payload: new WeakRef(payload) }
@@ -85,7 +94,8 @@ test('DOM combobox delegates live candidate eligibility for navigation and accep
   const connection = createCombobox({ input, popup, items: items(), defaultOpen: true, defaultHighlightedValue: 'a',
     policies: { eligible: id => id === allowed }, onAccept: id => accepted.push(id) })
   try {
-    assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), false)
+    // The key means the candidate, so it must not send the form instead.
+    assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), true); assert.deepEqual(accepted, [])
     assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), true); assert.equal(connection.getSnapshot().state.cursor.current, 'b')
     assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), true); assert.deepEqual(accepted, ['b'])
     allowed = 'none'; assert.equal(connection.handleEvent({ type: 'accept', id: 'b' }), false); assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), false)
@@ -127,7 +137,8 @@ test('DOM combobox facade owns construction, native text input, ARIA, navigation
   })
   connection.setInputAttributes('City')
   connection.setPopupAttributes('Cities')
-  assert.equal(connection.domain.size, 3)
+  const item = new FakeElement()
+  connection.setItemAttributes(item, { id: 'c' })
   assert.equal(input.attributes.get('role'), 'combobox')
   assert.equal(input.attributes.get('aria-controls'), 'cities-popup')
   assert.equal(popup.attributes.get('role'), 'listbox')
@@ -142,8 +153,6 @@ test('DOM combobox facade owns construction, native text input, ARIA, navigation
   assert.equal(connection.getSnapshot(), beforeCancelledKey)
   assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), true)
   assert.equal(input.attributes.get('aria-activedescendant'), 'sectile-combobox-s%3Ac')
-  const item = new FakeElement()
-  connection.setItemAttributes(item, { id: 'c' })
   assert.equal(item.id, 'sectile-combobox-s%3Ac')
   assert.equal(item.attributes.get('role'), 'option')
   assert.equal(connection.handleKeyboardEvent(keyboardEvent('Enter')), true)
@@ -439,78 +448,130 @@ test('DOM combobox leaves live native IME text under browser ownership', async (
   assert.equal(input.valueWrites, 0)
 })
 
-test('controlled DOM combobox carries IME proposals across synchronous composition events', () => {
-  const changes = []
-  const controller = unwrap(createComboboxController({
-    domain: createSequence(['hangul']),
-    labels: new Map([['hangul', '한글']]),
-    inputState: createTextEditingState('', selection(0)),
-    onInputStateChange: ({ value }) => changes.push(value),
-  }))
-
-  assert.equal(controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(0),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '한',
-    selection: selection(1),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-
-  assert.equal(changes.at(-1).snapshot.text, '한')
-  assert.equal(changes.at(-1).composition, null)
-  assert.equal(controller.getSnapshot().state.text.snapshot.text, '')
-  const synchronized = unwrap(controller.syncControlledValues({ inputState: changes.at(-1) }))
-  assert.equal(synchronized.state.text.snapshot.text, '한')
+test('a click takes a candidate while its text is still being composed', async () => {
+  for (const controlled of [false, true]) {
+    const input = new FakeTextElement(), popup = new FakeElement(), item = new FakeElement(), texts = [], accepted = []
+    const connection = createCombobox({ input, popup, items: [{ id: 'hangul', label: '한글' }],
+      ...(controlled ? { inputState: createTextEditingState('', selection(0)) } : {}),
+      onInputStateChange: ({ value }) => {
+        texts.push([value.snapshot.text, value.composition !== null])
+        if (controlled) unwrap(connection.syncControlledValues({ inputState: value }))
+      },
+      onAccept: id => accepted.push(id) })
+    connection.setItemAttributes(item, { id: 'hangul' })
+    input.emit('compositionstart', { data: '' })
+    write(input, '한', 'insertCompositionText')
+    popup.emit('click', { target: item, detail: 1 })
+    assert.deepEqual(accepted, ['hangul'])
+    assert.deepEqual(texts.slice(-2), [['한', false], ['한글', false]])
+    assert.deepEqual([input.value, connection.getSnapshot().state.popupOpen], ['한글', false])
+    input.emit('compositionend', { data: '한' }); await Promise.resolve()
+    assert.deepEqual([input.value, connection.getSnapshot().state.value], ['한글', 'hangul'])
+    write(input, '한글날', 'insertText')
+    assert.equal(connection.getSnapshot().state.text.snapshot.text, '한글날')
+    connection.disconnect()
+  }
 })
 
-test('controlled DOM combobox chains a committed Hangul proposal into the next composition before owner sync', () => {
-  const changes = []
-  const controller = unwrap(createComboboxController({
-    domain: createSequence(['hangul']),
-    labels: new Map([['hangul', '한글']]),
-    inputState: createTextEditingState('', selection(0)),
-    onInputStateChange: ({ value }) => changes.push(value),
-  }))
+test('clearing takes the value, the text and what is being composed', async () => {
+  const input = new FakeTextElement(), popup = new FakeElement(), item = new FakeElement(), told = []
+  const connection = createCombobox({ input, popup, items: items(), defaultValue: 'b',
+    onValueChange: ({ value }) => told.push(value), onInputStateChange: ({ value }) => told.push(value.snapshot.text) })
+  connection.setItemAttributes(item, { id: 'b' }); assert.equal(item.attributes.get('aria-selected'), 'true')
+  assert.equal(connection.handleEvent('clear'), true)
+  assert.deepEqual([input.value, item.attributes.get('aria-selected'), told.splice(0)], ['', 'false', [null, '']])
+  input.emit('compositionstart', { data: '' }); write(input, '한', 'insertCompositionText'); told.length = 0
+  assert.equal(connection.handleEvent('clear'), true); assert.equal(input.value, '')
+  input.emit('compositionend', { data: '한' }); await Promise.resolve()
+  assert.deepEqual([input.value, connection.getSnapshot().state.text.snapshot.text, told.at(-1)], ['', '', ''])
+  connection.disconnect(); assert.equal(connection.handleEvent('clear'), false)
+})
 
-  assert.equal(controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(0),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '한',
-    selection: selection(1),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-  assert.equal(changes.at(-1).snapshot.text, '한')
-  assert.equal(changes.at(-1).composition, null)
+test('a typed text stays in the input until its owner answers, whatever else changes', () => {
+  const input = new FakeTextElement(), asked = []
+  const connection = createCombobox({ input, items: items(), inputState: createTextEditingState('', selection(0)),
+    onInputStateChange: ({ value }) => asked.push(value) })
+  write(input, 'be', 'insertText')
+  connection.handleKeyboardEvent(keyboardEvent('ArrowDown')); connection.handleEvent('close')
+  assert.deepEqual([input.value, connection.getSnapshot().state.text.snapshot.text], ['be', ''])
+  // The answer counts also when it is the text from before.
+  const { inputState } = { inputState: connection.getSnapshot().state.text }
+  assert.equal(connection.syncControlledValues({ inputState }).ok, true)
+  assert.equal(input.value, '')
+  write(input, 'a', 'insertText')
+  assert.deepEqual(asked.map((state) => state.snapshot.text), ['be', 'a'])
+  connection.disconnect()
+})
 
-  const nextStart = controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 1,
-    selection: selection(1),
-  })
-  assert.equal(nextStart.ok, true)
+test('an owner that keeps the value also keeps the text that names it', () => {
+  const input = new FakeTextElement(), popup = new FakeElement()
+  const connection = createCombobox({ input, popup, items: items(), value: 'a', defaultOpen: true })
+  assert.equal(input.value, 'Alpha')
+  assert.equal(connection.handleEvent({ type: 'accept', id: 'b' }), true)
+  assert.deepEqual([input.value, connection.getSnapshot().state.value], ['Alpha', 'a'])
+  assert.equal(connection.syncControlledValues({ value: 'b' }).ok, true)
+  assert.equal(input.value, 'Beta')
+  connection.disconnect()
+})
 
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '글',
-    selection: selection(2),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-  assert.equal(changes.at(-1).snapshot.text, '한글')
-  assert.equal(changes.at(-1).composition, null)
+test('candidates and rules change in place, and only what shows them is written again', () => {
+  const input = new FakeTextElement(), popup = new FakeElement(), searched = [], elements = new Map()
+  let updates = 0
+  const connection = createCombobox({ input, popup, items: [], onSearch: (query) => searched.push(query), onUpdate: () => { updates++ } })
+  const show = (id) => { const element = new FakeElement(); elements.set(id, element); connection.setItemAttributes(element, { id }) }
+  write(input, 'al', 'insertText')
+  assert.deepEqual([searched, connection.getSnapshot().state.cursor.current], [['al'], null])
+  updates = 0
+  const configured = connection.configure({ items: items(), disabledItems: ['a'] })
+  assert.deepEqual([configured.ok, updates], [true, 1])
+  for (const { id } of items()) show(id)
+  assert.equal(connection.getSnapshot().state.cursor.current, 'b')
+  assert.equal(input.attributes.get('aria-activedescendant'), 'sectile-combobox-s%3Ab')
+  const disabled = () => [...elements].filter(([, element]) => element.getAttribute('aria-disabled') === 'true').map(([id]) => id)
+  assert.deepEqual(disabled(), ['a'])
+  popup.emit('click', { target: elements.get('a') }); assert.equal(connection.getSnapshot().state.value, null)
+  connection.configure({ items: items(), disabledItems: ['c'] }); assert.deepEqual(disabled(), ['c'])
+  const writes = []
+  for (const [id, element] of elements) {
+    const { setAttribute } = element
+    element.setAttribute = (name, value) => { writes.push([id, name, value]); setAttribute.call(element, name, value) }
+  }
+  connection.handleEvent('next'); assert.deepEqual(writes, [])
+  connection.handleEvent({ type: 'accept', id: 'a' }); assert.deepEqual(writes, [['a', 'aria-selected', 'true']])
+  assert.equal(connection.configure({ items: items(), disabled: true }).ok, true)
+  assert.equal(input.getAttribute('aria-disabled'), 'true')
+  assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), false)
+  connection.disconnect()
+})
+
+test('a borrowed controller shows what something else has changed in it', () => {
+  const input = new FakeTextElement(), popup = new FakeElement(), item = new FakeElement(), opens = []
+  const controller = unwrap(createComboboxController({ items: items(), onOpenChange: (change) => opens.push(change) }))
+  let updates = 0
+  const connection = connectCombobox({ controller, input, popup, onUpdate: () => { updates++ } })
+  connection.setItemAttributes(item, { id: 'b' })
+  controller.handleKeyboardInput({ key: 'ArrowDown' })
+  controller.handleEvent('next')
+  assert.deepEqual([popup.hidden, input.attributes.get('aria-activedescendant')], [false, 'sectile-combobox-s%3Ab'])
+  controller.handleKeyboardInput({ key: 'Enter' })
+  assert.deepEqual([popup.hidden, input.value, item.getAttribute('aria-selected')], [true, 'Beta', 'true'])
+  assert.deepEqual(opens, [
+    { inputMethod: 'keyboard', value: true, previousValue: false },
+    { inputMethod: 'keyboard', reason: 'select', value: false, previousValue: true },
+  ])
+  connection.disconnect()
+  controller.handleEvent('open'); assert.equal(input.attributes.get('aria-expanded'), 'false')
+  assert.equal(controller.getSnapshot().state.popupOpen, true)
+})
+
+test('an open change keeps its own cause when a callback already sent the next event', () => {
+  const opens = []
+  const controller = unwrap(createComboboxController({ items: items(), defaultOpen: true,
+    onValueChange: () => { controller.handleEvent('open') },
+    onOpenChange: ({ value, inputMethod, reason }) => opens.push([value, inputMethod, reason]) }))
+  controller.handleKeyboardInput({ key: 'ArrowDown' })
+  controller.handleKeyboardInput({ key: 'Enter' })
+  assert.deepEqual(opens.map(([value, , reason]) => [value, reason]), [[false, 'select'], [true, undefined]])
 })
 
 test('DOM combobox adopts native word deletion through the shared text binding', () => {
@@ -542,6 +603,7 @@ test('DOM combobox delegates option clicks into direct acceptance', () => {
     items: items(),
     input,
     popup,
+    defaultOpen: true,
     onAccept: (id) => accepted.push(id),
   })
   const item = new FakeElement()
@@ -553,7 +615,9 @@ test('DOM combobox delegates option clicks into direct acceptance', () => {
   popup.emit('click', { target: item })
   assert.deepEqual(accepted, ['b'])
   assert.equal(input.value, 'Beta')
-  assert.deepEqual(connection.getSnapshot().state.selection.selected, ['b'])
+  assert.equal(connection.getSnapshot().state.value, 'b')
+  popup.emit('click', { target: item })
+  assert.deepEqual(accepted, ['b'])
   connection.suspend()
   assert.equal(popup.listeners.get('pointerdown')?.size ?? 0, 0)
   connection.resume()
@@ -570,6 +634,7 @@ test('DOM combobox commands project into active-descendant and acceptance effect
     type: 'dispatch-accept',
     id: 'b',
   })
+  assert.deepEqual(toComboboxEffect({ type: 'close-popup' }), { type: 'close-popup' })
 })
 
 test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () => {
@@ -606,7 +671,8 @@ test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () =
     text: 'bet',
     selection: selection(3),
   })
-  assert.equal(controller.getSnapshot().state.cursor.current, 'c')
+  // What is still being composed is not searched, and Escape has left no current candidate.
+  assert.equal(controller.getSnapshot().state.cursor.current, 'a')
   result = controller.handleTextInput({ type: 'composition-commit' })
   assert.equal(result.snapshot.state.text.snapshot.text, 'bet')
   assert.equal(result.snapshot.state.cursor.current, 'b')
@@ -615,8 +681,8 @@ test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () =
   result = controller.handleKeyboardInput({ key: 'Enter' })
   assert.equal(result.snapshot.state.text.snapshot.text, 'Beta')
   assert.equal(result.snapshot.state.popupOpen, false)
-  assert.deepEqual(result.snapshot.state.selection.selected, ['b'])
-  assert.deepEqual(result.commands, [{ type: 'dispatch-accept', id: 'b' }])
+  assert.equal(result.snapshot.state.value, 'b')
+  assert.deepEqual(result.commands, [{ type: 'dispatch-accept', id: 'b' }, { type: 'close-popup' }])
   // Typing opens without a reason; Escape and an accepted candidate close for their own causes.
   assert.deepEqual(opens, [[true, 'keyboard', undefined], [false, 'keyboard', 'escape'], [true, 'keyboard', undefined], [false, 'keyboard', 'select']])
   controller.handleTextInput({ type: 'beforeinput', inputType: 'insertText', data: 'a', startCodeUnitOffset: 0, endCodeUnitOffset: 4, selection: selection(1) })
@@ -685,8 +751,7 @@ test('DOM combobox rejects malformed state and unsupported input atomically', ()
 
 function fixture() {
   return {
-    domain: createSequence(['a', 'b', 'c']),
-    labels: new Map([['a', 'Alpha'], ['b', 'Beta'], ['c', 'Alpine']]),
+    items: items(),
     policies: {
       matches: (label, query) => label.toLowerCase().startsWith(query.toLowerCase()),
     },
@@ -703,6 +768,12 @@ function items() {
 
 function selection(offset) {
   return { anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset }
+}
+
+function write(input, text, inputType) {
+  input.value = text
+  input.selectionStart = input.selectionEnd = text.length
+  input.emit('input', { inputType })
 }
 
 async function commitComposition(input, text) {

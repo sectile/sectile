@@ -290,6 +290,7 @@ export {
   toComboboxEffect,
   toComboboxEvent,
   toComboboxTextEvent,
+  type ComboboxConfiguration,
   type ComboboxControlledValues,
   type ComboboxConnection,
   type ComboboxConnectionOptions,
@@ -473,13 +474,14 @@ export type {
   ColorPickerValueChangeHandler,
 } from './color-picker.js'
 export type {
-  ComboboxConnectionAcceptHandler,
   ComboboxConnectionItemElementIDResolver,
   ComboboxConnectionTransitionHandler,
   ComboboxConnectionUpdateHandler,
+  ComboboxControllerAcceptHandler,
   ComboboxControllerHighlightedValueChangeHandler,
   ComboboxControllerInputStateChangeHandler,
   ComboboxControllerOpenChangeHandler,
+  ComboboxControllerSearchHandler,
   ComboboxControllerValueChangeHandler,
 } from './combobox.js'
 export type {

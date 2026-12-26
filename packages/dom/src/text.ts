@@ -149,7 +149,7 @@ export function createTextController(options: TextControllerOptions = {}): Resul
   let controller: DOMTextController
   const runtime = createSemanticController<TextEditingState, TextEvent, never, never>({
     initial,
-    reducer: (state, event) => controller.reduce(state, event),
+    reducer: applyTextEvent,
     reconcile: (previous, proposed) => controller.reconcile(previous, proposed),
     notify: (previous, proposed) => controller.notify(previous, proposed),
     toEffect: impossibleEffect,
@@ -209,26 +209,12 @@ export function toTextEvent(input: TextInput): TextEvent | null {
       selection: input.selection,
     })
   }
-  if (input.type === 'composition-start') {
-    if (typeof input.text !== 'string') return null
-    return Object.freeze({
-      type: 'composition-start',
-      startCodeUnitOffset: input.startCodeUnitOffset,
-      endCodeUnitOffset: input.endCodeUnitOffset,
-      text: input.text,
-      selection: input.selection,
-    })
+  switch (input.type) {
+    case 'composition-start':
+    case 'composition-update': return typeof input.text === 'string' ? Object.freeze({ ...input }) : null
+    case 'composition-commit': return input.text === undefined || typeof input.text === 'string' ? Object.freeze({ ...input }) : null
+    case 'composition-cancel': return Object.freeze({ ...input })
   }
-  if (input.type === 'composition-update') {
-    if (typeof input.text !== 'string') return null
-    return Object.freeze({
-      type: 'composition-update',
-      text: input.text,
-      selection: input.selection,
-    })
-  }
-  if (input.type === 'composition-commit') return Object.freeze({ type: input.type })
-  if (input.type === 'composition-cancel') return Object.freeze({ type: input.type })
   return null
 }
 
@@ -302,8 +288,8 @@ class DOMTextController implements TextController {
   readonly #controlled: boolean
   readonly #onValueChange: ((change: TextValueChangeDetails) => void) | undefined
   readonly #runtime: SemanticController<TextEditingState, TextEvent, never>
-  #pendingInputState: TextEditingState | null = null
-  #notificationBase: TextEditingState | null = null
+  /** What the owner was asked for and has not answered yet. */
+  #asked: TextEditingState | null = null
 
   public constructor(
     options: TextControllerOptions,
@@ -324,11 +310,7 @@ class DOMTextController implements TextController {
     const error = controlledInputError(this.#controlled)
     if (error !== null) return { ok: false, error }
     const snapshot = this.#runtime.replace(normalizeTextEditingState(values.value))
-    if (!snapshot.ok) return snapshot
-    this.#notificationBase = null
-    this.#pendingInputState = snapshot.value.state.composition === null
-      ? null
-      : snapshot.value.state
+    if (snapshot.ok) this.#asked = null
     return snapshot
   }
 
@@ -343,26 +325,16 @@ class DOMTextController implements TextController {
     return this.#runtime.handle(event, expectedRevision)
   }
 
-  public reduce(state: TextEditingState, event: TextEvent) {
-    return applyTextEvent(this.#controlled && this.#pendingInputState !== null ? this.#pendingInputState : state, event)
-  }
-
   public reconcile(previous: TextEditingState, proposed: TextEditingState): Result<TextEditingState> {
-    if (this.#controlled) {
-      this.#notificationBase = this.#pendingInputState ?? previous
-      this.#pendingInputState = proposed
-    }
     return normalizeTextEditingState(this.#controlled ? previous : proposed)
   }
 
+  /** The input shows a typed text before its owner has answered, so going back to the accepted one is news as well. */
   public notify(previous: TextEditingState, proposed: TextEditingState): void {
-    const previousValue = this.#controlled
-      ? this.#notificationBase ?? previous
-      : previous
-    this.#notificationBase = null
-    if (!sameTextEditingState(previousValue, proposed)) {
-      this.#onValueChange?.(Object.freeze({ value: proposed, previousValue }))
-    }
+    const previousValue = this.#asked ?? previous
+    if (sameTextEditingState(previous, proposed) && sameTextEditingState(previousValue, proposed)) return
+    if (this.#controlled) this.#asked = proposed
+    this.#onValueChange?.(Object.freeze({ value: proposed, previousValue }))
   }
 }
 

@@ -145,18 +145,18 @@ export abstract class DOMNumberInput<
         return event !== null && this.handleEvent({ type: 'text', event })
       },
       shown: () => this.#formatted.shown,
-    })
-    this.listeners.add(input, 'keydown', (event) => {
-      if (this.#binding.isComposing || !takesKey(event)) return
-      const named = toNumberInputEvent(event)
-      if (named === 'commit') {
-        event.preventDefault()
-        this.handleEvent('commit')
-      } else if (named === 'cancel') cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'))
-    })
-    this.listeners.add(input, 'blur', () => {
-      if (!this.#binding.isComposing && this.#hasDraft()) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
-      this.#formatted.leave()
+      keydown: (event) => {
+        if (this.#binding.isComposing || !takesKey(event)) return
+        const named = toNumberInputEvent(event)
+        if (named === 'commit') {
+          event.preventDefault()
+          this.handleEvent('commit')
+        } else if (named === 'cancel') cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'))
+      },
+      blur: () => {
+        if (!this.#binding.isComposing && this.#hasDraft()) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+        this.#formatted.leave()
+      },
     })
   }
 

@@ -690,9 +690,11 @@ test('paused native text releases observation and resumes the last observed IME 
     binding.handleEvent({ type: 'compositionend' })
     await Promise.resolve()
     assert.equal(controller.getSnapshot(), beforePause)
-    assert.deepEqual(transitions, ['composition-start', 'composition-update'])
+    // An owner that has not taken the start is asked for the whole composition again.
+    const composed = ['composition-start', controlled ? 'composition-start' : 'composition-update']
+    assert.deepEqual(transitions, composed)
     binding.resume(); binding.resume()
-    assert.deepEqual(transitions, ['composition-start', 'composition-update', 'composition-commit'])
+    assert.deepEqual(transitions, [...composed, 'composition-commit'])
     assert.equal(proposals.at(-1).snapshot.text, '한')
     assert.equal(proposals.at(-1).composition, null)
     assert.equal(element.value, controlled ? '' : '한')
@@ -884,12 +886,14 @@ test('controlled DOM selection dispatch is a proposal until the owner accepts or
 test('DOM selection proposals retain the pending IME session until explicit commit', () => {
   const changes = [], initial = createTextEditingState('ab', selection(2))
   const controller = unwrap(createTextController({ value: initial, onValueChange: change => changes.push(change) }))
+  const answer = () => { unwrap(controller.syncControlledValues({ value: changes.at(-1).value })) }
   assert.equal(controller.handleTextInput({ type: 'composition-start', text: '한', startCodeUnitOffset: 1, endCodeUnitOffset: 2, selection: selection(2) }).ok, true)
-  const active = changes.at(-1).value
+  assert.equal(controller.getSnapshot().state, initial)
+  const active = changes.at(-1).value; answer()
   assert.equal(controller.handleTextInput({ type: 'select', selection: { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 1 } }).ok, true)
-  const selected = changes.at(-1).value
+  const selected = changes.at(-1).value; answer()
   assert.equal(selected.composition, active.composition); assert.equal(selected.snapshot.text, 'a한')
-  assert.equal(selected.snapshot.selection.direction, 'backward'); assert.equal(controller.getSnapshot().state, initial)
+  assert.equal(selected.snapshot.selection.direction, 'backward')
   assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
   assert.equal(changes.at(-1).value.composition, null)
   assert.equal(changes.at(-1).value.snapshot, selected.snapshot)
@@ -987,71 +991,102 @@ test('controlled DOM text emits a full-state proposal until synchronized', () =>
   assert.equal(synchronized.state.snapshot.text, 'a😀')
 })
 
-test('controlled DOM text carries one IME proposal across synchronous composition events', () => {
-  const changes = []
-  const controller = unwrap(createTextController({
-    value: createTextEditingState('', selection(0)),
-    onValueChange: ({ value }) => changes.push(value),
-  }))
-
-  assert.equal(controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(0),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '한',
-    selection: selection(1),
-  }).ok, true)
+test('an edit starts from the accepted text, so a controller refuses the rest of a composition that its owner has not taken', () => {
+  const changes = [], initial = createTextEditingState('', selection(0))
+  const controller = unwrap(createTextController({ value: initial, onValueChange: change => changes.push(change) }))
+  const start = { type: 'composition-start', text: 'ㅎ', startCodeUnitOffset: 0, endCodeUnitOffset: 0, selection: selection(1) }
+  assert.equal(controller.handleTextInput(start).ok, true)
+  assert.equal(controller.handleTextInput({ type: 'composition-update', text: '한', selection: selection(1) }).ok, false)
+  assert.equal(controller.handleTextInput({ ...start, text: '한' }).ok, true)
+  assert.deepEqual(changes.map(({ value, previousValue }) => [previousValue.snapshot.text, value.snapshot.text]), [['', 'ㅎ'], ['ㅎ', '한']])
+  unwrap(controller.syncControlledValues({ value: changes.at(-1).value }))
+  assert.equal(controller.handleTextInput({ type: 'composition-update', text: '하', selection: selection(1) }).ok, true)
   assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-
-  assert.equal(changes.at(-1).snapshot.text, '한')
-  assert.equal(changes.at(-1).composition, null)
-  assert.equal(controller.getSnapshot().state.snapshot.text, '')
-  assert.equal(unwrap(controller.syncControlledValues({ value: changes.at(-1) })).state.snapshot.text, '한')
+  // The owner still holds what it took, so the end of the composition settles that.
+  assert.deepEqual([changes.at(-1).value.snapshot.text, changes.at(-1).value.composition], ['한', null])
 })
 
-test('controlled DOM text chains a committed Hangul proposal into the next composition before owner sync', () => {
-  const changes = []
-  const controller = unwrap(createTextController({
-    value: createTextEditingState('', selection(0)),
-    onValueChange: ({ value }) => changes.push(value),
-  }))
+// Each owner answers in its own time, and what a person writes must come out the same.
+for (const [name, answer] of [
+  ['at once', (step) => { step() }],
+  ['in a microtask', (step) => { queueMicrotask(step) }],
+  ['never', () => {}],
+]) {
+  test(`an owner that answers ${name} is asked for exactly what stands in the input`, async () => {
+    const element = new FakeTextElement(), asked = []
+    const connection = createText({
+      element, value: createTextEditingState('가나다', selection(1)),
+      onValueChange: ({ value }) => {
+        asked.push(value)
+        answer(() => { unwrap(connection.syncControlledValues({ value })) })
+      },
+    })
+    const write = async (text, caret, inputType = 'insertCompositionText') => {
+      element.value = text; element.selectionStart = element.selectionEnd = caret
+      element.emit('input', { inputType })
+      assert.equal(asked.at(-1).snapshot.text, text)
+      assert.equal(asked.at(-1).snapshot.selection.focusCodeUnitOffset, caret)
+      await Promise.resolve()
+      assert.equal(element.value, text)
+    }
+    element.emit('compositionstart', {})
+    await write('가ㅎ나다', 2)
+    await write('가한나다', 2)
+    assert.notEqual(asked.at(-1).composition, null)
+    element.emit('compositionend', {})
+    element.emit('compositionstart', {})
+    await write('가한그나다', 3)
+    // Some input methods take the word around the caret back into the composition.
+    await write('가하글나다', 3)
+    assert.deepEqual([asked.at(-1).composition.composingText, asked.at(-1).composition.startCodeUnitOffset], ['하글', 1])
+    element.emit('compositionend', {})
+    await Promise.resolve(); await Promise.resolve()
+    assert.equal(asked.at(-1).composition, null)
+    await write('가하글!나다', 4, 'insertText')
+    await write('가하글!나', 5, 'deleteContentForward')
+    assert.equal(connection.getValue(), name === 'never' ? '가나다' : '가하글!나')
+    connection.disconnect()
+  })
+}
 
-  assert.equal(controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(0),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '한',
-    selection: selection(1),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-  assert.equal(changes.at(-1).snapshot.text, '한')
-  assert.equal(changes.at(-1).composition, null)
+test('a refused edit leaves no trace in the next one, neither at rest nor in a composition', async () => {
+  const element = new FakeTextElement(), asked = [], refuses = /x/u
+  const initial = createTextEditingState('ab', selection(2))
+  let accepted = initial
+  const connection = createText({ element, value: initial, onValueChange: ({ value }) => {
+    asked.push(value.snapshot.text)
+    if (!refuses.test(value.snapshot.text)) accepted = value
+    unwrap(connection.syncControlledValues({ value: accepted }))
+  } })
+  const write = (text, inputType) => {
+    element.value = text; element.selectionStart = element.selectionEnd = text.length
+    element.emit('input', { inputType })
+  }
+  write('abx', 'insertText'); assert.equal(element.value, 'ab')
+  write('abc', 'insertText'); assert.deepEqual([element.value, connection.getValue()], ['abc', 'abc'])
+  element.emit('compositionstart', {})
+  write('abcx', 'insertCompositionText'); assert.equal(element.value, 'abcx')
+  element.emit('compositionend', {}); await Promise.resolve()
+  assert.deepEqual([element.value, connection.getValue()], ['abc', 'abc'])
+  write('abcd', 'insertText'); assert.deepEqual([element.value, connection.getValue()], ['abcd', 'abcd'])
+  // The second `abc` begins the composition.
+  assert.deepEqual(asked, ['abx', 'abc', 'abc', 'abcx', 'abcx', 'abcd'])
+  connection.disconnect()
+})
 
-  assert.equal(controller.handleTextInput({
-    type: 'composition-start',
-    text: '',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 1,
-    selection: selection(1),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({
-    type: 'composition-update',
-    text: '글',
-    selection: selection(2),
-  }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
-  assert.equal(changes.at(-1).snapshot.text, '한글')
-  assert.equal(changes.at(-1).composition, null)
+test('an ended composition is settled at once and hears nothing of its own end', async () => {
+  const element = new FakeTextElement(), inputs = []
+  const controller = unwrap(createTextController({ defaultValue: createTextEditingState('', selection(0)) }))
+  const binding = new DOMTextElementBinding({ element, getState: () => controller.getSnapshot().state,
+    dispatch: input => { inputs.push(input.type); return controller.handleTextInput(input).ok } })
+  binding.endComposition(); assert.deepEqual(inputs, [])
+  element.emit('compositionstart', {})
+  element.value = '한'; element.selectionStart = element.selectionEnd = 1
+  binding.endComposition()
+  assert.deepEqual([binding.isComposing, controller.getSnapshot().state.snapshot.text, controller.getSnapshot().state.composition], [false, '한', null])
+  element.emit('compositionend', {}); await Promise.resolve()
+  assert.deepEqual(inputs, ['composition-start', 'composition-update', 'composition-commit'])
+  binding.disconnect()
 })
 
 test('DOM text rejects unsupported input and malformed external state atomically', () => {

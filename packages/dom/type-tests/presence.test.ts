@@ -39,10 +39,10 @@ const invalidCaretCombobox: Pick<ComboboxConnectionOptions<'a'>, 'anchorTo'> = {
 // @ts-expect-error IME observations return a boolean, not native event objects.
 const invalidExternalComboboxEditor: Pick<ComboboxConnectionOptions<'a'>, 'isInputComposing'> = { isInputComposing: () => new Event('compositionstart') }
 void externalComboboxEditor; void invalidExternalComboboxEditor
-const renderedCombobox: Pick<ComboboxConnectionOptions<'a' | 'b'>, 'isItemRendered'> = { isItemRendered: id => { const value: 'a' | 'b' = id; return value === 'a' } }
-// @ts-expect-error Render publication is a boolean observation, not an ID conversion.
-const invalidRenderedCombobox: Pick<ComboboxConnectionOptions<'a' | 'b'>, 'isItemRendered'> = { isItemRendered: () => 'a' }
-void renderedCombobox; void invalidRenderedCombobox
+const unfilteredCombobox: Pick<ComboboxConnectionOptions<'a'>, 'autocomplete'> = { autocomplete: 'none' }
+// @ts-expect-error A combobox either lists what fits the text or says that it does not.
+const invalidUnfilteredCombobox: Pick<ComboboxConnectionOptions<'a'>, 'autocomplete'> = { autocomplete: 'inline' }
+void unfilteredCombobox; void invalidUnfilteredCombobox
 const rendererOwnedCascade: Pick<CascadeSelectOptions<string>, 'manageVisibility'> = { manageVisibility: false }
 const rendererOwnedDate: Pick<DatePickerOptions, 'manageVisibility'> = { manageVisibility: false }
 const rendererOwnedDateRange: Pick<DateRangePickerOptions, 'manageVisibility'> = { manageVisibility: false }

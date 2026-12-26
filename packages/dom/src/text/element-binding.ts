@@ -1,4 +1,4 @@
-import { isWellFormedPlainText, type TextEditingState, type TextSelectionInput } from '@sectile/core/text'
+import { isWellFormedPlainText, type TextEditingState, type TextReplacement, type TextSelectionInput } from '@sectile/core/text'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
 import type { TextElement, TextInput } from './text.contracts.js'
 
@@ -14,12 +14,12 @@ export interface DOMTextElementBindingOptions {
 }
 
 interface ActiveComposition {
+  /** The text before the composition, and the range that it started with. */
   readonly baseText: string
   readonly startCodeUnitOffset: number
   readonly endCodeUnitOffset: number
-  coreActive: boolean
-  lastText: string
-  lastSelection: TextSelectionInput
+  /** What was accepted of it last. */
+  taken: NativeText | null
 }
 
 export interface NativeReplacement {
@@ -84,7 +84,13 @@ export class DOMTextElementBinding implements EventListenerObject {
   #translate(event: Event): void {
     switch (event.type) {
       case 'keydown': this.#keydown?.(event as KeyboardEvent); return
-      case 'blur': this.#releaseDocumentSelection(); this.#blur?.(event as FocusEvent); return
+      case 'blur':
+        // A field that leaves settles its draft now, which a composition that is just over belongs to.
+        this.#settleEnded()
+        if (!this.#active) return
+        this.#releaseDocumentSelection()
+        this.#blur?.(event as FocusEvent)
+        return
       case 'focus':
         if (this.#observeSelection) { this.#observeDocumentSelection(); this.#reconcileSelection() }
         return
@@ -101,7 +107,7 @@ export class DOMTextElementBinding implements EventListenerObject {
         if (!this.isComposing) this.#reconcileNativeInput('insertReplacementText')
         return
     }
-    if (this.isComposing) { this.#reconcileComposition(); return }
+    if (this.isComposing) { this.#compose(); return }
     const inputType = (event as Partial<InputEvent>).inputType
     this.#reconcileNativeInput(typeof inputType === 'string' ? inputType : 'insertReplacementText')
   }
@@ -185,15 +191,24 @@ export class DOMTextElementBinding implements EventListenerObject {
     try {
       // A detached native IME session cannot be resumed. Settle only the last
       // observed proposal through Core; never ingest edits made while paused.
-      if (this.#composition !== null) {
-        this.#composing = false
-        this.#commitComposition()
+      const composition = this.#composition
+      if (composition !== null) {
+        // A failed attempt can be repeated.
+        try { this.#commitComposition() } catch (error) { this.#composition = composition; throw error }
       }
       this.render()
     } catch (error) {
       this.suspend()
       throw error
     }
+  }
+
+  /** Settles a composition on what the element holds, for a control that goes on before the input method does. */
+  public endComposition(): void {
+    if (!this.#active || !this.isComposing) return
+    if (this.#composing) this.#compose()
+    this.#compositionGeneration += 1
+    this.#commitComposition()
   }
 
   public disconnect(): void {
@@ -229,114 +244,75 @@ export class DOMTextElementBinding implements EventListenerObject {
     if (this.isComposing) return
     const selection = selectionFromElement(this.#element)
     if (selection === null || this.#lastObservedSelection !== null && sameSelection(selection, this.#lastObservedSelection)) return
-    // Offsets from unobserved native edits do not describe the canonical text.
-    if (this.#element.value !== this.#lastObservedText) return
+    // Offsets of an edit that is not heard or not answered yet do not count in the text of the state.
+    const text = this.#element.value
+    if (text !== this.#lastObservedText || text !== this.#getState().snapshot.text) return
     this.#lastObservedSelection = selection
     if (!this.#dispatch({ type: 'select', selection })) this.render()
   }
 
   #reconcileNativeInput(inputType: string): void {
-    const currentText = this.#element.value
-    if (currentText === this.#lastObservedText) return
-    // An edit of another text than that of the state replaces all of it, as an autofill of a field at rest does.
-    const replacement = this.#shown === null ? deriveNativeReplacement(this.#lastObservedText, currentText)
-      : { startCodeUnitOffset: 0, endCodeUnitOffset: this.#getState().snapshot.text.length, text: currentText, inspectedCodeUnits: 0 }
-    const selection = selectionFromElement(this.#element)
-      ?? collapsedSelection(nativeSelectionFallback(inputType, replacement, currentText.length))
-    const accepted = this.#dispatch({
-      type: 'input',
-      inputType,
-      text: replacement.text,
-      startCodeUnitOffset: replacement.startCodeUnitOffset,
-      endCodeUnitOffset: replacement.endCodeUnitOffset,
-      selection,
-    })
-    if (accepted) {
-      this.#lastObservedText = this.#element.value
-      if (this.#observeSelection) this.#lastObservedSelection = selectionFromElement(this.#element)
-    }
+    const native = readNativeText(this.#element)
+    if (native.text === this.#lastObservedText) return
+    const replacement = this.#replacementFor(native, inputType)
+    // An owner may answer with a composition that is over by now.
+    const accepted = this.#dispatch(this.#getState().composition === null
+      ? { type: 'input', inputType, ...replacement } : { type: 'composition-commit', ...replacement })
+    if (accepted) this.#observe()
     else this.render()
   }
 
-  #startComposition(): void {
-    if (this.#compositionEnding) {
-      this.#compositionGeneration += 1
-      this.#commitComposition()
-      if (!this.#active) return
-    }
-    if (this.#composing) return
-    const snapshot = this.#getState().snapshot
-    const baseText = this.#element.value
-    this.#lastObservedText = baseText
-    const selection = selectionFromElement(this.#element)
-      ?? (snapshot.text === baseText ? snapshot.selection : collapsedSelection(baseText.length))
-    const start = selectionStart(selection)
-    const end = selectionEnd(selection)
-    const text = baseText.slice(start, end)
-    this.#composing = true
-    this.#composition = {
-      baseText,
-      startCodeUnitOffset: start,
-      endCodeUnitOffset: end,
-      coreActive: false,
-      lastText: text,
-      lastSelection: selection,
-    }
-    this.#composition.coreActive = this.#dispatch({
-      type: 'composition-start',
-      text,
-      startCodeUnitOffset: start,
-      endCodeUnitOffset: end,
-      selection,
-    })
+  /**
+   * What the element changes in the text that the state holds. An owner that has not answered to an edit yet still holds
+   * the text before it, and is asked for both at the next one. No edit then starts from a text that nobody accepted.
+   */
+  #replacementFor({ text, selection }: NativeText, inputType: string): TextReplacement {
+    const { composition, snapshot } = this.#getState(), started = this.#composition
+    const base = composition?.baseline.text ?? snapshot.text
+    const range = composition ?? (started?.baseText === base ? started : null)
+    const { startCodeUnitOffset, endCodeUnitOffset, text: passage } =
+      (range === null ? null : replacementWithin(range, base, text)) ?? deriveNativeReplacement(base, text)
+    const caret = replacesWhole(inputType) ? text.length : startCodeUnitOffset + passage.length
+    return { startCodeUnitOffset, endCodeUnitOffset, text: passage, selection: selection ?? collapsedSelection(caret) }
   }
 
-  #reconcileComposition(): void {
-    const composition = this.#composition
-    if (composition === null) return
-    const currentText = this.#element.value
-    const replacedLength = composition.endCodeUnitOffset - composition.startCodeUnitOffset
-    const composingLength = currentText.length - (composition.baseText.length - replacedLength)
-    const validLength = composingLength >= 0
-      && composition.startCodeUnitOffset + composingLength <= currentText.length
-    let start = composition.startCodeUnitOffset
-    let end = composition.endCodeUnitOffset
-    let text: string
-    if (validLength) text = currentText.slice(start, start + composingLength)
-    else {
-      const replacement = deriveNativeReplacement(composition.baseText, currentText)
-      start = replacement.startCodeUnitOffset
-      end = replacement.endCodeUnitOffset
-      text = replacement.text
-    }
-    const selection = selectionFromElement(this.#element)
-      ?? collapsedSelection(start + text.length)
+  #observe(): void {
+    this.#lastObservedText = this.#element.value
+    if (this.#observeSelection) this.#lastObservedSelection = selectionFromElement(this.#element)
+  }
 
-    if (!composition.coreActive) {
-      composition.coreActive = this.#dispatch({
-        type: 'composition-start',
-        text,
-        startCodeUnitOffset: start,
-        endCodeUnitOffset: end,
-        selection,
-      })
-      if (composition.coreActive) {
-        composition.lastText = text
-        composition.lastSelection = selection
-      }
-      return
+  /** Takes a composition that is over without waiting for the end of the task. */
+  #settleEnded(): void {
+    if (!this.#compositionEnding) return
+    this.#compositionGeneration += 1
+    this.#commitComposition()
+  }
+
+  #startComposition(): void {
+    this.#settleEnded()
+    if (!this.#active || this.#composing) return
+    const { text, selection: native } = readNativeText(this.#element), { snapshot } = this.#getState()
+    const selection = native ?? (snapshot.text === text ? snapshot.selection : collapsedSelection(text.length))
+    this.#composing = true
+    this.#composition = {
+      baseText: text,
+      startCodeUnitOffset: Math.min(selection.anchorCodeUnitOffset, selection.focusCodeUnitOffset),
+      endCodeUnitOffset: Math.max(selection.anchorCodeUnitOffset, selection.focusCodeUnitOffset),
+      taken: null,
     }
-    if (composition.lastText === text
-      && sameSelection(composition.lastSelection, selection)) return
-    if (this.#dispatch({ type: 'composition-update', text, selection })) {
-      composition.lastText = text
-      composition.lastSelection = selection
-    }
+    this.#compose({ text, selection })
+  }
+
+  #compose(native: NativeText = readNativeText(this.#element)): void {
+    const composition = this.#composition
+    if (composition === null || (composition.taken !== null && sameNativeText(composition.taken, native))) return
+    const type = this.#getState().composition === null ? 'composition-start' : 'composition-update'
+    if (this.#dispatch({ type, ...this.#replacementFor(native, COMPOSITION) })) composition.taken = native
   }
 
   #endComposition(): void {
     if (!this.#composing) return
-    this.#reconcileComposition()
+    this.#compose()
     this.#composing = false
     this.#compositionEnding = true
     const generation = ++this.#compositionGeneration
@@ -347,17 +323,43 @@ export class DOMTextElementBinding implements EventListenerObject {
   }
 
   #commitComposition(): void {
-    const composition = this.#composition
-    const accepted = composition?.coreActive === true
-      && this.#dispatch({ type: 'composition-commit' })
+    const taken = this.#composition?.taken ?? null
+    const replacement = taken === null ? null : this.#replacementFor(taken, COMPOSITION)
     this.#composition = null
-    this.#compositionEnding = false
-    if (accepted) {
-      this.#lastObservedText = this.#element.value
-      if (this.#observeSelection) this.#lastObservedSelection = selectionFromElement(this.#element)
-    }
+    this.#composing = this.#compositionEnding = false
+    const accepted = replacement !== null && this.#dispatch({ type: 'composition-commit', ...replacement })
+    // The element keeps the text until its owner answers. A part that was refused gives way to the accepted text.
+    if (accepted && this.#element.value === taken?.text) this.#observe()
     else this.render()
   }
+}
+
+/** What the element holds. An email field, among others, has no selection to tell. */
+interface NativeText { readonly text: string; readonly selection: TextSelectionInput | null }
+
+function readNativeText(element: TextElement): NativeText {
+  return { text: element.value, selection: selectionFromElement(element) }
+}
+
+function sameNativeText(left: NativeText, right: NativeText): boolean {
+  return left.text === right.text && (left.selection === null || right.selection === null
+    ? left.selection === right.selection
+    : sameSelection(left.selection, right.selection))
+}
+
+const COMPOSITION = 'insertCompositionText'
+
+/** The passage that stands in a range, or null when something outside of it changed as well. */
+function replacementWithin(
+  { startCodeUnitOffset, endCodeUnitOffset }: Pick<TextReplacement, 'startCodeUnitOffset' | 'endCodeUnitOffset'>,
+  previous: string,
+  next: string,
+): Omit<TextReplacement, 'selection'> | null {
+  const end = next.length - (previous.length - endCodeUnitOffset)
+  return end >= startCodeUnitOffset
+    && next.startsWith(previous.slice(0, startCodeUnitOffset)) && next.endsWith(previous.slice(endCodeUnitOffset))
+    ? { startCodeUnitOffset, endCodeUnitOffset, text: next.slice(startCodeUnitOffset, end) }
+    : null
 }
 
 function nativeASCIIWhitespace(code: number): boolean {
@@ -416,14 +418,6 @@ function selectionFromElement(element: TextElement): TextSelectionInput | null {
     : { anchorCodeUnitOffset: start, focusCodeUnitOffset: end }
 }
 
-function selectionStart(selection: TextSelectionInput): number {
-  return Math.min(selection.anchorCodeUnitOffset, selection.focusCodeUnitOffset)
-}
-
-function selectionEnd(selection: TextSelectionInput): number {
-  return Math.max(selection.anchorCodeUnitOffset, selection.focusCodeUnitOffset)
-}
-
 function sameSelection(left: TextSelectionInput, right: TextSelectionInput): boolean {
   return left.anchorCodeUnitOffset === right.anchorCodeUnitOffset
     && left.focusCodeUnitOffset === right.focusCodeUnitOffset
@@ -443,14 +437,7 @@ function isNativeTextBoundary(text: string, offset: number): boolean {
   )
 }
 
-function nativeSelectionFallback(
-  inputType: string,
-  replacement: NativeReplacement,
-  nextLength: number,
-): number {
-  return inputType === 'insertReplacementText'
-    || inputType === 'historyUndo'
-    || inputType === 'historyRedo'
-    ? nextLength
-    : replacement.startCodeUnitOffset + replacement.text.length
+/** Whether an edit leaves the caret at the end of the text rather than behind what it changed. */
+function replacesWhole(inputType: string): boolean {
+  return inputType === 'insertReplacementText' || inputType === 'historyUndo' || inputType === 'historyRedo'
 }

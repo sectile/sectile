@@ -73,6 +73,21 @@ test('Enter belongs to the input method while a text is being composed', async (
   close()
 })
 
+test('a focus that leaves with the end of a composition settles the composed text as well', () => {
+  const { addInput, send, close } = formPage(), input = addInput()
+  const field = createNumberField({ input, defaultValue: '1' })
+  const compose = (text) => {
+    input.setSelectionRange(0, input.value.length); send(input, 'compositionstart')
+    input.value = text; input.setSelectionRange(text.length, text.length); send(input, 'input')
+    send(input, 'compositionend'); send(input, 'blur')
+  }
+  compose('12')
+  assert.deepEqual([field.state.value, field.getText(), input.value, field.state.inputState.composition], ['12', '12', '12', null])
+  compose('한')
+  assert.deepEqual([field.state.value, field.getText(), input.value], ['12', '12', '12'])
+  close()
+})
+
 test('an owner replaces the text of the value and leaves a typed or a composed one alone', () => each(({ input, connect, type, send, owner, label }) => {
   const field = connect({ value: '12' })
   input.focus(); input.setSelectionRange(0, 2)
