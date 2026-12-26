@@ -1,4 +1,4 @@
-import { gestureParent } from '../interaction/gesture.js'
+import { elementAt, gestureParent, within } from '../interaction/gesture.js'
 
 /** How far inside an edge scrolling starts, how far outside it goes on, and how fast it gets, in CSS pixels. */
 const EDGE = 28, OUTSIDE = 16, FASTEST = 12
@@ -42,9 +42,10 @@ export interface DragScrollTarget {
  * one outside the list scrolls only while part of the list is hidden behind that edge. Whatever scrolls while the
  * pointer rests is reported, so the drop place follows a wheel as well.
  *
- * Resources: one capturing scroll listener on the document, and at most one animation frame, which is requested by a
- * pointer move and again only while something scrolls. Cost per frame: one hit test and one box per container, and
- * one box per item, up to the first that counts, while the pointer is held at an edge across the list.
+ * Resources: one capturing scroll listener on the document and one on every shadow root around the list, and at most one
+ * animation frame, which is requested by a pointer move and again only while something scrolls. Cost per frame: one hit
+ * test and one box per container, and one box per item, up to the first that counts, while the pointer is held at an
+ * edge across the list.
  */
 export class DragScroll {
   #target: DragScrollTarget | undefined
@@ -57,9 +58,10 @@ export class DragScroll {
   readonly #reach: { readonly x: [number, number]; readonly y: [number, number] }
   #start: Element | undefined
   #containers: readonly ScrollContainer[] = []
+  readonly #trees: readonly (Document | ShadowRoot)[]
   readonly #scrolled = (event: Event): void => {
     const target = this.#target, scroller = event.target as Node | null
-    if (target && scroller && (scroller.contains(target.root) || target.root.contains(scroller))) target.onScroll()
+    if (target && scroller && (scroller === target.root.ownerDocument || target.root.contains(scroller) || within(target.root, scroller))) target.onScroll()
   }
 
   public constructor(target: DragScrollTarget, view: Window, point: { readonly x: number; readonly y: number }) {
@@ -68,7 +70,8 @@ export class DragScroll {
     this.#x = point.x
     this.#y = point.y
     this.#reach = { x: [point.x, point.x], y: [point.y, point.y] }
-    target.root.ownerDocument.addEventListener('scroll', this.#scrolled, { capture: true, passive: true })
+    this.#trees = treesAround(target.root)
+    for (const tree of this.#trees) tree.addEventListener('scroll', this.#scrolled, { capture: true, passive: true })
   }
 
   /** The pointer is at a point, which may be where it was before something scrolled. */
@@ -91,7 +94,7 @@ export class DragScroll {
     this.#containers = []
     if (this.#frame !== 0) this.#view.cancelAnimationFrame(this.#frame)
     this.#frame = 0
-    target.root.ownerDocument.removeEventListener('scroll', this.#scrolled, { capture: true })
+    for (const tree of this.#trees) tree.removeEventListener('scroll', this.#scrolled, { capture: true })
   }
 
   #request(): void {
@@ -114,9 +117,9 @@ export class DragScroll {
   /** The scroll containers around the pointer from the inside out. Kept while the pointer stays on one element. */
   #resolve({ root, source, holds }: DragScrollTarget): readonly ScrollContainer[] {
     const document = root.ownerDocument
-    const hit = document.elementFromPoint(this.#x, this.#y)
+    const hit = elementAt(root, this.#x, this.#y)
     // A pointer that leaves the list just past an edge goes on with the containers it was over.
-    const start = hit !== null && root.contains(hit) ? hit : this.#start ?? source
+    const start = hit != null && root.contains(hit) ? hit : this.#start ?? source
     if (start === this.#start) return this.#containers
     const containers: ScrollContainer[] = []
     const page = document.scrollingElement
@@ -186,7 +189,14 @@ export class DragScroll {
   }
 }
 
-/** Pixels to scroll in one frame: more of them the closer the pointer is to an edge or past it, none away from both. */
+/** The document and every shadow root around an element. A scroll is told only inside the tree of what scrolls. */
+function treesAround(element: Element): readonly (Document | ShadowRoot)[] {
+  const trees: (Document | ShadowRoot)[] = [element.ownerDocument]
+  for (let tree = element.getRootNode() as Partial<ShadowRoot>; tree.host !== undefined; tree = tree.host.getRootNode() as Partial<ShadowRoot>) trees.push(tree as ShadowRoot)
+  return trees
+}
+
+/** Pixels to scroll in one frame:more of them the closer the pointer is to an edge or past it, none away from both. */
 function speedAt(position: number, start: number, end: number): number {
   if (position < start - OUTSIDE || position > end + OUTSIDE) return 0
   const edge = Math.min(EDGE, (end - start) / 3)

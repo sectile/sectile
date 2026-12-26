@@ -3,6 +3,7 @@ import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/rev
 import { requireInteraction, tryCreateInteractionState, type InteractionState, type InteractionStateInput } from '@sectile/core/interaction'
 import { failResult, okResult, unwrap, type CoreErrorCode, type Result, type SectileError } from '@sectile/core/result'
 import { tryCreateFilePolicy, type FilePolicy, type FilePolicyErrorCode, type FilePolicyOptions, type FileSelection } from '@sectile/form/files'
+import { DragPresence } from '../../interaction/drag-presence.js'
 import { createDOMAttributeBinding, type DOMAttributeBinding } from '../../interaction/interaction.attributes.js'
 import { createResetDispatchTask } from '../reset-dispatch.js'
 import { tryCreateNativeFileListBinding, type NativeFileListBinding, type NativeFileListErrorCode } from './native-files.js'
@@ -117,8 +118,8 @@ class FileInputHost implements FileInputConnection {
   #observing = false
   #form: HTMLFormElement | null = null
   #dropTarget: HTMLElement | null = null
-  // Nested drop-target elements each receive dragenter and dragleave.
-  #dragDepth = 0
+  readonly #presence = new DragPresence()
+  #dragging = false
   #pendingReset: Event | undefined
   readonly #resetDispatch = createResetDispatchTask(() => { if (this.getActive()) this.#settleReset() })
   #onChange: FileInputOptions['onValueChange']
@@ -222,7 +223,7 @@ class FileInputHost implements FileInputConnection {
     const result = tryCreateInteractionState(input)
     if (result.ok && this.#element) {
       this.#interaction = result.value; this.#project(); this.#refreshForm()
-      if (!this.#guard().ok) this.#setDragDepth(0, 'unavailable')
+      if (!this.#guard().ok) this.#setDragging(false, 'unavailable')
     }
     return result
   }
@@ -239,11 +240,11 @@ class FileInputHost implements FileInputConnection {
     }
     return this.#propose(files.filter((_, position) => position !== index), 'remove')
   }
-  public getDragging(): boolean { return this.#dragDepth > 0 }
-  #setDragDepth(depth: number, cause: FileInputDragCause): void {
-    const dragging = depth > 0, changed = dragging !== this.#dragDepth > 0
-    this.#dragDepth = depth
-    if (!changed) return
+  public getDragging(): boolean { return this.#dragging }
+  #setDragging(dragging: boolean, cause: FileInputDragCause): void {
+    if (!dragging) this.#presence.end()
+    if (dragging === this.#dragging) return
+    this.#dragging = dragging
     this.#onDrag?.(dragging, cause)
     this.#onUpdate?.()
   }
@@ -293,21 +294,17 @@ class FileInputHost implements FileInputConnection {
     return this.#guard().ok && event.dataTransfer?.types.includes('Files') === true
   }
   #onDragEnter = (event: DragEvent): void => {
-    if (this.#acceptsDrag(event)) this.#setDragDepth(this.#dragDepth + 1, 'enter')
+    if (!this.#acceptsDrag(event)) return
+    this.#presence.enter(event)
+    this.#setDragging(true, 'enter')
   }
   #onDragOver = (event: DragEvent): void => {
     if (!this.#acceptsDrag(event)) return
     event.preventDefault()
-    // A drag that began before the listeners were bound has no dragenter.
-    if (!this.#dragDepth) this.#setDragDepth(1, 'enter')
+    this.#onDragEnter(event)
   }
   #onDragLeave = (event: DragEvent): void => {
-    if (!this.#dragDepth) return
-    const related = event.relatedTarget as Node | null
-    // Without a related target the pointer may still be over a nested element, so count down.
-    const depth = related === null ? this.#dragDepth - 1
-      : this.#dropTarget?.contains(related) ? Math.max(1, this.#dragDepth - 1) : 0
-    this.#setDragDepth(depth, 'leave')
+    if (this.#dragging && !this.#presence.leave(event, this.#dropTarget!)) this.#setDragging(false, 'leave')
   }
   #onPaste = (event: ClipboardEvent): void => {
     const files = event.clipboardData?.files
@@ -319,7 +316,7 @@ class FileInputHost implements FileInputConnection {
     const transfer = event.dataTransfer
     if (!transfer?.types.includes('Files')) return
     event.preventDefault()
-    this.#setDragDepth(0, 'drop')
+    this.#setDragging(false, 'drop')
     if (!this.#guard().ok) return
     for (const item of transfer.items) {
       if (item.kind === 'file' && item.webkitGetAsEntry?.()?.isDirectory) {
@@ -346,7 +343,7 @@ class FileInputHost implements FileInputConnection {
   public setDropTarget(element: HTMLElement | null): void {
     if (!this.#element || element === this.#dropTarget) return
     this.#bindDrop(false); this.#dropTarget = element
-    this.#setDragDepth(0, 'unavailable')
+    this.#setDragging(false, 'unavailable')
     if (this.#observing) {
       try { this.#bindDrop(true) }
       catch (error) { this.#bindDrop(false); this.#dropTarget = null; throw error }
@@ -368,7 +365,7 @@ class FileInputHost implements FileInputConnection {
     element.removeEventListener('input', this.#onInput); element.removeEventListener('change', this.#onInput)
     element.removeEventListener('cancel', this.#onCancel); element.removeEventListener('click', this.#onClick)
     this.#bindDrop(false); this.#refreshForm()
-    this.#setDragDepth(0, 'unavailable')
+    this.#setDragging(false, 'unavailable')
   }
   public resume(): void {
     if (this.#observing || !this.#element) return
@@ -386,7 +383,7 @@ class FileInputHost implements FileInputConnection {
   public disconnect(): void {
     if (!this.#element) return
     // Disconnect ends a drag without reporting it.
-    this.#dragDepth = 0
+    this.#dragging = false
     this.suspend()
     const quarantined = this.#binding?.faulted, element = this.#element
     this.#binding?.disconnect()

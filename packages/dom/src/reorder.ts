@@ -1,29 +1,38 @@
 import type { Result, StableID } from '@sectile/core'
 import {
   applySequenceReorderEvent,
-  canMoveTreeReorderNodes,
   getTreeReorderCohort,
   applyTreeReorderEvent,
   canMoveTreeReorderNode,
   getSequenceReorderOrder,
   getSequenceReorderCohort,
   getTreeReorderHierarchy,
+  stepSequenceReorder,
+  stepTreeReorder,
+  synchronizeTreeReorderState,
   tryCreateSequenceReorderState,
   tryCreateTreeReorderState,
+  type ReorderStep,
   type SequenceReorderCommand,
   type SequenceReorderEvent,
+  type SequenceReorderItemsMove,
   type SequenceReorderState,
+  type TreeReorderCommand,
   type TreeReorderEvent,
+  type TreeReorderNodesMove,
   type TreeReorderState,
+  type TreeReorderStep,
   type TreeReorderPolicies,
 } from '@sectile/core/reorder'
+import { sameStableIDOrder } from '@sectile/core/identity'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { Tree, TreeNodeInput } from '@sectile/core/tree'
 import type { Sequence } from '@sectile/core/sequence'
 import { unwrap, failResult } from '@sectile/core/result'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { elementAt } from './interaction/gesture.js'
 import { setInteractionAttributes, createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/interaction.attributes.js'
-import type { ReadingDirection } from './interaction/keyboard.js'
+import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import { stableIDToken } from './identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delegated-event.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
@@ -40,6 +49,7 @@ export interface ReorderInteractionSnapshot<ID extends StableID = StableID> {
   readonly clientPoint: { readonly x: number; readonly y: number } | null
 }
 export interface ReorderInteractionChange<ID extends StableID = StableID> {
+  /** `commit` proposes another order. A drop that leaves every item where it is, or is refused, is a `cancel`. */
   readonly type: 'start' | 'preview' | 'commit' | 'cancel' | 'end'
   readonly interaction: ReorderInteractionSnapshot<ID>
   /** Present on commit; controlled owners may accept the proposal later. */
@@ -152,6 +162,7 @@ export interface SequenceReorderOptions<ID extends StableID = StableID>
 
 export interface SequenceReorderConnection<ID extends StableID = StableID> extends ReorderInteractionConnection<ID, SequenceReorderState<ID>> {
   getSnapshot(): RevisionSnapshot<SequenceReorderState<ID>>
+  /** Takes the order of the owner. Another order ends a move in progress. */
   syncOrder(ids: readonly ID[]): Result<RevisionSnapshot<SequenceReorderState<ID>>>
   setItemAttributes(element: HTMLElement, id: ID): void
   removeItem(element: HTMLElement): void
@@ -159,16 +170,17 @@ export interface SequenceReorderConnection<ID extends StableID = StableID> exten
   disconnect(): void
 }
 
-export interface TreeReorderOptions<ID extends StableID = StableID>
+/** `Node` is the record of the caller; a moved record keeps every field and changes only its `parentID`. */
+export interface TreeReorderOptions<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>
   extends ReorderHostOptions<ID> {
-  readonly nodes: readonly TreeNodeInput<ID>[]
+  readonly nodes: readonly (Node & TreeNodeInput<ID>)[]
   readonly layout?: 'tree' | 'columns'
   readonly direction?: ReadingDirection
   readonly readOnly?: boolean
   readonly policies?: Pick<TreeReorderPolicies<NoInfer<ID>>, 'canMove' | 'capacity'>
-  readonly onOrderChange?: (nodes: readonly TreeNodeInput<ID>[]) => void
+  readonly onOrderChange?: (nodes: readonly Node[]) => void
   /** Delegate focus restoration to a host that replaces items after a keyboard move. */
-  readonly onKeyboardFocus?: (id: ID, previous: HTMLElement, origin: Element, state: TreeReorderState<ID>) => void
+  readonly onKeyboardFocus?: (id: ID, previous: HTMLElement, origin: Element, state: TreeReorderState<ID, Node>) => void
 }
 
 export interface TreeReorderDropTarget<ID extends StableID = StableID> {
@@ -180,10 +192,18 @@ type DropTarget<ID extends StableID> = ItemTarget<ID> | PositionTarget<ID>
 type PointerLocation = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'target'>
 interface ReorderKeyboardOrigin<State> { readonly item: HTMLElement; readonly focused: Element; readonly state: State }
 type ReorderKeyboardFocus<ID, State> = (id: ID, previous: HTMLElement, origin: Element, state: State) => void
-interface DropFeedback {
-  readonly element: HTMLElement; readonly position: 'before' | 'after' | 'inside'
-  readonly axis: ReorderOrientation; readonly allowed: boolean
-}
+interface DropFeedback { readonly element: HTMLElement; readonly position: 'before' | 'after' | 'inside' }
+/** Every move is one of a group, where a single item is a group of one. A list has no parents. */
+interface ReorderMove<ID extends StableID> { readonly ids: readonly ID[]; readonly parentID?: ID | null; readonly beforeID?: ID | null }
+interface ReorderPlace<Move> { readonly move: Move; readonly allowed: boolean }
+/** What moves together, and the one of them that takes the grasped item along: the item itself or an ancestor. */
+interface ReorderGroup<ID extends StableID> { readonly ids: readonly ID[]; readonly leadID: ID }
+
+const idleInteraction: ReorderInteractionSnapshot<never> = /* @__PURE__ */ Object.freeze({ sourceID: null, input: null, target: null, allowed: false, clientPoint: null })
+function disconnected(): Result<never> { return failResult('resource-rejection', 'connection-destroyed', 'Reorder is disconnected.') }
+function busy(): Result<never> { return failResult('transition-rejection', 'controller-busy', 'Reorder asks its rules about a move at the moment.') }
+function destination<ID extends StableID>({ parentID = null, beforeID = null }: ReorderMove<ID>): TreeReorderDropTarget<ID> { return { parentID, beforeID } }
+function isMoveKey({ key }: KeyboardEvent): boolean { return key.startsWith('Arrow') || key === 'Home' || key === 'End' }
 /** Labels and scripted controls inside an item activate on their own click, so a selection press would toggle twice. */
 function insideItemControl(target: EventTarget | null, item: HTMLElement): boolean {
   const control = (target as Element | null)?.closest?.('label,[role="button"],[role="checkbox"],[role="switch"],[role="radio"]')
@@ -194,16 +214,20 @@ function sameDropTarget<ID extends StableID>(left: DropTarget<ID> | null, right:
   if (left === right) return true
   return left?.kind === 'item' && right?.kind === 'item' && left.id === right.id && left.before === right.before
 }
-interface TreeRuntimeScope<ID extends StableID> {
-  active: boolean; reducing: boolean; readonly columns: boolean; readonly direction: ReadingDirection
+interface TreePolicyScope<ID extends StableID> {
+  active: boolean; reducing: boolean; readonly columns: boolean
   policies: TreeReorderPolicies<ID> | undefined
   permission: TreeReorderPolicies<ID>['canMove']; capacity: TreeReorderPolicies<ID>['capacity']
-  onOrderChange: TreeReorderOptions<ID>['onOrderChange']
+}
+interface TreeRuntimeScope<ID extends StableID, Node extends TreeNodeInput<ID>> extends TreePolicyScope<ID> {
+  onOrderChange: TreeReorderOptions<ID, Node>['onOrderChange']
 }
 
-export interface TreeReorderConnection<ID extends StableID = StableID> extends ReorderInteractionConnection<ID, TreeReorderState<ID>> {
-  getSnapshot(): RevisionSnapshot<TreeReorderState<ID>>
-  syncOrder(nodes: readonly TreeNodeInput<ID>[]): Result<RevisionSnapshot<TreeReorderState<ID>>>
+export interface TreeReorderConnection<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>
+  extends ReorderInteractionConnection<ID, TreeReorderState<ID, Node>> {
+  getSnapshot(): RevisionSnapshot<TreeReorderState<ID, Node>>
+  /** Takes the nodes of the owner. Another order or parent ends a move in progress; other records in the same places do not. */
+  syncOrder(nodes: readonly Node[]): Result<RevisionSnapshot<TreeReorderState<ID, Node>>>
   setItemAttributes(element: HTMLElement, id: ID): void
   removeItem(element: HTMLElement): void
   setDropTarget(element: HTMLElement, target: TreeReorderDropTarget<NoInfer<ID>>): void
@@ -221,31 +245,25 @@ export interface TreeReorderConnection<ID extends StableID = StableID> extends R
 export function createReorder<ID extends StableID>(
   options: SequenceReorderOptions<ID>,
 ): SequenceReorderConnection<ID>
-export function createReorder<ID extends StableID>(
-  options: TreeReorderOptions<ID>,
-): TreeReorderConnection<ID>
-export function createReorder<ID extends StableID>(
-  options: SequenceReorderOptions<ID> | TreeReorderOptions<ID>,
-): SequenceReorderConnection<ID> | TreeReorderConnection<ID> {
-  return 'nodes' in options ? createTreeReorder(options) : createSequenceReorder(options)
+export function createReorder<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TreeReorderOptions<ID, Node>,
+): TreeReorderConnection<ID, Node>
+export function createReorder<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: SequenceReorderOptions<ID> | TreeReorderOptions<ID, Node>,
+): SequenceReorderConnection<ID> | TreeReorderConnection<ID, Node> {
+  return 'nodes' in options ? unwrap(tryCreateTreeReorder(options)) : unwrap(tryCreateSequenceReorder(options))
 }
 
 export function tryCreateReorder<ID extends StableID>(
   options: SequenceReorderOptions<ID>,
 ): Result<SequenceReorderConnection<ID>>
-export function tryCreateReorder<ID extends StableID>(
-  options: TreeReorderOptions<ID>,
-): Result<TreeReorderConnection<ID>>
-export function tryCreateReorder<ID extends StableID>(
-  options: SequenceReorderOptions<ID> | TreeReorderOptions<ID>,
-): Result<SequenceReorderConnection<ID> | TreeReorderConnection<ID>> {
+export function tryCreateReorder<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  options: TreeReorderOptions<ID, Node>,
+): Result<TreeReorderConnection<ID, Node>>
+export function tryCreateReorder<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: SequenceReorderOptions<ID> | TreeReorderOptions<ID, Node>,
+): Result<SequenceReorderConnection<ID> | TreeReorderConnection<ID, Node>> {
   return 'nodes' in options ? tryCreateTreeReorder(options) : tryCreateSequenceReorder(options)
-}
-
-function createSequenceReorder<ID extends StableID>(
-  options: SequenceReorderOptions<ID>,
-): SequenceReorderConnection<ID> {
-  return unwrap(tryCreateSequenceReorder(options))
 }
 
 function tryCreateSequenceReorder<ID extends StableID>(
@@ -253,13 +271,13 @@ function tryCreateSequenceReorder<ID extends StableID>(
 ): Result<SequenceReorderConnection<ID>> {
   const controlled = options.controlled === true
   const direction = options.direction ?? 'ltr'
-  if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-boundary', 'Unknown Reorder reading direction.')
+  if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-direction', 'Unknown Reorder reading direction.')
   if (options.semantics !== undefined && options.semantics !== 'list' && options.semantics !== 'none') return failResult('construction', 'invalid-boundary', 'Unknown Reorder semantics.')
   const distance = options.activationDistance
   if (distance !== undefined && !(typeof distance === 'number' && Number.isFinite(distance) && distance >= 0)) {
     return failResult('construction', 'invalid-boundary', 'Reorder activation distance must be a finite non-negative number.')
   }
-  const scope = { onOrderChange: options.onOrderChange, direction }
+  const scope = { onOrderChange: options.onOrderChange }
   const runtime = createSemanticController<
     SequenceReorderState<ID>,
     SequenceReorderEvent<ID>,
@@ -270,7 +288,7 @@ function tryCreateSequenceReorder<ID extends StableID>(
     reducer: applySequenceReorderEvent,
     reconcile: (previous, proposed) => ({ ok: true, value: controlled ? previous : proposed }),
     notify: (previous, proposed) => {
-      if (!sameIDs(previous.ids, proposed.ids)) scope.onOrderChange?.(proposed.ids)
+      if (previous !== proposed) scope.onOrderChange?.(proposed.ids)
     },
     toEffect: (command) => command,
     interaction: options.disabled === undefined ? {} : { disabled: options.disabled },
@@ -280,43 +298,38 @@ function tryCreateSequenceReorder<ID extends StableID>(
     : runtime
 }
 
-function createTreeReorder<ID extends StableID>(
-  options: TreeReorderOptions<ID>,
-): TreeReorderConnection<ID> {
-  return unwrap(tryCreateTreeReorder(options))
-}
-
-function tryCreateTreeReorder<ID extends StableID>(
-  options: TreeReorderOptions<ID>,
-): Result<TreeReorderConnection<ID>> {
+function tryCreateTreeReorder<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  options: TreeReorderOptions<ID, Node>,
+): Result<TreeReorderConnection<ID, Node>> {
   const controlled = options.controlled === true
   const layout = options.layout ?? 'tree', direction = options.direction ?? 'ltr'
-  if (!['tree', 'columns'].includes(layout) || !['ltr', 'rtl'].includes(direction)) return failResult('construction', 'invalid-boundary', 'Unknown Reorder layout or reading direction.')
+  if (layout !== 'tree' && layout !== 'columns') return failResult('construction', 'invalid-boundary', 'Unknown Reorder layout.')
+  if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-direction', 'Unknown Reorder reading direction.')
   const supplied = options.policies
-  if (supplied !== undefined && (supplied === null || typeof supplied !== 'object' || Array.isArray(supplied))) return failResult('construction', 'invalid-boundary', 'Reorder policies require a record.')
+  if (supplied !== undefined && (supplied === null || typeof supplied !== 'object' || Array.isArray(supplied))) return failResult('construction', 'invalid-reorder-policy', 'Reorder policies require a record.')
   const columns = layout === 'columns', permission = supplied?.canMove, capacity = supplied?.capacity
-  const initial = tryCreateTreeReorderState(options.nodes, columns ? { maxDepth: 1 } : undefined); if (!initial.ok) return initial
+  const initial = tryCreateTreeReorderState<ID, Node>(options.nodes, columns ? { maxDepth: 1 } : undefined); if (!initial.ok) return initial
   const policies = { ...(columns ? { maxDepth: 1, preserveRoots: true } : {}), ...(permission === undefined ? {} : { canMove: permission }), ...(capacity === undefined ? {} : { capacity }) }
   const admission = applyTreeReorderEvent(initial.value, { type: 'move-nodes', ids: [], parentID: null }, policies); if (!admission.ok) return admission
-  const scope: TreeRuntimeScope<ID> = { active: true, reducing: false, columns, direction, permission, capacity, onOrderChange: options.onOrderChange, policies: undefined }
+  const scope: TreeRuntimeScope<ID, Node> = { active: true, reducing: false, columns, permission, capacity, onOrderChange: options.onOrderChange, policies: undefined }
   scope.policies = columns || permission !== undefined || capacity !== undefined ? liveTreePolicies(scope) : undefined
   const runtime = createSemanticController<
-    TreeReorderState<ID>,
+    TreeReorderState<ID, Node>,
     TreeReorderEvent<ID>,
-    { readonly type: 'tree-order-changed'; readonly nodes: readonly TreeNodeInput<ID>[] },
-    { readonly type: 'tree-order-changed'; readonly nodes: readonly TreeNodeInput<ID>[] }
+    TreeReorderCommand<ID, Node>,
+    TreeReorderCommand<ID, Node>
   >({
     initial,
     reducer: (state, event) => {
       scope.reducing = true
       try {
         const result = applyTreeReorderEvent(state, event, scope.policies)
-        return scope.active ? result : failResult('transition-rejection', 'invalid-boundary', 'Reorder connection is disconnected.')
+        return scope.active ? result : disconnected()
       } finally { scope.reducing = false }
     },
     reconcile: (previous, proposed) => ({ ok: true, value: controlled ? previous : proposed }),
     notify: (previous, proposed) => {
-      if (scope.active && !sameNodes(previous.nodes, proposed.nodes)) scope.onOrderChange?.(proposed.nodes)
+      if (scope.active && previous !== proposed) scope.onOrderChange?.(proposed.nodes)
     },
     toEffect: (command) => command,
     interaction: { ...(options.disabled === undefined ? {} : { disabled: options.disabled }), ...(options.readOnly === undefined ? {} : { readOnly: options.readOnly }) },
@@ -326,12 +339,12 @@ function tryCreateTreeReorder<ID extends StableID>(
   catch (error) { retireTreeScope(scope); throw error }
 }
 
-function retireTreeScope<ID extends StableID>(scope: TreeRuntimeScope<ID>): void {
+function retireTreeScope<ID extends StableID, Node extends TreeNodeInput<ID>>(scope: TreeRuntimeScope<ID, Node>): void {
   scope.active = false; scope.policies = undefined; scope.permission = undefined; scope.capacity = undefined; scope.onOrderChange = undefined
 }
 
 /** Wrappers borrow only a retireable scope, not caller hooks or construction options. */
-function liveTreePolicies<ID extends StableID>(scope: TreeRuntimeScope<ID>): TreeReorderPolicies<ID> {
+function liveTreePolicies<ID extends StableID>(scope: TreePolicyScope<ID>): TreeReorderPolicies<ID> {
   return { ...(scope.columns ? { maxDepth: 1, preserveRoots: true } : {}),
     ...(scope.permission === undefined ? {} : { canMove: move => {
       if (!scope.active) return false
@@ -344,7 +357,7 @@ function liveTreePolicies<ID extends StableID>(scope: TreeRuntimeScope<ID>): Tre
   }
 }
 
-abstract class DOMReorderHost<ID extends StableID, State, Event> {
+abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Event & ReorderMove<ID>> {
   #root: HTMLElement | undefined
   protected get root(): HTMLElement { return this.#root! }
   protected readonly listeners = new ConnectionListeners()
@@ -359,6 +372,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     if (this.#active && recipient && this.elements.get(recipient.id) === recipient.element && this.root.contains(recipient.element)) recipient.element.focus()
   }
   protected readonly orientation: ReorderOrientation
+  protected readonly direction: ReadingDirection
   protected readonly elements = new Map<ID, HTMLElement>()
   #elementOwners = new WeakMap<HTMLElement, ID>()
   protected readonly runtime: SemanticController<State, Event, unknown>
@@ -369,11 +383,13 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   readonly #pointermove: (event: PointerLocation & Partial<Pick<PointerEvent, 'buttons' | 'preventDefault'>>) => void
   readonly #pointerup: (event: PointerEvent) => void
   readonly #pointercancel: (event: PointerEvent) => void
+  /** A touch is captured by the child it lands on, and that child loses it when the root takes over. */
+  readonly #capturelost = (event: PointerEvent): void => { if (event.target === this.#root) this.#pointercancel(event) }
   readonly #disabled: boolean
   readonly #handleOnly: boolean
   /** The host owns the accessibility semantics; see `SequenceReorderOptions.semantics`. */
   protected readonly presentational: boolean
-  #drag: { readonly id: ID; readonly pointerID: number; readonly revision: number } | null = null
+  #drag: { readonly id: ID; readonly pointerID: number; readonly order: Sequence<ID> | Tree<ID> } | null = null
   readonly #edgeScroll: boolean
   /** Lives as long as a pointer drag. */
   #dragScroll: DragScroll | undefined
@@ -394,11 +410,13 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   #onInteractionChange: ReorderHostOptions<ID>['onInteractionChange']
   #getSourceIDs: ReorderHostOptions<ID>['getSourceIDs']
   #onSelectionToggle: ReorderHostOptions<ID>['onSelectionToggle']
-  #cohort: { readonly ids: readonly ID[]; readonly members: ReadonlySet<ID> } | undefined
-  #interaction: ReorderInteractionSnapshot<ID> = Object.freeze({ sourceID: null, input: null, target: null, allowed: false, clientPoint: null })
-  #proposal: Event | null = null
-  #preview: Result<State> | undefined
-  #keyboard: { readonly id: ID; state: State } | undefined
+  /** What the move in progress takes along. The order it belongs to does not change meanwhile, so neither does the lead. */
+  #group: ReorderGroup<ID> | undefined
+  #interaction: ReorderInteractionSnapshot<ID> = idleInteraction
+  #proposal: Move | null = null
+  #preview: { readonly from: State; readonly result: Result<State> } | undefined
+  /** A lifted item and its last allowed place. */
+  #keyboard: { readonly id: ID; move: Move } | undefined
   readonly #blur = (): void => { this.cancelInteraction() }
   readonly #visibility = (): void => { if (this.#root?.ownerDocument?.hidden) this.cancelInteraction() }
   readonly #focusout = (event: FocusEvent): void => {
@@ -408,11 +426,11 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   #sourceFeedback: DOMAttributeBinding | undefined
   #dropFeedback: DOMAttributeBinding | undefined
   #clearingDrag = false
-  protected get draggedID(): ID | null { return this.#drag?.id ?? null }
+  protected get leadID(): ID | null { return this.#group?.leadID ?? null }
   protected get interactionDisabled(): boolean { return this.#disabled }
 
   protected constructor(
-    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics' | 'activationDistance' | 'itemRect'>,
+    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'direction' | 'semantics' | 'activationDistance' | 'itemRect'>,
     runtime: SemanticController<State, Event, unknown>,
     managed = false,
     readOnly?: boolean,
@@ -421,6 +439,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#root = options.root
     this.#bindings = managed ? new Map() : undefined
     this.orientation = options.orientation ?? 'vertical'
+    this.direction = options.direction ?? 'ltr'
     this.runtime = runtime
     this.#onUpdate = options.onUpdate
     this.#onKeyboardFocus = onKeyboardFocus
@@ -460,22 +479,26 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
           if (this.#keyboard?.id === id) this.commitInteraction()
           else if (event.key === ' ') {
             this.cancelInteraction()
-            if (!this.#active || !this.captureCohort(id)) return
-            this.#keyboard = { id, state: this.runtime.getSnapshot().state }
+            const group = this.#collect(id)
+            if (group === null) return
+            this.#group = group
+            this.#keyboard = { id, move: this.startOf(group) }
             try { this.publish('start', id, 'keyboard', null, null) }
             catch (error) { try { this.clearDrag() } catch { /* Preserve callback failure. */ } throw error }
           }
           return
         }
-        if (this.#keyboard?.id === id && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) {
-          try { this.handleKeyboard(id, event) }
+        if (this.#keyboard?.id === id && isMoveKey(event)) {
+          event.preventDefault()
+          try { this.#carry(this.#keyboard, event) }
           catch (error) { try { this.clearDrag() } catch { /* Preserve policy or callback failure. */ } throw error }
-          event.preventDefault(); return
+          return
         }
       }
-      if (event.altKey && this.#keyboard) this.cancelInteraction()
-      if (this.#active && id !== null && this.moveOrigin(event.target, this.elements.get(id)!, false)
-        && this.handleKeyboard(id, event)) event.preventDefault()
+      if (!event.altKey) return
+      if (this.#keyboard) this.cancelInteraction()
+      if (this.#active && id !== null && !event.ctrlKey && !event.metaKey && isMoveKey(event)
+        && this.moveOrigin(event.target, this.elements.get(id)!, false) && this.#moveAtOnce(id, event)) event.preventDefault()
     }
     this.#pointerdown = (event) => {
       if (!this.#active || event.defaultPrevented || event.button !== 0 || event.isPrimary === false || this.#disabled || this.#drag !== null || this.#clearingDrag) return
@@ -518,29 +541,30 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       if (!this.#active || drag?.pointerID !== event.pointerId) return
       this.#dragScroll?.move(event.clientX, event.clientY)
       try {
-        if (this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
-        const target = this.resolveDrop(event)
+        if (this.order() !== drag.order) { this.clearDrag(); return }
+        const target = this.resolveDrop(event), point = { x: event.clientX, y: event.clientY }
         if (!this.#active || this.#drag !== drag) return
-        if (this.#bindings && this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
+        if (this.order() !== drag.order) { this.clearDrag(); return }
         if (sameDropTarget(this.#target, target)) {
-          this.publish('preview', drag.id, 'pointer', this.#interaction.target, { x: event.clientX, y: event.clientY }, this.#interaction.allowed)
+          this.publish('preview', drag.id, 'pointer', this.#interaction.target, point, this.#interaction.allowed)
           return
         }
         this.#target = target
-        const drop = target === null || (target.kind === 'item' && target.id === drag.id) ? null : this.dropEvent(drag.id, target)
-        const proposal = drop === null ? null : this.batchProposal(drop, this.runtime.getSnapshot().state)
-        this.#proposal = proposal; this.#preview = undefined
-        const allowed = proposal !== null && this.admitProposal(proposal)
+        const move = target === null ? null : this.#moveTo(target, drag.id, this.#group!)
+        const place = move === null ? null : this.admit(move)
         if (!this.#active || this.#drag !== drag) return
-        this.publish('preview', drag.id, 'pointer', proposal === null ? null : this.destination(proposal), { x: event.clientX, y: event.clientY }, allowed)
+        this.#proposal = place === null ? null : place.move; this.#preview = undefined
+        const allowed = place?.allowed === true
+        this.publish('preview', drag.id, 'pointer', place === null ? null : destination(place.move), point, allowed)
         if (this.#bindings) {
           const previous = this.#dropFeedback; this.#dropFeedback = undefined; previous?.disconnect()
-          if (!this.#active || this.#drag !== drag || this.#target !== target) return
-          const feedback = target === null ? null : this.feedback(drag.id, target, allowed)
-          if (!feedback || !this.#active || this.#drag !== drag || this.#target !== target) return
+          if (!this.#active || this.#drag !== drag || this.#target !== target || target === null || place === null) return
+          const feedback = this.feedback(target, place.move)
+          if (feedback === null) return
           const binding = this.#dropFeedback = createDOMAttributeBinding(feedback.element)
           binding.apply({ 'data-sectile-reorder-drop': feedback.position,
-            'data-sectile-reorder-drop-axis': feedback.axis, 'data-sectile-reorder-drop-allowed': String(feedback.allowed) })
+            'data-sectile-reorder-drop-axis': place.move.parentID == null ? 'horizontal' : this.orientation,
+            'data-sectile-reorder-drop-allowed': String(allowed) })
         }
       } catch (error) { try { this.clearDrag() } catch { /* Preserve hit-test or feedback failure. */ } throw error }
     }
@@ -569,101 +593,110 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       this.listeners.add(this.root, 'pointermove', this.#pointermove)
       this.listeners.add(this.root, 'pointerup', this.#pointerup)
       this.listeners.add(this.root, 'pointercancel', this.#pointercancel)
-      this.listeners.add(this.root, 'lostpointercapture', this.#pointercancel)
+      this.listeners.add(this.root, 'lostpointercapture', this.#capturelost)
       this.listeners.add(this.root, 'focusout', this.#focusout)
       this.root.ownerDocument?.addEventListener?.('visibilitychange', this.#visibility)
       this.root.ownerDocument?.defaultView?.addEventListener?.('blur', this.#blur)
     } catch (error) { try { DOMReorderHost.prototype.disconnect.call(this) } catch { /* Preserve acquisition failure. */ } throw error }
   }
 
-  protected abstract handleKeyboard(id: ID, event: KeyboardEvent): boolean
-  protected abstract dropEvent(id: ID, target: DropTarget<ID>): Event | null
-  protected abstract reducePreview(state: State, event: Event): Result<State>
-  protected abstract admitProposal(event: Event): boolean
-  protected abstract destination(event: Event): TreeReorderDropTarget<ID>
-  protected abstract normalizeCohort(ids: readonly ID[], state: State): readonly ID[] | null
-  protected abstract moveCohort(ids: readonly ID[], target: TreeReorderDropTarget<ID>, state: State): Event
-  public abstract handleEvent(event: Event): boolean
+  /** What a move belongs to: the same object until an item changes its place. */
+  protected abstract order(): Sequence<ID> | Tree<ID>
+  /** The group of a move from an item, which may be taken along by another one; null when the item is not in the order. */
+  protected abstract gather(ids: readonly ID[], primary: ID): ReorderGroup<ID> | null
+  /** A move that leaves the lead where it is. */
+  protected abstract startOf(group: ReorderGroup<ID>): Move
+  /** The next place from a move in the direction of a key: null at the end of the way, undefined for a key without one. */
+  protected abstract step(move: Move, event: KeyboardEvent): ReorderPlace<Move> | null | undefined
+  /** The move of a group to where the pointer is, or null when that is no place any more. */
+  protected abstract drop(target: DropTarget<ID>, group: ReorderGroup<ID>): Move | null
+  /** Judges a move and names its place by an item that stays. */
+  protected abstract admit(move: Move): ReorderPlace<Move>
+  protected abstract preview(move: Move): Result<State>
   protected abstract projectItem(element: HTMLElement, id: ID): void
-  protected feedback(_id: ID, _target: DropTarget<ID>, _allowed: boolean): DropFeedback | null { return null }
+  protected feedback(_target: DropTarget<ID>, _move: Move): DropFeedback | null { return null }
   /** Moves focus for an unmodified key; returns whether the layout consumed the key. */
   protected navigate(_id: ID, _event: KeyboardEvent): boolean { return false }
   protected notifyUpdate(): void { if (this.#active) this.#onUpdate?.() }
 
-  protected keyboardState(): State { return this.#keyboard?.state ?? this.runtime.getSnapshot().state }
-  protected keyboardStep(event: Event): boolean {
-    const session = this.#keyboard
-    if (!session) return this.handleEvent(event)
-    event = this.batchProposal(event, session.state)
-    const result = this.reducePreview(session.state, event)
-    if (!this.#active || this.#keyboard !== session) return false
-    if (!result.ok) {
-      this.#proposal = event; this.#preview = result
-      this.publish('preview', session.id, 'keyboard', this.destination(event), null, false)
-      return false
-    }
-    session.state = result.value; this.#proposal = event; this.#preview = result
-    this.publish('preview', session.id, 'keyboard', this.destination(event), null, true)
-    return true
+  public handleEvent(event: Event): boolean { return this.send(event) !== 'refused' }
+  protected send(event: Event): 'refused' | 'unchanged' | 'asked' {
+    if (!this.#active) return 'refused'
+    const previous = this.runtime.getSnapshot().state
+    const result = this.runtime.handle(event)
+    if (!this.updated(result.ok, previous)) return 'refused'
+    return result.commands.length === 0 ? 'unchanged' : 'asked'
   }
 
-  private captureCohort(primary: ID): boolean {
-    const before = this.runtime.getSnapshot()
-    const selected = this.#getSourceIDs?.(primary)
-    if (!this.#active || this.runtime.getSnapshot().revision !== before.revision || !this.elements.has(primary)
-      || this.#drag !== null || this.#keyboard !== undefined) return false
-    if (selected === undefined) return true
-    if (!Array.isArray(selected)) return false
+  /** What a move of the item takes along, or null when it cannot start. */
+  #collect(primary: ID): ReorderGroup<ID> | null {
+    const order = this.order()
+    const selected = this.#active ? this.#getSourceIDs?.(primary) : undefined
+    if (!this.#active || this.order() !== order || !this.elements.has(primary)
+      || this.#drag !== null || this.#keyboard !== undefined || (selected !== undefined && !Array.isArray(selected))) return null
+    if (selected?.includes(primary) !== true) return this.gather([primary], primary)
     // A disabled or fixed item stays in place, so it does not travel with a selection either.
-    const movable = selected.filter((id) => {
+    return this.gather(selected.filter((id) => {
       const item = this.elements.get(id)
       return id === primary || (item?.getAttribute?.('aria-disabled') !== 'true' && !isFixedItem(item))
-    })
-    if (movable.length < 2 || !movable.includes(primary)) return true
-    const ids = this.normalizeCohort(movable, before.state)
-    if (ids === null) return false
-    if (ids.length > 1 || ids[0] !== primary) this.#cohort = { ids, members: new Set(ids) }
-    return true
+    }), primary)
   }
 
-  protected isCohortMember(id: ID): boolean { return this.#cohort?.members.has(id) === true }
-  protected get hasCohort(): boolean { return this.#cohort !== undefined }
+  /** Takes a lifted item on. A refused place is told and not taken, so the next key goes on from the last allowed one. */
+  #carry(session: { readonly id: ID; move: Move }, event: KeyboardEvent): void {
+    const place = this.step(session.move, event)
+    if (!place || !this.#active || this.#keyboard !== session) return
+    if (place.allowed) session.move = place.move
+    this.#proposal = place.move; this.#preview = undefined
+    this.publish('preview', session.id, 'keyboard', destination(place.move), null, place.allowed)
+    if (place.allowed) this.focusKeyboard(session.id, undefined)
+  }
 
-  protected unselectedSibling(order: Sequence<ID>, start: number, step: 1 | -1 = 1): ID | null {
-    let id = order.at(start)
-    for (let index = start; id !== null && this.isCohortMember(id);) {
-      index += step
-      id = order.at(index)
+  /**
+   * Moves an item, and what is selected with it, by one key. Tells whether the key belongs to the list. It does at the
+   * end of the way too, where the browser would go back a page or home for it.
+   */
+  #moveAtOnce(id: ID, event: KeyboardEvent): boolean {
+    const group = this.#collect(id)
+    if (group === null) return false
+    const place = this.step(this.startOf(group), event)
+    if (place?.allowed === true && this.#active) {
+      const origin = this.captureKeyboardOrigin(id)
+      if (this.handleEvent(place.move)) this.focusKeyboard(id, origin)
     }
-    return id
+    return place !== undefined
   }
 
-  private batchProposal(event: Event, state: State): Event {
-    const cohort = this.#cohort
-    return cohort === undefined ? event : this.moveCohort(cohort.ids, this.destination(event), state)
+  /** An item is no place for itself. */
+  #moveTo(target: DropTarget<ID>, id: ID, group: ReorderGroup<ID>): Move | null {
+    return target.kind === 'item' && target.id === id ? null : this.drop(target, group)
   }
+
   public getInteractionSnapshot(): ReorderInteractionSnapshot<ID> { return this.#interaction }
   public getPreviewState(): Result<State> {
-    if (!this.#active) return failResult('transition-rejection', 'invalid-boundary', 'Reorder connection is disconnected.')
-    if (this.#proposal === null || !this.#interaction.allowed) return { ok: true, value: this.runtime.getSnapshot().state }
-    if (this.#preview !== undefined) return this.#preview
+    if (!this.#active) return disconnected()
+    const { state } = this.runtime.getSnapshot()
+    if (this.#proposal === null || !this.#interaction.allowed) return { ok: true, value: state }
+    if (this.#preview?.from === state) return this.#preview.result
     const interaction = this.#interaction, proposal = this.#proposal
-    const result = this.reducePreview(this.runtime.getSnapshot().state, proposal)
-    if (!this.#active || this.#interaction !== interaction || this.#proposal !== proposal) return failResult('transition-rejection', 'invalid-boundary', 'Reorder preview was retired during policy evaluation.')
-    return this.#preview = result
+    const result = this.preview(proposal)
+    if (!this.#active) return disconnected()
+    if (this.#interaction !== interaction || this.#proposal !== proposal) return busy()
+    this.#preview = { from: state, result }
+    return result
   }
   public cancelInteraction(): void { this.clearDrag() }
   public refreshDropTarget(): void {
     const drag = this.#drag, point = this.#interaction.clientPoint, root = this.#root
     if (!this.#active || !drag || !point || !root) return
     this.#target = null
-    this.#pointermove({ pointerId: drag.pointerID, clientX: point.x, clientY: point.y,
-      target: root.ownerDocument?.elementFromPoint?.(point.x, point.y) ?? root })
+    this.#pointermove({ pointerId: drag.pointerID, clientX: point.x, clientY: point.y, target: root })
   }
   private publish(type: ReorderInteractionChange<ID>['type'], sourceID: ID, input: 'pointer' | 'keyboard',
     target: TreeReorderDropTarget<ID> | null, clientPoint: ReorderInteractionSnapshot<ID>['clientPoint'], allowed = false): void {
+    const ids = this.#group?.ids ?? []
     const interaction = this.#interaction = Object.freeze({ sourceID, input, target: target === null ? null : Object.freeze(target), allowed,
-      ...(this.#cohort === undefined ? {} : { sourceIDs: this.#cohort.ids }),
+      ...(ids.length > 1 || ids[0] !== sourceID ? { sourceIDs: ids } : {}),
       clientPoint: clientPoint === null ? null : Object.freeze(clientPoint) })
     this.#onInteractionChange?.({ type, interaction })
     if (this.#active && this.#interaction === interaction) this.#onUpdate?.()
@@ -677,26 +710,24 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     if (failed) throw first
   }
   private commitInteraction(): void {
-    const interaction = this.#interaction, event = this.#proposal
-    const revision = this.runtime.getSnapshot().revision
+    const interaction = this.#interaction, move = this.#proposal, target = this.#target, group = this.#group
+    const order = this.order()
     const source = interaction.sourceID === null ? undefined : this.elements.get(interaction.sourceID)
     const keyboardOrigin = interaction.input === 'keyboard' && interaction.sourceID !== null
       ? this.captureKeyboardOrigin(interaction.sourceID) : undefined
-    const target = this.#target
-    const valid = this.#keyboard !== undefined || (this.#drag !== null && this.#drag.revision === this.runtime.getSnapshot().revision)
+    const valid = this.#keyboard !== undefined || this.#drag?.order === order
     this.clearDrag(false)
     if (!this.#active || interaction.sourceID === null) return
-    if (!valid || this.runtime.getSnapshot().revision !== revision || this.elements.get(interaction.sourceID) !== source
-      || !interaction.allowed || event === null || (target !== null && this.dropEvent(interaction.sourceID, target) === null)) {
+    if (!valid || this.order() !== order || this.elements.get(interaction.sourceID) !== source
+      || !interaction.allowed || move === null || (target !== null && this.drop(target, group!) === null)) {
       this.finish('cancel', interaction); return
     }
-    const previous = this.runtime.getSnapshot().state
-    let ok: boolean
-    try { ok = this.handleEvent(event) }
+    let asked: boolean
+    try { asked = this.send(move) === 'asked' }
     catch (error) { try { this.finish('cancel', interaction) } catch { /* Preserve order callback failure. */ } throw error }
     if (!this.#active) return
-    this.finish(ok ? 'commit' : 'cancel', interaction, ok ? this.runtime.getSnapshot().state !== previous : undefined)
-    if (ok && this.#interaction.sourceID === null) {
+    this.finish(asked ? 'commit' : 'cancel', interaction, asked ? this.order() !== order : undefined)
+    if (asked && this.#interaction.sourceID === null) {
       if (interaction.input === 'keyboard') this.focusKeyboard(interaction.sourceID, keyboardOrigin)
       else this.focus(interaction.sourceID)
     }
@@ -800,13 +831,16 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   }
 
   protected acceptsItem(_id: ID): boolean { return true }
+  /** The root captures the pointer, so an event names the root: only the position tells where the pointer is. */
   protected resolveDrop(event: PointerLocation): DropTarget<ID> | null {
-    const id = this.resolveTarget(event.target) ?? this.nearest(event)
+    const id = this.nearest(event)
     return id === null ? null : this.itemTarget(id, event)
   }
+  /** Which half of an item the pointer is over. In a right-to-left row the right half comes first. */
   protected itemTarget(id: ID, event: PointerLocation, axis = this.orientation, element = this.elements.get(id)): ItemTarget<ID> | null {
     if (!element) return null; const rect = this.rectOf(element)
-    return { kind: 'item', id, before: axis === 'horizontal' ? event.clientX < rect.left + rect.width / 2 : event.clientY < rect.top + rect.height / 2 }
+    return { kind: 'item', id, before: axis === 'vertical' ? event.clientY < rect.top + rect.height / 2
+      : (event.clientX < rect.left + rect.width / 2) === (this.direction === 'ltr') }
   }
   protected invalidateTarget(target: DropTarget<ID>): void { if (this.#target === target) this.clearDrag() }
   protected writeAttributes(element: HTMLElement, values: Readonly<Record<string, string | number | undefined>>): void {
@@ -855,13 +889,15 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   #startPointerDrag(id: ID, item: HTMLElement, origin: HTMLElement, pointerID: number, x: number, y: number): void {
     origin.focus({ preventScroll: true })
     if (!this.#active || this.elements.get(id) !== item || (origin !== item && !item.contains(origin)) || this.#drag !== null || this.#clearingDrag) return
-    if (!this.captureCohort(id) || !this.#active || this.elements.get(id) !== item) return
-    const drag = this.#drag = { id, pointerID, revision: this.runtime.getSnapshot().revision }
+    const group = this.#collect(id)
+    if (group === null || this.elements.get(id) !== item) return
+    this.#group = group
+    const drag = this.#drag = { id, pointerID, order: this.order() }
     this.#target = { kind: 'item', id, before: true }
     try {
       this.root.setPointerCapture?.(pointerID)
       if (this.#bindings && this.#active && this.#drag === drag) {
-        if (this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
+        if (this.order() !== drag.order) { this.clearDrag(); return }
         const binding = this.#sourceFeedback = createDOMAttributeBinding(this.elements.get(id)!)
         binding.apply({ 'data-sectile-reorder-dragging': '' })
       }
@@ -903,8 +939,8 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#drag = null
     this.#dragScroll = undefined
     this.#target = null
-    this.#keyboard = undefined; this.#proposal = null; this.#preview = undefined; this.#cohort = undefined
-    this.#interaction = Object.freeze({ sourceID: null, input: null, target: null, allowed: false, clientPoint: null })
+    this.#keyboard = undefined; this.#proposal = null; this.#preview = undefined; this.#group = undefined
+    this.#interaction = idleInteraction
     const root = this.#root, source = this.#sourceFeedback, target = this.#dropFeedback
     this.#sourceFeedback = undefined; this.#dropFeedback = undefined
     let failed = false, first: unknown
@@ -922,83 +958,50 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
 }
 
 class DOMSequenceReorder<ID extends StableID>
-  extends DOMReorderHost<ID, SequenceReorderState<ID>, SequenceReorderEvent<ID>>
+  extends DOMReorderHost<ID, SequenceReorderState<ID>, SequenceReorderEvent<ID>, SequenceReorderItemsMove<ID>>
   implements SequenceReorderConnection<ID> {
-  readonly #scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange']; readonly direction: ReadingDirection }
+  readonly #scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange'] }
   public constructor(
     options: SequenceReorderOptions<ID>,
     runtime: SemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, unknown>,
-    scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange']; readonly direction: ReadingDirection },
+    scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange'] },
   ) { super(options, runtime); this.#scope = scope }
-  /** A horizontal right-to-left sequence reads its items from the right edge. */
-  get #reversed(): boolean { return this.orientation === 'horizontal' && this.#scope.direction === 'rtl' }
-  protected override itemTarget(id: ID, event: PointerLocation, axis = this.orientation, element = this.elements.get(id)): ItemTarget<ID> | null {
-    const target = super.itemTarget(id, event, axis, element)
-    return target && this.#reversed && axis === 'horizontal' ? { ...target, before: !target.before } : target
-  }
   public override disconnect(): void { this.#scope.onOrderChange = undefined; super.disconnect() }
   public getSnapshot(): RevisionSnapshot<SequenceReorderState<ID>> { return this.runtime.getSnapshot() }
   public syncOrder(ids: readonly ID[]): Result<RevisionSnapshot<SequenceReorderState<ID>>> {
-    if (!this.active) return failResult('construction', 'invalid-boundary', 'Reorder connection is disconnected.')
+    if (!this.active) return disconnected()
+    const snapshot = this.getSnapshot()
+    if (sameStableIDOrder(snapshot.state.ids, ids)) return { ok: true, value: snapshot }
     const result = this.runtime.replace(tryCreateSequenceReorderState(ids))
     if (result.ok) { this.cancelInteraction(); this.refresh() }
     return result
   }
-  public handleEvent(event: SequenceReorderEvent<ID>): boolean {
-    if (!this.active) return false
-    const previous = this.getSnapshot().state
-    return this.updated(this.runtime.handle(event).ok, previous)
+  protected order(): Sequence<ID> { return getSequenceReorderOrder(this.getSnapshot().state) }
+  protected gather(ids: readonly ID[], primary: ID): ReorderGroup<ID> | null {
+    const { state } = this.getSnapshot()
+    return getSequenceReorderOrder(state).contains(primary) ? { ids: getSequenceReorderCohort(state, ids), leadID: primary } : null
   }
-  protected handleKeyboard(id: ID, event: KeyboardEvent): boolean {
-    if ((!event.altKey && this.getInteractionSnapshot().input !== 'keyboard') || event.ctrlKey || event.metaKey) return false
-    const order = getSequenceReorderOrder(this.keyboardState())
-    const index = order.indexOf(id)
-    if (index === null) return false
-    const previous = this.unselectedSibling(order, index - 1, -1)
-    const next = this.unselectedSibling(order, index + 1)
-    let semantic: SequenceReorderEvent<ID> | null = null
-    if (event.key === 'Home') semantic = { type: 'move-to-start', id }
-    else if (event.key === 'End') semantic = { type: 'move-to-end', id }
-    else {
-      const backward = event.key === 'ArrowUp' || event.key === (this.#reversed ? 'ArrowRight' : 'ArrowLeft')
-      const forward = event.key === 'ArrowDown' || event.key === (this.#reversed ? 'ArrowLeft' : 'ArrowRight')
-      if (backward && previous !== null) semantic = { type: 'move-before', id, targetID: previous }
-      else if (forward && next !== null) semantic = { type: 'move-after', id, targetID: next }
-    }
-    if (semantic === null) return false
-    const ok = this.keyboardStep(semantic)
-    if (ok) this.focus(id)
-    return ok
+  protected startOf({ ids, leadID }: ReorderGroup<ID>): SequenceReorderItemsMove<ID> { return { type: 'move-items', ids, beforeID: leadID } }
+  protected step(move: SequenceReorderItemsMove<ID>, { key }: KeyboardEvent): ReorderPlace<SequenceReorderItemsMove<ID>> | null | undefined {
+    const step: ReorderStep | null = key === 'Home' ? 'first' : key === 'End' ? 'last' : key === 'ArrowUp' ? 'previous' : key === 'ArrowDown' ? 'next'
+      // Only a row follows the reading direction. In a column, left is up and right is down.
+      : horizontalArrow(key, this.orientation === 'horizontal' ? this.direction : 'ltr')
+    if (step === null) return undefined
+    const next = stepSequenceReorder(this.getSnapshot().state, move, step)
+    return next && { move: next, allowed: true }
   }
-  protected dropEvent(id: ID, target: DropTarget<ID>): SequenceReorderEvent<ID> | null {
-    if (target.kind !== 'item' || target.id === id || !getSequenceReorderOrder(this.getSnapshot().state).contains(target.id)) return null
-    return { type: target.before ? 'move-before' : 'move-after', id, targetID: target.id }
-  }
-  protected reducePreview(state: SequenceReorderState<ID>, event: SequenceReorderEvent<ID>): Result<SequenceReorderState<ID>> {
-    const result = applySequenceReorderEvent(state, event)
-    return result.ok ? { ok: true, value: result.value.state } : result
-  }
-  protected admitProposal(event: SequenceReorderEvent<ID>): boolean {
+  protected drop(target: DropTarget<ID>, { ids }: ReorderGroup<ID>): SequenceReorderItemsMove<ID> | null {
     const order = getSequenceReorderOrder(this.getSnapshot().state)
-    if (event.type === 'move-items') return event.beforeID === null || order.contains(event.beforeID)
-    return order.indexOf(event.id) !== null && (!('targetID' in event) || order.indexOf(event.targetID) !== null)
+    const index = target.kind === 'item' ? order.indexOf(target.id) : null
+    return index === null ? null : { type: 'move-items', ids, beforeID: order.at((target as ItemTarget<ID>).before ? index : index + 1) }
   }
-  protected destination(event: SequenceReorderEvent<ID>): TreeReorderDropTarget<ID> {
-    if (event.type === 'move-items') return { parentID: null, beforeID: event.beforeID }
-    const order = getSequenceReorderOrder(this.keyboardState())
-    let beforeID = event.type === 'move-to-end' ? null : event.type === 'move-to-start' ? order.at(0)
-      : event.type === 'move-before' ? event.targetID : order.at(order.indexOf(event.targetID)! + 1)
-    if (beforeID === event.id) beforeID = order.at(order.indexOf(event.id)! + 1)
-    return { parentID: null, beforeID }
+  protected admit(move: SequenceReorderItemsMove<ID>): ReorderPlace<SequenceReorderItemsMove<ID>> {
+    const place = stepSequenceReorder(this.getSnapshot().state, move, 'stay')
+    return { move: place ?? move, allowed: place !== null }
   }
-  protected normalizeCohort(ids: readonly ID[], state: SequenceReorderState<ID>): readonly ID[] | null {
-    return getSequenceReorderCohort(state, ids)
-  }
-  protected moveCohort(ids: readonly ID[], target: TreeReorderDropTarget<ID>, state: SequenceReorderState<ID>): SequenceReorderEvent<ID> {
-    const order = getSequenceReorderOrder(state)
-    const before = target.beforeID ?? null
-    const index = before === null ? null : order.indexOf(before)
-    return { type: 'move-items', ids, beforeID: index === null ? before : this.unselectedSibling(order, index) }
+  protected preview(move: SequenceReorderItemsMove<ID>): Result<SequenceReorderState<ID>> {
+    const result = applySequenceReorderEvent(this.getSnapshot().state, move)
+    return result.ok ? { ok: true, value: result.value.state } : result
   }
   protected projectItem(element: HTMLElement, id: ID): void {
     const order = getSequenceReorderOrder(this.getSnapshot().state)
@@ -1011,12 +1014,12 @@ class DOMSequenceReorder<ID extends StableID>
   }
 }
 
-class DOMTreeReorder<ID extends StableID>
-  extends DOMReorderHost<ID, TreeReorderState<ID>, TreeReorderEvent<ID>>
-  implements TreeReorderConnection<ID> {
+class DOMTreeReorder<ID extends StableID, Node extends TreeNodeInput<ID>>
+  extends DOMReorderHost<ID, TreeReorderState<ID, Node>, TreeReorderEvent<ID>, TreeReorderNodesMove<ID>>
+  implements TreeReorderConnection<ID, Node> {
   readonly #targets = new Map<HTMLElement, PositionTarget<ID>>()
   #targetOwners = new WeakMap<HTMLElement, PositionTarget<ID>>()
-  readonly #scope: TreeRuntimeScope<ID>
+  readonly #scope: TreeRuntimeScope<ID, Node>
   /** Last focused item; the effective Tab stop falls back to tree order when it is absent. */
   #focusedID: ID | null = null
   #tabStop: { readonly id: ID; readonly element: HTMLElement } | undefined
@@ -1027,9 +1030,9 @@ class DOMTreeReorder<ID extends StableID>
     this.#focusedID = id; this.#syncTabStop()
   }
   public constructor(
-    options: TreeReorderOptions<ID>,
-    runtime: SemanticController<TreeReorderState<ID>, TreeReorderEvent<ID>, unknown>,
-    scope: TreeRuntimeScope<ID>,
+    options: TreeReorderOptions<ID, Node>,
+    runtime: SemanticController<TreeReorderState<ID, Node>, TreeReorderEvent<ID>, unknown>,
+    scope: TreeRuntimeScope<ID, Node>,
   ) {
     super(options, runtime, scope.columns, options.readOnly, options.onKeyboardFocus); this.#scope = scope
     if (!scope.columns) {
@@ -1037,7 +1040,7 @@ class DOMTreeReorder<ID extends StableID>
       catch (error) { try { super.disconnect() } catch { /* Preserve acquisition failure. */ } throw error }
     }
   }
-  public getSnapshot(): RevisionSnapshot<TreeReorderState<ID>> { return this.runtime.getSnapshot() }
+  public getSnapshot(): RevisionSnapshot<TreeReorderState<ID, Node>> { return this.runtime.getSnapshot() }
   public getTabStop(): ID | null { return this.active && !this.#scope.columns ? this.#tabStop?.id ?? null : null }
   public override setItemAttributes(element: HTMLElement, id: ID): void {
     super.setItemAttributes(element, id)
@@ -1084,14 +1087,15 @@ class DOMTreeReorder<ID extends StableID>
     const tree = getTreeReorderHierarchy(this.getSnapshot().state)
     const order = tree.preorder(), index = order.indexOf(id)
     if (index === null) return false
+    const along = horizontalArrow(event.key, this.direction)
     let target: ID | null
     if (event.key === 'ArrowDown') target = this.#registered(order, index + 1, 1)
     else if (event.key === 'ArrowUp') target = this.#registered(order, index - 1, -1)
     else if (event.key === 'Home') target = this.#registered(order, 0, 1)
     else if (event.key === 'End') target = this.#registered(order, order.size - 1, -1)
-    // Every node stays expanded, so Right enters the first child and Left returns to the parent.
-    else if (event.key === 'ArrowRight') target = tree.childrenOf(id)?.at(0) ?? null
-    else if (event.key === 'ArrowLeft') target = tree.parentOf(id)
+    // Every node stays expanded, so the arrow along the reading direction enters the first child and the other one returns to the parent.
+    else if (along === 'next') target = tree.childrenOf(id)?.at(0) ?? null
+    else if (along === 'previous') target = tree.parentOf(id)
     else return false
     const element = target === null ? undefined : this.elements.get(target)
     if (target === null || element === undefined || target === id) return true
@@ -1111,13 +1115,17 @@ class DOMTreeReorder<ID extends StableID>
       return this.active && allowed
     } finally { this.#scope.reducing = false }
   }
-  public syncOrder(nodes: readonly TreeNodeInput<ID>[]): Result<RevisionSnapshot<TreeReorderState<ID>>> {
-    if (!this.active || this.#scope.reducing) return failResult('construction', 'invalid-boundary', 'Reorder connection is unavailable during disposal or policy evaluation.')
-    const result = this.runtime.replace(tryCreateTreeReorderState(nodes, this.#scope.columns ? { maxDepth: 1 } : undefined))
-    if (result.ok) {
+  public syncOrder(nodes: readonly Node[]): Result<RevisionSnapshot<TreeReorderState<ID, Node>>> {
+    if (!this.active) return disconnected()
+    if (this.#scope.reducing) return busy()
+    const snapshot = this.getSnapshot()
+    const next = synchronizeTreeReorderState<ID, Node>(snapshot.state, nodes, this.#scope.columns ? { maxDepth: 1 } : undefined)
+    if (next.ok && next.value === snapshot.state) return { ok: true, value: snapshot }
+    const order = this.order(), result = this.runtime.replace(next)
+    if (result.ok && this.order() !== order) {
       this.cancelInteraction()
       if (this.#scope.columns) {
-        this.clearDrag(); const tree = getTreeReorderHierarchy(result.value.state)
+        const tree = getTreeReorderHierarchy(result.value.state)
         for (const [id, element] of this.elements) if (!tree.has(id)) this.removeItem(element)
       }
       for (const [element, target] of this.#targets) if (!this.validTarget(target)) this.removeDropTarget(element)
@@ -1125,130 +1133,63 @@ class DOMTreeReorder<ID extends StableID>
     }
     return result
   }
-  public handleEvent(event: TreeReorderEvent<ID>): boolean {
-    if (!this.active || this.#scope.reducing) return false
-    const previous = this.getSnapshot().state
-    const accepted = this.runtime.handle(event).ok
-    if (this.active && this.#scope.columns && this.getSnapshot().state !== previous) this.clearDrag()
-    return this.updated(accepted, previous)
+  protected order(): Tree<ID> { return getTreeReorderHierarchy(this.getSnapshot().state) }
+  protected override send(event: TreeReorderEvent<ID>): 'refused' | 'unchanged' | 'asked' {
+    return this.active && this.#scope.reducing ? 'refused' : super.send(event)
   }
-  protected handleKeyboard(id: ID, event: KeyboardEvent): boolean {
-    if ((!event.altKey && this.getInteractionSnapshot().input !== 'keyboard') || event.ctrlKey || event.metaKey) return false
-    const tree = getTreeReorderHierarchy(this.keyboardState())
-    if (!tree.has(id)) return false
-    const focusID = id
-    id = this.movingRoot(id, tree)
-    const parentID = tree.parentOf(id)
-    const siblings = parentID === null ? tree.roots : tree.childrenOf(parentID)!
-    const index = siblings.indexOf(id)!
-    const previous = this.unselectedSibling(siblings, index - 1, -1)
-    const next = this.unselectedSibling(siblings, index + 1)
-    const afterNext = next === null ? null : siblings.at(siblings.indexOf(next)! + 1)
-    let semantic: TreeReorderEvent<ID> | null = null
-    if (this.#scope.columns) {
-      if (event.isComposing || event.shiftKey) return false
-      if (event.key === 'Home') semantic = { type: 'move-node', id, parentID, beforeID: siblings.at(0) }
-      else if (event.key === 'End') semantic = { type: 'move-node', id, parentID, beforeID: null }
-      else if (parentID !== null && event.key === 'ArrowUp' && previous !== null) semantic = { type: 'move-node', id, parentID, beforeID: previous }
-      else if (parentID !== null && event.key === 'ArrowDown' && next !== null) semantic = { type: 'move-node', id, parentID, beforeID: afterNext }
-      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        const forward = (event.key === 'ArrowRight') !== (this.#scope.direction === 'rtl')
-        const column = parentID ?? id, columnIndex = tree.roots.indexOf(column)!
-        const destination = this.unselectedSibling(tree.roots, columnIndex + (forward ? 1 : -1), forward ? 1 : -1)
-        if (destination !== null) semantic = parentID === null
-          ? { type: 'move-node', id, parentID: null, beforeID: forward ? tree.roots.at(tree.roots.indexOf(destination)! + 1) : destination }
-          : { type: 'move-node', id, parentID: destination, beforeID: null }
-      }
-      if (semantic === null) return false
-      const origin = this.getInteractionSnapshot().input === 'keyboard' ? undefined : this.captureKeyboardOrigin(focusID)
-      const accepted = this.keyboardStep(semantic)
-      if (accepted) this.focusKeyboard(focusID, origin)
-      return accepted
-    }
-    if (event.key === 'Home') semantic = { type: 'move-node', id, parentID, beforeID: siblings.at(0) }
-    else if (event.key === 'End') semantic = { type: 'move-node', id, parentID, beforeID: null }
-    else if (event.key === 'ArrowUp' && previous !== null) semantic = { type: 'move-node', id, parentID, beforeID: previous }
-    else if (event.key === 'ArrowDown' && next !== null) semantic = { type: 'move-node', id, parentID, beforeID: afterNext }
-    else if (event.key === 'ArrowRight' && previous !== null) semantic = { type: 'move-node', id, parentID: previous, beforeID: null }
-    else if (event.key === 'ArrowLeft' && parentID !== null) {
-      const grandparentID = tree.parentOf(parentID)
-      const parentSiblings = grandparentID === null ? tree.roots : tree.childrenOf(grandparentID)!
-      semantic = { type: 'move-node', id, parentID: grandparentID, beforeID: parentSiblings.at(parentSiblings.indexOf(parentID)! + 1) }
-    }
-    if (semantic === null) return false
-    const origin = this.getInteractionSnapshot().input === 'keyboard' ? undefined : this.captureKeyboardOrigin(focusID)
-    const ok = this.keyboardStep(semantic)
-    if (ok) this.focusKeyboard(focusID, origin)
-    return ok
+  protected gather(ids: readonly ID[], primary: ID): ReorderGroup<ID> | null {
+    const { state } = this.getSnapshot(), tree = getTreeReorderHierarchy(state)
+    if (!tree.has(primary)) return null
+    const roots = getTreeReorderCohort(state, ids)
+    let leadID = primary
+    while (!roots.includes(leadID)) leadID = tree.parentOf(leadID)!
+    return { ids: roots, leadID }
   }
-  protected reducePreview(state: TreeReorderState<ID>, event: TreeReorderEvent<ID>): Result<TreeReorderState<ID>> {
-    if (!this.active || this.#scope.reducing) return failResult('transition-rejection', 'invalid-boundary', 'Reorder connection is unavailable.')
+  protected startOf({ ids, leadID }: ReorderGroup<ID>): TreeReorderNodesMove<ID> {
+    return { type: 'move-nodes', ids, parentID: getTreeReorderHierarchy(this.getSnapshot().state).parentOf(leadID), beforeID: leadID }
+  }
+  protected step(move: TreeReorderNodesMove<ID>, event: KeyboardEvent): ReorderPlace<TreeReorderNodesMove<ID>> | null | undefined {
+    const { columns } = this.#scope, { key } = event, column = columns && move.parentID === null
+    if (columns && event.shiftKey) return undefined
+    const along = horizontalArrow(key, this.direction)
+    const step: TreeReorderStep | null = key === 'Home' ? 'first' : key === 'End' ? 'last'
+      : along !== null ? column ? along : columns ? `${along}-parent` : along === 'next' ? 'inward' : 'outward'
+        : column ? null : key === 'ArrowUp' ? 'previous' : key === 'ArrowDown' ? 'next' : null
+    return step === null ? undefined : this.#locate(move, step)
+  }
+  /** The rules of the application are asked here, and cannot change the order meanwhile. */
+  #locate(move: TreeReorderNodesMove<ID>, step: TreeReorderStep): ReorderPlace<TreeReorderNodesMove<ID>> | null {
+    if (!this.active || this.#scope.reducing) return null
+    this.#scope.reducing = true
+    try { return stepTreeReorder(this.getSnapshot().state, { move, step }, this.#scope.policies) }
+    finally { this.#scope.reducing = false }
+  }
+  protected admit(move: TreeReorderNodesMove<ID>): ReorderPlace<TreeReorderNodesMove<ID>> {
+    return this.#locate(move, 'stay') ?? { move, allowed: false }
+  }
+  protected preview(move: TreeReorderNodesMove<ID>): Result<TreeReorderState<ID, Node>> {
+    if (this.#scope.reducing) return busy()
     this.#scope.reducing = true
     try {
-      const result = applyTreeReorderEvent(state, event, this.#scope.policies)
-      return !this.active ? failResult('transition-rejection', 'invalid-boundary', 'Reorder connection is disconnected.')
-        : result.ok ? { ok: true, value: result.value.state } : result
+      const result = applyTreeReorderEvent(this.getSnapshot().state, move, this.#scope.policies)
+      return result.ok ? { ok: true, value: result.value.state } : result
     } finally { this.#scope.reducing = false }
   }
-  protected admitProposal(event: TreeReorderEvent<ID>): boolean {
-    if (event.type === 'move-node') return this.canMove(event.id, event)
-    if (!this.active || this.#scope.reducing) return false
-    this.#scope.reducing = true
-    try {
-      const allowed = canMoveTreeReorderNodes(this.getSnapshot().state, event, this.#scope.policies)
-      return this.active && allowed
-    } finally { this.#scope.reducing = false }
-  }
-  protected normalizeCohort(ids: readonly ID[], state: TreeReorderState<ID>): readonly ID[] | null {
-    return getTreeReorderCohort(state, ids)
-  }
-  protected moveCohort(ids: readonly ID[], target: TreeReorderDropTarget<ID>, state: TreeReorderState<ID>): TreeReorderEvent<ID> {
-    const tree = getTreeReorderHierarchy(state)
-    const siblings = target.parentID === null ? tree.roots : tree.childrenOf(target.parentID)
-    const before = target.beforeID ?? null
-    const index = before === null ? null : siblings?.indexOf(before)
-    const beforeID = index == null || siblings == null ? before : this.unselectedSibling(siblings, index)
-    return { type: 'move-nodes', ids, parentID: target.parentID, beforeID }
-  }
-  private movingRoot(id: ID, tree: Tree<ID>): ID {
-    if (!this.hasCohort) return id
-    for (let current: ID | null = id; current !== null; current = tree.parentOf(current)) {
-      if (this.isCohortMember(current)) return current
-    }
-    return id
-  }
-  protected destination(event: TreeReorderEvent<ID>): TreeReorderDropTarget<ID> { return { parentID: event.parentID, beforeID: event.beforeID ?? null } }
-  protected dropEvent(id: ID, target: DropTarget<ID>): Extract<TreeReorderEvent<ID>, { type: 'move-node' }> | null {
-    if (target.kind === 'position') {
-      if (this.#targets.get(target.element) !== target) return null
-      return { type: 'move-node', id, parentID: target.parentID, beforeID: target.beforeID }
-    }
-    const targetID = target.id, before = target.before
+  protected drop(target: DropTarget<ID>, { ids, leadID }: ReorderGroup<ID>): TreeReorderNodesMove<ID> | null {
+    if (target.kind === 'position') return this.#targets.get(target.element) !== target ? null
+      : { type: 'move-nodes', ids, parentID: target.parentID, beforeID: target.beforeID }
     const tree = getTreeReorderHierarchy(this.getSnapshot().state)
-    id = this.movingRoot(id, tree)
-    if (!tree.has(targetID)) return null
-    if (this.#scope.columns && tree.parentOf(id) !== null && tree.parentOf(targetID) === null) {
-      return { type: 'move-node', id, parentID: targetID, beforeID: null }
-    }
-    const parentID = tree.parentOf(targetID)
+    if (!tree.has(target.id)) return null
+    const parentID = tree.parentOf(target.id)
+    // A card over a column goes into it.
+    if (this.#scope.columns && parentID === null && tree.parentOf(leadID) !== null) return { type: 'move-nodes', ids, parentID: target.id, beforeID: null }
     const siblings = parentID === null ? tree.roots : tree.childrenOf(parentID)!
-    const index = siblings.indexOf(targetID)!
-    const next = siblings.at(index + 1)
-    return {
-      type: 'move-node',
-      id,
-      parentID,
-      beforeID: before ? targetID : next === id ? siblings.at(index + 2) : next,
-    }
+    return { type: 'move-nodes', ids, parentID, beforeID: target.before ? target.id : siblings.at(siblings.indexOf(target.id)! + 1) }
   }
-  protected override feedback(id: ID, target: DropTarget<ID>, allowed: boolean): DropFeedback | null {
-    if (target.kind === 'item' && target.id === id) return null
-    const event = this.dropEvent(id, target), element = target.kind === 'position' ? target.element : this.elements.get(target.id)
-    if (!event || !element) return null
-    const tree = getTreeReorderHierarchy(this.getSnapshot().state)
-    const position = target.kind === 'position' ? target.beforeID === null ? 'inside' : 'before'
-      : event.parentID === target.id ? 'inside' : target.before ? 'before' : 'after'
-    return { element, position, axis: tree.parentOf(id) === null ? 'horizontal' : this.orientation, allowed }
+  protected override feedback(target: DropTarget<ID>, move: TreeReorderNodesMove<ID>): DropFeedback | null {
+    const element = target.kind === 'position' ? target.element : this.elements.get(target.id)
+    return element === undefined ? null : { element, position: target.kind === 'position' ? target.beforeID === null ? 'inside' : 'before'
+      : move.parentID === target.id ? 'inside' : target.before ? 'before' : 'after' }
   }
   protected projectItem(element: HTMLElement, id: ID): void {
     const tree = getTreeReorderHierarchy(this.getSnapshot().state)
@@ -1291,33 +1232,27 @@ class DOMTreeReorder<ID extends StableID>
     return applyTreeReorderEvent(this.getSnapshot().state, { type: 'move-nodes', ids: [], parentID: target.parentID, beforeID: target.beforeID }).ok
   }
   protected override resolveDrop(event: PointerLocation): DropTarget<ID> | null {
-    if (!this.#scope.columns && this.#targets.size === 0) return super.resolveDrop(event)
-    const root = this.root
-    const hit = this.#scope.columns && root.ownerDocument.elementFromPoint ? root.ownerDocument.elementFromPoint(event.clientX, event.clientY) : event.target
-    if (!this.active || !hit || (this.#scope.columns && !root.contains(hit as Node)) || !this.active) return null
-    let id = this.resolveTarget(hit)
-    const zone = findDelegatedIdentity(hit, this.root, this.#targetOwners) ?? this.#targets.get(this.root)
-    const tree = getTreeReorderHierarchy(this.getSnapshot().state), moving = this.draggedID
-    if (this.#scope.columns && moving !== null && tree.parentOf(moving) === null) {
+    const root = this.root, { columns } = this.#scope
+    // Nested items cover each other's boxes, so what is on top decides.
+    let hit = elementAt(root, event.clientX, event.clientY)
+    if (hit === undefined) hit = event.target as Element | null
+    if (!this.active) return null
+    const inside = hit !== null && root.contains(hit)
+    const id = inside ? this.resolveTarget(hit) : null
+    const zone = inside ? findDelegatedIdentity(hit, root, this.#targetOwners) ?? this.#targets.get(root) ?? null : null
+    const tree = getTreeReorderHierarchy(this.getSnapshot().state), leadID = this.leadID
+    if (columns && leadID !== null && tree.parentOf(leadID) === null) {
       const column = id === null ? zone?.parentID ?? null : tree.parentOf(id) ?? id
-      if (column === null) return zone ?? null
-      const target = this.itemTarget(column, event, 'horizontal', this.elements.get(column) ?? zone?.element)
-      return target && this.#scope.direction === 'rtl' ? { ...target, before: !target.before } : target
+      return column === null ? zone : this.itemTarget(column, event, 'horizontal', this.elements.get(column) ?? zone?.element)
     }
-    if (zone && (id === null || !zone.element.contains(this.elements.get(id) ?? null))) return zone
-    return id === null ? zone ?? null : this.itemTarget(id, event)
+    if (zone !== null && (id === null || !zone.element.contains(this.elements.get(id) ?? null))) return zone
+    if (id !== null) return this.itemTarget(id, event)
+    // Between the items of a tree the nearest one counts. Between the columns of a board there is no place for a card.
+    return columns ? null : super.resolveDrop(event)
   }
   public override disconnect(): void {
     retireTreeScope(this.#scope); this.#targets.clear(); this.#targetOwners = new WeakMap()
     this.#tabStop = undefined; this.#focusedID = null
     super.disconnect()
   }
-}
-
-function sameIDs<ID extends StableID>(left: readonly ID[], right: readonly ID[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index])
-}
-
-function sameNodes<ID extends StableID>(left: readonly TreeNodeInput<ID>[], right: readonly TreeNodeInput<ID>[]): boolean {
-  return left.length === right.length && left.every((node, index) => node.id === right[index]?.id && node.parentID === right[index]?.parentID)
 }

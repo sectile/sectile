@@ -1,6 +1,8 @@
 import { failResult, okResult, type Result, type SectileError } from '@sectile/core/result'
 import { createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/interaction.attributes.js'
+import { DragPresence } from './interaction/drag-presence.js'
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js'
+import { EDITED } from './interaction/keyboard.js'
 import type { DataTransferErrorCode, DataTransferFormat } from './drag-drop.js'
 
 export type DataTransferOperation = 'copy' | 'move'
@@ -19,7 +21,10 @@ interface NativeTransferOptions<Value> {
 }
 export interface DragSourceOptions<Value> extends NativeTransferOptions<Value> {
   readonly getValue: NoInfer<(this: void) => Value>
-  /** Native drag result only; never authorization to delete application data. */
+  /**
+   * Native drag result only; never authorization to delete application data. Null when nothing took the value, and when
+   * the source was disconnected before the drag ended, as the row that a move takes out of its list.
+   */
   readonly onEnd?: (operation: DataTransferOperation | null) => void
 }
 export type DataTransferCommit<Value> = (this: void, value: Value) => Result<void, string>
@@ -77,8 +82,20 @@ function valid<Value>(options: NativeTransferOptions<Value>, canonical: Canonica
     && (options.onChange === undefined || typeof options.onChange === 'function')
     && (options.onReject === undefined || typeof options.onReject === 'function')
 }
+/** Whether an area may take a drag at the place of an event. What lies inside it keeps nothing but a dropped text. */
+function receives(event: Event, element: HTMLElement): boolean {
+  return !event.defaultPrevented && event.cancelable && available(element)
+}
+/** Whether the browser puts a dropped text into the field, or the area that a person edits, at the place of an event. */
+function editsText(event: Event): boolean {
+  const origin = eventOrigin(event), field = origin?.closest('input,textarea')
+  if (field) return field.matches(EDITED) && !field.matches(':disabled,[readonly]')
+  const area = origin?.closest('[contenteditable]')
+  return !!area && area.getAttribute('contenteditable') !== 'false'
+}
+/** Whether a drag, a copy or a paste belongs to an element and not to something inside it. */
 function eligible(event: Event, element: HTMLElement, exact = false): boolean {
-  if (event.defaultPrevented || !event.cancelable || !available(element)) return false
+  if (!receives(event, element)) return false
   const origin = eventOrigin(event)
   if (!origin || !element.contains(origin) || exact && origin !== element
     || element.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return false
@@ -179,16 +196,18 @@ abstract class NativeOwner<Value> implements DataTransferConnection {
   }
   getSnapshot(): DataTransferSnapshot { return this.#snapshot }
   abstract cancel(): void
-  protected abstract release(): void
+  /** Gives up what the connection holds, and returns what it still has to tell. */
+  protected abstract release(): (() => void) | undefined
   disconnect(): void {
     if (!this.element) return
     this.generation++; this.element = undefined; this.format = undefined; this.#document = undefined; this.choices = []
     const notify = this.#change; this.#change = undefined; this.#reject = undefined; this.#snapshot = retired
-    let failed = false, first: unknown
+    let failed = false, first: unknown, last: (() => void) | undefined
     const attempt = (action: () => void): void => { try { action() } catch (error) { if (!failed) { failed = true; first = error } } }
-    attempt(() => this.release())
+    attempt(() => { last = this.release() })
     for (const [target, type, handler] of this.#listeners.splice(0)) attempt(() => target.removeEventListener(type, handler))
     attempt(() => notify?.(retired))
+    attempt(() => last?.())
     if (failed) throw first
   }
 }
@@ -201,7 +220,8 @@ class DragSourceOwner<Value> extends NativeOwner<Value> {
   readonly #start = (event: Event): void => { this.#write(event as DragEvent, false) }
   readonly #copy = (event: Event): void => { this.#write(event as ClipboardEvent, true) }
   readonly #ended = (native: Event): void => {
-    if (!this.#dragging || this.busy || !this.current(this.generation)) return
+    // The drop may have taken the source out of the document, and its drag ends all the same.
+    if (!this.#dragging || this.busy || !this.element) return
     let operation: DataTransferOperation | null = null
     try { const effect = (native as DragEvent).dataTransfer?.dropEffect; if ((effect === 'copy' || effect === 'move') && this.choices.includes(effect)) operation = effect }
     finally { this.#dragging = false; this.generation++; this.publish(false, null) }
@@ -245,9 +265,12 @@ class DragSourceOwner<Value> extends NativeOwner<Value> {
     finally { this.busy = false }
   }
   cancel(): void { this.generation++; const active = this.#dragging; this.#dragging = false; this.publish(false, null); if (active) this.#end?.(null) }
-  protected release(): void {
-    this.#getValue = undefined; this.#end = undefined; this.#dragging = false
-    const attributes = this.#attributes; this.#attributes = undefined; attributes?.disconnect()
+  protected release(): (() => void) | undefined {
+    const end = this.#dragging ? this.#end : undefined, attributes = this.#attributes
+    this.#getValue = undefined; this.#end = undefined; this.#dragging = false; this.#attributes = undefined
+    try { attributes?.disconnect() }
+    catch (error) { return () => { end?.(null); throw error } }
+    return end === undefined ? undefined : () => { end(null) }
   }
 }
 
@@ -255,13 +278,15 @@ class DropTargetOwner<Value> extends NativeOwner<Value> {
   #drop: DropTargetOptions<Value>['onDrop'] | undefined
   readonly #maxTypes: number
   #request: RequestPort<Value> | undefined
-  readonly #over = (event: Event): void => { this.#handle(event as DragEvent, 'hover') }
-  readonly #dropEvent = (event: Event): void => { this.#handle(event as DragEvent, 'drop') }
+  readonly #presence = new DragPresence()
+  readonly #over = (event: Event): void => {
+    if (this.element) this.#presence.enter(event as DragEvent)
+    this.#handle(event as DragEvent, 'hover')
+  }
+  readonly #dropEvent = (event: Event): void => { this.#presence.end(); this.#handle(event as DragEvent, 'drop') }
   readonly #paste = (event: Event): void => { this.#handle(event as ClipboardEvent, 'paste') }
   readonly #leave = (event: Event): void => {
-    const next = (event as DragEvent).relatedTarget as Node | null
-    try { if (next && this.element?.contains(next)) return } catch { /* A non-Node related target is outside this surface. */ }
-    this.cancel()
+    if (this.element && !this.#presence.leave(event as DragEvent, this.element)) this.cancel()
   }
   readonly #cancel = (): void => { this.cancel() }
   readonly #visibility = (): void => { if (this.element?.ownerDocument.hidden) this.cancel() }
@@ -280,7 +305,8 @@ class DropTargetOwner<Value> extends NativeOwner<Value> {
     if (this.busy || !element || !this.current(this.generation)) return
     // Native paste may target the non-editable selection anchor inside a focused
     // surface. The shared admission walk still protects editable/interactive children.
-    if (!eligible(event, element)) { if (kind === 'hover') this.publish(false, null); return }
+    // A drag has no such anchor and is over whatever covers the surface.
+    if (!(kind === 'paste' ? eligible : receives)(event, element)) { if (kind === 'hover') this.publish(false, null); return }
     const store = kind === 'paste' ? (event as ClipboardEvent).clipboardData : (event as DragEvent).dataTransfer
     const generation = this.generation, format = this.format!
     this.busy = true
@@ -291,15 +317,22 @@ class DropTargetOwner<Value> extends NativeOwner<Value> {
     try {
       if (!store) return
       const types = store.types
+      // What a drag offers stays the same, so a drop that this surface cannot take was never claimed by it. It belongs
+      // to a surface around it, which may take it.
       if (!types || !Number.isSafeInteger(types.length) || types.length > this.#maxTypes || types.length < 1) {
-        if (kind !== 'hover') this.reject(failure('dom.data-transfer-type-rejected')); return
+        if (kind === 'paste') this.reject(failure('dom.data-transfer-type-rejected')); return
       }
-      let match = false
-      for (let index = 0; index < types.length; index++) { const type = types[index]; if (type === 'Files') return; if (type === format.type) match = true }
-      if (!match) return
-      owned = true
+      let match = false, text = false
+      for (let index = 0; index < types.length; index++) {
+        const type = types[index]!
+        if (type === 'Files') return
+        if (type === format.type) match = true
+        if (type.startsWith('text/')) text = true
+      }
+      if (!match || (text && kind !== 'paste' && editsText(event))) return
       const operation = kind === 'paste' ? this.choices.includes('copy') ? 'copy' : null : negotiate(store, this.choices)
-      if (!operation) { if (kind !== 'hover') this.reject(failure('dom.data-transfer-operation-rejected')); return }
+      if (!operation) { if (kind === 'paste') this.reject(failure('dom.data-transfer-operation-rejected')); return }
+      owned = true
       if (kind === 'hover') {
         store.dropEffect = operation; event.preventDefault()
         if (this.current(generation)) { hovering = true; this.publish(true, operation) }
@@ -331,9 +364,12 @@ class DropTargetOwner<Value> extends NativeOwner<Value> {
   }
   cancel(): void {
     this.generation++; const request = this.#request; this.#request = undefined
-    request?.close('cancelled'); this.publish(false, null)
+    this.#presence.end(); request?.close('cancelled'); this.publish(false, null)
   }
-  protected release(): void { this.#drop = undefined; const request = this.#request; this.#request = undefined; request?.close('cancelled') }
+  protected release(): undefined {
+    this.#drop = undefined; const request = this.#request; this.#request = undefined
+    this.#presence.end(); request?.close('cancelled')
+  }
 }
 
 export function connectNativeDragSource<Value>(options: DragSourceOptions<Value>, canonical: CanonicalFormat): Result<DataTransferConnection, DataTransferErrorCode> {

@@ -150,6 +150,11 @@ test('the drop target reports file drags through nested elements, accepts pasted
   drag('dragenter', f.target); drag('dragenter', inner); drag('dragleave', f.target, inner)
   assert.equal(owner.getDragging(), true); assert.deepEqual(drags, [[true, 'enter']]); assert.deepEqual(updates, [true])
   drag('dragleave', inner, f.document.body); assert.equal(owner.getDragging(), false); assert.deepEqual(drags, [[true, 'enter'], [false, 'leave']])
+  // A browser that does not say where the drag goes, and an element that is taken out under it.
+  drags.length = 1
+  drag('dragenter', f.target); drag('dragenter', inner); drag('dragleave', f.target); assert.equal(owner.getDragging(), true)
+  inner.remove(); drag('dragenter', f.target); drag('dragleave', f.target); assert.equal(owner.getDragging(), false)
+  assert.deepEqual(drags.splice(1), [[true, 'enter'], [false, 'leave']]); drags.push([false, 'leave']); f.target.append(inner)
   // A drag already over the target when it was bound starts with dragover.
   drag('dragover', inner); drag('drop', inner)
   assert.deepEqual(drags.slice(2), [[true, 'enter'], [false, 'drop']]); assert.deepEqual(changes, [[['one.txt'], 'drop']])

@@ -22,6 +22,21 @@ export function gestureParent(element: Element): Element | null {
   return element.assignedSlot ?? element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null
 }
 
+/** Whether a node is a container or lies inside it, also through the shadow trees between them. */
+export function within(node: Node, container: Node): boolean {
+  for (let current: Node | null = node; current !== null; current = gestureParent(current as Element)) if (current === container) return true
+  return false
+}
+
+/**
+ * What lies on top at a point of the window, in the tree that the element is in. A document names only the host of a
+ * shadow tree. Undefined where the platform does not tell.
+ */
+export function elementAt(element: Element, x: number, y: number): Element | null | undefined {
+  const tree = element.getRootNode?.() as Partial<DocumentOrShadowRoot> | undefined
+  return typeof tree?.elementFromPoint === 'function' ? tree.elementFromPoint(x, y) : element.ownerDocument?.elementFromPoint?.(x, y)
+}
+
 /** What a person presses for its own sake, wherever it stands. */
 export const CONTROLS = 'input, textarea, select, button, a[href], summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"], [role="listbox"], [role="grid"], [role="tree"], [role="treegrid"], [role="menu"], [role="tablist"]'
 

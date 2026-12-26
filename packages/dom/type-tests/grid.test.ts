@@ -2,7 +2,7 @@ import { createGrid } from '@sectile/core/grid'
 import { createGridControl, createGridController, type GridConnection } from '@sectile/dom/grid'
 import type { TreeGridConnection } from '@sectile/dom/tree-grid'
 import type { DataGridEditorOptions, DataTreeGridEditorOptions } from '@sectile/dom/tabular'
-import type { SequenceReorderConnection, TreeReorderConnection, SequenceReorderOptions, TreeReorderOptions, TreeReorderDropTarget } from '@sectile/dom/reorder'
+import { createReorder, type SequenceReorderConnection, type TreeReorderConnection, type SequenceReorderOptions, type TreeReorderOptions, type TreeReorderDropTarget } from '@sectile/dom/reorder'
 
 declare const root: HTMLElement
 declare const cell: HTMLElement
@@ -66,5 +66,10 @@ treeReorder.canMove('a', { parentID: 'missing' })
 treeReorder.setDropTarget(cell,{parentID:'missing'})
 // @ts-expect-error Release takes the actual host, not its logical parent.
 treeReorder.removeDropTarget('a')
+const titled = createReorder({ root, nodes: [{ id: 'a', parentID: null, title: 'A' }, { id: 'b', parentID: 'a', title: 'B' }],
+  onOrderChange: nodes => { const title: string | undefined = nodes[0]?.title; void title } })
+const title: string | undefined = titled.getSnapshot().state.nodes[0]?.title; void title
+// @ts-expect-error A synchronized record has the fields of the others.
+titled.syncOrder([{ id: 'a', parentID: null }])
 // @ts-expect-error Column structural guards cannot be weakened through application permissions.
 const weakBoard: TreeReorderOptions<'column'> = {root,nodes:[],layout:'columns',policies:{preserveRoots:false}}; void weakBoard

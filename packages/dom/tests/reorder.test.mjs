@@ -486,8 +486,11 @@ test('DOM Reorder registration and complete projections scale with mounted outpu
       elements.forEach((element, index) => reorder.setItemAttributes(element, ids[index]))
       assert.equal(positionWrites, size, 'registration projects each mounted item exactly once')
       positionWrites = 0
-      const result = tree ? reorder.syncOrder(nodes) : reorder.syncOrder(ids)
-      assert.equal(result.ok, true)
+      const sync = list => (tree ? reorder.syncOrder(list(nodes)) : reorder.syncOrder(list(ids)))
+      const before = reorder.getSnapshot()
+      assert.equal(sync(list => [...list]).value, before); assert.equal(reorder.getSnapshot(), before)
+      assert.equal(positionWrites, 0, 'the order that is there already writes nothing')
+      assert.equal(sync(list => [...list.slice(0, -2), list.at(-1), list.at(-2)]).ok, true)
       assert.equal(positionWrites, size, 'one replacement projects mounted output once')
       assert.equal(rawScans, 0, 'canonical item projection borrows indexed owners')
       assert.equal(elements[99].attributes.get('aria-posinset'), tree ? '99' : '100')
@@ -532,8 +535,12 @@ test('DOM Reorder routes nested items and preserves handle and native input owne
   root.emit('pointerdown', pointer(handle, 8, 0))
   root.emit('pointercancel', pointer(handle, 8, 0))
   assert.equal(root.capture, 7)
-  root.capture = null
+  // A touch is captured by what it pressed, which loses it to the root. That ends nothing.
   root.emit('lostpointercapture', pointer(handle, 7, 0))
+  assert.equal(root.capture, 7)
+  assert.equal(reorder.getInteractionSnapshot().sourceID, 'a')
+  root.capture = null
+  root.emit('lostpointercapture', pointer(root, 7, 0))
   root.emit('pointerdown', pointer(handle, 8, 0))
   assert.equal(root.capture, 8)
   root.emit('pointercancel', pointer(handle, 8, 0))
@@ -954,9 +961,171 @@ test('pointer preview admits once per destination, refreshes after external scro
   for(const element of [root,doc,view]) assert.equal([...element.listeners.values()].reduce((n,set)=>n+set.size,0),0)
 })
 
+test('a move goes on while its owner hands in the same order, with other records too, and ends with another one', () => {
+  const titled = title => [{ id: 'todo', parentID: null }, { id: 'done', parentID: null }, { id: 'a', parentID: 'todo', title }, { id: 'b', parentID: 'done' }]
+  for (const input of ['pointer', 'keyboard']) for (const kind of ['sequence', 'tree', 'columns']) for (const controlled of [false, true]) {
+    const root = new FakeElement(), a = new FakeElement(), b = new FakeElement(40), changes = [], lifecycle = []
+    a.parentElement = b.parentElement = root
+    const owner = createReorder({ root, controlled, keyboardMode: 'preview', onOrderChange: value => changes.push(value), onInteractionChange: ({ type }) => lifecycle.push(type),
+      ...(kind === 'sequence' ? { ids: ['a', 'b'] } : { nodes: titled('Draft'), layout: kind }) })
+    owner.setItemAttributes(a, 'a'); owner.setItemAttributes(b, 'b')
+    const lift = () => {
+      if (input === 'pointer') { root.emit('pointerdown', pointer(a, 1, 0)); root.emit('pointermove', pointer(b, 1, 55)) }
+      else for (const key of [' ', kind === 'columns' ? 'ArrowRight' : kind === 'tree' ? 'Home' : 'ArrowDown']) press(key)
+    }
+    const press = key => root.emit('keydown', { target: a, key, preventDefault() {} })
+    const label = [input, kind, controlled].join(' ')
+    lift(); assert.equal(owner.getInteractionSnapshot().sourceID, 'a', label)
+    const before = owner.getPreviewState()
+    const next = kind === 'sequence' ? ['a', 'b'] : titled('Final')
+    assert.equal(owner.syncOrder(next).ok, true)
+    assert.equal(owner.getInteractionSnapshot().sourceID, 'a', label); assert.equal(lifecycle.includes('cancel'), false, label)
+    if (kind === 'sequence') assert.equal(owner.getPreviewState(), before)
+    else {
+      assert.equal(owner.getSnapshot().state.nodes[2], next[2], 'the state holds the record of its owner')
+      assert.equal(owner.getPreviewState().value.nodes.find(node => node.id === 'a').title, 'Final', label)
+    }
+    if (input === 'pointer') root.emit('pointerup', pointer(b, 1, 55))
+    else press('Enter')
+    if (input === 'pointer' || kind !== 'tree') {
+      assert.equal(lifecycle.at(-2), 'commit', label); assert.equal(changes.length, 1, label)
+      if (kind !== 'sequence') assert.equal(changes[0].find(node => node.id === 'a').title, 'Final', label)
+    }
+    lifecycle.length = 0; lift(); assert.equal(owner.getInteractionSnapshot().sourceID, 'a', label)
+    const { ids, nodes } = owner.getSnapshot().state
+    owner.syncOrder(kind === 'sequence' ? [...ids].reverse() : [nodes[1], nodes[0], ...nodes.slice(2)])
+    assert.deepEqual([owner.getInteractionSnapshot().sourceID, ...lifecycle.slice(-2)], [null, 'cancel', 'end'], label)
+    owner.disconnect()
+  }
+})
+
+test('one key moves a selection together and belongs to the list at the end of the way too', () => {
+  const press = (owner, root, target, key) => {
+    const event = { ...keyboard(target, key), prevented: false, preventDefault() { this.prevented = true } }
+    root.emit('keydown', event)
+    return event.prevented
+  }
+  const root = new FakeElement(), ids = ['a', 'b', 'c', 'd'], items = ids.map((_, index) => new FakeElement(index * 40)), changes = []
+  const list = createReorder({ root, ids, getSourceIDs: () => ['b', 'a'], onOrderChange: order => changes.push(order) })
+  items.forEach((item, index) => list.setItemAttributes(item, ids[index]))
+  assert.equal(press(list, root, items[0], 'ArrowUp'), true)
+  assert.deepEqual(changes, [])
+  assert.equal(press(list, root, items[1], 'ArrowDown'), true)
+  assert.equal(press(list, root, items[0], 'End'), true)
+  assert.equal(press(list, root, items[0], 'ArrowDown'), true, 'the end consumes the key')
+  assert.equal(press(list, root, items[0], 'PageDown'), false)
+  assert.deepEqual(changes, [['c', 'a', 'b', 'd'], ['c', 'd', 'a', 'b']])
+  list.disconnect()
+
+  const nodes = [...ids.map(id => ({ id, parentID: null })), { id: 'a1', parentID: 'a' }]
+  const tree = createReorder({ root, nodes, getSourceIDs: () => ['a1', 'c', 'a'] }), child = new FakeElement(200)
+  items.forEach((item, index) => tree.setItemAttributes(item, ids[index])); tree.setItemAttributes(child, 'a1')
+  // The parent of the pressed row is selected too, so it moves and takes the row along.
+  assert.equal(press(tree, root, child, 'ArrowDown'), true)
+  assert.deepEqual(tree.getSnapshot().state.nodes.filter(node => node.parentID === null).map(node => node.id), ['b', 'a', 'c', 'd'])
+  assert.equal(press(tree, root, child, 'ArrowRight'), true)
+  assert.deepEqual(tree.getSnapshot().state.nodes.filter(node => node.parentID === 'b').map(node => node.id), ['a', 'c'])
+  tree.disconnect()
+
+  const board = columnsFixture({ getSourceIDs: () => ['a', 'b'] })
+  assert.equal(press(board.owner, board.root, board.rows.get('b'), 'ArrowRight'), true)
+  assert.deepEqual(board.owner.getSnapshot().state.nodes.filter(node => node.parentID === 'doing').map(node => node.id), ['c', 'a', 'b'])
+  assert.equal(press(board.owner, board.root, board.rows.get('todo'), 'ArrowDown'), false, 'a column has no place below')
+  board.owner.disconnect()
+})
+
+test('a tree reads its arrows in the reading direction', () => {
+  for (const [direction, inward, outward] of [['ltr', 'ArrowRight', 'ArrowLeft'], ['rtl', 'ArrowLeft', 'ArrowRight']]) {
+    const root = new FakeElement(), a = new FakeElement(), b = new FakeElement(40)
+    const owner = createReorder({ root, direction, nodes: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }] })
+    owner.setItemAttributes(a, 'a'); owner.setItemAttributes(b, 'b')
+    const parent = () => owner.getSnapshot().state.nodes.find(node => node.id === 'b').parentID
+    root.emit('keydown', keyboard(b, outward)); assert.equal(parent(), null)
+    root.emit('keydown', keyboard(b, inward)); assert.equal(parent(), 'a')
+    root.emit('keydown', { ...keyboard(a, inward), altKey: false }); assert.equal(b.focused, true)
+    root.emit('keydown', { ...keyboard(b, outward), altKey: false }); assert.equal(owner.getTabStop(), 'a')
+    root.emit('keydown', keyboard(b, outward)); assert.equal(parent(), null)
+    owner.disconnect()
+  }
+})
+
+test('the root holds the pointer, so the position alone finds the place in a tree', () => {
+  // Rows and lanes as a page nests them: a lane covers its rows, and x and z are rows of the lanes.
+  const root = new FakeElement(), nodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'x', parentID: 'left' }, { id: 'z', parentID: 'right' }]
+  const rows = new Map(nodes.map(({ id }) => [id, new FakeElement()])), body = new FakeElement()
+  let hit = null
+  root.ownerDocument = { elementFromPoint: () => hit }
+  rows.get('left').parentElement = root; rows.get('right').parentElement = root
+  rows.get('x').parentElement = rows.get('left'); body.parentElement = rows.get('right'); rows.get('z').parentElement = body
+  const drag = (over, clientY, target) => {
+    const owner = createReorder({ root, nodes })
+    for (const [id, row] of rows) owner.setItemAttributes(row, id)
+    if (target) owner.setDropTarget(body, target)
+    root.emit('pointerdown', pointer(rows.get('x'), 1, 0))
+    hit = over
+    root.emit('pointermove', pointer(root, 1, clientY))
+    const snapshot = owner.getInteractionSnapshot()
+    root.emit('pointerup', pointer(root, 1, clientY))
+    const order = owner.getSnapshot().state.nodes.filter(node => node.parentID === 'right').map(node => node.id)
+    owner.disconnect()
+    return { target: snapshot.target, order }
+  }
+  rows.get('z').top = 40
+  assert.deepEqual(drag(rows.get('z'), 41), { target: { parentID: 'right', beforeID: 'z' }, order: ['x', 'z'] })
+  assert.deepEqual(drag(rows.get('z'), 59, { parentID: 'right' }), { target: { parentID: 'right', beforeID: null }, order: ['z', 'x'] })
+  assert.deepEqual(drag(body, 90, { parentID: 'right' }), { target: { parentID: 'right', beforeID: null }, order: ['z', 'x'] })
+  // Between the rows the nearest one counts.
+  assert.deepEqual(drag(root, 42), { target: { parentID: 'right', beforeID: 'z' }, order: ['x', 'z'] })
+})
+
+test('a board in a shadow root asks its own tree what is under the pointer', () => {
+  const board = columnsFixture({}, (root) => {
+    const host = new FakeElement(), shadow = new FakeElement()
+    Object.assign(shadow, { host, elementFromPoint: () => board.rows.get('c') })
+    host.getRootNode = () => root.ownerDocument
+    root.getRootNode = () => shadow
+    root.ownerDocument.elementFromPoint = () => host
+  })
+  board.root.emit('pointerdown', pointer(board.rows.get('a'), 1, 0))
+  board.root.emit('pointermove', pointer(board.root, 1, 2))
+  assert.deepEqual(board.owner.getInteractionSnapshot().target, { parentID: 'doing', beforeID: 'c' })
+  board.root.emit('pointerup', pointer(board.root, 1, 2))
+  assert.equal(board.owner.getSnapshot().state.nodes.find(node => node.id === 'a').parentID, 'doing')
+  board.owner.disconnect()
+})
+
+test('a drop that changes nothing is cancelled and not reported as a proposal that waits', () => {
+  for (const controlled of [false, true]) {
+    const root = new FakeElement(), ids = ['a', 'b', 'c'], items = ids.map((_, index) => new FakeElement(index * 40)), changes = []
+    const owner = createReorder({ root, ids, controlled, keyboardMode: 'preview', onOrderChange: () => changes.push('order'), onInteractionChange: ({ type }) => changes.push(type) })
+    items.forEach((item, index) => owner.setItemAttributes(item, ids[index]))
+    root.emit('pointerdown', pointer(items[0], 1, 0)); root.emit('pointermove', pointer(root, 1, 41)); root.emit('pointerup', pointer(root, 1, 41))
+    assert.deepEqual(changes.splice(0), ['start', 'preview', 'cancel', 'end'])
+    for (const key of [' ', 'ArrowDown', 'ArrowUp', 'Enter']) root.emit('keydown', { ...keyboard(items[0], key), altKey: false })
+    assert.deepEqual(changes.splice(0), ['start', 'preview', 'preview', 'cancel', 'end'])
+    owner.disconnect()
+  }
+})
+
+test('a carried card is judged from where it is, not from the places on its way', () => {
+  const asked = []
+  const board = columnsFixture({ keyboardMode: 'preview', policies: { canMove: (move) => { asked.push([move.previousParentID, move.parentID]); return move.parentID !== 'doing' } } })
+  const key = name => board.root.emit('keydown', { ...keyboard(board.rows.get('a'), name), altKey: false })
+  key(' '); asked.length = 0
+  key('ArrowRight')
+  assert.deepEqual(asked, [['todo', 'doing'], ['todo', 'done']])
+  assert.deepEqual(board.owner.getInteractionSnapshot().target, { parentID: 'done', beforeID: null })
+  key('ArrowLeft')
+  assert.equal(board.owner.getInteractionSnapshot().target.parentID, 'todo')
+  key('ArrowRight'); key('Enter')
+  assert.equal(board.owner.getSnapshot().state.nodes.find(node => node.id === 'a').parentID, 'done')
+  board.owner.disconnect()
+})
+
 /** A list of 40 px rows in a 200 px container inside a page of 600 px, with frames that run on demand. */
-function scrollingList({ options = {}, columns = false } = {}) {
+function scrollingList({ options = {}, columns = false, shadow: hidden = false } = {}) {
   const doc = new FakeElement(), view = new FakeElement(), frames = new Map()
+  const shadow = hidden ? Object.assign(new FakeElement(), { host: new FakeElement(), elementFromPoint: () => root }) : undefined, tree = shadow ?? doc
   let requested = 0
   view.requestAnimationFrame = (run) => { frames.set(++requested, run); return requested }
   view.cancelAnimationFrame = id => frames.delete(id)
@@ -971,8 +1140,9 @@ function scrollingList({ options = {}, columns = false } = {}) {
   html.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 600, width: 100, height: 600 })
   Object.assign(doc, { defaultView: view, documentElement: html, scrollingElement: html, body, elementFromPoint: () => root })
   const inside = columns ? root : box, outside = columns ? box : root
-  body.parentElement = html; inside.parentElement = body; outside.parentElement = inside
-  for (const element of [html, body, box, root]) { element.ownerDocument = doc; element.getRootNode = () => doc }
+  body.parentElement = html; inside.parentElement = shadow ? null : body; outside.parentElement = inside
+  for (const element of [html, body, box, root]) { element.ownerDocument = doc; element.getRootNode = () => element === box || element === root ? tree : doc }
+  if (shadow) Object.assign(shadow.host, { parentElement: body, ownerDocument: doc, getRootNode: () => doc })
   box.getBoundingClientRect = () => ({ left: 0, right: 100, top: 100, bottom: 300, width: 100, height: 200 })
   root.getBoundingClientRect = () => columns
     ? { left: 0, right: 100, top: 100, bottom: 300, width: 100, height: 200 }
@@ -981,14 +1151,14 @@ function scrollingList({ options = {}, columns = false } = {}) {
   const ids = Array.from({ length: 30 }, (_, index) => `r${index}`)
   const items = ids.map((_, index) => {
     const item = new FakeElement()
-    item.parentElement = outside; item.ownerDocument = doc; item.getRootNode = () => doc
+    item.parentElement = outside; item.ownerDocument = doc; item.getRootNode = () => tree
     item.getBoundingClientRect = () => ({ left: 0, right: 100, top: 100 + index * 40 - box.scrollTop, bottom: 140 + index * 40 - box.scrollTop, width: 100, height: 40 })
     return item
   })
   const owner = createReorder({ root, ids, ...options })
   items.forEach((item, index) => owner.setItemAttributes(item, ids[index]))
   return {
-    doc, view, box, html, root, items, owner, frames,
+    doc, shadow, view, box, html, root, items, owner, frames,
     /** Runs the frames that are due, one display frame apart, and tells how many there were. */
     run(limit = 1, time = 1000) {
       let count = 0
@@ -1083,6 +1253,26 @@ test('the drop place follows a scroll during a drag, and edgeScroll false leaves
   box.scrollTop = 800
   doc.emit('scroll', { target: html })
   assert.notDeepEqual(target(), inner, 'the page scrolled')
+  owner.disconnect()
+})
+
+test('a scroll inside a shadow tree is heard there, and one around it in the document', () => {
+  const list = scrollingList({ options: { edgeScroll: false }, shadow: true }), { doc, shadow, box, html, root, items, owner } = list
+  root.emit('pointerdown', pointer(items[0], 1, 110))
+  root.emit('pointermove', pointer(root, 1, 295))
+  const target = () => owner.getInteractionSnapshot().target.beforeID
+  assert.equal(target(), 'r5')
+  // A scroll event stays in the tree of what scrolls.
+  box.scrollTop = 400
+  shadow.emit('scroll', { target: box })
+  assert.equal(target(), 'r15')
+  box.scrollTop = 800
+  doc.emit('scroll', { target: new FakeElement() })
+  assert.equal(target(), 'r15', 'something else scrolled')
+  doc.emit('scroll', { target: html })
+  assert.equal(target(), 'r25', 'the page scrolled')
+  owner.cancelInteraction()
+  for (const tree of [doc, shadow]) assert.equal(tree.listeners.get('scroll').size, 0)
   owner.disconnect()
 })
 

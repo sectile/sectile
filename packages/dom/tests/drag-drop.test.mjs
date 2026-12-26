@@ -176,13 +176,82 @@ test('Native source and target operations negotiate only their explicit copy/mov
   for (const [sourceEffects, targetOperations, preferred, expected] of [
     ['copyMove', ['copy', 'move'], 'move', 'move'], ['copy', ['move', 'copy'], 'move', 'copy'],
     ['linkMove', ['copy', 'move'], 'copy', 'move'], ['all', ['move'], 'copy', 'move'],
-    ['uninitialized', ['copy'], 'none', 'copy'], ['none', ['copy'], 'copy', 'none'], ['link', ['copy', 'move'], 'link', 'none'],
+    ['uninitialized', ['copy'], 'none', 'copy'], ['none', ['copy'], 'copy', null], ['link', ['copy', 'move'], 'link', null],
   ]) {
     const current = targetFixture({ operations: targetOperations }), data = store('a', { effectAllowed: sourceEffects, dropEffect: preferred })
-    emit(current, 'drop', data); assert.equal(data.dropEffect, expected); assert.equal(current.commits.length, expected === 'none' ? 0 : 1)
-    if (expected === 'none') assert.equal(data.reads, 0)
+    const drop = emit(current, 'drop', data); assert.equal(current.commits.length, expected === null ? 0 : 1); assert.deepEqual(current.rejects, [])
+    // A drop that shares no operation was never claimed here, and stays as it came for a surface around this one.
+    if (expected === null) { assert.equal(data.reads, 0); assert.equal(drop.defaultPrevented, false) }
+    assert.equal(data.dropEffect, expected ?? preferred)
     current.owner.disconnect(); assert.equal(current.count(), 0)
   }
+})
+
+test('A surface takes a drop over everything inside it but a text that a field takes', () => {
+  const current = targetFixture(), over = (target, data = store('parcel')) => emit(current, 'dragover', data, target).defaultPrevented
+  const add = (markup) => { const holder = current.document.createElement('div'); holder.innerHTML = markup; const child = holder.firstElementChild; current.element.append(child); return child }
+  for (const markup of ['<article draggable="true"></article>', '<img>', '<a href="#">Open</a>', '<button>Edit</button>', '<ul role="listbox"></ul>', '<input>', '<select></select>', '<p contenteditable="true"></p>']) {
+    const child = add(markup)
+    assert.equal(over(child), true, markup); assert.equal(current.owner.getSnapshot().active, true, markup)
+    emit(current, 'drop', store('parcel'), child)
+    assert.equal(current.commits.splice(0).length, 1, markup)
+  }
+  const text = () => store('parcel', { types: ['text/plain', options().type] })
+  for (const [markup, taken] of [['<input>', false], ['<textarea></textarea>', false], ['<p contenteditable="true"><b>Text</b></p>', false], ['<input disabled>', true],
+    ['<textarea readonly></textarea>', true], ['<input type="checkbox">', true], ['<p contenteditable="false"></p>', true], ['<button>Edit</button>', true]]) {
+    const child = add(markup), origin = child.firstElementChild ?? child
+    assert.equal(over(origin, text()), taken, markup); assert.equal(current.owner.getSnapshot().active, taken, markup)
+    emit(current, 'drop', text(), origin)
+    assert.equal(current.commits.splice(0).length, taken ? 1 : 0, markup)
+  }
+  assert.deepEqual(current.rejects, [])
+  current.owner.disconnect()
+})
+
+test('A drag stays over a surface until it left everything inside it, whatever the browser says of its way', () => {
+  for (const names of [true, false]) {
+    const current = targetFixture(), title = current.document.createElement('h2'), text = current.document.createTextNode('Title'), card = current.document.createElement('article')
+    title.append(text); current.element.append(title, card)
+    const move = (from, to) => {
+      const inside = to && current.element.contains(to)
+      if (inside) emit(current, 'dragenter', store(), to)
+      if (from) emit(current, 'dragleave', store(), from, { relatedTarget: names ? to ?? null : null })
+    }
+    const steps = [current.element, title, text, card, current.element, card]
+    steps.forEach((step, index) => { move(steps[index - 1], step); assert.equal(current.owner.getSnapshot().active, true, `step ${index}`) })
+    move(card, null)
+    assert.deepEqual(current.states.map(state => state.active), [true, false])
+    // A card that is taken out under the pointer never tells that the drag left it.
+    move(null, card); card.remove(); move(null, title); move(title, current.document.body)
+    assert.deepEqual(current.states.map(state => state.active), [true, false, true, false])
+    current.owner.disconnect()
+  }
+})
+
+test('An inner surface that cannot take a drag leaves it to the one around it in silence', () => {
+  const outer = targetFixture({ operations: ['move'] }), element = outer.document.createElement('div'); outer.element.append(element)
+  const inner = targetFixture({ operations: ['copy'] }, { ...outer, element }), data = store('parcel', { effectAllowed: 'move', dropEffect: 'move' })
+  emit(outer, 'dragover', data, element); assert.equal(inner.owner.getSnapshot().active, false); assert.equal(outer.owner.getSnapshot().active, true)
+  emit(outer, 'drop', data, element); assert.deepEqual(outer.commits, ['parcel']); assert.deepEqual([...inner.rejects, ...outer.rejects], [])
+  assert.equal(data.dropEffect, 'move')
+  const both = store('parcel'); emit(outer, 'dragover', both, element); emit(outer, 'drop', both, element)
+  assert.deepEqual(inner.commits, ['parcel']); assert.deepEqual(outer.commits, ['parcel']); assert.equal(outer.owner.getSnapshot().active, false)
+  inner.owner.disconnect(); outer.owner.disconnect()
+})
+
+test('A drag tells its end once, also when the drop took its source out of the document', () => {
+  for (const [name, leave, expected] of [['removed', ({ element }) => element.remove(), 'move'], ['disconnected', (_, owner) => owner.disconnect(), null], ['cancelled', (_, owner) => owner.cancel(), null]]) {
+    const current = host(), ended = [], states = []
+    const owner = connectDragSource({ element: current.element, format: createDataTransferFormat(options()), operations: ['move'], getValue: () => 'parcel',
+      onEnd: operation => { ended.push(operation); states.push('end') }, onChange: state => states.push(state.active) }).value
+    const data = store('', { mode: 'readwrite' }); emit(current, 'dragstart', data); data.dropEffect = 'move'
+    leave(current, owner); emit(current, 'dragend', data)
+    assert.deepEqual(ended, [expected], name); assert.deepEqual(states, [true, false, 'end'], name); assert.equal(owner.getSnapshot().active, false, name)
+    owner.disconnect(); assert.deepEqual(ended, [expected], name); assert.equal(current.count(), 0)
+  }
+  // A callback that fails still leaves nothing behind.
+  const current = host(), owner = connectDragSource({ element: current.element, format: createDataTransferFormat(options()), operations: ['move'], getValue: () => 'parcel', onEnd: () => { throw Error('end') } }).value
+  emit(current, 'dragstart', store('', { mode: 'readwrite' })); assert.throws(() => owner.disconnect(), /end/u); assert.equal(current.count(), 0); assert.equal(current.element.hasAttribute('draggable'), false)
 })
 
 test('External files, oversized metadata, MIME and byte rejection never reach a drop provider', () => {
