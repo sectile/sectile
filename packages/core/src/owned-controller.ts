@@ -54,6 +54,11 @@ export interface OwnedValue<State, Value, Event = unknown> {
    */
   readonly follows?: boolean
   /**
+   * The name of a value that decides on this one, as the items of a list decide on the chosen ones. An event that asks
+   * the owner for another value of it says nothing of this one: the owner hears of this one once it has agreed.
+   */
+  readonly awaits?: string
+  /**
    * Whether an event is a person writing this value. A field shows what is written before its owner has answered, so
    * going back to the value that the owner holds is news as well as long as the answer is out.
    */
@@ -200,13 +205,17 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
     },
     fits: machine.fits,
     // An owner is asked for what the event proposes. A value that the control keeps itself is told as it has become.
-    notify: owned.map(({ name, value }) => (previous: State, proposed: State, event: Event) => {
-      const held = value.read(previous), after = value.read(value.controlled ? proposed : settled)
-      const writes = value.controlled && value.writes?.(event) === true
-      const before = writes && written.has(name) ? written.get(name) : held
-      if (same(value, held, after) && same(value, before, after)) return
-      if (writes) written.set(name, after)
-      value.notify(after, before)
+    notify: owned.map(({ name, value }) => {
+      const basis = owned.find((other) => other.name === value.awaits)?.value
+      return (previous: State, proposed: State, event: Event) => {
+        if (basis?.controlled === true && !same(basis, basis.read(previous), basis.read(proposed))) return
+        const held = value.read(previous), after = value.read(value.controlled ? proposed : settled)
+        const writes = value.controlled && value.writes?.(event) === true
+        const before = writes && written.has(name) ? written.get(name) : held
+        if (same(value, held, after) && same(value, before, after)) return
+        if (writes) written.set(name, after)
+        value.notify(after, before)
+      }
     }),
     toEffect: host.toEffect,
     execute, publishEffect, report, complete,
