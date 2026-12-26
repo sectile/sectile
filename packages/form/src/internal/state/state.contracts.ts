@@ -84,6 +84,11 @@ export interface Field<ID extends StableID = StableID> {
 
 export interface State<ID extends StableID = StableID> {
   readonly validation: Validation
+  /**
+   * The checks a refused form asks for again while its values are corrected, as the intent of the refused run. It stays
+   * through edits, retired runs and fields that come or go, until those checks accept the form or it starts anew.
+   */
+  readonly revalidation: ValidationIntent | null
   readonly submission: Submission
   readonly touched: boolean
   readonly dirty: boolean
@@ -144,7 +149,12 @@ export type Event<ID extends StableID = StableID> =
 
 export type Command<ID extends StableID = StableID> =
   | { readonly type: 'focus-field'; readonly id: ID }
-  | { readonly type: 'announce-summary'; readonly issueIds: readonly StableID[] }
+  | {
+      readonly type: 'announce-summary'
+      readonly issueIds: readonly StableID[]
+      /** Whether the summary takes the focus when no field can: after a submission, and never while a value is edited. */
+      readonly takesFocus: boolean
+    }
   | { readonly type: 'announce-submission-failure' }
   | { readonly type: 'submit-requested'; readonly generation: number }
   | { readonly type: 'reset-field'; readonly id: ID }
@@ -156,6 +166,8 @@ export interface Update<ID extends StableID = StableID> {
 
 export interface StateInput<ID extends StableID = StableID> {
   readonly validation?: Validation
+  /** Defaults to the intent of a validation that is invalid. */
+  readonly revalidation?: ValidationIntent | null
   readonly submission?: Submission
   readonly fields?: readonly FieldInput<ID>[]
   readonly issues?: readonly Issue<ID>[]

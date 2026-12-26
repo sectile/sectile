@@ -4,7 +4,7 @@ import { fail, ok } from '../form.result.js'
 import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './state.contracts.js'
 import { tryCreateFormState } from './create.js'
 import { collectIssueFieldIDs, deriveWithAppendedField, deriveWithFieldOrder, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, deriveWithoutField, projectRelatedIssues } from './projection.js'
-import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './state.query.js'
+import { firstIssueFocusField, isFormSubmissionRequested, isSubmission, orderedIssues } from './state.query.js'
 import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js'
 import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js'
 import { createFieldStore, getStoredField, materializeFields, replaceStoredFields } from './storage/fields.js'
@@ -579,11 +579,14 @@ function startValidation<ID extends StableID>(
   trigger: ValidationTrigger,
   intent: ValidationIntent,
 ): Result<Update<ID>> {
-  if (state.submission.status === 'submitting') {
+  const submission = isSubmission(trigger, intent)
+  const { validation } = state
+  if (state.submission.status === 'submitting'
+    || (!submission && validation.status === 'validating' && isSubmission(validation.trigger, validation.intent))) {
     return fail(
       'transition-rejection',
       'form-validation-during-submit',
-      'Form validation cannot start while submission is pending.',
+      'Form validation cannot start while a submission is checked or pending.',
     )
   }
   if (state.validation.generation === Number.MAX_SAFE_INTEGER) {
@@ -593,7 +596,6 @@ function startValidation<ID extends StableID>(
       'Form validation generation cannot advance beyond the safe-integer ceiling.',
     )
   }
-  const submission = intent === 'submission'
   if (submission && state.submission.count === Number.MAX_SAFE_INTEGER) {
     return fail(
       'resource-rejection',
@@ -646,10 +648,13 @@ function completeValidation<ID extends StableID>(
       trigger,
       intent,
     ),
+    // The checks of a submission include those of an interaction, and an interaction cannot answer for them.
+    ...(state.revalidation === 'submission' && intent !== 'submission' ? {} : { revalidation: state.valid ? null : intent }),
   })
   if (intent !== 'submission') return update(completed)
 
   if (completed.valid) {
+    if (!isSubmission(trigger, intent)) return update(completed)
     if (completed.submission.generation === Number.MAX_SAFE_INTEGER) {
       return fail(
         'resource-rejection',
@@ -680,6 +685,7 @@ function completeValidation<ID extends StableID>(
     commands.push({
       type: 'announce-summary',
       issueIds: Object.freeze(allIssues.map((issue) => issue.id)),
+      takesFocus: trigger === 'submit',
     })
   }
   return update(completed, commands)
@@ -724,13 +730,10 @@ function submitFailed<ID extends StableID>(
   if (!replaced.ok) return replaced
   const issueState = replaced.value.state
   const failed = deriveState(issueState, {
+    // An edit during the submission leaves the validation idle, and the answer still refuses what was submitted.
     ...(issueInput.length === 0 ? {} : {
-      validation: createValidationState(
-        validation.generation,
-        'invalid',
-        validation.trigger,
-        validation.intent,
-      ),
+      validation: createValidationState(validation.generation, 'invalid', 'submit', 'submission'),
+      revalidation: 'submission' as const,
     }),
     submission: createSubmissionState(
       issueState.submission.generation,
@@ -747,6 +750,7 @@ function submitFailed<ID extends StableID>(
     commands.push({
       type: 'announce-summary',
       issueIds: Object.freeze(ordered.map((issue) => issue.id)),
+      takesFocus: true,
     })
   }
   if (failure.value !== null && ordered.length === 0) {
@@ -768,6 +772,7 @@ function reset<ID extends StableID>(state: State<ID>): Result<Update<ID>> {
   return update(
     deriveState(state, {
       validation: createValidationState(state.validation.generation, 'idle', null, null),
+      revalidation: null,
       submission: createSubmissionState(state.submission.generation, 'idle', 0, null),
     }, fieldStore, createIssueStore(issueStoreOf(state).bySource.get('configuration') ?? [], fieldStore)),
     fields.map((field) => ({ type: 'reset-field', id: field.id })),
@@ -800,6 +805,7 @@ function reinitialize<ID extends StableID>(
     validation: preserveValidation
       ? state.validation
       : createValidationState(state.validation.generation, 'idle', null, null),
+    revalidation: preserveValidation ? state.revalidation : null,
     submission: preserveSubmission
       ? state.submission
       : createSubmissionState(state.submission.generation, 'idle', 0, null),

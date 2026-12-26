@@ -1,5 +1,5 @@
 import { DEFAULT_LIMITS } from '../../construction/construction.limits.js'
-import type { Field, Issue, State, Submission, Validation } from '../state.contracts.js'
+import type { Field, Issue, State, Submission, Validation, ValidationIntent } from '../state.contracts.js'
 import { createFieldStore, type FieldStore, materializeFields } from './fields.js'
 import { createIssueStore, type IssueStore } from './issues.js'
 import type { StableID } from '@sectile/core'
@@ -22,6 +22,7 @@ export function issueStoreOf<ID extends StableID>(state: State<ID>): IssueStore<
 
 export function buildState<ID extends StableID>(input: {
   readonly validation: Validation
+  readonly revalidation: ValidationIntent | null
   readonly submission: Submission
   readonly fields: readonly Field<ID>[]
   readonly issues: readonly Issue<ID>[]
@@ -59,6 +60,7 @@ function buildStateFromStores<ID extends StableID>(
 
 export interface StateChanges {
   readonly validation?: Validation
+  readonly revalidation?: ValidationIntent | null
   readonly submission?: Submission
 }
 
@@ -69,15 +71,18 @@ export function deriveState<ID extends StableID>(
   issues: IssueStore<ID> = issueStoreOf(state),
 ): State<ID> {
   const validation = changes.validation ?? state.validation
+  const revalidation = changes.revalidation === undefined ? state.revalidation : changes.revalidation
   const submission = changes.submission ?? state.submission
   if (
     validation === state.validation
+    && revalidation === state.revalidation
     && submission === state.submission
     && fields === fieldStoreOf(state)
     && issues === issueStoreOf(state)
   ) return state
   return buildStateFromStores({
     validation,
+    revalidation,
     submission,
   }, fields, issues, states.get(state)!.maxOutputNodes)
 }

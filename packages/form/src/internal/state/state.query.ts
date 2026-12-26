@@ -1,5 +1,5 @@
 import { encodeSegments, type Path, tryCreateFormFieldPath } from '../construction/path.construction.js'
-import type { Field, Issue, IssueSource, State } from './state.contracts.js'
+import type { Field, Issue, IssueSource, State, ValidationIntent, ValidationTrigger } from './state.contracts.js'
 import { type FieldStore, getStoredField, type PathOwnerNode } from './storage/fields.js'
 import { emptyIssues, type IssueStore } from './storage/issues.js'
 import { states } from './storage/snapshot.js'
@@ -8,7 +8,12 @@ import type { StableID } from '@sectile/core'
 /** Whether the requested generation can still start a submission. */
 export function isFormSubmissionRequested<ID extends StableID>(state: State<ID>, generation: number): boolean {
   return state.valid && state.submission.status === 'idle' && state.submission.generation === generation
-    && state.validation.status === 'valid' && state.validation.intent === 'submission'
+    && state.validation.status === 'valid' && isSubmission(state.validation.trigger, state.validation.intent)
+}
+
+/** Whether a run belongs to a submission. A correction runs the same checks again and submits nothing. */
+export function isSubmission(trigger: ValidationTrigger | null, intent: ValidationIntent | null): boolean {
+  return trigger === 'submit' && intent === 'submission'
 }
 
 function ownsIssuePath(fieldName: string, issueName: string): boolean {

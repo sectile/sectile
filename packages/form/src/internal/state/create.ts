@@ -45,6 +45,7 @@ export function tryCreateFormState<ID extends StableID = StableID>(
   const validationStatus = validationInput.status
   const validationTrigger = validationInput.trigger
   const validationIntent = validationInput.intent
+  const revalidationInput = input.revalidation
   const submissionGeneration = submissionInput.generation
   const submissionStatus = submissionInput.status
   const submitCount = submissionInput.count
@@ -76,7 +77,10 @@ export function tryCreateFormState<ID extends StableID = StableID>(
       'Form validation trigger is invalid.',
     )
   }
-  if (validationIntent !== null && !isValidationIntent(validationIntent)) {
+  const revalidation = revalidationInput === undefined
+    ? validationStatus === 'invalid' ? validationIntent : null
+    : revalidationInput
+  if ([validationIntent, revalidation].some((intent) => intent !== null && !isValidationIntent(intent))) {
     return fail(
       'construction',
       'form-validation-intent-invalid',
@@ -209,6 +213,7 @@ export function tryCreateFormState<ID extends StableID = StableID>(
   )
   const state = buildState({
     validation,
+    revalidation,
     submission,
     fields: projectedFields,
     issues: Object.freeze(globalIssues),

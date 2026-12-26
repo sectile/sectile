@@ -8,6 +8,7 @@ import {
   getFormFieldIDByPath,
   getFormFieldIDsByIssueSource,
   getFormIssuesBySource,
+  isFormSubmissionRequested,
   removeFormFieldIssue,
   replaceFormFieldIssues,
   setFormFieldMeta,
@@ -479,6 +480,7 @@ test('invalid submit focuses the first invalid field and announces its issues', 
     {
       type: 'announce-summary',
       issueIds: ['email-required', 'password-short'],
+      takesFocus: true,
     },
   ])
 })
@@ -512,7 +514,72 @@ test('invalid input revalidation preserves focus while announcing submission iss
   assert.deepEqual(revalidated.commands, [{
     type: 'announce-summary',
     issueIds: ['new-password-required'],
+    takesFocus: false,
   }])
+})
+
+test('a correction keeps the answers of the server and is no submission', () => {
+  const step = event => { const result = applyFormEvent(state, event); assert.ok(result.ok, event.type); state = result.value.state; return result.value.commands }
+  const check = (trigger, intent) => {
+    step({ type: 'validation-started', trigger, intent })
+    return step({ type: 'validation-completed', trigger, intent, generation: state.validation.generation })
+  }
+  let state = createFormState({ fields: [{ id: 'title' }, { id: 'note' }] })
+  const [request] = check('submit', 'submission')
+  step({ type: 'submit-started', generation: request.generation })
+  // An edit while the server answers leaves the validation idle, and its refusal still asks for the checks again.
+  step({ type: 'field-value-changed', id: 'note' })
+  step({ type: 'submit-failed', generation: request.generation, issues: [{ id: 'taken', fieldID: 'title', message: 'Taken.', source: 'server' }] })
+  assert.deepEqual([state.validation.status, state.revalidation], ['invalid', 'submission'])
+  const { submission } = state
+  step({ type: 'field-value-changed', id: 'note' })
+  check('input', 'submission')
+  assert.equal(state.submission, submission, 'neither another attempt nor the end of the refused one')
+  assert.deepEqual(state.allIssues.map(({ id }) => id), ['taken'])
+  step({ type: 'field-value-changed', id: 'title' })
+  assert.deepEqual(check('input', 'submission'), [], 'a form that is right again waits to be submitted')
+  assert.deepEqual([state.valid, state.submission.count, state.revalidation], [true, 1, null])
+  assert.equal(isFormSubmissionRequested(state, state.submission.generation), false)
+})
+
+test('a refused form keeps asking for its checks until they accept it or it starts anew', () => {
+  const step = event => { const result = applyFormEvent(state, event); assert.ok(result.ok, JSON.stringify(event)); state = result.value.state }
+  const check = (trigger, intent, message) => {
+    step({ type: 'validation-started', trigger, intent })
+    step({ type: 'replace-issues', source: 'validate', issues: message === undefined ? [] : [{ id: 'x', message, source: 'validate' }] })
+    step({ type: 'validation-completed', trigger, intent, generation: state.validation.generation })
+  }
+  let state = createFormState({ fields: [{ id: 'a' }] })
+  assert.equal(state.revalidation, null)
+  check('blur', 'interaction', 'Too short.')
+  assert.equal(state.revalidation, 'interaction')
+  check('submit', 'submission', 'Too short.')
+  for (const event of [
+    { type: 'field-value-changed', id: 'a' }, { type: 'validation-invalidated' }, { type: 'register-field', field: { id: 'b' } },
+    { type: 'unregister-field', id: 'b' }, { type: 'replace-issues', source: 'validate', issues: [] },
+  ]) { step(event); assert.equal(state.revalidation, 'submission', event.type) }
+  check('input', 'interaction')
+  assert.equal(state.revalidation, 'submission', 'the checks of an interaction cannot answer for those of a submission')
+  check('input', 'submission')
+  assert.equal(state.revalidation, null)
+
+  const refused = () => createFormState({ fields: [{ id: 'a' }], revalidation: 'submission' })
+  for (const [event, kept] of [
+    ['reset', null], [{ type: 'reinitialize' }, null], [{ type: 'reinitialize', options: { preserve: { validation: true } } }, 'submission'],
+  ]) { state = refused(); step(event); assert.equal(state.revalidation, kept) }
+  assert.equal(createFormState({ validation: { generation: 1, status: 'invalid', trigger: 'submit', intent: 'submission' } }).revalidation, 'submission')
+  assert.equal(tryCreateFormState({ revalidation: 'submit' }).error.code, 'form-validation-intent-invalid')
+})
+
+test('an interaction cannot replace the checks of a submission, and a further submission can', () => {
+  let state = createFormState({ fields: [{ id: 'a' }] })
+  state = applyFormEvent(state, { type: 'validation-started', trigger: 'submit', intent: 'submission' }).value.state
+  for (const intent of ['interaction', 'submission']) {
+    assert.equal(applyFormEvent(state, { type: 'validation-started', trigger: 'blur', intent }).error.code, 'form-validation-during-submit')
+  }
+  assert.ok(applyFormEvent(state, { type: 'validation-started', trigger: 'submit', intent: 'submission' }).ok)
+  const edited = applyFormEvent(state, { type: 'field-value-changed', id: 'a' }).value.state
+  assert.ok(applyFormEvent(edited, { type: 'validation-started', trigger: 'input', intent: 'interaction' }).ok, 'an edit retires them first')
 })
 
 test('valid submit has an explicit request, pending, success, and failure lifecycle', () => {
