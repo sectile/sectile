@@ -3,7 +3,7 @@ import type { VirtualResult } from '../../error.js'
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence'
 import { unwrap } from '@sectile/core/result'
 import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js'
-import { fail, noOp, ok } from '../../foundation.js'
+import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js'
 import { masonryInternals, registerMasonryInternals } from './internals.js'
 import {
@@ -13,7 +13,7 @@ import {
 import { extentValue } from '../track.js'
 import type { LinearAxis, LinearFlow } from '../track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualMeasurementShrink, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
@@ -269,11 +269,11 @@ export function tryQueryMasonryLayout<ID extends StableID>(state: MasonryLayoutS
   const placements: MasonryPlacement<ID>[] = []
   const append = (logical: LogicalPlacement<ID>, outsideBase = false): boolean => {
     const rect = placementRect(state, data.value.contentMain, logical)
-    if (!rectanglesIntersect(rect, normalized.value.renderBounds)) return true
+    if (!placedIn(rect, normalized.value.renderBounds)) return true
     if (prefetch?.(rect, outsideBase) === false) return false
     placements.push(Object.freeze({
       id: logical.id, index: logical.index, lane: logical.lane, rect,
-      visible: !outsideBase && rectanglesIntersect(rect, normalized.value.viewport),
+      visible: !outsideBase && placedIn(rect, normalized.value.viewport),
     }))
     return true
   }
@@ -325,7 +325,8 @@ export function applyMasonryMeasurements<ID extends StableID>(state: MasonryLayo
 }
 
 export function tryApplyMasonryMeasurements<ID extends StableID>(state: MasonryLayoutState<ID>, batch: VirtualMeasurementBatch<MasonryMeasurement, ID>): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
-  if (batch.generation !== state.generation) return fail('transition-rejection', 'virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration: state.generation })
+  const refused = measurementBatchFailure(batch, state.generation)
+  if (refused !== null) return refused
   const inputMeasurements = batch.measurements
   if (inputMeasurements.length === 0) return noOp(state)
   const measurements: MasonryMeasurement[] = []
@@ -371,8 +372,11 @@ export function applyMasonryMutation<ID extends StableID>(state: MasonryLayoutSt
 }
 
 export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
-  if (mutation.type !== 'items' && mutation.type !== 'geometry'
-    && mutation.type !== 'repack' && mutation.type !== 'replace-extents') {
+  if (!isRecord(mutation) || (mutation.type !== 'items' && mutation.type !== 'geometry'
+    && mutation.type !== 'repack' && mutation.type !== 'replace-extents')
+    || (mutation.type === 'items' && (!isSequencePatch(mutation.patch)
+      || (mutation.insertedExtents !== undefined && !Array.isArray(mutation.insertedExtents))))
+    || (mutation.type === 'replace-extents' && !isRecord(mutation.extents))) {
     return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Masonry mutation type is unsupported.', { mutation })
   }
   let partial: Omit<MasonryLayoutStateData<ID>, 'generation'>
@@ -384,6 +388,7 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
     if (mutation.patch.type === 'move' && inserted.length !== 0) return fail('transition-rejection', 'virtual-layout-inserted-extents-mismatch', 'Move patches cannot insert extents.')
     const domain = tryApplySequencePatch(state.domain, mutation.patch)
     if (!domain.ok) return domain
+    if (domain.value === state.domain && inserted.length === 0) return noOp(state)
     const extents = mutation.patch.type === 'splice'
       ? state.extents.splice(mutation.patch.index, mutation.patch.deleteCount, inserted)
       : state.extents.move(mutation.patch.from, mutation.patch.to, mutation.patch.count)
@@ -749,7 +754,8 @@ function firstEndingAfter<ID extends StableID>(lane: readonly LogicalPlacement<I
   while (low < high) {
     const middle = (low + high) >>> 1
     const placement = lane[middle]!
-    if (placement.start + placement.extent <= offset) low = middle + 1
+    const end = placement.start + placement.extent
+    if (end < offset || (end === offset && placement.extent > 0)) low = middle + 1
     else high = middle
   }
   return low

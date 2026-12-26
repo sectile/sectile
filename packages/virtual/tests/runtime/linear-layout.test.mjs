@@ -32,12 +32,15 @@ import {
   tryCreateTrackGridLayout,
   tryTrackGridScrollTarget,
   snapshotTrackGridLayout,
+  trackGridLayoutStrategy,
   trackGridRegionRect,
 } from '../../.verification-dist/layout/grid/track-grid-layout.js'
+import { createPartitionedTrackGridLayout, partitionedTrackGridLayoutStrategy } from '../../.verification-dist/layout/grid/partitioned-track-grid-layout.js'
 import {
   applyMasonryMeasurements,
   applyMasonryMutation,
   createMasonryLayout,
+  masonryLayoutStrategy,
   masonryRectAt,
   queryMasonryLayout,
   restoreMasonryLayout,
@@ -52,6 +55,7 @@ import {
   querySpatialLayout,
   restoreSpatialLayout,
   snapshotSpatialLayout,
+  spatialLayoutStrategy,
   spatialRectAt,
   tryApplySpatialMeasurements,
   tryRestoreSpatialLayout,
@@ -654,6 +658,24 @@ test('VRT-06: data loading remains a generation-bound collection-window concern'
   const plan = queryLinearLayout(state, { viewport: { x: 0, y: 500, width: 100, height: 50 }, overscan: 20 })
   const collection = createCollectionWindowState({ start: 50, size: 5, total: 100 })
   assert.deepEqual(collectionWindowEventForLinearPlan(plan, collection, domain(5, 'loaded')), { ok: true, value: { type: 'request-window', direction: 'after', anchor: 'loaded-4' } })
+
+  const above = queryLinearLayout(state, { viewport: { x: 0, y: 100, width: 100, height: 50 }, overscan: 20 })
+  assert.deepEqual(collectionWindowEventForLinearPlan(above, collection, domain(5, 'loaded')), { ok: true, value: { type: 'request-window', direction: 'before', anchor: 'loaded-0' } })
+  const pending = { ...collection, pending: { direction: 'before', anchor: 'loaded-0' } }
+  assert.deepEqual(collectionWindowEventForLinearPlan(above, pending, domain(5, 'loaded')), { ok: true, value: null })
+})
+
+test('VRT-06: a collection of unknown length asks for more at the end of what it has', () => {
+  const state = createLinearLayout(domain(20), createExtentIndex(Array(20).fill(exact(10))), { crossExtent: 100 })
+  const collection = createCollectionWindowState({ start: 0, size: 20, total: null })
+  const at = (y) => collectionWindowEventForLinearPlan(queryLinearLayout(state, { viewport: { x: 0, y, width: 100, height: 50 } }), collection, domain(20)).value
+  assert.equal(at(0), null)
+  assert.deepEqual(at(150), { type: 'request-window', direction: 'after', anchor: 'item-19' })
+  const nothing = createLinearLayout(domain(0), createExtentIndex([]), { crossExtent: 100 })
+  const plan = queryLinearLayout(nothing, { viewport: { x: 0, y: 0, width: 100, height: 50 } })
+  const empty = (total) => collectionWindowEventForLinearPlan(plan, createCollectionWindowState({ start: 0, size: 0, total }), domain(0)).value
+  assert.deepEqual(empty(null), { type: 'request-window', direction: 'after', anchor: null })
+  assert.equal(empty(0), null)
 })
 
 test('ISSUE-080: non-zero-gap track ranges preserve full safe-integer cardinalities', () => {
@@ -683,8 +705,96 @@ test('ISSUE-080: non-zero-gap track ranges preserve full safe-integer cardinalit
   const tailStart = 2 * (size - 1)
   assert.deepEqual(trackRange(counted, 1, 'forward', tailStart, tailStart + 1), { start: size - 1, end: size })
   const stepCeiling = Math.ceil(Math.log2(size)) + 1
-  assert.ok(offsetReads <= stepCeiling * 2, { offsetReads, stepCeiling })
-  assert.ok(extentReads <= stepCeiling, { extentReads, stepCeiling })
+  assert.ok(offsetReads <= stepCeiling * 2, `${offsetReads} offsets for ${stepCeiling} steps`)
+  // One more for the item that starts on the far edge, which is there when it has no extent.
+  assert.ok(extentReads <= stepCeiling + 1, `${extentReads} extents for ${stepCeiling} steps`)
+})
+
+test('VRT-01: items without extent are placed on the edges of the viewport too', () => {
+  const zero = { kind: 'unknown', fallback: 0 }
+  const viewport = { x: 0, y: 0, width: 100, height: 40 }
+  const ids = (plan) => plan.placements.map(({ id }) => id)
+  for (const gap of [0, 4]) {
+    const hidden = createLinearLayout(domain(3), createExtentIndex([zero, zero, zero]), { gap, crossExtent: 100 })
+    assert.deepEqual(ids(queryLinearLayout(hidden, { viewport })), ['item-0', 'item-1', 'item-2'], `gap ${gap}`)
+    const lanes = createMasonryLayout(domain(4), createExtentIndex([zero, zero, zero, zero]), { laneCount: 2, laneExtent: 50, itemGap: gap })
+    assert.deepEqual(ids(queryMasonryLayout(lanes, { viewport })).sort(), ['item-0', 'item-1', 'item-2', 'item-3'], `lanes, gap ${gap}`)
+  }
+  const mixed = createLinearLayout(domain(5), createExtentIndex([exact(40), zero, exact(40), zero, exact(40)]), { crossExtent: 100 })
+  assert.deepEqual(ids(queryLinearLayout(mixed, { viewport })), ['item-0', 'item-1'], 'an item with an extent only touches the edge')
+  assert.deepEqual(ids(queryLinearLayout(mixed, { viewport: { ...viewport, y: 40 } })), ['item-1', 'item-2', 'item-3'])
+  const unmeasured = createLinearLayout(domain(3), createExtentIndex([exact(20), exact(20), exact(20)]))
+  assert.deepEqual(ids(queryLinearLayout(unmeasured, { viewport })), ['item-0', 'item-1'], 'a width nobody has given yet hides nothing')
+})
+
+test('VRT-04: a patch without a change keeps the state', () => {
+  const extents = createExtentIndex([exact(10), exact(20)])
+  const linear = createLinearLayout(domain(2), extents, { crossExtent: 100 })
+  const lanes = createMasonryLayout(domain(2), extents, { laneCount: 1, laneExtent: 100 })
+  const dense = createDenseTrackGridLayout(extents, createExtentIndex([exact(30)]), domain(2).ids)
+  for (const patch of [
+    { type: 'splice', index: 1, deleteCount: 0, inserted: [] },
+    { type: 'move', from: 1, to: 1, count: 1 },
+  ]) {
+    assert.equal(applyLinearPatch(linear, { patch }).state, linear)
+    assert.equal(applyMasonryMutation(lanes, { type: 'items', patch }).state, lanes)
+    assert.equal(applyTrackGridMutation(dense, { type: 'patch-dense-regions', patch }).state, dense)
+  }
+})
+
+test('VRT-04: a moved item takes its own height along', () => {
+  const heights = [10, 20, 30, 40, 50]
+  const state = createLinearLayout(domain(5), createExtentIndex(heights.map(exact)), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 60, width: 100, height: 30 } })
+  assert.equal(plan.anchor.id, 'item-3')
+  const moved = applyLinearPatch(state, { patch: { type: 'move', from: 0, to: 4, count: 1 } }, plan.anchor)
+  const order = ['item-1', 'item-2', 'item-3', 'item-4', 'item-0']
+  assert.deepEqual(moved.state.domain.ids, order)
+  assert.deepEqual(order.map((_, index) => moved.state.extents.extentAt(index)), [20, 30, 40, 50, 10].map(exact))
+  assert.deepEqual(moved.scrollDelta, { x: 0, y: -10 }, 'the ten pixels before the anchor went behind it')
+})
+
+test('VRT-07: a dense grid is dense again after a snapshot', () => {
+  const state = createDenseTrackGridLayout(createExtentIndex([exact(10), exact(20)]), createExtentIndex([exact(30), exact(30)]), domain(4).ids)
+  const snapshot = structuredClone(snapshotTrackGridLayout(state))
+  const restored = restoreTrackGridLayout(snapshot)
+  const viewport = { x: 0, y: 0, width: 60, height: 30 }
+  assert.deepEqual(queryTrackGridLayout(restored, { viewport }), queryTrackGridLayout(state, { viewport }))
+  const patch = { type: 'splice', index: 0, deleteCount: 1, inserted: [] }
+  assert.deepEqual(
+    queryTrackGridLayout(applyTrackGridMutation(restored, { type: 'patch-dense-regions', patch }).state, { viewport }).placements,
+    queryTrackGridLayout(applyTrackGridMutation(state, { type: 'patch-dense-regions', patch }).state, { viewport }).placements,
+  )
+  assert.throws(() => restoreTrackGridLayout({ ...snapshot, regions: [...snapshot.regions].reverse() }))
+  const sparse = createTrackGridLayout(createExtentIndex([exact(10)]), createExtentIndex([exact(30)]), [{ id: 'only', row: 0, column: 0 }])
+  assert.equal('dense' in snapshotTrackGridLayout(sparse), false)
+})
+
+test('VRT-02, VRT-04: input of another shape is refused with a typed error', () => {
+  const extents = createExtentIndex([exact(10)])
+  const states = [
+    [createLinearLayout(domain(1), extents, { crossExtent: 10 }), linearLayoutStrategyFor(), [{}, { patch: {} }, { patch: { type: 'splice', index: 0, deleteCount: 0 } }, { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: [] }, insertedExtents: 3 }]],
+    [createMasonryLayout(domain(1), extents, { laneCount: 1, laneExtent: 10 }), masonryLayoutStrategy, [{ type: 'items' }, { type: 'items', patch: null }, { type: 'replace-extents' }]],
+    [createTrackGridLayout(extents, extents, [{ id: 'a', row: 0, column: 0 }]), trackGridLayoutStrategy, [{ type: 'replace-regions' }, { type: 'replace-regions', regions: [null] }, { type: 'splice-tracks', axis: 'row', index: 0, deleteCount: 0 }]],
+    [createDenseTrackGridLayout(extents, extents, ['a']), trackGridLayoutStrategy, [{ type: 'patch-dense-regions' }, { type: 'reconfigure-dense', rowPatch: { index: 0, deleteCount: 0 } }, { type: 'reconfigure-dense', regionPatch: 4 }]],
+    [createPartitionedTrackGridLayout([{ id: 'r', partition: 'center', extent: exact(10) }], [{ id: 'c', partition: 'center', extent: exact(10) }], []), partitionedTrackGridLayoutStrategy, [{ type: 'replace-regions' }, { type: 'replace-row-tracks', tracks: [null] }]],
+    [createSpatialLayout([{ id: 'a', rect: { x: 0, y: 0, width: 1, height: 1 } }]), spatialLayoutStrategy, [{ type: 'replace' }, { type: 'patch' }, { type: 'update', upsert: 1 }]],
+  ]
+  for (const [state, strategy, mutations] of states) {
+    for (const mutation of [null, undefined, ...mutations]) {
+      const result = strategy.tryMutate(state, { mutation })
+      assert.equal(result.ok, false, `${strategy.kind} ${JSON.stringify(mutation)}`)
+      assert.equal(result.error.code, 'virtual-layout-mutation-invalid', `${strategy.kind} ${JSON.stringify(mutation)}`)
+    }
+    for (const batch of [null, {}, { generation: 0 }, { generation: 0, measurements: 1 }, { generation: 0, measurements: [null] }]) {
+      const result = strategy.tryMeasure(state, batch)
+      assert.equal(result.ok, false, `${strategy.kind} ${JSON.stringify(batch)}`)
+      assert.equal(result.error.class, 'transition-rejection')
+    }
+  }
+  const rect = { x: 0, y: 0, width: 2, height: 2 }
+  const twice = tryApplySpatialMeasurements(states[5][0], { generation: 0, measurements: [{ id: 'a', rect }, { id: 'a', rect }] })
+  assert.equal(twice.error?.code, 'virtual-layout-measurement-invalid', 'one measurement for each item')
 })
 
 test('VRT-01, VRT-05: sparse track grids project merged, reversed, two-dimensional regions', () => {

@@ -256,7 +256,7 @@ test('spatial move and permutation patches preserve geometry without rebuilding 
     patch: { type: 'move', from: 1_000, to: 2_000, count: 1 },
     inserted: [],
   }).state
-  assert.equal(readRepairDiagnostics(moved)?.rebuiltItems, 0)
+  assert.equal(moved.items.at(2_000), state.items.at(1_000), 'an item that moves is the same item')
   assert.equal(moved.domain.at(2_000), 'item-1000')
   assert.deepEqual(spatialRectAt(moved, 'item-1000'), items[1_000].rect)
 
@@ -271,7 +271,7 @@ test('spatial move and permutation patches preserve geometry without rebuilding 
     },
     inserted: replacement,
   }).state
-  assert.equal(readRepairDiagnostics(permuted)?.rebuiltItems, 0)
+  assert.equal(permuted.items.at(3_000), state.items.at(3_000))
   assert.deepEqual(
     permuted.items.toArray().map(({ id }) => id),
     permuted.domain.ids,

@@ -25,7 +25,9 @@ for (const path of await files('dist')) {
 }
 // Incremental preserve-lanes masonry splices (packed lane assignments and per-lane extent
 // splices instead of a full rebuild per item change) bring the runtime footprint to 191,692 bytes.
-assert.ok(javascriptBytes < 192_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// Pinned tracks that stay in the extent of the grid, targets beside them, and items without extent
+// on the edge of the view bring it to 196,672 bytes.
+assert.ok(javascriptBytes < 198_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

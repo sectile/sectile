@@ -11,13 +11,17 @@ import {
 } from '@sectile/core/sequence'
 import type { VirtualError, VirtualResult } from '../error.js'
 import type { Extent, ExtentIndex, ExtentUpdate } from '../indexes/extent-index.js'
-import { fail, ok, preflightSequenceSplice, validateMaxItems } from '../foundation.js'
+import { fail, isRecord, ok, preflightSequenceSplice, validateMaxItems } from '../foundation.js'
 
+/**
+ * Names a value. The name belongs to the value alone and not to its place, so that a value keeps its name, and with it
+ * its measured size, while others are added and removed around it.
+ */
 export type VirtualCollectionIDResolver<
   Value,
   ID extends StableID,
 > = {
-  bivarianceHack(value: Value, index: number): ID
+  bivarianceHack(value: Value): ID
 }['bivarianceHack']
 
 export type VirtualExtentEstimate<Value> = number | {
@@ -58,7 +62,12 @@ export interface VirtualCollectionProjection<
   readonly items: readonly Value[]
   readonly domain: Sequence<ID>
   readonly getID: VirtualCollectionIDResolver<Value, ID>
+  /** The splice that led here from the projection before. Null once a later replacement finds nothing new. */
   readonly change: VirtualCollectionChange<ID> | null
+  /**
+   * The items in which an identity known before has a new value, beside a splice too. The range may hold items that
+   * did not change.
+   */
   readonly valueChange: VirtualCollectionValueChange | null
 }
 
@@ -189,7 +198,7 @@ export function tryCreateVirtualCollection<
   items = captured.value
   const ids = new Array<ID>(items.length)
   for (let index = 0; index < ids.length; index += 1) {
-    ids[index] = getID(items[index] as Value, index)
+    ids[index] = getID(items[index] as Value)
   }
   if (originalItems.length !== ids.length) return collectionInputFailure('Items changed.', originalItems)
   const domain = tryCreateSequence(ids, {
@@ -235,7 +244,7 @@ export function tryReplaceVirtualCollection<
     maxIDCodeUnits: previous.domain.maxIDCodeUnits,
   })
   if (!input.ok) return input
-  if (previous.items === items && previous.getID === resolver) return ok(previous)
+  if (previous.items === items && previous.getID === resolver) return ok(settledProjection(previous, previousIdentity))
   const captured = captureCollectionSlots(items, input.value.size)
   if (!captured.ok) return captured
   items = captured.value
@@ -247,22 +256,23 @@ export function tryReplaceVirtualCollection<
     })
     if (!prepared.ok) return prepared
     const window = changedIdentityWindow(previous.domain, prepared.value.domain)
+    const domain = window === null ? previous.domain : prepared.value.domain
     return ok(freezeProjection(
       items,
-      window === null ? previous.domain : prepared.value.domain,
+      domain,
       resolver,
       window,
-      window === null ? changedValues(previous.items, items) : null,
+      changedKnownValues(previous, items, domain, { index: 0, count: items.length }),
     ))
   }
 
   const values = changedValueWindow(previous.items, items)
-  if (values === null) return ok(previous)
+  if (values === null) return ok(settledProjection(previous, previousIdentity))
   const changedEnd = items.length - values.suffix
   if (previous.items.length === items.length) {
     let sameDomain = true
     for (let index = values.prefix; index < changedEnd; index += 1) {
-      const id = resolver(items[index] as Value, index)
+      const id = resolver(items[index] as Value)
       const valid = validateStableIDResult<ID>(
         id,
         previous.domain.maxIDCodeUnits,
@@ -289,7 +299,7 @@ export function tryReplaceVirtualCollection<
 
   const inserted = new Array<ID>(changedEnd - values.prefix)
   for (let index = values.prefix; index < changedEnd; index += 1) {
-    inserted[index - values.prefix] = resolver(items[index] as Value, index)
+    inserted[index - values.prefix] = resolver(items[index] as Value)
   }
   const change = Object.freeze({
     index: values.prefix,
@@ -306,7 +316,7 @@ export function tryReplaceVirtualCollection<
     domain.value,
     resolver,
     change,
-    null,
+    changedKnownValues(previous, items, domain.value, { index: change.index, count: inserted.length }),
   ))
 }
 
@@ -411,7 +421,7 @@ export function tryCreateVirtualCollectionPatch<
     if (range === null) continue
     const end = range.index + range.count
     for (let index = range.index; index < end; index += 1) {
-      const id = previous.getID(input.items[index] as Value, index)
+      const id = previous.getID(input.items[index] as Value)
       const valid = validateStableIDResult<ID>(
         id,
         previous.domain.maxIDCodeUnits,
@@ -514,7 +524,7 @@ export function tryUpdateVirtualCollection<
   }
   return ok(
     trusted.next === null
-      ? previous
+      ? settledProjection(previous, previousIdentity)
       : trusted.next as unknown as VirtualCollectionProjection<Value, ID>,
   )
 }
@@ -652,13 +662,15 @@ export function reconcileVirtualCollectionValueExtents<
         Object.freeze({ index }),
       ))
     }
+    const current = state.extents.extentAt(index)
+    // A measured item is measured again when the new value gives it another size, and an estimate says less than that.
+    if (current?.kind === 'exact') continue
     const extent = createVirtualExtent(
       policy,
       next.items[index] as Value,
       index,
       measuredEstimate,
     )
-    const current = state.extents.extentAt(index)
     if (current !== null && sameExtent(current, extent)) continue
     updates.push(Object.freeze({ index, extent }))
   }
@@ -939,16 +951,22 @@ function changedValueWindow<Value>(
     : Object.freeze({ prefix, suffix })
 }
 
-function changedValues<Value>(
-  previous: readonly Value[],
-  next: readonly Value[],
+/** The items of `window` between the first and the last whose identity was known before and now has another value. */
+function changedKnownValues<Value, ID extends StableID>(
+  previous: VirtualCollectionProjection<Value, ID>,
+  items: readonly Value[],
+  domain: Sequence<ID>,
+  window: VirtualCollectionValueChange,
 ): VirtualCollectionValueChange | null {
-  const window = changedValueWindow(previous, next)
-  if (window === null) return null
-  return Object.freeze({
-    index: window.prefix,
-    count: next.length - window.prefix - window.suffix,
-  })
+  const changed = (index: number): boolean => {
+    const before = domain === previous.domain ? index : previous.domain.indexOf(domain.at(index) as ID)
+    return before !== null && !Object.is(previous.items[before], items[index])
+  }
+  let start = window.index
+  let end = window.index + window.count
+  while (start < end && !changed(start)) start += 1
+  while (end > start && !changed(end - 1)) end -= 1
+  return start === end ? null : Object.freeze({ index: start, count: end - start })
 }
 
 function sameExtent(left: Extent, right: Extent): boolean {
@@ -1024,6 +1042,20 @@ function freezeProjection<
   return Object.freeze(projection)
 }
 
+/**
+ * The same collection without the change that led to it, so that whoever applies changes does not apply that one again.
+ * It keeps the identity: a patch prepared for one of the two fits the other.
+ */
+function settledProjection<Value, ID extends StableID>(
+  projection: VirtualCollectionProjection<Value, ID>,
+  identity: object,
+): VirtualCollectionProjection<Value, ID> {
+  if (projection.change === null && projection.valueChange === null) return projection
+  const settled = freezeProjection(projection.items, projection.domain, projection.getID, null, null)
+  projections.set(settled, identity)
+  return settled
+}
+
 function projectionIdentityOf<
   Value,
   ID extends StableID,
@@ -1092,10 +1124,6 @@ function lanePolicyFailure(message: string, value: unknown): never {
     message,
     { value },
   ))
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 function finiteNonNegative(value: unknown): value is number {

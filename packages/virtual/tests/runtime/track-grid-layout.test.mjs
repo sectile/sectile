@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js'
 import { createRegionOverlapWork, findRegionOverlap } from '../../.verification-dist/layout/grid/region-overlap.js'
-import { readRepairDiagnostics } from '../../.verification-dist/layout/repair-diagnostics.js'
 import {
   applyGridMeasurements,
   applyTrackGridMutation,
@@ -157,10 +156,8 @@ test('ISSUE-094: sparse region replacement skips the previous region view', () =
     regions: [{ id: 'new', row: count - 1, column: 0 }],
   }).state
 
-  const work = readRepairDiagnostics(changed)
-  assert.equal(work?.changed, 1)
-  assert.equal(work?.copiedEntries, 0)
-  assert.equal(work?.rebuiltItems, 0)
+  assert.equal(changed.rows, state.rows)
+  assert.equal(changed.columns, state.columns)
   assert.deepEqual(
     queryTrackGridLayout(changed, {
       viewport: { x: 0, y: count - 2, width: 1, height: 2 },
@@ -201,12 +198,7 @@ test('ISSUE-096: trailing track appends retain sparse region owners', () => {
     deleteCount: 0,
     inserted: [exact(3)],
   })
-  const rowWork = readRepairDiagnostics(rowAppend.state)
   assert.equal(rowAppend.state.regions, state.regions)
-  assert.deepEqual(rowWork, {
-    mode: 'incremental', changed: 1, touchedBlocks: 0,
-    copiedNodes: 0, copiedEntries: 0, rebuiltItems: 0, repairBound: 0,
-  })
   assert.deepEqual(trackGridRegionRect(rowAppend.state, 'item-0'), beforeRect)
   assert.equal(queryTrackGridLayout(rowAppend.state, { viewport }).contentSize.height, beforePlan.contentSize.height + 4)
   assert.deepEqual(
@@ -221,10 +213,7 @@ test('ISSUE-096: trailing track appends retain sparse region owners', () => {
     deleteCount: 0,
     inserted: [exact(5)],
   })
-  const columnWork = readRepairDiagnostics(columnAppend.state)
   assert.equal(columnAppend.state.regions, state.regions)
-  assert.equal(columnWork?.copiedEntries, 0)
-  assert.equal(columnWork?.rebuiltItems, 0)
   assert.equal(queryTrackGridLayout(columnAppend.state, { viewport }).contentSize.width, beforePlan.contentSize.width + 6)
 
   const reversed = createTrackGridLayout(

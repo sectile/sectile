@@ -261,7 +261,7 @@ export function visitMasonryLane(
 ): boolean {
   const { extents, indexes } = laneAt(data, lane)
   const locate = (extents as ExtentIndex & { [gapExtentLocation](offset: number, gap: number): number | null })[gapExtentLocation]
-  const from = start < 0 ? 0 : locate(start, data.gap) ?? extents.size
+  const from = start <= 0 ? 0 : locate(start, data.gap) ?? extents.size
   const to = end < 0 ? 0 : Math.min(extents.size, (locate(end, data.gap) ?? extents.size) + 1)
   if (from >= to) return true
   const base = prefetch?.base
@@ -283,7 +283,7 @@ export function visitMasonryLane(
     const extent = extentValue(values[rank - from]!)
     const outsideBase = prefetch !== undefined && (base == null || rank < baseFrom || rank >= baseTo
       || offset >= base.end || offset + extent <= base.start)
-    if (offset + extent > start && !visit({ index: indexes?.[rank] ?? rank * data.count + lane,
+    if ((offset + extent > start || (extent === 0 && offset === start)) && !visit({ index: indexes?.[rank] ?? rank * data.count + lane,
       lane, start: offset, extent }, outsideBase)) return false
     offset += extent + data.gap
   }

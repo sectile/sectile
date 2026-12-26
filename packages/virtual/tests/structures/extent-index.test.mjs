@@ -214,6 +214,18 @@ test('uniform extent indexes locate offsets around zero-sized entries', () => {
   assert.equal(index.indexAtOffset(29), 3)
 })
 
+test('a uniform index stays balanced while it is measured one item after the other', () => {
+  const size = 200_000
+  const steps = 20_000
+  // Without the balance the tree becomes a list of the measured items, and a few thousand of them exhaust the stack.
+  for (const at of [(step) => step, (step) => size - 1 - step]) {
+    let index = createUniformExtentIndex(size, estimated(20), { maxItems: size })
+    for (let step = 0; step < steps; step += 1) index = index.update([{ index: at(step), extent: exact(21) }]).value
+    assert.equal(index.totalExtent, size * 20 + steps)
+    assert.deepEqual([index.extentAt(at(steps - 1)), index.extentAt(at(steps))], [exact(21), estimated(20)])
+  }
+})
+
 test('uniform runs remain equivalent to a flat model through mixed edits', () => {
   let values = Array(2_000).fill(10)
   let index = createUniformExtentIndex(values.length, estimated(10))

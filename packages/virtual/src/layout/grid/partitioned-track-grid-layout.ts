@@ -4,14 +4,14 @@ import { tryCreateSequence } from '@sectile/core/sequence'
 import type { VirtualResult } from '../../error.js'
 import { tryCreateExtentIndex, type Extent, type ExtentIndex } from '../../indexes/extent-index.js'
 import { blockedTrackRepairBound, createBlockedVector, type BlockedVector, useBlockedTrackRepair } from '../../indexes/blocked-vector.js'
-import { fail, noOp, ok } from '../../foundation.js'
+import { fail, isRecord, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import { recordRepairDiagnostics } from '../repair-diagnostics.js'
 import {
   alignedScrollOffset,
   anchorForPlan,
   normalizeQuery,
   pointDelta,
-  rectanglesIntersect,
+  placedIn,
   ZERO_POINT,
   type VirtualAnchor,
   type VirtualLayoutMutation,
@@ -342,6 +342,9 @@ export function tryQueryPartitionedTrackGridLayout<
       for (const placement of queried.value.placements) candidates.set(placement.id, placement)
     }
   }
+  const contentSize = partitionedContentSize(state, data.value.grid)
+  const rowEdges = pinnedEdges(data.value.rowRanges, contentSize.height, viewport.y, viewport.height)
+  const columnEdges = pinnedEdges(data.value.columnRanges, contentSize.width, viewport.x, viewport.width)
   const placements: VirtualPlacement<ID>[] = []
   for (const placement of candidates.values()) {
     const region = state.regions[data.value.regionIndex.get(placement.id) ?? -1]
@@ -351,22 +354,20 @@ export function tryQueryPartitionedTrackGridLayout<
     if (rowIndex === undefined || columnIndex === undefined) return domainMismatch('Partitioned region track index is stale.')
     const rowPartition = data.value.rowPartitions[rowIndex]!
     const columnPartition = data.value.columnPartitions[columnIndex]!
-    const rect = projectRect(
-      placement.rect,
-      rowPartition,
-      columnPartition,
-      data.value.rowRanges,
-      data.value.columnRanges,
-      normalized.value.viewport,
-    )
-    if (!rectanglesIntersect(rect, normalized.value.renderBounds)) continue
+    const rect = Object.freeze({
+      x: projectAxis(placement.rect.x, columnPartition, data.value.columnRanges, columnEdges),
+      y: projectAxis(placement.rect.y, rowPartition, data.value.rowRanges, rowEdges),
+      width: placement.rect.width,
+      height: placement.rect.height,
+    })
+    if (!placedIn(rect, normalized.value.renderBounds)) continue
     if (prefetch?.(rect) === false) return tryQueryPartitionedTrackGridLayout(state, { viewport: normalized.value.viewport, overscan: normalized.value.overscan })
     const zIndex = (rowPartition === 'center' ? 0 : 1) + (columnPartition === 'center' ? 0 : 1)
     placements.push(Object.freeze({
       id: placement.id,
       index: placement.index,
       rect,
-      visible: rectanglesIntersect(rect, normalized.value.viewport),
+      visible: placedIn(rect, normalized.value.viewport),
       ...(zIndex === 0 ? {} : { zIndex }),
     }))
   }
@@ -374,11 +375,11 @@ export function tryQueryPartitionedTrackGridLayout<
   const frozen = Object.freeze(placements)
   return ok(Object.freeze({
     generation: state.generation,
-    contentSize: Object.freeze({ width: data.value.grid.columns.totalExtent + gapExtent(state.columns.size, state.columnGap), height: data.value.grid.rows.totalExtent + gapExtent(state.rows.size, state.rowGap) }),
-    viewport: normalized.value.viewport,
+    contentSize,
+    viewport,
     renderBounds: normalized.value.renderBounds,
     placements: frozen,
-    anchor: anchorForPlan(normalized.value.viewport, frozen),
+    anchor: centerAnchor(viewport, frozen, rowEdges, columnEdges),
     pinnedStartWidth: data.value.columnRanges.start.extent,
     pinnedEndWidth: data.value.columnRanges.end.extent,
     pinnedStartHeight: data.value.rowRanges.start.extent,
@@ -405,9 +406,8 @@ export function tryApplyPartitionedTrackGridMeasurements<
   state: PartitionedTrackGridLayoutState<ID, RowID, ColumnID>,
   batch: VirtualMeasurementBatch<PartitionedTrackGridMeasurement<RowID, ColumnID>, ID>,
 ): VirtualResult<VirtualLayoutMutation<PartitionedTrackGridLayoutState<ID, RowID, ColumnID>>> {
-  if (batch.generation !== state.generation) {
-    return fail('transition-rejection', 'virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration: state.generation })
-  }
+  const refused = measurementBatchFailure(batch, state.generation)
+  if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
   const data = getInternals(state)
   if (!data.ok) return data
@@ -419,10 +419,12 @@ export function tryApplyPartitionedTrackGridMeasurements<
   let x: VirtualMeasurementShrink | undefined
   let y: VirtualMeasurementShrink | undefined
   for (const measurement of batch.measurements) {
+    if (!isRecord(measurement)) return measurementFailure('Measurements require an axis, a track and an extent.', measurement)
     const axis = measurement.axis
     if (axis !== 'row' && axis !== 'column') return measurementFailure('Measurements require a row or column axis.', measurement)
     const id = measurement.id
     const extentInput = measurement.extent
+    if (!isRecord(extentInput)) return measurementFailure('Measurements require an extent.', measurement)
     const extentKind = extentInput.kind
     const extent = extentKind === 'unknown'
       ? Object.freeze({ kind: extentKind, fallback: extentInput.fallback })
@@ -541,6 +543,10 @@ export function tryApplyPartitionedTrackGridMutation<
 ): VirtualResult<VirtualLayoutMutation<PartitionedTrackGridLayoutState<ID, RowID, ColumnID>>> {
   const data = getInternals(state)
   if (!data.ok) return data
+  const list: unknown = !isRecord(mutation) ? null : mutation.type === 'replace-regions' ? mutation.regions : mutation.tracks
+  if (!Array.isArray(list) || !list.every(isRecord)) {
+    return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'A partitioned grid mutation requires a list of tracks or regions.', { mutation })
+  }
   if (mutation.type === 'replace-regions') {
     const regions = freezeRegions(mutation.regions)
     const generation = nextGeneration(state.generation)
@@ -566,15 +572,6 @@ export function tryApplyPartitionedTrackGridMutation<
     )
     if (!grid.ok) return transitionResult(grid)
     const next = createRegionState(state, data.value, regions, grid.value, generation.value)
-    recordRepairDiagnostics(next, {
-      mode: 'incremental',
-      changed: regions.length,
-      touchedBlocks: 0,
-      copiedNodes: 0,
-      copiedEntries: 0,
-      rebuiltItems: 0,
-      repairBound: state.maxRegions,
-    })
     return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, baseAnchorRect(next, anchor)) }))
   }
 
@@ -646,12 +643,24 @@ export function tryPartitionedTrackGridScrollTarget<
   if (rowIndex === undefined || columnIndex === undefined) return domainMismatch('Scroll target track index is stale.')
   const rowPinned = data.value.rowPartitions[rowIndex] !== 'center'
   const columnPinned = data.value.columnPartitions[columnIndex] !== 'center'
-  const contentWidth = data.value.grid.columns.totalExtent + gapExtent(state.columns.size, state.columnGap)
-  const contentHeight = data.value.grid.rows.totalExtent + gapExtent(state.rows.size, state.rowGap)
+  const content = partitionedContentSize(state, data.value.grid)
   return ok(Object.freeze({
-    x: columnPinned ? canonicalViewport.x : alignedScrollOffset(rect.x, rect.width, canonicalViewport.x, canonicalViewport.width, contentWidth, alignment),
-    y: rowPinned ? canonicalViewport.y : alignedScrollOffset(rect.y, rect.height, canonicalViewport.y, canonicalViewport.height, contentHeight, alignment),
+    x: columnPinned ? canonicalViewport.x : centerScrollOffset(data.value.columnRanges, rect.x, rect.width, canonicalViewport.x, canonicalViewport.width, content.width, alignment),
+    y: rowPinned ? canonicalViewport.y : centerScrollOffset(data.value.rowRanges, rect.y, rect.height, canonicalViewport.y, canonicalViewport.height, content.height, alignment),
   }))
+}
+
+/** Aligns a center track inside the part of the viewport that the pinned tracks leave uncovered. */
+function centerScrollOffset(ranges: PartitionRanges, start: number, extent: number, viewportStart: number, viewportExtent: number, content: number, alignment: VirtualScrollAlignment): number {
+  const pinned = ranges.start.extent + ranges.end.extent
+  return alignedScrollOffset(start - ranges.start.extent, extent, viewportStart, Math.max(0, viewportExtent - pinned), content - pinned, alignment)
+}
+
+function partitionedContentSize<ID extends StableID>(state: Pick<PartitionedTrackGridLayoutState<ID>, 'rows' | 'columns' | 'rowGap' | 'columnGap'>, grid: TrackGridLayoutState<ID>): { readonly width: number; readonly height: number } {
+  return Object.freeze({
+    width: grid.columns.totalExtent + gapExtent(state.columns.size, state.columnGap),
+    height: grid.rows.totalExtent + gapExtent(state.rows.size, state.rowGap),
+  })
 }
 
 function createState<
@@ -860,39 +869,62 @@ function centerTracks(index: ExtentIndex, gap: number, center: PartitionRange, r
   return trackRange(index, gap, 'forward', start, end)
 }
 
-function projectRect(
-  rect: VirtualRect,
-  rowPartition: TrackPartition,
-  columnPartition: TrackPartition,
-  rowRanges: PartitionRanges,
-  columnRanges: PartitionRanges,
-  viewport: VirtualRect,
-): VirtualRect {
-  return Object.freeze({
-    x: projectAxis(rect.x, rect.width, columnPartition, columnRanges, viewport.x, viewport.width),
-    y: projectAxis(rect.y, rect.height, rowPartition, rowRanges, viewport.y, viewport.height),
-    width: rect.width,
-    height: rect.height,
-  })
+/** Where the two pinned groups of one axis are drawn, and with that the room they leave to the center tracks. */
+interface PinnedEdges {
+  readonly start: number
+  readonly end: number
+  readonly centerStart: number
+  readonly centerEnd: number
 }
 
-function projectAxis(
-  start: number,
-  extent: number,
-  partition: TrackPartition,
-  ranges: PartitionRanges,
-  viewportStart: number,
-  viewportExtent: number,
-): number {
-  if (partition === 'start') return viewportStart + start - ranges.start.offset
-  if (partition === 'end') return viewportStart + viewportExtent - ranges.end.extent + start - ranges.end.offset
+/**
+ * Pinned tracks hold on to the edges of the viewport for as long as the grid reaches there, and otherwise lie at the
+ * edges of the grid, as a sticky element that does not leave its container.
+ */
+function pinnedEdges(ranges: PartitionRanges, content: number, viewportStart: number, viewportExtent: number): PinnedEdges {
+  const viewportEnd = viewportStart + viewportExtent
+  const start = Math.max(0, Math.min(viewportStart, content - ranges.start.extent))
+  const end = Math.max(0, Math.min(viewportEnd, content) - ranges.end.extent)
+  return {
+    start,
+    end,
+    centerStart: ranges.start.endIndex > ranges.start.startIndex ? Math.max(viewportStart, start + ranges.start.extent) : viewportStart,
+    centerEnd: ranges.end.endIndex > ranges.end.startIndex ? Math.min(viewportEnd, end) : viewportEnd,
+  }
+}
+
+function projectAxis(start: number, partition: TrackPartition, ranges: PartitionRanges, edges: PinnedEdges): number {
+  if (partition === 'start') return edges.start + start - ranges.start.offset
+  if (partition === 'end') return edges.end + start - ranges.end.offset
   return start
 }
 
+/**
+ * The entry that keeps its place when sizes above it change. A pinned one never moves, so it says nothing about the
+ * tracks that do, and neither does one that lies under the pinned tracks.
+ */
+function centerAnchor<ID extends StableID>(
+  viewport: VirtualRect,
+  placements: readonly VirtualPlacement<ID>[],
+  rows: PinnedEdges,
+  columns: PinnedEdges,
+): VirtualAnchor<ID> | null {
+  const center = {
+    x: columns.centerStart,
+    y: rows.centerStart,
+    width: Math.max(0, columns.centerEnd - columns.centerStart),
+    height: Math.max(0, rows.centerEnd - rows.centerStart),
+  }
+  return anchorForPlan(viewport, placements.filter(({ rect, zIndex }) => zIndex === undefined && placedIn(rect, center)))
+    ?? anchorForPlan(viewport, placements)
+}
+
+/** A measured size outlives an estimate for the same track, and gives way to any other new size. */
 function preserveExtents<ID extends StableID>(next: readonly PartitionedTrack<ID>[], previous: VirtualIndexedView<PartitionedTrack<ID>>): readonly PartitionedTrack<ID>[] {
-  const current = new Map<ID, Extent>()
-  previous.forEach((track) => current.set(track.id, track.extent))
-  return Object.freeze(next.map((track) => Object.freeze({ ...track, extent: current.get(track.id) ?? track.extent })))
+  const measured = new Map<ID, Extent>()
+  previous.forEach((track) => { if (track.extent.kind === 'exact') measured.set(track.id, track.extent) })
+  return Object.freeze(next.map((track) => track.extent.kind === 'exact' ? track
+    : Object.freeze({ ...track, extent: measured.get(track.id) ?? track.extent })))
 }
 
 function baseAnchorRect<ID extends StableID>(state: PartitionedTrackGridLayoutState<ID>, anchor: VirtualAnchor<ID> | null | undefined): VirtualRect | null {

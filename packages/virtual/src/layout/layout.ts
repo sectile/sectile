@@ -78,7 +78,15 @@ export interface VirtualLayoutStrategy<State, ID extends StableID, Measurement, 
   tryScrollTarget(state: State, id: ID, viewport: VirtualRect, alignment?: VirtualScrollAlignment): VirtualResult<VirtualPoint>
 }
 
-export { ZERO_INSETS, ZERO_POINT, pointDelta, rectanglesIntersect }
+export { ZERO_INSETS, ZERO_POINT, pointDelta }
+
+/**
+ * Whether an entry, or a group of them, has a place in the bounds. Bounds without extent, as those of a viewport that
+ * lies outside the surface, show nothing. An entry without extent is there on the edge of the bounds too.
+ */
+export function placedIn(rect: VirtualRect, bounds: VirtualRect): boolean {
+  return bounds.width > 0 && bounds.height > 0 && rectanglesIntersect(rect, bounds)
+}
 
 interface NormalizedQuery {
   readonly viewport: VirtualRect

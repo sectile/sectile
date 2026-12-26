@@ -284,6 +284,18 @@ test('SUR-02: every Virtual layout accepts the same negative-origin and overscan
       ),
     },
     {
+      name: 'pinned track grid',
+      id: 'pinned',
+      query: (input) => queryPartitionedTrackGridLayout(
+        createPartitionedTrackGridLayout(
+          [{ id: 'row', partition: 'start', extent: exact(10) }],
+          [{ id: 'column', partition: 'end', extent: exact(10) }],
+          [{ id: 'pinned', row: 'row', column: 'column' }],
+        ),
+        input,
+      ),
+    },
+    {
       name: 'spatial',
       id: 'spatial',
       query: (input) => querySpatialLayout(

@@ -8,17 +8,16 @@ import {
   type SequencePatch,
 } from '@sectile/core/sequence'
 import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js'
-import { fail, noOp, ok } from '../../foundation.js'
+import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import {
   buildRegionTree, gridInternals as internals, queryRows, trackGridPrefetchFits,
   type DenseGridInternals, type GridInternals, type GridRegion, type IndexedRegion,
 } from './region-index.js'
 import { findRegionOverlap } from './region-overlap.js'
-import { recordRepairDiagnostics } from '../repair-diagnostics.js'
 import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan, type TrackRange } from '../track.js'
 import type { LinearFlow } from '../track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualMeasurementShrink, type VirtualRect, type VirtualScrollAlignment,
@@ -56,6 +55,8 @@ export interface TrackGridLayoutSnapshot<ID extends StableID = StableID> {
   readonly columns: readonly Extent[]
   readonly columnMaxItems: number
   readonly regions: readonly GridRegion<ID>[]
+  /** The regions fill the cells in their order, so the restored grid takes the mutations of a dense one. */
+  readonly dense?: true
   readonly rowGap: number
   readonly columnGap: number
   readonly rowFlow: LinearFlow
@@ -182,6 +183,7 @@ export function snapshotTrackGridLayout<ID extends StableID>(
     columns,
     columnMaxItems: state.columns.maxItems,
     regions: Object.freeze(regions),
+    ...(internals.get(state as TrackGridLayoutState)?.dense == null ? {} : { dense: true as const }),
     rowGap: state.rowGap,
     columnGap: state.columnGap,
     rowFlow: state.rowFlow,
@@ -216,13 +218,16 @@ export function tryRestoreTrackGridLayout<ID extends StableID>(
     snapshot,
   )
   if (!restored.ok) return restored
-  const grid = getInternals(restored.value)
-  if (!grid.ok) return grid
-  return ok(createState(
-    { ...restored.value, generation: snapshot.generation },
-    null,
-    grid.value,
-  ))
+  const state = { ...restored.value, generation: snapshot.generation }
+  if (snapshot.dense !== true) {
+    const grid = getInternals(restored.value)
+    return grid.ok ? ok(createState(state, null, grid.value)) : grid
+  }
+  const inOrder = snapshot.regions.every(({ row, column, rowSpan = 1, columnSpan = 1 }, index) =>
+    rowSpan === 1 && columnSpan === 1 && row * columns.value.size + column === index)
+  if (!inOrder) return snapshotFailure()
+  const domain = tryCreateSequence(snapshot.regions.map(({ id }) => id), { maxItems: snapshot.maxRegions })
+  return domain.ok ? ok(createDenseState(state, domain.value)) : domain
 }
 
 export function queryTrackGridLayout<ID extends StableID>(state: TrackGridLayoutState<ID>, input: VirtualQueryInput): TrackGridLayoutPlan<ID> {
@@ -269,11 +274,11 @@ export function tryQueryTrackGridLayout<ID extends StableID>(state: TrackGridLay
   for (const candidate of candidates) {
     if (candidate.value.column >= columnRange.end || candidate.columnEnd <= columnRange.start) continue
     const rect = regionRect(state, candidate.value)
-    if (rect === null || !rectanglesIntersect(rect, renderBounds)) continue
+    if (rect === null || !placedIn(rect, renderBounds)) continue
     const outsideBase = prefetch !== undefined && (candidate.value.row >= prefetch.rows.end || candidate.rowEnd <= prefetch.rows.start
       || candidate.value.column >= prefetch.columns.end || candidate.columnEnd <= prefetch.columns.start)
     if (prefetch?.admit(rect, outsideBase) === false) return tryQueryTrackGridLayout(state, { viewport, overscan: normalized.value.overscan })
-    placements.push(Object.freeze({ id: candidate.value.id, index: candidate.index, rect, visible: !outsideBase && rectanglesIntersect(rect, viewport) }))
+    placements.push(Object.freeze({ id: candidate.value.id, index: candidate.index, rect, visible: !outsideBase && placedIn(rect, viewport) }))
   }
   placements.sort((left, right) => left.index - right.index)
   const frozen = Object.freeze(placements)
@@ -294,7 +299,8 @@ export function applyGridMeasurements<ID extends StableID>(state: TrackGridLayou
 }
 
 export function tryApplyGridMeasurements<ID extends StableID>(state: TrackGridLayoutState<ID>, batch: VirtualMeasurementBatch<GridTrackMeasurement, ID>): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
-  if (batch.generation !== state.generation) return gridTransitionFailure('virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration: state.generation })
+  const refused = measurementBatchFailure(batch, state.generation)
+  if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
   const rowUpdates: ExtentUpdate[] = []
   const columnUpdates: ExtentUpdate[] = []
@@ -350,13 +356,6 @@ function gridMutationResult<ID extends StableID>(
   return ok(Object.freeze({ state, scrollDelta: anchorDelta(before, anchorRect(state, anchor)) }))
 }
 
-function recordGridRepair(state: object, changed: number, repairBound: number): void {
-  recordRepairDiagnostics(state, {
-    mode: 'incremental', changed, touchedBlocks: 0,
-    copiedNodes: 0, copiedEntries: 0, rebuiltItems: 0, repairBound,
-  })
-}
-
 function gridTransitionFailure<Code extends VirtualErrorCode>(
   code: Code,
   message: string,
@@ -395,7 +394,8 @@ function denseGridMutationResult<ID extends StableID>(
 }
 
 export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridLayoutState<ID>, mutation: TrackGridMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
-  if (mutation.type !== 'replace-regions' && mutation.type !== 'patch-dense-regions' && mutation.type !== 'splice-tracks' && mutation.type !== 'reconfigure-dense') return invalidGridMutation('Grid mutation type is unsupported.', { mutation })
+  if (!isRecord(mutation) || (mutation.type !== 'replace-regions' && mutation.type !== 'patch-dense-regions' && mutation.type !== 'splice-tracks' && mutation.type !== 'reconfigure-dense')) return invalidGridMutation('Grid mutation type is unsupported.', { mutation })
+  if (!readableGridMutation(mutation)) return invalidGridMutation('A grid mutation requires lists of regions, extents and identities.', { mutation })
   const before = anchorRect(state, anchor)
   const current = getInternals(state)
   if (!current.ok) return current
@@ -443,6 +443,7 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
       maxItems: state.maxRegions,
     })
     if (!domain.ok) return domain
+    if (domain.value === dense.domain) return noOp(state)
     if (!denseGridFits(state.rows, state.columns, domain.value.size)) return denseGridTracksInvalid()
     return denseGridMutationResult(state, domain.value, state.rows, state.columns, before, anchor)
   }
@@ -465,7 +466,6 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
       const generation = nextGeneration(state.generation)
       if (!generation.ok) return generation
       const next = createState({ ...state, rows, columns, generation: generation.value }, null, current.value)
-      recordGridRepair(next, mutation.inserted.length, 0)
       return gridMutationResult(next, before, anchor)
     }
     regions = state.regions.toArray()
@@ -486,10 +486,16 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
   const generation = nextGeneration(state.generation)
   if (!generation.ok) return generation
   const next = createState({ ...state, rows, columns, regions: regionArrayView(validated.value.map(({ value }) => value)), generation: generation.value }, validated.value)
-  if (mutation.type === 'replace-regions') {
-    recordGridRepair(next, validated.value.length, state.maxRegions)
-  }
   return gridMutationResult(next, before, anchor)
+}
+
+function readableGridMutation<ID extends StableID>(mutation: TrackGridMutation<ID>): boolean {
+  if (mutation.type === 'replace-regions') return Array.isArray(mutation.regions) && mutation.regions.every(isRecord)
+  if (mutation.type === 'patch-dense-regions') return isSequencePatch(mutation.patch)
+  if (mutation.type === 'splice-tracks') return Array.isArray(mutation.inserted)
+  return [mutation.rowPatch, mutation.columnPatch].every((patch) => patch === undefined || (isRecord(patch) && Array.isArray(patch.inserted)))
+    && (mutation.rowExtents === undefined || isRecord(mutation.rowExtents))
+    && (mutation.regionPatch === undefined || isSequencePatch(mutation.regionPatch))
 }
 
 function applyTrackPatch(
@@ -627,7 +633,7 @@ function queryDenseGrid<ID extends StableID>(
       const id = dense.domain.at(index)
       if (id === null) continue
       const rect = denseRegionRect(state, index, dense.columnCount)
-      if (rect === null || !rectanglesIntersect(rect, renderBounds)) continue
+      if (rect === null || !placedIn(rect, renderBounds)) continue
       const outsideBase = prefetch !== undefined && (row < prefetch.rows.start || row >= prefetch.rows.end
         || column < prefetch.columns.start || column >= prefetch.columns.end)
       if (prefetch?.admit(rect, outsideBase) === false) return null
@@ -635,7 +641,7 @@ function queryDenseGrid<ID extends StableID>(
         id,
         index,
         rect,
-        visible: !outsideBase && rectanglesIntersect(rect, viewport),
+        visible: !outsideBase && placedIn(rect, viewport),
       }))
     }
   }

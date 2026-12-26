@@ -6,10 +6,10 @@ import { canRequestCollectionWindow, type CollectionWindowEvent, type Collection
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence'
 import { unwrap } from '@sectile/core/result'
 import { invalidateExactExtents, tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../indexes/extent-index.js'
-import { fail, noOp, ok } from '../foundation.js'
+import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../foundation.js'
 import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan } from './track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
@@ -198,13 +198,13 @@ export function tryQueryLinearLayout<ID extends StableID>(state: LinearLayoutSta
     const value = extentValue(extent)
     const rect = linearPlacementRect(state, logicalStart, value)
     logicalStart += value + state.gap
-    if (id === null || !rectanglesIntersect(rect, renderBounds)) continue
-    const inBase = base === undefined || (index >= base.start && index < base.end && rectanglesIntersect(rect, base.bounds))
+    if (id === null || !placedIn(rect, renderBounds)) continue
+    const inBase = base === undefined || (index >= base.start && index < base.end && placedIn(rect, base.bounds))
     if (!inBase && base?.maxExtra !== undefined && ++extra > base.maxExtra) {
       return tryQueryLinearLayout(state, { viewport, ...(input.overscan === undefined ? {} : { overscan: input.overscan }),
         ...(input.measurementRepair === undefined ? {} : { measurementRepair: input.measurementRepair }) })
     }
-    placements.push(Object.freeze({ id, index, rect: Object.freeze(rect), visible: inBase && rectanglesIntersect(rect, viewport) }))
+    placements.push(Object.freeze({ id, index, rect: Object.freeze(rect), visible: inBase && placedIn(rect, viewport) }))
   }
   const frozen = Object.freeze(placements)
   return ok(Object.freeze({ generation: state.generation, contentSize: window.value.contentSize, viewport, renderBounds, placements: frozen, anchor: anchorForPlan(viewport, frozen) }))
@@ -293,7 +293,7 @@ function tryLinearAnchor<ID extends StableID>(
   const forward = state.flow === 'forward'
   const first = extentValue(state.extents.extentAt(start)!)
   const firstRect = linearPlacementRect(state, logicalStart, first)
-  let index = rectanglesIntersect(firstRect, viewport) && rectanglesIntersect(firstRect, renderBounds) ? start : -1
+  let index = placedIn(firstRect, viewport) && placedIn(firstRect, renderBounds) ? start : -1
   let anchor = index === -1 ? null : firstRect
   if (anchor === null || !forward) {
     logicalStart += first + state.gap
@@ -302,7 +302,7 @@ function tryLinearAnchor<ID extends StableID>(
       const value = extentValue(extents[local]!)
       const rect = linearPlacementRect(state, logicalStart, value)
       logicalStart += value + state.gap
-      if (!rectanglesIntersect(rect, viewport) || !rectanglesIntersect(rect, renderBounds)
+      if (!placedIn(rect, viewport) || !placedIn(rect, renderBounds)
         || (anchor !== null && mainStart(state.axis, anchor) <= mainStart(state.axis, rect))) continue
       anchor = rect
       index = start + 1 + local
@@ -320,7 +320,8 @@ export function applyLinearMeasurements<ID extends StableID>(state: LinearLayout
 }
 
 export function tryApplyLinearMeasurements<ID extends StableID>(state: LinearLayoutState<ID>, batch: VirtualMeasurementBatch<LinearMeasurement, ID>): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
-  if (batch.generation !== state.generation) return fail('transition-rejection', 'virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration: state.generation })
+  const refused = measurementBatchFailure(batch, state.generation)
+  if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
   const anchor = batch.anchor
   const updated = state.extents.update(batch.measurements as readonly ExtentUpdate[])
@@ -355,11 +356,15 @@ export function applyLinearPatch<ID extends StableID>(state: LinearLayoutState<I
 }
 
 export function tryApplyLinearPatch<ID extends StableID>(state: LinearLayoutState<ID>, input: LinearPatch<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
+  if (!isRecord(input) || !isSequencePatch(input.patch) || (input.insertedExtents !== undefined && !Array.isArray(input.insertedExtents))) {
+    return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'A linear patch requires a sequence patch and a list of extents.', { input })
+  }
   const inserted = input.insertedExtents ?? []
   if (input.patch.type === 'splice' && inserted.length !== input.patch.inserted.length) return fail('transition-rejection', 'virtual-layout-inserted-extents-mismatch', 'Every inserted identity requires one extent.')
   if (input.patch.type === 'move' && inserted.length !== 0) return fail('transition-rejection', 'virtual-layout-inserted-extents-mismatch', 'Move patches cannot insert extents.')
   const domain = tryApplySequencePatch(state.domain, input.patch)
   if (!domain.ok) return domain
+  if (domain.value === state.domain && inserted.length === 0) return noOp(state)
   const extents = input.patch.type === 'splice'
     ? state.extents.splice(input.patch.index, input.patch.deleteCount, inserted)
     : state.extents.move(input.patch.from, input.patch.to, input.patch.count)
@@ -405,7 +410,9 @@ export function collectionWindowEventForLinearPlan<ID extends StableID>(
   loadedDomain: Sequence<ID>,
 ): VirtualResult<CollectionWindowEvent<ID> | null> {
   if (loadedDomain.size !== collection.size) return fail('transition-rejection', 'virtual-layout-window-mismatch', 'Loaded identity domain must match the collection window size.')
-  if (collection.pending !== null || plan.placements.length === 0) return ok(null)
+  if (collection.pending !== null) return ok(null)
+  const endless = collection.total === null
+  if (plan.placements.length === 0 && !(endless && collection.size === 0)) return ok(null)
   let renderStart = Number.MAX_SAFE_INTEGER
   let renderEnd = 0
   let visibleStart = Number.MAX_SAFE_INTEGER
@@ -416,7 +423,8 @@ export function collectionWindowEventForLinearPlan<ID extends StableID>(
   }
   const loadedEnd = collection.start + collection.size
   const needsBefore = renderStart < collection.start
-  const needsAfter = renderEnd > loadedEnd
+  // With an unknown total the layout holds nothing past the loaded items, so reaching their end is what asks for more.
+  const needsAfter = renderEnd > loadedEnd || (endless && (collection.size === 0 || renderEnd === loadedEnd))
   const direction = visibleStart < collection.start || (needsBefore && !needsAfter) ? 'before' : needsAfter ? 'after' : null
   if (direction === null || !canRequestCollectionWindow(collection, direction)) return ok(null)
   const anchor = direction === 'before' ? loadedDomain.at(0) : loadedDomain.at(loadedDomain.size - 1)

@@ -31,6 +31,27 @@ export function validateMaxItems(value: number): VirtualError | null {
   }
 }
 
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Whether the parts of a sequence patch can be read. What they say is for the sequence to judge. */
+export function isSequencePatch(patch: unknown): boolean {
+  return isRecord(patch) && (patch['type'] === 'move' || (patch['type'] === 'splice' && Array.isArray(patch['inserted'])))
+}
+
+/** The refusal of a batch that cannot be read or that belongs to an earlier layout. */
+export function measurementBatchFailure(
+  batch: { readonly generation: number; readonly measurements: readonly unknown[] },
+  activeGeneration: number,
+): VirtualResult<never> | null {
+  if (!isRecord(batch) || !Array.isArray(batch.measurements)) {
+    return fail('transition-rejection', 'virtual-layout-measurement-invalid', 'A measurement batch requires a generation and a list of measurements.', { batch })
+  }
+  return batch.generation === activeGeneration ? null
+    : fail('transition-rejection', 'virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration })
+}
+
 export function preflightSequenceSplice(
   domain: { readonly size: number; readonly maxItems: number },
   index: number,

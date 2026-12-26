@@ -1,5 +1,4 @@
-import { rectanglesIntersect } from '@sectile/core/geometry'
-import type { VirtualInsets, VirtualMeasurementShrink, VirtualQueryInput, VirtualRect } from './layout.js'
+import { placedIn, type VirtualInsets, type VirtualMeasurementShrink, type VirtualQueryInput, type VirtualRect } from './layout.js'
 
 interface PrefetchBounds {
   readonly prefetch?: { readonly baseBounds: VirtualRect; readonly maxItems: number }
@@ -10,7 +9,7 @@ export function prepareVirtualPrefetch(input: PrefetchBounds): ((rect: VirtualRe
   const prefetch = input.prefetch
   if (prefetch === undefined) return undefined
   let extra = 0
-  return (rect, outsideBase) => (!outsideBase && rectanglesIntersect(rect, prefetch.baseBounds)) || ++extra <= prefetch.maxItems
+  return (rect, outsideBase) => (!outsideBase && placedIn(rect, prefetch.baseBounds)) || ++extra <= prefetch.maxItems
 }
 
 export function largestMeasurementShrink(

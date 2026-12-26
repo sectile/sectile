@@ -9,10 +9,10 @@ import {
 import { unwrap } from '@sectile/core/result'
 import { createRect, isFiniteRect } from '@sectile/core/geometry'
 import { blockedRepairBound, createBlockedVector, createOwnedBlockedVector, type BlockedVector, useBlockedRepair } from '../indexes/blocked-vector.js'
-import { fail, noOp, ok, preflightSequenceSplice } from '../foundation.js'
+import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok, preflightSequenceSplice } from '../foundation.js'
 import { recordRepairDiagnostics } from './repair-diagnostics.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, rectanglesIntersect, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualRect, type VirtualScrollAlignment,
@@ -177,7 +177,7 @@ export function tryQuerySpatialLayout<ID extends StableID>(state: SpatialLayoutS
       index: candidate.baseIndex,
       zIndex: candidate.zIndex,
       rect: candidate.value.rect,
-      visible: rectanglesIntersect(candidate.value.rect, normalized.value.viewport),
+      visible: placedIn(candidate.value.rect, normalized.value.viewport),
     }))
   } else {
     const candidates: IndexedSpatialItem<ID>[] = []
@@ -188,7 +188,7 @@ export function tryQuerySpatialLayout<ID extends StableID>(state: SpatialLayoutS
       candidates.push({ value: candidate.value, index, zIndex: candidate.zIndex })
     }
     for (const item of data.value.overlay.values()) {
-      if (item === null || !rectanglesIntersect(item.rect, normalized.value.renderBounds)) continue
+      if (item === null || !placedIn(item.rect, normalized.value.renderBounds)) continue
       const index = state.domain.indexOf(item.id)
       if (index === null) continue
       if (prefetch?.(item.rect) === false) return tryQuerySpatialLayout(state, { viewport, overscan })
@@ -200,7 +200,7 @@ export function tryQuerySpatialLayout<ID extends StableID>(state: SpatialLayoutS
       index: candidate.index,
       zIndex: candidate.zIndex,
       rect: candidate.value.rect,
-      visible: rectanglesIntersect(candidate.value.rect, normalized.value.viewport),
+      visible: placedIn(candidate.value.rect, normalized.value.viewport),
     }))
   }
   return ok(Object.freeze({
@@ -218,18 +218,22 @@ export function applySpatialMeasurements<ID extends StableID>(state: SpatialLayo
 }
 
 export function tryApplySpatialMeasurements<ID extends StableID>(state: SpatialLayoutState<ID>, batch: VirtualMeasurementBatch<SpatialMeasurement<ID>, ID>): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
-  if (batch.generation !== state.generation) return fail('transition-rejection', 'virtual-layout-measurement-stale', 'Measurement generation is stale.', { generation: batch.generation, activeGeneration: state.generation })
+  const refused = measurementBatchFailure(batch, state.generation)
+  if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
   const data = getInternals(state)
   if (!data.ok) return data
   const replacements = new Map<ID, SpatialItem<ID>>()
+  const seen = new Set<ID>()
   for (const measurement of batch.measurements) {
-    const current = state.domain.contains(measurement.id)
-      ? spatialItemByID(data.value, measurement.id)
-      : undefined
-    if (current === undefined || replacements.has(measurement.id) || !validRect(measurement.rect)) return fail('transition-rejection', 'virtual-layout-measurement-invalid', 'Invalid spatial measurement.', { measurement })
-    const rect = createRect(measurement.rect)
-    if (!sameRect(current.rect, rect)) replacements.set(measurement.id, Object.freeze({ ...current, rect }))
+    const { id, rect: measured } = isRecord(measurement) ? measurement : { id: undefined, rect: undefined }
+    const current = id !== undefined && state.domain.contains(id) ? spatialItemByID(data.value, id) : undefined
+    if (id === undefined || current === undefined || seen.has(id) || !isRecord(measured) || !validRect(measured)) {
+      return fail('transition-rejection', 'virtual-layout-measurement-invalid', 'Invalid spatial measurement.', { measurement })
+    }
+    seen.add(id)
+    const rect = createRect(measured)
+    if (!sameRect(current.rect, rect)) replacements.set(id, Object.freeze({ ...current, rect }))
   }
   if (replacements.size === 0) return noOp(state)
   const anchor = batch.anchor
@@ -249,10 +253,17 @@ function invalidSpatialMutation(message: string, details?: Readonly<Record<strin
 }
 
 export function tryApplySpatialMutation<ID extends StableID>(state: SpatialLayoutState<ID>, mutation: SpatialMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
-  if (mutation.type !== 'replace' && mutation.type !== 'update' && mutation.type !== 'patch') return invalidSpatialMutation('Spatial mutation type is unsupported.', { mutation })
+  if (!isRecord(mutation) || (mutation.type !== 'replace' && mutation.type !== 'update' && mutation.type !== 'patch')) return invalidSpatialMutation('Spatial mutation type is unsupported.', { mutation })
+  if (!readableSpatialMutation(mutation)) return invalidSpatialMutation('A spatial mutation requires lists of items and identities.', { mutation })
   if (mutation.type === 'patch') return tryApplySpatialPatch(state, mutation, anchor)
   if (mutation.type === 'update') return tryApplySpatialUpdate(state, mutation, anchor)
   return replaceSpatialItems(state, mutation.items, anchor)
+}
+
+function readableSpatialMutation<ID extends StableID>(mutation: SpatialMutation<ID>): boolean {
+  if (mutation.type === 'replace') return Array.isArray(mutation.items)
+  if (mutation.type === 'patch') return isSequencePatch(mutation.patch) && Array.isArray(mutation.inserted)
+  return [mutation.remove, mutation.upsert].every((list) => list === undefined || Array.isArray(list))
 }
 
 function replaceSpatialItems<ID extends StableID>(
@@ -346,10 +357,6 @@ function tryApplySpatialPatch<ID extends StableID>(
     const generation = nextGeneration(state.generation)
     if (!generation.ok) return generation
     const next = createDerivedState(domain.value, state.maxItems, generation.value, data.value)
-    recordRepairDiagnostics(next, {
-      mode: 'incremental', changed: patch.count, touchedBlocks: 0,
-      copiedNodes: 0, copiedEntries: 0, rebuiltItems: 0, repairBound: spatialOverlayLimit(state.items.size),
-    })
     return ok(Object.freeze({
       state: next,
       scrollDelta: anchorDelta(before, anchorRect(next, anchor)),
@@ -358,8 +365,9 @@ function tryApplySpatialPatch<ID extends StableID>(
   if (patch.inserted.length !== mutation.inserted.length) {
     return invalidSpatialMutation('Spatial inserted items must match the patched identities.')
   }
+  // The layout's own ceiling counts in every form of a change, not the one of the domain it was created with.
   const preflight = preflightSequenceSplice(
-    state.domain,
+    { size: state.domain.size, maxItems: state.maxItems },
     patch.index,
     patch.deleteCount,
     patch.inserted.length,
@@ -429,12 +437,6 @@ function tryApplySpatialPatch<ID extends StableID>(
           repairBound,
         )
       : applySpatialOverlayChanges(state, data.value, domain.value, geometryChanges.changes, generation.value)
-  if (geometryChanges.changed === 0) {
-    recordRepairDiagnostics(next, {
-      mode: 'incremental', changed: patch.deleteCount + frozenInserted.length, touchedBlocks: 0,
-      copiedNodes: 0, copiedEntries: 0, rebuiltItems: 0, repairBound,
-    })
-  }
   return ok(Object.freeze({
     state: next,
     scrollDelta: anchorDelta(before, anchorRect(next, anchor)),
@@ -819,11 +821,13 @@ function canonicalizeSpatialItem<ID extends StableID>(
   errorClass: 'construction' | 'transition-rejection',
   expectedID?: ID,
 ): VirtualResult<SpatialItem<ID>> {
+  if (!isRecord(item as unknown)) return fail(errorClass, 'virtual-layout-geometry-invalid', 'A spatial item requires an identity and a rectangle.', { item })
   const id = item.id
   if (expectedID !== undefined && id !== expectedID) {
     return invalidSpatialMutation('Spatial inserted items must match the patched identities.')
   }
   const inputRect = item.rect
+  if (!isRecord(inputRect as unknown)) return fail(errorClass, 'virtual-layout-geometry-invalid', 'A spatial item requires a rectangle.', { id })
   const rect = Object.freeze({
     x: inputRect.x,
     y: inputRect.y,
@@ -846,6 +850,7 @@ function validateItems<ID extends StableID>(
   maxItems: number,
   existingDomain?: Sequence<ID>,
 ): VirtualResult<{ readonly domain: Sequence<ID>; readonly items: readonly SpatialItem<ID>[] }> {
+  if (!Array.isArray(items as unknown)) return fail('construction', 'virtual-layout-geometry-invalid', 'Spatial items must be a list.', { items })
   if (items.length > maxItems) return fail('resource-rejection', 'item-ceiling-exceeded', 'Spatial items exceed maxItems.', { size: items.length, maxItems })
   if (existingDomain !== undefined && existingDomain.size !== items.length) {
     return fail('construction', 'virtual-layout-domain-mismatch', 'Spatial domain and items must have the same size.', { domainSize: existingDomain.size, itemSize: items.length })
@@ -956,10 +961,10 @@ function contentSize<ID extends StableID>(root: SpatialNode<ID> | null): { reado
 
 function queryNode<ID extends StableID>(node: SpatialNode<ID> | null, bounds: VirtualRect, output: SpatialTreeItem<ID>[],
   prefetch: ReturnType<typeof prepareVirtualPrefetch>, overlay: ReadonlyMap<ID, unknown>): boolean {
-  if (node === null || !rectanglesIntersect(node.bounds, bounds)) return true
+  if (node === null || !placedIn(node.bounds, bounds)) return true
   if (node.items !== null) {
     for (const item of node.items) {
-      if (!rectanglesIntersect(item.value.rect, bounds)) continue
+      if (!placedIn(item.value.rect, bounds)) continue
       if (prefetch !== undefined) {
         if (overlay.has(item.value.id)) continue
         if (!prefetch(item.value.rect)) return false

@@ -399,7 +399,8 @@ function updateNode(
     while (middle < to && changes[middle]![0] < boundary) middle += 1
     const left = updateNode(current.left, start, changes, from, middle)
     const right = updateNode(current.right, boundary, changes, middle, to)
-    return left === current.left && right === current.right ? node : branch(left, right)
+    // A run that gets a size of its own in the middle becomes a tree, so the two sides may no longer be of one height.
+    return left === current.left && right === current.right ? node : join(left, right)!
   }
   if (node.kind === 'leaf') {
     const entries = [...node.entries]

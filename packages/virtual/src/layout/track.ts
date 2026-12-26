@@ -44,7 +44,8 @@ function firstIntersecting(index: ExtentIndex, gap: number, offset: number): num
     const start = (index.offsetAt(middle) ?? 0) + gap * middle
     const extent = index.extentAt(middle)
     const value = extent === null ? 0 : extentValue(extent)
-    if (start + value <= offset) low = middle + 1
+    // An item without extent is still there when it lies on the edge, where one with an extent only touches it.
+    if (start + value < offset || (value > 0 && start + value === offset)) low = middle + 1
     else high = middle
   }
   return low
@@ -52,8 +53,12 @@ function firstIntersecting(index: ExtentIndex, gap: number, offset: number): num
 
 function directRangeStart(index: ExtentIndex, offset: number): number {
   if (offset <= 0) return 0
-  if (offset >= index.totalExtent) return index.size
-  return index.locateOffset(offset)?.index ?? index.size
+  if (offset > index.totalExtent) return index.size
+  const location = offset === index.totalExtent ? null : index.locateOffset(offset)
+  let start = location?.index ?? index.size
+  // Items without extent lie before the one that starts on the edge.
+  if (location === null || location.offsetWithin === 0) while (start > 0 && extentValue(index.extentAt(start - 1)!) === 0) start -= 1
+  return start
 }
 
 function directRangeEnd(index: ExtentIndex, offset: number): number {
@@ -70,7 +75,7 @@ function firstStartingAtOrAfter(index: ExtentIndex, gap: number, offset: number)
   while (low < high) {
     const middle = low + Math.floor((high - low) / 2)
     const start = (index.offsetAt(middle) ?? 0) + gap * middle
-    if (start < offset) low = middle + 1
+    if (start < offset || (start === offset && extentValue(index.extentAt(middle)!) === 0)) low = middle + 1
     else high = middle
   }
   return low

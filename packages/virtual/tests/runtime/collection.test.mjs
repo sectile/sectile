@@ -138,9 +138,11 @@ test('ISSUE-098: raw resolvers cannot move the preflight cardinality boundary', 
   let calls = 0
   const created = tryCreateVirtualCollection(
     growing,
-    (value, index) => {
+    (...input) => {
       calls += 1
-      growing.push(item(`appended-${index}`))
+      assert.equal(input.length, 1, 'a name belongs to the value and not to its place')
+      const [value] = input
+      growing.push(item('appended'))
       return value.id
     },
     { maxItems: 1 },
@@ -184,10 +186,23 @@ test('COL-01: raw replacements resolve only the changed value window and reuse s
   assert.deepEqual(previous.domain.ids, ['a', 'b', 'c'])
 
   const equivalentArray = Object.freeze([...items])
-  assert.equal(
-    replaceVirtualCollection(next, equivalentArray, resolver),
-    next,
+  const settled = replaceVirtualCollection(next, equivalentArray, resolver)
+  assert.equal(settled.domain, next.domain)
+  assert.deepEqual([settled.change, settled.valueChange], [null, null], 'a change is told once')
+  assert.equal(replaceVirtualCollection(settled, [...items], resolver), settled)
+})
+
+test('COL-01: a replacement that also changes a kept value tells both changes', () => {
+  const source = [item('a'), item('b'), item('c'), item('d')]
+  const next = replaceVirtualCollection(
+    createVirtualCollection(source, getID),
+    [source[0], item('x'), item('b', 'longer'), source[2], source[3]],
+    getID,
   )
+  assert.deepEqual(next.domain.ids, ['a', 'x', 'b', 'c', 'd'])
+  assert.notEqual(next.change, null)
+  const { index, count } = next.valueChange
+  assert.ok(index <= 2 && index + count > 2, 'the window of the values reaches the changed one')
 })
 
 test('COL-01: value-only replacements retain the identity owner and expose a bounded value window', () => {
@@ -223,10 +238,19 @@ test('COL-01: value-dependent extent repair is bounded to the changed value wind
     domain: previous.domain,
     extents: createExtentIndex([
       createEstimatedVirtualExtent(2, source[0], 0),
-      createExactVirtualExtent(3),
+      createEstimatedVirtualExtent(3, source[1], 1),
       createEstimatedVirtualExtent(4, source[2], 2),
     ]),
   }
+  const measured = {
+    domain: previous.domain,
+    extents: createExtentIndex([createExactVirtualExtent(2), createExactVirtualExtent(3), createExactVirtualExtent(4)]),
+  }
+  assert.deepEqual(
+    reconcileVirtualCollectionValueExtents(measured, next, { kind: 'estimated', estimate: (value) => value.label.length }),
+    [],
+    'a measured extent stays until it is measured again',
+  )
   const updates = reconcileVirtualCollectionValueExtents(
     state,
     next,
@@ -443,6 +467,15 @@ test('COL-03: size and lane policies resolve finite canonical geometry', () => {
     }),
     'virtual-lane-policy-invalid',
   )
+  for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, -1, '10', undefined]) {
+    for (const policy of [{ kind: 'fixed', extent: invalid }, { kind: 'estimated', estimate: invalid }, { kind: 'estimated', estimate: () => invalid }]) {
+      rejectsWithCode(() => createVirtualExtent(policy, item('a'), 0), 'virtual-size-policy-invalid')
+    }
+    rejectsWithCode(() => resolveVirtualLaneGeometry(invalid, { kind: 'fixed', count: 1 }), 'virtual-lane-policy-invalid')
+    rejectsWithCode(() => resolveVirtualLaneGeometry(500, { kind: 'fixed', count: invalid }), 'virtual-lane-policy-invalid')
+    rejectsWithCode(() => resolveVirtualLaneGeometry(500, { kind: 'responsive', minExtent: invalid, maxCount: 4 }), 'virtual-lane-policy-invalid')
+    if (invalid !== undefined) rejectsWithCode(() => resolveVirtualLaneGeometry(500, { kind: 'fixed', count: 2, gap: invalid }), 'virtual-lane-policy-invalid')
+  }
 
   assert.deepEqual(
     createEstimatedVirtualExtent(5, item('a'), 0),

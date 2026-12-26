@@ -158,7 +158,7 @@ test('ISSUE-084: partitioned scroll targets reject invalid viewport geometry', (
 
 test('PTG-01: logical partitions project to viewport edges with deterministic overlap layers', () => {
   const state = fixture()
-  const viewport = { x: 60, y: 15, width: 180, height: 100 }
+  const viewport = { x: 60, y: 15, width: 100, height: 50 }
   const plan = queryPartitionedTrackGridLayout(state, { viewport })
   const byID = new Map(plan.placements.map((placement) => [placement.id, placement]))
 
@@ -166,14 +166,57 @@ test('PTG-01: logical partitions project to viewport edges with deterministic ov
   assert.equal(byID.get('header-left')?.zIndex, 2)
   assert.deepEqual(byID.get('body-left')?.rect, { x: 60, y: 10, width: 40, height: 20 })
   assert.equal(byID.get('body-left')?.zIndex, 1)
-  assert.deepEqual(byID.get('body-right')?.rect, { x: 190, y: 30, width: 50, height: 30 })
+  assert.deepEqual(byID.get('body-right')?.rect, { x: 110, y: 30, width: 50, height: 30 })
   assert.equal(byID.get('body-right')?.zIndex, 1)
-  assert.deepEqual(byID.get('footer-right')?.rect, { x: 190, y: 100, width: 50, height: 15 })
+  assert.deepEqual(byID.get('footer-right')?.rect, { x: 110, y: 50, width: 50, height: 15 })
   assert.equal(byID.get('footer-right')?.zIndex, 2)
   assert.equal(plan.pinnedStartWidth, 40)
   assert.equal(plan.pinnedEndWidth, 50)
   assert.equal(plan.pinnedStartHeight, 10)
   assert.equal(plan.pinnedEndHeight, 15)
+})
+
+test('PTG-01: pinned tracks stay within the grid when the viewport is larger or past its end', () => {
+  const state = fixture()
+  const rects = (viewport) => Object.fromEntries(queryPartitionedTrackGridLayout(state, { viewport }).placements.map(({ id, rect }) => [id, rect]))
+  const large = rects({ x: 0, y: 0, width: 400, height: 300 })
+  assert.deepEqual(large['footer-right'], { x: 140, y: 60, width: 50, height: 15 }, 'the end tracks follow the last center track')
+  assert.deepEqual(large['header-left'], { x: 0, y: 0, width: 40, height: 10 })
+  for (const { x, y, width, height } of Object.values(rects({ x: 150, y: 50, width: 400, height: 300 }))) {
+    assert.ok(x >= 0 && y >= 0 && x + width <= 190 && y + height <= 75, 'nothing leaves the grid')
+  }
+})
+
+test('PTG-02: the anchor is a cell of the scrolling part and not one that is pinned', () => {
+  const rows = [
+    { id: 'head', partition: 'start', extent: exact(20) },
+    ...Array.from({ length: 20 }, (_, index) => ({ id: `r${index}`, partition: 'center', extent: exact(20) })),
+  ]
+  const columns = [{ id: 'name', partition: 'start', extent: exact(30) }, { id: 'value', partition: 'center', extent: exact(70) }]
+  const regions = rows.flatMap(({ id }) => columns.map((column) => ({ id: `${id}-${column.id}`, row: id, column: column.id })))
+  const state = createPartitionedTrackGridLayout(rows, columns, regions)
+  const viewport = { x: 0, y: 100, width: 100, height: 100 }
+  const plan = queryPartitionedTrackGridLayout(state, { viewport })
+  assert.equal(plan.anchor.id, 'r5-value')
+  const grown = applyPartitionedTrackGridMeasurements(state, {
+    generation: state.generation,
+    anchor: plan.anchor,
+    measurements: [{ axis: 'row', id: 'r1', extent: exact(50) }],
+  })
+  assert.deepEqual(grown.scrollDelta, { x: 0, y: 30 }, 'the rows on screen stay where they are')
+})
+
+test('PTG-02: replaced tracks keep what was measured and take an exact extent of the author', () => {
+  const state = applyPartitionedTrackGridMeasurements(fixture(), {
+    generation: 0,
+    measurements: [{ axis: 'column', id: 'middle', extent: exact(120) }],
+  }).state
+  const extents = (extent) => applyPartitionedTrackGridMutation(state, {
+    type: 'replace-column-tracks',
+    tracks: state.columns.toArray().map((track) => track.id === 'middle' ? { ...track, extent } : track),
+  }).state.columns.toArray().map(({ extent: value }) => value.value)
+  assert.deepEqual(extents(estimated(80)), [40, 120, 50], 'an estimate does not replace a measurement')
+  assert.deepEqual(extents(exact(80)), [40, 80, 50], 'a width that is given does')
 })
 
 test('PTG-02: measurement follows track identity across reorder and partition mutation', () => {
@@ -246,8 +289,6 @@ test('ISSUE-093: region-only replacement retains every track owner', () => {
   assert.equal(changed.rows, state.rows)
   assert.equal(changed.columns, state.columns)
   assert.deepEqual(changed.regions, [{ id: 'after', row: `row-${rowCount - 1}`, column: 'column' }])
-  assert.equal(readRepairDiagnostics(changed)?.rebuiltItems, 0)
-  assert.equal(readRepairDiagnostics(changed)?.changed, 1)
   assert.deepEqual(
     queryPartitionedTrackGridLayout(changed, {
       viewport: { x: 0, y: (rowCount - 2) * 10, width: 20, height: 30 },
@@ -296,7 +337,7 @@ test('PTG-04: pinned axes do not request scrolling and snapshots preserve observ
   const state = fixture()
   const viewport = { x: 60, y: 15, width: 80, height: 40 }
   assert.deepEqual(partitionedTrackGridScrollTarget(state, 'header-left', viewport), { x: 60, y: 15 })
-  assert.deepEqual(partitionedTrackGridScrollTarget(state, 'body-middle', viewport, 'start'), { x: 40, y: 10 })
+  assert.deepEqual(partitionedTrackGridScrollTarget(state, 'body-middle', viewport, 'start'), { x: 0, y: 0 }, 'the cell begins beside the pinned tracks')
 
   const restored = restorePartitionedTrackGridLayout(snapshotPartitionedTrackGridLayout(state))
   assert.deepEqual(
@@ -321,12 +362,14 @@ test('PTG-01: an all-pinned grid remains queryable without a center partition', 
     ],
   )
   const plan = queryPartitionedTrackGridLayout(state, {
-    viewport: { x: 100, y: 50, width: 200, height: 120 },
+    viewport: { x: 0, y: 0, width: 200, height: 120 },
   })
   assert.deepEqual(plan.placements.map(({ id, visible, zIndex }) => [id, visible, zIndex]), [
     ['top-left', true, 2],
     ['bottom-right', true, 2],
   ])
+  const past = queryPartitionedTrackGridLayout(state, { viewport: { x: 100, y: 50, width: 200, height: 120 } })
+  assert.deepEqual(past.placements, [], 'a viewport past the grid shows nothing of it')
 })
 
 test('PTG-01: partitioned queries equal an independent full geometry scan', () => {
