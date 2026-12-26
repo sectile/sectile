@@ -54,12 +54,9 @@ export interface ElementHandle {
   focus(options?: FocusOptions): void
 }
 
-export interface ConnectedElement<Connection> {
-  readonly handle: ElementHandle
-  readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
+export interface ConnectedElements<Connection> {
   /** False while the component is kept alive without being shown. It has no connection then. */
   readonly active: ComputedRef<boolean>
-  readonly setElement: (node: unknown) => void
   current(): Connection | undefined
   /** Puts a new connection in the place of the present one, for a control that was made again or that shows another element. */
   reconnect(): void
@@ -69,47 +66,65 @@ export interface ConnectedElement<Connection> {
   ): ElementRegistry<ID>
 }
 
-export function useConnectedElement<Connection extends ElementConnection>(
-  connect: (root: HTMLElement) => Connection | undefined,
-): ConnectedElement<Connection> {
-  const element = shallowRef<HTMLElement>(), active = useHostActive()
+/** Keeps a connection while the component shows all elements that `read` waits for, and none without them. */
+export function useConnectedElements<Connection extends Pick<ElementConnection, 'disconnect'>, Elements>(
+  read: () => Elements | undefined, connect: (elements: Elements) => Connection | undefined,
+): ConnectedElements<Connection> {
+  const active = useHostActive()
   const registries: (() => void)[] = []
   let connection: Connection | undefined, alive = true, mounted = false
   const reconnect = (): void => replaceConnection(() => {
     connection?.disconnect()
     connection = undefined
-    const root = element.value
-    if (!alive || !mounted || !active.value || root === undefined) return
-    connection = connect(root)
+    const elements = alive && mounted && active.value ? read() : undefined
+    if (elements === undefined) return
+    connection = connect(elements)
     for (const refresh of registries) refresh()
   })
   onMounted(() => { mounted = true; reconnect() })
-  watch([active, element], reconnect, { flush: 'sync' })
-
-  // An element that is rendered as another one loses the focus, which belongs to the control all the same.
-  let left: HTMLElement | undefined
-  onBeforeUpdate(() => { left = element.value !== undefined && holdsFocus(element.value) ? element.value : undefined })
-  onUpdated(() => {
-    if (left !== undefined && left !== element.value) connection?.focusCurrent()
-    left = undefined
-  })
-  onBeforeUnmount(() => {
-    alive = false
-    element.value = undefined
-  })
+  watch([active, read], reconnect, { flush: 'sync' })
+  onBeforeUnmount(() => { alive = false; reconnect() })
   return {
-    element, active, reconnect,
-    handle: {
-      get element() { return element.value ?? null },
-      focus: (options) => { connection?.focusCurrent(options) },
-    },
-    setElement: (node) => { if (alive) element.value = resolvePresenceElement(node) },
+    active, reconnect,
     current: () => connection,
     registry: (bind, free) => {
       const registry = createElementRegistry(() => connection, bind, free)
       registries.push(registry.refresh)
       return registry
     },
+  }
+}
+
+/** Brings the focus back to an element that is rendered as another one, since it belongs to the control all the same. */
+export function useKeptFocus(element: Readonly<ShallowRef<HTMLElement | undefined>>, focus: () => void): void {
+  let left: HTMLElement | undefined
+  onBeforeUpdate(() => { left = element.value !== undefined && holdsFocus(element.value) ? element.value : undefined })
+  onUpdated(() => {
+    if (left !== undefined && left !== element.value) focus()
+    left = undefined
+  })
+}
+
+export interface ConnectedElement<Connection> extends ConnectedElements<Connection> {
+  readonly handle: ElementHandle
+  readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
+  readonly setElement: (node: unknown) => void
+}
+
+export function useConnectedElement<Connection extends ElementConnection>(
+  connect: (root: HTMLElement) => Connection | undefined,
+): ConnectedElement<Connection> {
+  const element = shallowRef<HTMLElement>()
+  const connected = useConnectedElements(() => element.value, connect), { current } = connected
+  useKeptFocus(element, () => { current()?.focusCurrent() })
+  onBeforeUnmount(() => { element.value = undefined })
+  return {
+    ...connected, element,
+    handle: {
+      get element() { return element.value ?? null },
+      focus: (options) => { current()?.focusCurrent(options) },
+    },
+    setElement: (node) => { element.value = resolvePresenceElement(node) },
   }
 }
 

@@ -1,4 +1,4 @@
-import {TransferRoot,TransferItem,type TransferExpose,type TransferRootSlotProps,type TransferMoveProposal} from '@sectile/vue/transfer'
+import {TransferRoot,TransferItem,type TransferExpose,type TransferRootSlotProps,type TransferMovedItems} from '@sectile/vue/transfer'
 import { shallowRef, type ShallowRef } from 'vue'
 import { createDataTransferFormat, useDragSource, useDropTarget, type DataTransferSnapshot, type DataTransferRequest, type UseDataTransferReturn } from '@sectile/vue/drag-drop'
 const externalFormat = createDataTransferFormat({ type: 'application/vnd.sectile.parcel+json', maxBytes: 512,
@@ -23,7 +23,16 @@ useDragSource({ element: document.createElement('button'), format: externalForma
 // @ts-expect-error Publication remains owned by the bridge.
 nativeSource.snapshot.value = undefined
 const nodes=[{id:'available',parentID:null},{id:'assigned',parentID:null},{id:'item',parentID:'available'}] as const
-new TransferRoot({nodes,sourceID:'available',targetID:'assigned',sourceValue:['item'],onMove:proposal=>{const exact:TransferMoveProposal<'available'|'assigned'|'item'>=proposal;void exact},'onUpdate:sourceValue':values=>{const exact:readonly ('available'|'assigned'|'item')[]=values;void exact}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',sourceValue:['item'],onMove:moved=>{const exact:TransferMovedItems<'available'|'assigned'|'item'>=moved;void exact},'onUpdate:sourceValue':values=>{const exact:readonly ('available'|'assigned'|'item')[]=values;void exact}})
+interface Person { readonly id: string; readonly parentID: string | null; readonly email: string }
+declare const people: readonly Person[]
+new TransferRoot({ nodes: people, sourceID: 'available', targetID: 'assigned',
+  'onUpdate:nodes': (next) => { const email: string | undefined = next[0]?.email; void email },
+  onMove: ({ from, ids, nodes: next }) => { const exact: readonly [from: 'source' | 'target', ids: readonly string[], next: readonly Person[]] = [from, ids, next]; void exact } })
+// @ts-expect-error A moved record has the fields that the application gave it, and no others.
+new TransferRoot({ nodes: people, sourceID: 'available', targetID: 'assigned', 'onUpdate:nodes': (next) => next[0]?.phone })
+// @ts-expect-error A parent is one of the nodes.
+new TransferRoot({ nodes: [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'missing' }], sourceID: 'left', targetID: 'right' })
 // @ts-expect-error Bucket IDs cannot widen the canonical source domain.
 new TransferRoot({nodes,sourceID:'missing',targetID:'assigned'})
 // @ts-expect-error Pane selections retain source identity types.
