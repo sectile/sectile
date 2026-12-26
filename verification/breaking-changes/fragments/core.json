@@ -89,29 +89,33 @@
       "id": "WI-014:menu-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./menu" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./menu" }
+      "symbols": ["Tree declaration closure", "tryCreateMenuState", "applyMenuEvent", "MenuEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./menu" },
+      "removalReason": "An open path starts at a root item, and the cursor stands in the innermost open submenu or on its item; other states give disconnected-menu-open-path or menu-cursor-beside-open-path. escape closes the innermost open submenu and then the menu, and close-submenu never closes the menu. invoke on an item with a submenu opens it. An event that changes nothing returns the same state, and an unknown one gives invalid-menu-event. open-popup also takes focus: 'first' or 'last'. applyMenuEvent takes rules, where persistent marks a menu that is a part of the page. createMenuController holds the state of a menu, its owner's open value and its typed text."
     },
     {
       "id": "WI-014:menu-button-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./menu-button" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./menu-button" }
+      "symbols": ["Tree declaration closure", "tryCreateMenuButtonState", "applyMenuButtonEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./menu-button" },
+      "removalReason": "The states and events of ./menu apply, with the changes named there."
     },
     {
       "id": "WI-014:menubar-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./menubar" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./menubar" }
+      "symbols": ["Tree declaration closure", "createMenubarState", "tryCreateMenubarState", "applyMenubarEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./menubar" },
+      "removalReason": "A menu bar is always open, so the creation functions take no open argument: pass the current item second and the open path third. Running an item, escape and close-popup close the submenus and go to the root item that owns them, with a focus command and never restore-focus. The other changes of ./menu apply. MenubarPolicies is exported."
     },
     {
       "id": "WI-014:navigation-menu-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./navigation-menu" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./navigation-menu" }
+      "symbols": ["Tree declaration closure", "createNavigationMenuState", "tryCreateNavigationMenuState", "applyNavigationMenuEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./navigation-menu" },
+      "removalReason": "A navigation menu is always open and changes as ./menubar does."
     },
     {
       "id": "WI-014:reorder-grid-closure",

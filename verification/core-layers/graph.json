@@ -1616,6 +1616,11 @@
     },
     {
       "source": "src/internal/composites/menu.composite.ts",
+      "target": "src/structures/sequence.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/menu.composite.ts",
       "target": "src/structures/tree.ts",
       "kind": "import"
     },
@@ -2686,18 +2691,18 @@
     },
     {
       "source": "src/menu-button.ts",
-      "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
-    },
-    {
-      "source": "src/menu-button.ts",
       "target": "src/menu.ts",
       "kind": "export"
     },
     {
-      "source": "src/menu-button.ts",
-      "target": "src/menu.ts",
-      "kind": "export"
+      "source": "src/menu.ts",
+      "target": "src/adapter-runtime.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/menu.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
     },
     {
       "source": "src/menu.ts",
@@ -2707,7 +2712,12 @@
     {
       "source": "src/menu.ts",
       "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/menu.ts",
+      "target": "src/owned-controller.ts",
+      "kind": "import"
     },
     {
       "source": "src/menu.ts",
@@ -2725,18 +2735,13 @@
       "kind": "import"
     },
     {
-      "source": "src/menubar.ts",
-      "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
+      "source": "src/menu.ts",
+      "target": "src/typeahead.ts",
+      "kind": "import"
     },
     {
       "source": "src/menubar.ts",
       "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
-    },
-    {
-      "source": "src/menubar.ts",
-      "target": "src/menu.ts",
       "kind": "export"
     },
     {
@@ -2867,16 +2872,6 @@
     {
       "source": "src/navigation-menu.ts",
       "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
-    },
-    {
-      "source": "src/navigation-menu.ts",
-      "target": "src/internal/composites/menu.composite.ts",
-      "kind": "export"
-    },
-    {
-      "source": "src/navigation-menu.ts",
-      "target": "src/menu.ts",
       "kind": "export"
     },
     {
@@ -4562,11 +4557,15 @@
       "source": "src/menu.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/adapter-runtime.ts",
+        "src/interaction.ts",
         "src/internal/composites/menu.composite.ts",
         "src/internal/composites/menu.composite.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
-        "src/structures/tree.ts"
+        "src/structures/tree.ts",
+        "src/typeahead.ts"
       ]
     },
     {
@@ -4575,8 +4574,6 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/composites/menu.composite.ts",
-        "src/internal/composites/menu.composite.ts",
-        "src/menu.ts",
         "src/menu.ts"
       ]
     },
@@ -4586,8 +4583,6 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/composites/menu.composite.ts",
-        "src/internal/composites/menu.composite.ts",
-        "src/menu.ts",
         "src/menu.ts"
       ]
     },
@@ -4652,8 +4647,6 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/composites/menu.composite.ts",
-        "src/internal/composites/menu.composite.ts",
-        "src/menu.ts",
         "src/menu.ts",
         "src/structures/tree.ts"
       ]
@@ -5193,10 +5186,11 @@
       "module": "src/adapter-runtime.ts",
       "directDependents": [
         "src/choice-controller.ts",
+        "src/menu.ts",
         "src/owned-controller.ts",
         "src/timer.ts"
       ],
-      "transitiveDependentCount": 33,
+      "transitiveDependentCount": 37,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5208,7 +5202,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -5564,7 +5562,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 34,
+      "transitiveDependentCount": 38,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5577,7 +5575,11 @@
         "./grid-control",
         "./identity",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -5618,6 +5620,7 @@
         "src/editable.ts",
         "src/feed.ts",
         "src/index.ts",
+        "src/menu.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
         "src/owned-controller.ts",
@@ -5633,7 +5636,7 @@
         "src/toggle-group.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 37,
+      "transitiveDependentCount": 41,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5648,7 +5651,11 @@
         "./grid-control",
         "./interaction",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -5892,7 +5899,7 @@
         "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
-      "transitiveDependentCount": 40,
+      "transitiveDependentCount": 44,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5904,7 +5911,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -6177,7 +6188,7 @@
         "src/internal/kernel/typed-text.ts",
         "src/text-match.ts"
       ],
-      "transitiveDependentCount": 35,
+      "transitiveDependentCount": 39,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6188,7 +6199,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -6377,7 +6392,7 @@
       "directDependents": [
         "src/adapter-runtime.ts"
       ],
-      "transitiveDependentCount": 34,
+      "transitiveDependentCount": 38,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6389,7 +6404,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -6412,7 +6431,7 @@
       "directDependents": [
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 33,
+      "transitiveDependentCount": 37,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6423,7 +6442,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -6615,7 +6638,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 35,
+      "transitiveDependentCount": 39,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6627,7 +6650,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -6939,6 +6966,7 @@
         "src/feed.ts",
         "src/grid-control.ts",
         "src/listbox.ts",
+        "src/menu.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
         "src/pin-input.ts",
@@ -6951,7 +6979,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 31,
+      "transitiveDependentCount": 35,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6962,7 +6990,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -7221,7 +7253,7 @@
         "src/owned-controller.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 34,
+      "transitiveDependentCount": 38,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7233,7 +7265,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -7627,6 +7663,7 @@
         "src/internal/composites/linear-action.composite.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/composites/listbox.composite.ts",
+        "src/internal/composites/menu.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
@@ -7785,7 +7822,7 @@
         "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 32,
+      "transitiveDependentCount": 36,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7796,7 +7833,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",
@@ -7898,10 +7939,11 @@
       "module": "src/typeahead.ts",
       "directDependents": [
         "src/listbox.ts",
+        "src/menu.ts",
         "src/owned-controller.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 32,
+      "transitiveDependentCount": 36,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7912,7 +7954,11 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./menu",
+        "./menu-button",
+        "./menubar",
         "./multi-thumb-slider",
+        "./navigation-menu",
         "./number-field",
         "./pin-input",
         "./quantity-field",

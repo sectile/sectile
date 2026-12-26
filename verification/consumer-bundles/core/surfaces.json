@@ -626,8 +626,10 @@
       "platform": "browser",
       "runtimeExports": [
         "applyMenuEvent",
+        "createMenuController",
         "createMenuModel",
         "createMenuState",
+        "menuIntent",
         "resolveMenuHorizontalArrow",
         "tryCreateMenuModel",
         "tryCreateMenuState"

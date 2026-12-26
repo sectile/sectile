@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "054d4b5c2d5c51ad903b2afcc872d068a3226f0fd84e1f3125bdbd396e020105",
+  "fingerprint": "2edbdb0f08d80d97e3b4181e2adb20d2f32d1097389a5b472f0658eb9c1634bb",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -379,15 +379,15 @@
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "b48b7be45ea9777f8982948cbbcdf5d899bb80455c63845ba9b64046579fa857"
+      "sha256": "adea26b779de31853f2a6f7960ad26b2c7a512f542fecdf0d151c90daf9a97b7"
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "649b5dbe28f975684aa014952c6d576a44959b342cea3b249a5da217afc73b6c"
+      "sha256": "e9f6f3b50d6860032f9808cc61206eb5655fe786558318e72cc895693e1eea33"
     },
     {
       "path": "dist/menubar.d.ts",
-      "sha256": "807f6cb4f7f317612e0fb535a80fc4acd697a2f02f129381e4c11fd869020258"
+      "sha256": "f9f339aab5cd55fac4c6c73041666355229172d3b7e3e92ea730718ebdd56866"
     },
     {
       "path": "dist/meter-group.d.ts",
@@ -403,7 +403,7 @@
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "4a1051d3cb519776d73001ef84243f24f6ad794df0257e97877b4594a2658871"
+      "sha256": "fbbbe37776c7dfee845b228808a82092d99787efaefd7005b39315fe37c72d75"
     },
     {
       "path": "dist/node.d.ts",
@@ -415,7 +415,7 @@
     },
     {
       "path": "dist/overlay/menu-control.d.ts",
-      "sha256": "11875e89bb15f49754effe6c8d7b9f95c7e350522a1d8b46bd622977c0272fc1"
+      "sha256": "b15a4fc49e7dfa8ee83d98c597e5b25d291502160ee64aaf60985333eb2d0b8e"
     },
     {
       "path": "dist/overlay/popup-control.d.ts",

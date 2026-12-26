@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "b73eced52039f106217c32fac9b2a82ec01cee77ba8692e07a2e47673c6b5ae9",
+    "publicSignatureFingerprint": "0d54a9ab49967701b3733308dd54e6bd981deed4faecb8c998de65a34017b247",
     "subpaths": [
       ".",
       "./accordion",
@@ -285,6 +285,8 @@
       "invalid-max-rows",
       "invalid-max-scale",
       "invalid-max-tokens",
+      "invalid-menu-event",
+      "invalid-menu-open",
       "invalid-menu-open-path",
       "invalid-multi-thumb-slider-event",
       "invalid-node",
@@ -410,6 +412,7 @@
       "listbox-target-unavailable",
       "max-tags-exceeded",
       "menu-closed",
+      "menu-cursor-beside-open-path",
       "menu-cursor-hidden",
       "menu-target-hidden",
       "meter-group-maximum-not-positive",
@@ -612,6 +615,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "Every change is told once and in one order, typed text is one search that every list shares, and toasts and timers check what they are given and keep the time that passed."
+    "reason": "A menu that is a part of the page stays open, a menu keeps its place through other items, and one controller serves every menu."
   }
 }

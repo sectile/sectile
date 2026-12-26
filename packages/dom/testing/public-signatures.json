@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "ea6c07eec817ae083d69b3e21a92562b824ea8e39170794f4ac593525faf05e3",
+  "fingerprint": "aeef86ee46c3429e50ab530852994d84dd8522259493ae390ed8a38c65a700d7",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -499,7 +499,7 @@
     },
     {
       "path": "dist/context-menu.d.ts",
-      "sha256": "9ffc6b9e5dac067aee63f083ee4ce8d4df122494ab08656cfc6487afb4cb0200"
+      "sha256": "eec6927eb8b4eedbde59cf1405aaaa6698f55a715336e5f2b1347b73780120ba"
     },
     {
       "path": "dist/data-source.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/internal/focus-loss.d.ts",
-      "sha256": "d2a89d2293ad6dc577e543af29f7060d84891fdd784e5858eb68b708d64ebc71"
+      "sha256": "38ac5f55ebebec8ebbefd0524ca87d57dc0ca91e04839c1d15992190b12df06b"
     },
     {
       "path": "dist/internal/held-pointer.d.ts",
@@ -663,15 +663,15 @@
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "dcded7a44c4f3531e9e6392efe2ce85b0fec8f3818e0e6ca689bea76030e38f8"
+      "sha256": "b7cf5ef2e201d4c9e93ae17052de0caffa657aa81c89d70e94bdab8590e95f5e"
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "9d3bb61bdf9045002db3816cdf2f25cda33c44f7e5db6f36a8e1409c2b94a4b5"
+      "sha256": "25f0bcdef6052f0059640d2b05d281de915243418d311954266865ee8469161b"
     },
     {
       "path": "dist/menubar.d.ts",
-      "sha256": "dc03560a1928d8ed172793275fca40f99dbc24d359b2ffd64abb1708158a635e"
+      "sha256": "0a55db318ba9344d153624b952858215c2ca24fd7a2473d6ac93020add0f4fba"
     },
     {
       "path": "dist/meter-group.d.ts",
@@ -687,7 +687,7 @@
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "7646f5ae57a3e5f76c8634f4f721a56be3fc8e7e397523d1c0cb104ac675004c"
+      "sha256": "6a2cd6269758b653c0476073811d8daba2461e247676b45676e4619923885cb2"
     },
     {
       "path": "dist/number-field.d.ts",
@@ -739,11 +739,15 @@
     },
     {
       "path": "dist/overlay/menu/control.d.ts",
-      "sha256": "bf82c538b4417136be3560e2124674649bb2eade323f1dd25d0c68d97e6b2a12"
+      "sha256": "12ec3c676ff3ced12b1ef453f2be517de83fba494f13a17bd9ef7943eeecd768"
     },
     {
       "path": "dist/overlay/menu/menu-popup.d.ts",
-      "sha256": "87d729257e170f4f31ad0e7468e7dd7ca1812d34e915ceb6f6e84667bd53e55a"
+      "sha256": "0c4a7d68d48dbab47e1b6c2b86401160c120158c2fccda3167144818ef8a2d16"
+    },
+    {
+      "path": "dist/overlay/menu/menu.attributes.d.ts",
+      "sha256": "6a7fe2915e36cd35160533fd76b70f69792cb0f9bec2748772b906f99120b945"
     },
     {
       "path": "dist/overlay/menu/open-intent.d.ts",

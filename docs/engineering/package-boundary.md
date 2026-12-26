@@ -19,6 +19,45 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 menus
+
+A menu bar that ran an item closed itself, although it is a part of the page, and
+each host brought it back in its own way and lost the current item. A submenu could
+be open without a way to it, and another item in the list made a new menu in Vue.
+Core has one controller for every menu now. It knows the menus that are always open,
+keeps the current item and the open submenus through other items, and runs an item
+of a menu that its owner holds open only when it may. DOM and Terminal translate
+the input, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 607,945 → 613,865 | 1,417,769 → 1,437,147 | 1.37% |
+| DOM | 1,419,469 → 1,417,772 | 3,241,554 → 3,249,585 | 0.25% |
+| Terminal | 193,308 → 190,694 | 496,962 → 492,755 | -0.85% |
+| Vue | 989,966 → 989,537 | 2,914,231 → 2,912,935 | -0.04% |
+
+The four packages grow by 1,180 bytes of JavaScript together. The absolute ceilings
+of Core move: the declarations from 347,500 to 356,000 bytes for a measured 353,681,
+the payload from 1,424,500 to 1,444,000 bytes, and the JavaScript from 610,000 to
+616,000 bytes.
+
+A page with nothing but a menu leaves its bundle budget:
+
+| Page with one control | Bytes | With gzip |
+| --- | ---: | ---: |
+| Menu bar of DOM | 84,856 → 92,644 | 27,443 → 30,795 |
+| Context menu of DOM | 133,373 → 141,308 | 41,660 → 44,792 |
+| Menu bar of Vue | 107,299 → 113,864 | 34,818 → 37,778 |
+| Menu button of Vue | 179,940 → 187,544 | 56,732 → 59,977 |
+
+It now carries the controller that keeps a value with its owner (3,309 bytes), which
+every other control carries already, and the rules of a menu that Core did not have:
+how an open submenu follows other items, and which place a request to open means once
+its owner answers. A page with a menu bar, a list box and a select grows by half as
+much, from 172,082 to 176,199 bytes, and everything that Vue exports by 2,067 bytes.
+A smaller path for a menu alone would be a second set of the same rules, so the
+measured sizes become the baseline.
+
 ## December 2026 order of changes, typed names and toasts
 
 A callback that sent another event could lose what the first one still had to tell,

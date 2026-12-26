@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 144; edges: 719; public subpaths: 79; cycles: 0; upward edges: 0.
+Modules: 144; edges: 718; public subpaths: 79; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -29,18 +29,18 @@ Modules: 144; edges: 719; public subpaths: 79; cycles: 0; upward edges: 0.
 | `src/internal/kernel/machine.ts` | 91 | 52 |
 | `src/internal/kernel/indexed-sequence.ts` | 78 | 43 |
 | `src/structures/sequence.ts` | 76 | 43 |
-| `src/interaction.ts` | 37 | 30 |
-| `src/identity.ts` | 34 | 27 |
-| `src/internal/editing/text.editing.ts` | 40 | 27 |
-| `src/internal/runtime/revision.runtime.ts` | 35 | 27 |
-| `src/revision.ts` | 34 | 27 |
-| `src/adapter-runtime.ts` | 33 | 26 |
-| `src/internal/kernel/hangul.ts` | 35 | 26 |
-| `src/internal/kernel/publication.ts` | 34 | 26 |
-| `src/internal/kernel/typed-text.ts` | 33 | 25 |
-| `src/text.ts` | 32 | 25 |
-| `src/typeahead.ts` | 32 | 25 |
-| `src/owned-controller.ts` | 31 | 24 |
+| `src/interaction.ts` | 41 | 34 |
+| `src/identity.ts` | 38 | 31 |
+| `src/internal/editing/text.editing.ts` | 44 | 31 |
+| `src/internal/runtime/revision.runtime.ts` | 39 | 31 |
+| `src/revision.ts` | 38 | 31 |
+| `src/adapter-runtime.ts` | 37 | 30 |
+| `src/internal/kernel/hangul.ts` | 39 | 30 |
+| `src/internal/kernel/publication.ts` | 38 | 30 |
+| `src/internal/kernel/typed-text.ts` | 37 | 29 |
+| `src/text.ts` | 36 | 29 |
+| `src/typeahead.ts` | 36 | 29 |
+| `src/owned-controller.ts` | 35 | 28 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
 
 ## Public subpaths
@@ -77,14 +77,14 @@ Modules: 144; edges: 719; public subpaths: 79; cycles: 0; upward edges: 0.
 | `./json` | `src/structures/json.ts` | structures | `src/error-code.ts`, `src/result.ts`, `src/result.ts` |
 | `./layer-stack` | `src/layer-stack.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./listbox` | `src/listbox.ts` | public | `src/choice-controller.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/composites/listbox.composite.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/typeahead.ts` |
-| `./menu` | `src/menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/tree.ts` |
-| `./menu-button` | `src/menu-button.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts` |
-| `./menubar` | `src/menubar.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts` |
+| `./menu` | `src/menu.ts` | public | `src/adapter-runtime.ts`, `src/interaction.ts`, `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/tree.ts`, `src/typeahead.ts` |
+| `./menu-button` | `src/menu-button.ts` | public | `src/internal/composites/menu.composite.ts`, `src/menu.ts` |
+| `./menubar` | `src/menubar.ts` | public | `src/internal/composites/menu.composite.ts`, `src/menu.ts` |
 | `./meter` | `src/meter.ts` | public | `src/internal/composites/meter.composite.ts`, `src/internal/composites/meter.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
 | `./meter-group` | `src/meter-group.ts` | public | `src/internal/composites/meter.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
 | `./metric-index` | `src/structures/metric-index.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./multi-thumb-slider` | `src/multi-thumb-slider.ts` | public | `src/interaction.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts`, `src/structures/sequence.ts` |
-| `./navigation-menu` | `src/navigation-menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts`, `src/structures/tree.ts` |
+| `./navigation-menu` | `src/navigation-menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/structures/tree.ts` |
 | `./number-field` | `src/number-field.ts` | public | `src/editing/number-field-format.ts`, `src/editing/number-field-format.ts`, `src/interaction.ts`, `src/internal/editing/calculator.editing.ts`, `src/internal/editing/calculator.editing.ts`, `src/internal/editing/number.editing.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts` |
 | `./number-field-format` | `src/editing/number-field-format.ts` | editing | `src/internal/kernel/digit.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./package.json` | package metadata | metadata | none |

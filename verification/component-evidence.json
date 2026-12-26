@@ -238,17 +238,17 @@
     },
     "menu": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },
-      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs", "packages/core/tests/composites/typeahead.test.mjs"],
+      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs", "packages/core/tests/composites/menu-controller.test.mjs", "packages/core/tests/composites/typeahead.test.mjs"],
       "dom": ["packages/dom/tests/menu.test.mjs", "packages/dom/tests/typeahead.test.mjs"],
       "terminal": ["packages/terminal/tests/menu.test.mjs", "packages/terminal/tests/typeahead.test.mjs"],
-      "vue": ["packages/vue/tests/collection-popup.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs", "packages/vue/tests/typeahead.dom.test.mjs"]
+      "vue": ["packages/vue/tests/collection-popup.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs", "packages/vue/tests/popup-items.dom.test.mjs", "packages/vue/tests/menu-checked.dom.test.mjs", "packages/vue/tests/typeahead.dom.test.mjs"]
     },
     "navigation": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },
-      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs"],
+      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs", "packages/core/tests/composites/menu-controller.test.mjs"],
       "dom": ["packages/dom/tests/menu.test.mjs"],
       "terminal": ["packages/terminal/tests/menu.test.mjs"],
-      "vue": ["packages/vue/tests/collection-popup.test.mjs"]
+      "vue": ["packages/vue/tests/collection-popup.test.mjs", "packages/vue/tests/menu-checked.dom.test.mjs"]
     },
     "paged-navigation": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },

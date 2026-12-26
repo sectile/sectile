@@ -141,9 +141,9 @@
 | WI-008 | @sectile/dom | `./toggle-group` | `DOM keyboard declaration closure`, `ToggleGroupOptions`, `ToggleGroupConnection.setItemAttributes` | @sectile/dom/toggle-group |
 | WI-008 | @sectile/dom | `./toolbar` | `DOM keyboard declaration closure`, `ToolbarEffect`, `ToolbarConnection.setItemAttributes`, `onInvoke` | @sectile/dom/toolbar |
 | WI-008 | @sectile/dom | `./reorder` | `TreeReorderConnection`, `TreeReorderOptions`, `TreeReorderDropTarget`, `edgeScroll default` | @sectile/dom/reorder |
-| WI-008 | @sectile/dom | `./menu` | `MenuControl declaration closure`, `MenuTypeaheadOptions` | @sectile/dom/menu |
-| WI-008 | @sectile/dom | `./menubar` | `MenuControl declaration closure` | @sectile/dom/menubar |
-| WI-008 | @sectile/dom | `./navigation-menu` | `MenuControl declaration closure` | @sectile/dom/navigation-menu |
+| WI-008 | @sectile/dom | `./menu` | `MenuControl declaration closure`, `MenuTypeaheadOptions`, `MenuOptions.open`, `MenuOptions.defaultOpen`, `MenuOptions.onOpenChange`, `MenuOptions.trigger`, `MenuOptions.layerHost`, `MenuConnection.syncControlledValue`, `MenuConnection.setItemAttributes`, `MenuConnection.setSubmenuAttributes`, `MenuConnection.getLayerOrder` | @sectile/dom/menu |
+| WI-008 | @sectile/dom | `./menubar` | `MenuControl declaration closure`, `MenubarOptions.open`, `MenubarOptions.onOpenChange`, `MenubarConnection.syncControlledValue`, `MenubarConnection.setItemAttributes`, `MenubarConnection.setSubmenuAttributes` | @sectile/dom/menubar |
+| WI-008 | @sectile/dom | `./navigation-menu` | `MenuControl declaration closure`, `NavigationMenuOptions.onOpenChange`, `NavigationMenuConnection.syncControlledValue`, `NavigationMenuConnection.setItemAttributes`, `NavigationMenuConnection.setSubmenuAttributes` | @sectile/dom/navigation-menu |
 | WI-008 | @sectile/dom | `./slider` | `Slider controller declaration closure`, `SliderControllerOptions.range`, `SliderControllerOptions.value`, `createSliderControllerFromRange`, `SliderRangeControllerOptions`, `SliderConnectionOptions.onTransition`, `SliderConnection.getValue`, `SliderConnection.refreshAttributes`, `SliderConnection.handleKeyboardEvent`, `SliderAttributeOptions`, `toSliderEvent`, `toSliderEffect` | @sectile/dom/slider |
 | WI-008 | @sectile/terminal | `./slider` | `Slider controller declaration closure`, `SliderOptions.range`, `createSliderController`, `connectSlider`, `SliderConnection.getValue`, `toSliderEvent`, `toSliderEffect`, `KeyboardInput` | @sectile/terminal/slider |
 | WI-008 | @sectile/terminal | `./rating` | `all runtime and type exports` | Rating only translated radio-group input with a clear command. Use @sectile/terminal/radio-group with ordered score values, and clear by setting the controlled value to null. |
@@ -171,9 +171,9 @@
 | WI-009 | @sectile/terminal | `./date-time-picker` | `DateTimePicker declaration owner` | @sectile/terminal/date-time-picker |
 | WI-009 | @sectile/terminal | `./date-time-range-picker` | `DateTimeRangePicker declaration owner` | @sectile/terminal/date-time-range-picker |
 | WI-009 | @sectile/terminal | `./menu-button` | `MenuControl declaration owner` | @sectile/terminal/menu-button |
-| WI-009 | @sectile/terminal | `./menu` | `MenuControl declaration owner`, `MenuTypeaheadOptions` | @sectile/terminal/menu |
-| WI-009 | @sectile/terminal | `./menubar` | `MenuControl declaration owner` | @sectile/terminal/menubar |
-| WI-009 | @sectile/terminal | `./navigation-menu` | `MenuControl declaration owner` | @sectile/terminal/navigation-menu |
+| WI-009 | @sectile/terminal | `./menu` | `MenuControl declaration owner`, `MenuTypeaheadOptions`, `MenuOptions.open`, `MenuOptions.defaultOpen`, `MenuOptions.onOpenChange`, `MenuConnection.syncControlledValue` | @sectile/terminal/menu |
+| WI-009 | @sectile/terminal | `./menubar` | `MenuControl declaration owner`, `MenubarOptions.open`, `MenubarOptions.defaultOpen`, `MenubarOptions.onOpenChange`, `MenubarConnection.syncControlledValue` | @sectile/terminal/menubar |
+| WI-009 | @sectile/terminal | `./navigation-menu` | `MenuControl declaration owner`, `NavigationMenuOptions.onOpenChange`, `NavigationMenuConnection.syncControlledValue` | @sectile/terminal/navigation-menu |
 | WI-009 | @sectile/terminal | `./range-calendar` | `RangeCalendar declaration owner` | @sectile/terminal/range-calendar |
 | WI-009 | @sectile/terminal | `./text` | `TextInput declaration owner`, `toTextEvent declaration owner` | @sectile/terminal/text |
 | WI-009 | @sectile/terminal | `./time-field` | `TimeField declaration owner` | @sectile/terminal/time-field |
@@ -185,11 +185,11 @@
 | WI-013 | @sectile/terminal | `./toggle-button` | `Toggle-button controller declaration closure` | @sectile/terminal/toggle-button |
 | WI-014 | @sectile/core | `./cascade-list` | `Tree declaration closure`, `CascadeListState.path`, `left` | @sectile/core/cascade-list |
 | WI-014 | @sectile/core | `./cascade-select` | `Tree declaration closure`, `CascadeSelectEvent`, `createCascadeSelectState`, `tryCreateCascadeSelectState` | @sectile/core/cascade-select |
-| WI-014 | @sectile/core | `./menu-button` | `Tree declaration closure` | @sectile/core/menu-button |
-| WI-014 | @sectile/core | `./menu` | `Tree declaration closure` | @sectile/core/menu |
-| WI-014 | @sectile/core | `./menubar` | `Tree declaration closure` | @sectile/core/menubar |
+| WI-014 | @sectile/core | `./menu-button` | `Tree declaration closure`, `tryCreateMenuButtonState`, `applyMenuButtonEvent` | @sectile/core/menu-button |
+| WI-014 | @sectile/core | `./menu` | `Tree declaration closure`, `tryCreateMenuState`, `applyMenuEvent`, `MenuEvent` | @sectile/core/menu |
+| WI-014 | @sectile/core | `./menubar` | `Tree declaration closure`, `createMenubarState`, `tryCreateMenubarState`, `applyMenubarEvent` | @sectile/core/menubar |
 | WI-014 | @sectile/tabular | `./model` | `TabularLimits.maxLiveRequestGenerations`, `TabularLimitErrorCode.live-request-generation-ceiling-exceeded`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular/model |
-| WI-014 | @sectile/core | `./navigation-menu` | `Tree declaration closure` | @sectile/core/navigation-menu |
+| WI-014 | @sectile/core | `./navigation-menu` | `Tree declaration closure`, `createNavigationMenuState`, `tryCreateNavigationMenuState`, `applyNavigationMenuEvent` | @sectile/core/navigation-menu |
 | WI-014 | @sectile/core | `./reorder` | `Grid declaration closure`, `SequenceReorderEvent`, `getSequenceReorderCohort`, `getTreeReorderCohort`, `canMoveTreeReorderNodes` | @sectile/core/reorder |
 | WI-014 | @sectile/tabular | `.` | `TabularLimits.maxLiveRequestGenerations`, `TabularLimitErrorCode.live-request-generation-ceiling-exceeded`, `TabularRowSelection declaration closure`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular |
 | WI-014 | @sectile/core | `.` | `Grid.domain`, `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core |
@@ -199,7 +199,7 @@
 | WI-017 | @sectile/dom | `./tabular` | `Tabular DOM activation declaration closure`, `DataTableSelectionControlOptions`, `DataGridRowSelectionControlOptions`, `DataTreeGridRowSelectionControlOptions` | @sectile/dom/tabular |
 | WI-020 | @sectile/terminal | `./node` | `TerminalScreenWriter.render: TerminalFrame declaration closure` | @sectile/terminal/node#createTerminalScreenWriter |
 | WI-020 | @sectile/terminal | `./screen` | `RenderTerminalScreenOptions.columns`, `RenderTerminalScreenOptions.rows`, `renderTerminalScreen` | @sectile/terminal/screen#renderTerminalScreen |
-| WI-025 | @sectile/vue | `.` | `tabular, temporal, and virtual aggregate declaration closures`, `conditional presence component prop declaration closures`, `DOM popup move lifecycle declaration closure`, `Rating and Stepper root re-exports`, `InteractOutsideEvent`, `InteractOutsideHandler`, `DialogInteractOutsideHandler`, `closeRequest`, `interactOutside`, `usePopoverTriggers`, `useTooltipTriggers`, `PopupRootProps.describedBy null`, `DrawerPresentation`, `DrawerRootProps.presentation`, `data-presentation`, `DialogRootProps anchored options`, `AlertDialogRootProps anchored options`, `DrawerRootProps.anchor`, `CarouselAnnounceHandler`, `TagsInputPasteHandler` | @sectile/vue |
+| WI-025 | @sectile/vue | `.` | `tabular, temporal, and virtual aggregate declaration closures`, `conditional presence component prop declaration closures`, `DOM popup move lifecycle declaration closure`, `Rating and Stepper root re-exports`, `InteractOutsideEvent`, `InteractOutsideHandler`, `DialogInteractOutsideHandler`, `closeRequest`, `interactOutside`, `usePopoverTriggers`, `useTooltipTriggers`, `PopupRootProps.describedBy null`, `DrawerPresentation`, `DrawerRootProps.presentation`, `data-presentation`, `DialogRootProps anchored options`, `AlertDialogRootProps anchored options`, `DrawerRootProps.anchor`, `CarouselAnnounceHandler`, `TagsInputPasteHandler`, `MenuOpenChangeHandler`, `MenubarOpenChangeHandler`, `NavigationMenuOpenChangeHandler` | @sectile/vue |
 | WI-025 | @sectile/vue | `./tabular` | `all runtime and type exports` | Replaced by the checked data-table, data-grid, and data-tree-grid mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/dom | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/dom/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/vue | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/vue/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
@@ -234,10 +234,10 @@
 | WI-036 | @sectile/vue | `./drawer` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./drawer` | `Floating UI declaration closure`, `PositionOptions` | @sectile/dom/position |
 | WI-036 | @sectile/vue | `./menu-button` | `MenuButtonRoot positioning props`, `automatic trigger-relative positioning` | @sectile/vue/menu-button |
-| WI-036 | @sectile/dom | `./menu-button` | `MenuButtonOptions positioning options`, `manual positioning opt-out`, `MenuButtonOptions.typeahead` | @sectile/dom/menu-button |
-| WI-036 | @sectile/vue | `./menu` | `MenuButtonRoot positioning props`, `automatic trigger-relative positioning` | @sectile/vue/menu |
-| WI-036 | @sectile/vue | `./menubar` | `shared menu declaration closure` | @sectile/vue/menubar |
-| WI-036 | @sectile/vue | `./navigation-menu` | `shared menu declaration closure`, `NavigationMenuIndicator.forcePresent` | @sectile/vue/navigation-menu |
+| WI-036 | @sectile/dom | `./menu-button` | `MenuButtonOptions positioning options`, `manual positioning opt-out`, `MenuButtonOptions.typeahead`, `MenuButtonConnection.setItemAttributes`, `MenuButtonConnection.setSubmenuAttributes` | @sectile/dom/menu-button |
+| WI-036 | @sectile/vue | `./menu` | `MenuButtonRoot positioning props`, `automatic trigger-relative positioning`, `MenuRoot update:open`, `MenuOpenChangeHandler`, `MenubarOpenChangeHandler`, `NavigationMenuOpenChangeHandler` | @sectile/vue/menu |
+| WI-036 | @sectile/vue | `./menubar` | `shared menu declaration closure`, `MenubarRoot update:open`, `MenubarOpenChangeHandler` | @sectile/vue/menubar |
+| WI-036 | @sectile/vue | `./navigation-menu` | `shared menu declaration closure`, `NavigationMenuIndicator.forcePresent`, `NavigationMenuRoot update:open`, `NavigationMenuOpenChangeHandler` | @sectile/vue/navigation-menu |
 | WI-036 | @sectile/vue | `./popover` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props`, `PopoverRootProps.position`, `PopoverRootProps.flip`, `PopoverRootProps.shift` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./popover` | `middleware`, `autoUpdate`, `onPositionChange`, `Floating UI type re-exports`, `PopoverOptions.position`, `PositionOptions.flip`, `PositionOptions.shift` | @sectile/dom/position |
 | WI-036 | @sectile/vue | `./select` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props`, `SelectItemIndicator.forcePresent`, `SelectItemProps.disabled`, `SelectRootProps.typeaheadTimeoutMs` | @sectile/dom/position |

@@ -2,16 +2,16 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 781; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 785; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 68 |
-| migration-required | 165 |
+| migration-required | 168 |
 | result-proportional | 245 |
-| reuse | 303 |
+| reuse | 304 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 781; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 91 |
 | measurement-authority | 88 |
 | private-algorithm-bypass | 17 |
-| raw-full-domain-scan | 515 |
+| raw-full-domain-scan | 519 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 36 |
 
@@ -32,7 +32,10 @@ Findings: 781; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:311` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:354` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/grid-control.composite.ts:105` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:22` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:79` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:82` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:331` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:351` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:318` | raw-identity-lookup |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:356` | raw-identity-lookup |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:376` | immutable-view-construction |

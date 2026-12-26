@@ -1016,11 +1016,11 @@
         "variables": [{ "name": "s", "meaning": "live submenu surfaces registered on this connection", "ceiling": "canonical menu branch cardinality" }],
         "time": { "bound": "O(1)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(s)" },
-        "resources": { "allocations": "O(1)", "cacheEntries": "O(s)", "listeners": "0 added by registry/projection", "observers": "0 added by registry/projection", "timers": "0 added by registry/projection", "subscriptions": "0" },
+        "resources": { "allocations": "O(1)", "cacheEntries": "O(s)", "listeners": "2 for each surface", "observers": "0 added by registry/projection", "timers": "0 added by registry/projection", "subscriptions": "0" },
         "assumptions": ["Map/WeakMap and canonical Tree depth lookup have expected constant cost. Core openPath contains one root-to-branch entry per depth.", "This bound covers registry ownership, attribute/visibility projection and affected position selection; platform positioning, DOM focus dispatch and arbitrary consumer callbacks retain their independent costs."],
         "ceilings": ["Registration touches the requested surface/anchor and at most one indexed prior surface owner, not all registered items or submenus.", "An unchanged surface/ID registration performs no host writes or registry enumeration."],
         "deterministicWork": ["All four DOM menu families register 16/128/1024 branches with zero Map iterator visits, zero root writes, zero unrelated leaf projection and at most five anchor writes per surface.", "All four Vue menu families mount 16/64/128 submenu surfaces within a fixed linear branch-projection bound."],
-        "resourceRationale": "The existing forward Map strongly owns live surfaces; the new reverse WeakMap stores primitive IDs without independently retaining elements. Release removes both directions and existing visibility, ID and positioning resources. No event history or duplicate canonical open-state index is retained.",
+        "resourceRationale": "The existing forward Map strongly owns live surfaces; the new reverse WeakMap stores primitive IDs without independently retaining elements. A surface may stand anywhere in the page, so each one listens to its own keys and presses, and an event that another surface around it hears as well is answered once. Release removes both directions, the listeners and existing visibility, ID and positioning resources. No event history or duplicate canonical open-state index is retained.",
         "proof": "setSubmenuAttributes probes the reverse index for transfers, then projects one anchor and surface. Open membership is read at the canonical Tree depth instead of scanning the path. Only that branch position is created/updated. Full refresh remains an explicit separate operation. Release uses the existing restoration/disposal paths and deletes the weak reverse entry.",
         "adversarialWitness": "Sequential distinct surfaces, unchanged registrations, numeric/string IDs, 32 ownership transfer cycles, late-open registration, sibling isolation, consumer-owned ID/controls overrides, existing positioned replacement/unregister and retained-focus scenarios.",
         "evidence": ["packages/dom/tests/menu.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs", "packages/vue/tests/browser/popup-presence-focus-fixture.mjs"],
@@ -1045,7 +1045,7 @@
           "listeners": "0 new listeners", "observers": "0", "timers": "0", "subscriptions": "0"
         },
         "assumptions": [
-          "The canonical tree and host policy configuration are stable between explicit full refreshes or connection replacement.",
+          "The canonical tree and host policy configuration are stable between explicit full refreshes and configurations, each of which projects every registered part once.",
           "This bound covers DOM projection and affected position-connection selection. Core transitions, layer management, actual positioning, browser focus dispatch, application callbacks, and Vue rendering retain their separate contracts.",
           "Canonical menu open paths are ancestor chains; differences after their common prefix identify the affected anchors and surfaces."
         ],
@@ -1059,7 +1059,7 @@
           "All four Vue menu families perform zero part-discovery queries during navigation, invocation, and presence completion; later-mounted parts register through their refs."
         ],
         "resourceRationale": "The connection retains its last published immutable Core state, not a second item index or state machine. That reference is replaced on publication and cleared on disconnect. Renderer presence refresh selects only its root or submenu position and pending focus.",
-        "proof": "Event and controlled-sync publication compare the live canonical state with the last host publication. Cursor lookup is constant; one common-prefix scan plus two suffix loops visit only bounded paths. Explicit refresh retains full host reconciliation for external policy or host changes, while Vue discovers declarative parts only when connecting.",
+        "proof": "Event and controlled-sync publication compare the live canonical state with the last host publication. Cursor lookup is constant; one common-prefix scan plus two suffix loops visit only bounded paths. Explicit refresh and configuration retain full host reconciliation for changed items, rules or hosts, while Vue parts register through their refs.",
         "adversarialWitness": "Large flat menus, nested branches with 64 unrelated submenu owners, controlled synchronous acceptance and callback ordering, explicit policy refresh, late-mounted Vue items, and the existing Chromium retained-reopen/focus/lifecycle scenarios.",
         "evidence": ["packages/dom/tests/menu.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs", "packages/vue/tests/browser/popup-presence-focus-fixture.mjs"],
         "fullScan": { "allowed": false, "rationale": "Canonical interaction publication visits changed cursor hosts and open paths; deliberate full host refresh is a separate operation." }

@@ -2289,6 +2289,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./menu:createMenuController",
+      "package": "core",
+      "subpath": "./menu",
+      "exportName": "createMenuController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./menu:createMenuModel",
       "package": "core",
       "subpath": "./menu",
@@ -2302,6 +2311,15 @@
       "package": "core",
       "subpath": "./menu",
       "exportName": "createMenuState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./menu:menuIntent",
+      "package": "core",
+      "subpath": "./menu",
+      "exportName": "menuIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2384,7 +2402,7 @@
       "subpath": "./menubar",
       "exportName": "applyMenubarEvent",
       "kind": "function",
-      "aliasOf": "core:./menu:applyMenuEvent",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -2402,7 +2420,7 @@
       "subpath": "./menubar",
       "exportName": "createMenubarState",
       "kind": "function",
-      "aliasOf": "core:./menu:createMenuState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -2420,7 +2438,7 @@
       "subpath": "./menubar",
       "exportName": "tryCreateMenubarState",
       "kind": "function",
-      "aliasOf": "core:./menu:tryCreateMenuState",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -2573,7 +2591,7 @@
       "subpath": "./navigation-menu",
       "exportName": "applyNavigationMenuEvent",
       "kind": "function",
-      "aliasOf": "core:./menu:applyMenuEvent",
+      "aliasOf": "core:./menubar:applyMenubarEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -2591,7 +2609,7 @@
       "subpath": "./navigation-menu",
       "exportName": "createNavigationMenuState",
       "kind": "function",
-      "aliasOf": "core:./menu:createMenuState",
+      "aliasOf": "core:./menubar:createMenubarState",
       "inherits": "public-callable-v1"
     },
     {
@@ -2609,7 +2627,7 @@
       "subpath": "./navigation-menu",
       "exportName": "tryCreateNavigationMenuState",
       "kind": "function",
-      "aliasOf": "core:./menu:tryCreateMenuState",
+      "aliasOf": "core:./menubar:tryCreateMenubarState",
       "inherits": "public-callable-v1"
     },
     {
@@ -36681,7 +36699,7 @@
         "resources": {
           "allocations": "O(1)",
           "cacheEntries": "O(s)",
-          "listeners": "0 added by registry/projection",
+          "listeners": "2 for each surface",
           "observers": "0 added by registry/projection",
           "timers": "0 added by registry/projection",
           "subscriptions": "0"
@@ -36701,7 +36719,7 @@
           "All four DOM menu families register 16/128/1024 branches with zero Map iterator visits, zero root writes, zero unrelated leaf projection and at most five anchor writes per surface.",
           "All four Vue menu families mount 16/64/128 submenu surfaces within a fixed linear branch-projection bound."
         ],
-        "resourceRationale": "The existing forward Map strongly owns live surfaces; the new reverse WeakMap stores primitive IDs without independently retaining elements. Release removes both directions and existing visibility, ID and positioning resources. No event history or duplicate canonical open-state index is retained.",
+        "resourceRationale": "The existing forward Map strongly owns live surfaces; the new reverse WeakMap stores primitive IDs without independently retaining elements. A surface may stand anywhere in the page, so each one listens to its own keys and presses, and an event that another surface around it hears as well is answered once. Release removes both directions, the listeners and existing visibility, ID and positioning resources. No event history or duplicate canonical open-state index is retained.",
         "proof": "setSubmenuAttributes probes the reverse index for transfers, then projects one anchor and surface. Open membership is read at the canonical Tree depth instead of scanning the path. Only that branch position is created/updated. Full refresh remains an explicit separate operation. Release uses the existing restoration/disposal paths and deletes the weak reverse entry.",
         "adversarialWitness": "Sequential distinct surfaces, unchanged registrations, numeric/string IDs, 32 ownership transfer cycles, late-open registration, sibling isolation, consumer-owned ID/controls overrides, existing positioned replacement/unregister and retained-focus scenarios.",
         "evidence": [
@@ -36752,7 +36770,7 @@
           "subscriptions": "0"
         },
         "assumptions": [
-          "The canonical tree and host policy configuration are stable between explicit full refreshes or connection replacement.",
+          "The canonical tree and host policy configuration are stable between explicit full refreshes and configurations, each of which projects every registered part once.",
           "This bound covers DOM projection and affected position-connection selection. Core transitions, layer management, actual positioning, browser focus dispatch, application callbacks, and Vue rendering retain their separate contracts.",
           "Canonical menu open paths are ancestor chains; differences after their common prefix identify the affected anchors and surfaces."
         ],
@@ -36769,7 +36787,7 @@
           "All four Vue menu families perform zero part-discovery queries during navigation, invocation, and presence completion; later-mounted parts register through their refs."
         ],
         "resourceRationale": "The connection retains its last published immutable Core state, not a second item index or state machine. That reference is replaced on publication and cleared on disconnect. Renderer presence refresh selects only its root or submenu position and pending focus.",
-        "proof": "Event and controlled-sync publication compare the live canonical state with the last host publication. Cursor lookup is constant; one common-prefix scan plus two suffix loops visit only bounded paths. Explicit refresh retains full host reconciliation for external policy or host changes, while Vue discovers declarative parts only when connecting.",
+        "proof": "Event and controlled-sync publication compare the live canonical state with the last host publication. Cursor lookup is constant; one common-prefix scan plus two suffix loops visit only bounded paths. Explicit refresh and configuration retain full host reconciliation for changed items, rules or hosts, while Vue parts register through their refs.",
         "adversarialWitness": "Large flat menus, nested branches with 64 unrelated submenu owners, controlled synchronous acceptance and callback ordering, explicit policy refresh, late-mounted Vue items, and the existing Chromium retained-reopen/focus/lifecycle scenarios.",
         "evidence": [
           "packages/dom/tests/menu.test.mjs",

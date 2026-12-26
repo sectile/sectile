@@ -12,7 +12,9 @@
     ],
     "aliases": [
       { "id": "checkbox-group", "owner": "@sectile/core/checkbox-group", "target": "@sectile/core/listbox", "composition": "multiple-selection policy" },
-      { "id": "menubar", "owner": "@sectile/core/menubar", "target": "@sectile/core/menu", "composition": "declared export alias" },
+      { "id": "menu-button", "owner": "@sectile/core/menu-button", "target": "@sectile/core/menu", "composition": "declared export alias" },
+      { "id": "menubar", "owner": "@sectile/core/menubar", "target": "@sectile/core/menu", "composition": "persistent policy" },
+      { "id": "navigation-menu", "owner": "@sectile/core/navigation-menu", "target": "@sectile/core/menu", "composition": "persistent policy" },
       { "id": "window-splitter", "owner": "@sectile/core/window-splitter", "target": "@sectile/core/slider", "composition": "separator vocabulary and projection" }
     ],
     "tabularCatalogKey": "tabularProfiles",

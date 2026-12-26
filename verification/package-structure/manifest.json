@@ -2469,6 +2469,7 @@
         "overlay-menu-popup": {
           "reason": "The anchored popup of the menus that open from a control, with hiding of their submenus, apart from menu items and keys.",
           "allows": [
+            "interaction-keyboard",
             "overlay-position-engine",
             "overlay-host-capability",
             "overlay-host-contracts",
@@ -3256,6 +3257,10 @@
         },
         "src/overlay/layer/top-layer.ts": {
           "role": "overlay-layer-manager",
+          "kind": "owner"
+        },
+        "src/overlay/menu/menu.attributes.ts": {
+          "role": "overlay-menu",
           "kind": "owner"
         },
         "src/overlay/menu/control.ts": {
@@ -4370,9 +4375,18 @@
             "form-parts"
           ]
         },
+        "control-connection": {
+          "reason": "How a control follows its props and its rendered elements, below the components of every control and menu.",
+          "allows": [
+            "control-connection",
+            "foundation",
+            "presence-conditional"
+          ]
+        },
         "controls": {
           "reason": "vue controls owns its named contracts and implementation; permitted imports are explicit.",
           "allows": [
+            "control-connection",
             "controls",
             "native-field",
             "form-api",
@@ -4690,6 +4704,7 @@
         "menu": {
           "reason": "The item tree, cursor and parts every menu root shares, and the roots of menus that are part of the page; a popup menu's overlay stays above them.",
           "allows": [
+            "control-connection",
             "foundation",
             "presence-core",
             "menu"
@@ -4856,11 +4871,11 @@
           "kind": "owner"
         },
         "src/internal/composite-control.ts": {
-          "role": "controls",
+          "role": "control-connection",
           "kind": "owner"
         },
         "src/internal/element-connection.ts": {
-          "role": "controls",
+          "role": "control-connection",
           "kind": "owner"
         },
         "src/checkbox-tree.ts": {

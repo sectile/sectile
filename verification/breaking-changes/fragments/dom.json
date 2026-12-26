@@ -185,9 +185,9 @@
       "id": "WI-036:menu-button-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./menu-button" },
-      "symbols": ["MenuButtonOptions positioning options", "manual positioning opt-out", "MenuButtonOptions.typeahead"],
+      "symbols": ["MenuButtonOptions positioning options", "manual positioning opt-out", "MenuButtonOptions.typeahead", "MenuButtonConnection.setItemAttributes", "MenuButtonConnection.setSubmenuAttributes"],
       "replacement": { "package": "@sectile/dom", "subpath": "./menu-button" },
-      "removalReason": "Menu Button accepts the shared anchored-position contract; pass position=false to preserve consumer-owned layout. Its typeahead changes as that of ./menu does."
+      "removalReason": "Menu Button accepts the shared anchored-position contract; pass position=false to preserve consumer-owned layout. Its typeahead and the release of its elements change as those of ./menu do. configure takes other items and rules, with the open state as its second argument when the owner holds it. A menu that is disabled while it is open can still be closed."
     },
     {
       "id": "WI-036:cascade-select-positioning-surface",
@@ -302,25 +302,25 @@
       "id": "WI-008:menu-overlay-ownership",
       "change": "signature-changed",
       "before": { "subpath": "./menu" },
-      "symbols": ["MenuControl declaration closure", "MenuTypeaheadOptions"],
+      "symbols": ["MenuControl declaration closure", "MenuTypeaheadOptions", "MenuOptions.open", "MenuOptions.defaultOpen", "MenuOptions.onOpenChange", "MenuOptions.trigger", "MenuOptions.layerHost", "MenuConnection.syncControlledValue", "MenuConnection.setItemAttributes", "MenuConnection.setSubmenuAttributes", "MenuConnection.getLayerOrder"],
       "replacement": { "package": "@sectile/dom", "subpath": "./menu" },
-      "removalReason": "The shared DOM menu host implementation moved to its responsibility-owned overlay module; MenuOptions and MenuConnection remain on the same public subpath. typeahead is TypeaheadOptions of @sectile/core/typeahead in place of MenuTypeaheadOptions: timeoutMs takes the place of timeout and is 1000 by default, and matches(name, typed) the place of normalize. A Space inside a typed name no longer chooses an item."
+      "removalReason": "A menu that is a part of the page is always open, so its options have no open, defaultOpen, onOpenChange, onOpenChangeRequest, trigger or layerHost, and its connection no syncControlledValue or layer methods; use ./menu-button for one that opens and closes. Running an item closes its submenus and goes to the root item. setItemAttributes and setSubmenuAttributes take an element, and releaseItem(element, id) and releaseSubmenu(element, id) let go of it in place of undefined. configure takes other items and rules without a new connection. typeahead is TypeaheadOptions of @sectile/core/typeahead in place of MenuTypeaheadOptions: timeoutMs takes the place of timeout and is 1000 by default, and matches(name, typed) the place of normalize. A Space inside a typed name no longer chooses an item."
     },
     {
       "id": "WI-008:menubar-overlay-ownership",
       "change": "signature-changed",
       "before": { "subpath": "./menubar" },
-      "symbols": ["MenuControl declaration closure"],
+      "symbols": ["MenuControl declaration closure", "MenubarOptions.open", "MenubarOptions.onOpenChange", "MenubarConnection.syncControlledValue", "MenubarConnection.setItemAttributes", "MenubarConnection.setSubmenuAttributes"],
       "replacement": { "package": "@sectile/dom", "subpath": "./menubar" },
-      "removalReason": "The shared DOM menu host implementation moved to its responsibility-owned overlay module; MenubarOptions and MenubarConnection remain on the same public subpath. Its typeahead changes as that of ./menu does."
+      "removalReason": "Its options, its connection and its typeahead change as those of ./menu do."
     },
     {
       "id": "WI-008:navigation-menu-overlay-ownership",
       "change": "signature-changed",
       "before": { "subpath": "./navigation-menu" },
-      "symbols": ["MenuControl declaration closure"],
+      "symbols": ["MenuControl declaration closure", "NavigationMenuOptions.onOpenChange", "NavigationMenuConnection.syncControlledValue", "NavigationMenuConnection.setItemAttributes", "NavigationMenuConnection.setSubmenuAttributes"],
       "replacement": { "package": "@sectile/dom", "subpath": "./navigation-menu" },
-      "removalReason": "The shared DOM menu host implementation moved to its responsibility-owned overlay module; NavigationMenuOptions and NavigationMenuConnection remain on the same public subpath. Its typeahead changes as that of ./menu does."
+      "removalReason": "Its options, its connection and its typeahead change as those of ./menu do. Its items and submenus keep the roles that their elements have."
     },
     {
       "id": "number-field-draft-preparation",

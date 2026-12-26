@@ -252,16 +252,19 @@ function semanticWorkloads(domain, size, quick) {
       timed(`core:listbox:next:external:${size}`, 'core-semantic', { size, operation: 'external-validation-reference' }, externalIterations, () => unwrap(applyListboxEvent(sequence, external, 'next')).state.selection.size),
     ]
   }
-  if (domain === 'tree-view' || domain === 'menu') {
+  if (domain === 'tree-view') {
     const tree = treeFor(size, 'tree', 3); const root = `tree-${size}-0`
-    if (domain === 'tree-view') {
-      const state = createTreeViewState(tree, { expanded: [root], current: root }); const external = Object.freeze({ ...state })
-      return [
-        timed(`core:tree-view:next:${size}`, 'core-semantic', { size, operation: 'canonical-transition' }, canonicalIterations, () => unwrap(applyTreeViewEvent(tree, state, 'next')).state.selection.size),
-        timed(`core:tree-view:next:external:${size}`, 'core-semantic', { size, operation: 'external-validation-reference' }, externalIterations, () => unwrap(applyTreeViewEvent(tree, external, 'next')).state.selection.size),
-      ]
-    }
-    const state = createMenuState(tree, true, root); const external = Object.freeze({ ...state })
+    const state = createTreeViewState(tree, { expanded: [root], current: root }); const external = Object.freeze({ ...state })
+    return [
+      timed(`core:tree-view:next:${size}`, 'core-semantic', { size, operation: 'canonical-transition' }, canonicalIterations, () => unwrap(applyTreeViewEvent(tree, state, 'next')).state.selection.size),
+      timed(`core:tree-view:next:external:${size}`, 'core-semantic', { size, operation: 'external-validation-reference' }, externalIterations, () => unwrap(applyTreeViewEvent(tree, external, 'next')).state.selection.size),
+    ]
+  }
+  if (domain === 'menu') {
+    // Every item stands beside the current one, so a movement that visits them grows with the menu.
+    const tree = createTree(Array.from({ length: size }, (_, index) => ({ id: `menu-${size}-${index}`, parentID: index === 0 ? null : `menu-${size}-0` })))
+    const middle = size >> 1, state = createMenuState(tree, true, `menu-${size}-${middle}`, [`menu-${size}-0`]); const external = Object.freeze({ ...state })
+    if (unwrap(applyMenuEvent(tree, state, 'next')).state.cursor.current !== `menu-${size}-${middle + 1}`) throw new Error('The menu workload does not move.')
     return [
       timed(`core:menu:next:${size}`, 'core-semantic', { size, operation: 'canonical-transition' }, canonicalIterations, () => unwrap(applyMenuEvent(tree, state, 'next')).state.openPath.length),
       timed(`core:menu:next:external:${size}`, 'core-semantic', { size, operation: 'external-validation-reference' }, externalIterations, () => unwrap(applyMenuEvent(tree, external, 'next')).state.openPath.length),

@@ -301,7 +301,10 @@ overlay/
   presence/
     motion.ts       # exit-motion listeners and fallback timer
   menu/
-    control.ts      # retained menu/submenu host connection
+    control.ts         # retained menu/submenu host connection
+    menu.attributes.ts # attributes of a menu, its items and trigger, also for the server
+    menu-popup.ts      # the layer, placement and focus return of a menu that opens over the page
+    open-intent.ts     # which key or click opens a menu, and at which end
 ```
 
 `position.ts`, `presence.ts`, `interact-outside.ts` and the public popup/menu
