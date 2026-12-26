@@ -23,6 +23,7 @@ import {
 import { useHostDirection, useHostID } from './host-provider.js'
 import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { focusedElementOf } from './internal/focus.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import {
   conditionalPresenceProps,
@@ -303,14 +304,13 @@ function listOf(value: string): readonly string[] {
   return value === '' ? [] : [value]
 }
 function focusWithin(root: HTMLElement | null): Element | null {
-  // A custom renderer's nodes have no document, and no focus to keep.
-  const active = root?.ownerDocument?.activeElement ?? null
+  const active = focusedElementOf(root)
   return active !== null && active !== root && root?.contains(active) === true ? active : null
 }
 /** The focused element inside this instance's panel with the given ID; another instance's panels have other IDs. */
 function focusInPanel(root: HTMLElement | null, panelID: string | null): Element | null {
   const active = focusWithin(root)
-  const panel = active === null || panelID === null ? null : active.ownerDocument.getElementById(panelID)
+  const panel = active === null || panelID === null ? null : (active.getRootNode() as Document | ShadowRoot).getElementById(panelID)
   return panel !== null && panel.contains(active) ? active : null
 }
 /**
@@ -319,7 +319,7 @@ function focusInPanel(root: HTMLElement | null, panelID: string | null): Element
  * reader has lost their place, and so has a reader still on a part of a removed tab; focus moved elsewhere has not.
  */
 function focusLost(element: Element, removed: (trigger: HTMLElement) => boolean): boolean {
-  const active = element.ownerDocument.activeElement
+  const active = focusedElementOf(element)
   if (active !== element) return active === null || active === element.ownerDocument.body
   if (!element.isConnected || element.closest('[inert]') !== null) return true
   if (typeof element.checkVisibility === 'function' && !element.checkVisibility({ visibilityProperty: true })) return true

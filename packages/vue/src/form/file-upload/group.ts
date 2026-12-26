@@ -110,7 +110,8 @@ export function useFileUploadGroup<const ID extends StableID, T extends FileMeta
   const hostActive = useHostActive()
   const availability = (enabled: unknown): void => {
     control.available = enabled === true; ready.value = control.available && control.native !== undefined
-    if (!control.available) control.native?.cancel()
+    // Only what runs or waits stops. A file nobody started is still ready when the group comes back.
+    if (!control.available) control.native?.stop()
   }
   watch(() => {
     try { return hostActive.value && (activeSource === undefined || toValue(activeSource)) }
@@ -118,7 +119,7 @@ export function useFileUploadGroup<const ID extends StableID, T extends FileMeta
   }, availability, { flush: 'sync', immediate: true })
   // A row's synchronous watcher may deactivate during a native transaction.
   // The paired post-flush attempt retires work after that transaction releases.
-  watch(ready, available => { if (!available && !control.available) control.native?.cancel() }, { flush: 'post' })
+  watch(ready, available => { if (!available && !control.available) control.native?.stop() }, { flush: 'post' })
   const release = (): void => {
     epoch = undefined; const held = control.native; control.native = undefined
     membershipError = undefined; concurrencyError = undefined

@@ -61,7 +61,7 @@ import {
   type TabularAutomaticBodyProps, type TabularBodyComponent,
   type TabularComponent,
 } from './tabular.components.js'
-import { controlledValues, aliasVueProfileController, createVueProfileController, exportProfileRows, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import { controlledValues, aliasVueProfileController, createVueProfileController, exportProfileRows, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController, watchPageOwner } from './tabular.controller.js'
 import type { TabularExportAdapter, TabularExportOptions } from '@sectile/tabular/interchange'
 import { useProfile, type ProfileContext } from './tabular.context.js'
 import { startingColumnSchema, useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
@@ -120,7 +120,7 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly spanPolicies?: TabularSpanPolicies
   /** How many rows can be selected: `multiple` (default), `single`, which replaces the selection and rejects every bulk gesture, or `none`. */
   readonly selectionMode?: TabularSelectionMode
-  /** Rows for which this is false cannot be toggled, and ranges, the page and all-matching selection leave them out. */
+  /** Rows for which this is false cannot be toggled, and ranges and the page leave them out. An all-matching selection holds them: whoever carries it out leaves them out. */
   readonly isRowSelectable?: (rowID: TabularRowID) => boolean
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
@@ -240,6 +240,7 @@ export function useDataTable<
   if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
   const sync = (): void => { unwrapResult(controller.syncControlledValues(controlledValues(options))) }
   for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.expansion, options.detailExpansion]) if (source !== undefined) stops.push(watch(() => source.value, sync, { deep: false }))
+  if (options.accessState !== undefined) stops.push(watchPageOwner(controller, sync))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrapResult(controller.dispatch({ type: 'replace-source' })) }))
   const dispose = controller.dispose
   const wrapped = Object.freeze({

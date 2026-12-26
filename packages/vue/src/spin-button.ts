@@ -31,6 +31,7 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
 import { normalizeDecimalInput, normalizeRangeInput } from './input/decimal-input.js'
 import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
+import { containsFocus, focusedElementOf, isFocusDropped } from './internal/focus.js'
 
 export interface SpinButtonRootProps {
   readonly min: number | string
@@ -238,14 +239,13 @@ function createTrigger(name: string, event: 'increment' | 'decrement') {
       const element = shallowRef<HTMLElement | null>(null)
       const available = (): boolean => !root.state.value.disabled && !root.state.value.readonly && root.canStep(event)
       const step = (control: HTMLButtonElement | null): void => {
-        const focused = control?.ownerDocument.activeElement === control
+        const focused = focusedElementOf(control) === control
         root.step(event)
         // The step that reaches the bound disables this control, so focus moves to the value it changed.
         // A controlled value settles after the owner renders, so the check waits for the render.
         if (!control || !focused) return
         void nextTick(() => {
-          const active = control.ownerDocument.activeElement
-          if (control.disabled && (active === control || active === control.ownerDocument.body)) root.focusInput()
+          if (control.disabled && (containsFocus(control) || isFocusDropped(control))) root.focusInput()
         })
       }
       watch(element, (button, _previous, onCleanup) => {

@@ -20,7 +20,7 @@ import {
 } from '@sectile/core/cascade-list'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { expect, keepIDs, useAccepted } from './collection.js'
+import { expect, keepIDs, projectActiveItem, projectItemMembership, useAccepted } from './collection.js'
 import {
   conditionalPresenceProps,
   type ConditionalPresenceProps,
@@ -73,8 +73,18 @@ export interface CascadeChoicePartProps {
 
 export interface CascadeChoiceItemIndicatorProps extends CascadeChoicePartProps, ConditionalPresenceProps {}
 
+/** What an item asks about itself. A step reaches only the items it changes. */
+export interface CascadeChoiceItemAccess {
+  readonly isSelected: (id: string) => boolean
+  readonly isHighlighted: (id: string) => boolean
+  readonly isExpanded: (id: string) => boolean
+}
+
 export interface CascadeChoiceRootContext<State extends CascadeChoiceRootState = CascadeChoiceRootState> {
   readonly state: ComputedRef<State>
+  /** The same state, of which a reader follows only the fields it reads. */
+  readonly slot: () => Readonly<State>
+  readonly item: CascadeChoiceItemAccess
   readonly label: ComputedRef<string | undefined>
   readonly textValue: ComputedRef<(id: string) => string>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
@@ -129,8 +139,8 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
       const root = useRoot(`${options.componentName}Column`)
       const state = computed<CascadeChoiceColumnSlotProps>(() => ({
         depth: props.depth,
-        items: root.state.value.columns[props.depth] ?? [],
-        parentValue: props.depth === 0 ? null : root.state.value.path[props.depth - 1] ?? null,
+        items: root.slot().columns[props.depth] ?? [],
+        parentValue: props.depth === 0 ? null : root.slot().path[props.depth - 1] ?? null,
       }))
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
@@ -163,11 +173,11 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
       const root = useRoot(`${options.componentName}Item`)
       const state = computed<CascadeChoiceItemSlotProps>(() => ({
         value: props.value,
-        selected: root.state.value.value === props.value,
-        highlighted: root.state.value.highlightedValue === props.value,
-        expanded: root.state.value.path.includes(props.value),
+        selected: root.item.isSelected(props.value),
+        highlighted: root.item.isHighlighted(props.value),
+        expanded: root.item.isExpanded(props.value),
         branch: root.branchItems.value.has(props.value),
-        disabled: root.state.value.disabled || root.disabledItems.value.has(props.value),
+        disabled: root.slot().disabled || root.disabledItems.value.has(props.value),
       }))
       provide<CascadeChoiceItemContext>(options.itemKey, { state })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
@@ -253,6 +263,9 @@ export interface CascadeChoiceOwner {
   readonly disabledIDs: ComputedRef<ReadonlySet<string>>
   readonly branchItems: ComputedRef<ReadonlySet<string>>
   readonly state: Readonly<ShallowRef<CascadeListState<string>>>
+  readonly item: CascadeChoiceItemAccess
+  /** The open path and its columns stay the same objects while a step only moves the highlight. */
+  readonly path: ComputedRef<readonly string[]>
   readonly columns: ComputedRef<readonly (readonly string[])[]>
   readonly valuePath: ComputedRef<readonly string[]>
   /** The value to show. What an owner gave shows also while its item is not there yet. */
@@ -287,12 +300,18 @@ export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): Casca
   const value = computed(() => controlled ? held.value : chosen.value)
   const start = (): CascadeListState<string> => createCascadeListState(tree.value, { value: chosen.value })
   const state = shallowRef(start())
+  const path = computed<readonly string[]>((previous) => keepIDs(previous, state.value.path))
   const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, options.disabledItems().filter((id) => tree.value.has(id))))
   const disabledIDs = computed(() => new Set(disabledItems.value))
   const selectable = computed(() => new Set(nodes.value.map(({ id }) => id)
     .filter((id) => isCascadeListSelectable(tree.value, id, options.policies()))))
   return {
-    controlled, nodes, tree, value, state, disabledItems, disabledIDs,
+    controlled, nodes, tree, value, state, path, disabledItems, disabledIDs,
+    item: {
+      isSelected: projectActiveItem(() => value.value),
+      isHighlighted: projectActiveItem(() => state.value.highlighted),
+      isExpanded: projectItemMembership(() => path.value),
+    },
     branchItems: computed(() => new Set(nodes.value.filter(({ id }) => tree.value.isLeaf(id) === false).map(({ id }) => id))),
     submissionOptions: (textValue) => [
       h('option', { value: '', selected: chosen.value === null }),
@@ -301,7 +320,7 @@ export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): Casca
         value: id, selected: id === chosen.value, disabled: id !== chosen.value && disabledIDs.value.has(id),
       }, textValue?.(id) ?? id)),
     ],
-    columns: computed(() => getCascadeListColumns(tree.value, state.value)),
+    columns: computed(() => getCascadeListColumns(tree.value, { value: null, highlighted: null, path: path.value })),
     valuePath: computed(() => getCascadeListValuePath(tree.value, chosen.value)),
     submit: (select) => { if (select !== null) select.value = chosen.value ?? '' },
     known: () => chosen.value,

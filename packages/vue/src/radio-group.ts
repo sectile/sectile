@@ -110,11 +110,11 @@ export const RadioGroupRoot = defineComponent({
       multiple: () => false,
       owned: () => props.modelValue === undefined ? undefined : listOf(props.modelValue),
       initial: listOf(props.defaultValue),
-      configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, direction],
+      configuration: [() => flags.value.disabled, () => flags.value.readonly, direction],
       create: ({ controlled, items, disabledItems, selected, current }) => createRadioGroupController<string>({
         items, disabledItems,
         disabled: flags.value.disabled, readOnly: flags.value.readonly,
-        orientation: props.orientation, direction: direction.value,
+        direction: direction.value,
         ...(controlled ? { value: selected[0] ?? null } : { defaultValue: selected[0] ?? null }),
         defaultHighlightedValue: current,
         onValueChange: (next) => { emit('update:modelValue', next ?? '') },

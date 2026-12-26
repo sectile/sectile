@@ -355,7 +355,8 @@ test('required composite pickers validate without changing native submitted valu
       assert.equal(constraint.validity.valueMissing, true, prefix)
       assert.equal(constraint.willValidate, true, prefix)
       assert.equal(form.checkValidity(), false, prefix)
-      await settle(); assert.equal(field.hasAttribute('data-invalid'), true, prefix)
+      await settle(); assert.equal(field.hasAttribute('data-invalid'), false, prefix)
+      form.requestSubmit(); await settle(); assert.equal(field.hasAttribute('data-invalid'), true, prefix)
       const semantic = host.querySelector('[aria-labelledby]')
       assert.ok(semantic, prefix)
       assert.equal(semantic.hidden, false, prefix)
@@ -409,7 +410,7 @@ test('portaled range selection updates Form metadata only when the controlled va
   app.mount(host)
   try {
     await settle(); const form = host.querySelector('form'), field = host.querySelector('[data-part="field"]')
-    assert.equal(form.checkValidity(), false); await settle()
+    form.requestSubmit(); await settle()
     assert.equal(field.hasAttribute('data-invalid'), true)
     const select = async () => { for (const month of [10, 11]) { portal.querySelector(`[data-month="${month}"]`).click(); await settle() } }
     await select()

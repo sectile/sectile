@@ -7,7 +7,7 @@ import {
   type AsyncWorkOutcome, type ContentState, type DataSnapshot, type DataSource, type DataSourceConnectionOptions,
   type PagedSource, type PagedSourceOptions as PagedSourceConnectionOptions, type PageRequest, type PageSourcePagination,
 } from '@sectile/dom/data-source'
-import { contentOf, copyQuery, sameQuery, watchSource } from './internal/loaded-content.js'
+import { contentOf, copyQuery, sameQuery } from './internal/loaded-content.js'
 
 export { getContentView, isRetryableError, startAsyncWork } from '@sectile/dom/data-source'
 export type {
@@ -93,8 +93,10 @@ export function usePagedSource<Item, Query = undefined>(
   options: PagedSourceOptions<Query, NoInfer<Item>> = {},
 ): PagedSourceController<Item> {
   const readQuery = (): Query => toValue(options.query) as Query
-  const connection = createPagedSource<Query, Item>(toValue(source), {
-    ...options, query: copyQuery(readQuery()), onChange: (next) => { snapshot.value = next },
+  /** What the owner asked for last, and of which source. A canceled change of it leaves the list on something else. */
+  let reading = toValue(source), asked = copyQuery(readQuery())
+  const connection = createPagedSource<Query, Item>(reading, {
+    ...options, query: asked, onChange: (next) => { snapshot.value = next },
   })
   const snapshot = shallowRef(connection.getSnapshot())
   const started = shallowRef(false)
@@ -102,17 +104,21 @@ export function usePagedSource<Item, Query = undefined>(
     started.value = true
     if (snapshot.value.content.status === 'idle') void connection.load()
   }
-  /** Asks for what the owner asks now, unless the list does already. A canceled change of the query left the two apart. */
-  const follow = (): boolean => {
-    const query = copyQuery(readQuery())
-    if (sameQuery(query, snapshot.value.query)) return false
-    connection.setQuery(query)
+  /** Asks for what the owner asks now, in one step with a new page size, unless the list is about it already. */
+  const follow = (size: { readonly itemsPerPage?: number } = {}): boolean => {
+    const next = toValue(source), replaced = next !== reading
+    reading = next
+    asked = copyQuery(readQuery())
+    if (replaced) {
+      connection.replaceSource(next, { query: asked, ...size })
+      if (started.value) void connection.load()
+    } else if (sameQuery(asked, snapshot.value.query)) return false
+    else connection.setQuery(asked, size)
     return true
   }
-  watchSource(() => toValue(source), readQuery, ({ source: next, query, replaced }) => {
-    if (!replaced) { follow(); return }
-    connection.replaceSource(next, { query })
-    if (started.value) void connection.load()
+  // A move takes a change with it at once, so the question here is what was asked last, not what was watched last.
+  watch(() => [toValue(source), copyQuery(readQuery())] as const, ([next, query]) => {
+    if (next !== reading || !sameQuery(query, asked)) follow()
   })
   if (getCurrentScope() !== undefined) onScopeDispose(() => connection.disconnect())
   // A server renders the page it was given, or the wait for it, and reads nothing.
@@ -122,8 +128,7 @@ export function usePagedSource<Item, Query = undefined>(
   const reload = (): void => { if (!follow()) void connection.reload() }
   const goToPage = (page: number): void => { if (!follow()) connection.goToPage(page) }
   const setItemsPerPage = (itemsPerPage: number): void => {
-    follow()
-    connection.setItemsPerPage(itemsPerPage)
+    if (!follow({ itemsPerPage })) connection.setItemsPerPage(itemsPerPage)
   }
   const request = computed<PageRequest>(() => snapshot.value.request)
   const items = computed(() => snapshot.value.content.data?.result.items ?? [])

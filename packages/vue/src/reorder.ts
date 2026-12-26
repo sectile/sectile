@@ -41,6 +41,7 @@ import type { Result } from '@sectile/core'
 import type { Sequence } from '@sectile/core/sequence'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostActive, useHostDirection } from './host-provider.js'
+import { focusedElementOf } from './internal/focus.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 
 export type TreeReorderNode<ID extends string = string> = Omit<TreeReorderOptions<ID>['nodes'][number], 'parentID'> & { readonly parentID: NoInfer<ID> | null }
@@ -455,7 +456,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     const repairFocus = useNextTickTask(() => {
       const pending = pendingFocus; pendingFocus = undefined
       if (!alive || !active.value || !pending || !root.value) return
-      const focused = root.value.ownerDocument.activeElement
+      const focused = focusedElementOf(root.value)
       if (focused !== root.value.ownerDocument.body && focused !== null && !pending.previous.contains(focused)) return
       const replacement = registrations.get(pending.id)
       const tree = getTreeReorderHierarchy(current.value)
@@ -472,7 +473,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       const handle = pending.handle < 0 ? undefined : reorderHandles(replacement)[pending.handle]
       if (handle) {
         handle.focus({ preventScroll: true })
-        if (replacement.ownerDocument.activeElement !== focused) return
+        if (focusedElementOf(replacement) !== focused) return
       }
       replacement.focus({ preventScroll: true })
     })
@@ -594,7 +595,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       },
       unregister: (element, id) => {
         if (!alive) return
-        const focused = element.ownerDocument.activeElement
+        const focused = focusedElementOf(element)
         if (pendingFocus?.order === undefined && active.value && focused !== null && element.contains(focused)) {
           const handle = props.layout === 'columns' ? reorderHandles(element).findIndex(candidate => candidate.contains(focused)) : -1
           pendingFocus = { id, previous: element, handle }; repairFocus.schedule()

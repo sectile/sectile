@@ -31,6 +31,7 @@ import { useHostDirection, useHostID } from './host-provider.js'
 import { useChoiceControl, useRovingChoice, type ChoiceSnapshot } from './internal/choice-control.js'
 import { invalidateItemProjection, sameIDs, type ItemProjection } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { focusedElementOf } from './internal/focus.js'
 import { useTypeahead } from './internal/typeahead.js'
 import {
   conditionalPresenceProps,
@@ -275,8 +276,8 @@ export const ListboxRoot = defineComponent({
     // Focus stays on the root, so the browser does not scroll a new active option into view by itself.
     const revealActiveDescendant = (): void => {
       const element = rootElement.value, id = activeDescendantID()
-      if (disposed || element === null || id === undefined || element.ownerDocument?.activeElement !== element) return
-      element.ownerDocument.getElementById(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      if (disposed || element === null || id === undefined || focusedElementOf(element) !== element) return
+      ;(element.getRootNode() as Document | ShadowRoot).getElementById(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     }
     const publishAvailability = (): void => {
       const previous = disabledItemSet

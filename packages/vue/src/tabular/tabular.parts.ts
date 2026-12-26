@@ -61,7 +61,7 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type TabularVirtualBody, type VueProfileController } from './tabular.controller.js'
-import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowKey, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowKey, isTabularCellCovered, projectTabularColumnPartitions, projectTabularRows } from '@sectile/tabular/model'
 
 /** Set on a cell's slot state when the cell is covered by a merged cell and the profile leaves it out. */
 const OMITTED_CELL = Symbol('sectile.omitted-cell')
@@ -207,12 +207,12 @@ export interface TabularHost {
 export function createTabularHost(initialOptions: HostColumnSizeOptions): TabularHost {
   let options = initialOptions
   let connection: HostConnection | null = null
-  const startingColumnSizes = (): Readonly<Record<string, number>> => options.columnSizes ?? options.defaultColumnSizes ?? NO_COLUMN_SIZES
-  const columnSizes = shallowRef(startingColumnSizes())
+  const columnSizes = shallowRef(options.columnSizes ?? options.defaultColumnSizes ?? NO_COLUMN_SIZES)
   return {
     columnSizes,
-    getOptions: () => options,
-    startingColumnSizes,
+    // The next connection goes on with the sizes of the last one, as the order and the pins of the columns do.
+    getOptions: () => options.columnSizes === undefined ? Object.freeze({ ...options, defaultColumnSizes: columnSizes.value }) : options,
+    startingColumnSizes: () => columnSizes.value,
     connectionChanged: (value) => {
       connection = value
       if (value !== null) columnSizes.value = value.getColumnSizeState().values
@@ -633,7 +633,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         if (element === null) return
         try {
           context.connection.value = config.connect(element, context.controller, {
-            ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
+            onCommand: (command: unknown) => props.onCommand?.(command),
             ...(props.clipboard === undefined || config.profile === 'data-table' ? {} : { clipboard: props.clipboard }),
             ...(props.announce === undefined && props.announceColumnMove === undefined && props.announceSelection === undefined && props.announceCommitFailure === undefined && props.announceEditReverted === undefined ? {} : {
               liveRegion: {
@@ -887,7 +887,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // that stands for `count` rows (null while the total is unknown) and carries no cells.
         const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
         const entries = view === null ? rows : projectTabularRows(view.rows === rows ? view : { ...view, rows }, state.detailExpansion)
-        const columnCount = Math.max(1, view?.columnSchema.columns.length ?? 1)
+        const { start, center, end } = projectTabularColumnPartitions(state.columnState)
+        const columnCount = Math.max(1, start.length + center.length + end.length)
         const renderDetail = slots['detail']
         let rowIndex = 0
         // A detail follows the row that owns it, so the row just rendered is its parent.

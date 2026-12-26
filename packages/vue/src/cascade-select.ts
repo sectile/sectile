@@ -19,6 +19,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
+import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { swipeToDismiss } from '@sectile/dom/placement'
 import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
@@ -112,6 +113,8 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     // The connection still has the nodes and options of an earlier render.
     let stale = false
     let surface: HTMLElement | undefined
+    // The connection that was given the items on the page.
+    let filled: CascadeSelectConnection<string> | undefined
     watch([
       choice.tree, choice.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies, direction,
     ], ([tree], [previous]) => {
@@ -144,6 +147,9 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
       publish: (connection) => {
         if (stale) return
         choice.accept(connection.getSnapshot().state)
+        // An item that is rendered later, or that a step changes, registers itself then.
+        if (filled === connection) return
+        filled = connection
         surface?.querySelectorAll<HTMLElement>('[data-sectile-cascade-select-id]').forEach((element) => {
           const id = element.dataset['sectileCascadeSelectId']
           if (id !== undefined && connection.tree.has(id)) connection.setItemAttributes(element, id)
@@ -152,7 +158,8 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     }, props, emit as unknown as OverlayRootEmit)
     const overlay = popup.overlay.context
     expose({ requestClose: popup.overlay.requestClose } satisfies CascadeSelectRootExpose)
-    const state = computed<CascadeSelectRootSlotProps>(() => Object.freeze({ value: choice.value.value, valuePath: choice.valuePath.value, highlightedValue: choice.state.value.highlighted, path: choice.state.value.path, columns: choice.columns.value, open: overlay.open.value, sheet: overlay.sheet.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
+    const state = computed<CascadeSelectRootSlotProps>(() => Object.freeze({ value: choice.value.value, valuePath: choice.valuePath.value, highlightedValue: choice.state.value.highlighted, path: choice.path.value, columns: choice.columns.value, open: overlay.open.value, sheet: overlay.sheet.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
+    const slot = captureCollectionSlot(() => state.value)
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenSelectSubmissionCapabilities }, props)
     let mounted = false
     const participation = useCompositeFormControl({ root,
@@ -171,7 +178,7 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     const selectedIDSet = computed<ReadonlySet<string>>(() => new Set(choice.value.value === null ? [] : [choice.value.value]))
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
     provide<RootContext>(rootKey, {
-      state, overlay, label: overlay.label, textValue: computed(() => props.textValue ?? ((id: string) => id)),
+      state, slot: () => slot.live, item: choice.item, overlay, label: overlay.label, textValue: computed(() => props.textValue ?? ((id: string) => id)),
       disabledItems: choice.disabledIDs, branchItems: choice.branchItems, indicatorPresence,
       registerTrigger: (element) => { trigger.value = element ?? null; overlay.registerElement('trigger', element) },
       openFromTrigger: popup.openFromTrigger,
@@ -205,8 +212,8 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
         'data-scope': 'cascade-select',
         'data-part': 'root',
         dir: direction.value,
-        'data-state': state.value.open ? 'open' : 'closed',
-      }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
+        'data-state': slot.live.open ? 'open' : 'closed',
+      }, participation.controlProps.value), { default: () => slots['default']?.(slot.live) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return visual
       return [visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },
@@ -258,7 +265,7 @@ export const CascadeSelectContent = defineComponent({
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
       role: 'group', ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
       ...attributes(),
-    }), { default: () => slots['default']?.(root.state.value) })
+    }), { default: () => slots['default']?.(root.slot()) })
   },
 })
 

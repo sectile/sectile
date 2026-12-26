@@ -76,7 +76,7 @@ test('reactive membership keeps acknowledged/live identities and rejected member
 test('concurrency changes are admitted by the native owner and another adapter leaves files under way and done alone', async () => {
   const f = fixture()
   try {
-    await settle(); f.api.start(); f.concurrency.value = 1; await settle(); assert.equal(f.api.error.value.code, 'dom.file-upload-concurrency-active'); assert.equal(f.api.snapshot.value.state.concurrency, 2)
+    await settle(); f.api.start(); f.concurrency.value = 1; await settle(); assert.equal(f.api.error.value, undefined); assert.equal(f.api.snapshot.value.state.concurrency, 1); assert.equal(f.api.snapshot.value.state.active, 2)
     f.concurrency.value = 3; await settle(); assert.equal(f.api.error.value, undefined); assert.equal(f.requests.length, 3)
     f.tasks[1].resolve('done'); await settle()
     f.adapter.value = request => ({ result: Promise.resolve({ name: request.file.name }) }); await settle()

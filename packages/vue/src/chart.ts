@@ -52,6 +52,7 @@ import {
   type DOMChartWheelModifier,
 } from '@sectile/dom/chart'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { focusedElementOf } from './internal/focus.js'
 import {
   computed,
   defineComponent,
@@ -1276,7 +1277,7 @@ function useViewControl(part: string, read: (axis: StableID) => ChartViewAction<
   const press = (event: MouseEvent): void => {
     const control = event.currentTarget as HTMLButtonElement | null
     context.dispatchViewControl(read(axis()) as Extract<ChartEvent<StableID>, { axisID: StableID }>)
-    if (!control || control.ownerDocument.activeElement !== control) return
+    if (!control || focusedElementOf(control) !== control) return
     void nextTick(() => {
       if (!control.disabled) return
       const group = control.closest('[data-scope="chart"][data-part="view-controls"]') ?? control.parentElement

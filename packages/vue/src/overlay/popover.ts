@@ -4,6 +4,7 @@ export {
   type AnchorAvailabilityOptions, type PopoverHover, type PopoverHoverOptions,
 } from '@sectile/dom/popover'
 import { swipeToDismiss } from '@sectile/dom/placement'
+import type { Ref } from 'vue'
 import { createSheet } from './sheet.js'
 import { createHandlePart } from './surface-parts.js'
 import {
@@ -24,6 +25,11 @@ import { usePopupTriggers, type UsePopupTriggersReturn } from './popup-triggers.
 export type { PopupTriggerBinding, UsePopupTriggersReturn } from './popup-triggers.js'
 
 export interface UsePopoverTriggersOptions {
+  /**
+   * The open state that somebody else holds, such as the ref of `defineModel`. The triggers ask it to open and close, and
+   * show what it then holds. Without it the triggers keep the state themselves.
+   */
+  readonly open?: Ref<boolean>
   /** Read reactively; a `createPopoverHover` value also opens the popover from a resting pointer. */
   readonly hover?: () => PopoverHover | undefined
   /** Hears each request to open or close before it is applied and may cancel it. */

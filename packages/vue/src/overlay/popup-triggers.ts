@@ -41,14 +41,14 @@ function element(value: unknown): HTMLElement | undefined {
 }
 
 export interface PopupTriggersOptions {
+  readonly open?: Ref<boolean>
   readonly timing?: () => PopupTriggerTiming
   readonly hover?: () => PopoverHover | undefined
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
 }
 
 export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: PopupTriggersOptions = {}): UsePopupTriggersReturn<Value> {
-  const { timing = (): PopupTriggerTiming => ({}), hover = () => undefined, onOpenChangeRequest } = options
-  const open = shallowRef(false)
+  const { timing = (): PopupTriggerTiming => ({}), hover = () => undefined, onOpenChangeRequest, open = shallowRef(false) } = options
   const active = shallowRef<PopupTriggerTarget<Value>>()
   const method = shallowRef<PopupTriggerMethod>()
   const triggers = new Map<Value, { binding: PopupTriggerBinding; element?: HTMLElement; unbind?: () => void }>()
@@ -71,7 +71,9 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
     },
   })
 
-  watch(open, (value) => { group.sync(value) }, { flush: 'sync' })
+  const project = (): void => { group.sync(open.value); active.value = group.getActive() }
+  project()
+  watch(open, project, { flush: 'sync' })
   watch([() => timing().openDelay, () => timing().closeDelay, hover], () => { group.syncTiming(presentTiming()) })
   onScopeDispose(() => { group.disconnect() })
 
@@ -93,6 +95,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
             // The owner may keep a binding while its element leaves and comes back.
             if (!triggers.has(value)) triggers.set(value, entry)
             entry.unbind = group.register(next, value)
+            active.value = group.getActive()
           },
           // Server and first render output; the values never change, so Vue does not patch over the group.
           ...(kind === 'popover' ? { 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } as const : {}),

@@ -108,6 +108,19 @@ test('Vue useColumnFilter reads and writes one filter descriptor, and onQueryCha
   name.value = null
   assert.equal(changes.length, 2, 'removing an absent filter changes nothing')
 
+  const column = useColumnFilter(controller, { columnID: 'name', predicate: 'contains' })
+  assert.equal(column.value, null)
+  name.value = 'ada'
+  assert.equal(column.value, 'ada', 'without an id it stands for the filter the column has')
+  column.value = 'eve'
+  assert.deepEqual(controller.getSnapshot().state.query.filters.map(({ id, value }) => [id, value]), [['name-contains', 'eve']])
+  column.value = null
+  assert.deepEqual(controller.getSnapshot().state.query.filters, [])
+  column.value = 'bob'
+  assert.deepEqual(controller.getSnapshot().state.query.filters.map(({ id }) => id), ['name'], 'a new one takes the id of the column')
+  column.value = null
+  changes.length = 2
+
   const search = useColumnFilter(controller, { id: 'search', predicate: 'search' })
   search.value = { text: 'ada', columnIDs: ['name'] }
   assert.equal(controller.getSnapshot().state.query.filters[0].scope, 'global')

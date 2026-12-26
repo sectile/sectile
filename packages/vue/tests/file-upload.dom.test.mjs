@@ -6,7 +6,7 @@ import { createTestWindow } from './happy-dom.mjs'
 const window = createTestWindow()
 Object.assign(globalThis, { window, document: window.document, Node: window.Node, Element: window.Element,
   HTMLElement: window.HTMLElement, SVGElement: window.SVGElement })
-const { createApp, h, KeepAlive, nextTick, shallowRef, isReactive } = await import('vue')
+const { createApp, h, KeepAlive, nextTick, shallowRef, isReactive, watch } = await import('vue')
 const { useFileUpload } = await import('../.verification-dist/form/file-upload.js')
 const { provideHostActive } = await import('../.verification-dist/host-provider.js')
 const settle = async () => { for (let n = 0; n < 6; n++) await nextTick() }
@@ -82,6 +82,17 @@ test('autoStart starts each ready queued attempt after render and leaves cancele
     assert.equal(f.requests.length, 3); assert.equal(f.api.snapshot.value.state.status, 'queued')
     f.enabled.value = false; auto.value = true; await settle(); assert.equal(f.requests.length, 3)
     f.enabled.value = true; await settle(); assert.equal(f.requests.length, 4); assert.deepEqual(f.errors, [])
+  } finally { f.close() }
+})
+test('autoStart starts again when a failed attempt is reset before anyone hears of it', async () => {
+  const auto = shallowRef(false), f = fixture({ autoStart: auto }), statuses = []
+  try {
+    const works = f.adapter.value; let calls = 0
+    f.adapter.value = request => { calls++; if (calls === 1) throw Error('refused at once'); return works(request) }
+    await settle()
+    watch(() => f.api.snapshot.value?.state?.status, status => { statuses.push(status); if (status === 'failed') f.api.reset() })
+    auto.value = true; await settle()
+    assert.equal(calls, 2); assert.equal(f.api.snapshot.value.state.status, 'uploading'); assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
 test('native admission failure is typed and a corrected source recovers without invoking an adapter automatically', async () => {

@@ -1,4 +1,4 @@
-import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
+import { computed, shallowRef, watch, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
 import type { TabularCommitCommand, TabularSourceResolver } from '@sectile/dom/tabular'
 import { exportTabular, type TabularExportAdapter, type TabularExportController, type TabularExportOptions } from '@sectile/tabular/interchange'
 import type { TabularAbandonOptions, TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
@@ -173,6 +173,17 @@ export function subscribeCellReload<State, Event, Command>(
   })
 }
 
+/**
+ * A new query waits for the owner of the page to say which page of it to show. An owner that leaves its page as it is
+ * changes no ref, so the values are handed over once the tick is over and the query still waits.
+ */
+export function watchPageOwner<State, Event, Command>(controller: VueProfileController<State, Event, Command>, sync: () => void): () => void {
+  return watch(() => {
+    const { queryRevision, requestedQueryRevision } = stateOf(controller.snapshot.value)
+    return queryRevision === requestedQueryRevision ? null : queryRevision
+  }, (waiting) => { if (waiting !== null) sync() }, { flush: 'post' })
+}
+
 export function controlledValues(options: {
   readonly query?: { readonly value: TabularQuery }
   readonly rowSelection?: { readonly value: TabularRowSelection }
@@ -197,31 +208,42 @@ export interface ColumnFilterController {
   dispatch(event: never): unknown
 }
 
-export interface ColumnFilterOptions {
-  readonly id: string
+export type ColumnFilterOptions = {
   readonly predicate: string
+} & ({
+  /** The descriptor this value stands for, where a column has several. */
+  readonly id: string
   /** Omit for a global filter. */
   readonly columnID?: string
-}
+} | {
+  /** Without an id the value stands for the filter the column has, whatever its id is. A new one takes the id of the column. */
+  readonly id?: undefined
+  readonly columnID: string
+})
 
 /**
  * One filter descriptor as a writable value: reading gives the current filter value or null, writing a
  * value upserts the descriptor and writing null removes it. The controller owns every transition.
  */
 export function useColumnFilter(controller: ColumnFilterController, options: ColumnFilterOptions): WritableComputedRef<TabularQueryValue | null> {
-  const { id, predicate, columnID } = options
+  const { predicate, columnID } = options
+  const id = options.id ?? options.columnID
   const dispatch = controller.dispatch as (event: unknown) => unknown
+  const current = () => {
+    const { filters } = stateOf(controller.snapshot.value).query
+    return filters.find((filter) => filter.id === id)
+      ?? (options.id === undefined ? filters.find((filter) => filter.columnID === columnID) : undefined)
+  }
   return computed<TabularQueryValue | null>({
-    get: () => stateOf(controller.snapshot.value).query.filters.find((filter) => filter.id === id)?.value ?? null,
+    get: () => current()?.value ?? null,
     set: (value) => {
-      if (value === null) {
-        if (stateOf(controller.snapshot.value).query.filters.some((filter) => filter.id === id)) dispatch({ type: 'remove-filter', id })
-        return
-      }
-      dispatch({
-        type: 'set-filter',
-        filter: { id, scope: columnID === undefined ? 'global' : 'column', ...(columnID === undefined ? {} : { columnID }), predicate, value, enabled: true },
-      })
+      const held = current()
+      if (value !== null) {
+        dispatch({
+          type: 'set-filter',
+          filter: { id: held?.id ?? id, scope: columnID === undefined ? 'global' : 'column', ...(columnID === undefined ? {} : { columnID }), predicate, value, enabled: true },
+        })
+      } else if (held !== undefined) dispatch({ type: 'remove-filter', id: held.id })
     },
   })
 }

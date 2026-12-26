@@ -99,6 +99,7 @@ export const CheckboxGroupRoot = defineComponent({
       reset: () => {
         if (!controlled) selectedValue.value = settle(initialValue, []).selected
       },
+      multiple: () => !state.value.disabled,
     })
     provideFormControlOwner()
     const state = computed<CheckboxGroupRootSlotProps>(() => Object.freeze({

@@ -173,6 +173,23 @@ test('usePagedSource follows the query of its owner after a canceled change of i
   assert.deepEqual([source.reads.length, source.reads.at(-2).signal.aborted], [7, true], 'a reload does not join a read that began before it')
 })
 
+test('usePagedSource asks once for what changes in one step, and for what the owner holds in the end', async (t) => {
+  const first = answered(), second = answered(), source = ref(first), query = ref('a'), scope = effectScope()
+  t.after(() => scope.stop())
+  const list = scope.run(() => usePagedSource(source, { query, itemsPerPage: 10 }))
+  const asked = (from) => from.reads.map(({ query: { query: text, page, itemsPerPage } }) => [text, page, itemsPerPage])
+  first.reads[0].resolve({ items: ['1'], total: 50 }); await settle()
+  query.value = 'b'; list.itemsPerPage.value = 20; await settle()
+  assert.deepEqual(asked(first).slice(1), [['b', 1, 20]], 'one read for a query and a page size')
+  query.value = 'c'; list.page.value = 1; query.value = 'b'; await settle()
+  assert.deepEqual(asked(first).at(-1), ['b', 1, 20], 'the list is back on the query of its owner')
+  const before = first.reads.length
+  source.value = second; list.page.value = 3; await settle()
+  assert.deepEqual([first.reads.length - before, asked(second)], [0, [['b', 1, 20]]], 'the former source is not asked any more')
+  source.value = first; list.itemsPerPage.value = 0; await settle()
+  assert.deepEqual([asked(first).at(-1), list.itemsPerPage.value], [['b', 1, 20], 20], 'a size that is none is left out')
+})
+
 test('usePagedSource waits for its first page, and for none after that was canceled', async (t) => {
   const source = answered(), seen = []
   let list

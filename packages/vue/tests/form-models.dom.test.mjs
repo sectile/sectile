@@ -126,6 +126,66 @@ test('a value the owner changes with a reset or a new baseline is that baseline,
   assert.equal(state.dirty, true)
 })
 
+test('an edit made while a submission is saved is still unsaved after it', async t => {
+  const model = ref('first'), other = ref('other')
+  let state, save
+  const { form: root } = await mount(t, () => h(FormRoot, {
+    onStateChange: next => { state = next },
+    onSubmit: async event => { await new Promise(resolve => { save = resolve }); other.value = 'normalized'; event.reinitialize() },
+  }, () => [
+    h(FormField, { id: 'x', name: 'x' }, () => h(TextField, { modelValue: model.value })),
+    h(FormField, { id: 'y', name: 'y' }, () => h(TextField, { modelValue: other.value })),
+  ]))
+  const dirty = () => Object.fromEntries(state.fields.map(field => [field.id, field.dirty]))
+  model.value = 'sent'; other.value = 'sent'; await settle(); root.requestSubmit(); await settle()
+  model.value = 'sent and more'; await settle(); save(); await settle()
+  assert.deepEqual(dirty(), { x: true, y: false })
+  model.value = 'sent'; await settle()
+  assert.deepEqual(dirty(), { x: false, y: false })
+})
+
+test('the issues prop alone decides about its issues, also after a reset, and repeated ids are fine', async t => {
+  const issues = shallowRef([{ path: 'a', message: 'Taken.' }]), form = ref(null), reported = []
+  let state, answer
+  browserWindow.reportError = error => { reported.push(error.code) }
+  t.after(() => { delete browserWindow.reportError })
+  const { form: root } = await mount(t, () => h(FormRoot, {
+    ref: form, issues: issues.value, onStateChange: next => { state = next }, onSubmit: () => answer,
+  }, () => ['a', 'b'].map(name => h(FormField, { id: name, name }, () => h('input')))))
+  const shown = () => state.allIssues.map(({ fieldID, message }) => [fieldID, message])
+  assert.deepEqual([shown(), state.valid], [[['a', 'Taken.']], false])
+  for (const renew of [() => { form.value.reset() }, () => { form.value.reinitialize() }]) {
+    renew(); await settle(); assert.deepEqual([shown(), state.valid], [[['a', 'Taken.']], false])
+  }
+  issues.value = [{ id: 'required', path: 'a', message: 'One.' }, { id: 'required', path: 'b', message: 'Two.' }]; await settle()
+  assert.deepEqual(shown(), [['a', 'One.'], ['b', 'Two.']])
+  assert.deepEqual(state.allIssues.map(({ id }) => id), ['required', 'required-2'])
+
+  answer = { ok: false, issues: [{ id: 'required', path: 'a', message: 'Three.' }, { id: 'required', path: 'b', message: 'Four.' }] }
+  issues.value = []; await settle(); root.requestSubmit(); await settle()
+  assert.deepEqual([shown(), state.submission.failure, reported], [[['a', 'Three.'], ['b', 'Four.']], null, []])
+
+  issues.value = [{ path: 'a', message: '' }]; await settle()
+  assert.deepEqual([state.allIssues.some(({ message }) => message === 'Some form issues cannot be shown.'), reported.length], [true, 1])
+  issues.value = []; await settle()
+  assert.equal(state.allIssues.some(({ source }) => source === 'form'), false)
+})
+
+test('groups of any number of values are lists in the values of the form', async t => {
+  const chosen = shallowRef([]), disabled = ref(false), seen = []
+  const { form: root } = await mount(t, () => h(FormRoot, { onSubmit: ({ values }) => { seen.push(values) } }, () => [
+    h(FormField, { name: 'boxes', disabled: disabled.value }, () => h(CheckboxGroupRoot, { items: ids, modelValue: chosen.value }, () => ids.map(id => h(CheckboxGroupItem, { value: id })))),
+    h(FormField, { name: 'tags' }, () => h(TagsInputRoot, { modelValue: chosen.value }, () => h(TagsInputInput))),
+    h(FormField, { name: 'plain' }, () => h(TextField, { modelValue: 'text' })),
+  ]))
+  for (const value of [[], ['a'], ['a', 'b']]) {
+    chosen.value = value; await settle(); root.requestSubmit(); await settle()
+    assert.deepEqual([[...seen.at(-1).boxes], [...seen.at(-1).tags], seen.at(-1).plain], [value, value, 'text'])
+  }
+  disabled.value = true; await settle(); root.requestSubmit(); await settle()
+  assert.equal('boxes' in seen.at(-1), false)
+})
+
 test('rules written in a template keep the form as it was through the renders of its owner', async t => {
   const tick = ref(0), limit = ref(3), answers = [], sent = []
   let state, wait = false

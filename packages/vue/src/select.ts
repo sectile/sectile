@@ -141,6 +141,8 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     // True while the connection still has the items and options of an earlier render.
     let stale = false
     let listElement: HTMLElement | undefined
+    // The connection that was given the items on the page.
+    let filled: SelectConnection<string> | undefined
     const typeahead = useTypeahead(props)
     const disabledItems = (): readonly string[] => {
       if (props.disabledItems.length === 0) return props.disabledItems
@@ -186,6 +188,9 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
         const next = readValue(connection)
         if (next !== null || chosen.value !== null) localValue.value = next
         highlighted.value = connection.getSnapshot().state.choice.cursor.current
+        // An item that is rendered later, or that a step changes, registers itself then.
+        if (filled === connection) return
+        filled = connection
         listElement?.querySelectorAll<HTMLElement>('[data-sectile-select-id]').forEach((element) => {
           const id = element.dataset['sectileSelectId']
           if (id !== undefined) connection.setItemAttributes(element, id)

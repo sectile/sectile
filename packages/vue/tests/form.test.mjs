@@ -24,6 +24,30 @@ test('Vue defineFormSubmission keeps schema and handler atomic for v-bind', () =
   assert.equal(Object.isFrozen(submission), true)
 })
 
+test('issues given to the form are part of its first output', async () => {
+  let state
+  const render = issues => renderToString(createSSRApp({ render: () => h(FormRoot, { issues }, { default: current => {
+    state = current
+    return [h(FormSummary), ...['email', 'name'].map(name => h(FormField, { name }, () => [h('input'), h(FormMessage)]))]
+  } }) }))
+  const browser = createTestWindow()
+  try {
+    const read = () => ({
+      summary: [browser.document.querySelector('[data-part="summary"]')].map(part => [part.textContent, part.hidden])[0],
+      fields: [...browser.document.querySelectorAll('[data-part="field"]')].map(field => field.hasAttribute('data-valid')),
+      messages: [...browser.document.querySelectorAll('[data-part="message"]')].map(part => [part.textContent, part.hidden]),
+    })
+    browser.document.body.innerHTML = await render([{ path: 'email', message: 'Taken.' }, { message: 'Broken.' }])
+    assert.deepEqual(read(), { summary: ['Taken. Broken.', false], fields: [false, true], messages: [['Taken.', false], ['', true]] })
+    assert.deepEqual([state.valid, state.state.allIssues.length], [false, 2])
+    browser.document.body.innerHTML = await render([])
+    assert.deepEqual(read(), { summary: ['', true], fields: [true, true], messages: [['', true], ['', true]] })
+    assert.equal(state.valid, true)
+    browser.document.body.innerHTML = await render([{ path: 'email', message: '' }])
+    assert.equal(read().summary[0], 'Some form issues cannot be shown.')
+  } finally { await browser.happyDOM.close() }
+})
+
 test('Select fields have native label targets and inherited submission names before hydration', async () => {
   const html = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, {
     default: () => ['choice', 'other'].map(name => h(FormField, { name, required: true }, {

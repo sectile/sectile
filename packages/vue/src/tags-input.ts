@@ -140,6 +140,7 @@ export const TagsInputRoot = defineComponent({
         // The browser put back the text as it was first rendered.
         connected.current()?.refresh()
       },
+      multiple: () => !state.value.disabled,
     })
     provideFormControlOwner()
     provide<RootContext>(rootKey, {

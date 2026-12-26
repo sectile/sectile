@@ -4,6 +4,7 @@
  */
 import { nextTick, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import { focusedElementOf } from '../internal/focus.js'
 
 export interface InlinePresentationContext {
   readonly props: {
@@ -53,8 +54,8 @@ export const createInlinePresentation: CreateInlinePresentation = (context) => {
   let origin: { readonly panel: HTMLElement; readonly target: HTMLElement; armed: boolean } | undefined
 
   const enterOverlay = (): void => {
-    const panel = content.value, focused = panel?.ownerDocument.activeElement
-    origin = active.value && props.restoreFocus && panel && focused instanceof HTMLElement && panel.contains(focused)
+    const panel = content.value, focused = focusedElementOf(panel)
+    origin = active.value && props.restoreFocus && panel && focused && panel.contains(focused)
       ? { panel, target: focused, armed: false } : undefined
     inline.value = false
   }
@@ -65,7 +66,7 @@ export const createInlinePresentation: CreateInlinePresentation = (context) => {
     await nextTick()
     if (context.destroyed() || !inline.value || open.value || !active.value || !props.restoreFocus || content.value !== pending.panel) return
     const panel = pending.panel, document = panel.ownerDocument
-    const focused = (panel.getRootNode() as Document | ShadowRoot).activeElement
+    const focused = focusedElementOf(panel)
     if (focused && focused !== document.body && focused !== document.documentElement && !panel.contains(focused)) return
     for (const target of [context.restoreFocusTarget(), trigger.value, pending.target]) {
       if (!target || !panel.contains(target) || !target.isConnected || target.closest('[hidden],[inert],[aria-hidden="true"],:disabled')) continue

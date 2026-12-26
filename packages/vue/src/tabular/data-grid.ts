@@ -22,7 +22,7 @@ import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
 import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularCellSlotState, type TabularFilterControlConversion, type TabularGroupSlotState, type TabularHost } from './tabular.parts.js'
-import { aliasVueProfileController, controlledValues, createVueProfileController, exportProfileRows, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import { aliasVueProfileController, controlledValues, createVueProfileController, exportProfileRows, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController, watchPageOwner } from './tabular.controller.js'
 import type { TabularExportAdapter, TabularExportOptions } from '@sectile/tabular/interchange'
 export type DataGridCellReloadDetails = TabularCellReloadDetails
 export type DataGridCellReloadHandler = (details: DataGridCellReloadDetails) => void
@@ -84,7 +84,7 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly spanPolicies?: TabularSpanPolicies
   /** How many rows can be selected: `multiple` (default), `single`, which replaces the selection and rejects every bulk gesture, or `none`. */
   readonly selectionMode?: TabularSelectionMode
-  /** Rows for which this is false cannot be toggled, and ranges, the page and all-matching selection leave them out. */
+  /** Rows for which this is false cannot be toggled, and ranges and the page leave them out. An all-matching selection holds them: whoever carries it out leaves them out. */
   readonly isRowSelectable?: (rowID: TabularRowID) => boolean
   /** `visual` (default) draws a merge and keeps every cell in the accessibility tree; `merged` states it with `aria-rowspan` and `aria-colspan` and omits covered cells. */
   readonly spanSemantics?: DataGridSpanSemantics
@@ -178,6 +178,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
   if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
   const sync = () => unwrap(controller.syncControlledValues(gridControlledValues(options)))
   for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.detailExpansion, options.cursor, options.editState]) if (source !== undefined) stops.push(watch(() => source.value, sync))
+  if (options.accessState !== undefined) stops.push(watchPageOwner(controller, sync))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrap(controller.dispatch({ type: 'replace-source' })) }))
   const rawDispose = controller.dispose
   const wrapped = Object.freeze({ ...controller, status: source.status, error: source.error, pagination: source.pagination, reload: source.reload, cancel: source.cancel, replaceResolver: (resolver: DataGridSourceResolver<LeafCells, GroupCells>) => source.replaceResolver(resolver as SourceResolver), dispose: () => { for (const stop of stops.splice(0)) stop(); source.dispose(); rawDispose() } }) as DataGridController<LeafCells, GroupCells>

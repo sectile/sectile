@@ -36,7 +36,11 @@ export interface HostProviderProps {
   readonly createID?: HostIDGenerator
   /** Undefined inherits the parent; null requires managed admission that is not yet available. */
   readonly layerHost?: MaybeRefOrGetter<LayerHostConnection | null | undefined>
-  /** Suspend native presentation without changing descendant accepted models. */
+  /**
+   * False takes back what the components inside hold of the page: layers, listeners on the document, gestures, observers
+   * and focus. Their accepted models stay. A control that listens only on its own elements still answers to input, and a
+   * request under way still ends, so an application that keeps the region on the page hides it or makes it `inert`.
+   */
   readonly active?: MaybeRefOrGetter<boolean>
 }
 

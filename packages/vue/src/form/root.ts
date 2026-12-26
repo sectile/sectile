@@ -10,6 +10,7 @@ import {
   type PropType,
   type SlotsType,
   type VNodeChild,
+  computed,
   shallowRef,
   nextTick,
   onMounted,
@@ -40,9 +41,12 @@ import {
   type FormSubmissionFailure,
   type FormIssueSource,
   type FormReinitializeOptions,
+  createFormState,
+  getFormField,
   getFormFieldIDByPath,
+  tryCreateFormState,
 } from '@sectile/form/state'
-import { type FormContext, formContextKey, useFormSelectorFromContext } from './form.context.js'
+import { emptyFormState, type FormContext, formContextKey, useFormSelectorFromContext } from './form.context.js'
 
 interface RegisteredParticipant {
   readonly participant: FormParticipant<string>
@@ -86,6 +90,8 @@ const FormRootImpl = defineComponent({
     // changed value belongs to that baseline and is no edit.
     let baselineGeneration = 0
     let baselineConnection: FormConnection<string> | null = null
+    /** The fields a person edited while the submission ran. Their baseline is the submitted value already. */
+    let editedFields: readonly string[] = []
     const baselineTask = useNextTickTask(() => {
       const target = baselineConnection
       const generation = baselineGeneration
@@ -94,11 +100,14 @@ const FormRootImpl = defineComponent({
       for (const [id, registered] of [...participants]) {
         if (connection.value !== target || !active.value || generation !== baselineGeneration) break
         if (participants.get(id) === registered && registered.participant.active !== false)
-          target.refreshParticipant(id, 'baseline')
+          target.refreshParticipant(id, editedFields.includes(id) ? 'value' : 'baseline')
       }
     })
-    const awaitBaseline = (): void => {
+    const awaitBaseline = (edited: readonly string[] = []): void => {
       baselineTask.cancel()
+      editedFields = edited
+      // The new baseline has no issues of its own, and the prop alone decides about its own.
+      void nextTick(syncConfiguredIssues)
       const target = baselineConnection = connection.value, generation = ++baselineGeneration
       // A control can queue a microtask before its Vue render. Join that render's nextTick.
       queueMicrotask(() => { if (target !== null && generation === baselineGeneration) baselineTask.schedule() })
@@ -109,7 +118,14 @@ const FormRootImpl = defineComponent({
     let summaryOwners = 0
     let diagnosticRevision = 0
     let publishedDiagnostics: readonly FormCompositionDiagnostic[] = []
-    let syncConfiguredIssues = (): void => {}
+    const syncConfiguredIssues = (): void => {
+      const target = connection.value
+      if (target === null || target.replaceIssues('form', resolveIssueInputs(target.state, 'form', props.issues))) return
+      // The list says that something is wrong, so neither its old answer nor none may stand for it.
+      target.replaceIssues('form', refusedIssues)
+    }
+    const declared = new Map<string, string | null>()
+    const initialState = computed(() => props.issues.length === 0 ? emptyFormState : createInitialState([], props.issues))
     const diagnosticsTask = useNextTickTask(() => {
       const target = connection.value
       if (target === null) return
@@ -163,7 +179,7 @@ const FormRootImpl = defineComponent({
         if (typeof resolved !== 'object' || resolved === null || resolved.ok !== false) {
           return { ok: true }
         }
-        const issues = resolveIssueInputs(target, 'server', resolved.issues ?? [])
+        const issues = resolveIssueInputs(target.state, 'server', resolved.issues ?? [])
         const failure = resolved.failure
           ?? (issues.length === 0 ? submissionErrorFailure() : undefined)
         return {
@@ -216,11 +232,6 @@ const FormRootImpl = defineComponent({
         emit('stateChange', next)
       },
     })
-    syncConfiguredIssues = (): void => {
-      const target = connection.value
-      if (target === null) return
-      target.replaceIssues('form', resolveIssueInputs(target, 'form', props.issues))
-    }
     const mount = (): void => {
       if (root.value === null || !availability.value) return
       connection.value?.destroy()
@@ -300,6 +311,16 @@ const FormRootImpl = defineComponent({
       registerSummary,
       setFieldDiagnostic,
       connection,
+      initialState: () => initialState.value,
+      initialField: id => {
+        const name = declared.get(id)
+        return name === undefined || props.issues.length === 0 ? null
+          : getFormField(createInitialState([{ id, name }], props.issues), id)
+      },
+      declareField: (id, name) => {
+        declared.set(id, name)
+        return () => { declared.delete(id) }
+      },
       refreshValue: id => { if (baselineConnection === null) connection.value?.refreshParticipant(id, 'value') },
     }
     provide<FormContext>(formContextKey, formContext)
@@ -381,12 +402,32 @@ function isPromiseLike(value: unknown): value is PromiseLike<FormSubmitResult> {
     && typeof value.then === 'function'
 }
 
+const refusedIssues: readonly FormIssue[] = Object.freeze([Object.freeze({
+  id: 'form-form-issue-1', message: 'Some form issues cannot be shown.', source: 'form',
+})])
+
+function createInitialState(
+  fields: readonly { readonly id: string; readonly name: string | null }[],
+  input: readonly FormIssueInput[],
+): FormState {
+  const known = createFormState<string>({ fields })
+  const state = tryCreateFormState<string>({ fields, issues: resolveIssueInputs(known, 'form', input) })
+  return state.ok ? state.value : createFormState<string>({ fields, issues: refusedIssues })
+}
+
 function resolveIssueInputs(
-  target: FormConnection<string>,
+  state: FormState,
   source: 'form' | 'server',
   input: readonly FormIssueInput[],
 ): readonly FormIssue[] {
-  const state = target.getSnapshot().state
+  // An application may use an error code as the id of several issues, and Form needs another id for each of them.
+  const taken = new Set<unknown>(state.allIssues.filter((issue) => issue.source !== source).map((issue) => issue.id))
+  const identify = (id: string, index: number): string => {
+    let free = id
+    for (let count = index + 1; taken.has(free); count += 1) free = `${id}-${count}`
+    taken.add(free)
+    return free
+  }
   return Object.freeze(input.map((issue, index) => {
     const owner = issue.path === undefined ? null : getFormFieldIDByPath(state, issue.path)
     const relatedFieldIds = new Set<string>()
@@ -396,7 +437,7 @@ function resolveIssueInputs(
     }
     const related = Object.freeze([...relatedFieldIds])
     return Object.freeze({
-      id: issue.id ?? `form-${source}-issue-${index + 1}`,
+      id: identify(issue.id ?? `form-${source}-issue-${index + 1}`, index),
       message: issue.message,
       source,
       ...(owner === null ? {} : { fieldID: owner }),

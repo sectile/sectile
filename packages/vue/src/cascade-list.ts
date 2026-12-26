@@ -33,6 +33,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
+import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useConditionalPresenceRegistry } from './presence/conditional-presence.js'
 import {
@@ -144,28 +145,22 @@ export const CascadeListRoot = defineComponent({
       value: choice.value.value,
       valuePath: choice.valuePath.value,
       highlightedValue: choice.state.value.highlighted,
-      path: choice.state.value.path,
+      path: choice.path.value,
       columns: choice.columns.value,
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
     }))
+    const slot = captureCollectionSlot(() => state.value)
     const selectedIDSet = computed<ReadonlySet<string>>(() => new Set(choice.value.value === null ? [] : [choice.value.value]))
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
     const refresh = (): void => {
-      const current = connection.value
-      if (current === undefined || root.value === null) return
-      choice.accept(current.getSnapshot().state)
-      root.value.querySelectorAll<HTMLElement>('[data-sectile-cascade-list-id]').forEach((element) => {
-        const id = element.dataset['sectileCascadeListId']
-        // The next render takes away the items whose nodes left.
-        if (id !== undefined && current.tree.has(id)) current.setItemAttributes(element, id)
-      })
+      if (connection.value !== undefined) choice.accept(connection.value.getSnapshot().state)
     }
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       if (root.value === null) return
       const { highlighted, path } = choice.state.value
-      connection.value = createCascadeList({
+      const next = connection.value = createCascadeList({
         root: root.value,
         direction: direction.value,
         nodes: choice.nodes.value,
@@ -177,14 +172,20 @@ export const CascadeListRoot = defineComponent({
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
         ...(props.label === undefined ? {} : { label: props.label }),
-        onValueChange: (next) => { emit('update:modelValue', next) },
-        onHighlightedValueChange: (next) => { emit('highlight', next) },
+        onValueChange: (value) => { emit('update:modelValue', value) },
+        onHighlightedValueChange: (value) => { emit('highlight', value) },
         onUpdate: refresh,
       })
       refresh()
+      // An item that is rendered later, or that a step changes, registers itself then.
+      for (const element of root.value.querySelectorAll<HTMLElement>('[data-sectile-cascade-list-id]')) {
+        const id = element.dataset['sectileCascadeListId']
+        // The next render takes away the items whose nodes left.
+        if (id !== undefined && next.tree.has(id)) next.setItemAttributes(element, id)
+      }
     })
     provide<RootContext>(rootKey, {
-      state,
+      state, slot: () => slot.live, item: choice.item,
       label: computed(() => props.label),
       textValue: computed(() => props.textValue ?? ((id: string) => id)),
       disabledItems: choice.disabledIDs,
@@ -195,7 +196,9 @@ export const CascadeListRoot = defineComponent({
         depth === 0 ? null : state.value.path[depth - 1] ?? null,
         label,
       ),
-      registerItem: (element, id) => connection.value?.setItemAttributes(element, id),
+      registerItem: (element, id) => {
+        if (connection.value?.tree.has(id) === true) connection.value.setItemAttributes(element, id)
+      },
     })
     onMounted(() => { mounted = true; connect(); choice.submit(submission.value) })
     onBeforeUnmount(() => { mounted = false; connection.value?.disconnect() })
@@ -234,7 +237,7 @@ export const CascadeListRoot = defineComponent({
         dir: direction.value,
         'data-disabled': flags.value.disabled ? '' : undefined,
         'data-readonly': flags.value.readonly ? '' : undefined,
-      }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
+      }, participation.controlProps.value), { default: () => slots['default']?.(slot.live) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return visual
       return [visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },

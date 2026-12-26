@@ -97,8 +97,9 @@ export function useFileUpload<T extends FileMetadata, Receipt = unknown>(options
   })
   if (autoStartSource !== undefined) {
     // Post flush keeps the adapter call out of the caller's render and the owner's own notifications.
+    // Each queued state counts for itself: one that a failure and a reset bring back before the flush is a new one.
     watch(() => autoStartSource !== undefined && toValue(autoStartSource) === true && ready.value
-      && snapshot.value?.state?.status === 'queued', queued => { if (queued) actions.view.start() }, { immediate: true, flush: 'post' })
+      && snapshot.value?.state?.status === 'queued' ? snapshot.value : undefined, queued => { if (queued) actions.view.start() }, { immediate: true, flush: 'post' })
   }
   return Object.freeze({ ...actions.view, snapshot: shallowReadonly(snapshot), error: shallowReadonly(error), ready: shallowReadonly(ready) })
 }

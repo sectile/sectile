@@ -11,6 +11,7 @@ import type { FormConnection, FormParticipant } from '@sectile/dom/form'
 import type {
   FormFieldSelectorFunction,
   FormFieldSlotProps,
+  FormFieldState,
   FormIssue,
   FormCompositionDiagnostic,
   FormSelectorFunction,
@@ -32,6 +33,11 @@ export interface FormContext {
   readonly setFieldDiagnostic: (owner: object, diagnostic: FormCompositionDiagnostic | null) => void
   readonly registerSummary: () => () => void
   readonly connection: ShallowRef<FormConnection<string> | null>
+  /** What the parts show before the connection exists: on the server and at the first render of the browser. */
+  readonly initialState: () => FormState
+  readonly initialField: (id: string) => FormFieldState | null
+  /** Makes the name of a field known for `initialField`, because issues name their field by its path. */
+  readonly declareField: (id: string, name: string | null) => () => void
   /** Report a value that changed without an event of its own. */
   readonly refreshValue: (id: string) => void
 }
@@ -54,7 +60,7 @@ export function provideFormBoundary(): void {
   provideFormControlBoundary()
 }
 
-const emptyState: FormState = Object.freeze({
+export const emptyFormState: FormState = Object.freeze({
   validation: Object.freeze({ generation: 0, status: 'idle', trigger: null, intent: null }),
   revalidation: null,
   submission: Object.freeze({ generation: 0, status: 'idle', count: 0, failure: null }),
@@ -86,7 +92,7 @@ export function useFormSelectorFromContext<Selected>(
   const active = useHostActive()
   const initialSelector = selectorSource()
   const selected = shallowRef(
-    initialSelector(context.connection.value?.state ?? emptyState),
+    initialSelector(context.connection.value?.state ?? context.initialState()),
   ) as ShallowRef<Selected>
   let unsubscribe: (() => void) | undefined
   const stop = watch(
@@ -94,7 +100,7 @@ export function useFormSelectorFromContext<Selected>(
     ([target, selector, equals]) => {
       unsubscribe?.()
       unsubscribe = undefined
-      const next = selector(target?.state ?? emptyState)
+      const next = selector(target?.state ?? context.initialState())
       if (!equals(selected.value, next)) selected.value = next
       if (target !== null && active.value && context.active.value) {
         unsubscribe = target.subscribeForm(selector, (value) => {
@@ -119,16 +125,18 @@ export function useFormFieldSelectorFromContext<Selected>(
 ): Readonly<ShallowRef<Selected>> {
   const active = useHostActive()
   const initialSelector = selectorSource()
-  const selected = shallowRef(initialSelector(
-    context.connection.value?.getField(idSource()) ?? null,
-  )) as ShallowRef<Selected>
+  const read = (id: string): FormFieldState | null => {
+    const target = context.connection.value
+    return target === null ? context.initialField(id) : target.getField(id)
+  }
+  const selected = shallowRef(initialSelector(read(idSource()))) as ShallowRef<Selected>
   let unsubscribe: (() => void) | undefined
   const stop = watch(
     [context.connection, idSource, selectorSource, equalsSource, active, () => context.active.value],
     ([target, id, selector, equals]) => {
       unsubscribe?.()
       unsubscribe = undefined
-      const next = selector(target?.getField(id) ?? null)
+      const next = selector(read(id))
       if (!equals(selected.value, next)) selected.value = next
       if (target !== null && active.value && context.active.value) {
         unsubscribe = target.subscribeField(id, selector, (value) => {

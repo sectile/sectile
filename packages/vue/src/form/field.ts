@@ -8,6 +8,7 @@ import {
   nextTick,
   onMounted,
   onBeforeUnmount,
+  onScopeDispose,
   watch,
   provide,
   h,
@@ -52,6 +53,7 @@ import {
 import type { FormIssueSource } from '@sectile/form/state'
 import type { FormParticipant, FormSubmissionElement } from '@sectile/dom/form'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
+import { focusedElementOf } from '../internal/focus.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 import { Primitive } from '../primitive.js'
 
@@ -117,6 +119,7 @@ export const FormField = defineComponent({
     const effectiveControlId = computed(() => (
       semanticControl()?.getAttribute('id')?.trim() || `${id.value}-control`
     ))
+    onScopeDispose(formContext.declareField(id.value, nameKey.value ?? null))
     const fieldState = useFormFieldSelectorFromContext(
       formContext,
       () => id.value,
@@ -406,12 +409,13 @@ export const FormField = defineComponent({
           const registration = activeControl.value
           const control = registration === undefined || registration === null ? null : correctionTarget(registration)
           control?.focus()
-          return control !== null && document.activeElement === control
+          return control !== null && focusedElementOf(control) === control
         },
         reset: () => activeControl.value?.reset?.(),
         get prepareSubmission() { return activeControl.value?.prepareSubmission },
         get getValue() { return activeControl.value?.getValue },
         get isValueEqual() { return activeControl.value?.isValueEqual },
+        get multiple() { return activeControl.value?.multiple?.() },
         messages: (issue, details) => {
           const control = activeControl.value
           return (control ? formControlMessages(control)?.(issue, details) : '') || props.messages?.(issue, details) || ''

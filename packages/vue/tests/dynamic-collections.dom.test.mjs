@@ -20,7 +20,8 @@ Object.assign(globalThis, {
 const { createApp, h, nextTick, reactive, ref, shallowRef, KeepAlive } = await import('vue')
 const { HostProvider } = await import('../.verification-dist/host-provider.js')
 const { CarouselRoot, CarouselPause, CarouselIndicatorGroup } = await import('../.verification-dist/carousel.js')
-const { CascadeSelectContent, CascadeSelectRoot, CascadeSelectTrigger } = await import('../.verification-dist/cascade-select.js')
+const { CascadeListColumn, CascadeListItem, CascadeListRoot } = await import('../.verification-dist/cascade-list.js')
+const { CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectRoot, CascadeSelectTrigger } = await import('../.verification-dist/cascade-select.js')
 const { CheckboxTreeItem, CheckboxTreeRoot } = await import('../.verification-dist/checkbox-tree.js')
 const { ComboboxContent, ComboboxInput, ComboboxItem, ComboboxRoot } = await import('../.verification-dist/combobox.js')
 const { FeedLoadEarlier, FeedRoot } = await import('../.verification-dist/feed.js')
@@ -737,6 +738,15 @@ test('Vue collection cursor deltas execute only changed item consumer slots at 1
   }
 })
 
+async function countAttributeWrites(run) {
+  const { setAttribute, removeAttribute } = Element.prototype
+  let count = 0
+  Element.prototype.setAttribute = function (...args) { count += 1; return setAttribute.apply(this, args) }
+  Element.prototype.removeAttribute = function (...args) { count += 1; return removeAttribute.apply(this, args) }
+  try { await run() } finally { Object.assign(Element.prototype, { setAttribute, removeAttribute }) }
+  return count
+}
+
 test('Vue choice and tree cursor changes run only the old and new item slots', async () => {
   for (const size of [100, 1_000]) {
     const ids = Array.from({ length: size }, (_, i) => `item-${i}`)
@@ -765,6 +775,10 @@ test('Vue choice and tree cursor changes run only the old and new item slots', a
       }), '[role=gridcell]'],
       ['RadioGroup', () => h(RadioGroupRoot, { items: ids, defaultValue: ids[0] }, () => options(RadioGroupItem)), '[role=radio]', 'focus'],
       ['ToggleGroup', () => h(ToggleGroupRoot, { items: ids, defaultValue: [ids[0]] }, () => options(ToggleGroupItem)), '[data-toggle-group-id]', 'focus'],
+      ['CascadeList', () => h(CascadeListRoot, { nodes, defaultValue: ids[0] }, () => h(CascadeListColumn, { depth: 0 }, () => options(CascadeListItem))), '[role=option]'],
+      ['CascadeSelect', () => h(CascadeSelectRoot, { nodes, defaultValue: ids[0], defaultOpen: true, position: false }, {
+        default: () => [h(CascadeSelectTrigger), h(CascadeSelectContent, null, () => h(CascadeSelectColumn, { depth: 0 }, () => options(CascadeSelectItem)))],
+      }), '[role=option]'],
     ]
     for (const [name, render, selector, move] of cases) {
       const fixture = mount(render)
@@ -779,11 +793,14 @@ test('Vue choice and tree cursor changes run only the old and new item slots', a
           await settle()
         }
         executions = 0
-        if (move === 'focus') fixture.host.querySelectorAll(selector)[1].focus()
-        else gridKey(target, 'ArrowDown')
-        await settle()
+        const written = await countAttributeWrites(async () => {
+          if (move === 'focus') fixture.host.querySelectorAll(selector)[1].focus()
+          else gridKey(target, 'ArrowDown')
+          await settle()
+        })
         assert.equal(fixture.host.querySelector('[data-highlighted]')?.textContent, ids[1], name)
         assert.ok(executions <= 2, `${name} ran ${executions} of ${size} item slots`)
+        assert.ok(written <= 80, `${name} wrote ${written} attributes for ${size} items`)
       } finally {
         unmount(fixture.app, fixture.host)
       }

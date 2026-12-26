@@ -7,8 +7,10 @@ Object.assign(globalThis, { window: browserWindow, document: browserWindow.docum
 const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { useDataTable, createDataTableComponents } = await import('../.verification-dist/tabular/data-table.js')
+const { useDataGrid } = await import('../.verification-dist/tabular/data-grid.js')
+const { useDataTreeGrid } = await import('../.verification-dist/tabular/data-tree-grid.js')
 
-const columns = [{ id: 'name', capabilities: ['edit'] }]
+const columns = [{ id: 'name', capabilities: ['edit', 'sort'] }]
 const response = (request, name = 'Ada') => ({ protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: 1, access: request.access, matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 }, rows: [{ kind: 'leaf', id: 'r1', cells: { name } }], columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] })
 const waitFor = async (read, expected) => { for (let index = 0; index < 20; index += 1) { if (read() === expected) return; await new Promise((resolve) => setTimeout(resolve, 0)) } assert.equal(read(), expected) }
 
@@ -199,6 +201,84 @@ test('Vue pagination follows cursor pages while the total is unknown', async () 
     assert.equal(table.pagination.value.hasNext, false)
     assert.equal(table.pagination.value.hasPrevious, true)
   } finally { app.unmount() }
+})
+
+test('a query is asked for once the owner of the page keeps or changes its page', async () => {
+  for (const create of [useDataTable, useDataGrid, useDataTreeGrid]) {
+    const asked = []
+    const page = (number) => ({ kind: 'page', page: number, itemsPerPage: 2, visibleRowCount: null, pagination: null })
+    const accessState = shallowRef(page(1))
+    let table
+    const app = createApp({ setup() {
+      table = create({
+        accessState,
+        onAccessStateChange: (value) => { if (accessState.value.page !== 1) accessState.value = value },
+        source: (request) => {
+          asked.push([request.access.page, request.query.sort.length])
+          return {
+            ...response(request), access: request.access, viewRevision: request.requestID,
+            matchingLeafCount: { kind: 'known', value: 6 }, visibleRowCount: { kind: 'known', value: 6 },
+            rows: ['a', 'b'].map((name) => ({ kind: 'leaf', id: `${name}${request.access.page}`, cells: { name } })),
+          }
+        },
+      })
+      return () => h('div')
+    } })
+    app.mount(document.createElement('div'))
+    try {
+      await waitFor(() => table.status.value, 'ready')
+      const none = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
+      const sortBy = (direction) => table.dispatch({ type: 'set-query', query: { ...none, sort: [{ id: 'name', columnID: 'name', comparator: 'text', direction }] } })
+      assert.equal(sortBy('ascending').ok, true)
+      await waitFor(() => asked.length, 2)
+      await waitFor(() => table.status.value, 'ready')
+      accessState.value = page(3)
+      await waitFor(() => asked.length, 3)
+      await waitFor(() => table.status.value, 'ready')
+      assert.equal(sortBy('descending').ok, true)
+      await waitFor(() => asked.length, 4)
+      await waitFor(() => table.status.value, 'ready')
+      assert.deepEqual(asked, [[1, 0], [1, 1], [3, 1], [1, 1]])
+    } finally { app.unmount() }
+  }
+})
+
+test('a gap spans the columns that show, and the root calls the handler it has now', async () => {
+  const three = ['name', 'size', 'kind'].map((id) => ({ id, capabilities: ['sort'] }))
+  const heard = [], handler = shallowRef((command) => { heard.push(['first', command.type]) })
+  let table
+  const app = createApp({ setup() {
+    table = useDataTable({
+      windowBlockSize: 5,
+      defaultAccessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 5, total: null, pending: null } },
+      source: (request) => ({
+        ...response(request), access: request.access, columnSchema: { revision: request.columnSchemaRevision, columns: three, headers: [] },
+        matchingLeafCount: { kind: 'known', value: 40 }, visibleRowCount: { kind: 'known', value: 40 },
+        rows: Array.from({ length: Math.min(request.access.count, 40 - request.access.start) }, (_, index) => ({ kind: 'leaf', id: `r${request.access.start + index}`, cells: { name: 'Row', size: '1', kind: 'a' } })),
+        viewRevision: request.requestID,
+      }),
+    })
+    const Members = createDataTableComponents(table)
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, { onCommand: handler.value }, { default: () => [
+      h(Members.Body, null, { default: ({ row }) => h(Members.Cell, { column: 'name' }, () => row.cells.name) }),
+    ] }) })
+  } })
+  const host = document.createElement('div')
+  document.body.append(host)
+  app.mount(host)
+  try {
+    await waitFor(() => table.status.value, 'ready')
+    const span = () => host.querySelector('[data-part="gap"] td').getAttribute('colspan')
+    assert.equal(span(), '3')
+    assert.equal(table.dispatch({ type: 'set-column-state', columnState: { ...table.snapshot.value.state.columnState, hidden: ['size', 'kind'] } }).ok, true)
+    await nextTick()
+    assert.equal(span(), '1')
+    heard.length = 0
+    handler.value = (command) => { heard.push(['second', command.type]) }
+    await nextTick()
+    assert.equal(table.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' }).ok, true)
+    assert.ok(heard.length > 0 && heard.every(([who]) => who === 'second'), JSON.stringify(heard))
+  } finally { app.unmount(); host.remove() }
 })
 
 test('Vue Body renders one aria-hidden gap row for each unloaded range of a window', async () => {

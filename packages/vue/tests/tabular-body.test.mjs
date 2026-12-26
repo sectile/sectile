@@ -304,8 +304,8 @@ for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
       assert.equal(controller.columnSizes.value, disconnected)
       if (controlled) { sizes.value = { name: 240 }; await nextTick() }
       visible.value = true; await nextTick()
-      assert.equal(controller.columnSizes.value.name, controlled ? 240 : 100, 'reconnected host consumes current construction options')
-      assert.equal(host.querySelector('[data-part="column-resize-handle"]')?.getAttribute('aria-valuenow'), String(controlled ? 240 : 100))
+      assert.equal(controller.columnSizes.value.name, controlled ? 240 : 108, 'the width a person set stays when the root comes back')
+      assert.equal(host.querySelector('[data-part="column-resize-handle"]')?.getAttribute('aria-valuenow'), String(controlled ? 240 : 108))
     } finally { app.unmount(); host.remove() }
     const disposed = controller.columnSizes.value
     sizes.value = { name: 272 }; await nextTick()

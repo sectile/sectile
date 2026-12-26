@@ -134,6 +134,11 @@ export interface FormControlRegistration {
   readonly prepareSubmission?: FormControlPreparation | undefined
   readonly getValue?: (() => unknown) | undefined
   readonly isValueEqual?: ((current: unknown, baseline: unknown) => boolean) | undefined
+  /**
+   * Whether the control submits any number of values under its one name. The values of the Form then hold a list for it,
+   * also for one value and for none. A `<select multiple>` and a file input with `multiple` need no answer.
+   */
+  readonly multiple?: (() => boolean) | undefined
 }
 
 export interface FormControlParticipation {
@@ -513,6 +518,7 @@ export function useCompositeFormControl(options: {
   readonly prepareSubmission?: FormControlPreparation
   readonly getValue?: () => unknown
   readonly isValueEqual?: (current: unknown, baseline: unknown) => boolean
+  readonly multiple?: () => boolean
 }): FormControlParticipation {
   return useFormControl(withFormCallbacks({
     element: options.root,
@@ -525,7 +531,7 @@ export function useCompositeFormControl(options: {
   }, options))
 }
 
-const formCallbackKeys = ['reset', 'prepareSubmission', 'getValue', 'isValueEqual'] as const
+const formCallbackKeys = ['reset', 'prepareSubmission', 'getValue', 'isValueEqual', 'multiple'] as const
 
 function withFormCallbacks(
   registration: FormControlRegistration,

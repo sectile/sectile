@@ -190,7 +190,9 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
       pendingAccess = null
       const current = stateOf(controller.snapshot.value).accessState
       if (current.kind !== 'window') return
-      controller.dispatch({ type: 'set-access', accessState: { kind: 'window', window: { ...current.window, start: planned.start, size: planned.size, revision: current.window.revision + 1 } } } as never)
+      // A request of Core belongs to the window it was made for.
+      const window = { ...current.window, start: planned.start, size: planned.size, revision: current.window.revision + 1, pending: null }
+      controller.dispatch({ type: 'set-access', accessState: { kind: 'window', window } } as never)
     })
   }
 

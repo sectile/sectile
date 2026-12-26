@@ -97,6 +97,10 @@ function useFileInputContext(name: string): FileInputContext {
   if (!context) throw new TypeError(`${name} requires FileInputRoot.`)
   return context
 }
+/** The policy of the prop alone. The attributes of the input come from it too, so they say nothing about what it leaves out. */
+function wholePolicy(policy: FilePolicyOptions | undefined): FilePolicyOptions {
+  return { ...policy, accept: policy?.accept ?? '', multiple: policy?.multiple ?? false }
+}
 function createFileInputRoot() {
   return defineComponent({
   name: 'SectileFileInputRoot', inheritAttrs: false,
@@ -186,7 +190,7 @@ function createFileInputRoot() {
       // existed need admission; previously rejected props must not be replayed.
       const configurePolicy = pendingPolicy, configureValue = pendingValue
       pendingPolicy = false; pendingValue = false
-      if (configurePolicy) result.value.syncPolicy(props.policy ?? {})
+      if (configurePolicy) result.value.syncPolicy(wholePolicy(props.policy))
       if (configureValue && props.modelValue !== undefined) result.value.syncControlledValue(props.modelValue)
     }
     useConnectionLifetime({ read: () => [input.value, active.value] as const,
@@ -206,7 +210,7 @@ function createFileInputRoot() {
       }
     }, { flush: 'sync' })
     watch(() => props.policy, value => {
-      if (control.native) { const result = control.native.syncPolicy(value ?? {}); if (result.ok) { error.value = undefined; publish() } }
+      if (control.native) { const result = control.native.syncPolicy(wholePolicy(value)); if (result.ok) { error.value = undefined; publish() } }
       else { pendingPolicy = selection.value !== undefined; if (admissionFailed.value) attach([input.value, active.value]) }
     })
     watch(interaction, value => { control.native?.syncInteraction(value) }, { flush: 'sync' })

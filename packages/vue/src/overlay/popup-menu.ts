@@ -17,6 +17,7 @@ import { swipeToDismiss } from '@sectile/dom/placement'
 import { HostPortal } from '../host-provider.js'
 import { createSheet, sheetProps, type SheetRootProps, type SheetRootSlotProps } from './sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart } from './surface-parts.js'
+import { focusedElementOf } from '../internal/focus.js'
 import { triggerDisabledAttributes } from '../internal/part-contract.js'
 import {
   overlayTriggerAttributes, relayPopupLayer, useOverlayContent, useOverlayRoot,
@@ -102,7 +103,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
       let intent: { readonly focus: MenuOpenIntent['focus'] | MenuFocusRequest; readonly focused: Element | null } | undefined
       const propose = (focus: MenuOpenIntent['focus'], cause: PopupEventCause, next?: ContextMenuOpenOptions): boolean => {
         const previous = { intent, opening }
-        intent = { focus, focused: cause.trigger?.ownerDocument.activeElement ?? null }
+        intent = { focus, focused: focusedElementOf(cause.trigger) }
         opening = next
         if (overlay.proposeOpen(cause)) return true
         ;({ intent, opening } = previous)
@@ -132,7 +133,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
         if (pending.focus === 'current') connection.focusCurrent()
         else if (pending.focus !== 'trigger') connection.handleEvent(pending.focus)
         // Some browsers leave a clicked button unfocused, and the menu keys start from it.
-        else if (trigger.ownerDocument.activeElement === pending.focused) trigger.focus()
+        else if (focusedElementOf(trigger) === pending.focused) trigger.focus()
       }
       const create = (options: PopupFactoryOptions): PopupConnection | undefined => {
         // Menus have no anchor event of their own.
