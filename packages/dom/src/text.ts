@@ -1,24 +1,27 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import { attemptAll, ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap, failResult, okResult } from '@sectile/core/result'
-import type { Result, SectileError } from '@sectile/core'
+import type { Result } from '@sectile/core'
+import type { InteractionStateInput } from '@sectile/core/interaction'
+import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import {
-  type RevisionResult,
-  type RevisionSnapshot,
-} from '@sectile/core/revision'
-import {
-  applyTextEvent,
+  createTextController as createCoreTextController,
   createTextEditingState,
   normalizeTextEditingState,
-  sameTextEditingState,
-  tryCreateTextEditingState,
+  remapTextState,
+  type TextController as CoreTextController,
+  type TextControlledValues,
+  type TextControllerOptions,
   type TextEditingState,
   type TextEvent,
 } from '@sectile/core/text'
-import type { TextElement, TextInput } from './text/text.contracts.js'
-import { DOMTextElementBinding } from './text/element-binding.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { unsupportedKey } from './interaction/keyboard.js'
+import { toHeldText, withNativeSelection } from './text/controlled-input.js'
+import { DOMTextElementBinding } from './text/element-binding.js'
+import type { TextElement } from './text/text.contracts.js'
 
-export type { TextElement, TextInput } from './text/text.contracts.js'
+export type { TextControlledValues, TextControllerOptions, TextEvent, TextValueChangeDetails } from '@sectile/core/text'
+export type { TextElement } from './text/text.contracts.js'
 export type { DraftPreparation, DraftReadiness } from './text/draft-submission.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
 export {
@@ -33,55 +36,35 @@ export {
   type TextValidityOptions,
 } from './text/validity.js'
 
-export interface TextValueChangeDetails {
-  readonly value: TextEditingState
-  readonly previousValue: TextEditingState
-}
-
 export type TextState = TextEditingState
 
-export function createTextState(value = ''): TextEditingState {
-  return createTextEditingState(value, {
-    anchorCodeUnitOffset: value.length,
-    focusCodeUnitOffset: value.length,
-  })
-}
-
-export interface TextControllerOptions {
-  readonly value?: TextEditingState
-  readonly defaultValue?: TextEditingState
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onValueChange?: (change: TextValueChangeDetails) => void
+/**
+ * The state for a text that an owner gives, with the caret at its end. Half of a character, which no state holds,
+ * becomes the character that a form sends for it. An `element` decides on what it can hold: a textarea ends its lines
+ * with a line feed, an input has one line, and an address has no space around it. `current` is the state that it shows
+ * until now: a caret in use keeps its place in it.
+ */
+export function createTextState(text = '', element?: TextElement | null, current?: TextState): TextState {
+  const held = toHeldText(text.replace(/[\ud800-\udfff]/gu, '\ufffd'), element)
+  if (current?.snapshot.text === held) return current
+  return current !== undefined && element?.matches?.(':focus') === true
+    ? remapTextState(withNativeSelection(current, element), held)
+    : createTextEditingState(held, { anchorCodeUnitOffset: held.length, focusCodeUnitOffset: held.length })
 }
 
 export type TextControllerValueChangeHandler = NonNullable<TextControllerOptions['onValueChange']>
 
-export interface TextControlledValues {
-  readonly value: TextEditingState
-}
-
-export interface TextController {
-  getSnapshot(): RevisionSnapshot<TextEditingState>
-  syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>>
-  handleTextInput(
-    input: TextInput,
-    expectedRevision?: number,
-  ): RevisionResult<TextEditingState, never>
-}
+/** The text of a field without its element. The browser itself writes what a key types, so no key means anything here. */
+export type TextController = Omit<CoreTextController<never>, 'handleKeyboardInput'>
 
 export interface TextTransitionDetails {
-  readonly input: TextInput
-  readonly result: RevisionResult<TextEditingState, never>
+  readonly event: TextEvent
+  readonly result: RevisionResult<TextState, never>
 }
 
 export interface TextConnectionOptions {
   readonly controller: TextController
   readonly element: TextElement
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
   readonly onTransition?: (details: TextTransitionDetails) => void
   readonly onUpdate?: () => void
 }
@@ -89,14 +72,17 @@ export interface TextConnectionOptions {
 export type TextConnectionTransitionHandler = NonNullable<TextConnectionOptions['onTransition']>
 export type TextConnectionUpdateHandler = NonNullable<TextConnectionOptions['onUpdate']>
 
+/** Shows a text in an element. Its state counts in the text as the element holds it, see `createTextState`. */
 export interface TextConnection {
-  getSnapshot(): RevisionSnapshot<TextEditingState>
+  getSnapshot(): RevisionSnapshot<TextState>
   getValue(): string
-  syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>>
-  handleEvent(input: TextInput): boolean
-  handleBeforeInput(event: InputEvent): boolean
+  /** Answers what the owner was asked for. The element then shows the text of the owner, also when that is the one before. */
+  syncControlledValues(values: TextControlledValues): Result<RevisionSnapshot<TextState>>
+  /** Says anew whether a person may edit the text. What an input method composes settles in one that can no longer be edited. */
+  configure(configuration: InteractionStateInput, values?: TextControlledValues): Result<RevisionSnapshot<TextState>>
+  /** Edits the text as a person would. False when the element could not hold the new text exactly as it is. */
+  handleEvent(event: TextEvent): boolean
+  /** Writes the element again, after something else wrote to it. */
   render(): void
   disconnect(): void
 }
@@ -141,24 +127,9 @@ export function writeClipboardText(options: ClipboardWriteOptions): Promise<Resu
 }
 
 export function createTextController(options: TextControllerOptions = {}): Result<TextController> {
-  const requested = options.value !== undefined ? options.value : options.defaultValue
-  const initial = requested === undefined
-    ? tryCreateTextEditingState()
-    : normalizeTextEditingState(requested)
-  if (!initial.ok) return initial
-  let controller: DOMTextController
-  const runtime = createSemanticController<TextEditingState, TextEvent, never, never>({
-    initial,
-    reducer: applyTextEvent,
-    reconcile: (previous, proposed) => controller.reconcile(previous, proposed),
-    notify: (previous, proposed) => controller.notify(previous, proposed),
-    toEffect: impossibleEffect,
-    interaction: options,
-    interactionIntent: event => event.type === 'select' ? 'navigate' : 'mutate',
+  return createCoreTextController<never>(options, {
+    toEvent: () => null, toEffect: (command) => command, unsupported: unsupportedKey,
   })
-  if (!runtime.ok) return runtime
-  controller = new DOMTextController(options, runtime.value)
-  return { ok: true, value: controller }
 }
 
 export function createText(options: TextOptions): FacadeConnection<TextConnection> {
@@ -170,184 +141,117 @@ export function tryCreateText(options: TextOptions): Result<FacadeConnection<Tex
 }
 
 function tryCreateTextConnection(options: TextOptions): Result<TextConnection> {
-  const controller = createTextController(options)
-  if (!controller.ok) return controller
-  return { ok: true, value: connectText({ ...options, controller: controller.value }) }
+  // The controller outlives a disconnected connection, and must not hold its element.
+  const { element: _element, onTransition: _onTransition, onUpdate: _onUpdate, ...controllerOptions } = options
+  const controller = createTextController(controllerOptions)
+  return controller.ok ? okResult(connectText({ ...options, controller: controller.value })) : controller
 }
 
+/** Connects a text to its element. The controller stays with whoever made it. */
 export function connectText(options: TextConnectionOptions): TextConnection {
   return new DOMTextConnection(options)
 }
 
-export function toTextEvent(input: TextInput): TextEvent | null {
-  if (typeof input !== 'object' || input === null) return null
-  if (input.type === 'select') return Object.freeze({ type: 'select', selection: input.selection })
-  if (input.type === 'input') {
-    if (typeof input.inputType !== 'string' || typeof input.text !== 'string') return null
-    return Object.freeze({
-      type: 'replace',
-      startCodeUnitOffset: input.startCodeUnitOffset,
-      endCodeUnitOffset: input.endCodeUnitOffset,
-      text: input.text,
-      selection: input.selection,
-    })
-  }
-  if (input.type === 'beforeinput') {
-    const deletion = input.inputType === 'deleteContentBackward'
-      || input.inputType === 'deleteContentForward'
-      || input.inputType === 'deleteByCut'
-    const insertion = input.inputType === 'insertText'
-      || input.inputType === 'insertFromPaste'
-      || input.inputType === 'insertReplacementText'
-    if (!deletion && !insertion) return null
-    if (insertion && typeof input.data !== 'string') return null
-    return Object.freeze({
-      type: 'replace',
-      startCodeUnitOffset: input.startCodeUnitOffset,
-      endCodeUnitOffset: input.endCodeUnitOffset,
-      text: deletion ? '' : input.data as string,
-      selection: input.selection,
-    })
-  }
-  switch (input.type) {
-    case 'composition-start':
-    case 'composition-update': return typeof input.text === 'string' ? Object.freeze({ ...input }) : null
-    case 'composition-commit': return input.text === undefined || typeof input.text === 'string' ? Object.freeze({ ...input }) : null
-    case 'composition-cancel': return Object.freeze({ ...input })
-  }
-  return null
+/** The state of an owner as the element holds its text. One that is no state goes on as it is, for Core to refuse. */
+function holdTextState(given: TextState, element: TextElement): TextState {
+  const checked = normalizeTextEditingState(given)
+  if (!checked.ok) return given
+  const { text } = checked.value.snapshot, held = toHeldText(text, element)
+  return held === text ? checked.value : remapTextState(checked.value, held)
 }
 
 class DOMTextConnection implements TextConnection {
   readonly #controller: TextController
+  readonly #element: TextElement
   readonly #onTransition: ((details: TextTransitionDetails) => void) | undefined
-  readonly #onUpdate: (() => void) | undefined
   readonly #binding: DOMTextElementBinding
+  readonly #view: ControllerView
+  /** The state that the element shows. */
+  #shown: TextState
+  /** Whether the next new state is what the element already shows, because a person wrote it there. */
+  #written = false
+  #active = true
 
-  public constructor(options: TextConnectionOptions) {
-    this.#controller = options.controller
-    this.#onTransition = options.onTransition
-    this.#onUpdate = options.onUpdate
+  public constructor({ controller, element, onTransition, onUpdate }: TextConnectionOptions) {
+    this.#controller = controller
+    this.#element = element
+    this.#onTransition = onTransition
+    const { state } = controller.getSnapshot(), value = holdTextState(state, element)
+    if (value !== state) unwrap(controller.configure(controller.getInteraction(), { value }))
+    this.#shown = value
     this.#binding = new DOMTextElementBinding({
-      element: options.element,
+      element,
       observeSelection: true,
-      getState: () => this.#controller.getSnapshot().state,
-      dispatch: (input) => this.#dispatch(input).ok,
+      getState: () => controller.getSnapshot().state,
+      dispatch: (event) => {
+        this.#written = true
+        try { return this.#send(event).ok } finally { this.#written = false }
+      },
     })
-    setInteractionAttributes(options.element, options, true, true)
+    this.#view = new ControllerView(controller, () => { this.#project() }, onUpdate)
+    setInteractionAttributes(element, controller.getInteraction(), true, true)
   }
 
-  public getSnapshot(): RevisionSnapshot<TextEditingState> {
-    return this.#controller.getSnapshot()
+  public getSnapshot(): RevisionSnapshot<TextState> { return this.#controller.getSnapshot() }
+  public getValue(): string { return this.getSnapshot().state.snapshot.text }
+
+  public syncControlledValues(values: TextControlledValues): Result<RevisionSnapshot<TextState>> {
+    return this.#take(() => this.#controller.syncControlledValues(this.#hold(values)))
   }
 
-  public getValue(): string {
-    return this.#controller.getSnapshot().state.snapshot.text
+  public configure(configuration: InteractionStateInput, values?: TextControlledValues): Result<RevisionSnapshot<TextState>> {
+    // The browser may never tell the end of a composition in an element that it no longer edits.
+    if (configuration.disabled === true || configuration.readOnly === true) this.#binding.endComposition()
+    return this.#take(() => this.#controller.configure(configuration, values === undefined ? values : this.#hold(values)))
   }
 
-  public syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) {
-      this.render()
-      this.#onUpdate?.()
-    }
-    return result
-  }
-
-  public handleBeforeInput(event: InputEvent): boolean {
-    return this.#binding.handleBeforeInput(event)
-  }
-
-  public handleEvent(input: TextInput): boolean {
-    if (input.type === 'input' && input.inputType === 'insertReplacementText'
-      && !this.#binding.acceptsReplacement(input)) return false
-    const result = this.#dispatch(input)
-    if (result.ok) this.render()
-    return result.ok
+  public handleEvent(event: TextEvent): boolean {
+    if (!this.#active || (event?.type === 'replace' && !this.#binding.holds(event))) return false
+    return this.#send(event).ok
   }
 
   public render(): void {
+    if (!this.#active) return
+    this.#shown = this.getSnapshot().state
+    setInteractionAttributes(this.#element, this.#controller.getInteraction(), true, true)
     this.#binding.render()
   }
 
   public disconnect(): void {
-    this.#binding.disconnect()
+    if (!this.#active) return
+    this.#active = false
+    attemptAll((attempt) => {
+      attempt(() => { this.#view.disconnect() })
+      attempt(() => { this.#binding.disconnect() })
+    })
   }
 
-  #dispatch(input: TextInput): RevisionResult<TextEditingState, never> {
-    const result = this.#controller.handleTextInput(input)
-    this.#onTransition?.(Object.freeze({ input, result }))
-    if (result.ok) this.#onUpdate?.()
-    return result
-  }
-}
-
-class DOMTextController implements TextController {
-  readonly #controlled: boolean
-  readonly #onValueChange: ((change: TextValueChangeDetails) => void) | undefined
-  readonly #runtime: SemanticController<TextEditingState, TextEvent, never>
-  /** What the owner was asked for and has not answered yet. */
-  #asked: TextEditingState | null = null
-
-  public constructor(
-    options: TextControllerOptions,
-    runtime: SemanticController<TextEditingState, TextEvent, never>,
-  ) {
-    this.#controlled = options.value !== undefined
-    this.#onValueChange = options.onValueChange
-    this.#runtime = runtime
+  #hold({ value }: TextControlledValues): TextControlledValues {
+    return value === undefined ? {} : { value: holdTextState(value, this.#element) }
   }
 
-  public getSnapshot(): RevisionSnapshot<TextEditingState> {
-    return this.#runtime.getSnapshot()
+  #send(event: TextEvent): RevisionResult<TextState, never> {
+    return this.#view.run(() => {
+      const result = this.#controller.handleEvent(event)
+      this.#onTransition?.(Object.freeze({ event, result }))
+      return result
+    })
   }
 
-  public syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>> {
-    const error = controlledInputError(this.#controlled)
-    if (error !== null) return { ok: false, error }
-    const snapshot = this.#runtime.replace(normalizeTextEditingState(values.value))
-    if (snapshot.ok) this.#asked = null
-    return snapshot
+  /** The element shows what the owner answers, also when that is the state from before. */
+  #take(step: () => Result<RevisionSnapshot<TextState>>): Result<RevisionSnapshot<TextState>> {
+    return this.#view.run(() => {
+      const result = step()
+      if (result.ok) this.render()
+      return result
+    })
   }
 
-  public handleTextInput(
-    input: TextInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<TextEditingState, never> {
-    const event = toTextEvent(input)
-    if (event === null) {
-      return this.#runtime.reject('unsupported-dom-text-input', 'DOM text input does not map to a semantic text event.')
-    }
-    return this.#runtime.handle(event, expectedRevision)
+  #project(): void {
+    const { state } = this.getSnapshot(), written = this.#written
+    this.#written = false
+    // A text that waits for the answer of its owner stays in the element.
+    if (state !== this.#shown && !written) this.#binding.render()
+    this.#shown = state
   }
-
-  public reconcile(previous: TextEditingState, proposed: TextEditingState): Result<TextEditingState> {
-    return normalizeTextEditingState(this.#controlled ? previous : proposed)
-  }
-
-  /** The input shows a typed text before its owner has answered, so going back to the accepted one is news as well. */
-  public notify(previous: TextEditingState, proposed: TextEditingState): void {
-    const previousValue = this.#asked ?? previous
-    if (sameTextEditingState(previous, proposed) && sameTextEditingState(previousValue, proposed)) return
-    if (this.#controlled) this.#asked = proposed
-    this.#onValueChange?.(Object.freeze({ value: proposed, previousValue }))
-  }
-}
-
-function controlledInputError(controlled: boolean): SectileError | null {
-  return controlled
-    ? null
-    : {
-        class: 'construction',
-        code: 'uncontrolled-value-update',
-        message: 'Uncontrolled text state cannot be synchronized externally.',
-      }
-}
-
-function impossibleEffect(command: never): never {
-  return command
 }

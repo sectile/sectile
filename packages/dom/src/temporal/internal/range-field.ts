@@ -8,7 +8,6 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlem
 import { bindDraftSubmission, type DraftPreparation, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../../text/controlled-input.js'
-import { toTextEvent, type TextInput } from '../../text.js'
 import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import { optionalInputState, rangeFormats } from './range-field-options.js'
 
@@ -168,7 +167,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
         const input = this.#input(endpoint)
         this.#bindings[endpoint] = new TemporalFieldBinding({
           element: input, getState: () => this.getSnapshot().state[endpoint].inputState,
-          dispatch: native => this.#text(endpoint, native),
+          dispatch: event => this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event } }),
           keydown: this.#keydown[endpoint], blur: this.#blur[endpoint],
           ...(this.#editable ? { segments: {
             maximum: () => adapter.maximum(this.getSnapshot().state[endpoint].format),
@@ -290,10 +289,6 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     this.#listeners.remove()
   }
   #input(endpoint: Endpoint): HTMLInputElement { return endpoint === 'start' ? this.#options.startInput : this.#options.endInput }
-  #text(endpoint: Endpoint, input: TextInput): boolean {
-    const event = toTextEvent(input)
-    return event !== null && this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event } })
-  }
   #paste(endpoint: Endpoint, text: string): boolean {
     const value = this.#adapter.pasted?.(text, this.getSnapshot().state[endpoint].format)
     return value !== undefined && this.handleEvent({ type: 'field', endpoint, event: { type: 'set-value', value } })

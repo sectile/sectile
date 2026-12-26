@@ -1,11 +1,15 @@
-import { isWellFormedPlainText, type TextEditingState, type TextReplacement, type TextSelectionInput } from '@sectile/core/text'
+import {
+  isWellFormedPlainText, replacePlainText, type TextEditingState, type TextEvent, type TextReplacement, type TextSelectionInput,
+} from '@sectile/core/text'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
-import type { TextElement, TextInput } from './text.contracts.js'
+import { readNativeSelection, toHeldText } from './controlled-input.js'
+import type { TextElement } from './text.contracts.js'
 
 export interface DOMTextElementBindingOptions {
   readonly element: TextElement
   readonly getState: () => TextEditingState
-  readonly dispatch: (input: TextInput) => boolean
+  /** Takes what a person did as an edit of the text of the state. False when nobody accepts it. */
+  readonly dispatch: (event: TextEvent) => boolean
   /** A text that the element shows instead of that of the state, or null. */
   readonly shown?: () => string | null
   readonly observeSelection?: boolean
@@ -35,10 +39,12 @@ const selectionEvents = ['select', 'selectionchange', 'focus'] as const
 export class DOMTextElementBinding implements EventListenerObject {
   readonly #element: TextElement
   readonly #getState: () => TextEditingState
-  readonly #dispatch: (input: TextInput) => boolean
+  readonly #dispatch: (event: TextEvent) => boolean
   readonly #readShown: (() => string | null) | undefined
   /** What the element shows instead of the text of the state since the last render. */
   #shown: string | null = null
+  /** A text that the element holds in another way than it was given, such as a line break in an input. */
+  #changed: { readonly given: string; readonly held: string } | null = null
   readonly #observeSelection: boolean
   readonly #keydown: ((event: KeyboardEvent) => void) | undefined
   readonly #blur: ((event: FocusEvent) => void) | undefined
@@ -126,42 +132,31 @@ export class DOMTextElementBinding implements EventListenerObject {
 
   /** Where the caret is now. Null while the element shows another text than that of the state, or when it has no caret. */
   public get selection(): TextSelectionInput | null {
-    return this.isComposing || this.#element.value !== this.#getState().snapshot.text ? null : selectionFromElement(this.#element)
+    return this.isComposing || this.#element.value !== this.#getState().snapshot.text ? null : readNativeSelection(this.#element)
   }
 
-  public handleBeforeInput(_event: InputEvent): boolean {
-    return false
-  }
-
-  /** Exact explicit edits must survive native value normalization before any proposal. */
-  public acceptsReplacement(input: Extract<TextInput, { readonly type: 'input' }>): boolean {
-    const text = input.text, element = this.#element
-    if (typeof text !== 'string') return false
-    if (element.localName === 'textarea') return !text.includes('\r')
-    if (element.localName !== 'input') return true
-    if (text.includes('\r') || text.includes('\n')) return false
-    const type = (element as HTMLInputElement).type
-    // The url and email states strip leading and trailing ASCII whitespace from their value.
-    if (type !== 'url' && type !== 'email') return true
-    const source = this.#getState().snapshot.text, start = input.startCodeUnitOffset, end = input.endCodeUnitOffset
-    // Core owns invalid ranges; this admission only inspects representable boundaries.
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end > source.length) return true
-    if (source.length - (end - start) + text.length === 0) return true
-    const first = start > 0 ? source.charCodeAt(0) : text.length > 0 ? text.charCodeAt(0) : source.charCodeAt(end)
-    const last = end < source.length ? source.charCodeAt(source.length - 1) : text.length > 0 ? text.charCodeAt(text.length - 1) : source.charCodeAt(start - 1)
-    return !nativeASCIIWhitespace(first) && !nativeASCIIWhitespace(last)
+  /** Whether the element would hold the text of an edit that no person makes exactly as it is. Core refuses a wrong range. */
+  public holds({ startCodeUnitOffset, endCodeUnitOffset, text }: TextReplacement): boolean {
+    const { composition, snapshot } = this.#getState(), source = (composition?.baseline ?? snapshot).text
+    const edited = replacePlainText(source, startCodeUnitOffset, endCodeUnitOffset, text)
+    return !edited.ok || toHeldText(edited.value, this.#element) === edited.value || toHeldText(source, this.#element) !== source
   }
 
   public render(): void {
     if (!this.#active || this.isComposing) return
-    const snapshot = this.#getState().snapshot
+    const element = this.#element, { snapshot } = this.#getState()
     const shown = this.#shown = this.#readShown?.() ?? null, text = shown ?? snapshot.text
-    const replaced = this.#element.value !== text
-    if (replaced) this.#element.value = text
-    this.#lastObservedText = this.#element.value
+    let held = element.value
+    const replaced = held !== (this.#changed?.given === text ? this.#changed.held : text)
+    if (replaced) {
+      element.value = text
+      held = element.value
+      this.#changed = held === text ? null : { given: text, held }
+    }
+    this.#lastObservedText = held
     // The selection of the state belongs to its own text.
-    if (shown !== null) return
-    const selection = selectionFromElement(this.#element), observed = this.#lastObservedSelection
+    if (shown !== null || held !== text) return
+    const selection = readNativeSelection(element), observed = this.#lastObservedSelection
     // A state that repeats the last observed selection is older than another one on the element, whose event is still to
     // come: Chromium announces the focus of `select()` before it selects.
     if (!replaced && selection !== null && observed !== null && sameSelection(snapshot.selection, observed)) return
@@ -242,7 +237,7 @@ export class DOMTextElementBinding implements EventListenerObject {
 
   #reconcileSelection(): void {
     if (this.isComposing) return
-    const selection = selectionFromElement(this.#element)
+    const selection = readNativeSelection(this.#element)
     if (selection === null || this.#lastObservedSelection !== null && sameSelection(selection, this.#lastObservedSelection)) return
     // Offsets of an edit that is not heard or not answered yet do not count in the text of the state.
     const text = this.#element.value
@@ -256,8 +251,7 @@ export class DOMTextElementBinding implements EventListenerObject {
     if (native.text === this.#lastObservedText) return
     const replacement = this.#replacementFor(native, inputType)
     // An owner may answer with a composition that is over by now.
-    const accepted = this.#dispatch(this.#getState().composition === null
-      ? { type: 'input', inputType, ...replacement } : { type: 'composition-commit', ...replacement })
+    const accepted = this.#dispatch({ type: this.#getState().composition === null ? 'replace' : 'composition-commit', ...replacement })
     if (accepted) this.#observe()
     else this.render()
   }
@@ -278,7 +272,7 @@ export class DOMTextElementBinding implements EventListenerObject {
 
   #observe(): void {
     this.#lastObservedText = this.#element.value
-    if (this.#observeSelection) this.#lastObservedSelection = selectionFromElement(this.#element)
+    if (this.#observeSelection) this.#lastObservedSelection = readNativeSelection(this.#element)
   }
 
   /** Takes a composition that is over without waiting for the end of the task. */
@@ -338,7 +332,7 @@ export class DOMTextElementBinding implements EventListenerObject {
 interface NativeText { readonly text: string; readonly selection: TextSelectionInput | null }
 
 function readNativeText(element: TextElement): NativeText {
-  return { text: element.value, selection: selectionFromElement(element) }
+  return { text: element.value, selection: readNativeSelection(element) }
 }
 
 function sameNativeText(left: NativeText, right: NativeText): boolean {
@@ -360,10 +354,6 @@ function replacementWithin(
     && next.startsWith(previous.slice(0, startCodeUnitOffset)) && next.endsWith(previous.slice(endCodeUnitOffset))
     ? { startCodeUnitOffset, endCodeUnitOffset, text: next.slice(startCodeUnitOffset, end) }
     : null
-}
-
-function nativeASCIIWhitespace(code: number): boolean {
-  return code === 9 || code === 10 || code === 12 || code === 13 || code === 32
 }
 
 export function deriveNativeReplacement(previous: string, next: string): NativeReplacement {
@@ -407,15 +397,6 @@ export function deriveNativeReplacement(previous: string, next: string): NativeR
     text: next.slice(start, nextEnd),
     inspectedCodeUnits,
   })
-}
-
-function selectionFromElement(element: TextElement): TextSelectionInput | null {
-  const start = element.selectionStart
-  const end = element.selectionEnd
-  if (start === null || end === null) return null
-  return element.selectionDirection === 'backward'
-    ? { anchorCodeUnitOffset: end, focusCodeUnitOffset: start }
-    : { anchorCodeUnitOffset: start, focusCodeUnitOffset: end }
 }
 
 function sameSelection(left: TextSelectionInput, right: TextSelectionInput): boolean {

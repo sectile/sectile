@@ -5,8 +5,31 @@ import {
   tryCreateTextEditingState,
   type TextEditingState,
   type TextEvent,
+  type TextSelectionInput,
 } from '@sectile/core/text'
 import { unwrap } from '@sectile/core/result'
+import type { TextElement } from './text.contracts.js'
+
+/**
+ * A text as its element holds it: a textarea ends its lines with a line feed, an input has one line, and an address has
+ * no space around it.
+ */
+export function toHeldText(text: string, element?: TextElement | null): string {
+  if (element?.localName === 'textarea') return text.replace(/\r\n?/gu, '\n')
+  if (element?.localName !== 'input') return text
+  const line = text.replace(/[\r\n]/gu, ''), { type, multiple } = element as HTMLInputElement
+  if (type === 'email' && multiple) return line.split(',').map(trimASCIIWhitespace).join(',')
+  return type === 'url' || type === 'email' ? trimASCIIWhitespace(line) : line
+}
+
+/** The white space that an address loses in its element, which is less than `trim` takes. */
+function trimASCIIWhitespace(text: string): string {
+  const isSpace = (place: number): boolean => ' \t\f'.includes(text.charAt(place))
+  let start = 0, end = text.length
+  while (start < end && isSpace(start)) start += 1
+  while (end > start && isSpace(end - 1)) end -= 1
+  return text.slice(start, end)
+}
 
 /** A transferred field owns its recorded text, not the former native IME session. */
 export function detachedFieldState<State extends { readonly inputState: TextEditingState }>(state: State): State {
@@ -32,25 +55,30 @@ export function nativeFieldSelectionEvent(element: SelectionElement): TextEvent 
   }
 }
 
-/** The state with the selection its element has now. */
-function withNativeSelection(
+/** Where the caret of an element is. Null for one that has none to tell, such as an email field. */
+export function readNativeSelection(
+  { selectionStart: start, selectionEnd: end, selectionDirection }: SelectionElement,
+): TextSelectionInput | null {
+  if (start === null || end === null) return null
+  return selectionDirection === 'backward'
+    ? { anchorCodeUnitOffset: end, focusCodeUnitOffset: start }
+    : { anchorCodeUnitOffset: start, focusCodeUnitOffset: end }
+}
+
+/** The state with the selection its element has now, as long as the element shows the text of the state. */
+export function withNativeSelection(
   inputState: TextEditingState,
-  element: SelectionElement,
+  element: SelectionElement & Pick<TextElement, 'value'>,
 ): TextEditingState {
-  if (inputState.composition !== null || element.selectionStart === null) return inputState
-  const start = element.selectionStart
-  const end = element.selectionEnd ?? start
-  const backward = element.selectionDirection === 'backward'
-  const result = tryCreateTextEditingState(inputState.snapshot.text, {
-    anchorCodeUnitOffset: backward ? end : start,
-    focusCodeUnitOffset: backward ? start : end,
-  })
+  const { text } = inputState.snapshot, selection = readNativeSelection(element)
+  if (inputState.composition !== null || selection === null || element.value !== text) return inputState
+  const result = tryCreateTextEditingState(text, selection)
   return result.ok ? result.value : inputState
 }
 
 /** Writes an owner's text into a field without a text state of its own; a caret in use keeps its place. */
-export function writeFieldText(element: HTMLInputElement, text: string): void {
-  const previous = element.value
+export function writeFieldText(element: HTMLInputElement, given: string): void {
+  const previous = element.value, text = toHeldText(given, element)
   if (previous === text) return
   const { selectionStart, selectionEnd, selectionDirection } = element
   element.value = text
@@ -67,10 +95,10 @@ export function writeFieldText(element: HTMLInputElement, text: string): void {
  * the value it had.
  */
 export class FieldTextSettlement {
-  readonly #element: SelectionElement
+  readonly #element: TextElement
   #proposed: string | null = null
 
-  constructor(element: SelectionElement) { this.#element = element }
+  constructor(element: TextElement) { this.#element = element }
 
   /** Call before the owner hears of the value that `text` stands for; null withdraws the proposal. */
   propose(text: string | null): void { this.#proposed = text }

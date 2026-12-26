@@ -11,7 +11,6 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement
 import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from '../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
-import { toTextEvent, type TextInput } from '../text.js'
 
 export { formatDateValue, parseDateValue } from '@sectile/temporal/date-field'
 export type { DateFieldFormat, DateFieldGranularity, DateRange, DateValue } from '@sectile/temporal/date-field'
@@ -118,7 +117,7 @@ class DOMDateField implements DateFieldConnection {
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input, getState: () => this.getSnapshot().state.inputState,
-      dispatch: (input) => this.#text(input), keydown: this.#keydown, blur: this.#blur,
+      dispatch: (event) => this.handleEvent({ type: 'text', event }), keydown: this.#keydown, blur: this.#blur,
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => dateFieldMaximum(options.format, options.granularity),
         at: (text, offset, key) => dateFieldNumericSegment(text, offset, options.format, key, options.granularity),
@@ -189,7 +188,6 @@ class DOMDateField implements DateFieldConnection {
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)
   }
   public disconnect(): void { this.#submission(); this.#validity.settle(); this.#binding.disconnect() }
-  #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
   #paste(text: string): boolean {
     const { format, granularity = 'day' } = this.getSnapshot().state
     const value = granularity === 'day' ? pastedFieldValue(text, format, parseDateFieldValue, parseLenientDateFieldValue) : undefined

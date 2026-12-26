@@ -1,4 +1,4 @@
-import { createText, writeClipboardText, type ClipboardWriteOptions, type ClipboardWriteErrorCode, type TextInput } from '@sectile/dom/text'
+import { createText, createTextController, createTextState, writeClipboardText, type ClipboardWriteOptions, type ClipboardWriteErrorCode, type TextEvent } from '@sectile/dom/text'
 import type { Result } from '@sectile/core/result'
 import { writeClipboardText as rootWriteClipboardText } from '@sectile/dom'
 const rootClipboardWrite: typeof writeClipboardText = rootWriteClipboardText; void rootClipboardWrite
@@ -39,7 +39,6 @@ void invalidTagLabel
 import { createEditable, type EditableConfiguration } from '@sectile/dom/editable'
 
 declare const element: HTMLInputElement
-declare const nativeBeforeInput: InputEvent
 declare const preview: HTMLElement
 const editable = createEditable({ root: preview, preview, input: element, defaultValue: 'Text' })
 const configuration: EditableConfiguration = { policies: { allowEmpty: false }, submitOnBlur: true }
@@ -51,26 +50,26 @@ editable.configure({ ...configuration, value: 'New value' })
 // @ts-expect-error A configuration stays as the owner gave it.
 configuration.submitOnBlur = false
 
-const connection = createText({ element })
-const selectionInput: TextInput = { type: 'select', selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } }
-const selectionSent: boolean = connection.send(selectionInput)
+const connection = createText({ element, onTransition: ({ event }) => { const told: TextEvent = event; void told } })
+const select: TextEvent = { type: 'select', selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } }
+const selectionSent: boolean = connection.send(select)
 void selectionSent
-// @ts-expect-error Selection-only inputs require explicit anchor and focus offsets.
-const missingSelection: TextInput = { type: 'select' }
+// @ts-expect-error A selection needs both of its offsets.
+const missingSelection: TextEvent = { type: 'select' }
 void missingSelection
-const semanticInput: TextInput = {
-  type: 'input',
-  inputType: 'insertText',
+const replace: TextEvent = {
+  type: 'replace',
   text: '한',
   startCodeUnitOffset: 0,
   endCodeUnitOffset: 0,
   selection: { anchorCodeUnitOffset: 1, focusCodeUnitOffset: 1 },
 }
-
-const sent: boolean = connection.send(semanticInput)
-const handled: boolean = connection.handleEvent(semanticInput)
-const nativeOwned: boolean = connection.handleBeforeInput(nativeBeforeInput)
-
+const sent: boolean = connection.send(replace)
+const handled: boolean = connection.handleEvent(replace)
 void sent
 void handled
-void nativeOwned
+// @ts-expect-error A browser event is read from the element, not sent.
+connection.handleEvent({ type: 'input', inputType: 'insertText', text: '한' })
+connection.configure({ readOnly: true }, { value: createTextState('next', element, connection.getSnapshot().state) })
+// @ts-expect-error The browser writes what a key types, so the field takes no key.
+createTextController().value.handleKeyboardInput({ key: 'a' })

@@ -26,7 +26,6 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement
 import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from '../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
-import { toTextEvent, type TextInput } from '../text.js'
 import { getDateFieldPlaceholder } from './date-field.js'
 import { getTimeFieldPlaceholder } from './time-field.js'
 
@@ -194,7 +193,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
     this.#binding = new TemporalFieldBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
-      dispatch: (input) => this.#text(input),
+      dispatch: (event) => this.handleEvent({ type: 'text', event }),
       keydown: this.#keydown, blur: this.#blur,
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => dateTimeFieldMaximum(options.format),
@@ -323,11 +322,6 @@ class DOMDateTimeField implements DateTimeFieldConnection {
     this.#submission()
     this.#validity.settle()
     this.#binding.disconnect()
-  }
-
-  #text(input: TextInput): boolean {
-    const event = toTextEvent(input)
-    return event !== null && this.handleEvent({ type: 'text', event })
   }
 
   #paste(text: string): boolean {

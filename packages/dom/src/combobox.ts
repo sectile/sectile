@@ -13,7 +13,7 @@ import {
   type ComboboxState,
 } from '@sectile/core/combobox'
 import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
-import type { TextEditingState } from '@sectile/core/text'
+import type { TextEditingState, TextEvent } from '@sectile/core/text'
 import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl, type ChoiceControllerLink, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink } from './choice/choice-popup.js'
 import { findDelegatedIdentity } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
@@ -24,7 +24,7 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import type { PopupEventCause, PopupOpenChangeDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 import { textCaretAnchor } from './text/caret.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
-import { toTextEvent, type TextElement, type TextInput } from './text.js'
+import type { TextElement } from './text/text.contracts.js'
 
 export type { ComboboxConfiguration, ComboboxControlledValues, ComboboxItem, ComboboxPolicies } from '@sectile/core/combobox'
 export type { ChoicePopupOptions } from './choice/choice-popup.js'
@@ -61,10 +61,8 @@ export type ComboboxControllerAcceptHandler<ID extends StableID = StableID> = No
 
 type ComboboxResult<ID extends StableID> = RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
 
-export interface ComboboxController<ID extends StableID = StableID>
-  extends CoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>> {
-  handleTextInput(input: TextInput, expectedRevision?: number): ComboboxResult<ID>
-}
+/** The combobox without elements, for a host that renders the parts itself. */
+export type ComboboxController<ID extends StableID = StableID> = CoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>>
 
 export interface ComboboxTransitionDetails<ID extends StableID = StableID> {
   readonly event: ComboboxEvent<ID>
@@ -125,7 +123,6 @@ export interface ComboboxConnection<ID extends StableID = StableID> extends Choi
   handleEvent(event: ComboboxEvent<NoInfer<ID>>, cause?: PopupEventCause): boolean
   /** Whether the control used the key, so the browser must not act on it as well. */
   handleKeyboardEvent(event: KeyboardEvent): boolean
-  handleBeforeInput(event: InputEvent): boolean
   /** Writes every element again, after something else wrote to one of them. */
   render(): void
   disconnect(): void
@@ -192,15 +189,6 @@ export function createComboboxController<ID extends StableID>(
         ? core.handleKeyboardInput(input, expectedRevision)
         : cause.run('keyboard', event === 'close' ? 'escape' : undefined, () => handleEvent(event, expectedRevision))
     },
-    handleTextInput: (input: TextInput, expectedRevision?: number): ComboboxResult<ID> => {
-      const event = toComboboxTextEvent<ID>(input)
-      return event === null
-        ? rejectRevisionInput(core.getSnapshot(), {
-            class: 'transition-rejection', code: 'unsupported-dom-text-input',
-            message: 'DOM text input does not map to a combobox semantic event.',
-          })
-        : cause.run('keyboard', undefined, () => handleEvent(event, expectedRevision))
-    },
   })
   comboboxLinks.set(controller as unknown as ComboboxController<StableID>, link)
   return { ok: true, value: controller }
@@ -257,13 +245,6 @@ export function toComboboxEvent<ID extends StableID = StableID>(
   if (input.key === 'Escape') return 'close'
   if (input.key === 'Enter') return 'accept'
   return null
-}
-
-export function toComboboxTextEvent<ID extends StableID = StableID>(
-  input: TextInput,
-): ComboboxEvent<ID> | null {
-  const event = toTextEvent(input)
-  return event === null ? null : Object.freeze({ type: 'text', event })
 }
 
 export function toComboboxEffect<ID extends StableID>(
@@ -332,7 +313,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#binding = this.#managesText ? new DOMTextElementBinding({
       element: input,
       getState: () => controller.getSnapshot().state.text,
-      dispatch: (edit) => this.#edit(edit),
+      dispatch: (event) => this.#edit(event),
     }) : undefined
     this.#popup = new EditableChoicePopup({
       input,
@@ -505,13 +486,8 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     })
   }
 
-  #edit(input: TextInput): boolean {
-    const event = toComboboxTextEvent<ID>(input)
-    return event !== null && this.#send(event, { event: this.#binding?.event, inputMethod: 'keyboard' }).ok
-  }
-
-  public handleBeforeInput(event: InputEvent): boolean {
-    return this.#binding?.handleBeforeInput(event) ?? false
+  #edit(event: TextEvent): boolean {
+    return this.#send({ type: 'text', event }, { event: this.#binding?.event, inputMethod: 'keyboard' }).ok
   }
 
   public render(): void {

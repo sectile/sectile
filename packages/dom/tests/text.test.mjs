@@ -4,7 +4,7 @@ import { Window } from 'happy-dom'
 import { unwrap } from '@sectile/core/result'
 import { createTextEditingState } from '@sectile/core/text'
 import { DOMTextElementBinding, deriveNativeReplacement } from '../.verification-dist/text/element-binding.js'
-import { createText, createTextController, createTextState, toTextEvent,writeClipboardText, observeTextInk } from '../.verification-dist/text.js'
+import { connectText, createText, createTextController, createTextState, writeClipboardText, observeTextInk } from '../.verification-dist/text.js'
 
 test('text ink measures changed labels, freezes native editing and releases font/blur callbacks', () => {
   const window = new Window(), document = window.document, element = document.createElement('input')
@@ -167,12 +167,12 @@ test('explicit DOM replacements reject native normalization before mutation or p
       try {
         const before = connection.getSnapshot()
         for (const text of kind === 'textarea' ? ['@Ada\r', '@Ada\r\n'] : ['@Ada\n', '@Ada\r', '@Ada\r\n']) {
-          assert.equal(connection.handleEvent({ type: 'input', inputType: 'insertReplacementText', text,
+          assert.equal(connection.handleEvent({ type: 'replace', text,
             startCodeUnitOffset: 0, endCodeUnitOffset: 3, selection: selection(text.length) }), false)
           assert.equal(connection.getSnapshot(), before); assert.equal(element.value, '@Ad'); assert.deepEqual(proposals, [])
         }
         const text = kind === 'textarea' ? '@Ada\n' : '@Ada'
-        assert.equal(connection.handleEvent({ type: 'input', inputType: 'insertReplacementText', text,
+        assert.equal(connection.handleEvent({ type: 'replace', text,
           startCodeUnitOffset: 0, endCodeUnitOffset: 3, selection: selection(text.length) }), true)
         assert.equal(connection.getValue(), text); assert.equal(element.value, text); assert.deepEqual(proposals, [text])
       } finally { connection.disconnect() }
@@ -186,14 +186,14 @@ for (const kind of ['url', 'email']) test(`explicit ${kind} replacements admit e
   try {
     const before = connection.getSnapshot()
     for (const [start, end, text] of [[0, 0, ' '], [3, 3, '\t'], [3, 3, '\f'], [0, 1, ''], [2, 3, '']]) {
-      assert.equal(connection.handleEvent({ type: 'input', inputType: 'insertReplacementText', text,
+      assert.equal(connection.handleEvent({ type: 'replace', text,
         startCodeUnitOffset: start, endCodeUnitOffset: end, selection: selection(start + text.length) }), false)
       assert.equal(connection.getSnapshot(), before); assert.equal(element.value, 'a b'); assert.deepEqual(proposals, [])
     }
-    assert.equal(connection.handleEvent({ type: 'input', inputType: 'insertReplacementText', text: ' c ',
+    assert.equal(connection.handleEvent({ type: 'replace', text: ' c ',
       startCodeUnitOffset: 1, endCodeUnitOffset: 2, selection: selection(4) }), true)
     assert.equal(element.value, 'a c b'); assert.deepEqual(proposals, ['a c b'])
-    assert.equal(connection.handleEvent({ type: 'input', inputType: 'insertReplacementText', text: '',
+    assert.equal(connection.handleEvent({ type: 'replace', text: '',
       startCodeUnitOffset: 0, endCodeUnitOffset: 5, selection: selection(0) }), true)
     assert.equal(element.value, '')
   } finally { connection.disconnect(); window.close() }
@@ -205,13 +205,12 @@ test('DOM text facade separates semantic edits from native IME ownership', async
   const connection = createText({
     element,
     defaultValue: createTextEditingState('a', selection(1)),
-    onTransition: ({ input }) => transitions.push(input.type),
+    onTransition: ({ event }) => transitions.push(event.type),
   })
   assert.equal(element.value, 'a')
   assert.equal(connection.handleEvent({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: '한',
+    type: 'replace',
+    text: '한',
     startCodeUnitOffset: 1,
     endCodeUnitOffset: 1,
     selection: selection(2),
@@ -237,7 +236,7 @@ test('DOM text facade separates semantic edits from native IME ownership', async
   assert.equal(connection.getSnapshot().state.composition, null)
   assert.equal(element.selectionWrites, selectionWritesBeforeComposition)
   assert.deepEqual(transitions, [
-    'beforeinput',
+    'replace',
     'composition-start',
     'composition-update',
     'composition-update',
@@ -252,7 +251,7 @@ test('DOM text flushes a committed Hangul syllable before a same-task next compo
   const transitions = []
   const connection = createText({
     element,
-    onTransition: ({ input }) => transitions.push(input.type),
+    onTransition: ({ event }) => transitions.push(event.type),
   })
 
   element.emit('compositionstart', { data: '' })
@@ -349,7 +348,7 @@ test('DOM text adopts native word and line deletion results', () => {
   const connection = createText({
     element,
     defaultValue: createTextEditingState(initialText, selection(initialText.length)),
-    onTransition: ({ input }) => transitions.push(input),
+    onTransition: ({ event }) => transitions.push(event),
   })
   let prevented = false
   element.emit('beforeinput', {
@@ -379,9 +378,9 @@ test('DOM text adopts native word and line deletion results', () => {
   element.selectionEnd = 8
   element.emit('input', { inputType: 'deleteSoftLineBackward' })
   assert.equal(connection.getValue(), 'one two\n')
-  assert.deepEqual(transitions.map((input) => [input.type, input.inputType]), [
-    ['input', 'deleteWordBackward'],
-    ['input', 'deleteSoftLineBackward'],
+  assert.deepEqual(transitions.map((event) => [event.type, event.startCodeUnitOffset, event.endCodeUnitOffset, event.text]), [
+    ['replace', 14, 18, ''],
+    ['replace', 8, 14, ''],
   ])
 })
 
@@ -620,9 +619,9 @@ test('same-task composition handoff stops if commit synchronously disconnects th
   let connection
   connection = createText({
     element,
-    onTransition: ({ input }) => {
-      transitions.push(input.type)
-      if (input.type === 'composition-commit') connection.disconnect()
+    onTransition: ({ event }) => {
+      transitions.push(event.type)
+      if (event.type === 'composition-commit') connection.disconnect()
     },
   })
 
@@ -647,7 +646,7 @@ test('disconnect invalidates a pending IME commit and releases native listeners'
   const transitions = []
   const connection = createText({
     element,
-    onTransition: ({ input }) => transitions.push(input.type),
+    onTransition: ({ event }) => transitions.push(event.type),
   })
 
   element.emit('compositionstart', { data: '' })
@@ -677,7 +676,7 @@ test('paused native text releases observation and resumes the last observed IME 
     }))
     const binding = new DOMTextElementBinding({ element,
       getState: () => controller.getSnapshot().state,
-      dispatch: input => { transitions.push(input.type); return controller.handleTextInput(input).ok },
+      dispatch: event => { transitions.push(event.type); return controller.handleEvent(event).ok },
     })
     element.emit('compositionstart', {})
     element.value = '한'; element.selectionStart = 1; element.selectionEnd = 1
@@ -713,9 +712,9 @@ test('failed interrupted composition resumption releases observation and can ret
   let fail = true
   const binding = new DOMTextElementBinding({ element,
     getState: () => controller.getSnapshot().state,
-    dispatch: input => {
-      if (input.type === 'composition-commit' && fail) throw failure
-      return controller.handleTextInput(input).ok
+    dispatch: event => {
+      if (event.type === 'composition-commit' && fail) throw failure
+      return controller.handleEvent(event).ok
     },
   })
   element.emit('compositionstart', {})
@@ -749,7 +748,7 @@ test('native text selection observes its own control and focused document withou
   const element = new FakeTextElement(), document = new FakeTextElement(), transitions = []
   element.ownerDocument = document
   const connection = createText({ element, defaultValue: createTextState('abcd'), readOnly: true,
-    onTransition: ({ input }) => transitions.push(input.type) })
+    onTransition: ({ event }) => transitions.push(event.type) })
   assert.equal(document.listeners.get('selectionchange')?.size ?? 0, 0)
   document.activeElement = element; element.emit('focus')
   assert.equal(document.listeners.get('selectionchange').size, 1)
@@ -814,7 +813,7 @@ test('native selection owns one focus fallback and releases it across suspend an
   document.activeElement = element
   const controller = unwrap(createTextController({ defaultValue: createTextState('abc') }))
   const binding = new DOMTextElementBinding({ element, observeSelection: true, getState: () => controller.getSnapshot().state,
-    dispatch: input => controller.handleTextInput(input).ok })
+    dispatch: input => controller.handleEvent(input).ok })
   assert.equal(document.listeners.get('selectionchange').size, 1)
   const held = [...document.listeners.get('selectionchange')][0]
   binding.suspend(); assert.equal(document.listeners.get('selectionchange').size, 0)
@@ -852,18 +851,17 @@ test('focused selection fallback releases a disconnected control while its docum
 test('DOM selection inputs preserve navigation and revision authority', () => {
   const initial = createTextEditingState('a😀b', selection(4))
   const input = { type: 'select', selection: { anchorCodeUnitOffset: 3, focusCodeUnitOffset: 1 } }
-  assert.deepEqual(toTextEvent(input), input)
   const controller = unwrap(createTextController({ defaultValue: initial, readOnly: true }))
-  const before = controller.getSnapshot(), selected = controller.handleTextInput(input, before.revision)
+  const before = controller.getSnapshot(), selected = controller.handleEvent(input, before.revision)
   assert.equal(selected.ok, true)
   assert.equal(selected.snapshot.state.snapshot.text, initial.snapshot.text)
   assert.equal(selected.snapshot.state.snapshot.selection.direction, 'backward')
-  const stale = controller.handleTextInput({ type: 'select', selection: selection(0) }, before.revision)
+  const stale = controller.handleEvent({ type: 'select', selection: selection(0) }, before.revision)
   assert.equal(stale.ok, false); assert.equal(controller.getSnapshot(), selected.snapshot)
-  const mutation = controller.handleTextInput({ type: 'input', inputType: 'insertText', text: 'x', startCodeUnitOffset: 1, endCodeUnitOffset: 3, selection: selection(2) })
+  const mutation = controller.handleEvent({ type: 'replace', text: 'x', startCodeUnitOffset: 1, endCodeUnitOffset: 3, selection: selection(2) })
   assert.equal(mutation.ok, false); assert.equal(mutation.error.code, 'interaction-read-only')
   const disabled = unwrap(createTextController({ defaultValue: initial, disabled: true }))
-  const denied = disabled.handleTextInput(input)
+  const denied = disabled.handleEvent(input)
   assert.equal(denied.ok, false); assert.equal(denied.error.code, 'interaction-disabled')
   assert.equal(disabled.getSnapshot().state, initial)
 })
@@ -872,12 +870,12 @@ test('controlled DOM selection dispatch is a proposal until the owner accepts or
   const changes = [], initial = createTextEditingState('abc', selection(3))
   const controller = unwrap(createTextController({ value: initial, onValueChange: change => changes.push(change) }))
   const requested = { type: 'select', selection: { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 1 } }
-  assert.equal(controller.handleTextInput(requested).ok, true)
+  assert.equal(controller.handleEvent(requested).ok, true)
   assert.equal(controller.getSnapshot().state, initial)
   assert.equal(changes.length, 1); assert.equal(changes[0].value.snapshot.selection.direction, 'backward')
   unwrap(controller.syncControlledValues({ value: initial }))
   assert.equal(controller.getSnapshot().state, initial)
-  assert.equal(controller.handleTextInput(requested).ok, true)
+  assert.equal(controller.handleEvent(requested).ok, true)
   assert.equal(changes.length, 2); assert.equal(changes[1].previousValue, initial)
   const accepted = unwrap(controller.syncControlledValues({ value: changes[1].value }))
   assert.equal(accepted.state, changes[1].value)
@@ -887,68 +885,23 @@ test('DOM selection proposals retain the pending IME session until explicit comm
   const changes = [], initial = createTextEditingState('ab', selection(2))
   const controller = unwrap(createTextController({ value: initial, onValueChange: change => changes.push(change) }))
   const answer = () => { unwrap(controller.syncControlledValues({ value: changes.at(-1).value })) }
-  assert.equal(controller.handleTextInput({ type: 'composition-start', text: '한', startCodeUnitOffset: 1, endCodeUnitOffset: 2, selection: selection(2) }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-start', text: '한', startCodeUnitOffset: 1, endCodeUnitOffset: 2, selection: selection(2) }).ok, true)
   assert.equal(controller.getSnapshot().state, initial)
   const active = changes.at(-1).value; answer()
-  assert.equal(controller.handleTextInput({ type: 'select', selection: { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 1 } }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'select', selection: { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 1 } }).ok, true)
   const selected = changes.at(-1).value; answer()
   assert.equal(selected.composition, active.composition); assert.equal(selected.snapshot.text, 'a한')
   assert.equal(selected.snapshot.selection.direction, 'backward')
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-commit' }).ok, true)
   assert.equal(changes.at(-1).value.composition, null)
   assert.equal(changes.at(-1).value.snapshot, selected.snapshot)
-})
-
-test('DOM beforeinput and composition inputs map to semantic text events', () => {
-  assert.deepEqual(toTextEvent({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: '😀',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 1,
-    selection: selection(3),
-  }), {
-    type: 'replace',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 1,
-    text: '😀',
-    selection: selection(3),
-  })
-  assert.deepEqual(toTextEvent({
-    type: 'beforeinput',
-    inputType: 'deleteContentBackward',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 3,
-    selection: selection(1),
-  }), {
-    type: 'replace',
-    startCodeUnitOffset: 1,
-    endCodeUnitOffset: 3,
-    text: '',
-    selection: selection(1),
-  })
-  assert.deepEqual(toTextEvent({
-    type: 'input',
-    inputType: 'deleteWordBackward',
-    text: '',
-    startCodeUnitOffset: 4,
-    endCodeUnitOffset: 8,
-    selection: selection(4),
-  }), {
-    type: 'replace',
-    startCodeUnitOffset: 4,
-    endCodeUnitOffset: 8,
-    text: '',
-    selection: selection(4),
-  })
-  assert.equal(toTextEvent({ type: 'beforeinput', inputType: 'historyUndo' }), null)
 })
 
 test('uncontrolled DOM text owns replacement and IME composition state', () => {
   const controller = unwrap(createTextController({
     defaultValue: createTextEditingState('ab', selection(2)),
   }))
-  assert.equal(controller.handleTextInput({
+  assert.equal(controller.handleEvent({
     type: 'composition-start',
     text: 'ㅎ',
     startCodeUnitOffset: 1,
@@ -956,13 +909,13 @@ test('uncontrolled DOM text owns replacement and IME composition state', () => {
     selection: selection(2),
   }).ok, true)
   assert.equal(controller.getSnapshot().state.snapshot.text, 'aㅎ')
-  assert.equal(controller.handleTextInput({
+  assert.equal(controller.handleEvent({
     type: 'composition-update',
     text: '한',
     selection: selection(2),
   }).ok, true)
   assert.equal(controller.getSnapshot().state.snapshot.text, 'a한')
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-commit' }).ok, true)
   assert.equal(controller.getSnapshot().state.composition, null)
 })
 
@@ -975,10 +928,9 @@ test('controlled DOM text emits a full-state proposal until synchronized', () =>
       changes.push(change)
     },
   }))
-  const result = controller.handleTextInput({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: '😀',
+  const result = controller.handleEvent({
+    type: 'replace',
+    text: '😀',
     startCodeUnitOffset: 1,
     endCodeUnitOffset: 1,
     selection: selection(3),
@@ -995,13 +947,13 @@ test('an edit starts from the accepted text, so a controller refuses the rest of
   const changes = [], initial = createTextEditingState('', selection(0))
   const controller = unwrap(createTextController({ value: initial, onValueChange: change => changes.push(change) }))
   const start = { type: 'composition-start', text: 'ㅎ', startCodeUnitOffset: 0, endCodeUnitOffset: 0, selection: selection(1) }
-  assert.equal(controller.handleTextInput(start).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-update', text: '한', selection: selection(1) }).ok, false)
-  assert.equal(controller.handleTextInput({ ...start, text: '한' }).ok, true)
+  assert.equal(controller.handleEvent(start).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-update', text: '한', selection: selection(1) }).ok, false)
+  assert.equal(controller.handleEvent({ ...start, text: '한' }).ok, true)
   assert.deepEqual(changes.map(({ value, previousValue }) => [previousValue.snapshot.text, value.snapshot.text]), [['', 'ㅎ'], ['ㅎ', '한']])
   unwrap(controller.syncControlledValues({ value: changes.at(-1).value }))
-  assert.equal(controller.handleTextInput({ type: 'composition-update', text: '하', selection: selection(1) }).ok, true)
-  assert.equal(controller.handleTextInput({ type: 'composition-commit' }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-update', text: '하', selection: selection(1) }).ok, true)
+  assert.equal(controller.handleEvent({ type: 'composition-commit' }).ok, true)
   // The owner still holds what it took, so the end of the composition settles that.
   assert.deepEqual([changes.at(-1).value.snapshot.text, changes.at(-1).value.composition], ['한', null])
 })
@@ -1078,7 +1030,7 @@ test('an ended composition is settled at once and hears nothing of its own end',
   const element = new FakeTextElement(), inputs = []
   const controller = unwrap(createTextController({ defaultValue: createTextEditingState('', selection(0)) }))
   const binding = new DOMTextElementBinding({ element, getState: () => controller.getSnapshot().state,
-    dispatch: input => { inputs.push(input.type); return controller.handleTextInput(input).ok } })
+    dispatch: event => { inputs.push(event.type); return controller.handleEvent(event).ok } })
   binding.endComposition(); assert.deepEqual(inputs, [])
   element.emit('compositionstart', {})
   element.value = '한'; element.selectionStart = element.selectionEnd = 1
@@ -1094,15 +1046,104 @@ test('DOM text rejects unsupported input and malformed external state atomically
   assert.equal(malformed.ok, false)
   const controller = unwrap(createTextController())
   const initial = controller.getSnapshot()
-  const result = controller.handleTextInput({ type: 'beforeinput', inputType: 'historyUndo' })
+  const result = controller.handleEvent({ type: 'beforeinput', inputType: 'historyUndo' })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'unsupported-dom-text-input')
+  assert.equal(result.error.code, 'invalid-text-event')
   assert.equal(result.snapshot, initial)
 })
 
 function selection(offset) {
   return { anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset }
 }
+
+for (const [localName, type, given, held] of [
+  ['textarea', 'textarea', 'a\r\nb\rc\nd', 'a\nb\nc\nd'], ['input', 'text', 'a\r\nb\rc\nd', 'abcd'],
+  ['input', 'url', ' \n/a b\t', '/a b'], ['input', 'email', ' a@b.c \n', 'a@b.c'],
+]) test(`a text that a ${type} field holds in another way counts as the field holds it, and is not told as a change`, () => {
+  const element = new HoldingTextElement(localName, type), changes = []
+  const connection = createText({ element, defaultValue: createTextState(given), onValueChange: ({ value }) => changes.push(value.snapshot.text) })
+  assert.deepEqual([element.value, connection.getValue(), changes], [held, held, []])
+  const end = held.length
+  element.typed(`${held}!`)
+  assert.deepEqual([connection.getValue(), changes], [`${held}!`, [`${held}!`]])
+  assert.equal(connection.handleEvent({ type: 'replace', text: '?', startCodeUnitOffset: end, endCodeUnitOffset: end + 1, selection: selection(end + 1) }), true)
+  assert.equal(element.value, `${held}?`)
+  const { state } = unwrap(connection.configure({ disabled: false }, { value: createTextState(given) }))
+  assert.deepEqual([state.snapshot.text, element.value, changes.length], [held, held, 2])
+  connection.disconnect()
+})
+
+test('an owner answers with its own text and the field shows it as it holds it', () => {
+  const element = new HoldingTextElement('textarea', 'textarea'), first = createTextState('a\r\nb')
+  let asked = 0
+  const connection = createText({ element, value: first, onValueChange: () => { asked += 1 } })
+  element.typed('a\nbc')
+  assert.deepEqual([asked, connection.getValue(), element.value], [1, 'a\nb', 'a\nbc'])
+  assert.equal(connection.syncControlledValues({ value: first }).ok, true)
+  assert.deepEqual([connection.getValue(), element.value], ['a\nb', 'a\nb'], 'a refusal restores the text of the owner')
+  assert.equal(connection.syncControlledValues({ value: { snapshot: { text: 'x\r\ny' }, composition: null } }).ok, false)
+  assert.equal(element.value, 'a\nb')
+  connection.disconnect()
+})
+
+test('a borrowed controller takes the text as its element holds it and stays with its owner', () => {
+  const controller = unwrap(createTextController({ defaultValue: createTextState('a\nb') })), element = new HoldingTextElement('input', 'text')
+  const connection = connectText({ controller, element })
+  assert.deepEqual([controller.getSnapshot().state.snapshot.text, element.value], ['ab', 'ab'])
+  controller.handleEvent({ type: 'replace', text: 'c', startCodeUnitOffset: 2, endCodeUnitOffset: 2, selection: selection(3) })
+  assert.equal(element.value, 'abc', 'the element follows what the owner sends by itself')
+  connection.disconnect()
+  assert.equal(controller.handleEvent({ type: 'select', selection: selection(0) }).ok, true)
+  assert.deepEqual([connection.handleEvent({ type: 'select', selection: selection(1) }), element.value], [false, 'abc'])
+})
+
+test('a control that keeps its own text shows it in a field that holds it otherwise, and edits start from its text', () => {
+  const element = new HoldingTextElement('input', 'text'), events = []
+  let state = createTextState('a\nb')
+  const binding = new DOMTextElementBinding({ element, getState: () => state, dispatch: (event) => { events.push(event); return true } })
+  const writes = element.writes
+  binding.render(); binding.render()
+  assert.deepEqual([element.value, element.writes - writes], ['ab', 0], 'the same text is written once')
+  element.typed('abc')
+  assert.deepEqual(events, [{ type: 'replace', startCodeUnitOffset: 1, endCodeUnitOffset: 3, text: 'bc', selection: selection(3) }])
+  state = createTextState('abc'); binding.render()
+  assert.equal(element.value, 'abc')
+  binding.disconnect()
+})
+
+test('a text of an owner keeps a caret in use, and half of a character becomes the one that a form sends', () => {
+  assert.equal(createTextState('a\ud83db').snapshot.text, 'a\ufffdb')
+  const element = new HoldingTextElement('input', 'text'), document = { activeElement: null, addEventListener() {}, removeEventListener() {} }
+  element.ownerDocument = document; element.value = 'abcd'
+  const current = createTextEditingState('abcd', selection(4))
+  element.setSelectionRange(1, 1)
+  assert.equal(createTextState('abcd', element, current), current)
+  assert.equal(createTextState('abcde', element, current).snapshot.selection.anchorCodeUnitOffset, 5, 'nobody edits the field')
+  document.activeElement = element
+  assert.equal(createTextState('abcde', element, current).snapshot.selection.anchorCodeUnitOffset, 1)
+})
+
+test('a field that can no longer be edited settles what is composed and shows that a person cannot edit it', async () => {
+  for (const flag of ['disabled', 'readOnly']) {
+    const element = new HoldingTextElement('input', 'text'), values = []
+    const connection = createText({ element, defaultValue: createTextState('a'), onValueChange: ({ value }) => values.push([value.snapshot.text, value.composition === null]) })
+    element.emit('compositionstart', {})
+    element.typed('a한')
+    assert.equal(connection.getSnapshot().state.composition !== null, true)
+    assert.equal(connection.configure({ [flag]: true }).ok, true)
+    assert.deepEqual([connection.getValue(), connection.getSnapshot().state.composition, values.at(-1)], ['a한', null, ['a한', true]], flag)
+    assert.equal(element.attributes.get(`aria-${flag.toLowerCase()}`), 'true')
+    const told = values.length
+    element.emit('compositionend', {}); await Promise.resolve(); await Promise.resolve()
+    assert.deepEqual([values.length, element.value], [told, 'a한'], flag)
+    element.typed('a한b')
+    assert.deepEqual([connection.getValue(), element.value], ['a한', 'a한'], `${flag}: an edit that comes anyway is undone`)
+    assert.equal(connection.configure({}).ok, true)
+    element.typed('a한c')
+    assert.equal(connection.getValue(), 'a한c', flag)
+    connection.disconnect()
+  }
+})
 
 test('native text binding rolls back observation when its initial snapshot cannot be rendered', () => {
   const element = new FakeTextElement()
@@ -1155,6 +1196,29 @@ class FakeTextElement {
   }
 
   matches(selector) { return selector === ':focus' && this.ownerDocument?.activeElement === this }
+}
+
+/** Changes a text that it is given as HTML says, and has no selection where HTML gives none. */
+class HoldingTextElement extends FakeTextElement {
+  #value = ''
+  writes = 0
+
+  constructor(localName, type) {
+    super()
+    delete this.value; delete this.type
+    this.localName = localName; this.tagName = localName.toUpperCase(); this.type = type
+    if (type === 'email') this.selectionStart = this.selectionEnd = this.selectionDirection = null
+  }
+
+  get value() { return this.#value }
+  set value(text) {
+    this.writes += 1
+    const lines = this.localName === 'textarea' ? text.replace(/\r\n?/g, '\n') : text.replace(/[\r\n]/g, '')
+    this.#value = this.type === 'url' || this.type === 'email' ? lines.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '') : lines
+    if (this.type !== 'email') this.selectionStart = this.selectionEnd = this.#value.length
+  }
+
+  typed(text) { this.value = text; this.emit('input', { inputType: 'insertText' }) }
 }
 
 class FakeSelectionlessTextElement extends FakeTextElement {

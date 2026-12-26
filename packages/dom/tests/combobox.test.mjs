@@ -9,7 +9,6 @@ import {
   createComboboxController,
   toComboboxEffect,
   toComboboxEvent,
-  toComboboxTextEvent,
 } from '../.verification-dist/combobox.js'
 
 test('DOM combobox borrows external text while owning only candidate navigation and presentation', () => {
@@ -25,7 +24,6 @@ test('DOM combobox borrows external text while owning only candidate navigation 
   try {
     assert.equal(input.attributes.get('role'), 'combobox'); assert.equal(popup.attributes.get('role'), 'listbox')
     assert.deepEqual([...input.listeners].filter(([, listeners]) => listeners.size).map(([name]) => name), ['keydown'])
-    assert.equal(connection.handleBeforeInput({ inputType: 'insertText', data: 'unowned' }), false)
     const snapshot = connection.getSnapshot(); input.emit('input', { inputType: 'insertText' }); assert.equal(connection.getSnapshot(), snapshot)
     inspected = 0; assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), true); assert.equal(inspected, 1)
     assert.equal(connection.getSnapshot().state.cursor.current, 'c')
@@ -278,46 +276,12 @@ test('native Combobox pauses input resources without replacing accepted state an
   }
 })
 
-test('DOM keyboard and text inputs map onto combobox semantics', () => {
+test('DOM keyboard inputs map onto combobox semantics', () => {
   assert.equal(toComboboxEvent({ key: 'ArrowDown' }), 'next')
   assert.equal(toComboboxEvent({ key: 'ArrowUp' }), 'previous')
   assert.equal(toComboboxEvent({ key: 'Escape' }), 'close')
   assert.equal(toComboboxEvent({ key: 'Enter' }), 'accept')
   assert.equal(toComboboxEvent({ key: 'Enter', metaKey: true }), null)
-  assert.deepEqual(toComboboxTextEvent({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: 'a',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(1),
-  }), {
-    type: 'text',
-    event: {
-      type: 'replace',
-      startCodeUnitOffset: 0,
-      endCodeUnitOffset: 0,
-      text: 'a',
-      selection: selection(1),
-    },
-  })
-  assert.deepEqual(toComboboxTextEvent({
-    type: 'input',
-    inputType: 'deleteWordBackward',
-    text: '',
-    startCodeUnitOffset: 5,
-    endCodeUnitOffset: 9,
-    selection: selection(5),
-  }), {
-    type: 'text',
-    event: {
-      type: 'replace',
-      startCodeUnitOffset: 5,
-      endCodeUnitOffset: 9,
-      text: '',
-      selection: selection(5),
-    },
-  })
 })
 
 test('DOM combobox commits consecutive native IME results once each', async () => {
@@ -640,14 +604,8 @@ test('DOM combobox commands project into active-descendant and acceptance effect
 test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () => {
   const opens = []
   const controller = unwrap(createComboboxController({ ...fixture(), onOpenChange: ({ value, inputMethod, reason }) => opens.push([value, inputMethod, reason]) }))
-  let result = controller.handleTextInput({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: 'al',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(2),
-  })
+  const type = (event) => controller.handleEvent({ type: 'text', event })
+  let result = type({ type: 'replace', text: 'al', startCodeUnitOffset: 0, endCodeUnitOffset: 0, selection: selection(2) })
   assert.equal(result.ok, true)
   assert.equal(result.snapshot.state.text.snapshot.text, 'al')
   assert.equal(result.snapshot.state.popupOpen, true)
@@ -659,21 +617,11 @@ test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () =
   result = controller.handleKeyboardInput({ key: 'Escape' })
   assert.equal(result.snapshot.state.popupOpen, false)
 
-  controller.handleTextInput({
-    type: 'composition-start',
-    text: 'be',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 2,
-    selection: selection(2),
-  })
-  controller.handleTextInput({
-    type: 'composition-update',
-    text: 'bet',
-    selection: selection(3),
-  })
+  type({ type: 'composition-start', text: 'be', startCodeUnitOffset: 0, endCodeUnitOffset: 2, selection: selection(2) })
+  type({ type: 'composition-update', text: 'bet', selection: selection(3) })
   // What is still being composed is not searched, and Escape has left no current candidate.
   assert.equal(controller.getSnapshot().state.cursor.current, 'a')
-  result = controller.handleTextInput({ type: 'composition-commit' })
+  result = type({ type: 'composition-commit' })
   assert.equal(result.snapshot.state.text.snapshot.text, 'bet')
   assert.equal(result.snapshot.state.cursor.current, 'b')
   assert.equal(result.snapshot.state.text.composition, null)
@@ -683,9 +631,9 @@ test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () =
   assert.equal(result.snapshot.state.popupOpen, false)
   assert.equal(result.snapshot.state.value, 'b')
   assert.deepEqual(result.commands, [{ type: 'dispatch-accept', id: 'b' }, { type: 'close-popup' }])
-  // Typing opens without a reason; Escape and an accepted candidate close for their own causes.
-  assert.deepEqual(opens, [[true, 'keyboard', undefined], [false, 'keyboard', 'escape'], [true, 'keyboard', undefined], [false, 'keyboard', 'select']])
-  controller.handleTextInput({ type: 'beforeinput', inputType: 'insertText', data: 'a', startCodeUnitOffset: 0, endCodeUnitOffset: 4, selection: selection(1) })
+  // A text that is sent rather than typed opens without a cause; Escape and an accepted candidate close for their own.
+  assert.deepEqual(opens, [[true, 'programmatic', undefined], [false, 'keyboard', 'escape'], [true, 'programmatic', undefined], [false, 'keyboard', 'select']])
+  type({ type: 'replace', text: 'a', startCodeUnitOffset: 0, endCodeUnitOffset: 4, selection: selection(1) })
   controller.handleEvent('close')
   assert.deepEqual(opens.slice(4).map(([open, , reason]) => [open, reason]), [[true, undefined], [false, 'programmatic']])
 })
@@ -710,20 +658,15 @@ test('controlled DOM combobox emits full input-state proposals until synchronize
       highlights.push(change)
     },
   }))
-  const result = controller.handleTextInput({
-    type: 'beforeinput',
-    inputType: 'insertText',
-    data: 'be',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(2),
+  const result = controller.handleEvent({
+    type: 'text', event: { type: 'replace', text: 'be', startCodeUnitOffset: 0, endCodeUnitOffset: 0, selection: selection(2) },
   })
   assert.equal(result.ok, true)
   assert.equal(result.snapshot.state.text.snapshot.text, '')
   assert.equal(result.snapshot.state.popupOpen, false)
   assert.equal(result.snapshot.state.cursor.current, null)
   assert.equal(inputStates[0].value.snapshot.text, 'be')
-  assert.deepEqual(openValues, [{ inputMethod: 'keyboard', value: true, previousValue: false }])
+  assert.deepEqual(openValues, [{ inputMethod: 'programmatic', value: true, previousValue: false }])
   assert.deepEqual(highlights, [{ value: 'b', previousValue: null }])
   const synchronized = unwrap(controller.syncControlledValues({
     inputState: inputStates[0].value,
@@ -735,7 +678,7 @@ test('controlled DOM combobox emits full input-state proposals until synchronize
   assert.equal(synchronized.state.cursor.current, 'b')
 })
 
-test('DOM combobox rejects malformed state and unsupported input atomically', () => {
+test('DOM combobox rejects malformed state and an unknown edit atomically', () => {
   const malformed = createComboboxController({
     ...fixture(),
     inputState: { snapshot: null, composition: null },
@@ -743,9 +686,9 @@ test('DOM combobox rejects malformed state and unsupported input atomically', ()
   assert.equal(malformed.ok, false)
   const controller = unwrap(createComboboxController(fixture()))
   const initial = controller.getSnapshot()
-  const result = controller.handleTextInput({ type: 'beforeinput', inputType: 'historyUndo' })
+  const result = controller.handleEvent({ type: 'text', event: { type: 'beforeinput', inputType: 'historyUndo' } })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'unsupported-dom-text-input')
+  assert.equal(result.error.code, 'invalid-text-event')
   assert.equal(result.snapshot, initial)
 })
 

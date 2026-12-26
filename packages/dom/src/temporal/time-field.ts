@@ -11,7 +11,6 @@ import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement
 import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from '../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
-import { toTextEvent, type TextInput } from '../text.js'
 
 export { formatTimeValue } from '@sectile/temporal/time-field'
 export type { TimeValue } from '@sectile/temporal/time-field'
@@ -74,7 +73,7 @@ class DOMTimeField implements TimeFieldConnection {
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input, getState: () => this.getSnapshot().state.inputState,
-      dispatch: (input) => this.#text(input), keydown: this.#keydown, blur: this.#blur,
+      dispatch: (event) => this.handleEvent({ type: 'text', event }), keydown: this.#keydown, blur: this.#blur,
       ...(this.#editable && options.native !== true ? { segments: {
         maximum: () => timeFieldMaximum(options.format),
         at: (text, offset, key) => timeFieldNumericSegment(text, offset, options.format, key),
@@ -147,7 +146,6 @@ class DOMTimeField implements TimeFieldConnection {
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)
   }
   public disconnect(): void { this.#submission(); this.#validity.settle(); this.#binding.disconnect() }
-  #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
   #paste(text: string): boolean {
     const value = pastedFieldValue(text, this.getSnapshot().state.format, parseTimeFieldValue, parseLenientTimeFieldValue)
     return value !== undefined && this.handleEvent({ type: 'set-value', value })

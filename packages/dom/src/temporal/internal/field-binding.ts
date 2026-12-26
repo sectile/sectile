@@ -1,6 +1,6 @@
+import type { TextEvent } from '@sectile/core/text'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { DOMTextElementBinding, type DOMTextElementBindingOptions } from '../../text/element-binding.js'
-type TextInput = Parameters<DOMTextElementBindingOptions['dispatch']>[0]
 
 interface Options extends DOMTextElementBindingOptions {
   readonly segments?: {
@@ -45,7 +45,7 @@ export class TemporalFieldBinding {
   constructor(options: Options) {
     this.#options = options
     this.#binding = new DOMTextElementBinding(options.segments === undefined ? options : {
-      ...options, dispatch: input => this.#dispatch(input),
+      ...options, dispatch: event => this.#dispatch(event),
       keydown: event => { this.#prepareKey(event); options.keydown?.(event) },
       blur: event => { this.#pending = null; options.blur?.(event) },
     })
@@ -134,26 +134,26 @@ export class TemporalFieldBinding {
     this.#restore(this.#pending)
     this.#pending = null
   }
-  #dispatch(input: TextInput): boolean {
-    if (input.type === 'composition-start' && this.#composition === null) {
+  #dispatch(event: TextEvent): boolean {
+    if (event.type === 'composition-start' && this.#composition === null) {
       const selection = this.#selection()
       if (selection !== null) this.#composition = { text: this.#options.getState().snapshot.text, selection }
       this.#pending = null
     }
-    if (input.type === 'composition-commit') {
+    if (event.type === 'composition-commit') {
       const original = this.#composition
       this.#composition = null
-      const accepted = this.#options.dispatch(input)
+      const accepted = this.#options.dispatch(event)
       if (!accepted && original !== null) queueMicrotask(() => this.#restore(original))
       return accepted
     }
-    if (input.type !== 'input') return this.#options.dispatch(input)
+    if (event.type !== 'replace') return this.#options.dispatch(event)
     const text = this.#options.getState().snapshot.text
     const pending = this.#pending
     this.#pending = null
-    if (this.#options.dispatch(input)) return true
+    if (this.#options.dispatch(event)) return true
     this.#binding.render()
-    const offset = input.startCodeUnitOffset
+    const offset = event.startCodeUnitOffset
     this.#restore(pending?.text === text ? pending : { text, selection: { start: offset, end: offset, direction: 'none' } })
     // The failed draft is already rolled back. Let the shared binding observe that native result.
     return true

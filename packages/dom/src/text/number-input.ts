@@ -8,7 +8,6 @@ import { projectAccessibleLabel, writeAttributes } from '../interaction/interact
 import { takesKey, type KeyboardInput } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
 import type { PageConfigured } from '../internal/page-configuration.js'
-import { toTextEvent } from '../text.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './draft-settlement.js'
 import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './draft-submission.js'
 import { DraftValidity, type DraftMessageOptions, type FormControlIssueDetails } from './draft-validity.js'
@@ -140,10 +139,7 @@ export abstract class DOMNumberInput<
     this.#binding = new DOMTextElementBinding({
       element: input,
       getState: () => this.getSnapshot().state.inputState,
-      dispatch: (typed) => {
-        const event = toTextEvent(typed)
-        return event !== null && this.handleEvent({ type: 'text', event })
-      },
+      dispatch: (event) => this.handleEvent({ type: 'text', event }),
       shown: () => this.#formatted.shown,
       keydown: (event) => {
         if (this.#binding.isComposing || !takesKey(event)) return
