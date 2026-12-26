@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
-import { createSequence } from '@sectile/core/sequence'
 import { createTextEditingState } from '@sectile/core/text'
 import {
   createCombobox,
@@ -21,7 +20,8 @@ test('terminal combobox facade owns construction, text editing, navigation, and 
     onAccept: (id) => accepted.push(id),
     onUpdate: () => { updates += 1 },
   })
-  assert.equal(connection.domain.size, 3)
+  assert.equal(connection.handleKeyboardInput({ key: 'enter' }), false, 'nothing is there to take, so the key may send a form')
+  assert.equal(connection.handleKeyboardInput({ key: 'down', ctrlKey: true }), false)
   assert.equal(connection.handleKeyboardInput({ key: 'a', text: 'al' }), true)
   assert.equal(connection.getInputValue(), 'al')
   assert.equal(connection.handleKeyboardInput({ key: 'down' }), true)
@@ -70,6 +70,29 @@ test('terminal combobox commands project into highlight and submission effects',
     type: 'submit-candidate',
     id: 'b',
   })
+  assert.deepEqual(toComboboxEffect({ type: 'close-popup' }), { type: 'close-popup' })
+})
+
+test('terminal combobox takes other candidates and rules in place', () => {
+  const searched = [], transitions = []
+  let updates = 0
+  const connection = createCombobox({
+    items: [], onSearch: (query) => searched.push(query), onUpdate: () => { updates += 1 },
+    onTransition: ({ event, result }) => transitions.push([event, result.ok]),
+  })
+  connection.handleKeyboardInput({ key: 'b', text: 'b' })
+  assert.deepEqual([searched, connection.getSnapshot().state.cursor.current], [['b'], null])
+  updates = 0
+  assert.equal(connection.configure({ items: items(), disabledItems: ['a'] }).ok, true)
+  assert.deepEqual([updates, connection.getSnapshot().state.cursor.current], [1, 'b'], 'the first candidate that can be taken')
+  assert.deepEqual(['a', 'b', 'gone'].map((id) => connection.isDisabled(id)), [true, false, null])
+  assert.equal(connection.handleEvent({ type: 'accept', id: 'a' }), false)
+  assert.equal(connection.handleKeyboardInput({ key: 'enter' }), true)
+  assert.deepEqual(transitions.slice(1), [[{ type: 'accept', id: 'a' }, false], ['accept', true]])
+  assert.deepEqual([connection.getInputValue(), connection.getSnapshot().state.value], ['Beta', 'b'])
+  assert.equal(connection.configure({ items: items(), disabled: true }).ok, true)
+  assert.equal(connection.handleKeyboardInput({ key: 'x', text: 'x' }), false)
+  assert.equal(connection.getInputValue(), 'Beta')
 })
 
 test('uncontrolled terminal combobox filters, navigates, and accepts', () => {
@@ -98,7 +121,8 @@ test('uncontrolled terminal combobox filters, navigates, and accepts', () => {
   assert.equal(result.snapshot.state.cursor.current, 'b')
   result = controller.handleKeyboardInput({ key: 'enter' })
   assert.equal(result.snapshot.state.text.snapshot.text, 'Beta')
-  assert.deepEqual(result.snapshot.state.selection.selected, ['b'])
+  assert.equal(result.snapshot.state.value, 'b')
+  assert.deepEqual(result.commands, [{ type: 'submit-candidate', id: 'b' }, { type: 'close-popup' }])
 })
 
 test('controlled terminal combobox proposes and synchronizes complete input state', () => {
@@ -119,10 +143,11 @@ test('controlled terminal combobox proposes and synchronizes complete input stat
     selection: selection(2),
   })
   assert.equal(result.snapshot.state.text.snapshot.text, '')
-  assert.equal(result.snapshot.state.cursor.current, 'b')
+  assert.equal(result.snapshot.state.cursor.current, null, 'nothing is searched before the owner has taken the text')
   assert.equal(inputStates[0].value.snapshot.text, 'be')
   const synchronized = unwrap(controller.syncControlledValues({ inputState: inputStates[0].value }))
   assert.equal(synchronized.state.text.snapshot.text, 'be')
+  assert.equal(synchronized.state.cursor.current, 'b')
 })
 
 test('unsupported terminal combobox input is failure-atomic', () => {
@@ -136,8 +161,7 @@ test('unsupported terminal combobox input is failure-atomic', () => {
 
 function fixture() {
   return {
-    domain: createSequence(['a', 'b', 'c']),
-    labels: new Map([['a', 'Alpha'], ['b', 'Beta'], ['c', 'Alpine']]),
+    items: items(),
     policies: {
       matches: (label, query) => label.toLowerCase().startsWith(query.toLowerCase()),
     },

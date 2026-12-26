@@ -5,6 +5,7 @@ import { createUnitRegistry } from '@sectile/core/units'
 import { createAlertDialog } from '../.verification-dist/alert-dialog.js'
 import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createColorPicker } from '../.verification-dist/color-picker.js'
+import { createCombobox } from '../.verification-dist/combobox.js'
 import { createDialog } from '../.verification-dist/dialog.js'
 import { createDrawer } from '../.verification-dist/drawer.js'
 import { createEditable } from '../.verification-dist/editable.js'
@@ -78,6 +79,7 @@ const controls = {
   tooltip: [createTooltip, open],
   select: [() => createSelect({ items: options }), open],
   'cascade select': [() => createCascadeSelect({ nodes }), open],
+  combobox: [() => createCombobox({ items: [{ id: 'one', label: 'One' }] }), press('down')],
   listbox: [() => createListbox({ items: options }), press('home', 'space')],
   'color picker': [createColorPicker, (control) => control.handleTextInput('#12')],
   editable: [createEditable, press('enter')],

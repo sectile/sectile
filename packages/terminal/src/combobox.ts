@@ -1,183 +1,103 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
-import { controlledFieldError as fieldError } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
-import type { Result, SectileError, StableID } from '@sectile/core'
+import type { Result, StableID } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  applyComboboxEvent,
-  tryCreateComboboxState,
+  createComboboxController as createCoreComboboxController,
+  type ComboboxChange,
   type ComboboxCommand,
+  type ComboboxConfiguration,
+  type ComboboxControlledValues,
+  type ComboboxController as CoreComboboxController,
+  type ComboboxControllerOptions,
   type ComboboxEvent,
-  type ComboboxPolicies,
   type ComboboxState,
 } from '@sectile/core/combobox'
-import type { InteractionIntent } from '@sectile/core/interaction'
-import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
-import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
+import { unwrap } from '@sectile/core/result'
+import { rejectRevisionInput, type RevisionResult } from '@sectile/core/revision'
+import type { TextEditingState } from '@sectile/core/text'
+import { unsupportedKey } from './choice/terminal-choice.js'
 import {
-  sameTextEditingState,
-  tryCreateTextEditingState,
-  type TextEditingState,
-} from '@sectile/core/text'
-import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js'
+  TerminalConfiguredControl,
+  type TerminalConfiguredConnection,
+  type TerminalControlOptions,
+  type TerminalTransitionDetails,
+} from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
+import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js'
 
 export type KeyboardInput = TerminalKeyboardInput
+export type {
+  ComboboxConfiguration,
+  ComboboxControlledValues,
+  ComboboxControllerOptions,
+  ComboboxItem,
+  ComboboxPolicies,
+} from '@sectile/core/combobox'
 
 export type ComboboxEffect<ID extends StableID = StableID> =
   | { readonly type: 'highlight-candidate'; readonly id: ID }
   | { readonly type: 'submit-candidate'; readonly id: ID }
+  | { readonly type: 'close-popup' }
 
-export interface ComboboxValueChangeDetails<ID extends StableID = StableID> {
-  readonly value: ID | null
-  readonly previousValue: ID | null
-}
-
-export interface ComboboxInputStateChangeDetails {
-  readonly value: TextEditingState
-  readonly previousValue: TextEditingState
-}
-
-export interface ComboboxOpenChangeDetails {
-  readonly value: boolean
-  readonly previousValue: boolean
-}
-
-export interface ComboboxHighlightChangeDetails<ID extends StableID = StableID> {
-  readonly value: ID | null
-  readonly previousValue: ID | null
-}
-
-export interface ComboboxControllerOptions<ID extends StableID = StableID> {
-  readonly domain: Sequence<ID>
-  readonly labels: ReadonlyMap<ID, string>
-  readonly policies?: ComboboxPolicies<ID>
-  readonly value?: ID | null
-  readonly defaultValue?: ID | null
-  readonly inputState?: TextEditingState
-  readonly defaultInputState?: TextEditingState
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly highlightedValue?: ID | null
-  readonly defaultHighlightedValue?: ID | null
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onValueChange?: (change: ComboboxValueChangeDetails<ID>) => void
-  readonly onInputStateChange?: (change: ComboboxInputStateChangeDetails) => void
-  readonly onOpenChange?: (change: ComboboxOpenChangeDetails) => void
-  readonly onHighlightedValueChange?: (change: ComboboxHighlightChangeDetails<ID>) => void
-}
+export type ComboboxValueChangeDetails<ID extends StableID = StableID> = ComboboxChange<ID | null>
+export type ComboboxInputStateChangeDetails = ComboboxChange<TextEditingState>
+export type ComboboxOpenChangeDetails = ComboboxChange<boolean>
+export type ComboboxHighlightChangeDetails<ID extends StableID = StableID> = ComboboxChange<ID | null>
 
 export type ComboboxControllerValueChangeHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onValueChange']>
 export type ComboboxControllerInputStateChangeHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onInputStateChange']>
+export type ComboboxControllerSearchHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onSearch']>
 export type ComboboxControllerOpenChangeHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onOpenChange']>
 export type ComboboxControllerHighlightedValueChangeHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onHighlightedValueChange']>
+export type ComboboxControllerAcceptHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onAccept']>
 
-export interface ComboboxControlledValues<ID extends StableID = StableID> {
-  readonly value?: ID | null
-  readonly inputState?: TextEditingState
-  readonly open?: boolean
-  readonly highlightedValue?: ID | null
+/** The combobox without a screen, for an application that shows the text and the candidates itself. */
+export interface ComboboxController<ID extends StableID = StableID>
+  extends CoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>> {
+  handleTextInput(input: TextInput, expectedRevision?: number): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
 }
 
-export interface ComboboxController<ID extends StableID = StableID> {
-  readonly domain: Sequence<ID>
-  readonly labels: ReadonlyMap<ID, string>
-  getSnapshot(): RevisionSnapshot<ComboboxState<ID>>
-  syncControlledValues(
-    values: ComboboxControlledValues<ID>,
-  ): Result<RevisionSnapshot<ComboboxState<ID>>>
-  handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision?: number,
-  ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
-  handleTextInput(
-    input: TextInput,
-    expectedRevision?: number,
-  ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
-}
+export interface ComboboxTransitionDetails<ID extends StableID = StableID>
+  extends TerminalTransitionDetails<ComboboxEvent<ID>, ComboboxState<ID>, ComboboxEffect<ID>> {}
 
-export interface ComboboxItem<ID extends StableID = StableID> {
-  readonly id: ID
-  readonly label: string
-}
+export interface ComboboxConnectionOptions<ID extends StableID = StableID>
+  extends TerminalControlOptions<ComboboxEvent<ID>, ComboboxState<ID>, ComboboxEffect<ID>, ComboboxController<ID>> {}
 
-export interface ComboboxTransitionDetails<ID extends StableID = StableID> {
-  readonly event: ComboboxEvent<ID>
-  readonly result: RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
-}
-
-export interface ComboboxConnectionOptions<ID extends StableID = StableID> {
-  readonly controller: ComboboxController<ID>
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onAccept?: (id: ID) => void
-  readonly onTransition?: (details: ComboboxTransitionDetails<ID>) => void
-  readonly onUpdate?: () => void
-}
-
-export type ComboboxConnectionAcceptHandler<ID extends StableID = StableID> = NonNullable<ComboboxConnectionOptions<ID>['onAccept']>
 export type ComboboxConnectionTransitionHandler<ID extends StableID = StableID> = NonNullable<ComboboxConnectionOptions<ID>['onTransition']>
 export type ComboboxConnectionUpdateHandler<ID extends StableID = StableID> = NonNullable<ComboboxConnectionOptions<ID>['onUpdate']>
 
-export interface ComboboxConnection<ID extends StableID = StableID> {
-  readonly domain: Sequence<ID>
-  readonly labels: ReadonlyMap<ID, string>
-  getSnapshot(): RevisionSnapshot<ComboboxState<ID>>
+export interface ComboboxConnection<ID extends StableID = StableID>
+  extends TerminalConfiguredConnection<ComboboxEvent<ID>, ComboboxState<ID>, ComboboxConfiguration<ID>, ComboboxControlledValues<ID>> {
   getInputValue(): string
-  syncControlledValues(
-    values: ComboboxControlledValues<ID>,
-  ): Result<RevisionSnapshot<ComboboxState<ID>>>
-  handleKeyboardInput(input: KeyboardInput): boolean
+  /** Whether a candidate itself cannot be chosen, also in a combobox that is not disabled. Null for one that is not there. */
+  isDisabled(id: ID): boolean | null
 }
 
 export type ComboboxOptions<ID extends StableID = StableID> =
-  Omit<ComboboxControllerOptions<ID>, 'domain' | 'labels'>
-  & Omit<ComboboxConnectionOptions<ID>, 'controller'>
-  & { readonly items: readonly ComboboxItem<ID>[] }
+  ComboboxControllerOptions<ID> & Omit<ComboboxConnectionOptions<ID>, 'controller'>
 
 export function createComboboxController<ID extends StableID>(
   options: ComboboxControllerOptions<ID>,
 ): Result<ComboboxController<ID>> {
-  const value = options.value !== undefined ? options.value : options.defaultValue ?? null
-  const requestedInput = options.inputState !== undefined
-    ? options.inputState
-    : options.defaultInputState
-  const inputState = requestedInput === undefined
-    ? tryCreateTextEditingState()
-    : { ok: true as const, value: requestedInput }
-  if (!inputState.ok) return inputState
-  const initial = tryCreateComboboxState(options.domain, {
-    text: inputState.value,
-    popupOpen: options.open !== undefined ? options.open : options.defaultOpen ?? false,
-    current: options.highlightedValue !== undefined
-      ? options.highlightedValue
-      : options.defaultHighlightedValue ?? null,
-    selected: value === null ? [] : [value],
-    anchor: value,
+  const created = createCoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>>(options, {
+    toEvent: toComboboxEvent<ID>,
+    toEffect: toComboboxEffect<ID>,
+    unsupported: unsupportedKey,
   })
-  if (!initial.ok) return initial
-  const valueControlled = options.value !== undefined
-  const inputStateControlled = options.inputState !== undefined
-  const openControlled = options.open !== undefined
-  const highlightControlled = options.highlightedValue !== undefined
-  const runtime = createSemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxCommand<ID>, ComboboxEffect<ID>>({
-    initial,
-    reducer: (state, event) => applyComboboxEvent(options.domain, options.labels, state, event, options.policies ?? {}),
-    reconcile: (previous, proposed) => controlledState(
-      options.domain,
-      previous,
-      proposed,
-      valueControlled,
-      inputStateControlled,
-      openControlled,
-      highlightControlled,
-    ),
-    notify: comboboxNotifiers(options),
-    toEffect: toComboboxEffect,
-    interaction: options,
-    interactionIntent: comboboxIntent,
-  })
-  return runtime.ok ? { ok: true, value: new TerminalComboboxController(options, runtime.value) } : runtime
+  if (!created.ok) return created
+  const core = created.value
+  return { ok: true, value: Object.freeze({
+    ...core,
+    handleTextInput: (input: TextInput, expectedRevision?: number) => {
+      const event = toComboboxTextEvent<ID>(input)
+      return event === null
+        ? rejectRevisionInput(core.getSnapshot(), {
+            class: 'transition-rejection',
+            code: 'unsupported-terminal-text-input',
+            message: 'Terminal text input does not map to a combobox semantic event.',
+          })
+        : core.handleEvent(event, expectedRevision)
+    },
+  }) }
 }
 
 export function createCombobox<ID extends StableID>(
@@ -189,29 +109,23 @@ export function createCombobox<ID extends StableID>(
 export function tryCreateCombobox<ID extends StableID>(
   options: ComboboxOptions<ID>,
 ): Result<FacadeConnection<ComboboxConnection<ID>>> {
-  return createFacadeConnection(options, (options) => tryCreateComboboxConnection(options))
+  return createFacadeConnection(options, (connected: ComboboxOptions<ID>): Result<ComboboxConnection<ID>> => {
+    const controller = createComboboxController<ID>(connected)
+    return controller.ok ? { ok: true, value: connectCombobox({ ...connected, controller: controller.value }) } : controller
+  })
 }
 
-function tryCreateComboboxConnection<ID extends StableID>(
-  options: ComboboxOptions<ID>,
-): Result<ComboboxConnection<ID>> {
-  const domain = tryCreateSequence(options.items.map((item) => item.id))
-  if (!domain.ok) return domain
-  const labels = new Map(options.items.map((item) => [item.id, item.label] as const))
-  const controller = createComboboxController({ ...options, domain: domain.value, labels })
-  if (!controller.ok) return controller
-  return { ok: true, value: connectCombobox({ ...options, controller: controller.value }) }
-}
-
+/** Connects a combobox to the keys of a terminal. */
 export function connectCombobox<ID extends StableID>(
   options: ComboboxConnectionOptions<ID>,
 ): ComboboxConnection<ID> {
-  return new TerminalComboboxConnection(options)
+  return new TerminalCombobox(options, readKey)
 }
 
 export function toComboboxEvent<ID extends StableID = StableID>(
   input: KeyboardInput,
 ): ComboboxEvent<ID> | null {
+  if (input.altKey === true || input.ctrlKey === true) return null
   if (input.key === 'down') return 'next'
   if (input.key === 'up') return 'previous'
   if (input.key === 'escape') return 'close'
@@ -229,229 +143,24 @@ export function toComboboxTextEvent<ID extends StableID = StableID>(
 export function toComboboxEffect<ID extends StableID>(
   command: ComboboxCommand<ID>,
 ): ComboboxEffect<ID> {
-  return Object.freeze(command.type === 'focus'
-    ? { type: 'highlight-candidate', id: command.id }
-    : { type: 'submit-candidate', id: command.id })
-}
-
-class TerminalComboboxConnection<ID extends StableID> implements ComboboxConnection<ID> {
-  public readonly domain: Sequence<ID>
-  public readonly labels: ReadonlyMap<ID, string>
-  readonly #controller: ComboboxController<ID>
-  readonly #onAccept: ((id: ID) => void) | undefined
-  readonly #onTransition: ((details: ComboboxTransitionDetails<ID>) => void) | undefined
-  readonly #onUpdate: (() => void) | undefined
-
-  public constructor(options: ComboboxConnectionOptions<ID>) {
-    this.#controller = options.controller
-    this.domain = options.controller.domain
-    this.labels = options.controller.labels
-    this.#onAccept = options.onAccept
-    this.#onTransition = options.onTransition
-    this.#onUpdate = options.onUpdate
-  }
-
-  public getSnapshot(): RevisionSnapshot<ComboboxState<ID>> {
-    return this.#controller.getSnapshot()
-  }
-
-  public getInputValue(): string {
-    return this.#controller.getSnapshot().state.text.snapshot.text
-  }
-
-  public syncControlledValues(
-    values: ComboboxControlledValues<ID>,
-  ): Result<RevisionSnapshot<ComboboxState<ID>>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) this.#onUpdate?.()
-    return result
-  }
-
-  public handleKeyboardInput(input: KeyboardInput): boolean {
-    const keyboardEvent = toComboboxEvent<ID>(input)
-    if (keyboardEvent !== null) {
-      const result = this.#controller.handleKeyboardInput(input)
-      if (result.ok) this.#applyEffects(result.commands)
-      this.#onTransition?.(Object.freeze({ event: keyboardEvent, result }))
-      if (result.ok) this.#onUpdate?.()
-      return result.ok
-    }
-    const textInput = toTerminalTextInput(this.#controller.getSnapshot().state.text, input)
-    if (textInput === null) return false
-    const event = toComboboxTextEvent<ID>(textInput)
-    const result = this.#controller.handleTextInput(textInput)
-    if (result.ok) this.#applyEffects(result.commands)
-    if (event !== null) this.#onTransition?.(Object.freeze({ event, result }))
-    if (result.ok) this.#onUpdate?.()
-    return result.ok
-  }
-
-  #applyEffects(effects: readonly ComboboxEffect<ID>[]): void {
-    for (const effect of effects) {
-      if (effect.type === 'submit-candidate') this.#onAccept?.(effect.id)
-    }
+  switch (command.type) {
+    case 'focus': return Object.freeze({ type: 'highlight-candidate', id: command.id })
+    case 'accept': return Object.freeze({ type: 'submit-candidate', id: command.id })
+    case 'close-popup': return command
   }
 }
 
-class TerminalComboboxController<ID extends StableID> implements ComboboxController<ID> {
-  public readonly domain: Sequence<ID>
-  public readonly labels: ReadonlyMap<ID, string>
-  readonly #domain: Sequence<ID>
-  readonly #valueControlled: boolean
-  readonly #inputStateControlled: boolean
-  readonly #openControlled: boolean
-  readonly #highlightControlled: boolean
-  readonly #runtime: SemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxEffect<ID>>
-
-  public constructor(
-    options: ComboboxControllerOptions<ID>,
-    runtime: SemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxEffect<ID>>,
-  ) {
-    this.domain = options.domain
-    this.labels = options.labels
-    this.#domain = options.domain
-    this.#valueControlled = options.value !== undefined
-    this.#inputStateControlled = options.inputState !== undefined
-    this.#openControlled = options.open !== undefined
-    this.#highlightControlled = options.highlightedValue !== undefined
-    this.#runtime = runtime
-  }
-
-  public getSnapshot(): RevisionSnapshot<ComboboxState<ID>> {
-    return this.#runtime.getSnapshot()
-  }
-
-  public syncControlledValues(
-    values: ComboboxControlledValues<ID>,
-  ): Result<RevisionSnapshot<ComboboxState<ID>>> {
-    const error = controlledInputError(
-      this.#valueControlled,
-      this.#inputStateControlled,
-      this.#openControlled,
-      this.#highlightControlled,
-      values,
-    )
-    if (error !== null) return { ok: false, error }
-    const selected = this.#valueControlled
-      ? (values.value as ID | null)
-      : selectedValue(this.#runtime.getSnapshot().state)
-    const state = tryCreateComboboxState(this.#domain, {
-      text: this.#inputStateControlled
-        ? values.inputState as TextEditingState
-        : this.#runtime.getSnapshot().state.text,
-      popupOpen: this.#openControlled
-        ? values.open as boolean
-        : this.#runtime.getSnapshot().state.popupOpen,
-      current: this.#highlightControlled
-        ? values.highlightedValue as ID | null
-        : this.#runtime.getSnapshot().state.cursor.current,
-      selected: selected === null ? [] : [selected],
-      anchor: this.#valueControlled ? selected : this.#runtime.getSnapshot().state.selection.anchor,
-    })
-    return this.#runtime.replace(state)
-  }
-
-  public handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
-    const event = toComboboxEvent<ID>(input)
-    return event === null
-      ? this.#runtime.reject('unsupported-terminal-key', 'Terminal keyboard input does not map to a combobox semantic event.', { key: input.key })
-      : this.#applyEvent(event, expectedRevision)
-  }
-
-  public handleTextInput(
-    input: TextInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
-    const event = toComboboxTextEvent<ID>(input)
-    return event === null
-      ? this.#runtime.reject('unsupported-terminal-text-input', 'Terminal text input does not map to a combobox semantic event.')
-      : this.#applyEvent(event, expectedRevision)
-  }
-
-  #applyEvent(
-    event: ComboboxEvent<ID>,
-    expectedRevision: number,
-  ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
-    return this.#runtime.handle(event, expectedRevision)
-  }
+/** A key works in the list, or else it writes. Without an open list Escape belongs to what surrounds the combobox. */
+function readKey<ID extends StableID>(input: KeyboardInput, { popupOpen, text }: ComboboxState<ID>): ComboboxEvent<ID> | null {
+  const event = toComboboxEvent<ID>(input)
+  if (event !== null) return event === 'close' && !popupOpen ? null : event
+  const written = toTerminalTextInput(text, input)
+  return written === null ? null : toComboboxTextEvent(written)
 }
 
-function comboboxNotifiers<ID extends StableID>(
-  options: ComboboxControllerOptions<ID>,
-): readonly ((previous: ComboboxState<ID>, proposed: ComboboxState<ID>) => void)[] {
-  return Object.freeze([
-    (previous, proposed) => {
-      const previousValue = selectedValue(previous)
-      const value = selectedValue(proposed)
-      if (previousValue !== value) options.onValueChange?.(Object.freeze({ value, previousValue }))
-    },
-    (previous, proposed) => {
-      if (!sameTextEditingState(previous.text, proposed.text)) {
-        options.onInputStateChange?.(Object.freeze({ value: proposed.text, previousValue: previous.text }))
-      }
-    },
-    (previous, proposed) => {
-      if (previous.popupOpen !== proposed.popupOpen) {
-        options.onOpenChange?.(Object.freeze({ value: proposed.popupOpen, previousValue: previous.popupOpen }))
-      }
-    },
-    (previous, proposed) => {
-      if (previous.cursor.current !== proposed.cursor.current) {
-        options.onHighlightedValueChange?.(Object.freeze({ value: proposed.cursor.current, previousValue: previous.cursor.current }))
-      }
-    },
-  ])
-}
-
-// A control that is disabled while its popup is open can still close it.
-function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): InteractionIntent {
-  return event === 'close' ? 'configure' : event === 'next' || event === 'previous' ? 'navigate' : 'mutate'
-}
-
-function controlledState<ID extends StableID>(
-  domain: Sequence<ID>,
-  previous: ComboboxState<ID>,
-  proposed: ComboboxState<ID>,
-  valueControlled: boolean,
-  inputStateControlled: boolean,
-  openControlled: boolean,
-  highlightControlled: boolean,
-): Result<ComboboxState<ID>> {
-  return tryCreateComboboxState(domain, {
-    text: inputStateControlled ? previous.text : proposed.text,
-    popupOpen: openControlled ? previous.popupOpen : proposed.popupOpen,
-    current: highlightControlled ? previous.cursor.current : proposed.cursor.current,
-    selected: valueControlled ? previous.selection.selected : proposed.selection.selected,
-    anchor: valueControlled ? previous.selection.anchor : proposed.selection.anchor,
-  })
-}
-
-function selectedValue<ID extends StableID>(state: ComboboxState<ID>): ID | null {
-  return state.selection.selected[0] ?? null
-}
-
-function controlledInputError<ID extends StableID>(
-  valueControlled: boolean,
-  inputStateControlled: boolean,
-  openControlled: boolean,
-  highlightControlled: boolean,
-  values: ComboboxControlledValues<ID>,
-): SectileError | null {
-  return fieldError(valueControlled, values.value !== undefined, 'value', 'combobox value')
-    ?? fieldError(
-      inputStateControlled,
-      values.inputState !== undefined,
-      'input-state',
-      'combobox input state',
-    )
-    ?? fieldError(openControlled, values.open !== undefined, 'open', 'combobox open state')
-    ?? fieldError(
-      highlightControlled,
-      values.highlightedValue !== undefined,
-      'highlighted-value',
-      'combobox highlight',
-    )
+class TerminalCombobox<ID extends StableID> extends TerminalConfiguredControl<
+  ComboboxEvent<ID>, ComboboxState<ID>, ComboboxEffect<ID>, ComboboxConfiguration<ID>, ComboboxControlledValues<ID>, ComboboxController<ID>
+> implements ComboboxConnection<ID> {
+  public getInputValue(): string { return this.getSnapshot().state.text.snapshot.text }
+  public isDisabled(id: ID): boolean | null { return this.controller.isDisabled(id) }
 }
