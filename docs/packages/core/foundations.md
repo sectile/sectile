@@ -42,6 +42,6 @@ else use(result.value)
 
 ## Revisions and limits
 
-`RevisionSnapshot.revision` counts accepted events, including an accepted boundary no-op. It preserves event order and rejects stale controlled updates; it is not a render counter.
+`RevisionSnapshot.revision` rises with every accepted event, including one that changes nothing at a boundary, and with every value that the owner of a controlled state sets. An event that carries the revision it was decided from is refused with `stale-revision` once the state has moved on. A value of the owner carries no revision and always counts, so the application drops its own late answers. The number is not a render counter.
 
 Construction options expose ceilings such as `maxItems` and `maxIDCodeUnits`. Treat them as part of the domain contract, not implementation tuning.

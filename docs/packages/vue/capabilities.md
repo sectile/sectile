@@ -5,7 +5,20 @@ description: Component contracts for scroll spy, loaded content, cut-off text, c
 
 # Vue capabilities
 
-These contracts extend the component guide in [Vue](../vue.md). Each component releases its native resources when Vue unmounts or suspends it.
+These contracts extend the component guide in [Vue](../vue.md). Each component
+releases its native resources when Vue unmounts it.
+
+A `HostProvider` whose `active` is false suspends the components inside it, and
+`KeepAlive` does the same with the ones it puts aside:
+
+- A component takes back what it holds of the page: layers and overlays,
+  listeners on the document or the window, gestures, observers, and focus. It
+  takes them again when the host becomes active.
+- Accepted values stay as they are, and so do an open state and a selection.
+- A control that listens only on its own elements, such as a slider or a list of
+  options, still answers to input. Hide a suspended region that stays on the
+  page, or make it `inert`, to keep input out.
+- A request under way, such as a delayed search, still ends.
 
 ## Scroll spy
 

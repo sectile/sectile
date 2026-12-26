@@ -28,7 +28,7 @@ Sectile은 안정적인 식별자와 불변 상태 스냅샷을 사용하며, �
 - 일반 그래프와 방향성 비순환 그래프 탐색
 - 무한 자료 흐름과 처리량 제어
 - 서식 있는 문서와 여러 사람이 함께 편집하는 텍스트
-- 사각형, 거리와 가장 가까운 점 계산. `@sectile/core/geometry`, `@sectile/core/anchored-layout`, `@sectile/core/metric-index`가 각자의 계약으로 다룹니다.
+- 사각형 계산과 팝업이 기준 요소 옆에 놓이는 자리. `@sectile/core/geometry`와 `@sectile/core/anchored-layout`이 각자의 계약으로 다룹니다.
 - 화면에서 가장 가까워 보이는 항목으로 이동
 - 서로 겹치거나 합쳐진 격자 영역
 

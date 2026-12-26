@@ -187,7 +187,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     getText: '편집 중인 글자를 반환합니다. `format`을 지정한 필드도 편집용 숫자를 돌려줍니다.',
     commitValue: '지정한 값을 필드에 확정하고 처리 결과를 반환합니다.',
     clear: '현재 입력 값을 지웁니다.',
-    stepBy: '지정한 방향과 단계 수만큼 값을 증감합니다.',
+    stepBy: '지정한 크기만큼 값을 바꿉니다. 크기는 `\'0.1\'`이나 `\'-1\'` 같은 십진수 문자열입니다.',
   },
   'overlay-motion-surface': {
     ...panel,

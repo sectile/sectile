@@ -101,6 +101,8 @@ const participation = useCompositeFormControl({
 
 Callers do not need these options for an ordinary native input. Form snapshots its value, checked state, selected options, or selected files automatically. Sectile input components also provide their value snapshot through their existing Form integration.
 
+A control that submits any number of values under one name passes `multiple: () => true`. The structured `values` then hold a list for it, also for one value and for none. Return `false` while the control is disabled and submits nothing.
+
 When `reinitialize()` is called, the latest `getValue()` result becomes the new baseline. A custom `reset()` callback changes the control's value; after all reset callbacks finish, Form captures the resulting baseline.
 
 ## Finish an entry before submission

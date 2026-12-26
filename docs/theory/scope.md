@@ -28,7 +28,7 @@ The current theory does not reinterpret the following domains as sequence, range
 - General graph or DAG traversal.
 - Unbounded streams and backpressure.
 - Rich documents, rich-text marks, and collaborative editing.
-- Rectangles, distances, and the nearest point, which `@sectile/core/geometry`, `@sectile/core/anchored-layout`, and `@sectile/core/metric-index` cover with contracts of their own.
+- Rectangles and the place of a popup beside its anchor, which `@sectile/core/geometry` and `@sectile/core/anchored-layout` cover with contracts of their own.
 - Navigation to the item that looks nearest on the screen.
 - Overlapping or merged grid regions.
 

@@ -22,7 +22,7 @@ const submission = defineFormSubmission({
 })
 ```
 
-Calling `reinitialize()` inside the handler makes the values that were just saved the new dirty baseline. The request is applied only if the managed submission succeeds. A thrown error or `{ ok: false }` leaves the existing baseline and dirty state intact.
+Calling `reinitialize()` inside the handler makes the values that were just saved the new dirty baseline. The request is applied only if the managed submission succeeds. A thrown error or `{ ok: false }` leaves the existing baseline and dirty state intact. A field the user edited while the handler ran keeps the submitted value as its baseline, so it stays `dirty`.
 
 Without a schema, prefer `formData`. It accurately represents files, repeated names, checkbox and radio omissions, disabled controls, and the clicked submit button.
 

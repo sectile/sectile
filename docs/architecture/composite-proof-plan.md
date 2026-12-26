@@ -148,9 +148,9 @@ the same controlled/uncontrolled transitions without taking ownership of the con
 
 Grid interaction adds `cursor × single selection × edit mode` to the existing coordinate
 structure. Directional movement changes only one axis, selection does not imply editing,
-and navigation is suspended while an edit is active. The primitive is intentionally
-exported from the existing `grid` subpath; Tree Grid remains a strict extension because it
-also owns row expansion and visible projection. An independent coordinate reference and
+and navigation is suspended while an edit is active. The primitive has a subpath of its own,
+`grid-control`, so that the `grid` structure does not bring the interaction along; Tree Grid
+remains a strict extension because it also owns row expansion and visible projection. An independent coordinate reference and
 DOM/terminal witnesses cover navigation, direct targeting, selection, and editing.
 
 ## Verified family: menu controls

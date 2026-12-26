@@ -66,7 +66,7 @@ const messages: FormControlMessages = (issue, details) => {
 
 ### 네이티브 검증 건너뛰기
 
-Form의 `novalidate`와 제출 버튼의 `formnovalidate`는 기존 HTML 의미를 유지합니다. 네이티브 검증을 건너뛰어도 앱과 스키마 검증은 실행할 수 있습니다.
+Form의 `novalidate`와 제출 버튼의 `formnovalidate`는 기존 HTML 의미를 유지합니다. 네이티브 검증을 건너뛰어도 앱과 스키마 검증은 실행할 수 있습니다. `FormRoot`는 브라우저 대신 제약 조건을 검사하는 동안 스스로 `novalidate="connected"`를 지정합니다. 이때는 검증을 건너뛰지 않습니다.
 
 ## 검증 실패 뒤 포커스 이동
 
@@ -187,5 +187,7 @@ const submission = defineFormSubmission({
 ```vue
 <FormRoot v-bind="submission" :issues="serverIssues">…</FormRoot>
 ```
+
+이 이슈는 prop만으로 정해집니다. 첫 렌더링부터 표시되고, 초기화한 뒤에도 애플리케이션이 목록을 바꿀 때까지 남습니다. 오류 코드처럼 여러 이슈가 같은 `id`를 써도 됩니다. 이때 뒤에 오는 이슈는 상태에서 별도의 id를 받습니다.
 
 사용자에게 보여 줄 문구는 명시적으로 작성하세요. 예기치 않게 거부된 Promise를 서비스 정보나 스택 추적을 노출하지 않는 안전한 `{ message }` 형태로 바꾸려면 `mapSubmitError`를 사용합니다.

@@ -74,6 +74,8 @@ Sectile 컨트롤은 기존의 제어와 비제어 API를 그대로 유지합니
 | `['profile', 'displayName']` | `profile.displayName` | `values.profile.displayName` |
 | `['members', 0, 'email']` | `members[0].email` | `values.members[0].email` |
 
+여러 답을 받는 컨트롤의 값은 항상 목록입니다. `CheckboxGroupRoot`, `TagsInputRoot`, `<select multiple>`, `multiple`인 파일 입력, 이름이 같은 여러 네이티브 checkbox가 그렇습니다. `values.topics`는 고른 값이 없으면 `[]`, 하나면 `['news']`입니다. 비활성화된 컨트롤은 아무것도 제출하지 않으므로 이름도 없습니다. 직접 만든 컨트롤은 [`multiple`](./custom-controls.md#복합-컨트롤)로 알립니다.
+
 반복 이름이나 파일에는 네이티브 `FormData`가 더 알맞습니다. 애플리케이션에 타입이 있는 객체가 필요하면 스키마를 통과한 `values`를 사용하세요.
 
 ## Radio와 checkbox 그룹

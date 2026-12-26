@@ -143,7 +143,7 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 
 ## 원격 그룹의 행 선택
 
-`BulkSelectionControl`의 `target`을 `{ kind: 'group-leaves', groupID }`로 설정하고 `groupSelection`을 전달합니다. 집계가 준비되기 전에는 `null`을 전달합니다. 집계에는 `totalLeafCount`, `selectedLeafCount`와 `groupID`, `sourceGeneration`, `queryRevision`, `rowSelectionRevision`, `membershipRevision`을 담은 `scope`가 필요합니다. 페이지가 다르거나 접혀서 보이지 않는 경우에도 선택 가능한 하위 행을 중복 없이 셉니다. 선택된 행 수는 컨트롤러가 확정한 `rowSelection`을 기준으로 계산합니다.
+`BulkSelectionControl`의 `target`을 `{ kind: 'group-leaves', groupID }`로 설정하고 `groupSelection`을 전달합니다. 집계가 준비되기 전에는 `null`을 전달합니다. 집계에는 `totalLeafCount`, `selectedLeafCount`와 `groupID`, `sourceGeneration`, `matchRevision`, `rowSelectionRevision`, `membershipRevision`을 담은 `scope`가 필요합니다. 페이지가 다르거나 접혀서 보이지 않는 경우에도 선택 가능한 하위 행을 중복 없이 셉니다. 선택된 행 수는 컨트롤러가 확정한 `rowSelection`을 기준으로 계산합니다.
 
 1. 어댑터가 그룹 구성 버전을 알게 되면 현재 소스와 쿼리에 대해 `sync-group-membership-revision`을 전달합니다. 집계의 `scope`는 확정된 컨트롤러 상태와 실제 집계에 사용한 구성 버전으로 만듭니다.
 2. `Root`의 `onCommand`에서 그룹 대상과 `target.intent`가 있는 `request-bulk-selection`을 처리합니다. `rowSelection`과 `selected`를 기준으로 선택 여부가 바뀌는 하위 행 ID만 구합니다. `changedRowCount`가 응답에 필요한 ID 수입니다. 그룹 밖의 선택은 유지됩니다.

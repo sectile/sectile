@@ -137,7 +137,7 @@ Use `useData*Context()` when a descendant component needs the same values in scr
 
 ## Select a remote group's leaves
 
-Render `BulkSelectionControl` with `target` set to `{ kind: 'group-leaves', groupID }` and pass `groupSelection` to opt in to remote group selection. Pass `null` while counts are unavailable. A current aggregate supplies `totalLeafCount`, `selectedLeafCount`, and a `scope` containing `groupID`, `sourceGeneration`, `queryRevision`, `rowSelectionRevision`, and `membershipRevision`. Count distinct eligible leaves across all pages, including collapsed descendants. Count selection against the controller's accepted `rowSelection`.
+Render `BulkSelectionControl` with `target` set to `{ kind: 'group-leaves', groupID }` and pass `groupSelection` to opt in to remote group selection. Pass `null` while counts are unavailable. A current aggregate supplies `totalLeafCount`, `selectedLeafCount`, and a `scope` containing `groupID`, `sourceGeneration`, `matchRevision`, `rowSelectionRevision`, and `membershipRevision`. Count distinct eligible leaves across all pages, including collapsed descendants. Count selection against the controller's accepted `rowSelection`.
 
 1. Dispatch `sync-group-membership-revision` for the current source and query when the adapter knows the membership revision. Derive each aggregate's scope from the accepted controller state and the membership revision used by the count request.
 2. In `Root`'s `onCommand`, handle `request-bulk-selection` with a group target and `target.intent`. Use the intent's `rowSelection` and `selected` flag to resolve only the eligible leaf IDs whose membership in the selection changes. The intent provides `changedRowCount` for this response. Selection outside the group is preserved.

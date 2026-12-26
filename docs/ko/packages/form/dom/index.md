@@ -78,7 +78,9 @@ const form = createForm({
 })
 ```
 
-제출 함수에서 호출한 `reinitialize()`는 관리형 제출이 성공한 뒤에만 반영됩니다. 함수가 예외를 던지거나 Promise가 거부되거나 `{ ok: false }`를 반환하면 기존 변경 기준이 유지됩니다.
+제출 함수에서 호출한 `reinitialize()`는 관리형 제출이 성공한 뒤에만 반영됩니다. 함수가 예외를 던지거나 Promise가 거부되거나 `{ ok: false }`를 반환하면 기존 변경 기준이 유지됩니다. 제출 함수가 실행되는 동안 사용자가 고친 필드는 제출한 값을 기준으로 삼으므로, 고친 내용은 저장되지 않은 상태로 남습니다.
+
+연결된 동안에는 네이티브 제약 조건을 Form이 직접 검사하며, 이를 위해 폼에 `novalidate`를 지정합니다. 그래서 `checkValidity()`와 `reportValidity()`는 제출로 세지 않습니다. 브라우저의 메시지는 그대로 첫 번째 유효하지 않은 컨트롤에 표시됩니다. 직접 지정한 `novalidate`는 원래 의미를 유지합니다.
 
 ## dirty와 touched
 
@@ -127,6 +129,8 @@ const unregister = form.registerParticipant({
 
 사용자 정의 컨트롤이 네이티브 `input`이나 `change` 이벤트 없이 바뀌었다면 `refreshParticipant('range')`를 호출하세요.
 
+한 이름으로 여러 값을 제출하는 participant에는 `multiple: true`를 지정합니다. 그러면 구조화된 `values`에는 값이 하나이거나 없어도 목록이 들어갑니다. `<select multiple>`, `multiple`인 파일 입력, 이름이 같은 여러 checkbox는 지정하지 않아도 목록입니다.
+
 네이티브 제약 조건의 메시지는 브라우저의 언어를 따릅니다. 앱의 문구로 안내하려면 participant에 `messages`를 지정합니다. Form은 오류를 읽을 때 이 함수를 호출하며, 빈 문자열을 반환하면 브라우저의 메시지를 표시합니다.
 
 ```ts
@@ -172,7 +176,7 @@ form.reinitialize({
 })
 ```
 
-`reinitialize()`를 호출한 뒤에야 애플리케이션이 값을 렌더링한다면 `createForm()`에 `onReinitialize`를 전달하세요. Form은 기준값을 기록한 뒤 이 함수를 호출합니다. 값이 화면에 반영되면 `refreshParticipant(id, 'baseline')`으로 해당 participant의 기준값을 다시 기록합니다.
+`reinitialize()`를 호출한 뒤에야 애플리케이션이 값을 렌더링한다면 `createForm()`에 `onReinitialize`를 전달하세요. Form은 기준값을 기록한 뒤 이 함수를 호출합니다. 값이 화면에 반영되면 `refreshParticipant(id, 'baseline')`으로 해당 participant의 기준값을 다시 기록합니다. 이 함수가 인자로 받는 participant는 제외하세요. 제출하는 동안 사용자가 고친 것들이라 제출한 값을 기준으로 유지해야 합니다.
 
 컨트롤을 기본값으로 되돌리려면 `reset()`, 화면의 현재 값을 유지한 채 저장된 상태로 확정하려면 `reinitialize()`를 사용하세요. 유지 옵션과 관련 상태는 `@sectile/dom/form`의 `FormConnection` 타입에서 확인할 수 있습니다.
 

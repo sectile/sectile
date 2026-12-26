@@ -33,6 +33,8 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 
 열 너비는 열 정의의 `size`, `minSize`, `maxSize`, `grow`, `autoSize`에서 정합니다. `ColumnResizeHandle`은 pointer와 keyboard 입력(방향키, Shift+방향키, Home, End, Enter 또는 더블 클릭으로 내용에 맞춤, 끄는 도중 Escape로 취소)을 모두 받고 열 정의의 한도를 지킵니다. 조절한 너비는 `columnSizes`에 담기며 `columnSizeState`로 저장하거나 controlled state로 소유할 수 있습니다. 열 표시, 순서, 고정도 controller의 `columnState`를 변경하므로 저장하거나 controlled state로 소유할 수 있습니다. `reorderable` 열 제목은 Alt+방향키, Alt+Home, Alt+End 또는 pointer 끌기로 옮기고 결과를 안내합니다. 열은 고정 영역(시작, 가운데, 끝) 안에서만 움직이고, 열 제목 그룹은 영역에 걸칠 수 없습니다.
 
+행을 고르는 열처럼 `leading: true`를 준 열은 언제나 다른 모든 열보다 앞에 놓입니다. 열을 옮기거나 고정해도 자리가 바뀌지 않으며, 다른 열이 시작 쪽에 고정되어 있는 동안에는 함께 고정됩니다. 앞에 놓이는 열은 하나만 둘 수 있고 열 제목 그룹에 속하지 않습니다.
+
 ## 데이터를 연결하고 상태 화면 만들기
 
 `useDataTable({ source })`가 request를 실행하고 반환된 controller가 `status`, `error`, `reload`, `cancel`을 제공합니다. spinner, empty 화면, 오류 문구, retry 버튼은 제품마다 달라서 Tabular가 시각 디자인을 정하지 않습니다. 대신 이전에 승인된 view를 유지한 채 새 request 상태를 별도로 노출합니다.
@@ -68,7 +70,7 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 | query | `SortTrigger`, `FilterControl` | bind 함수 / `set-query` event |
 | 행 렌더링 | `Body`, `Row`, `Cell` | element 등록 / projection rows |
 | 선택 | `SelectionControl`, `BulkSelectionControl` | checkbox binding / selection event |
-| 그룹 | `Disclosure` | disclosure binding / expansion event |
+| 그룹 | `Disclosure` | disclosure binding / `set-row-expanded` event |
 | 편집 | `Editor` | editor binding / commit command |
 | 열 크기 | `ColumnResizeHandle` | resize binding / host size state |
 

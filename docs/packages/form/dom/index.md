@@ -78,7 +78,9 @@ const form = createForm({
 })
 ```
 
-The submit payload's `reinitialize()` request is applied only after a successful managed submission. If the handler throws, rejects, or returns `{ ok: false }`, the existing dirty baseline remains.
+The submit payload's `reinitialize()` request is applied only after a successful managed submission. If the handler throws, rejects, or returns `{ ok: false }`, the existing dirty baseline remains. A field the user edited while the handler ran keeps the submitted value as its baseline, so the edit stays unsaved.
+
+The connection checks native constraints itself and sets `novalidate` on the form while it is connected, so that `checkValidity()` and `reportValidity()` do not count as submissions. The browser still shows its message at the first invalid control. A `novalidate` of your own keeps its meaning.
 
 ## Dirty and touched state
 
@@ -127,6 +129,8 @@ const unregister = form.registerParticipant({
 
 Call `refreshParticipant('range')` after a custom control changes outside a native `input` or `change` event.
 
+A participant that submits any number of values under one name sets `multiple: true`. The structured `values` then hold a list for it, also for one value and for none. A `<select multiple>`, a file input with `multiple` and several checkboxes of one name are lists without it.
+
 The message of a native constraint follows the language of the browser. Give a participant `messages` to return a text of the application instead. Form calls it when it reads the issue, and an empty string keeps the message of the browser:
 
 ```ts
@@ -172,7 +176,7 @@ form.reinitialize({
 })
 ```
 
-When the application renders its values later than it calls `reinitialize()`, pass `onReinitialize` to `createForm()`. Form calls it after it took the baseline; once the values are in place, `refreshParticipant(id, 'baseline')` takes the value of one participant again.
+When the application renders its values later than it calls `reinitialize()`, pass `onReinitialize` to `createForm()`. Form calls it after it took the baseline; once the values are in place, `refreshParticipant(id, 'baseline')` takes the value of one participant again. Leave out the participants the callback receives: they were edited while the submission ran and keep the submitted value.
 
 Use `reset()` when controls should return to their defaults. Use `reinitialize()` when the current values should stay on screen and count as saved. The `FormConnection` type in `@sectile/dom/form` lists the preservation options and related state.
 

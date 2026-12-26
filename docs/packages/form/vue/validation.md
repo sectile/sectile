@@ -66,7 +66,7 @@ Each detail is present when the field has it. Without `messages` the text is in 
 
 ### Skip native validation
 
-Native `novalidate` on the form and `formnovalidate` on a submit button keep their normal HTML meaning. Application and schema validation can still run when native validation is skipped.
+Native `novalidate` on the form and `formnovalidate` on a submit button keep their normal HTML meaning. Application and schema validation can still run when native validation is skipped. `FormRoot` sets `novalidate="connected"` itself while it checks native constraints in place of the browser; this does not skip them.
 
 ## Focus after failed validation
 
@@ -187,5 +187,7 @@ For application issues supplied independently of submission, pass the `issues` p
 ```vue
 <FormRoot v-bind="submission" :issues="serverIssues">…</FormRoot>
 ```
+
+The prop alone decides about these issues: they are there from the first render and stay through a reset until the application changes the list. Several issues may share an `id`, such as an error code; the later ones then get an id of their own in the state.
 
 Keep user-facing messages explicit. Use `mapSubmitError` to translate an unexpected rejected promise into a safe `{ message }` failure without exposing service or stack details.

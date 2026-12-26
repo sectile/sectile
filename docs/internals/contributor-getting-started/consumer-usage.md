@@ -9,7 +9,7 @@ const sequence = createSequence(['alpha', 'beta', 'gamma']);
 const next = sequence.move('alpha', 1, 'stop');
 ```
 
-`create*` factories return the constructed value and throw `SectileResultError` for invalid developer configuration. Consumers that need recoverable construction failures can use the matching `tryCreate*` factory and narrow its `Result`.
+The `create*` factories of values and states return the constructed value and throw `SectileResultError` for invalid developer configuration. Consumers that need recoverable construction failures can use the matching `tryCreate*` factory and narrow its `Result`. The factories of controllers and connections, which hosts build on, always return a `Result`.
 
 Exact numeric domains use decimal strings and integer ticks.
 

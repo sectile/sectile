@@ -81,4 +81,7 @@ Treat these as blockers:
 
 Use `verification/semantic-authority.json` as machine-readable authority. Update
 it with an ownership change and close the corresponding exception; do not use
-the manifest to legitimize duplicate implementations.
+the manifest to legitimize duplicate implementations. A support subpath of Core
+that fewer than two packages use needs its reason under `coreSupport`. The check
+does not read what a host file decides, so a second owner of a rule is still for
+a review to find.

@@ -2,7 +2,7 @@
 
 `@sectile/core` does not render UI. It represents item relationships and interaction state as values, then computes the **next state and ordered commands** from the current state and a semantic event.
 
-A command requests an effect such as focus or scrolling; it does not perform that effect. DOM, terminal, and Vue interpret commands in their own environments, so the Core calculation remains host-independent and directly testable.
+A command requests an effect such as focus or an announcement; it does not perform that effect. DOM, terminal, and Vue interpret commands in their own environments, so the Core calculation remains host-independent and directly testable.
 
 Models define item relationships and valid values. State records facts such as cursor, selection, expansion, and text. Events express user intent, while policies make product choices such as eligibility and boundary behavior explicit.
 

@@ -41,6 +41,8 @@ Order, visibility, and start/end pinning are portable semantic state. Pixel widt
 
 Column widths come from the column definition (`size`, `minSize`, `maxSize`, `grow`, `autoSize`). `ColumnResizeHandle` supports pointer and keyboard input (Arrow, Shift+Arrow, Home, End, Enter or double-click to auto-size, Escape to cancel a drag) and clamps to the definition's limits; resized widths live in `columnSizes`, which can be persisted or controlled with `columnSizeState`. Column visibility, order and pinning update controller `columnState`, so they can be persisted or controlled by the application too. Headers marked `reorderable` move with Alt+Arrow, Alt+Home, Alt+End or a pointer drag and announce the move; columns stay inside their pin region (start, center or end), and a header group may not straddle regions.
 
+A column with `leading: true`, such as the one that selects rows, stays before every other column. No move or pin takes it from there, and it is pinned to the start while another column is. One column can lead, and it belongs to no header group.
+
 ## Connect data and render request states
 
 `useDataTable({ source })` executes requests, and the returned controller exposes `status`, `error`, `reload`, and `cancel`. Tabular does not prescribe the spinner, empty state, error copy, or retry control. It keeps the last accepted view while exposing the new request separately.
@@ -76,7 +78,7 @@ Body owns normal row iteration. Use `<DataTable.Body manual>` and explicit `Data
 | Query | `SortTrigger`, `FilterControl` | bind functions / `set-query` event |
 | Rows | `Body`, `Row`, `Cell` | element registration / projection rows |
 | Selection | `SelectionControl`, `BulkSelectionControl` | checkbox binding / selection event |
-| Groups | `Disclosure` | disclosure binding / expansion event |
+| Groups | `Disclosure` | disclosure binding / `set-row-expanded` event |
 | Details | `DetailDisclosure`, `DetailRow`, `DetailCell` | detail bindings / `set-row-detail-expanded` event |
 | Editing | `Editor` | editor binding / commit command |
 | Column size | `ColumnResizeHandle` | resize binding / host size state |

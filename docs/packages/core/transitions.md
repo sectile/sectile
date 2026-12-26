@@ -11,7 +11,7 @@ A Core component is an immutable state machine:
 State × Event → Result<next State × ordered Commands>
 ```
 
-The same state and event produce the same result. Host effects such as focus, scrolling, announcement, and activation are returned as commands instead of running inside Core.
+The same state and event produce the same result. Host effects such as focus, announcement, and activation are returned as commands instead of running inside Core. A host brings the item that a `focus` command names into view.
 
 ## Update loop
 

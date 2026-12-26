@@ -74,6 +74,8 @@ Use a segment array when the submitted value should have an object or array shap
 | `['profile', 'displayName']` | `profile.displayName` | `values.profile.displayName` |
 | `['members', 0, 'email']` | `members[0].email` | `values.members[0].email` |
 
+A control for several answers always gives a list. This holds for `CheckboxGroupRoot`, `TagsInputRoot`, a `<select multiple>`, a file input with `multiple` and several native checkboxes of one name: `values.topics` is `[]` without a choice and `['news']` with one. A disabled control submits nothing, so its name is missing. Your own control says so with [`multiple`](./custom-controls.md#composite-controls).
+
 Use native `FormData` when repeated names or files are the most useful representation. Use `values` after a schema when the application needs a typed object.
 
 ## Radio and checkbox groups

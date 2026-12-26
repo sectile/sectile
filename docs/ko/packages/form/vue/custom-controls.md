@@ -101,6 +101,8 @@ const participation = useCompositeFormControl({
 
 일반 네이티브 입력에는 이 옵션이 필요하지 않습니다. Form이 값, checked 상태, 선택한 option, 선택한 파일을 알아서 기록합니다. Sectile 입력 컴포넌트도 기존 Form 연결을 통해 비교할 값을 제공합니다.
 
+한 이름으로 여러 값을 제출하는 컨트롤은 `multiple: () => true`를 전달합니다. 그러면 구조화된 `values`에는 값이 하나이거나 없어도 목록이 들어갑니다. 컨트롤이 비활성화되어 아무것도 제출하지 않을 때는 `false`를 반환하세요.
+
 `reinitialize()`를 호출하면 그 시점의 `getValue()` 반환값이 새 기준이 됩니다. 사용자 정의 `reset()` 함수는 컨트롤 값을 바꾸고, Form은 모든 reset 함수가 끝난 뒤 결과값을 기준으로 기록합니다.
 
 ## 제출 전에 입력 마무리하기

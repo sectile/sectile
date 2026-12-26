@@ -22,7 +22,7 @@ const upward = ref(false)
     </template>
     <Example :rulers-visible :grid :upward v-model:view="view" />
     <template #footer>
-      <output>작업물 이동 X {{ Math.round(view?.x ?? 0) }} px, Y {{ Math.round(view?.y ?? 0) }} px</output>
+      <output>작업물 이동 X {{ Math.round(view?.x ?? 0) }} mm, Y {{ Math.round(view?.y ?? 0) }} mm</output>
     </template>
   </InternalExample>
 </template>

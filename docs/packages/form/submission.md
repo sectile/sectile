@@ -13,7 +13,7 @@ Leave out `onSubmit` to keep normal `action`, `method`, `enctype`, `target`, and
 
 Prefer `FormData` for files, repeated names, checkbox and radio omission, and submitter values. Use schema output when the application needs a validated typed object.
 
-Form records submitting, succeeded, and failed outcomes. A rejected request keeps the existing dirty baseline. A successful handler may request `reinitialize()` so the values currently on screen become the new saved baseline.
+Form records submitting, succeeded, and failed outcomes. A rejected request keeps the existing dirty baseline. A successful handler may request `reinitialize()` so the submitted values become the new saved baseline. What the user edits during the request stays an unsaved change.
 
 ## Reset is not reinitialization
 

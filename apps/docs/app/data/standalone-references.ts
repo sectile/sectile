@@ -357,7 +357,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     options: note('각 선택지의 value와 label을 전달합니다. description, icon과 disabled는 선택 사항입니다.', 'radio-example'),
     'options[].icon': guideTopic(note('각 선택지의 라벨 앞에 표시할 Vue 아이콘 컴포넌트입니다.', 'radio-icons')),
     'v-model': note('선택된 항목의 value를 읽고 변경합니다.', radio),
-    orientation: note('항목의 배치 방향과 그룹 내부의 방향키 탐색을 지정합니다.', 'radio-example'),
+    orientation: note('항목의 배치 방향을 지정합니다. 방향키는 배치와 상관없이 네 방향 모두 항목을 옮깁니다.', 'radio-example'),
     readonly: note('선택값을 유지하며 읽고 탐색할 수 있습니다.', 'radio-example', 'false'),
     disabled: note('그룹의 모든 선택지를 비활성화합니다.', 'radio-example', 'false'),
     name: note('폼으로 보낼 선택값의 필드 이름입니다.', 'radio-form'),

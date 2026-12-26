@@ -1,6 +1,6 @@
 # Sequence
 
-`sequence` is a finite strict total order of stable string identities. Its kernel observations are `size`, `at(index)`, and `indexOf(id)`.
+`sequence` is a finite strict total order of stable identities, which are strings or safe integers. Its kernel observations are `size`, `at(index)`, and `indexOf(id)`.
 
 `project` preserves relative order. `move` takes explicit direction, boundary policy, eligibility policy, and optional scan ceiling. A wrapping move never returns the current identity as its own successor.
 

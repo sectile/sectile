@@ -6,7 +6,7 @@ const build = ref<CheckboxValue>(false)
 const typecheck = ref<CheckboxValue>(false)
 
 const all = computed<CheckboxValue>({
-  get: () => build.value === true && typecheck.value === true,
+  get: () => build.value === typecheck.value ? build.value : 'indeterminate',
   set: (checked) => {
     build.value = checked === true
     typecheck.value = checked === true
