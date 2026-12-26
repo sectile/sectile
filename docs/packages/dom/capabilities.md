@@ -771,3 +771,51 @@ shadow tree around the list, and at most one animation frame, which is requested
 by a pointer move and again only while something scrolls. All end with the drag.
 Disconnect removes all seven root listeners, the document visibility listener and
 the window blur listener.
+
+## Moving items between two lists
+
+`@sectile/dom/transfer` connects two listboxes to one set of `nodes`. `sourceID` and
+`targetID` name the two top nodes whose children are the items.
+
+```ts
+import { createTransfer } from '@sectile/dom/transfer'
+
+const transfer = createTransfer({
+  sourceRoot, targetRoot, sourceID: 'everyone', targetID: 'team',
+  defaultNodes: people,
+  policies: { canMove: id => !locked.has(id), capacity: { target: 5 } },
+  onMove: ({ from, ids, nodes }) => save(nodes),
+})
+transfer.setItemAttributes(row, { side: 'source', id: 'kim' })
+```
+
+Each list has the keys of a listbox. Control and the arrow that points to the other
+list moves what is chosen, and `move(from)` and `moveAll(from)` do the same for a
+button.
+
+- `move(from)` takes the chosen items that may go, and the others stay chosen.
+  `moveAll(from)` takes every item that may go. `disabledItems`, `eligible` and
+  `canMove` decide that for each item.
+- `move(from, ids)` names the items, so it takes all of them or none.
+- `capacity` is the number of items that a list may hold. A move that does not fit as
+  a whole is refused.
+- `controller.canMove({ type: 'move', from })` tells whether the move would take
+  anything along, so a button for it can be disabled.
+
+A person who moved the current item goes on at the next item that can be chosen, or
+else at the one before it. The focus stays in the list that the items left. An item
+that leaves a list, by a move or because `nodes` changed, also leaves its choice.
+Escape with nothing chosen is left to what is around the list.
+
+An owner that gives `nodes` gets the proposal in `onNodesChange` and `onMove`, and
+answers it with `syncControlledValues`. Until then nothing moves. The owner hears what
+the move did to the chosen and the current items once it has taken the nodes, and
+never for a move that it refuses. `nodes` are your own records: a moved record is a
+new one with all its fields and the new `parentID`, and every other one is the very
+object that you gave.
+
+`configure` puts other lists, rules or a reading direction in the place of the old
+ones and keeps the choice, the current item and the text that a person is typing.
+Register a row for each rendered item with `setItemAttributes`, before or after the
+item is in the list, and let go of it with `releaseItem`. A row whose item is not in
+its list shows nothing chosen; hide or remove it.

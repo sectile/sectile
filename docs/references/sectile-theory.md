@@ -3966,6 +3966,16 @@ Toast의 상태는 순서 있는 알림 목록과 멈춤 상태다. 알림마다
 
 owner는 목록 자체가 바뀔 때만 새 목록을 전달받고, 안내와 닫기 명령은 그 뒤에 나온다. 제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 멈춤 상태만 받아들이고, 내용과 지속 시간이 같은 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover, focus, 창 blur를 멈춤 사유로 알리며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
 
+## Transfer
+
+Transfer의 상태는 하나의 node 순서와 두 Listbox 상태다. 두 목록은 최상위 node 두 개의 자식이며, 항목의 소속은 `parentID` 하나로만 표현한다. node는 application의 record 자체이고, 옮긴 항목만 `parentID`를 바꾼 새 record가 된다.
+
+이동은 세 형태를 갖고 하나의 승인 규칙을 거친다. 항목을 지정한 이동은 전부 옮기거나 거절한다. 선택한 항목의 이동과 전체 이동은 `eligible`과 `canMove`가 허용하는 항목만 옮기고 나머지는 그대로 둔다. `capacity`는 승인된 항목 전체에 적용하며, 전부 들어가지 않으면 이동을 거절한다. 옮길 항목이 없으면 상태가 바뀌지 않는다.
+
+항목이 목록을 떠나면 그 목록의 선택에서도 빠진다. 현재 항목이 떠나면 이전 순서에서 그 뒤에 남은 첫 번째 사용 가능한 항목으로, 없으면 앞의 항목으로 옮겨간다. 이동과 외부 node 변경은 같은 규칙을 쓴다. owner가 준 선택에 떠난 항목이나 반대편 목록의 항목이 있으면 빼고 알리며, 두 목록이 모르는 항목은 거절한다.
+
+owner가 node를 가지면 이동은 제안이다. 선택과 현재 항목의 변화는 owner가 node를 받아들인 뒤에 알리고, 거절한 이동에는 알리지 않는다. DOM은 focus를 두 목록에 두고 `aria-activedescendant`로 현재 항목을 가리킨다.
+
 ## Typeahead
 
 Typeahead의 상태는 지금까지 입력한 text와 마지막 입력 시각이다. 항목의 순서, 현재 항목, eligibility, 항목의 이름은 입력마다 전달받으며 저장하지 않는다. 같은 규칙을 Listbox, Select, Transfer, Menu 계열, Tree View, Checkbox Tree가 DOM과 Terminal에서 함께 쓴다.

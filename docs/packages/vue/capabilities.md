@@ -229,6 +229,27 @@ new `parentID`. Give `nodes` a new array when a record changes: a changed field,
 such as a title, shows at once and leaves a move in progress alone, while another
 order or parent ends it.
 
+## Moving items between two lists
+
+`TransferRoot` follows the rules of
+[DOM capabilities](../dom/capabilities.md#moving-items-between-two-lists).
+
+- `nodes` starts the lists, and a new array replaces what they hold. With
+  `controlled`, a move waits until the application gives the nodes back.
+- `move` tells `{ from, ids, nodes }`, after `update:nodes` and the values that the
+  move changed. An owner of the nodes hears of those values after it took the move.
+- The slot, `update:nodes` and `move` give back the records of `nodes`, with their
+  type.
+- `TransferMove` is disabled while its move would take nothing along: nothing is
+  chosen, nothing may go, or the other list has no room. When that happens to the
+  button that a person has just pressed, the focus goes to the list that the items
+  left.
+- `sourceValue` and `targetValue` can name an item that comes later. It stays with
+  the owner until it comes. An item that is in the other list is taken out of the
+  value, and the owner hears of that.
+- A form reset puts back the first choice and the first place. The nodes go back to
+  those of the `nodes` prop, so moves that `v-model:nodes` took over stay.
+
 ## Text field line mode
 
 Changing `TextField.multiline` transfers the current text and native selection
