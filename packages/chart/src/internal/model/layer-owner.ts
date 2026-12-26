@@ -363,7 +363,8 @@ export function selectPackedOrderedEnvelope(
     const left = span === 0 ? minimumX : minimumX + span * column / columns
     const right = span === 0 ? maximumX : minimumX + span * (column + 1) / columns
     const rangeStart = column === 0 ? start : Math.max(start, lowerBoundPackedX(owner, left))
-    const rangeEnd = Math.min(end, column === columns - 1 ? upperBoundPackedX(owner, right) : lowerBoundPackedX(owner, right))
+    // The outer columns keep the neighbour beyond their edge, so the line reaches both sides of the plot.
+    const rangeEnd = column === columns - 1 ? end : Math.min(end, lowerBoundPackedX(owner, right))
     if (rangeStart >= rangeEnd) continue
     const aggregate = queryHierarchyRange(owner.index.hierarchy, rangeStart, rangeEnd)
     visitedNodes += aggregate.visitedNodes
@@ -529,7 +530,7 @@ export function selectPackedVisibleIndices(
     const offset = hierarchyOffset(values, node)
     visitedNodes += 1
     const count = values[offset + 7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds, node >= hierarchy.leafCount)) continue
     if (accept === undefined && containedBySelection(values, offset, bounds)) {
       visibleDatums += count
       if (indices.length + count > maximumRepresentatives) { overflow = true; continue }
@@ -564,7 +565,7 @@ export function measurePackedVisibleDemand(
     const offset = hierarchyOffset(values, node)
     visitedNodes += 1
     const count = values[offset + 7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds, node >= hierarchy.leafCount)) continue
     if (containedBySelection(values, offset, bounds) || node >= hierarchy.leafCount) {
       visibleDatums += count
       continue
@@ -980,7 +981,7 @@ function collectVisibleHierarchyNodes(
     const offset = hierarchyOffset(values, node)
     visitedNodes += 1
     const count = values[offset + 7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds, node >= hierarchy.leafCount)) continue
     if (containedBySelection(values, offset, bounds) || node >= hierarchy.leafCount) {
       visibleDatums += count
       if (nodes.length < maximumNodes) nodes.push(node)
@@ -997,13 +998,17 @@ function intersectsSelection(
   values: Float64Array,
   offset: number,
   bounds: PackedSelectionBounds,
+  single: boolean,
 ): boolean {
-  if (profile === 'point') {
-    return (values[offset + 1] as number) >= bounds.minimumX && (values[offset] as number) <= bounds.maximumX
-      && (values[offset + 3] as number) >= bounds.minimumY && (values[offset + 2] as number) <= bounds.maximumY
-  }
-  return (values[offset + 1] as number) > bounds.minimumX && (values[offset] as number) < bounds.maximumX
-    && (values[offset + 3] as number) > bounds.minimumY && (values[offset + 2] as number) < bounds.maximumY
+  // A node of several datums may hold a point or a flat segment on its own edge, so only a datum itself is excluded there.
+  const inclusive = profile === 'point' || !single
+  return overlaps(values[offset] as number, values[offset + 1] as number, bounds.minimumX, bounds.maximumX, inclusive)
+    && overlaps(values[offset + 2] as number, values[offset + 3] as number, bounds.minimumY, bounds.maximumY, inclusive)
+}
+
+/** A segment that only touches the bounds is outside of them, but one without extent lies on them. */
+function overlaps(start: number, end: number, minimum: number, maximum: number, inclusive: boolean): boolean {
+  return inclusive || start === end ? end >= minimum && start <= maximum : end > minimum && start < maximum
 }
 
 function containedBySelection(

@@ -274,6 +274,67 @@ test('CHT-07: data replacement preserves bounds and applies the declared update 
   assert.deepEqual(next.axes[2].visible, { kind: 'continuous', minimum: 2_000, maximum: 4_000 })
 })
 
+test('span limits and initial windows are fitted to the data that is there', () => {
+  const hour = 3_600_000
+  const time = (hours) => [{ ...axes[3], domain: { kind: 'temporal', minimum: 0, maximum: hours * hour } }]
+  // A day is asked for and six hours of data exist: they are shown whole.
+  const day = [{ axisID: 'time', minimumSpan: 24 * hour }]
+  assert.deepEqual(createChartAxisViewState(time(6), day).axes[0].visible, { kind: 'continuous', minimum: 0, maximum: 6 * hour })
+  const month = createChartAxisViewState(time(720), [{ ...day[0], initial: { kind: 'continuous', minimum: 0, maximum: 48 * hour } }])
+  for (const update of ['preserve', 'reset', 'follow-end']) {
+    const next = reconcileChartAxisViewState(month, time(6), [{ ...day[0], update }])
+    assert.equal(next.ok, true, update)
+    assert.deepEqual(next.value.axes[0].visible, { kind: 'continuous', minimum: 0, maximum: 6 * hour }, update)
+  }
+  const categories = [{ ...axes[2], domain: { kind: 'categorical', values: Array.from({ length: 30 }, (_, index) => `c${index}`) } }]
+  for (const [update, start] of [['preserve', 0], ['follow-end', 25]]) {
+    const view = createChartAxisViewState(categories, [{ axisID: 7, maximumSpan: 5, update }])
+    assert.deepEqual(view.axes[0].visible, { kind: 'categorical', start, end: start + 5 }, update)
+  }
+  const beyond = createChartAxisViewState([axes[0]], [{ axisID: 'linear', initial: { kind: 'continuous', minimum: 80, maximum: 140 } }])
+  assert.deepEqual(beyond.axes[0].visible, { kind: 'continuous', minimum: 40, maximum: 100 })
+  for (const limits of [{ minimumSpan: -1 }, { minimumSpan: 5, maximumSpan: 1 }, { maximumSpan: Number.NaN }]) {
+    assert.equal(tryCreateChartAxisViewState([axes[0]], [{ axisID: 'linear', ...limits }]).ok, false)
+  }
+})
+
+test('a view that covers the data is exactly the data on every scale', () => {
+  for (const [scale, minimum, maximum] of [['linear', -48, 38.9], ['linear', 0.1, 0.7], ['logarithmic', 2.4, 1935], ['temporal', 1_700_000_000_123, 1_700_003_600_457]]) {
+    const axis = { ...axes[0], scale, domain: { kind: scale === 'temporal' ? 'temporal' : 'numeric', minimum, maximum } }
+    const initial = createChartAxisViewState([axis], [{ axisID: 'linear' }])
+    const whole = { kind: 'continuous', minimum, maximum }
+    assert.deepEqual(initial.axes[0].visible, whole)
+    const set = reduceChartViewAction(initial, { type: 'set-axis-view', axisID: 'linear', visible: whole })
+    assert.equal(set.ok, true, scale)
+    let state = initial
+    for (const factor of [1.7, 3.1, 0.4, 0.2]) state = reduceChartViewAction(state, { type: 'zoom-axis-view', axisID: 'linear', factor, anchor: 0.37 }).value.state
+    assert.deepEqual(state.axes[0].visible, whole, scale)
+  }
+})
+
+test('a categorical axis without categories is a chart without data', () => {
+  const definition = (rows, domain) => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical', field: 'x', ...(domain === undefined ? {} : { domain }) },
+      { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+    ] },
+    layers: [{ id: 'bars', kind: 'bar', xAxis: 'x', yAxis: 'y', data: rows }],
+  })
+  const rows = ['a', 'b', 'c'].map((x, index) => ({ id: x, x, y: index + 1 }))
+  const controller = createChartController({ definition: definition(rows), viewCapabilities: [{ axisID: 'x' }] })
+  assert.equal(controller.getSnapshot().state.view.axes.length, 1)
+  for (const domain of [undefined, { kind: 'categorical', values: [] }]) {
+    assert.equal(controller.replaceDefinition(definition([], domain)).ok, true)
+    assert.equal(controller.getSnapshot().state.view?.axes.length ?? 0, 0)
+    const empty = controller.project({ viewport: { width: 320, height: 180 } })
+    assert.equal(empty.ok, true)
+    assert.equal(empty.value.batches.reduce((count, batch) => count + batch.identityIndices.length, 0), 0)
+    assert.equal(controller.replaceDefinition(definition(rows)).ok, true)
+    assert.deepEqual(controller.getSnapshot().state.view.axes[0].visible, { kind: 'categorical', start: 0, end: 3 })
+  }
+  controller.dispose()
+})
+
 test('semantic projection consumes visible domains and reuses data geometry across resize and zoom', () => {
   const definition = createChartDefinition({
     coordinate: { kind: 'cartesian', axes: [

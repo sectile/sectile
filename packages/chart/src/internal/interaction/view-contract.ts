@@ -34,6 +34,39 @@ export function windowEnd(window: ChartAxisViewWindow): number {
   return window.kind === 'continuous' ? window.maximum : window.end
 }
 
+/** The two ends of a window in the unit its span limits are given in; a logarithmic axis counts in natural logarithms. */
+export function windowBounds(scale: ChartScaleKind, window: ChartAxisViewWindow): { readonly start: number; readonly end: number } {
+  const start = windowStart(window)
+  const end = windowEnd(window)
+  return scale === 'logarithmic' ? { start: Math.log(start), end: Math.log(end) } : { start, end }
+}
+
+/**
+ * The span limits that hold on an axis of `baseSpan`. Data shorter than the least span is shown whole, and the slots of
+ * a categorical axis are counted whole.
+ */
+export function viewSpanLimits(
+  axis: Pick<ChartAxisView, 'scale' | 'minimumSpan' | 'maximumSpan'>, baseSpan: number,
+): { readonly minimum: number; readonly maximum: number } {
+  const minimum = axis.minimumSpan ?? 0
+  const maximum = axis.maximumSpan ?? baseSpan
+  if (axis.scale !== 'categorical') return { minimum: Math.min(baseSpan, minimum), maximum: Math.min(baseSpan, maximum) }
+  const slots = Math.min(baseSpan, Math.max(1, Math.ceil(minimum)))
+  return { minimum: slots, maximum: Math.min(baseSpan, Math.max(slots, Math.floor(maximum))) }
+}
+
+/** Whether a window keeps the span limits of its axis, but for the rounding of its two ends. */
+export function withinSpanLimits(
+  axis: Pick<ChartAxisView, 'scale' | 'base' | 'minimumSpan' | 'maximumSpan'>, window: ChartAxisViewWindow,
+): boolean {
+  const base = windowBounds(axis.scale, axis.base)
+  const { start, end } = windowBounds(axis.scale, window)
+  const limits = viewSpanLimits(axis, base.end - base.start)
+  const rounding = 8 * Number.EPSILON
+    * Math.max(axis.scale === 'logarithmic' ? 1 : 0, Math.abs(base.start), Math.abs(base.end))
+  return end > start && end - start >= limits.minimum - rounding && end - start <= limits.maximum + rounding
+}
+
 export function sameWindow(left: ChartAxisViewWindow | undefined, right: ChartAxisViewWindow | undefined): boolean {
   return left === right || (left !== undefined && right !== undefined && left.kind === right.kind
     && windowStart(left) === windowStart(right) && windowEnd(left) === windowEnd(right))

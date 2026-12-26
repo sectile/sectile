@@ -31,6 +31,7 @@ import {
   type ChartLayerDatumSemantics,
   createPackedChartLayerView,
   getChartModelData,
+  hasChartModelData,
   reconcileChartDatumColumns,
   type PackedChartLayer,
 } from './model.store.js'
@@ -180,8 +181,8 @@ export function tryReplaceChartModel<ID extends StableID>(
   input: ChartModel<ID>,
   expectedGeneration?: number,
 ): ChartResult<ChartModelState<ID>> {
-  const stale = staleGeneration<ChartModelState<ID>>(state.generation, expectedGeneration)
-  if (stale !== null) return stale
+  const refused = refusedModel(state, expectedGeneration)
+  if (refused !== null) return refused
   if (state.generation === Number.MAX_SAFE_INTEGER) {
     return chartFail('resource-rejection', 'chart-generation-exhausted', 'Chart generation is exhausted.')
   }
@@ -203,8 +204,8 @@ export function tryReplaceChartLayer<ID extends StableID>(
   layer: ChartLayer<ID>,
   expectedGeneration?: number,
 ): ChartResult<ChartModelState<ID>> {
-  const stale = staleGeneration<ChartModelState<ID>>(state.generation, expectedGeneration)
-  if (stale !== null) return stale
+  const refused = refusedModel(state, expectedGeneration)
+  if (refused !== null) return refused
   if (state.generation === Number.MAX_SAFE_INTEGER) {
     return chartFail('resource-rejection', 'chart-generation-exhausted', 'Chart generation is exhausted.')
   }
@@ -283,8 +284,8 @@ export function tryApplyChartPatch<ID extends StableID>(
   if (!Array.isArray(operations)) {
     return chartFail('construction', 'chart-patch-invalid', 'Chart patch operations must be an array.')
   }
-  const stale = staleGeneration<ChartModelState<ID>>(state.generation, patch.expectedGeneration)
-  if (stale !== null) return stale
+  const refused = refusedModel(state, patch.expectedGeneration)
+  if (refused !== null) return refused
   const operationCount = operations.length
   if (operationCount > state.limits.maxPatchOperations) {
     return chartFail('resource-rejection', 'chart-patch-ceiling-exceeded', 'Chart patch operation count exceeds its ceiling.', {
@@ -310,7 +311,8 @@ export function tryApplyChartPatch<ID extends StableID>(
   let rebuiltIndexEntries = 0
   let repairedLayers = 0
   let rebuiltLayers = 0
-  for (const operation of prepared.value) {
+  for (let position = 0; position < prepared.value.length; position += 1) {
+    const operation = prepared.value[position] as PreparedChartPatchOperation<ID>
     const targetIndex = operation.layerIndex
     const owner = owners[targetIndex] as PackedChartLayerOwner<ID>
     if (operation.type === 'replace') {
@@ -347,7 +349,17 @@ export function tryApplyChartPatch<ID extends StableID>(
       rebuiltIndexEntries += mutation.work.rebuiltIndexEntries
       continue
     }
-    const datums = materializeCardinalityPatch(owner, operation)
+    const datums = materializePackedLayer(owner)
+    changeCardinality(datums, operation)
+    // Several changes of one layer rebuild it once. A run ends before a removal that follows an insertion: up to there
+    // whatever is wrong with a step is still wrong after the last one, so no invalid step goes unnoticed.
+    let inserting = operation.type === 'insert'
+    for (let next = prepared.value[position + 1]; next !== undefined; next = prepared.value[position + 1]) {
+      if (next.type === 'replace' || next.layerIndex !== targetIndex || (inserting && next.type === 'remove')) break
+      inserting ||= next.type === 'insert'
+      changeCardinality(datums, next)
+      position += 1
+    }
     const rebuilt = packLayerInput(
       { id: owner.id, profile: owner.profile, data: datums } as ChartLayer<ID>,
       targetIndex,
@@ -381,7 +393,7 @@ export function tryApplyChartPatch<ID extends StableID>(
     {
       normalizedLayers: rebuiltLayers,
       normalizedDatums: scannedDatums,
-      reusedLayers: owners.length - rebuiltLayers - repairedLayers,
+      reusedLayers: owners.filter((owner, index) => owner === data.layers[index]?.owner).length,
       rebuiltLayers,
       repairedLayers,
       copiedValueBlocks,
@@ -521,11 +533,10 @@ function preflightChartPatch<ID extends StableID>(
   return chartOK(Object.freeze(prepared))
 }
 
-function materializeCardinalityPatch<ID extends StableID>(
-  owner: PackedChartLayerOwner<ID>,
+function changeCardinality<ID extends StableID>(
+  datums: ChartDatum<ID>[],
   operation: PreparedChartCardinalityOperation<ID>,
-): ChartDatum<ID>[] {
-  const datums = materializePackedLayer(owner)
+): void {
   if (operation.type === 'insert') {
     const previousSize = datums.length
     datums.length = previousSize + operation.dataLength
@@ -533,11 +544,10 @@ function materializeCardinalityPatch<ID extends StableID>(
     for (let offset = 0; offset < operation.dataLength; offset += 1) {
       datums[operation.index + offset] = operation.data[offset] as ChartDatum<ID>
     }
-    return datums
+    return
   }
   datums.copyWithin(operation.index, operation.index + operation.count)
   datums.length -= operation.count
-  return datums
 }
 
 interface PreparedChartLayerInput<ID extends StableID> {
@@ -899,11 +909,15 @@ function duplicateOutsideReplacedRange<ID extends StableID>(
   return null
 }
 
-function staleGeneration<T>(actual: number, expected: number | undefined): ChartResult<T> | null {
-  return expected === undefined || expected === actual
+/** Why a model cannot be changed as asked: it is not a model created here, or not the one the caller means. */
+function refusedModel<ID extends StableID>(state: ChartModelState<ID>, expected: number | undefined): ChartResult<ChartModelState<ID>> | null {
+  if (!hasChartModelData(state)) {
+    return chartFail('construction', 'chart-model-invalid', 'Chart model must be one that createChartModel or another change returned.')
+  }
+  return expected === undefined || expected === state.generation
     ? null
     : chartFail('transition-rejection', 'chart-stale-generation', 'Chart generation does not match.', {
-      actual,
+      actual: state.generation,
       expected,
     })
 }

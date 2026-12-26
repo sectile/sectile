@@ -180,10 +180,8 @@ test('singleton automatic domains remain finite, increasing, and scale-valid at 
     ['linear', -(2 ** 53)],
     ['linear', Number.MAX_VALUE],
     ['linear', -Number.MAX_VALUE],
-    ['temporal', 2 ** 53],
-    ['temporal', -(2 ** 53)],
-    ['temporal', Number.MAX_VALUE],
-    ['temporal', -Number.MAX_VALUE],
+    ['temporal', 8.64e15],
+    ['temporal', -8.64e15],
     ['logarithmic', Number.MIN_VALUE],
     ['logarithmic', Number.MAX_VALUE],
   ]) {
@@ -199,7 +197,10 @@ test('singleton automatic domains remain finite, increasing, and scale-valid at 
     assert.equal(scaleFor(scale, domain).ok, true)
     const projected = tryCreateChartProjection(result.value, { viewport: { width: 320, height: 180 } })
     assert.equal(projected.ok, true)
+    if (scale === 'temporal') assert.ok(!Number.isNaN(new Date(domain.minimum).getTime()) && !Number.isNaN(new Date(domain.maximum).getTime()))
   }
+  // A number no Date stands for has no date to write below the axis.
+  for (const value of [2 ** 53, -Number.MAX_VALUE]) assert.equal(createSingleton('temporal', value).error.code, 'chart-temporal-invalid')
 
   const ordinary = createSingleton('linear', 1e15)
   assert.equal(ordinary.ok, true)

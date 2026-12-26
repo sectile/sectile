@@ -19,6 +19,11 @@ export interface ChartHeatmapGeometry {
   readonly yEdges: Float64Array
 }
 
+export interface ChartBarBodies {
+  readonly slots: readonly Readonly<{ readonly ratio: number; readonly maximum: number }>[]
+  readonly gap?: number
+}
+
 export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly id: ID
   readonly kind: ChartLayerDefinition['kind']
@@ -35,6 +40,8 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
    * bars of one category group from those of the next.
    */
   readonly barSlot?: Readonly<{ readonly index: number; readonly count: number }>
+  /** The bodies of every slot that shares the category axes of this bar layer, in slot order. */
+  readonly barBodies?: ChartBarBodies
   /** Compact boundaries between connected observations in an explicitly gapped line. */
   readonly lineRuns?: Uint32Array
   readonly interpolation?: 'step-after'

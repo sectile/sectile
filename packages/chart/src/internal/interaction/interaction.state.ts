@@ -9,7 +9,7 @@ import {
   reduceChartViewAction,
   reduceChartViewActions,
 } from './interaction.view.js'
-import { sameChartView, sameViewIDs } from './view-contract.js'
+import { sameChartView, sameViewIDs, windowEnd, windowStart } from './view-contract.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
 
@@ -74,6 +74,7 @@ export interface ChartTransition<ID extends StableID = StableID> {
 }
 
 const EMPTY_COMMANDS: readonly never[] = Object.freeze([])
+const EMPTY_SELECTION: ChartSelection<never> = Object.freeze({ type: 'points', ids: Object.freeze([]) })
 
 const pointSelectionIndexes = new WeakMap<object, ReadonlySet<StableID>>()
 
@@ -127,11 +128,28 @@ export function reconcileChartState<ID extends StableID>(
   const view = controlled.view === undefined ? chartOK(state.view) : normalizeView(controlled.view)
   if (!view.ok) return view
   const selection = controlled.selection === undefined
-    ? reconcileSelection(model, state.selection, view.value)
+    ? chartOK(carrySelection(model, state.selection, state.view, view.value))
     : normalizeSelection(model, controlled.selection, view.value)
   if (!selection.ok) return selection
   const next = freezeState(model.generation, active.value, cursor.value, selection.value, view.value)
   return chartOK(sameState(state, next) ? state : next)
+}
+
+/**
+ * Carries the state into another model together with the values an owner gives for it. What the owner names and the
+ * model does not have is let go rather than refused, so a value of the owner never holds back the data.
+ */
+export function carryChartState<ID extends StableID>(
+  state: ChartState<ID>,
+  model: ChartModelState<ID>,
+  values: ChartControlledValues<ID>,
+): ChartResult<ChartState<ID>> {
+  const held = values.selection === undefined ? chartOK(state.selection) : captureSelection(values.selection)
+  if (!held.ok) return held
+  const { activeDatum = state.activeDatum, cursor = state.cursor, view = state.view } = values
+  // A selection the owner chose anew already names the places of the new data.
+  const before = sameSelection(state.selection, held.value) ? state.view : null
+  return reconcileChartState(freezeState(state.generation, activeDatum, cursor, held.value, before), model, { view })
 }
 
 export function reduceChartEvent<ID extends StableID>(
@@ -242,69 +260,98 @@ function movedCursor<ID extends StableID>(
 }
 
 function normalizeSelection<ID extends StableID>(
-  model: ChartModelState<ID>, selection: ChartSelection<ID>, view: ChartViewState<ID> | null,
+  model: ChartModelState<ID>, input: ChartSelection<ID>, view: ChartViewState<ID> | null,
 ): ChartResult<ChartSelection<ID>> {
+  const captured = captureSelection(input)
+  if (!captured.ok) return captured
+  const selection = captured.value
+  if (selection.type === 'axis-interval') {
+    if (!validSelectionBounds(view, selection.axisID, selection.start, selection.end)) {
+      return invalidInteraction('Chart axis selection must reference an enabled axis and stay inside its data.')
+    }
+  } else if (selection.type === 'domain-region') {
+    if (!validSelectionBounds(view, selection.xAxisID, selection.xStart, selection.xEnd, 'x')
+      || !validSelectionBounds(view, selection.yAxisID, selection.yStart, selection.yEnd, 'y')) {
+      return invalidInteraction('Chart domain region must reference enabled axes and stay inside their data.')
+    }
+  } else for (const id of selection.ids) if (model.indexOf(id) < 0) return missingDatum(id)
+  return captured
+}
+
+/** Reads a selection by its own shape; whether the chart has what it names is for the caller. */
+function captureSelection<ID extends StableID>(selection: ChartSelection<ID>): ChartResult<ChartSelection<ID>> {
   if (selection === null || typeof selection !== 'object') return invalidInteraction('Chart selection is invalid.')
   const type = selection.type
   if (type === 'axis-interval') {
-    const axisID = selection.axisID
-    const start = selection.start
-    const end = selection.end
-    const axis = view === null ? null : chartAxisView(view, axisID)
-    if (axis === null || !validSelectionBounds(axis, start, end)) {
-      return invalidInteraction('Chart axis selection must reference an enabled axis and contain finite ordered bounds.')
-    }
-    return chartOK(Object.freeze({ type, axisID, start, end }))
+    const { axisID, start, end } = selection
+    return orderedBounds(start, end) ? chartOK(Object.freeze({ type, axisID, start, end }))
+      : invalidInteraction('Chart axis selection must contain finite ordered bounds.')
   }
   if (type === 'domain-region') {
-    const xAxisID = selection.xAxisID
-    const xStart = selection.xStart
-    const xEnd = selection.xEnd
-    const yAxisID = selection.yAxisID
-    const yStart = selection.yStart
-    const yEnd = selection.yEnd
-    const xAxis = view === null ? null : chartAxisView(view, xAxisID)
-    const yAxis = view === null ? null : chartAxisView(view, yAxisID)
-    if (xAxis === null || yAxis === null || (xAxis.orientation !== undefined && xAxis.orientation !== 'x')
-      || (yAxis.orientation !== undefined && yAxis.orientation !== 'y')
-      || !validSelectionBounds(xAxis, xStart, xEnd)
-      || !validSelectionBounds(yAxis, yStart, yEnd)) {
-      return invalidInteraction('Chart domain region must reference enabled axes and contain finite ordered bounds.')
-    }
-    return chartOK(Object.freeze({ type, xAxisID, xStart, xEnd, yAxisID, yStart, yEnd }))
+    const { xAxisID, xStart, xEnd, yAxisID, yStart, yEnd } = selection
+    return orderedBounds(xStart, xEnd) && orderedBounds(yStart, yEnd)
+      ? chartOK(Object.freeze({ type, xAxisID, xStart, xEnd, yAxisID, yStart, yEnd }))
+      : invalidInteraction('Chart domain region must contain finite ordered bounds.')
   }
   if (type !== 'points') return invalidInteraction('Chart point selection must contain an identity array.')
-  const inputIDs = selection.ids
-  if (!Array.isArray(inputIDs)) return invalidInteraction('Chart point selection must contain an identity array.')
-  const seen = new Set<ID>()
-  const ids: ID[] = []
-  for (const id of inputIDs) {
-    if (model.indexOf(id) < 0) return missingDatum(id)
-    if (seen.has(id)) return invalidInteraction('Chart point selection identities must be unique.')
-    seen.add(id); ids.push(id)
-  }
-  return chartOK(Object.freeze({ type, ids: Object.freeze(ids) }))
+  const ids = selection.ids
+  if (!Array.isArray(ids)) return invalidInteraction('Chart point selection must contain an identity array.')
+  return new Set(ids).size === ids.length ? chartOK(Object.freeze({ type, ids: Object.freeze([...ids]) }))
+    : invalidInteraction('Chart point selection identities must be unique.')
 }
 
-function validSelectionBounds<ID extends StableID>(axis: import('../../contract.js').ChartAxisView<ID>, start: number, end: number): boolean {
-  if (!finite(start) || !finite(end) || start > end) return false
-  const baseStart = axis.base.kind === 'continuous' ? axis.base.minimum : axis.base.start
-  const baseEnd = axis.base.kind === 'continuous' ? axis.base.maximum : axis.base.end
-  return start >= baseStart && end <= baseEnd
+function orderedBounds(start: unknown, end: unknown): boolean { return finite(start) && finite(end) && start <= end }
+
+function validSelectionBounds<ID extends StableID>(
+  view: ChartViewState<ID> | null, axisID: ID, start: number, end: number, orientation?: 'x' | 'y',
+): boolean {
+  const axis = view === null ? null : chartAxisView(view, axisID)
+  if (axis === null || (orientation !== undefined && axis.orientation !== undefined && axis.orientation !== orientation)) return false
+  return start >= windowStart(axis.base) && end <= windowEnd(axis.base)
     && (axis.scale !== 'categorical' || (Number.isSafeInteger(start) && Number.isSafeInteger(end)))
 }
 
-function reconcileSelection<ID extends StableID>(
-  model: ChartModelState<ID>, selection: ChartSelection<ID>, view: ChartViewState<ID> | null,
-): ChartResult<ChartSelection<ID>> {
-  if (selection.type !== 'points') {
-    const normalized = normalizeSelection(model, selection, view)
-    return normalized.ok && sameSelection(selection, normalized.value) ? chartOK(selection) : normalized
+/** What is left of a selection in new data: the points that are still there, or the part of the range the axes still have. */
+function carrySelection<ID extends StableID>(
+  model: ChartModelState<ID>, selection: ChartSelection<ID>, previous: ChartViewState<ID> | null, view: ChartViewState<ID> | null,
+): ChartSelection<ID> {
+  let carried: ChartSelection<ID>
+  if (selection.type === 'points') {
+    const ids = selection.ids.filter((id) => model.indexOf(id) >= 0)
+    if (ids.length === selection.ids.length) return selection
+    carried = { type: 'points', ids: Object.freeze(ids) }
+  } else if (selection.type === 'axis-interval') {
+    const range = carryRange(selection.axisID, [selection.start, selection.end], previous, view)
+    if (range === null) return EMPTY_SELECTION
+    carried = { type: 'axis-interval', axisID: selection.axisID, start: range[0], end: range[1] }
+  } else {
+    const x = carryRange(selection.xAxisID, [selection.xStart, selection.xEnd], previous, view)
+    const y = carryRange(selection.yAxisID, [selection.yStart, selection.yEnd], previous, view)
+    if (x === null || y === null) return EMPTY_SELECTION
+    carried = { type: 'domain-region', xAxisID: selection.xAxisID, xStart: x[0], xEnd: x[1],
+      yAxisID: selection.yAxisID, yStart: y[0], yEnd: y[1] }
   }
-  const ids = selection.ids.filter((id) => model.indexOf(id) >= 0)
-  return ids.length === selection.ids.length
-    ? chartOK(selection)
-    : chartOK(Object.freeze({ type: 'points', ids: Object.freeze(ids) }))
+  return sameSelection(selection, carried) ? selection : Object.freeze(carried)
+}
+
+/** The part of a selected range its axis still has, following categories to their new slots, or null when nothing is left. */
+function carryRange<ID extends StableID>(
+  axisID: ID, [start, end]: readonly [number, number], previous: ChartViewState<ID> | null, view: ChartViewState<ID> | null,
+): readonly [number, number] | null {
+  const before = previous === null ? null : chartAxisView(previous, axisID)
+  const axis = view === null ? null : chartAxisView(view, axisID)
+  if (axis === null || (before !== null && (before.scale !== axis.scale || before.orientation !== axis.orientation))) return null
+  if (before?.categories !== undefined && axis.categories !== undefined && !sameViewIDs(before.categories, axis.categories)) {
+    const slots = new Map(axis.categories.map((category, slot) => [category, slot]))
+    const kept = before.categories.slice(start - windowStart(before.base), end - windowStart(before.base))
+      .map((category) => slots.get(category)).filter((slot) => slot !== undefined)
+    if (kept.length === 0) return null
+    const first = kept.reduce((least, slot) => Math.min(least, slot))
+    return [windowStart(axis.base) + first, windowStart(axis.base) + kept.reduce((most, slot) => Math.max(most, slot)) + 1]
+  }
+  const low = Math.max(start, windowStart(axis.base))
+  const high = Math.min(end, windowEnd(axis.base))
+  return low < high || (low === high && start === end) ? [low, high] : null
 }
 
 function validateOptionalDatum<ID extends StableID>(model: ChartModelState<ID>, id: ID | null): ChartResult<ID | null> {

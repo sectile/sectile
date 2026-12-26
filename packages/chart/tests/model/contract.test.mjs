@@ -121,4 +121,9 @@ test('creates finite immutable serializable axis view state keyed by StableID', 
     visible: { kind: 'continuous', minimum: -1, maximum: 5 },
     revision: 0,
   }]).error.code, 'chart-view-invalid')
+  // A stored view may have lost a window altogether.
+  const window = { kind: 'continuous', minimum: 0, maximum: 10 }
+  for (const windows of [{ base: window, visible: null }, { visible: window }, { base: window, visible: window, initial: 'all' }]) {
+    assert.equal(tryCreateChartViewState([{ axisID: 'bad', scale: 'linear', revision: 0, ...windows }]).error.code, 'chart-view-invalid')
+  }
 })

@@ -127,8 +127,8 @@ export function tryCreateCategoricalScale<Value extends number | string>(
   range: ChartRange,
 ): ChartResult<ChartScale<Value>> {
   if (!validRange(range)) return invalidScale('Chart scale range must contain finite distinct endpoints.')
-  if (domain === null || typeof domain !== 'object' || !Array.isArray(domain.values) || domain.values.length === 0) {
-    return invalidScale('Categorical scale domain must contain at least one value.')
+  if (domain === null || typeof domain !== 'object' || !Array.isArray(domain.values)) {
+    return invalidScale('Categorical scale domain must contain a list of values.')
   }
   const values: Value[] = []
   const indices = new Map<Value, number>()
@@ -384,12 +384,7 @@ function linearTicks(domain: ChartNumericDomain, range: ChartRange, maximum: num
     const [first, final] = innerMultiples(domain.minimum, domain.maximum, rank)
     if (final - first + 1 < 2) break
     if (final - first + 1 > maximum) continue
-    const ticks: ChartTick<number>[] = []
-    for (let index = first; index <= final; index += 1) {
-      const value = niceMultiple(rank, index)
-      ticks.push(Object.freeze({ value, position: interpolate(range.start, range.end, relativePosition(value, domain.minimum, domain.maximum)) }))
-    }
-    return Object.freeze(ticks)
+    return Object.freeze(Array.from({ length: final - first + 1 }, (_, offset) => tickAt(niceMultiple(rank, first + offset), domain, range)))
   }
   return uniformTicks(domain, range, maximum)
 }
@@ -409,14 +404,24 @@ const temporalTickSteps = [
  */
 function temporalTicks(domain: ChartNumericDomain, range: ChartRange, maximum: number): readonly ChartTick<number>[] {
   const span = domain.maximum - domain.minimum
-  const step = maximum < 2 ? undefined : temporalTickSteps.find(value => value >= span / (maximum - 1))
-  if (step === undefined || step > span) return uniformTicks(domain, range, maximum)
-  const ticks: ChartTick<number>[] = []
-  for (let index = Math.ceil(domain.minimum / step); index * step <= domain.maximum; index += 1) {
-    const value = index * step
-    ticks.push(Object.freeze({ value, position: interpolate(range.start, range.end, relativePosition(value, domain.minimum, domain.maximum)) }))
+  const rank = maximum < 2 ? -1 : temporalTickSteps.findIndex(value => value >= span / (maximum - 1))
+  if (rank < 0) return uniformTicks(domain, range, maximum)
+  // Where a single multiple of the step lies in the domain, which shows no scale, a few of the next finer one do.
+  const finer = temporalTickSteps[rank - 1]
+  for (const step of [temporalTickSteps[rank]!, ...(finer === undefined ? [] : [finer, finer * 2, finer * 3])]) {
+    const first = Math.ceil(domain.minimum / step)
+    const count = Math.floor(domain.maximum / step) - first + 1
+    if (count >= 2 && count <= maximum) {
+      return Object.freeze(Array.from({ length: count }, (_, offset) => tickAt((first + offset) * step, domain, range)))
+    }
   }
-  return Object.freeze(ticks)
+  return uniformTicks(domain, range, maximum)
+}
+
+/** A tick at a value inside the domain, or as close to its edge as rounding leaves it. */
+function tickAt(value: number, domain: ChartNumericDomain, range: ChartRange): ChartTick<number> {
+  const ratio = Math.max(0, Math.min(relativePosition(value, domain.minimum, domain.maximum), 1))
+  return Object.freeze({ value, position: interpolate(range.start, range.end, ratio) })
 }
 
 function logarithmicTicks(
@@ -426,19 +431,54 @@ function logarithmicTicks(
   base: number,
 ): readonly ChartTick<number>[] {
   const logarithm = (value: number): number => Math.log(value) / Math.log(base)
-  const startExponent = Math.ceil(logarithm(domain.minimum) - 1e-12)
-  const endExponent = Math.floor(logarithm(domain.maximum) + 1e-12)
-  const candidateCount = Math.max(0, endExponent - startExponent + 1)
-  if (candidateCount === 0 || candidateCount > maximum) return uniformLogTicks(domain, range, maximum, base)
-  const ticks: ChartTick<number>[] = []
   const domainStart = logarithm(domain.minimum)
   const domainSpan = logarithm(domain.maximum) - domainStart
-  for (let exponent = startExponent; exponent <= endExponent; exponent += 1) {
-    const value = base ** exponent
-    const ratio = (exponent - domainStart) / domainSpan
-    ticks.push(Object.freeze({ value, position: interpolate(range.start, range.end, ratio) }))
+  const startExponent = Math.ceil(domainStart - 1e-12)
+  const endExponent = Math.floor(domainStart + domainSpan + 1e-12)
+  const tickOf = (value: number, exponent: number): ChartTick<number> => {
+    const ratio = Math.max(0, Math.min((exponent - domainStart) / domainSpan, 1))
+    return Object.freeze({ value, position: interpolate(range.start, range.end, ratio) })
   }
-  return Object.freeze(ticks)
+  const powers = endExponent - startExponent + 1
+  if (maximum < 2) {
+    return powers < 1 ? uniformLogTicks(domain, range, maximum, base) : Object.freeze([tickOf(power(base, startExponent), startExponent)])
+  }
+  if (powers >= 2) {
+    // Every power, or every n-th of them on multiples of n, so that they stay while the domain moves.
+    for (let stride = Math.max(1, Math.ceil(powers / maximum)); ; stride += 1) {
+      const first = Math.ceil(startExponent / stride)
+      const count = Math.floor(endExponent / stride) - first + 1
+      if (count < 2) break
+      if (count <= maximum) {
+        return Object.freeze(Array.from({ length: count }, (_, offset) => {
+          const exponent = (first + offset) * stride
+          return tickOf(power(base, exponent), exponent)
+        }))
+      }
+    }
+  }
+  // Within a decade or two the powers do not show the scale, and the 1, 2 and 5 of each decade do.
+  const ticks: ChartTick<number>[] = []
+  if (base === 10) {
+    for (let exponent = startExponent - 1; exponent <= endExponent; exponent += 1) {
+      for (const multiple of logarithmicMultiples) {
+        const value = multiple * power(base, exponent)
+        if (value >= domain.minimum && value <= domain.maximum) ticks.push(tickOf(value, logarithm(value)))
+      }
+    }
+  }
+  if (ticks.length >= 2 && ticks.length <= maximum) return Object.freeze(ticks)
+  // Closer still, the scale is nearly linear, and so are its ticks.
+  const linear = linearTicks(domain, range, maximum)
+  return linear.length < 2 ? uniformLogTicks(domain, range, maximum, base)
+    : Object.freeze(linear.map(({ value }) => tickOf(value, logarithm(value))))
+}
+
+const logarithmicMultiples = [1, 2, 5]
+
+/** Fractional powers divide, so that a thousandth is written 0.001, down to where the divisor is too large to hold. */
+function power(base: number, exponent: number): number {
+  return exponent < 0 ? 1 / base ** -exponent || base ** exponent : base ** exponent
 }
 
 function uniformLogTicks(

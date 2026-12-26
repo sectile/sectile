@@ -3,7 +3,8 @@ import { DEFAULT_MAX_ID_CODE_UNITS, validateStableID } from '@sectile/core/ident
 import { unwrap } from '@sectile/core/result'
 import type { UnitID } from '@sectile/core/units'
 import { chartFail, chartOK } from './internal/chart.result.js'
-import { normalizeTrailingView, windowEnd, windowStart } from './internal/interaction/view-contract.js'
+import { normalizeTrailingView, windowBounds, windowEnd, windowStart, withinSpanLimits } from './internal/interaction/view-contract.js'
+import { MAXIMUM_EPOCH_MILLISECONDS } from './internal/layout/nice.js'
 import type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartLimits, ChartWaterfallRole } from './internal/model/model.contracts.js'
 import type { ChartResult } from './result.js'
 import type { ChartScaleKind } from './scale.js'
@@ -152,9 +153,22 @@ export interface ChartBarLayerDefinition<Datum = unknown, ID extends StableID = 
   readonly kind: 'bar'
   readonly orientation?: 'vertical' | 'horizontal'
   readonly placement?: ChartBarPlacement
+  /** The part of its slot a bar takes up. A bar without a body fills its slot. */
+  readonly body?: ChartBarBody
 }
 
 export type ChartBarPlacement = 'grouped' | { readonly stack: StableID }
+
+/**
+ * The thickness of a bar across its category axis: `ratio` of its slot (default 1), at most `maximum` pixels.
+ * With `gap`, placed bars that share a category close up around its center, that many pixels apart at most,
+ * so the room between groups stays wider than the room inside one. Bars of one stack share the first body.
+ */
+export interface ChartBarBody {
+  readonly ratio?: number
+  readonly maximum?: number
+  readonly gap?: number
+}
 
 export interface ChartIntervalLayerDefinition<Datum = unknown, ID extends StableID = StableID>
   extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getX' | 'getY'> {
@@ -325,9 +339,9 @@ export function normalizeChartTemporalValue(value: ChartTemporalValue): number {
 
 export function tryNormalizeChartTemporalValue(value: unknown): ChartResult<number> {
   const normalized = value instanceof Date ? value.getTime() : value
-  return typeof normalized === 'number' && Number.isFinite(normalized)
+  return typeof normalized === 'number' && Math.abs(normalized) <= MAXIMUM_EPOCH_MILLISECONDS
     ? chartOK(normalized)
-    : chartFail('construction', 'chart-temporal-invalid', 'Temporal chart values must be valid Date objects or finite epoch-millisecond numbers.')
+    : chartFail('construction', 'chart-temporal-invalid', 'Temporal chart values must be valid Date objects or epoch-millisecond numbers in the range of Date.')
 }
 
 export function resolveChartIdentity<Datum, ID extends StableID = ChartInferredIdentity<Datum>>(
@@ -615,9 +629,7 @@ function normalizeAxisDomain(scale: ChartScaleKind, domain: ChartAxisDomainInput
       : invalidDomain('Temporal chart domains must be increasing.')
   }
   if (scale === 'categorical') {
-    if (domain.kind !== 'categorical' || !Array.isArray(domain.values) || domain.values.length === 0) {
-      return invalidDomain('Categorical axes require at least one category.')
-    }
+    if (domain.kind !== 'categorical' || !Array.isArray(domain.values)) return invalidDomain('Categorical axes require a list of categories.')
     const values: ChartCategory[] = []
     const seen = new Set<ChartCategory>()
     for (const value of domain.values) {
@@ -635,6 +647,9 @@ function normalizeAxisDomain(scale: ChartScaleKind, domain: ChartAxisDomainInput
 }
 
 function normalizeAxisView<ID extends StableID>(axis: ChartAxisView<ID>): ChartResult<ChartAxisView<ID>> {
+  for (const window of [axis.base, axis.visible, axis.initial ?? axis.base]) {
+    if (window === null || typeof window !== 'object') return invalidView('Chart axis view windows are invalid.')
+  }
   if (!validScaleKind(axis.scale) || !nonNegativeSafeInteger(axis.revision)) return invalidView('Chart axis view scale or revision is invalid.')
   if (axis.orientation !== undefined && axis.orientation !== 'x' && axis.orientation !== 'y') return invalidView('Chart axis view orientation is invalid.')
   const categorical = axis.scale === 'categorical'
@@ -655,15 +670,11 @@ function normalizeAxisView<ID extends StableID>(axis: ChartAxisView<ID>): ChartR
     return invalidView('Initial and visible chart axis views must remain inside their base window.')
   }
   if (axis.scale === 'logarithmic' && baseStart <= 0) return invalidView('Logarithmic chart axis views must be positive.')
-  const baseSpan = axis.scale === 'logarithmic' ? Math.log(baseEnd) - Math.log(baseStart) : baseEnd - baseStart
   const minimumSpan = axis.minimumSpan ?? (categorical ? 1 : 0)
-  const maximumSpan = axis.maximumSpan ?? (trailing === undefined ? baseSpan : Math.max(baseSpan, minimumSpan))
-  const effectiveMinimum = trailing === undefined ? minimumSpan : Math.min(baseSpan, minimumSpan)
-  const visibleSpan = axis.scale === 'logarithmic'
-    ? Math.log(visibleEnd) - Math.log(visibleStart)
-    : visibleEnd - visibleStart
-  if (!Number.isFinite(minimumSpan) || minimumSpan < 0 || !Number.isFinite(maximumSpan)
-    || maximumSpan < minimumSpan || visibleSpan < effectiveMinimum || visibleSpan > maximumSpan
+  const baseBounds = windowBounds(axis.scale, axis.base)
+  const maximumSpan = axis.maximumSpan ?? Math.max(baseBounds.end - baseBounds.start, minimumSpan)
+  if (!Number.isFinite(minimumSpan) || minimumSpan < 0 || !Number.isFinite(maximumSpan) || maximumSpan < minimumSpan
+    || !withinSpanLimits({ scale: axis.scale, base: axis.base, minimumSpan, maximumSpan }, axis.visible)
     || (trailing?.kind === 'categories' && (!Number.isSafeInteger(minimumSpan) || !Number.isSafeInteger(maximumSpan)))) {
     return invalidView('Chart axis view span limits are invalid.')
   }

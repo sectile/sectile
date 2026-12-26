@@ -1,3 +1,4 @@
+import { tryCreateChartViewState } from '../../contract.js'
 import type { ChartResult } from '../../result.js'
 import { IDENTITY_CHART_VIEW_TRANSFORM } from '../../scale.js'
 import type { ChartDefinition, ChartDefinitionState } from '../definition/definition.contracts.js'
@@ -21,6 +22,7 @@ import {
   type ChartControlledValues,
   type ChartEvent,
   type ChartState,
+  carryChartState,
   reconcileChartState,
   reduceChartEvent,
   sameSelection as sameChartSelection,
@@ -67,17 +69,30 @@ export interface ChartUpdate<ID extends StableID = StableID> {
   readonly commands: readonly ChartCommand<ID>[]
 }
 
+export interface ChartReplacementOptions<ID extends StableID = StableID> {
+  /**
+   * Every value the owner holds, taken together with the new data. A value may name a datum that only the new data
+   * has; one the new data does not have is answered with a request for the value that is left.
+   */
+  readonly controlled?: ChartControlledValues<ID>
+  readonly expectedRevision?: number
+}
+
+export interface ChartDefinitionReplacementOptions<ID extends StableID = StableID> extends ChartReplacementOptions<ID> {
+  /** The axes with a view. Left out, they stay as they are. */
+  readonly viewCapabilities?: readonly ChartAxisViewCapability<ID>[]
+}
+
 export interface ChartController<ID extends StableID = StableID> {
   getModel(): ChartModelState<ID>
   getDefinition(): ChartDefinitionState<ID> | null
   getSnapshot(): RevisionSnapshot<ChartState<ID>>
-  replaceModel(model: ChartModel<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>
+  replaceModel(model: ChartModel<ID>, options?: ChartReplacementOptions<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>>
   replaceDefinition<Datum>(
     definition: ChartDefinition<Datum, ID>,
-    viewCapabilities?: readonly ChartAxisViewCapability<ID>[],
-    expectedRevision?: number,
+    options?: ChartDefinitionReplacementOptions<ID>,
   ): ChartResult<RevisionSnapshot<ChartState<ID>>>
-  applyPatch(patch: ChartPatch<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>
+  applyPatch(patch: ChartPatch<ID>, options?: ChartReplacementOptions<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>>
   syncControlledValues(values: ChartControlledValues<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>>
   dispatch(event: ChartEvent<ID>, expectedRevision?: number): ChartResult<ChartUpdate<ID>>
   project(input: ChartProjectionInput): ChartResult<ChartProjection<ID>>
@@ -105,7 +120,7 @@ export function tryCreatePreparedChartController<ID extends StableID>(
 ): ChartResult<PreparedChartController<ID>> {
   const model = tryCreateLayoutIdentityModel(layout.identities, limits)
   if (!model.ok) return model
-  const state = tryCreateChartState(model.value, { ...initialValues, ...controlledValues })
+  const state = tryCreateChartState(model.value, { ...givenValues(initialValues), ...givenValues(controlledValues) })
   if (!state.ok) return state
   const flags = controlFlags(controlledValues)
   const owner = new ImmutableChartController(model.value, null, [], createRevisionSnapshot(state.value), flags,
@@ -143,8 +158,8 @@ export function tryCreateChartController<ID extends StableID>(
   if (!defaultView.ok) return defaultView
   const state = tryCreateChartState(model.value, {
     ...(defaultView.value === undefined ? {} : { view: defaultView.value }),
-    ...(options.initialValues ?? {}),
-    ...controlledValues,
+    ...givenValues(options.initialValues),
+    ...givenValues(controlledValues),
   })
   if (!state.ok) return state
   const controlled = controlFlags(controlledValues)
@@ -214,41 +229,41 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     const layout = prepared.value
     const model = tryCreateLayoutIdentityModel(layout.identities, this.#model.limits, this.#model)
     if (!model.ok) return model
-    return this.#commitModel(model.value, null, null, [], layout)
+    return this.#commitModel(model.value, null, null, [], { layout })
   }
 
   public replaceModel(
     input: ChartModel<ID>,
-    expectedRevision: number = this.#snapshot.revision,
+    options: ChartReplacementOptions<ID> = {},
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
-    const ready = this.#ready(expectedRevision)
-    if (!ready.ok) return ready
+    const held = this.#replacement(options)
+    if (!held.ok) return held
     if (this.#layout !== undefined) return preparedLayoutRequired()
     const nextModel = tryReplaceChartModel(this.#model, input)
     if (!nextModel.ok) return nextModel
-    if (nextModel.value === this.#model && this.#definition === null) return chartOK(this.#snapshot)
+    if (nextModel.value === this.#model && this.#definition === null) return this.#sameData(held.value)
     return this.#commitModel(
       nextModel.value,
-      this.#controlled.view === true ? this.#snapshot.state.view : null,
+      this.#controlled.view === true ? this.#heldView(held.value) : null,
       null,
       Object.freeze([]),
+      { values: held.value },
     )
   }
 
   public replaceDefinition<Datum>(
     input: ChartDefinition<Datum, ID>,
-    viewCapabilities: readonly ChartAxisViewCapability<ID>[] = this.#viewCapabilities,
-    expectedRevision: number = this.#snapshot.revision,
+    options: ChartDefinitionReplacementOptions<ID> = {},
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
-    const ready = this.#ready(expectedRevision)
-    if (!ready.ok) return ready
+    const held = this.#replacement(options)
+    if (!held.ok) return held
     if (this.#layout !== undefined) return preparedLayoutRequired()
     const next = this.#definition === null
       ? tryCreateChartDefinition(input, this.#model.limits)
-      : tryReplaceChartDefinition(this.#definition, input, this.#model.limits)
+      : tryReplaceChartDefinition(this.#definition, input)
     if (!next.ok) return next
-    const capabilities = freezeCapabilities(viewCapabilities)
-    let view = this.#snapshot.state.view
+    const capabilities = freezeCapabilities(options.viewCapabilities ?? this.#viewCapabilities)
+    let view = this.#heldView(held.value)
     if (capabilities.length === 0) {
       if (this.#controlled.view !== true) view = null
     }
@@ -265,16 +280,16 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
       view = reconciled.value
     }
     if (next.value === this.#definition && view === this.#snapshot.state.view
-      && sameCapabilities(capabilities, this.#viewCapabilities)) return chartOK(this.#snapshot)
-    return this.#commitModel(next.value.model, view, next.value, capabilities)
+      && sameCapabilities(capabilities, this.#viewCapabilities)) return this.#sameData(held.value)
+    return this.#commitModel(next.value.model, view, next.value, capabilities, { values: held.value })
   }
 
   public applyPatch(
     patch: ChartPatch<ID>,
-    expectedRevision: number = this.#snapshot.revision,
+    options: ChartReplacementOptions<ID> = {},
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
-    const ready = this.#ready(expectedRevision)
-    if (!ready.ok) return ready
+    const held = this.#replacement(options)
+    if (!held.ok) return held
     if (this.#layout !== undefined) return preparedLayoutRequired()
     if (this.#definition !== null) {
       return chartFail(
@@ -285,8 +300,32 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     }
     const nextModel = tryApplyChartPatch(this.#model, patch)
     if (!nextModel.ok) return nextModel
-    if (nextModel.value === this.#model) return chartOK(this.#snapshot)
-    return this.#commitModel(nextModel.value, this.#snapshot.state.view, null, this.#viewCapabilities)
+    if (nextModel.value === this.#model) return this.#sameData(held.value)
+    return this.#commitModel(nextModel.value, this.#heldView(held.value), null, this.#viewCapabilities, { values: held.value })
+  }
+
+  /** Checks a replacement before any of its data is read and returns the values the owner holds, when it gives them. */
+  #replacement(options: ChartReplacementOptions<ID>): ChartResult<ChartControlledValues<ID> | null> {
+    if (options === null || typeof options !== 'object') return invalidController('Chart replacement options must be an object.')
+    const ready = this.#ready(options.expectedRevision ?? this.#snapshot.revision)
+    if (!ready.ok) return ready
+    const values = options.controlled
+    if (values === undefined) return chartOK(null)
+    if (values === null || typeof values !== 'object' || !sameControlledShape(values, this.#controlled)) {
+      return invalidController('Controlled chart value shape must remain stable for the controller lifetime.')
+    }
+    if (values.view === undefined || values.view === null) return chartOK(values)
+    const view = tryCreateChartViewState(values.view.axes, values.view.revision)
+    return view.ok ? chartOK({ ...values, view: view.value }) : view
+  }
+
+  #heldView(values: ChartControlledValues<ID> | null): ChartState<ID>['view'] {
+    return values === null || values.view === undefined ? this.#snapshot.state.view : values.view
+  }
+
+  /** The data is the one the chart already shows, so only the values of the owner count. */
+  #sameData(values: ChartControlledValues<ID> | null): ChartResult<RevisionSnapshot<ChartState<ID>>> {
+    return values === null ? chartOK(this.#snapshot) : this.syncControlledValues(values)
   }
 
   public syncControlledValues(values: ChartControlledValues<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>> {
@@ -450,31 +489,35 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     view: ChartState<ID>['view'] = this.#snapshot.state.view,
     definition: ChartDefinitionState<ID> | null = this.#definition,
     capabilities: readonly ChartAxisViewCapability<ID>[] = this.#viewCapabilities,
-    layout: PreparedChartLayout<ID> | undefined = undefined,
+    { layout, values = null }: { readonly layout?: PreparedChartLayout<ID>; readonly values?: ChartControlledValues<ID> | null } = {},
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     if (this.#snapshot.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted()
     const previousState = this.#snapshot.state
     const cursor = layout !== undefined && this.#controlled.cursor !== true && previousState.cursor !== null
       && model.indexOf(previousState.cursor) < 0 ? model.identityAt(0) : undefined
-    const state = reconcileChartState(previousState, model, { view, ...(cursor === undefined ? {} : { cursor }) })
+    const state = carryChartState(previousState, model, { ...values, view, ...(cursor === undefined ? {} : { cursor }) })
     if (!state.ok) return state
+    const owned = values ?? this.#controlledValues
     const commands: ChartCommand<ID>[] = []
-    if (this.#controlled.activeDatum === true && state.value.activeDatum !== (this.#controlledValues.activeDatum ?? null)) {
+    if (this.#controlled.activeDatum === true && state.value.activeDatum !== (owned.activeDatum ?? null)) {
       commands.push(Object.freeze({ type: 'active-change-requested', id: state.value.activeDatum }))
     }
-    if (this.#controlled.cursor === true && state.value.cursor !== (this.#controlledValues.cursor ?? null)) {
+    if (this.#controlled.cursor === true && state.value.cursor !== (owned.cursor ?? null)) {
       commands.push(Object.freeze({ type: 'cursor-change-requested', id: state.value.cursor }))
+    } else if (values !== null && state.value.cursor !== null && state.value.cursor !== previousState.cursor) {
+      commands.push(Object.freeze({ type: 'focus-datum', id: state.value.cursor }))
+      commands.push(Object.freeze({ type: 'announce-datum', id: state.value.cursor }))
     }
-    if (this.#controlled.selection === true && !sameChartSelection(state.value.selection, this.#controlledValues.selection)) {
+    if (this.#controlled.selection === true && !sameChartSelection(state.value.selection, owned.selection)) {
       commands.push(Object.freeze({ type: 'selection-change-requested', selection: state.value.selection }))
     }
     let pendingView: PendingViewAcceptance<ID> | null = null
-    if (this.#controlled.view === true && !sameChartView(state.value.view, this.#controlledValues.view ?? null)
+    if (this.#controlled.view === true && !sameChartView(state.value.view, owned.view ?? null)
       && state.value.view !== null) {
-      const phases = changedViewPhases(this.#controlledValues.view ?? null, state.value.view, 'settled')
+      const phases = changedViewPhases(owned.view ?? null, state.value.view, 'settled')
       commands.push(Object.freeze({ type: 'view-change-requested', view: state.value.view, phase: 'settled' }))
       pendingView = Object.freeze({
-        previous: this.#controlledValues.view ?? null,
+        previous: owned.view ?? null,
         proposed: state.value.view,
         phases,
         requireDomainMatch: true,
@@ -483,6 +526,7 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     commands.push(Object.freeze({ type: 'render-requested', generation: model.generation }))
     const reserved = this.#reservePublication()
     if (!reserved.ok) return reserved
+    if (values !== null) this.#controlledValues = Object.freeze({ ...values })
     this.#model = model
     this.#definition = definition
     this.#viewCapabilities = capabilities
@@ -749,21 +793,25 @@ function controlledValuesFromState<ID extends StableID>(
 
 function controlFlags<ID extends StableID>(values: ChartControlledValues<ID>): ChartControlFlags {
   return Object.freeze({
-    activeDatum: own(values, 'activeDatum'),
-    cursor: own(values, 'cursor'),
-    selection: own(values, 'selection'),
-    view: own(values, 'view'),
+    activeDatum: values.activeDatum !== undefined,
+    cursor: values.cursor !== undefined,
+    selection: values.selection !== undefined,
+    view: values.view !== undefined,
   })
 }
 
-function sameControlledShape<ID extends StableID>(values: ChartControlledValues<ID>, flags: ChartControlFlags): boolean {
-  return own(values, 'activeDatum') === flags.activeDatum
-    && own(values, 'cursor') === flags.cursor
-    && own(values, 'selection') === flags.selection
-    && own(values, 'view') === flags.view
+/** The values an owner gives. A key that is present without a value gives none. */
+function givenValues<ID extends StableID>(values: ChartControlledValues<ID> | undefined): ChartControlledValues<ID> {
+  return Object.fromEntries(Object.entries(values ?? {}).filter(([, value]) => value !== undefined)) as ChartControlledValues<ID>
 }
 
-function own(value: object, key: PropertyKey): boolean { return Object.prototype.hasOwnProperty.call(value, key) }
+function sameControlledShape<ID extends StableID>(values: ChartControlledValues<ID>, flags: ChartControlFlags): boolean {
+  const given = controlFlags(values)
+  return given.activeDatum === flags.activeDatum
+    && given.cursor === flags.cursor
+    && given.selection === flags.selection
+    && given.view === flags.view
+}
 
 function invalidController<T>(message: string): ChartResult<T> {
   return chartFail('construction', 'chart-controller-invalid', message)

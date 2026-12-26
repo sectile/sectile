@@ -3,6 +3,9 @@
 const multipliers = [1, 2, 2.5, 5]
 const tolerance = 1e-9
 
+/** The farthest moment a Date holds, on both sides of the epoch. */
+export const MAXIMUM_EPOCH_MILLISECONDS = 8.64e15
+
 /** The rank of the smallest round step at or above a positive finite `minimum`, otherwise NaN. */
 export function niceRank(minimum: number): number {
   if (!(minimum > 0) || !Number.isFinite(minimum)) return Number.NaN
@@ -31,6 +34,8 @@ export function innerMultiples(minimum: number, maximum: number, rank: number): 
  */
 export function niceExtent(minimum: number, maximum: number, count: number): Readonly<{ minimum: number; maximum: number }> {
   const intervals = Math.max(1, count - 1)
+  // So far from zero that a step is a few of the smallest differences between numbers, no edge is rounder than another.
+  if (Math.max(Math.abs(minimum), Math.abs(maximum)) * Number.EPSILON * 32 > (maximum - minimum) / intervals) return { minimum, maximum }
   const first = niceRank((maximum - minimum) / intervals)
   // Every four ranks multiply the step by ten, so a few coarser steps always fit.
   for (let rank = first; rank < first + 8; rank += 1) {
@@ -38,7 +43,8 @@ export function niceExtent(minimum: number, maximum: number, count: number): Rea
     const start = Math.floor(nudge(minimum / step, 1))
     const end = Math.ceil(nudge(maximum / step, -1))
     if (end - start > intervals) continue
-    const nice = { minimum: niceMultiple(rank, start), maximum: niceMultiple(rank, end) }
+    // An edge that rounding left just inside the extent stays where the extent has it.
+    const nice = { minimum: Math.min(minimum, niceMultiple(rank, start)), maximum: Math.max(maximum, niceMultiple(rank, end)) }
     return Number.isFinite(nice.minimum) && Number.isFinite(nice.maximum) && nice.minimum < nice.maximum ? nice : { minimum, maximum }
   }
   return { minimum, maximum }
@@ -47,10 +53,15 @@ export function niceExtent(minimum: number, maximum: number, count: number): Rea
 /** Whether `value` is a whole multiple of `unit`, within floating-point tolerance. */
 export function wholeMultiple(value: number, unit: number): boolean {
   const ratio = value / unit
-  return Math.abs(ratio - Math.round(ratio)) <= tolerance * Math.max(1, Math.abs(ratio))
+  return Math.abs(ratio - Math.round(ratio)) <= slack(ratio)
 }
 
 // Moves a ratio across a rounding boundary only when floating-point error put it there.
 function nudge(ratio: number, direction: 1 | -1): number {
-  return ratio + direction * tolerance * Math.max(1, Math.abs(ratio))
+  return ratio + direction * slack(ratio)
+}
+
+/** How far rounding may have moved a ratio, which grows with the ratio and never comes near the next whole number. */
+function slack(ratio: number): number {
+  return Math.min(Math.max(tolerance, Math.abs(ratio) * Number.EPSILON * 8), 0.25)
 }

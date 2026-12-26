@@ -15,16 +15,17 @@ import {
   tryValidateChartLayerCoordinate,
 } from '../../contract.js'
 import type { ChartResult } from '../../result.js'
+import type { ChartScaleKind } from '../../scale.js'
 import type { ChartAxisObservations, ResolvedChartAxis } from '../layout/layout.contracts.js'
 import { tryResolveChartAxes } from '../layout/plot.js'
 import type { ChartDatumColumns, ChartLayer, ChartLimits, ChartProfile } from '../model/model.contracts.js'
 import { DEFAULT_CHART_LIMITS, tryNormalizeChartLimits } from '../model/model.limits.js'
 import { tryCommitChartDefinitionModel } from '../model/model.state.js'
 import { chartFail, chartOK } from '../chart.result.js'
-import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './definition.contracts.js'
+import type { ChartBarBodies, ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from './definition.contracts.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
-import { planBarLayers, type PlannedBarLayer } from './bar-planner.js'
+import { planBarLayers, resolveBarBodies, type PlannedBarLayer } from './bar-planner.js'
 
 interface PendingDatum<ID extends StableID> {
   readonly id: ID
@@ -100,7 +101,7 @@ function prepareChartDefinition<Datum, ID extends StableID>(
     axisDefinitions.set(axis.id, axis)
     contributions.set(axis.id, {
       categories: axis.scale === 'categorical' ? new Set() : null,
-      heatmapValues: axis.domain === 'auto' && (axis.scale === 'linear' || axis.scale === 'temporal') ? new Set() : null,
+      heatmapValues: axis.domain === 'auto' && axis.scale !== 'categorical' ? new Set() : null,
       minimum: Number.POSITIVE_INFINITY,
       maximum: Number.NEGATIVE_INFINITY,
     })
@@ -240,17 +241,16 @@ function preflightDefinitionLayers<Datum, ID extends StableID>(
 export function replaceChartDefinition<Datum, ID extends StableID>(
   previous: ChartDefinitionState<ID>,
   input: ChartDefinition<Datum, ID>,
-  limits: ChartLimits = previous.model.limits,
 ): ChartDefinitionState<ID> {
-  return unwrap(tryReplaceChartDefinition(previous, input, limits))
+  return unwrap(tryReplaceChartDefinition(previous, input))
 }
 
+/** Replaces a definition within the limits its model was created with. */
 export function tryReplaceChartDefinition<Datum, ID extends StableID>(
   previous: ChartDefinitionState<ID>,
   input: ChartDefinition<Datum, ID>,
-  limits: ChartLimits = previous.model.limits,
 ): ChartResult<ChartDefinitionState<ID>> {
-  return prepareChartDefinition(input, limits, previous)
+  return prepareChartDefinition(input, previous.model.limits, previous)
 }
 
 function collectLayer<ID extends StableID>(
@@ -430,10 +430,7 @@ function collectLayer<ID extends StableID>(
     if ((xAxis.scale !== 'linear' && xAxis.scale !== 'temporal') || yAxis.scale !== 'linear') {
       return invalidDefinition('Candlesticks require a linear or temporal X axis and a linear Y axis.')
     }
-    const { body } = layer
-    if (body !== undefined && (body === null || typeof body !== 'object'
-      || (body.ratio !== undefined && (!finitePositive(body.ratio) || body.ratio > 1))
-      || (body.maximum !== undefined && !finiteNonNegative(body.maximum)))) {
+    if (!validBody(layer.body)) {
       return invalidDefinition('Candlestick body ratio must be in (0, 1] and its maximum width finite and non-negative.')
     }
     const xSource = axisValueSource(layer.getX, xAxis, 'x')
@@ -496,6 +493,9 @@ function collectLayer<ID extends StableID>(
     const vertical = (layer.orientation ?? 'vertical') === 'vertical'
     if ((vertical ? xAxis.scale : yAxis.scale) !== 'categorical' || (vertical ? yAxis.scale : xAxis.scale) !== 'linear') {
       return invalidDefinition('Vertical bars require categorical X and linear Y axes; horizontal bars require linear X and categorical Y axes.')
+    }
+    if (!validBody(layer.body) || (layer.body?.gap !== undefined && !finiteNonNegative(layer.body.gap))) {
+      return invalidDefinition('Bar body ratio must be in (0, 1], and its maximum thickness and gap finite and non-negative.')
     }
     observe(vertical ? yValues : xValues, 0)
   }
@@ -701,9 +701,14 @@ function compileCategoricalRanges<ID extends StableID>(
     return invalidDefinition('Range categories fall outside their declared domain.')
   }
   const layer = resolvedLayer(definition, 'cartesian-segment', 'exact')
+  const barBodies = definition.kind === 'bar' ? resolveBarBodies(definition.body, plan) : undefined
   return chartOK({
     model: Object.freeze({ id: definition.id, profile: 'cartesian-segment', data: Object.freeze(data) }) as ChartLayer<ID>,
-    layer: plan === undefined ? layer : Object.freeze({ ...layer, barSlot: Object.freeze({ index: plan.slot, count }) }),
+    layer: plan === undefined && barBodies === undefined ? layer : Object.freeze({
+      ...layer,
+      ...(plan === undefined ? {} : { barSlot: Object.freeze({ index: plan.slot, count }) }),
+      ...(barBodies === undefined ? {} : { barBodies }),
+    }),
   })
 }
 
@@ -749,7 +754,7 @@ function heatmapSlots<ID extends StableID>(
     return { values, edges: Float64Array.from({ length: values.length + 1 }, (_, index) => index) }
   }
   const numeric = values as readonly number[]
-  return { values, edges: numericEdges(numeric) }
+  return { values, edges: cellEdges(numeric, axis.scale) }
 }
 
 function expandHeatmapAutoDomains<ID extends StableID>(
@@ -764,7 +769,7 @@ function expandHeatmapAutoDomains<ID extends StableID>(
       continue
     }
     const unique = [...values].sort((left, right) => left - right)
-    const edges = numericEdges(unique)
+    const edges = cellEdges(unique, axis.scale)
     if (!edges.every(Number.isFinite)) return invalidDefinition('Heatmap automatic domain requires finite edges.')
     expanded.push(Object.freeze({
       ...axis,
@@ -776,6 +781,18 @@ function expandHeatmapAutoDomains<ID extends StableID>(
     }))
   }
   return chartOK(Object.freeze(expanded))
+}
+
+/** The edges between cells lie halfway between their values as the axis draws them. */
+function cellEdges(values: readonly number[], scale: ChartScaleKind): Float64Array {
+  if (scale !== 'logarithmic') return numericEdges(values)
+  // A value alone fills the decade on each side, as its axis does. Edges past the range of numbers stay at the value.
+  if (values.length === 1) return Float64Array.of(values[0]! / 10 || values[0]!, Math.min(values[0]! * 10, Number.MAX_VALUE))
+  const exponents = numericEdges(values.map((value) => Math.log10(value)))
+  return exponents.map((exponent, index) => {
+    const edge = 10 ** exponent
+    return edge > 0 && Number.isFinite(edge) ? edge : values[Math.min(index, values.length - 1)] as number
+  })
 }
 
 function numericEdges(values: readonly number[]): Float64Array {
@@ -853,6 +870,7 @@ function sameDefinitionMetadata<ID extends StableID>(
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
       || a.barSlot?.index !== b.barSlot?.index || a.barSlot?.count !== b.barSlot?.count
+      || !sameBarBodies(a.barBodies, b.barBodies) || !sameBody(a.candlestickBody, b.candlestickBody)
       || !sameNumbers(a.lineRuns, b.lineRuns)
       || a.interpolation !== b.interpolation
       || a.sizing?.maximumRadius !== b.sizing?.maximumRadius || a.sizing?.domainMaximum !== b.sizing?.domainMaximum
@@ -863,6 +881,15 @@ function sameDefinitionMetadata<ID extends StableID>(
 
 function sameBarPlacement(left?: ChartBarPlacement, right?: ChartBarPlacement): boolean {
   return left === right || (typeof left === 'object' && typeof right === 'object' && left.stack === right.stack)
+}
+
+function sameBarBodies(left?: ChartBarBodies, right?: ChartBarBodies): boolean {
+  return left === right || (left !== undefined && right !== undefined && left.gap === right.gap
+    && left.slots.length === right.slots.length && left.slots.every((body, slot) => sameBody(body, right.slots[slot])))
+}
+
+function sameBody(left?: ChartBarBodies['slots'][number], right?: ChartBarBodies['slots'][number]): boolean {
+  return left === right || (left?.ratio === right?.ratio && left?.maximum === right?.maximum)
 }
 
 function sameAxisDomain(left: ResolvedChartAxis['domain'], right: ResolvedChartAxis['domain']): boolean {
@@ -879,6 +906,12 @@ function sameNumbers(left: ArrayLike<number> | undefined, right: ArrayLike<numbe
   if (left === undefined || right === undefined || left.length !== right.length) return false
   for (let index = 0; index < left.length; index += 1) if (!Object.is(left[index], right[index])) return false
   return true
+}
+
+function validBody(body: { readonly ratio?: number; readonly maximum?: number } | undefined): boolean {
+  return body === undefined || (body !== null && typeof body === 'object'
+    && (body.ratio === undefined || (finitePositive(body.ratio) && body.ratio <= 1))
+    && (body.maximum === undefined || finiteNonNegative(body.maximum)))
 }
 
 function finiteNonNegative(value: unknown): value is number {

@@ -38,6 +38,12 @@ export type ChartHit<ID extends StableID = StableID> = ChartDatumHit<ID> | Chart
 
 export const DEFAULT_CHART_NEAREST_RADIUS = 40
 
+/**
+ * The reach in pixels inside which a dot counts as pointed at before any line or bar is searched. The projection
+ * does not know how large a host draws a plain point, so this covers the usual dot and a small miss.
+ */
+const DOT_REACH = 8
+
 export const MAXIMUM_CHART_HITS = 256
 
 export interface ChartHitTestDiagnostics {
@@ -125,6 +131,7 @@ const BUBBLE_KIND_MASK = 1 << 7
 const AREA_KIND_MASK = (1 << 2) | (1 << 3) | (1 << 4) | (1 << 6) | BUBBLE_KIND_MASK
 const SEGMENT_KIND_MASK = 1 << 5
 const RADIAL_SEGMENT_KIND_MASK = 1 << 8
+const DOT_KIND_MASK = POINT_KIND_MASK | (1 << 9)
 
 interface MutableDiagnostics {
   visitedIndexNodes: number
@@ -202,6 +209,17 @@ function automaticHits<ID extends StableID>(
     if (hits.candidates.length > 0) return finalizeHits(hits)
   }
   if (index.root >= 0) queryNode(projection, index, index.root, x, y, 0, AREA_KIND_MASK, hits, diagnostics)
+  const pointKinds = DOT_KIND_MASK | (explicitRadius ? BUBBLE_KIND_MASK : 0)
+  // Among dots alone the nearest one answers below, so they are looked up twice only beside other marks.
+  if ((kindMask & DOT_KIND_MASK) !== 0 && (kindMask & ~DOT_KIND_MASK) !== 0) {
+    const dots = createHitCollector(projection, maximumHits, diagnostics)
+    queryNode(projection, index, index.root, x, y, Math.min(nearestRadius, DOT_REACH), DOT_KIND_MASK, dots, diagnostics)
+    if (dots.candidates.length > 0) {
+      if (hits.candidates.length > 0) return stackedHits(finalizeHits(dots), finalizeHits(hits), maximumHits)
+      queryNode(projection, index, index.root, x, y, nearestRadius, pointKinds, hits, diagnostics)
+      return finalizeHits(hits)
+    }
+  }
   if (hits.candidates.length > 0) return finalizeHits(hits)
   const segments = SEGMENT_KIND_MASK | RADIAL_SEGMENT_KIND_MASK
   if ((kindMask & segments) !== 0) {
@@ -215,10 +233,16 @@ function automaticHits<ID extends StableID>(
   nearestBarHits(projection, index, x, y, hits, diagnostics)
   if (hits.candidates.length > 0) return finalizeHits(hits)
 
-  if (index.root >= 0) queryNode(
-    projection, index, index.root, x, y, nearestRadius, POINT_KIND_MASK | (explicitRadius ? BUBBLE_KIND_MASK : 0), hits, diagnostics,
-  )
+  if (index.root >= 0) queryNode(projection, index, index.root, x, y, nearestRadius, pointKinds, hits, diagnostics)
   return finalizeHits(hits)
+}
+
+/** Names the dots and the areas under one position, starting with the kind whose first mark is drawn on top. */
+function stackedHits<ID extends StableID>(
+  dots: readonly ChartHit<ID>[], areas: readonly ChartHit<ID>[], maximumHits: number,
+): readonly ChartHit<ID>[] {
+  const dotsOnTop = (dots[0]?.layerIndex ?? -1) >= (areas[0]?.layerIndex ?? -1)
+  return Object.freeze((dotsOnTop ? [...dots, ...areas] : [...areas, ...dots]).slice(0, maximumHits))
 }
 
 function nearestPolylineHits<ID extends StableID>(
@@ -339,7 +363,7 @@ function retainHit<ID extends StableID>(
   if (!hasPublicHit(collector.projection, batchIndex, primitiveIndex, endpoint)) return
   const batch = collector.projection.batches[batchIndex] as ChartProjectionBatch
   const layerIndex = batch.layerIndex
-  const reverseOrder = (batch.type === 'rectangle' && batch.hit === 'exact') || (batch.type === 'arc' && batch.hit === 'outer-first')
+  const reverseOrder = paintsOver(batch)
   const primitiveOrder = batch.type === 'polyline' && batch.hit === 'radial'
     ? hitRepresentativeIndex(batch, primitiveIndex, endpoint) : reverseOrder ? -primitiveIndex : primitiveIndex
   const dedupeID = batch.type === 'polygon' || (batch.type === 'polyline' && batch.draw !== undefined)
@@ -371,6 +395,19 @@ function retainHit<ID extends StableID>(
   worst.dedupeID = dedupeID
   if (dedupeID !== undefined) (collector.deduped ??= new Map()).set(dedupeID, worst)
   siftHitDown(heap, duplicate === undefined ? 0 : heap.indexOf(duplicate))
+}
+
+/** Whether the marks of a batch cover each other as they are painted, so that the last of those at a point is the one on top. */
+function paintsOver(batch: ChartProjectionBatch): boolean {
+  switch (batch.type) {
+    case 'rectangle': return batch.hit === 'exact'
+    case 'arc': return batch.hit === 'outer-first'
+    case 'point': return batch.radii !== undefined
+    case 'cell': return true
+    // Ribbons cross each other. The triangles of a band or a radar series are parts of one shape.
+    case 'polygon': return batch.hit !== 'radial' && batch.knotX === undefined
+    case 'polyline': return false
+  }
 }
 
 function hasPublicHit<ID extends StableID>(
@@ -577,11 +614,12 @@ function exactHit(
   const angle = normalizedAngle(Math.atan2(dy, dx))
   const rawStart = batch.arcs[offset + 4] as number
   const rawEnd = batch.arcs[offset + 5] as number
+  if (rawEnd <= rawStart) return null
   if (batch.hit === 'outer-first') {
     const packedAngle = Math.fround(angle)
     const onSeam = packedAngle === 0 && rawEnd === Math.fround(Math.PI * 2)
     const edgeTolerance = Math.max(distance, outer) * Number.EPSILON * 4
-    if (outer <= inner || rawEnd <= rawStart || distance < inner - edgeTolerance || distance > outer + edgeTolerance
+    if (outer <= inner || distance < inner - edgeTolerance || distance > outer + edgeTolerance
       || (!onSeam && (packedAngle < rawStart || packedAngle > rawEnd))) return null
     return { distanceSquared: 0, endpoint: 0 }
   }
@@ -683,7 +721,8 @@ export function queryChartColumn<ID extends StableID>(
   let candidates: (ChartColumnHit<ID> & { readonly distance: number })[] = []
   for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex++) {
     const batch = projection.batches[batchIndex]!
-    if (batch.type !== 'polyline') continue
+    // An observation between two gaps of a line is drawn as a dot of its own part.
+    if (batch.type !== 'polyline' && !(batch.type === 'point' && batch.part !== undefined)) continue
     for (let index = 0; index < batch.identityIndices.length; index++) {
       const px = batch.positions[index * 2]!, py = batch.positions[index * 2 + 1]!
       const identityIndex = batch.identityIndices[index]!
@@ -699,8 +738,12 @@ export function queryChartColumn<ID extends StableID>(
     }
   }
   if (candidates.length === 0) return null
-  const best = candidates.reduce((closest, candidate) => candidate.distance < closest.distance ? candidate : closest)
-  const kept = previousLayerIndex === undefined ? undefined : candidates.find(candidate => candidate.layerIndex === previousLayerIndex)
+  let best = candidates[0]!
+  let kept: typeof best | undefined
+  for (const candidate of candidates) {
+    if (candidate.distance < best.distance) best = candidate
+    if (candidate.layerIndex === previousLayerIndex && (kept === undefined || candidate.distance < kept.distance)) kept = candidate
+  }
   const { distance: _distance, ...chosen } = kept && kept.distance - best.distance < hysteresis ? kept : best
   return Object.freeze(chosen)
 }

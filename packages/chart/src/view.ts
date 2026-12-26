@@ -1,5 +1,6 @@
 export {
   advanceChartCategoricalGesture,
+  chartAxisRegion,
   chartAxisView,
   createChartAxisViewState,
   reconcileChartAxisViewState,
@@ -7,6 +8,7 @@ export {
   tryCreateChartAxisViewState,
 } from './internal/interaction/interaction.view.js'
 export type {
+  ChartAxisRegion,
   ChartAxisViewCapability,
   ChartCategoricalGestureRange,
   ChartViewAction,

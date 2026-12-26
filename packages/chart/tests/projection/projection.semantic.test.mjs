@@ -723,6 +723,109 @@ test('preserves heatmap data geometry while value colors and datum delta update'
   assert.equal(after.diagnostics.reusedBatches, 1)
 })
 
+test('heatmap cells of a logarithmic axis stay positive and meet halfway as the axis draws them', () => {
+  const definition = (columns) => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'column', orientation: 'x', scale: 'logarithmic', field: 'column' },
+      { id: 'row', orientation: 'y', scale: 'categorical', field: 'row' },
+    ] },
+    layers: [{ id: 'heat', kind: 'heatmap', xAxis: 'column', yAxis: 'row',
+      data: columns.map((column, index) => ({ id: `cell-${index}`, column, row: 'R1', value: index })) }],
+  })
+  const viewport = { width: 240, height: 160 }
+  const frame = createChartProjection(createChartDefinition(definition([1, 10, 100])), { viewport })
+  const [x, , width] = frame.batches[0].cells
+  const { plot } = frame.layout
+  assert.ok(Math.abs(x - plot.x) < 0.01 && Math.abs(width - plot.width / 3) < 0.01, `${x} ${width}`)
+  assert.equal(frame.batches[0].identityIndices.length, 3)
+  const single = createChartProjection(createChartDefinition(definition([5])), { viewport })
+  assert.ok(Math.abs(single.batches[0].cells[2] - single.layout.plot.width) < 0.01)
+  const smallest = createChartProjection(createChartDefinition(definition([Number.MIN_VALUE, 1])), { viewport })
+  assert.equal(smallest.batches[0].identityIndices.length, 2)
+})
+
+test('marks without extent stay in the picture at every place of the data and edge of the view', () => {
+  const viewport = { width: 240, height: 160 }
+  const bars = (values) => createChartProjection(createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' }, { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: [{ id: 'bar', kind: 'bar', xAxis: 'x', yAxis: 'y', data: values.map((y, index) => ({ id: index, x: `c${index}`, y })) }],
+  }), { viewport })
+  // A bar of zero lies on the lower edge of the view, wherever it stands among the others.
+  for (const values of [[0, 5, 5, 5, 5], [5, 5, 0, 5, 5], [5, 5, 5, 5, 0], [0, 0, 0, 0, 0]]) {
+    assert.deepEqual([...bars(values).batches[0].identityIndices], [0, 1, 2, 3, 4], String(values))
+  }
+  // A candle that did not move all day, at the edge of the prices in view.
+  const candles = createChartProjection(createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear' },
+      { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 10, maximum: 20 } },
+    ] },
+    layers: [{ id: 'candle', kind: 'candlestick', xAxis: 'x', yAxis: 'y', data: [
+      { id: 'moved', x: 1, open: 12, high: 18, low: 11, close: 15 }, { id: 'flat', x: 2, open: 10, high: 10, low: 10, close: 10 },
+      { id: 'other', x: 3, open: 12, high: 18, low: 11, close: 15 },
+    ] }],
+  }), { viewport })
+  assert.equal(candles.batches[0].identityIndices.length, 3)
+})
+
+test('a dense line reaches both edges of the plot while the view cuts it', () => {
+  const chart = createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: [{ id: 'line', kind: 'line', xAxis: 'x', yAxis: 'y',
+      data: Array.from({ length: 4_000 }, (_, index) => ({ id: index, x: index, y: index % 7 })) }],
+  })
+  const view = createChartAxisViewState(chart.axes, [{ axisID: 'x', initial: { kind: 'continuous', minimum: 100.5, maximum: 3_900.5 } }])
+  const frame = createChartProjection(chart, { viewport: { width: 240, height: 160 }, view, maximumRepresentatives: 1_000 })
+  const { plot } = frame.layout
+  const xs = frame.batches.flatMap((batch) => [...batch.positions].filter((_, index) => index % 2 === 0))
+  assert.ok(Math.min(...xs) <= plot.x, `${Math.min(...xs)}`)
+  assert.ok(Math.max(...xs) >= plot.x + plot.width, `${Math.max(...xs)} of ${plot.x + plot.width}`)
+})
+
+test('the delta names the box and the candle whose whiskers alone moved', () => {
+  const viewport = { width: 240, height: 160 }
+  const axes = (scale) => [
+    { id: 'x', orientation: 'x', scale },
+    { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 40 } },
+  ]
+  const candle = (high) => ({ coordinate: { kind: 'cartesian', axes: axes('linear') }, layers: [{ id: 'candle', kind: 'candlestick', xAxis: 'x', yAxis: 'y', data: [
+    { id: 'a', x: 1, open: 12, high, low: 11, close: 15 }, { id: 'b', x: 2, open: 12, high: 18, low: 11, close: 15 },
+  ] }] })
+  const box = (median, maximum) => ({ coordinate: { kind: 'cartesian', axes: axes('categorical') }, layers: [{ id: 'box', kind: 'box', xAxis: 'x', yAxis: 'y', data: [
+    { id: 'a', x: 'a', summary: [5, 10, median, 20, maximum] }, { id: 'b', x: 'b', summary: [5, 10, 15, 20, 25] },
+  ] }] })
+  for (const [first, second] of [[candle(18), candle(30)], [box(15, 25), box(15, 30)], [box(15, 25), box(12, 25)]]) {
+    const initial = createChartDefinition(first)
+    const before = createChartProjection(initial, { viewport })
+    const after = createChartProjection(replaceChartDefinition(initial, second), { viewport, previous: before })
+    assert.deepEqual(after.delta, { enter: [], update: ['a'], exit: [] })
+  }
+})
+
+test('heatmap data geometry follows the coordinates of its cells', () => {
+  const definition = (columns, scale = 'linear') => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'column', orientation: 'x', scale, field: 'column' },
+      { id: 'row', orientation: 'y', scale: 'categorical', field: 'row' },
+    ] },
+    layers: [{ id: 'heat', kind: 'heatmap', xAxis: 'column', yAxis: 'row',
+      data: columns.map((column, index) => ({ id: `cell-${index}`, column, row: 'R1', value: index })) }],
+  })
+  const viewport = { width: 240, height: 160 }
+  const initial = createChartDefinition(definition([1, 2, 3]))
+  const before = createChartProjection(initial, { viewport })
+  const after = createChartProjection(replaceChartDefinition(initial, definition([10, 20, 30])), { viewport, previous: before })
+  const fresh = createChartProjection(createChartDefinition(definition([10, 20, 30])), { viewport })
+  assert.deepEqual(after.dataBatches[0].geometry, fresh.dataBatches[0].geometry)
+  assert.deepEqual([...after.dataBatches[0].geometry.bounds.subarray(0, 4)], [5, 0, 15, 1])
+  assert.deepEqual(after.delta, { enter: [], update: ['cell-0', 'cell-1', 'cell-2'], exit: [] })
+  assert.equal(after.diagnostics.reusedBatches, 0)
+})
+
 test('keeps retained data geometry collision-safe for distinct representative selections', () => {
   const data = Array.from({ length: 100_000 }, (_, index) => ({
     id: index,

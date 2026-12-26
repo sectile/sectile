@@ -9,6 +9,24 @@ const options = () => ({ model: { layers: [{ id: 'points', profile: 'point', dat
   { id: 1, x: 0, y: 0 }, { id: '1', x: 1, y: 1 },
 ] }] } })
 
+test('a value written as undefined is neither given nor controlled', () => {
+  const controller = createChartController({ ...options(), viewCapabilities: { zoom: true },
+    initialValues: { view: undefined, activeDatum: 1 }, controlled: { selection: undefined, cursor: undefined } })
+  assert.equal(controller.getSnapshot().state.activeDatum, 1)
+  assert.equal(controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: [1] } }).ok, true)
+  assert.deepEqual(controller.getSnapshot().state.selection, { type: 'points', ids: [1] })
+  assert.equal(controller.syncControlledValues({ selection: undefined }).ok, true)
+  controller.dispose()
+  const definition = { coordinate: { kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' },
+  ] }, layers: [{ id: 'line', kind: 'line', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 9, y: 5 }] }] }
+  for (const values of [{ initialValues: { view: undefined } }, { controlled: { view: undefined } }]) {
+    const zoomable = createChartController({ definition, viewCapabilities: [{ axisID: 'x' }], ...values })
+    assert.deepEqual(zoomable.getSnapshot().state.view?.axes.map(({ axisID }) => axisID), ['x'])
+    zoomable.dispose()
+  }
+})
+
 test('projection cache keys retain the same captured viewport and representative demand', () => {
   const controller = createChartController(options())
   let widthReads = 0
@@ -129,6 +147,84 @@ test('controlled identity state reconciles to a new model domain and requests ow
   })
   assert.equal(accepted.ok, true)
   assert.equal(accepted.value, replaced.value)
+})
+
+const chartOf = (rows, scale = 'linear') => ({
+  coordinate: { kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale, field: 'x' }, { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+  ] },
+  layers: [{ id: 'series', kind: scale === 'categorical' ? 'bar' : 'line', xAxis: 'x', yAxis: 'y', data: rows }],
+})
+const rowsOf = (values) => values.map((x) => ({ id: `row-${x}`, x, y: 1 }))
+const enabled = [{ axisID: 'x' }, { axisID: 'y' }]
+
+test('a selected range keeps the part that new data still has', () => {
+  const controller = createChartController({ definition: chartOf(rowsOf([0, 50, 100])), viewCapabilities: enabled })
+  const select = (start, end) => controller.dispatch({ type: 'set-selection', selection: { type: 'axis-interval', axisID: 'x', start, end } })
+  const replace = (rows, scale) => {
+    const replaced = controller.replaceDefinition(chartOf(rows, scale))
+    assert.equal(replaced.ok, true)
+    return replaced.value.state.selection
+  }
+  assert.equal(select(40, 90).ok, true)
+  assert.deepEqual(replace(rowsOf([0, 60])), { type: 'axis-interval', axisID: 'x', start: 40, end: 60 })
+  assert.deepEqual(replace(rowsOf([0, 30])), { type: 'points', ids: [] })
+  assert.equal(select(10, 40).ok, false)
+  assert.equal(select(10, 20).ok, true)
+  assert.deepEqual(replace(rowsOf(['a']), 'categorical'), { type: 'points', ids: [] })
+
+  replace(rowsOf(['a', 'b', 'c', 'd']), 'categorical')
+  assert.equal(select(1, 3).ok, true)
+  assert.deepEqual(replace(rowsOf(['z', 'a', 'b', 'c', 'd']), 'categorical'), { type: 'axis-interval', axisID: 'x', start: 2, end: 4 })
+  assert.deepEqual(replace(rowsOf(['c', 'd']), 'categorical'), { type: 'axis-interval', axisID: 'x', start: 0, end: 1 })
+  assert.deepEqual(replace(rowsOf(['d']), 'categorical'), { type: 'points', ids: [] })
+  controller.dispose()
+})
+
+test('an owner is asked to follow when new data cuts its range', () => {
+  const selection = { type: 'axis-interval', axisID: 'x', start: 40, end: 90 }
+  const controller = createChartController({ definition: chartOf(rowsOf([0, 50, 100])), viewCapabilities: enabled, controlled: { selection } })
+  const commands = []
+  controller.subscribeCommands((command) => commands.push(command))
+  const replaced = controller.replaceDefinition(chartOf(rowsOf([0, 60])))
+  assert.equal(replaced.ok, true)
+  const proposal = commands.find(({ type }) => type === 'selection-change-requested')
+  assert.deepEqual(proposal.selection, { ...selection, end: 60 })
+  assert.equal(controller.syncControlledValues({ selection: proposal.selection }).ok, true)
+  controller.dispose()
+})
+
+test('values that arrive with their data are taken together', () => {
+  const data = (...ids) => ({ layers: [{ id: 'points', profile: 'point', data: ids.map((id, x) => ({ id, x, y: 0 })) }] })
+  const controller = createChartController({ model: data('a', 'b'), controlled: { cursor: 'a', activeDatum: null } })
+  const commands = []
+  controller.subscribeCommands((command) => commands.push(command))
+  const requests = () => commands.splice(0).filter(({ type }) => type.endsWith('-change-requested'))
+
+  const arrived = controller.replaceModel(data('b', 'c'), { controlled: { cursor: 'c', activeDatum: 'b' } })
+  assert.equal(arrived.ok, true)
+  assert.equal(arrived.value.state.cursor, 'c')
+  assert.equal(arrived.value.state.activeDatum, 'b')
+  assert.deepEqual(requests(), [])
+
+  // The new data has no such point: the owner is told what is left instead of keeping the old data on screen.
+  const missing = controller.replaceModel(data('d'), { controlled: { cursor: 'c', activeDatum: 'd' } })
+  assert.equal(missing.ok, true)
+  assert.equal(missing.value.state.cursor, null)
+  assert.equal(missing.value.state.activeDatum, 'd')
+  assert.deepEqual(requests().map(({ type, id }) => [type, id]), [['cursor-change-requested', null]])
+
+  const patched = controller.applyPatch({ operations: [{ type: 'insert', layerID: 'points', index: 1, data: [{ id: 'e', x: 1, y: 0 }] }] },
+    { controlled: { cursor: 'e', activeDatum: null } })
+  assert.equal(patched.ok, true)
+  assert.equal(patched.value.state.cursor, 'e')
+  assert.deepEqual(requests(), [])
+
+  const { revision } = patched.value
+  assert.equal(controller.replaceModel(data('a'), { controlled: { cursor: 'a' } }).ok, false)
+  assert.equal(controller.replaceModel(data('a'), { controlled: { cursor: 'a', activeDatum: null }, expectedRevision: revision - 1 }).error.code, 'stale-revision')
+  assert.equal(controller.getModel().size, 2)
+  controller.dispose()
 })
 
 test('initial values seed state without claiming controlled ownership', () => {

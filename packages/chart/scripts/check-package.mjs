@@ -29,7 +29,9 @@ for (const path of await files('dist')) {
 // and the candlestick layer brings it to 332,399 bytes. Rounded automatic linear domains and the
 // per-bar category slot bring it to 335,304 bytes. Allocation-free hierarchy reads, a packed query
 // hierarchy with natively sorted Morton keys, and float-bit geometry keys bring it to 338,923 bytes.
-assert.ok(javascriptBytes < 339_500, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// The body of a bar inside its slot, ranges and spans fitted to the data, the order of the marks
+// under a press, and bins told apart by their index bring it to 352,891 bytes.
+assert.ok(javascriptBytes < 354_500, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

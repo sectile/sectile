@@ -11,7 +11,8 @@ import {
   IDENTITY_CHART_VIEW_TRANSFORM,
   tryCreateChartViewTransform,
 } from '../../scale.js'
-import type { ChartDefinitionState, ResolvedChartLayer } from '../definition/definition.contracts.js'
+import type { ChartBarBodies, ChartDefinitionState, ResolvedChartLayer } from '../definition/definition.contracts.js'
+import { placeBarBody } from '../definition/bar-planner.js'
 import type {
   ChartAxisLayout,
   ChartPlotInsets,
@@ -896,8 +897,11 @@ function projectDefinitionLayer<ID extends StableID>(
     interval ? 'exact' : xAxis.axis.scale === 'categorical' ? 'category-x' : 'category-y')
   else batch = projectDefinitionCells(layer, semantics, layerIndex, selected, xScale, yScale, transform)
   if (!batch.ok) return batch
-  const exact = clip === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
-    : { batch: decorateExactBatch(model, batch.value, revision, selected), dataBatch: null }
+  const bodies = semantics.barBodies
+  // Bodies are sized in pixels, so no data geometry can stand in for them.
+  const exact = clip === undefined && bodies === undefined ? createExactProjectionBatch(model, layer, semantics, batch.value, revision)
+    : { batch: decorateExactBatch(model, bodies === undefined || batch.value.type !== 'rectangle' ? batch.value
+      : placeBars(batch.value, bodies, semantics.barSlot?.index ?? 0, xAxis.axis.scale === 'categorical' ? xAxis : yAxis, transform), revision, selected), dataBatch: null }
   return chartOK({ batch: exact.batch, dataBatch: exact.dataBatch, representedDatums: selected.length, emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
 }
 
@@ -1099,6 +1103,8 @@ interface DataGeometryCacheEntry {
   readonly selectionToken: object
   readonly identityIndices: Uint32Array
   readonly aggregateBounds?: Float64Array
+  /** The cell edges the geometry was read from. The packed layer knows cells only by column and row. */
+  readonly heatmap?: ResolvedChartLayer['heatmap']
 }
 
 const dataGeometryCache = new WeakMap<object, Map<string, DataGeometryCacheEntry>>()
@@ -1141,8 +1147,10 @@ function resolveDataGeometryCacheEntry<ID extends StableID>(
   let retained = dataGeometryCache.get(layer.owner.geometryToken)
   if (retained === undefined) { retained = new Map(); dataGeometryCache.set(layer.owner.geometryToken, retained) }
   const cached = retained.get(key)
-  if (cached !== undefined && sameDataGeometrySelection(cached, batch)) return cached
-  const entry = dataGeometryCacheEntry(batch, buildDataGeometry(layer, semantics, batch))
+  const { heatmap } = semantics
+  if (cached !== undefined && sameNumbers(cached.heatmap?.xEdges, heatmap?.xEdges) && sameNumbers(cached.heatmap?.yEdges, heatmap?.yEdges)
+    && sameDataGeometrySelection(cached, batch)) return cached
+  const entry = dataGeometryCacheEntry(batch, buildDataGeometry(layer, semantics, batch), heatmap)
   if (cached === undefined && retained.size >= MAX_DATA_GEOMETRIES_PER_OWNER) retained.delete(retained.keys().next().value as string)
   retained.set(key, entry)
   return entry
@@ -1151,6 +1159,7 @@ function resolveDataGeometryCacheEntry<ID extends StableID>(
 function dataGeometryCacheEntry(
   batch: ChartProjectionBatch,
   geometry: ChartDataGeometry,
+  heatmap: ResolvedChartLayer['heatmap'],
 ): DataGeometryCacheEntry {
   const representatives = batch.representatives ?? []
   let aggregateBounds: Float64Array | undefined
@@ -1172,11 +1181,13 @@ function dataGeometryCacheEntry(
     selectionToken: Object.freeze({}),
     identityIndices: batch.identityIndices,
     ...(aggregateBounds === undefined ? {} : { aggregateBounds }),
+    ...(heatmap === undefined ? {} : { heatmap }),
   })
 }
 
-function sameIdentityIndices(left: Uint32Array, right: Uint32Array): boolean {
-  if (left.length !== right.length) return false
+function sameNumbers(left: ArrayLike<number> | undefined, right: ArrayLike<number> | undefined): boolean {
+  if (left === right) return true
+  if (left === undefined || right === undefined || left.length !== right.length) return false
   for (let index = 0; index < right.length; index += 1) {
     if (left[index] !== right[index]) return false
   }
@@ -1187,7 +1198,7 @@ function sameDataGeometrySelection(
   cached: DataGeometryCacheEntry,
   batch: ChartProjectionBatch,
 ): boolean {
-  if (!sameIdentityIndices(cached.identityIndices, batch.identityIndices)) return false
+  if (!sameNumbers(cached.identityIndices, batch.identityIndices)) return false
   const representatives = batch.representatives ?? []
   if (cached.aggregateBounds === undefined) {
     return !representatives.some((representative) => representative.kind === 'aggregate')
@@ -1512,6 +1523,15 @@ function representativeLayers<ID extends StableID>(
       if (representative?.kind !== 'datum') continue
       record(representative.id as ID, dataFingerprint(dataBatch, batch, index))
     }
+    if (batch.type !== 'polyline' || batch.draw === undefined) continue
+    // Whiskers, medians and wicks are segments of a single datum. The ones between two observations belong to neither.
+    const { segments, endpoints } = batch.draw
+    for (let segment = 0; segment < endpoints.length / 2; segment += 1) {
+      const endpoint = endpoints[segment * 2] as number
+      const representative = batch.representatives?.[endpoint]
+      if (endpoint !== endpoints[segment * 2 + 1] || representative?.kind !== 'datum') continue
+      record(representative.id as ID, `segment:${segments.subarray(segment * 4, segment * 4 + 4).join(',')}`)
+    }
   }
   return output
 }
@@ -1709,6 +1729,27 @@ function projectRectangles<ID extends StableID>(
     identities[output] = layer.identityOffset + (layer.identityIndices[source] as number)
   }
   return chartOK({ type: 'rectangle', layerIndex, rectangles, identityIndices: identities, ...(hit === undefined ? {} : { hit }) })
+}
+
+/** Moves the bars of a batch from their slots to the bodies inside them. Category windows hold whole slots, so no bar is cut. */
+function placeBars<ID extends StableID>(
+  batch: ChartRectangleBatch, bodies: ChartBarBodies, slot: number, axis: ChartAxisLayout<ID>, transform: ChartViewTransform,
+): ChartRectangleBatch {
+  const vertical = batch.hit === 'category-x'
+  const component = vertical ? 0 : 1
+  const { geometryDomain, range } = axis.descriptor
+  const direction = range.end - range.start
+  const size = Math.abs(direction) * (vertical ? transform.xScale : transform.yScale)
+    / (geometryDomain.maximum - geometryDomain.minimum) / bodies.slots.length
+  const [offset, thickness] = placeBarBody(bodies, slot, size)
+  // Slots run toward smaller positions on an axis that is drawn upward.
+  const shift = direction > 0 ? offset - slot * size : (slot + 1) * size - offset - thickness
+  const rectangles = batch.rectangles.slice()
+  for (let at = component; at < rectangles.length; at += CHART_RECTANGLE_STRIDE) {
+    rectangles[at] = (rectangles[at] as number) + shift
+    rectangles[at + 2] = thickness
+  }
+  return { ...batch, rectangles }
 }
 
 function rectangleExceedsBounds(layer: PackedChartLayer, source: number, bounds: PackedSelectionBounds): boolean {

@@ -9,11 +9,13 @@ import {
   tryCreateChartViewState,
 } from '../../contract.js'
 import type { ChartResult } from '../../result.js'
-import type { ResolvedChartAxis } from '../layout/layout.contracts.js'
+import type { ChartAxisLayout, ResolvedChartAxis } from '../layout/layout.contracts.js'
 import { chartFail, chartOK } from '../chart.result.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
-import { normalizeTrailingView, sameAxisBase, sameWindow, trailingSpan, windowEnd, windowStart } from './view-contract.js'
+import {
+  normalizeTrailingView, sameAxisBase, sameWindow, trailingSpan, viewSpanLimits, windowBounds, windowEnd, windowStart, withinSpanLimits,
+} from './view-contract.js'
 
 export interface ChartAxisViewCapability<ID extends StableID = StableID> {
   readonly axisID: ID
@@ -47,7 +49,42 @@ export interface ChartViewTransition<ID extends StableID = StableID> {
   readonly work: ChartViewWork
 }
 
+/** The part of an axis between two plot positions, as a window and as the positions of its ends. */
+export interface ChartAxisRegion {
+  /** Null while nothing of the axis lies between the positions. */
+  readonly window: ChartAxisViewWindow | null
+  readonly start: number
+  readonly end: number
+}
+
 const stateIndexes = new WeakMap<object, ReadonlyMap<StableID, number>>()
+
+/**
+ * Reads the region between two plot positions, such as the ends of a drag. A position outside the plot counts as
+ * its edge, and a category axis gives the whole slots the positions touch, so a preview and what is committed agree.
+ */
+export function chartAxisRegion<ID extends StableID>(axis: ChartAxisLayout<ID>, first: number, second: number): ChartAxisRegion {
+  const { geometryDomain, range } = axis.descriptor
+  const low = Math.min(range.start, range.end)
+  const high = Math.max(range.start, range.end)
+  const from = Math.max(low, Math.min(high, Math.min(first, second)))
+  const to = Math.max(low, Math.min(high, Math.max(first, second)))
+  const value = (position: number): number => position === range.start ? geometryDomain.minimum
+    : position === range.end ? geometryDomain.maximum
+      : Math.max(geometryDomain.minimum, Math.min(geometryDomain.maximum, axis.geometryScale.invert(position) ?? geometryDomain.minimum))
+  const [minimum, maximum] = range.start < range.end ? [value(from), value(to)] : [value(to), value(from)]
+  if (axis.axis.scale !== 'categorical') {
+    return Object.freeze({ window: minimum < maximum ? Object.freeze({ kind: 'continuous', minimum, maximum }) : null, start: from, end: to })
+  }
+  const start = Math.floor(minimum + SLOT_ERROR)
+  const end = Math.ceil(maximum - SLOT_ERROR)
+  if (end <= start) return Object.freeze({ window: null, start: from, end: to })
+  const edges = [start, end].map((slot) => axis.geometryScale.normalize(slot) ?? from).sort((left, right) => left - right)
+  return Object.freeze({ window: Object.freeze({ kind: 'categorical', start, end }), start: edges[0] as number, end: edges[1] as number })
+}
+
+/** The share of a slot that counts as rounding of a position on its boundary. */
+const SLOT_ERROR = 1e-6
 
 export function createChartAxisViewState<ID extends StableID>(
   axes: readonly ResolvedChartAxis<ID>[],
@@ -67,6 +104,8 @@ export function tryCreateChartAxisViewState<ID extends StableID>(
     if (capability === null || typeof capability !== 'object') return invalidView('Chart axis view capability must be an object.')
     const axis = available.get(capability.axisID)
     if (axis === undefined) return chartFail('construction', 'chart-axis-missing', 'Chart axis view capability references a missing axis.', { id: capability.axisID })
+    // An axis without categories has nothing to look at, so it has no view until the first category arrives.
+    if (axis.domain.kind === 'categorical' && axis.domain.values.length === 0) continue
     const base = baseWindow(axis)
     const trailing = capability.trailing === undefined ? undefined : normalizeTrailingView(capability.trailing, axis.scale)
     if (trailing === null || (trailing !== undefined && capability.initial !== undefined)) return invalidView('Invalid trailing view for this scale or initial window.')
@@ -83,7 +122,11 @@ export function tryCreateChartAxisViewState<ID extends StableID>(
       ...(axis.domain.kind === 'categorical' ? { categories: axis.domain.values } : {}),
       revision: 0,
     }
-    const initial = capability.initial ?? (trailing === undefined ? base : trailingWindow(view))
+    // The first window is brought into the data and the span limits as every later one is.
+    if (capability.initial !== undefined && !compatibleWindow(view, capability.initial)) return invalidView('Initial chart axis view window does not match the axis scale.')
+    const initial = capability.initial !== undefined ? constrainWindow(view, capability.initial, 0.5)
+      : trailing !== undefined ? trailingWindow(view)
+        : constrainWindow(view, base, view.update === 'follow-end' ? 1 : 0)
     views.push({ ...view, initial, visible: initial,
       followingEnd: view.update === 'follow-end' && windowEnd(initial) === windowEnd(base) })
   }
@@ -307,9 +350,7 @@ export function advanceChartCategoricalGesture(
   const anchor = 'fraction' in movement ? 0.5 : movement.anchor
   const baseStart = windowStart(axis.base)
   const baseEnd = windowEnd(axis.base)
-  const limits = spanLimits(axis, baseEnd - baseStart)
-  const minimum = Math.max(1, Math.ceil(limits.minimum))
-  const maximum = Math.floor(limits.maximum)
+  const { minimum, maximum } = viewSpanLimits(axis, baseEnd - baseStart)
   const span = 'fraction' in movement ? width : Math.min(maximum, Math.max(minimum, width / movement.factor))
   const start = 'fraction' in movement
     ? range.start + Math.max(baseStart - range.start, Math.min(baseEnd - range.end, width * movement.fraction))
@@ -340,7 +381,7 @@ function zoomWindow<ID extends StableID>(axis: ChartAxisView<ID>, factor: number
   const base = transformed(axis, axis.base)
   const currentSpan = current.end - current.start
   const baseSpan = base.end - base.start
-  const limits = spanLimits(axis, baseSpan)
+  const limits = viewSpanLimits(axis, baseSpan)
   let span: number
   if (factor <= currentSpan / limits.maximum) span = limits.maximum
   else if (limits.minimum > 0 && factor >= currentSpan / limits.minimum) span = limits.minimum
@@ -358,6 +399,8 @@ function zoomWindow<ID extends StableID>(axis: ChartAxisView<ID>, factor: number
 }
 
 function constrainWindow<ID extends StableID>(axis: ChartAxisView<ID>, window: ChartAxisViewWindow, anchor: number): ChartAxisViewWindow {
+  // A window that fits keeps its exact ends.
+  if (validDerivedWindow(axis, window)) return copyWindow(window)
   const desired = transformed(axis, window)
   return fromTransformed(axis, constrainTransformed(axis, desired.start, desired.end, anchor))
 }
@@ -371,9 +414,10 @@ function constrainTransformed<ID extends StableID>(
 ): { readonly start: number; readonly end: number } {
   const base = transformed(axis, axis.base)
   const baseSpan = base.end - base.start
-  const limits = spanLimits(axis, baseSpan)
+  const limits = viewSpanLimits(axis, baseSpan)
   const requested = Math.max(0, inputEnd - inputStart)
   const span = Math.max(limits.minimum, Math.min(limits.maximum, requested))
+  if (span >= baseSpan) return base
   const anchored = inputStart + requested * anchor
   let start = anchored - span * anchor
   let end = start + span
@@ -388,24 +432,19 @@ function constrainTransformed<ID extends StableID>(
   return { start, end }
 }
 
-function spanLimits<ID extends StableID>(axis: ChartAxisView<ID>, baseSpan: number): { readonly minimum: number; readonly maximum: number } {
-  return {
-    minimum: Math.min(baseSpan, axis.minimumSpan ?? (axis.scale === 'categorical' ? 1 : 0)),
-    maximum: Math.min(baseSpan, axis.maximumSpan ?? baseSpan),
-  }
-}
-
 function validDerivedWindow<ID extends StableID>(axis: ChartAxisView<ID>, window: ChartAxisViewWindow): boolean {
   if (!compatibleWindow(axis, window)) return false
   const base = transformed(axis, axis.base)
   const visible = transformed(axis, window)
-  const baseSpan = base.end - base.start
-  const span = visible.end - visible.start
-  const limits = spanLimits(axis, baseSpan)
-  return finite(base.start) && finite(base.end) && finite(baseSpan) && baseSpan > 0
-    && finite(visible.start) && finite(visible.end) && finite(span) && span > 0
-    && visible.start >= base.start && visible.end <= base.end
-    && span >= limits.minimum && span <= limits.maximum
+  return finite(base.end - base.start) && finite(visible.end - visible.start)
+    && windowStart(window) >= windowStart(axis.base) && windowEnd(window) <= windowEnd(axis.base)
+    && withinSpanLimits(axis, window)
+}
+
+function copyWindow(window: ChartAxisViewWindow): ChartAxisViewWindow {
+  return Object.freeze(window.kind === 'categorical'
+    ? { kind: 'categorical', start: window.start, end: window.end }
+    : { kind: 'continuous', minimum: window.minimum, maximum: window.maximum })
 }
 
 function latestWindow<ID extends StableID>(axis: ChartAxisView<ID>): ChartAxisViewWindow {
@@ -421,25 +460,24 @@ function trailingWindow<ID extends StableID>(axis: ChartAxisView<ID>): ChartAxis
   const trailing = axis.trailing as ChartTrailingViewWindow
   const end = windowEnd(base)
   const baseSpan = end - windowStart(base)
-  const { minimum, maximum } = spanLimits(axis, baseSpan)
+  const { minimum, maximum } = viewSpanLimits(axis, baseSpan)
   const span = Math.max(minimum, Math.min(maximum, trailingSpan(trailing)))
   return fromTransformed(axis, { start: span === baseSpan ? windowStart(base) : end - span, end })
 }
 
 function transformed<ID extends StableID>(axis: ChartAxisView<ID>, window: ChartAxisViewWindow): { readonly start: number; readonly end: number } {
-  const start = windowStart(window)
-  const end = windowEnd(window)
-  return axis.scale === 'logarithmic'
-    ? { start: Math.log(start), end: Math.log(end) }
-    : { start, end }
+  return windowBounds(axis.scale, window)
 }
 
+/** Gives a window back in the units of its axis. An end that reaches the end of the data is exactly that end. */
 function fromTransformed<ID extends StableID>(axis: ChartAxisView<ID>, window: { readonly start: number; readonly end: number }): ChartAxisViewWindow {
   if (axis.scale === 'categorical') return Object.freeze({ kind: 'categorical', start: Math.round(window.start), end: Math.round(window.end) })
+  const base = transformed(axis, axis.base)
+  const value = (position: number): number => axis.scale === 'logarithmic' ? Math.exp(position) : position
   return Object.freeze({
     kind: 'continuous',
-    minimum: axis.scale === 'logarithmic' ? Math.exp(window.start) : window.start,
-    maximum: axis.scale === 'logarithmic' ? Math.exp(window.end) : window.end,
+    minimum: window.start <= base.start ? windowStart(axis.base) : Math.max(windowStart(axis.base), value(window.start)),
+    maximum: window.end >= base.end ? windowEnd(axis.base) : Math.min(windowEnd(axis.base), value(window.end)),
   })
 }
 

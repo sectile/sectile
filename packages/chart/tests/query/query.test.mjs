@@ -274,6 +274,146 @@ test('mixed charts prioritize an exact area before a line X region', () => {
   assert.equal(hitTestChartProjection(projection, { x: 25, y: 90 })[0].id, 'line-start')
 })
 
+test('a dot under the pointer wins over the lines and bars of a mixed chart', () => {
+  const x = { id: 'x', orientation: 'x', scale: 'categorical' }
+  const y = { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 100 } }
+  const at = (id, values) => ({ id, xAxis: 'x', yAxis: 'y', data: values.map((value, index) => ({ id: `${id}-${index}`, x: 'abc'[index], y: value })) })
+  const scatter = { ...at('dots', [90, 50, 20]), kind: 'scatter' }
+  const others = [
+    { ...at('bars', [60, 80, 70]), kind: 'bar', placement: 'grouped' },
+    { ...at('line', [10, 45, 30]), kind: 'line' },
+    { ...at('gapped', [10, 45, 30]), kind: 'line', missing: 'break' },
+  ]
+  for (const other of others) {
+    for (const layers of [[other, scatter], [scatter, other]]) {
+      const projection = projectDefinition({ kind: 'cartesian', axes: [x, y] }, layers)
+      const batch = projection.batches.find(({ layerIndex }) => layers[layerIndex] === scatter)
+      const place = (id) => {
+        const index = [...batch.identityIndices].findIndex((identity) => projection.identities[identity] === id)
+        return batch.positions.subarray(index * 2, index * 2 + 2)
+      }
+      const [left, top] = place('dots-0')
+      const [middle, center] = place('dots-1')
+      assert.equal(hitTestChartProjection(projection, { x: left + 3, y: top - 3 })[0].id, 'dots-0', other.id)
+      // The dot inside the bar is found while its layer is painted on top.
+      const inside = hitTestChartProjection(projection, { x: middle, y: center, maximumHits: 4 }).map(({ id }) => id)
+      const below = other.kind === 'bar' && layers[0] === scatter
+      assert.equal(inside[0], below ? 'bars-1' : 'dots-1', other.id)
+      assert.ok(inside.includes('dots-1'))
+      assert.notEqual(hitTestChartProjection(projection, { x: left, y: top + 60 })[0]?.id, 'dots-0')
+    }
+  }
+})
+
+test('a lone observation between two gaps is found like any dot', () => {
+  const projection = projectDefinition({ kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 6 } },
+    { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } },
+  ] }, [{ id: 'line', kind: 'line', missing: 'break', xAxis: 'x', yAxis: 'y',
+    data: [5, 5, null, 5.5, null, 5, 5].map((value, index) => ({ id: index, x: index, y: value })) }])
+  const [px, py] = projection.batches.find(({ type }) => type === 'point').positions
+  assert.equal(hitTestChartProjection(projection, { x: px + 2, y: py })[0].id, 3)
+})
+
+test('of marks that cover each other the one painted last is found', () => {
+  const linear = [{ id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' }]
+  const data = [{ id: 'low', x: 0, y: 0, size: 1 }, { id: 'under', x: 5, y: 5, size: 50 }, { id: 'over', x: 5, y: 5, size: 20 }, { id: 'high', x: 10, y: 10, size: 1 }]
+  const bubbles = projectDefinition({ kind: 'cartesian', axes: linear }, [{ id: 'bubble', kind: 'scatter', xAxis: 'x', yAxis: 'y',
+    data, size: { getValue: (datum) => datum.size, maximumRadius: 30 } }])
+  const batch = bubbles.batches[0]
+  assert.notEqual(batch.radii, undefined)
+  const order = [...batch.identityIndices].map((index) => bubbles.identities[index])
+  const at = order.indexOf('under')
+  const point = { x: batch.positions[at * 2], y: batch.positions[at * 2 + 1] }
+  const painted = order.filter((id) => id === 'under' || id === 'over').at(-1)
+  assert.equal(hitTestChartProjection(bubbles, point)[0].id, painted)
+})
+
+test('a slice without a share is found nowhere', () => {
+  const pie = projectDefinition({ kind: 'radial' }, [{ id: 'pie', kind: 'pie', data: [
+    { id: 'none', value: 0 }, { id: 'all', value: 3 }, { id: 'last', value: 0 },
+  ] }])
+  const center = { x: 120, y: 80 }
+  for (const [x, y] of [[0, -20], [0.001, -20], [-0.001, -20], [20, 0]]) {
+    assert.deepEqual(hitTestChartProjection(pie, { x: center.x + x, y: center.y + y, maximumHits: 4 }).map(({ id }) => id), ['all'])
+  }
+})
+
+test('the column of a lone observation is found, also in a line without a segment', () => {
+  const axes = [{ id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' }]
+  const frame = projectDefinition({ kind: 'cartesian', axes }, [
+    { id: 'gaps', kind: 'line', missing: 'break', xAxis: 'x', yAxis: 'y',
+      data: [{ id: 'a', x: 0, y: 1 }, { id: 'gap-1', x: 1, y: null }, { id: 'b', x: 2, y: 8 }, { id: 'gap-2', x: 3, y: null }, { id: 'c', x: 4, y: 3 }] },
+    { id: 'whole', kind: 'line', xAxis: 'x', yAxis: 'y', data: [{ id: 'd', x: 0, y: 5 }, { id: 'e', x: 2, y: 2 }, { id: 'f', x: 4, y: 5 }] },
+  ])
+  const { plot } = frame.layout
+  const middle = { x: plot.x + plot.width / 2, y: plot.y }
+  assert.equal(queryChartColumn(frame, middle).id, 'b')
+  assert.equal(queryChartColumn(frame, { ...middle, y: plot.y + plot.height }).id, 'e')
+  // The series held before keeps the point of its own that is nearest.
+  assert.equal(queryChartColumn(frame, middle, 0).id, 'b')
+})
+
+test('density cells are found around their few pixels', () => {
+  const data = Array.from({ length: 300 }, (_, id) => ({ id, x: (id * 37) % 101, y: (id * 53) % 97 }))
+  const projection = projectDefinition({ kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' },
+  ] }, [{ id: 'dots', kind: 'scatter', projection: 'density', xAxis: 'x', yAxis: 'y', data }], { width: 640, height: 360 })
+  const { cells } = projection.batches[0]
+  for (let offset = 0; offset < cells.length; offset += 5) {
+    const center = cells[offset] + cells[offset + 2] / 2
+    const x = center > 320 ? center - 3 : center + 3
+    const { plot } = projection.layout
+    const y = Math.max(plot.y, Math.min(plot.y + plot.height, cells[offset + 1] + cells[offset + 3] / 2))
+    const [hit] = hitTestChartProjection(projection, { x, y })
+    assert.equal(hit?.kind, 'aggregate')
+    assert.ok(hit.distanceSquared <= 9)
+  }
+})
+
+test('grouped bars with a body are projected, painted and found at one place', () => {
+  const series = ['web', 'app', 'partner']
+  for (const orientation of ['vertical', 'horizontal']) {
+    const horizontal = orientation === 'horizontal'
+    const axes = [
+      { id: 'x', orientation: 'x', scale: horizontal ? 'linear' : 'categorical' },
+      { id: 'y', orientation: 'y', scale: horizontal ? 'categorical' : 'linear' },
+    ]
+    const layers = (bodies) => series.map((id, slot) => ({
+      id, kind: 'bar', orientation, placement: 'grouped', xAxis: 'x', yAxis: 'y', body: bodies[slot],
+      data: ['April', 'May'].map((month) => horizontal ? { id: `${id}-${month}`, x: slot + 3, y: month } : { id: `${id}-${month}`, x: month, y: slot + 3 }),
+    }))
+    const place = (bodies) => {
+      const projection = projectDefinition({ kind: 'cartesian', axes }, layers(bodies), { width: 900, height: 600 })
+      const spans = projection.batches.flatMap((batch) => Array.from(batch.identityIndices, (_, index) => {
+        const rectangle = batch.rectangles.subarray(index * 4, index * 4 + 4)
+        const [across, along] = horizontal ? [1, 0] : [0, 1]
+        for (const share of [0.02, 0.5, 0.98]) {
+          const point = { x: rectangle[0] + rectangle[2] * (horizontal ? 0.5 : share), y: rectangle[1] + rectangle[3] * (horizontal ? share : 0.5) }
+          assert.equal(hitTestChartProjection(projection, point)[0].id, projection.identities[batch.identityIndices[index]])
+        }
+        assert.ok(rectangle[along + 2] > 0)
+        return [rectangle[across], rectangle[across] + rectangle[across + 2]]
+      })).sort((left, right) => left[0] - right[0])
+      return { projection, thickness: spans.map(([start, end]) => Math.round(end - start)), gaps: spans.slice(1).map(([start], index) => Math.round(start - spans[index][1])) }
+    }
+    const body = { ratio: 0.66, maximum: 48, gap: 2 }
+    const equal = place([body, body, body])
+    assert.deepEqual(equal.thickness, Array(6).fill(48))
+    assert.deepEqual(equal.gaps.toSpliced(2, 1), [2, 2, 2, 2])
+    assert.ok(equal.gaps[2] > 20)
+    // A thinner series keeps the same distance to its neighbours.
+    const mixed = place([body, body, { maximum: 12, gap: 2 }])
+    assert.deepEqual(mixed.gaps.toSpliced(2, 1), [2, 2, 2, 2])
+    assert.deepEqual([...mixed.thickness].sort((left, right) => left - right), [12, 12, 48, 48, 48, 48])
+    // Without a gap every bar stays in the middle of its own slot.
+    const apart = place([{ maximum: 48 }, { maximum: 48 }, { maximum: 48 }])
+    assert.equal(new Set(apart.gaps).size <= 2, true)
+    assert.ok(apart.gaps[0] > 20)
+    assert.equal(place([undefined, undefined, undefined]).gaps.every((gap) => gap === 0), true)
+  }
+})
+
 test('query ceilings and invalid coordinates fail before index construction', () => {
   const projection = project([{ id: 'p', profile: 'point', data: [{ id: 1, x: 0, y: 0 }] }])
   assert.equal(tryHitTestChartProjection(projection, { x: Number.NaN, y: 0 }).error.code, 'chart-query-invalid')

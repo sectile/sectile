@@ -205,7 +205,8 @@ function kindOf(batch: ChartProjectionBatch): number {
   if (batch.type === 'point') return batch.radii === undefined ? 0 : 7
   if (batch.type === 'polyline') return batch.hit === 'radial' ? 8 : batch.hit === 'segment' ? 5 : 1
   if (batch.type === 'rectangle') return 2
-  if (batch.type === 'cell') return 3
+  // A density cell stands for the points inside it and may be a single pixel, so it is found like a point.
+  if (batch.type === 'cell') return batch.reduction === 'density' ? 9 : 3
   if (batch.type === 'polygon') return 6
   return 4
 }

@@ -11,6 +11,7 @@ import {
   type ChartRange,
   type ChartScale,
   type ChartScaleKind,
+  type ChartTick,
   createLinearScale,
   tryCreateCategoricalScale,
   tryCreateLinearScale,
@@ -27,7 +28,7 @@ import type {
   ResolvedChartAxis,
   ResolvedChartAxisDomain,
 } from './layout.contracts.js'
-import { niceExtent } from './nice.js'
+import { MAXIMUM_EPOCH_MILLISECONDS, niceExtent } from './nice.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
 
@@ -43,6 +44,52 @@ export const DEFAULT_CHART_PLOT_INSETS: ChartPlotInsets = Object.freeze({
 })
 
 const RIGHT_AXIS_PLOT_INSETS: ChartPlotInsets = Object.freeze({ ...DEFAULT_CHART_PLOT_INSETS, right: 48 })
+
+/** How much of a value the text of an axis has to say, so that no two neighbouring ticks read the same. */
+export type ChartTickPrecision =
+  | {
+    readonly kind: 'number'
+    /** The smallest distance between two neighbouring ticks. */
+    readonly step: number
+    /** The decimals that write such a step out. */
+    readonly fractionDigits: number
+  }
+  | {
+    readonly kind: 'temporal'
+    /** Whether the day belongs to the text: the axis covers a day or more. */
+    readonly date: boolean
+    /** The finest clock part that tells ticks apart, or null while they are whole days from each other. */
+    readonly clock: 'minute' | 'second' | 'millisecond' | null
+  }
+
+const dayMilliseconds = 86_400_000
+
+/**
+ * Reads the precision from the smallest step between ticks, or from the domain while there are fewer than two.
+ * Null for categories, and for steps too small to be written out in twelve decimals.
+ */
+export function chartTickPrecision(
+  axis: Pick<ChartAxisLayout, 'axis' | 'descriptor'>,
+  ticks: readonly Pick<ChartTick, 'value'>[],
+): ChartTickPrecision | null {
+  const { scale } = axis.axis
+  if (scale === 'categorical') return null
+  const { minimum, maximum } = axis.descriptor.geometryDomain
+  let step = maximum - minimum
+  for (let index = 1; index < ticks.length; index += 1) {
+    const distance = Math.abs(Number(ticks[index]?.value) - Number(ticks[index - 1]?.value))
+    if (distance > 0 && distance < step) step = distance
+  }
+  if (scale === 'temporal') {
+    return Object.freeze({
+      kind: 'temporal',
+      date: maximum - minimum >= dayMilliseconds,
+      clock: step >= dayMilliseconds ? null : step >= 60_000 ? 'minute' : step >= 1_000 ? 'second' : 'millisecond',
+    })
+  }
+  const fractionDigits = Math.max(0, 1 - Math.floor(Math.log10(step)))
+  return fractionDigits <= 12 ? Object.freeze({ kind: 'number', step, fractionDigits }) : null
+}
 
 export function resolveChartAxes<Datum, ID extends StableID>(
   coordinate: NormalizedChartCartesianCoordinateDefinition<Datum, ID>,
@@ -187,8 +234,9 @@ function geometryDomain<ID extends StableID>(
   if (view !== undefined) return view.visible.kind === 'categorical'
     ? Object.freeze({ minimum: view.visible.start, maximum: view.visible.end })
     : Object.freeze({ minimum: view.visible.minimum, maximum: view.visible.maximum })
+  // An axis without categories still spans the plot, so an empty chart keeps its frame.
   return axis.domain.kind === 'categorical'
-    ? Object.freeze({ minimum: 0, maximum: axis.domain.values.length })
+    ? Object.freeze({ minimum: 0, maximum: Math.max(1, axis.domain.values.length) })
     : Object.freeze({ minimum: axis.domain.minimum, maximum: axis.domain.maximum })
 }
 
@@ -217,9 +265,7 @@ function resolveAxisDomain<Datum, ID extends StableID>(
       if (!validCategory(value)) return invalidDomain(axis.id, 'Categorical axis observations must be finite numbers or non-empty strings.')
       if (!seen.has(value)) { seen.add(value); categories.push(value) }
     }
-    return categories.length === 0
-      ? invalidDomain(axis.id, 'Automatic categorical domains require at least one observed category.')
-      : chartOK(Object.freeze({ kind: 'categorical', values: Object.freeze(categories) }))
+    return chartOK(Object.freeze({ kind: 'categorical', values: Object.freeze(categories) }))
   }
   let minimum = Number.POSITIVE_INFINITY
   let maximum = Number.NEGATIVE_INFINITY
@@ -285,6 +331,10 @@ function expandSingletonDomain(
       maximum = value + delta
       if (!Number.isFinite(minimum) || minimum >= value) minimum = value
       if (!Number.isFinite(maximum) || maximum <= value) maximum = value
+    }
+    if (scale === 'temporal') {
+      minimum = Math.max(minimum, -MAXIMUM_EPOCH_MILLISECONDS)
+      maximum = Math.min(maximum, MAXIMUM_EPOCH_MILLISECONDS)
     }
   }
   return validContinuousDomain(scale, minimum, maximum)

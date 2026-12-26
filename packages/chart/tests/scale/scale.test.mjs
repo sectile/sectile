@@ -15,6 +15,7 @@ import {
   tryCreateCategoricalScale,
   tryCreateLinearScale,
 } from '../../.verification-dist/scale.js'
+import { niceExtent } from '../../.verification-dist/internal/layout/nice.js'
 
 test('CHT-03: linear and temporal scales round-trip finite values with bounded ticks', () => {
   for (const scale of [
@@ -41,6 +42,48 @@ test('temporal ticks stay on clock multiples while the domain moves', () => {
   // One tick, or a span beyond the coarsest step, keeps uniform ticks.
   assert.deepEqual(scale.ticks(1).map(tick => tick.value), [0])
   assert.equal(createTemporalScale({ minimum: 0, maximum: 1e15 }, { start: 0, end: 1 }).ticks(3)[1].value, 5e14)
+})
+
+test('temporal ticks answer where a step cannot tell two moments apart or fits the domain once', () => {
+  const ticks = (minimum, maximum, count) => createTemporalScale({ minimum, maximum }, { start: 0, end: 600 }).ticks(count)
+  // Far beyond any date, the next multiple of a step is the same number again.
+  assert.ok(ticks(2 ** 60, 2 ** 60 + 1024, 5).length <= 5)
+  assert.ok(ticks(-8.64e15, 8.64e15, 5).length <= 5)
+  // An hour from 12:20 holds a single whole hour, and its half and quarter hours show the scale.
+  const minute = 60_000
+  const hour = ticks(20 * minute, 80 * minute, 2).map(tick => tick.value / minute)
+  assert.equal(hour.length, 2)
+  assert.ok(hour.every(value => value % 15 === 0), String(hour))
+})
+
+test('ticks and rounded domains stay distinct and inside the range far from zero', () => {
+  for (const [minimum, maximum] of [[1e12, 1e12 + 1], [4_000_000_000.1, 4_000_000_000.9], [-1e14, -1e14 + 4], [9e15, 9e15 + 8]]) {
+    const rounded = niceExtent(minimum, maximum, 6)
+    assert.ok(rounded.minimum <= minimum && rounded.maximum >= maximum, `${minimum}`)
+    const ticks = createLinearScale({ minimum, maximum }, { start: 0, end: 100 }).ticks(6)
+    assert.equal(new Set(ticks.map(tick => tick.value)).size, ticks.length)
+    assert.ok(ticks.length >= 2 && ticks.every(tick => tick.position >= 0 && tick.position <= 100), `${minimum}`)
+  }
+})
+
+test('logarithmic ticks are powers, the 1, 2 and 5 of a decade, or round values', () => {
+  const values = (minimum, maximum, count) => createLogarithmicScale({ minimum, maximum }, { start: 0, end: 100 }).ticks(count).map(tick => tick.value)
+  assert.deepEqual(values(1, 1000, 6), [1, 10, 100, 1000])
+  assert.deepEqual(values(0.001, 1, 6), [0.001, 0.01, 0.1, 1])
+  // One power between the ends, and none.
+  assert.deepEqual(values(3, 60, 6), [5, 10, 20, 50])
+  assert.deepEqual(values(2, 9, 6), [2, 5])
+  assert.deepEqual(values(21, 48, 6), [25, 30, 35, 40, 45])
+  // More powers than fit leave every n-th of them.
+  assert.deepEqual(values(1, 1e12, 5), [1, 1e3, 1e6, 1e9, 1e12])
+  assert.deepEqual(values(1e-9, 1e9, 4), [1e-5, 1, 1e5])
+  for (const [minimum, maximum] of [[1, 3], [1e-9, 1e9], [2.4, 1935], [7, 7.1], [Number.MIN_VALUE, Number.MAX_VALUE]]) {
+    for (let count = 1; count <= 12; count += 1) {
+      const ticks = createLogarithmicScale({ minimum, maximum }, { start: 0, end: 100 }).ticks(count)
+      assert.ok(ticks.length >= Math.min(count, 2) && ticks.length <= count, `${minimum}–${maximum} at ${count}: ${ticks.length}`)
+      assert.ok(ticks.every(tick => tick.value >= minimum && tick.value <= maximum && tick.position >= 0 && tick.position <= 100))
+    }
+  }
 })
 
 test('linear ticks keep round even spacing and otherwise land on round steps', () => {

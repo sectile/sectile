@@ -116,6 +116,11 @@ export function bindChartModelData<ID extends StableID>(owner: object, data: Cha
   modelData.set(owner, data)
 }
 
+/** Whether a model was created here. A copy or a stored one has no data behind it. */
+export function hasChartModelData(owner: unknown): boolean {
+  return owner !== null && typeof owner === 'object' && modelData.has(owner)
+}
+
 export function getChartModelData<ID extends StableID>(owner: object): ChartModelData<ID> {
   const data = modelData.get(owner)
   if (data === undefined) throw new Error('Chart model data is unavailable.')

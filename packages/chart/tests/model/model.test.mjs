@@ -79,6 +79,60 @@ test('CHT-02: rejected patches leave the original model unchanged', () => {
   assert.deepEqual(initial.toModel(), before)
 })
 
+test('a patch of many inserts and removals ends where the same operations end one by one', () => {
+  const layer = (id, count) => ({ id, profile: 'point', data: Array.from({ length: count }, (_, index) => ({ id: `${id}-${index}`, x: index, y: index })) })
+  let seed = 7
+  const next = (limit) => { seed = seed * 16_807 % 2_147_483_647; return seed % limit }
+  for (let round = 0; round < 60; round += 1) {
+    const initial = createChartModel({ layers: [layer('a', 6), layer('b', 4)] })
+    const operations = []
+    const sizes = { a: 6, b: 4 }
+    let stepped = { ok: true, value: initial }
+    for (let count = 0; count < 8; count += 1) {
+      const layerID = next(3) === 0 ? 'b' : 'a'
+      const kind = next(5)
+      const index = next(sizes[layerID] + 1)
+      // Now and then an identity that is taken, so that refused patches are compared too.
+      const id = next(12) === 0 ? 'a-1' : `new-${round}-${count}`
+      const operation = kind < 3 ? { type: 'insert', layerID, index, data: [{ id, x: 1, y: 1 }] }
+        : kind === 3 || sizes[layerID] === index ? { type: 'remove', layerID, index: 0, count: Math.min(1, sizes[layerID]) }
+          : { type: 'replace', layerID, index, data: [{ id, x: 2, y: 2 }] }
+      if (operation.type === 'remove' && operation.count === 0) continue
+      if (operation.type === 'insert') sizes[layerID] += 1
+      if (operation.type === 'remove') sizes[layerID] -= 1
+      operations.push(operation)
+      if (stepped.ok) stepped = tryApplyChartPatch(stepped.value, { operations: [operation] })
+    }
+    const patched = tryApplyChartPatch(initial, { operations })
+    assert.equal(patched.ok, stepped.ok, JSON.stringify(operations))
+    if (!patched.ok) { assert.equal(patched.error.code, stepped.error.code); continue }
+    assert.deepEqual(patched.value.toModel(), stepped.value.toModel())
+    assert.deepEqual([...patched.value.identities], [...stepped.value.identities])
+  }
+})
+
+test('successive inserts of one patch pack their layer once', () => {
+  const initial = createChartModel({ layers: [
+    { id: 'points', profile: 'point', data: Array.from({ length: 500 }, (_, id) => ({ id, x: id, y: id })) },
+    { id: 'other', profile: 'point', data: [{ id: 'other', x: 0, y: 0 }] },
+  ] })
+  const patched = tryApplyChartPatch(initial, { operations: Array.from({ length: 200 }, (_, index) => (
+    { type: 'insert', layerID: 'points', index: 500 + index, data: [{ id: 500 + index, x: index, y: index }] }
+  )) }).value
+  assert.equal(patched.identities.length, 701)
+  assert.equal(patched.diagnostics.rebuiltLayers, 1)
+  assert.equal(patched.diagnostics.reusedLayers, 1)
+  assert.equal(patched.diagnostics.normalizedDatums, 700)
+})
+
+test('a copied model is refused instead of thrown at', () => {
+  const copy = { ...createChartModel(allProfiles) }
+  for (const result of [
+    tryApplyChartPatch(copy, { operations: [{ type: 'remove', layerID: 'points', index: 0, count: 1 }] }),
+    tryReplaceChartLayer(copy, allProfiles.layers[0]), tryReplaceChartModel(copy, allProfiles),
+  ]) assert.equal(result.error.code, 'chart-model-invalid')
+})
+
 test('CHT-09: raw model and patch ceilings reject before datum observation', () => {
   const initial = createChartModel({ layers: [{
     id: 'points', profile: 'point', data: [{ id: 0, x: 0, y: 0 }, { id: 1, x: 1, y: 1 }],
