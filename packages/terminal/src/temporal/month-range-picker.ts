@@ -1,12 +1,23 @@
-import { createDateRangePicker, tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './date-range-picker.js'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import { createMonthRangePickerController, type MonthRangePickerEvent, type MonthRangePickerState } from '@sectile/temporal/month-range-picker'
+import type { TerminalKeyboardInput } from '../keyboard.js'
+import type { DatePickerConfiguration } from './date-picker.js'
+import type { DateRangePickerControlledValues, DateRangePickerOptions } from './date-range-picker.js'
+import { createTerminalCalendar, type TerminalCalendarConnection } from './internal/calendar-control.js'
 import type { TerminalTemporalResult } from './internal/temporal.result.js'
-import type { MonthRangePickerEvent } from '@sectile/temporal/month-range-picker'
 
-export type MonthRangePickerConnection = Omit<DateRangePickerConnection, 'handleEvent'> & { handleEvent(event: MonthRangePickerEvent): boolean }
+export type { MonthRangePickerValue } from '@sectile/temporal/month-range-picker'
 export type MonthRangePickerControlledValues = DateRangePickerControlledValues
 export type MonthRangePickerOptions = DateRangePickerOptions
-export type { MonthRangePickerValue } from '@sectile/temporal/month-range-picker'
 
-export function createMonthRangePicker(options: MonthRangePickerOptions = {}): FacadeConnection<MonthRangePickerConnection> { return createDateRangePicker({ ...options, valueGranularity: 'month' } as MonthRangePickerOptions) }
-export function tryCreateMonthRangePicker(options: MonthRangePickerOptions = {}): TerminalTemporalResult<FacadeConnection<MonthRangePickerConnection>> { return tryCreateDateRangePicker({ ...options, valueGranularity: 'month' } as MonthRangePickerOptions) }
+export interface MonthRangePickerConnection
+  extends TerminalCalendarConnection<MonthRangePickerState, MonthRangePickerEvent, DatePickerConfiguration, MonthRangePickerControlledValues> {}
+
+export function createMonthRangePicker(options: MonthRangePickerOptions = {}): FacadeConnection<MonthRangePickerConnection> {
+  return unwrap(tryCreateMonthRangePicker(options))
+}
+
+export function tryCreateMonthRangePicker(options: MonthRangePickerOptions = {}): TerminalTemporalResult<FacadeConnection<MonthRangePickerConnection>> {
+  return createTerminalCalendar(options, createMonthRangePickerController<TerminalKeyboardInput>)
+}

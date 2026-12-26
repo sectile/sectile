@@ -1,12 +1,23 @@
-import { createDateRangePicker, tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './date-range-picker.js'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import { createYearRangePickerController, type YearRangePickerEvent, type YearRangePickerState } from '@sectile/temporal/year-range-picker'
+import type { TerminalKeyboardInput } from '../keyboard.js'
+import type { DatePickerConfiguration } from './date-picker.js'
+import type { DateRangePickerControlledValues, DateRangePickerOptions } from './date-range-picker.js'
+import { createTerminalCalendar, type TerminalCalendarConnection } from './internal/calendar-control.js'
 import type { TerminalTemporalResult } from './internal/temporal.result.js'
-import type { YearRangePickerEvent } from '@sectile/temporal/year-range-picker'
 
-export type YearRangePickerConnection = Omit<DateRangePickerConnection, 'handleEvent'> & { handleEvent(event: YearRangePickerEvent): boolean }
+export type { YearRangePickerValue } from '@sectile/temporal/year-range-picker'
 export type YearRangePickerControlledValues = DateRangePickerControlledValues
 export type YearRangePickerOptions = DateRangePickerOptions
-export type { YearRangePickerValue } from '@sectile/temporal/year-range-picker'
 
-export function createYearRangePicker(options: YearRangePickerOptions = {}): FacadeConnection<YearRangePickerConnection> { return createDateRangePicker({ ...options, valueGranularity: 'year' } as YearRangePickerOptions) }
-export function tryCreateYearRangePicker(options: YearRangePickerOptions = {}): TerminalTemporalResult<FacadeConnection<YearRangePickerConnection>> { return tryCreateDateRangePicker({ ...options, valueGranularity: 'year' } as YearRangePickerOptions) }
+export interface YearRangePickerConnection
+  extends TerminalCalendarConnection<YearRangePickerState, YearRangePickerEvent, DatePickerConfiguration, YearRangePickerControlledValues> {}
+
+export function createYearRangePicker(options: YearRangePickerOptions = {}): FacadeConnection<YearRangePickerConnection> {
+  return unwrap(tryCreateYearRangePicker(options))
+}
+
+export function tryCreateYearRangePicker(options: YearRangePickerOptions = {}): TerminalTemporalResult<FacadeConnection<YearRangePickerConnection>> {
+  return createTerminalCalendar(options, createYearRangePickerController<TerminalKeyboardInput>)
+}

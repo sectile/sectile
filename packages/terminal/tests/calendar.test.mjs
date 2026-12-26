@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatDateValue } from '@sectile/temporal/date-field'
-import { createCalendar, toCalendarEvent } from '../.verification-dist/temporal/calendar.js'
+import { createCalendar, toCalendarKey } from '../.verification-dist/temporal/calendar.js'
+import { createRangeCalendar } from '../.verification-dist/temporal/range-calendar.js'
 
 test('terminal calendar navigates and selects across month boundaries', () => {
   let updates = 0
@@ -17,14 +18,49 @@ test('terminal calendar navigates and selects across month boundaries', () => {
   assert.equal(updates, 2)
 })
 
-test('terminal keys map to calendar units including week edges and shifted years', () => {
-  assert.equal(toCalendarEvent({ key: 'left' }), 'previous-day')
-  assert.equal(toCalendarEvent({ key: 'down' }), 'next-week')
-  assert.equal(toCalendarEvent({ key: 'home' }), 'start-of-week')
-  assert.equal(toCalendarEvent({ key: 'end' }), 'end-of-week')
-  assert.equal(toCalendarEvent({ key: 'page-up' }), 'previous-month')
-  assert.equal(toCalendarEvent({ key: 'page-down', shiftKey: true }), 'next-year')
-  assert.equal(toCalendarEvent({ key: 'tab' }), null)
+test('terminal keys move by days, weeks, months and years', () => {
+  for (const [input, key, day] of [
+    [{ key: 'left' }, 'left', '2024-01-30'],
+    [{ key: 'down' }, 'down', '2024-02-07'],
+    [{ key: 'home' }, 'start', '2024-01-29'],
+    [{ key: 'end' }, 'end', '2024-02-04'],
+    [{ key: 'page-up' }, 'page-up', '2023-12-31'],
+    [{ key: 'page-down', shiftKey: true }, 'shift-page-down', '2025-01-31'],
+    [{ key: 'tab' }, null, '2024-01-31'],
+    [{ key: 'left', altKey: true }, null, '2024-01-31'],
+    [{ key: 'left', ctrlKey: true }, null, '2024-01-31'],
+  ]) {
+    const connection = createCalendar({ defaultHighlightedValue: date(2024, 1, 31) })
+    assert.equal(toCalendarKey(input), key)
+    assert.equal(connection.handleKeyboardInput(input), key !== null)
+    assert.equal(formatDateValue(connection.getSnapshot().state.highlighted), day)
+  }
+})
+
+test('a terminal calendar says of a day how to draw it, by the rules that its keys follow', () => {
+  const policies = { min: date(2024, 1, 10), unavailable: ({ day }) => day === 20, weekStartsOn: 7 }
+  const connection = createCalendar({ value: date(2024, 1, 15), policies, required: true })
+  assert.deepEqual(connection.readCell(date(2024, 1, 15)), { selected: true, inRange: false, highlighted: true, available: true })
+  assert.equal(connection.readCell(date(2024, 1, 9)).available, false)
+  assert.equal(connection.readCell(date(2024, 1, 20)).available, false)
+  assert.deepEqual(connection.getWeek()[0], connection.getMonth()[2][0])
+  assert.equal(formatDateValue(connection.getWeek()[0]), '2024-01-14')
+
+  assert.equal(connection.configure({ policies: { weekStartsOn: 1 } }, { value: date(2024, 1, 15) }).ok, true)
+  assert.equal(connection.readCell(date(2024, 1, 9)).available, true)
+  assert.equal(formatDateValue(connection.getWeek()[0]), '2024-01-15')
+})
+
+test('a terminal range calendar picks two days and has nothing to close', () => {
+  const connection = createRangeCalendar({ defaultHighlightedValue: date(2024, 1, 31) })
+  assert.equal(connection.handleKeyboardInput({ key: 'enter' }), true)
+  assert.equal(connection.handleKeyboardInput({ key: 'down' }), true)
+  assert.equal(connection.getSnapshot().state.value, null)
+  assert.equal(connection.handleKeyboardInput({ key: 'space' }), true)
+  assert.deepEqual(connection.getSnapshot().state.value, { start: date(2024, 1, 31), end: date(2024, 2, 7) })
+  assert.equal(connection.readCell(date(2024, 2, 2)).inRange, true)
+  assert.equal(connection.readCell(date(2024, 2, 8)).inRange, false)
+  assert.equal(connection.handleKeyboardInput({ key: 'escape' }), false)
 })
 
 test('terminal calendar supports mixed controlled state', () => {

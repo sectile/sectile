@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import { createTimeValue, formatTimeValue } from '@sectile/temporal/time-field'
 import { createDateRange, createDateValue, formatDateValue } from '@sectile/temporal/date-field'
 import { createDateTimeRange, createDateTimeValue, formatDateTimeRange, formatDateTimeValue } from '@sectile/temporal/date-time-field'
+import { createDateField } from '../.verification-dist/temporal/date-field.js'
 import { createTimeField } from '../.verification-dist/temporal/time-field.js'
 import { createTimeRangeField } from '../.verification-dist/temporal/time-range-field.js'
 import { createDateTimeField } from '../.verification-dist/temporal/date-time-field.js'
+import { createWeekPicker } from '../.verification-dist/temporal/week-picker.js'
 import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
 import { createMonthPicker } from '../.verification-dist/temporal/month-picker.js'
 import { createYearPicker } from '../.verification-dist/temporal/year-picker.js'
@@ -74,6 +76,116 @@ test('terminal required ranges keep the first endpoint when the controlled value
     assert.equal(field.handleEvent({ type: 'field', endpoint: 'end', event: { type: 'set-value', value: end } }), true)
     assert.deepEqual(proposals, [{ start, end }])
   }
+})
+
+const january = createDateValue(2026, 1, 5), february = createDateValue(2026, 2, 6)
+const morning = createTimeValue(9, 0), noon = createTimeValue(12, 0)
+
+test('the text of a terminal field follows the value that its owner gives it, and Enter does not take that back', () => {
+  for (const [create, before, after, text] of [
+    [createDateField, january, february, '2026-02-06'],
+    [createTimeField, morning, noon, '12:00'],
+    [createDateTimeField, createDateTimeValue(january, morning), createDateTimeValue(february, noon), '2026-02-06T12:00'],
+  ]) {
+    const told = []
+    const field = create({ value: before, onValueChange: (value) => told.push(value) })
+    field.update({ value: after })
+    assert.equal(field.getText(), text)
+    assert.equal(field.handleKeyboardInput({ key: 'enter' }), true)
+    assert.deepEqual(told, [])
+    field.update({ value: null })
+    assert.equal(field.getText(), '')
+    assert.equal(field.getCaret(), 0)
+  }
+  for (const [create, before, after, texts] of [
+    [createDateRangeField, { start: january, end: january }, { start: january, end: february }, ['2026-01-05', '2026-02-06']],
+    [createTimeRangeField, { start: morning, end: morning }, { start: morning, end: noon }, ['09:00', '12:00']],
+  ]) {
+    const told = []
+    const field = create({ value: before, onValueChange: (value) => told.push(value) })
+    field.update({ value: after })
+    assert.deepEqual([field.getText('start'), field.getText('end')], texts)
+    assert.equal(field.handleKeyboardInput({ key: 'enter' }), true)
+    assert.deepEqual(told, [])
+  }
+})
+
+test('Tab goes from one end of a terminal range to the other, and on from the last one', () => {
+  for (const field of [createDateRangeField(), createTimeRangeField()]) {
+    const active = () => field.getSnapshot().state.active
+    assert.equal(field.handleKeyboardInput({ key: 'tab', shiftKey: true }), false)
+    assert.equal(field.handleKeyboardInput({ key: 'tab' }), true)
+    assert.equal(active(), 'end')
+    assert.equal(field.handleKeyboardInput({ key: 'tab' }), false, 'the key is for what follows the field')
+    assert.equal(field.handleKeyboardInput({ key: 'tab', shiftKey: true }), true)
+    assert.equal(active(), 'start')
+  }
+})
+
+test('Enter takes both typed ends of a terminal range together, and Escape gives up only the own one', () => {
+  const told = []
+  const field = createDateRangeField({ defaultValue: { start: january, end: january }, onValueChange: (value) => told.push(value) })
+  const type = (text) => {
+    field.handleKeyboardInput({ key: 'home' })
+    field.handleKeyboardInput({ key: 'end', shiftKey: true })
+    return field.handleTextInput(text)
+  }
+  assert.equal(type('2026-03-01'), true)
+  field.handleKeyboardInput({ key: 'tab' })
+  assert.equal(type('2026-03-09'), true)
+  assert.equal(field.getCaret('end'), 10)
+  assert.equal(field.handleKeyboardInput({ key: 'enter' }), true)
+  assert.deepEqual(told, [{ start: createDateValue(2026, 3, 1), end: createDateValue(2026, 3, 9) }])
+
+  type('2026-03-0')
+  field.handleKeyboardInput({ key: 'tab', shiftKey: true })
+  type('2026-02-0')
+  assert.equal(field.handleKeyboardInput({ key: 'escape' }), true)
+  assert.deepEqual([field.getText('start'), field.getText('end')], ['2026-03-01', '2026-03-0'])
+})
+
+test('a terminal field takes new rules while it is in use', () => {
+  const field = createDateField({ defaultValue: january, required: true })
+  field.handleKeyboardInput({ key: 'home' })
+  field.handleKeyboardInput({ key: 'end', shiftKey: true })
+  field.handleKeyboardInput({ key: 'delete' })
+  assert.equal(field.handleKeyboardInput({ key: 'enter' }), false)
+  assert.equal(field.configure({}).ok, true)
+  assert.equal(field.handleKeyboardInput({ key: 'enter' }), true)
+  assert.equal(field.getValue(), null)
+  assert.equal(field.handleTextInput('2026-01-05'), true)
+  assert.equal(field.handleKeyboardInput({ key: 'enter' }), true)
+  assert.equal(field.configure({ granularity: 'month', readOnly: true }).ok, true)
+  assert.equal(field.getText(), '2026-01')
+  assert.equal(field.handleKeyboardInput({ key: 'up' }), false)
+  assert.equal(field.handleKeyboardInput({ key: 'left' }), true, 'a read-only text can be walked through')
+})
+
+test('a read-only terminal picker opens, browses and closes, and takes nothing', () => {
+  for (const create of [
+    createDatePicker, createWeekPicker, createMonthPicker, createYearPicker,
+    createDateRangePicker, createMonthRangePicker, createYearRangePicker, createDateTimePicker, createDateTimeRangePicker,
+  ]) {
+    const told = []
+    const picker = create({ readOnly: true, referenceDate: january, onValueChange: (value) => told.push(value) })
+    assert.equal(picker.handleEvent('open'), true)
+    assert.equal(picker.handleKeyboardInput({ key: 'right' }), true)
+    assert.equal(picker.handleKeyboardInput({ key: 'enter' }), false)
+    assert.equal(picker.handleKeyboardInput({ key: 'up', altKey: true }), false)
+    assert.equal(picker.handleKeyboardInput({ key: 'escape' }), true)
+    assert.deepEqual(told, [])
+  }
+})
+
+test('the keys for the time of a terminal picker follow the step that it has now', () => {
+  const picker = createDateTimePicker({ defaultValue: createDateTimeValue(january, morning), policies: { time: { step: { minute: 15 } } } })
+  const time = () => formatTimeValue(picker.getSnapshot().state.time)
+  assert.equal(picker.handleKeyboardInput({ key: 'up', altKey: true }), true)
+  assert.equal(time(), '09:15')
+  assert.equal(picker.configure({ policies: { time: { step: { minute: 5 } } } }).ok, true)
+  assert.equal(picker.handleKeyboardInput({ key: 'down', altKey: true }), true)
+  assert.equal(time(), '09:10')
+  assert.equal(picker.handleKeyboardInput({ key: 'down', altKey: true, ctrlKey: true }), false)
 })
 
 test('terminal date-time field carries time segments across civil day boundaries', () => {

@@ -1,21 +1,20 @@
-import { createDatePicker, tryCreateDatePicker, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './date-picker.js'
-import type { TerminalKeyboardInput } from '../keyboard.js'
-import { toPeriodPickerEvent } from './internal/temporal.input.js'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import { createMonthPickerController, type MonthPickerEvent, type MonthPickerState } from '@sectile/temporal/month-picker'
+import type { TerminalKeyboardInput } from '../keyboard.js'
+import type { DatePickerConfiguration, DatePickerControlledValues, DatePickerOptions } from './date-picker.js'
+import { createTerminalCalendar, type TerminalCalendarConnection } from './internal/calendar-control.js'
 import type { TerminalTemporalResult } from './internal/temporal.result.js'
-import type { MonthPickerEvent } from '@sectile/temporal/month-picker'
 
-export type MonthPickerConnection = Omit<DatePickerConnection, 'handleEvent'> & { handleEvent(event: MonthPickerEvent): boolean }
+export type { MonthPickerValue } from '@sectile/temporal/month-picker'
 export type MonthPickerControlledValues = DatePickerControlledValues
 export type MonthPickerOptions = DatePickerOptions
-export type { MonthPickerValue } from '@sectile/temporal/month-picker'
 
-export function createMonthPicker(options: MonthPickerOptions = {}): FacadeConnection<MonthPickerConnection> {
-  return createDatePicker({ ...options, valueGranularity: 'month' } as MonthPickerOptions)
-}
+export interface MonthPickerConnection
+  extends TerminalCalendarConnection<MonthPickerState, MonthPickerEvent, DatePickerConfiguration, MonthPickerControlledValues> {}
+
+export function createMonthPicker(options: MonthPickerOptions = {}): FacadeConnection<MonthPickerConnection> { return unwrap(tryCreateMonthPicker(options)) }
 
 export function tryCreateMonthPicker(options: MonthPickerOptions = {}): TerminalTemporalResult<FacadeConnection<MonthPickerConnection>> {
-  return tryCreateDatePicker({ ...options, valueGranularity: 'month' } as MonthPickerOptions)
+  return createTerminalCalendar(options, createMonthPickerController<TerminalKeyboardInput>)
 }
-
-export function toMonthPickerEvent(input: TerminalKeyboardInput): ReturnType<typeof toPeriodPickerEvent> { return toPeriodPickerEvent(input, 'month') }

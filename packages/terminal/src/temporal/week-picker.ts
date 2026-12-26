@@ -1,17 +1,20 @@
-import { createDatePicker, tryCreateDatePicker, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './date-picker.js'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import { createWeekPickerController, type WeekPickerEvent, type WeekPickerState } from '@sectile/temporal/week-picker'
+import type { TerminalKeyboardInput } from '../keyboard.js'
+import type { DatePickerConfiguration, DatePickerControlledValues, DatePickerOptions } from './date-picker.js'
+import { createTerminalCalendar, type TerminalCalendarConnection } from './internal/calendar-control.js'
 import type { TerminalTemporalResult } from './internal/temporal.result.js'
-import type { WeekPickerEvent } from '@sectile/temporal/week-picker'
 
-export type WeekPickerConnection = Omit<DatePickerConnection, 'handleEvent'> & { handleEvent(event: WeekPickerEvent): boolean }
+export type { WeekPickerValue } from '@sectile/temporal/week-picker'
 export type WeekPickerControlledValues = DatePickerControlledValues
 export type WeekPickerOptions = DatePickerOptions
-export type { WeekPickerValue } from '@sectile/temporal/week-picker'
 
-export function createWeekPicker(options: WeekPickerOptions = {}): FacadeConnection<WeekPickerConnection> {
-  return createDatePicker({ ...options, valueGranularity: 'week' } as WeekPickerOptions)
-}
+export interface WeekPickerConnection
+  extends TerminalCalendarConnection<WeekPickerState, WeekPickerEvent, DatePickerConfiguration, WeekPickerControlledValues> {}
+
+export function createWeekPicker(options: WeekPickerOptions = {}): FacadeConnection<WeekPickerConnection> { return unwrap(tryCreateWeekPicker(options)) }
 
 export function tryCreateWeekPicker(options: WeekPickerOptions = {}): TerminalTemporalResult<FacadeConnection<WeekPickerConnection>> {
-  return tryCreateDatePicker({ ...options, valueGranularity: 'week' } as WeekPickerOptions)
+  return createTerminalCalendar(options, createWeekPickerController<TerminalKeyboardInput>)
 }

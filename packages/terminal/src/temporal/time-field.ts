@@ -1,29 +1,37 @@
+import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
-import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/temporal.result.js'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
-import { applyTimeFieldEvent, tryCreateTimeFieldState, type TimeFieldCommand, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeValue } from '@sectile/temporal/time-field'
-import { type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { toTextEvent } from '../text/text.input.js'
+import {
+  createTimeFieldController,
+  type TimeFieldConfiguration as PortableTimeFieldConfiguration,
+  type TimeFieldControlledValues,
+  type TimeFieldControllerOptions,
+  type TimeFieldEvent,
+  type TimeFieldState,
+  type TimeValue,
+} from '@sectile/temporal/time-field'
 import type { TerminalKeyboardInput } from '../keyboard.js'
+import type { RequiredConfiguration } from './internal/required-rule.js'
+import { createSegmentField, type TerminalSegmentConnection } from './internal/segment-field.js'
+import type { TerminalTemporalResult } from './internal/temporal.result.js'
 
-export interface TimeFieldOptions { readonly policies?: TimeFieldPolicies; readonly value?: TimeValue | null; readonly defaultValue?: TimeValue | null; readonly inputState?: TextEditingState; readonly defaultInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly onValueChange?: (value: TimeValue | null) => void; readonly onInputStateChange?: (value: TextEditingState, previousValue: TextEditingState) => void; readonly onUpdate?: () => void }
+export type { TimeFieldControlledValues } from '@sectile/temporal/time-field'
+
+/** What an application can change while the field is in use. What it leaves out takes its default. */
+export interface TimeFieldConfiguration extends PortableTimeFieldConfiguration, RequiredConfiguration {}
+
+export interface TimeFieldOptions extends TimeFieldConfiguration, Omit<TimeFieldControllerOptions, keyof PortableTimeFieldConfiguration> {
+  readonly onUpdate?: () => void
+}
 
 export type TimeFieldValueChangeHandler = NonNullable<TimeFieldOptions['onValueChange']>
 export type TimeFieldInputStateChangeHandler = NonNullable<TimeFieldOptions['onInputStateChange']>
 export type TimeFieldUpdateHandler = NonNullable<TimeFieldOptions['onUpdate']>
-export interface TimeFieldControlledValues { readonly value?: TimeValue | null; readonly inputState?: TextEditingState }
-export interface TimeFieldConnection { getSnapshot(): RevisionSnapshot<TimeFieldState>; getText(): string; getValue(): TimeValue | null; getCaret(): number; syncControlledValues(values: TimeFieldControlledValues): TerminalTemporalResult<RevisionSnapshot<TimeFieldState>>; handleEvent(event: TimeFieldEvent): boolean; handleKeyboardInput(input: TerminalKeyboardInput): boolean; handleTextInput(text: string): boolean }
+
+export interface TimeFieldConnection
+  extends TerminalSegmentConnection<TimeValue, TimeFieldEvent, TimeFieldState, TimeFieldConfiguration, TimeFieldControlledValues> {}
+
 export function createTimeField(options: TimeFieldOptions = {}): FacadeConnection<TimeFieldConnection> { return unwrap(tryCreateTimeField(options)) }
-export function tryCreateTimeField(options: TimeFieldOptions = {}): TerminalTemporalResult<FacadeConnection<TimeFieldConnection>> { return createTerminalTemporalFacadeConnection(options, construct) }
-function construct(options: TimeFieldOptions): TerminalTemporalResult<TimeFieldConnection> { const valueControlled = options.value !== undefined; const inputControlled = options.inputState !== undefined; const policies = Object.freeze({ ...options.policies, ...(options.required === undefined ? {} : { required: options.required }) }); const runtime = createTerminalTemporalController<TimeFieldState, TimeFieldEvent, TimeFieldCommand, TimeFieldCommand>({ initial: tryCreateTimeFieldState(options.value !== undefined ? options.value : options.defaultValue ?? null, options.inputState !== undefined ? options.inputState : options.defaultInputState), reducer: (state, event) => applyTimeFieldEvent(state, event, policies), reconcile: (previous, proposed) => tryCreateTimeFieldState(valueControlled ? previous.value : proposed.value, inputControlled ? previous.inputState : proposed.inputState), notify: (previous, proposed) => { if (!sameTextEditingState(previous.inputState, proposed.inputState)) options.onInputStateChange?.(proposed.inputState, previous.inputState) }, toEffect: (command) => command, interaction: options }); return runtime.ok ? { ok: true, value: new TerminalTimeField(options, runtime.value, valueControlled, inputControlled) } : runtime }
-class TerminalTimeField implements TimeFieldConnection {
-  readonly options: TimeFieldOptions; readonly runtime: TerminalTemporalController<TimeFieldState, TimeFieldEvent, TimeFieldCommand>; readonly valueControlled: boolean; readonly inputControlled: boolean
-  public constructor(options: TimeFieldOptions, runtime: TerminalTemporalController<TimeFieldState, TimeFieldEvent, TimeFieldCommand>, valueControlled: boolean, inputControlled: boolean) { this.options = options; this.runtime = runtime; this.valueControlled = valueControlled; this.inputControlled = inputControlled }
-  public getSnapshot(): RevisionSnapshot<TimeFieldState> { return this.runtime.getSnapshot() } public getText(): string { return this.getSnapshot().state.inputState.snapshot.text } public getValue(): TimeValue | null { return this.getSnapshot().state.value } public getCaret(): number { return this.getSnapshot().state.inputState.snapshot.selection.focusCodeUnitOffset }
-  public syncControlledValues(values: TimeFieldControlledValues): TerminalTemporalResult<RevisionSnapshot<TimeFieldState>> { if (this.valueControlled !== (values.value !== undefined) || this.inputControlled !== (values.inputState !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled time field values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const result = this.runtime.replace(tryCreateTimeFieldState(this.valueControlled ? values.value as TimeValue | null : state.value, this.inputControlled ? values.inputState as TextEditingState : state.inputState)); if (result.ok) this.options.onUpdate?.(); return result }
-  public handleEvent(event: TimeFieldEvent): boolean { const result = this.runtime.handle(event); if (result.ok) { for (const command of result.commands) if (command.type === 'value-committed') this.options.onValueChange?.(command.value); this.options.onUpdate?.() } return result.ok }
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean { if (input.ctrlKey === true || input.altKey === true) return false; if (input.key === 'enter') return this.handleEvent('commit'); if (input.key === 'escape') return this.handleEvent('cancel'); if (input.key === 'up') return this.handleEvent('increment-segment'); if (input.key === 'down') return this.handleEvent('decrement-segment'); const event = toTextEvent(input, this.getSnapshot().state.inputState); return event !== null && this.handleEvent({ type: 'text', event }) }
-  // A pasted text is never the name of a key.
-  public handleTextInput(text: string): boolean { return typeof text === 'string' && this.handleKeyboardInput({ key: '', text }) }
+
+export function tryCreateTimeField(options: TimeFieldOptions = {}): TerminalTemporalResult<FacadeConnection<TimeFieldConnection>> {
+  return createSegmentField(options, createTimeFieldController<TerminalKeyboardInput>)
 }

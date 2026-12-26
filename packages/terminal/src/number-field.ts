@@ -13,7 +13,7 @@ import {
 import { unwrap } from '@sectile/core/result'
 import { unsupportedKey } from './choice/terminal-choice.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { TerminalNumberInput, toNumberInputEvent, type TerminalNumberConnection } from './text/number-input.js'
+import { TerminalValueInput, toValueInputEvent, type TerminalValueConnection } from './text/value-input.js'
 
 export type { NumberFieldConfiguration, NumberFieldControlledValues, NumberFieldValueChangeDetails } from '@sectile/core/number-field'
 
@@ -25,7 +25,7 @@ export type NumberFieldValueChangeHandler = NonNullable<NumberFieldOptions['onVa
 export type NumberFieldInputStateChangeHandler = NonNullable<NumberFieldOptions['onInputStateChange']>
 export type NumberFieldUpdateHandler = NonNullable<NumberFieldOptions['onUpdate']>
 
-export interface NumberFieldConnection extends TerminalNumberConnection<
+export interface NumberFieldConnection extends TerminalValueConnection<
   NumberFieldEvent, NumberFieldState, NumberFieldConfiguration, NumberFieldControlledValues
 > {
   getValue(): string | null
@@ -38,16 +38,16 @@ export function createNumberField(options: NumberFieldOptions = {}): FacadeConne
 export function tryCreateNumberField(options: NumberFieldOptions = {}): Result<FacadeConnection<NumberFieldConnection>> {
   return createFacadeConnection(options, (connected: NumberFieldOptions): Result<NumberFieldConnection> => {
     const controller = createNumberFieldController<TerminalKeyboardInput, NumberFieldCommand>(connected, {
-      toEvent: toNumberInputEvent, toEffect: (command) => command, unsupported: unsupportedKey,
+      toEvent: toValueInputEvent, toEffect: (command) => command, unsupported: unsupportedKey,
     })
     return controller.ok
-      ? { ok: true, value: new TerminalNumberField({ ...connected, controller: controller.value }, toNumberInputEvent) }
+      ? { ok: true, value: new TerminalNumberField({ ...connected, controller: controller.value }, toValueInputEvent) }
       : controller
   })
 }
 
 class TerminalNumberField
-  extends TerminalNumberInput<
+  extends TerminalValueInput<
     NumberFieldEvent, NumberFieldState, NumberFieldCommand, NumberFieldConfiguration, NumberFieldControlledValues,
     NumberFieldController<TerminalKeyboardInput, NumberFieldCommand>
   >

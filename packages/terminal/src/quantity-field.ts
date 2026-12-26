@@ -17,7 +17,7 @@ import { unwrap } from '@sectile/core/result'
 import { unsupportedKey } from './choice/terminal-choice.js'
 import type { TerminalConfiguration } from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { TerminalNumberInput, toNumberInputEvent, type TerminalNumberConnection } from './text/number-input.js'
+import { TerminalValueInput, toValueInputEvent, type TerminalValueConnection } from './text/value-input.js'
 
 export type {
   QuantityFieldConfiguration,
@@ -35,7 +35,7 @@ export type QuantityFieldInputStateChangeHandler = NonNullable<QuantityFieldOpti
 export type QuantityFieldUpdateHandler = NonNullable<QuantityFieldOptions['onUpdate']>
 
 /** The keys [ and ] show the amount in the unit before and in the one after. */
-export interface QuantityFieldConnection extends TerminalNumberConnection<
+export interface QuantityFieldConnection extends TerminalValueConnection<
   QuantityFieldEvent, QuantityFieldState, QuantityFieldConfiguration, QuantityFieldControlledValues
 > {
   getQuantity(): QuantityValue | null
@@ -50,7 +50,7 @@ export function tryCreateQuantityField(options: QuantityFieldOptions): Result<Fa
   return createFacadeConnection(options, (connected: QuantityFieldOptions): Result<QuantityFieldConnection> => {
     const terminal: TerminalConfiguration<QuantityFieldConfiguration> = { current: connected }
     const toEvent = (input: TerminalKeyboardInput, state: QuantityFieldState): QuantityFieldEvent | null =>
-      toUnitEvent(input, state.displayUnit, terminal.current.policies) ?? toNumberInputEvent(input, state)
+      toUnitEvent(input, state.displayUnit, terminal.current.policies) ?? toValueInputEvent(input, state)
     const controller = createQuantityFieldController<TerminalKeyboardInput, QuantityFieldCommand>(connected, {
       toEvent, toEffect: (command) => command, unsupported: unsupportedKey,
     })
@@ -68,7 +68,7 @@ function toUnitEvent({ key, altKey, ctrlKey }: TerminalKeyboardInput, displayUni
 }
 
 class TerminalQuantityField
-  extends TerminalNumberInput<
+  extends TerminalValueInput<
     QuantityFieldEvent, QuantityFieldState, QuantityFieldCommand, QuantityFieldConfiguration, QuantityFieldControlledValues,
     QuantityFieldController<TerminalKeyboardInput, QuantityFieldCommand>
   >

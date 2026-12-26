@@ -1,11 +1,5 @@
 import type { Result } from '@sectile/core'
-import {
-  createFacadeConnection,
-  createSemanticController,
-  type FacadeConnection,
-  type SemanticController,
-  type SemanticControllerOptions,
-} from '@sectile/core/adapter-runtime'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { TemporalErrorCode } from '@sectile/temporal'
 
 interface TerminalFacadeOptions {
@@ -17,13 +11,6 @@ interface TerminalSnapshotConnection {
 }
 
 export type TerminalTemporalResult<T> = Result<T, TemporalErrorCode>
-export type TerminalTemporalController<State, Event, Effect> = SemanticController<State, Event, Effect, TemporalErrorCode>
-
-export function createTerminalTemporalController<State, Event, Command, Effect>(
-  options: SemanticControllerOptions<State, Event, Command, Effect, TemporalErrorCode>,
-): TerminalTemporalResult<TerminalTemporalController<State, Event, Effect>> {
-  return createSemanticController(options)
-}
 
 export function createTerminalTemporalFacadeConnection<
   Options extends TerminalFacadeOptions,
