@@ -40,7 +40,7 @@ text
 × focus and acceptance commands
 ```
 
-The query is a fact of its own. A text that names the selection searches nothing, while the same text searches once a person has typed it. The selection stays when an answer to the query does not hold it.
+The query is a fact of its own. A text that names the selection searches nothing, while the same text searches once a person has typed it. The selection stays when an answer to the query does not hold it, and goes when a person empties the text.
 
 IME composition remains text state until it is explicitly committed or cancelled. Candidate acceptance cannot reinterpret active composing text as committed query text.
 

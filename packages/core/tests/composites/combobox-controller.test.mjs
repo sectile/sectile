@@ -120,6 +120,45 @@ test('clearing gives up the value and the text together, and leaves the popup as
   unwrap(write(asked.controller, 'al')); asked.said(); unwrap(asked.controller.handleEvent('clear')); assert.deepEqual(asked.said(), ['text '])
 })
 
+test('a person who empties the text gives up the value with it, and an owner who does so leaves the value', () => {
+  const { controller, said } = traced({ defaultValue: 'b', policies: { matches } })
+  unwrap(write(controller, 'Bet')); assert.deepEqual([read(controller)[4], said()], ['b', ['!focus b', 'text Bet', 'search Bet', 'open true', 'highlight b']])
+  unwrap(write(controller, ''))
+  assert.deepEqual([read(controller), said()], [['', '', true, null, null], ['value null', 'text ', 'search ', 'highlight null']])
+  // Closing and opening again brings nothing back, and an empty text that is written once more says nothing.
+  unwrap(controller.handleKeyboardInput('escape')); unwrap(controller.handleEvent('open')); said()
+  unwrap(write(controller, '')); assert.deepEqual([read(controller), said()], [['', '', true, null, null], []])
+  // Writing over the whole text at once, or a space, is no emptying.
+  const over = traced({ defaultValue: 'b' })
+  unwrap(write(over.controller, ' ')); unwrap(write(over.controller, 'al')); assert.equal(read(over.controller)[4], 'b')
+
+  // An input method that composes over the whole text empties it only when it ends with nothing.
+  const compose = (type, value) => unwrap(over.controller.handleEvent({ type: 'text', event: {
+    type, text: value, startCodeUnitOffset: 0, endCodeUnitOffset: 2, selection: { anchorCodeUnitOffset: value.length, focusCodeUnitOffset: value.length },
+  } }))
+  compose('composition-start', ''); assert.equal(read(over.controller)[4], 'b')
+  unwrap(over.controller.handleEvent({ type: 'text', event: { type: 'composition-cancel' } })); assert.deepEqual(read(over.controller).slice(0, 2), ['al', 'al'])
+  assert.equal(read(over.controller)[4], 'b'); over.said()
+  compose('composition-start', 'b'); compose('composition-commit', ''); assert.equal(read(over.controller)[4], null)
+  assert.deepEqual(over.said().filter((entry) => entry.startsWith('value')), ['value null'])
+
+  // An owner of the value is asked, and the input stays empty whatever the answer is. Nothing was searched before either.
+  for (const answer of ['b', null]) {
+    const owned = traced({ value: 'b' })
+    unwrap(write(owned.controller, '')); assert.deepEqual([read(owned.controller), owned.said()], [['', '', true, null, 'b'], ['value null', 'text ', 'open true']])
+    unwrap(owned.controller.syncControlledValues({ value: answer })); assert.deepEqual([read(owned.controller), owned.said()], [['', '', true, null, answer], []])
+  }
+  // An owner that empties the text itself is no person who does so, and one that repeats an emptied text agrees with it.
+  const writer = traced({ defaultValue: 'b', inputState: text('Beta') })
+  unwrap(writer.controller.syncControlledValues({ inputState: text('') })); assert.equal(read(writer.controller)[4], 'b')
+  unwrap(writer.controller.syncControlledValues({ inputState: text('Beta') })); writer.said()
+  unwrap(write(writer.controller, '')); assert.deepEqual(writer.said(), ['value null', 'text ', 'open true'])
+  unwrap(writer.controller.syncControlledValues({ inputState: text('') })); assert.deepEqual(read(writer.controller), ['', '', true, null, null])
+  // Nobody empties a field that cannot change.
+  const still = traced({ defaultValue: 'b', readOnly: true })
+  assert.equal(write(still.controller, '').error.code, 'interaction-read-only'); assert.deepEqual([read(still.controller)[4], still.said()], ['b', []])
+})
+
 test('a field whose owner refuses a value keeps what the person wrote, and never shows the refused name', () => {
   const { controller, said } = traced({ value: 'd', policies: { matches } })
   assert.deepEqual(read(controller), ['Delta', null, false, null, 'd'])

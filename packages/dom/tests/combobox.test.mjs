@@ -23,7 +23,7 @@ test('DOM combobox borrows external text while owning only candidate navigation 
     policies: fixture().policies, isInputComposing: () => { inspected++; return composing }, onAccept: id => accepted.push(id) })
   try {
     assert.equal(input.attributes.get('role'), 'combobox'); assert.equal(popup.attributes.get('role'), 'listbox')
-    assert.deepEqual([...input.listeners].filter(([, listeners]) => listeners.size).map(([name]) => name), ['keydown'])
+    assert.deepEqual([...input.listeners].filter(([, listeners]) => listeners.size).map(([name]) => name), ['keydown', 'input', 'compositionend'])
     const snapshot = connection.getSnapshot(); input.emit('input', { inputType: 'insertText' }); assert.equal(connection.getSnapshot(), snapshot)
     inspected = 0; assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), true); assert.equal(inspected, 1)
     assert.equal(connection.getSnapshot().state.cursor.current, 'c')
@@ -449,6 +449,42 @@ test('clearing takes the value, the text and what is being composed', async () =
   input.emit('compositionend', { data: '한' }); await Promise.resolve()
   assert.deepEqual([input.value, connection.getSnapshot().state.text.snapshot.text, told.at(-1)], ['', '', ''])
   connection.disconnect(); assert.equal(connection.handleEvent('clear'), false)
+})
+
+test('an input that a person empties gives up the value and shows no option as chosen', async () => {
+  const input = new FakeTextElement(), popup = new FakeElement(), item = new FakeElement(), told = []
+  const connection = createCombobox({ input, popup, items: items(), defaultValue: 'b',
+    onValueChange: ({ value }) => told.push(value), onInputStateChange: ({ value }) => told.push(value.snapshot.text) })
+  connection.setItemAttributes(item, { id: 'b' })
+  write(input, 'Bet', 'deleteContentBackward'); assert.deepEqual([item.attributes.get('aria-selected'), told.splice(0)], ['true', ['Bet']])
+  write(input, '', 'deleteWordBackward')
+  assert.deepEqual([input.value, item.attributes.get('aria-selected'), told.splice(0)], ['', 'false', [null, '']])
+  assert.deepEqual([connection.getSnapshot().state.popupOpen, input.attributes.get('aria-activedescendant')], [true, undefined])
+  // An input method that takes away what it wrote empties the input once it has ended.
+  connection.handleEvent({ type: 'accept', id: 'b' }); told.length = 0
+  input.emit('compositionstart', { data: '' }); write(input, '', 'insertCompositionText')
+  assert.equal(connection.getSnapshot().state.value, 'b')
+  input.emit('compositionend', { data: '' }); await Promise.resolve()
+  assert.deepEqual([input.value, connection.getSnapshot().state.value, told.filter((entry) => entry === null)], ['', null, [null]])
+  connection.disconnect()
+})
+
+test('a borrowed editor that a person empties gives up the value too, and its text stays with its owner', () => {
+  const input = new FakeTextElement(), told = []
+  const connection = createCombobox({ input, items: items(), inline: true, manageText: false, defaultValue: 'b', inputState: createTextEditingState('Beta', selection(4)),
+    onValueChange: ({ value }) => told.push(value) })
+  const edit = (type, value, more = {}) => { input.value = value; input.emit(type, { type, ...more }); return connection.getSnapshot().state.value }
+  input.value = 'Beta'
+  assert.equal(edit('input', 'Bet'), 'b')
+  // An input method empties the editor for a moment before it writes.
+  assert.equal(edit('input', '', { isComposing: true }), 'b'); assert.equal(edit('compositionend', 'be'), 'b')
+  // The owner of the text empties it without a person.
+  assert.equal(connection.syncControlledValues({ inputState: createTextEditingState('', selection(0)) }).ok, true); input.value = ''
+  assert.equal(connection.getSnapshot().state.value, 'b')
+  assert.equal(edit('input', ''), null); assert.equal(edit('input', ''), null); assert.deepEqual([told.splice(0), input.value], [[null], ''])
+  connection.handleEvent('open'); connection.handleEvent({ type: 'accept', id: 'a' })
+  assert.equal(edit('compositionend', ''), null); assert.deepEqual(told, ['a', null])
+  connection.disconnect()
 })
 
 test('a combobox whose input goes away while a text is composed can still take an option', () => {

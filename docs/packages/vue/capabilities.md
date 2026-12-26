@@ -527,6 +527,9 @@ async function search(query: string) { found.value = await readCities(query) }
   match. Give a new one only once the candidates are there, and keep an array that
   a template would otherwise write anew in every render.
 - `disabledItems` names the candidates that show and cannot be chosen.
+- Someone who deletes the whole text gives up the value with it, so
+  `update:modelValue` brings `null`. An application that sets `inputValue` to an empty
+  text leaves the value alone.
 - `clear()` of the root gives up the value and empties the text. It returns `false`
   while the control is disabled or read-only.
 - A form submits the text of `ComboboxInput` under its `name`. Submit the value with

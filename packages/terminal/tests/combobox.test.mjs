@@ -55,6 +55,14 @@ test('the caret keys of a terminal combobox stay in its text, and move nothing i
   assert.deepEqual([connection.getInputValue(), caret(), searched], ['beta', 2, ['bta', 'beta']])
 })
 
+test('a terminal combobox gives up its value once the last character is deleted', () => {
+  const told = [], connection = createCombobox({ items: [{ id: 'a', label: 'Al' }], defaultValue: 'a', onValueChange: ({ value }) => told.push(value) })
+  connection.handleKeyboardInput({ key: 'backspace' })
+  assert.deepEqual([connection.getInputValue(), connection.getSnapshot().state.value, told], ['A', 'a', []])
+  connection.handleKeyboardInput({ key: 'backspace' })
+  assert.deepEqual([connection.getInputValue(), connection.getSnapshot().state.value, told], ['', null, [null]])
+})
+
 test('terminal combobox commands project into highlight and submission effects', () => {
   assert.deepEqual(toComboboxEffect({ type: 'focus', id: 'a' }), {
     type: 'highlight-candidate',

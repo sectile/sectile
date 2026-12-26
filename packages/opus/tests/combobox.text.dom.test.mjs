@@ -17,7 +17,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 const { createApp, h, shallowReactive, shallowRef } = await import('vue')
-const { Combobox, TreeSelect } = await import('@sectile/opus')
+const { Combobox, TextField, TreeSelect } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 const options = [{ value: 'seoul', label: '서울' }, { value: 'busan', label: '부산' }, { value: 'sokcho', label: '속초' }]
@@ -111,6 +111,35 @@ test('the clear button takes the value and the text together', async t => {
   await kept.clear(); assert.deepEqual([kept.input().value, kept.heard()], ['부산', [['modelValue', null]]], 'a value that its owner keeps keeps its name')
   const locked = await mount(t, { clearable: true, clearLabel: 'Clear', defaultValue: 'busan', readonly: true })
   assert.deepEqual([locked.clears(), locked.root.value.clear(), locked.input().value], [false, false, '부산'])
+})
+
+test('a text that a person deletes takes the value with it, and leaves nothing to clear', async t => {
+  for (const owned of [[], ['modelValue'], ['inputValue'], ['modelValue', 'inputValue']]) {
+    const field = await mount(t, {
+      clearable: true, clearLabel: 'Clear', ...(owned.includes('modelValue') ? { modelValue: 'busan' } : { defaultValue: 'busan' }),
+      ...(owned.includes('inputValue') ? { inputValue: '부산' } : {}),
+    }, owned)
+    await field.write('부'); assert.deepEqual([field.selected(), field.clears()], ['부산', true], owned.join()); field.heard()
+    await field.write('')
+    assert.deepEqual([field.input().value, field.selected(), field.clears(), field.shown().length], ['', undefined, false, 3], owned.join())
+    assert.deepEqual(field.heard(), [['modelValue', null], ['inputValue', ''], ['search', '']], owned.join())
+  }
+})
+
+test('an editor of the application gives up the value as the own input does', async t => {
+  const container = document.createElement('div'), query = shallowRef('부산'), value = shallowRef('busan')
+  document.body.append(container)
+  const app = createApp({ render: () => h(Combobox, {
+    options, label: 'City', portal: false, position: false, modelValue: value.value, 'onUpdate:modelValue': next => { value.value = next },
+    inputValue: query.value, 'onUpdate:inputValue': next => { query.value = next },
+  }, { editor: () => h(TextField, { modelValue: query.value, 'onUpdate:modelValue': next => { query.value = next } }) }) })
+  app.mount(container); t.after(() => { app.unmount(); container.remove() }); await settle()
+  const input = container.querySelector('[role="combobox"]')
+  const write = async text => {
+    input.value = text; input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' })); await settle()
+  }
+  await write('부'); assert.deepEqual([value.value, query.value], ['busan', '부'])
+  await write(''); assert.deepEqual([value.value, query.value, input.value], [null, '', ''])
 })
 
 test('a form reset brings back the value and its text, and the clear button with them', async t => {

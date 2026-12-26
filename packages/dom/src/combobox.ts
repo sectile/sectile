@@ -81,7 +81,10 @@ export interface ComboboxConnectionOptions<ID extends StableID = StableID> exten
   readonly anchorTo?: ComboboxAnchorTo
   /** `none` tells assistive technology that the candidates stay the same whatever is typed. Default `list`. */
   readonly autocomplete?: 'list' | 'none'
-  /** False borrows an existing editor; native text, selection and flags stay with its owner. */
+  /**
+   * False borrows an existing editor; native text, selection and flags stay with its owner. A person who empties the
+   * editor still gives up the value.
+   */
   readonly manageText?: boolean
   /** Supplement native key events when an external editor owns the IME session. */
   readonly isInputComposing?: () => boolean
@@ -528,6 +531,13 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     try { used = this.handleKeyboardEvent(event) } finally { if (used) event.preventDefault() }
   }
 
+  /** The text of a borrowed editor comes from its owner, who does not tell whether a person has emptied it. */
+  readonly #empty = (event: InputEvent | CompositionEvent): void => {
+    if (event.type === 'input' && (event as InputEvent).isComposing) return
+    if (this.#controller.getSnapshot().state.value === null || this.#input.value !== '') return
+    this.#send('clear', { event, inputMethod: 'keyboard' })
+  }
+
   readonly #click = (event: MouseEvent): void => {
     const id = event.defaultPrevented ? null : this.#itemAt(event.target)
     if (id === null) return
@@ -547,6 +557,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
 
   #bindNative(): void {
     this.#listeners.add(this.#input, 'keydown', this.#keydown)
+    if (!this.#managesText) for (const type of ['input', 'compositionend'] as const) this.#listeners.add(this.#input, type, this.#empty)
     if (this.#element !== undefined) this.#bindPopup(this.#element)
   }
 

@@ -597,6 +597,10 @@ combobox.setItemAttributes(option, { id: 'icn' })
 - A candidate can be taken only while the list is open and the candidate matches.
   A click also takes one while an input method is still composing. The composed
   text is settled first.
+- Someone who deletes the whole text gives up the value with it. An input method does
+  so once it has ended with an empty text. The same holds for an editor that the
+  combobox borrows with `manageText: false`. An application that empties the text
+  leaves the value alone.
 - `handleEvent('clear')` gives up the value and empties the text, as a button
   beside the input does. The list stays as it is.
 - Give each candidate that is on the page its element with `setItemAttributes`,

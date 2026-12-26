@@ -35,7 +35,10 @@ export interface ComboboxState<ID extends StableID = StableID> {
   readonly query: string | null
   readonly popupOpen: boolean
   readonly cursor: CursorState<ID>
-  /** What a person or the owner has chosen. It stays when the candidates no longer hold it. */
+  /**
+   * What a person or the owner has chosen. It stays when the candidates no longer hold it, and goes when a person
+   * empties the text.
+   */
   readonly value: ID | null
 }
 
@@ -152,10 +155,10 @@ export function tryCreateComboboxState<ID extends StableID>(
  * Applies what a person does.
  *
  * Typing opens the popup and searches for the text. The first candidate that matches becomes the current one. Without
- * `matches` the owner brings the candidates, so none is current until they have come. An arrow key opens a closed popup
- * on the value, or on the first or last candidate, and moves only once a candidate is current. A candidate can be taken
- * while the popup is open and as long as it matches. The text then names the value, and nothing is searched any more.
- * Clearing leaves the popup as it is.
+ * `matches` the owner brings the candidates, so none is current until they have come. A person who empties the text gives
+ * up the value with it. An arrow key opens a closed popup on the value, or on the first or last candidate, and moves
+ * only once a candidate is current. A candidate can be taken while the popup is open and as long as it matches. The text
+ * then names the value, and nothing is searched any more. Clearing leaves the popup as it is.
  */
 export function applyComboboxEvent<ID extends StableID>(
   items: ComboboxItems<ID>,
@@ -242,8 +245,9 @@ export function synchronizeComboboxState<ID extends StableID>(
 
 /**
  * Keeps the parts that the owner holds. A text that names the value waits for the owner of the value to answer too, both
- * for a candidate that is taken and for a value that is given up. A popup that stays open against a request to close
- * keeps its cursor. One that waits for its owner to open it remembers where the person asked to start.
+ * for a candidate that is taken and for a value that is cleared. A text that a person empties is typed, so it does not
+ * wait. A popup that stays open against a request to close keeps its cursor. One that waits for its owner to open it
+ * remembers where the person asked to start.
  */
 export function reconcileComboboxState<ID extends StableID>(
   items: ComboboxItems<ID>,
@@ -254,7 +258,7 @@ export function reconcileComboboxState<ID extends StableID>(
   const chosen = proposed.value !== previous.value
   const popupOpen = controlled.popupOpen === true ? previous.popupOpen : proposed.popupOpen
   const { value } = controlled.value === true ? previous : proposed
-  const named = proposed.value !== null || previous.query === null
+  const named = proposed.query === null && (proposed.value !== null || previous.query === null)
   const { text, query } = controlled.text === true || (controlled.value === true && chosen && named) ? previous : proposed
   let { cursor } = proposed
   if (controlled.current === true) cursor = previous.cursor
@@ -424,9 +428,9 @@ function edit<ID extends StableID>(
   if (!edited.ok) return edited
   const text = sameTextEditingState(edited.value.state, state.text) ? state.text : edited.value.state
   if (event.type === 'select') return createMachineUpdate(change(items, state, { text }))
-  const written = committedText(text)
-  const query = written === committedText(state.text) ? state.query : written
-  const next = change(items, state, { text, query })
+  const written = committedText(text), typed = written !== committedText(state.text)
+  const query = typed ? written : state.query
+  const next = change(items, state, { text, query, value: typed && written === '' ? null : state.value })
   // The end of a composition is no typing, and may come after the popup was closed.
   const popupOpen = state.popupOpen || (event.type !== 'composition-commit' && event.type !== 'composition-cancel')
   if (!popupOpen) return createMachineUpdate(next)

@@ -30,8 +30,8 @@ const starts = (label, query) => label.toLowerCase().startsWith(query.toLowerCas
 const EVENTS = [
   'open', 'close', 'toggle', 'next', 'previous', 'accept', 'clear', ...LIST.map(({ id }) => ({ type: 'accept', id })), { type: 'accept', id: 'gone' },
   write(''), write('al'), write('Alpha'), compose('b'),
-  { type: 'text', event: { type: 'composition-update', text: 'be', selection: at(2) } }, settle('be'),
-  { type: 'text', event: { type: 'composition-commit' } },{ type: 'text', event: { type: 'composition-cancel' } },
+  { type: 'text', event: { type: 'composition-update', text: 'be', selection: at(2) } }, settle('be'), settle(''),
+  { type: 'text', event: { type: 'composition-commit' } }, { type: 'text', event: { type: 'composition-cancel' } },
   { type: 'text', event: { type: 'select', selection: at(0) } },
 ]
 const POLICIES = [undefined, starts].flatMap((matches) => [undefined, (id) => id !== 'a', () => false].flatMap((eligible) => ['stop', 'wrap'].map((boundary) => ({
@@ -85,7 +85,11 @@ test('every event in every reachable state does what the sentences of the refere
         assert.equal(expected.ok, true, context)
         assert.deepEqual([comboboxObservation(after), commands], [referenceComboboxObservation(expected.state), expected.commands], context)
         // What never depends on the model: who may change the value, when a cursor exists, and what is asked of the host.
-        if (after.value !== state.value) assert.ok((state.popupOpen || event === 'clear') && comboboxIntent(event, state) === 'mutate', context)
+        const written = ({ text: { composition, snapshot } }) => (composition?.baseline ?? snapshot).text
+        const emptied = event.type === 'text' && written(state) !== '' && written(after) === ''
+        if (emptied) assert.deepEqual([after.value, after.query], [null, ''], context)
+        else if (event.type === 'text') assert.equal(after.value, state.value, context)
+        if (after.value !== state.value) assert.ok((state.popupOpen || event === 'clear' || emptied) && comboboxIntent(event, state) === 'mutate', context)
         if (event === 'clear') assert.deepEqual([after.value, after.text.snapshot.text, after.popupOpen, commands], [null, '', state.popupOpen, []], context)
         else if (!after.popupOpen) assert.equal(after.cursor.current, state.popupOpen ? null : state.cursor.current, context)
         else if (after.cursor.current !== null) {
@@ -153,8 +157,8 @@ test('a refused part stays, and nothing else waits for it', () => {
         const kept = reconcileComboboxState(ITEMS, state, result.value.state, controlled)
         const proposed = comboboxObservation(result.value.state), after = comboboxObservation(kept), context = JSON.stringify({ held, event, before, proposed, after })
         for (const part of held) assert.deepEqual(after[parts[part]], before[parts[part]], context)
-        // A typed text does not name the value that is given up with it.
-        const waits = held.includes('value') && proposed.value !== before.value && (proposed.value !== null || before.query === null)
+        // A typed text does not name the value that is given up with it, and neither does one that a person empties.
+        const waits = held.includes('value') && proposed.value !== before.value && (proposed.value !== null || (before.query === null && event === 'clear'))
         if (!held.includes('value')) assert.equal(after.value, proposed.value, context)
         if (!held.includes('popupOpen')) assert.equal(after.open, proposed.open, context)
         if (!held.includes('text')) assert.deepEqual([after.text, after.query], waits ? [before.text, before.query] : [proposed.text, proposed.query], context)

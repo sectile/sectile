@@ -127,11 +127,12 @@ function typeText<ID extends StableID>(
   const text = referenceApplyTextEvent(state.text, event)
   if (typeof text === 'string') return { ok: false, errorCode: text }
   if (event.type === 'select') return accepted({ ...state, text })
-  const written = committed(text), query = written === committed(state.text) ? state.query : written
+  const written = committed(text), before = committed(state.text), query = written === before ? state.query : written
+  const value = before !== '' && written === '' ? null : state.value
   const ends = event.type === 'composition-commit' || event.type === 'composition-cancel'
-  if (ends && !state.open) return accepted({ ...state, text, query })
+  if (ends && !state.open) return accepted({ ...state, text, query, value })
   const stays = state.open && query === state.query && state.current !== null && takeable(items, query, policies).includes(state.current)
-  return show({ ...state, text, query }, stays ? state.current : startOf(items, { value: state.value, query }, policies))
+  return show({ ...state, text, query, value }, stays ? state.current : startOf(items, { value, query }, policies))
 }
 
 function step<ID extends StableID>(

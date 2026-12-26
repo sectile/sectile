@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "0e3db96d56a5bf0f86e0eec13d7619aaea7ac22877b2949a34d80c55de013195",
+  "fingerprint": "51aab673bf3506e2f6fd54e141a0ef2b74d340624c1660e49cd4e9538c54534b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -431,7 +431,7 @@
     },
     {
       "path": "dist/internal/composites/combobox.composite.d.ts",
-      "sha256": "58689e7e482db9b92b9b038924b86cd14d38d7f0ad5f14b7b203573d99b2b0c3"
+      "sha256": "28e8457c487211b2326e71c227d2f80819ed62fdc6980eda798c574d6c4d232f"
     },
     {
       "path": "dist/internal/composites/grid-control.composite.d.ts",

@@ -218,6 +218,8 @@ A field that supports `clearable` has a button that empties its current value,
 and `clear-label` gives that button its accessible name. Combobox and TreeSelect
 clear the selection and the search text together. The button returns the field
 to its empty value through the same model update path as any other change.
+Deleting the whole text of a Combobox clears its selection too, with or without
+the button.
 
 | Empty value | Components |
 | --- | --- |

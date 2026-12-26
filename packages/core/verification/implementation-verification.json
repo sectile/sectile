@@ -89,9 +89,9 @@
   "combobox": {
     "models": 2000,
     "transitions": 20000,
-    "accepted": 16070,
-    "rejected": 3930,
-    "commands": 11313
+    "accepted": 16052,
+    "rejected": 3948,
+    "commands": 11123
   },
   "revision": {
     "cases": 124

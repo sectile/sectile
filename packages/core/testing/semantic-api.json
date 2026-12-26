@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "0e3db96d56a5bf0f86e0eec13d7619aaea7ac22877b2949a34d80c55de013195",
+    "publicSignatureFingerprint": "51aab673bf3506e2f6fd54e141a0ef2b74d340624c1660e49cd4e9538c54534b",
     "subpaths": [
       ".",
       "./accordion",
@@ -612,6 +612,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "One code for each kind of refusal, a transition refuses with one class, createSelectionState throws, IDs are inferred from the domain only, and the unused index-span and metric-index are gone."
+    "reason": "A person who empties the text of a combobox gives up its value with it. No declaration changed besides its description."
   }
 }

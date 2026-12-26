@@ -63,7 +63,7 @@ When a Vue collection domain changes, Sectile reconciles identity-bearing state 
 | --- | --- |
 | Single or multiple selection | Remove an identity whose item leaves the domain, and preserve the new domain's order. Single selection keeps at most the first remaining identity. |
 | Selected identity whose item has not arrived | Keep it. Choice controls, trees, and grids accept a value before its item, as a form does that knows its values before a list has loaded. Nothing is shown as chosen until the item arrives, a form submits an empty value for it, and no change is proposed. Another choice replaces a single awaited value and leaves several awaited values as they are. |
-| Selected value of a Combobox | Keep it whatever the candidates are, since they answer a search and need not hold it. The field keeps its name, and shows the name as soon as a candidate brings one. |
+| Selected value of a Combobox | Keep it whatever the candidates are, since they answer a search and need not hold it. The field keeps its name, and shows the name as soon as a candidate brings one. Someone who deletes the whole text gives the value up. |
 | Disabled selected identity | Preserve the selection. Disabled state affects interaction eligibility, not ownership of an existing value. |
 | Current or highlighted identity | Retain it when it remains eligible. Otherwise prefer an eligible selected identity, then the first eligible domain identity, then `null`. Components that accept an explicit `null` highlight preserve that absence. |
 | Current row of a tree that a closed branch hides | Move to the nearest row above it that still shows. A Tree Grid stays in the same column. An application that holds the highlight is told of the new one. |

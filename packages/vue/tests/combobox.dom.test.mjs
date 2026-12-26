@@ -464,6 +464,28 @@ test('Vue combobox clears its value and its text together, as far as their owner
   }
 })
 
+test('Vue combobox gives up its value with a text that a person empties, and not with one that its owner empties', async () => {
+  for (const held of [[], ['modelValue'], ['inputValue'], ['modelValue', 'inputValue']]) {
+    const start = { modelValue: 'seoul', inputValue: 'Seoul' }, context = held.join()
+    const field = comboboxFixture({ items: cities, policies: startsWith, defaultValue: 'seoul', ...Object.fromEntries(held.map((name) => [name, start[name]])) },
+      { take: Object.fromEntries(held.map((name) => [`update:${name}`, (value) => ({ [name]: value })])) }), { settle } = field
+    try {
+      await settle(); field.write('S'); await settle(); assert.equal(field.state.value, 'seoul', context); field.heard()
+      field.write(''); await settle()
+      assert.deepEqual([field.state.value, field.input.value, field.state.open, field.options().length], [null, '', true, 3], context)
+      assert.deepEqual(field.heard().filter(([name]) => name !== 'highlight'), [['modelValue', null], ['inputValue', ''], ['search', '']], context)
+      assert.deepEqual(field.options().map((option) => option.getAttribute('aria-selected')), ['false', 'false', 'false'], context)
+    } finally { field.dispose() }
+  }
+  const kept = comboboxFixture({ items: cities, modelValue: 'seoul' }), owned = comboboxFixture({ items: cities, defaultValue: 'seoul', inputValue: 'Seoul' })
+  try {
+    await kept.settle(); kept.write(''); await kept.settle()
+    assert.deepEqual([kept.state.value, kept.input.value], ['seoul', ''], 'the input stays free to write in when the owner keeps the value')
+    owned.props.value = { ...owned.props.value, inputValue: '' }; await owned.settle()
+    assert.deepEqual([owned.state.value, owned.input.value, owned.heard()], ['seoul', '', []])
+  } finally { kept.dispose(); owned.dispose() }
+})
+
 test('Vue combobox names the kind of its suggestions and keeps one controller through changed settings', async () => {
   const field = comboboxFixture({ items: cities, autocomplete: 'none' }), { input, props, settle } = field
   try {
