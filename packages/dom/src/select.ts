@@ -8,7 +8,7 @@ import { applySelectEvent, reconcileSelectState, selectIntent, synchronizeSelect
 import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
 export type { SelectPolicies } from '@sectile/core/select'
 export type { TypeaheadOptions } from '@sectile/core/typeahead'
-import { findDelegatedStableID } from './identity/delegated-event.js'
+import { findDelegatedIdentity } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
@@ -173,6 +173,7 @@ interface DOMSelectContext<ID extends StableID> {
 class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID> {
   readonly #context: DOMSelectContext<ID>
   readonly #family: ChoicePopupFamily
+  readonly #items = new WeakMap<HTMLElement, ID>()
   readonly #listeners = new ConnectionListeners()
   readonly #triggerClick: (event: MouseEvent) => void
   readonly #disableTrigger: (disabled: boolean) => void
@@ -210,7 +211,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#triggerClick = (event) => { popup.press(event, () => { this.handleEvent('toggle') }) }
     this.#keydown = (event) => { popup.input(event, 'keyboard', undefined, () => { this.#handleKeydown(event) }) }
     this.#click = (event) => {
-      const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
+      const id = findDelegatedIdentity(event.target, options.list, this.#items)
       if (id !== null && context.policies.eligible!(id)) popup.input(event, 'pointer', undefined, () => { this.handleEvent({ type: 'select', id }) })
     }
     this.#bindNative()
@@ -238,7 +239,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     // Browser focus is input: an item can hold it before anything is highlighted.
     const { open, choice } = this.getSnapshot().state
     if (open && choice.cursor.current === null) {
-      const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
+      const id = findDelegatedIdentity(event.target, options.list, this.#items)
       if (id !== null && policies.eligible!(id)) this.handleEvent({ type: 'focus', id })
     }
     const meant = this.#keyEvent(event)
@@ -283,6 +284,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
 
   public setItemAttributes(element: HTMLElement, id: ID): void {
     const { state } = this.getSnapshot()
+    this.#items.set(element, id)
     element.dataset['selectId'] = stableIDToken(id)
     const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: this.#context.disabled.has(id) })
     for (const name of ['role', 'aria-selected', 'aria-disabled'] as const) {

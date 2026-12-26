@@ -20,7 +20,6 @@ export type RadioGroupEffect<ID extends StableID = StableID> =
   { readonly type: 'focus-radio'; readonly id: ID }
 
 export interface RadioGroupControllerOptions<ID extends StableID = StableID> extends CoreRadioGroupControllerOptions<ID> {
-  readonly orientation?: 'horizontal' | 'vertical'
   readonly direction?: ReadingDirection
 }
 
@@ -30,6 +29,8 @@ export type RadioGroupController<ID extends StableID = StableID> =
 
 export interface RadioGroupOptions<ID extends StableID = StableID> extends RadioGroupControllerOptions<ID> {
   readonly root: HTMLElement
+  /** How the items lie, for assistive technology. The keys are the same: every arrow moves in a radio group. */
+  readonly orientation?: 'horizontal' | 'vertical'
   readonly label?: string
   readonly onUpdate?: () => void
 }
@@ -142,20 +143,15 @@ export function tryCreateRadioGroup<ID extends StableID>(
 
 export function toRadioGroupEvent<ID extends StableID = StableID>(
   input: KeyboardInput,
-  orientation: 'horizontal' | 'vertical' = 'vertical',
   direction: ReadingDirection = 'ltr',
 ): RadioGroupEvent<ID> | null {
   if (input.altKey || input.ctrlKey || input.metaKey) return null
   if (input.key === 'Home') return 'first'
   if (input.key === 'End') return 'last'
   if (input.key === ' ' || input.key === 'Enter') return 'check'
-  if (orientation === 'horizontal') {
-    const horizontal = horizontalArrow(input.key, direction)
-    if (horizontal !== null) return horizontal
-  }
-  if (orientation === 'vertical' && input.key === 'ArrowDown') return 'next'
-  if (orientation === 'vertical' && input.key === 'ArrowUp') return 'previous'
-  return null
+  if (input.key === 'ArrowDown') return 'next'
+  if (input.key === 'ArrowUp') return 'previous'
+  return horizontalArrow(input.key, direction)
 }
 
 function createController<ID extends StableID>(
@@ -163,7 +159,7 @@ function createController<ID extends StableID>(
   complete?: (moved: boolean) => void,
 ): Result<RadioGroupController<ID>> {
   return createCoreRadioGroupController<ID, KeyboardInput, RadioGroupEffect<ID>>(options, {
-    toEvent: (input) => toRadioGroupEvent<ID>(input, options.orientation, options.direction),
+    toEvent: (input) => toRadioGroupEvent<ID>(input, options.direction),
     toEffect: (command) => Object.freeze({ type: 'focus-radio', id: command.id }),
     unsupported: unsupportedKey,
     complete: (effects) => { complete?.(effects.length > 0) },

@@ -113,6 +113,7 @@ test('DOM edit: a key that reaches the cell during an edit joins the draft, and 
   cells.get('r1').dispatchEvent(joined)
   assert.equal(joined.defaultPrevented, true)
   assert.equal(connection.getSnapshot().edit.draft, 'ab')
+  assert.equal(editors.get('r1').value, 'ab', 'the editor shows the key as well, so a commit has it')
   const native = key(window, { key: 'c' })
   editors.get('r1').dispatchEvent(native)
   assert.equal(native.defaultPrevented, false, 'the editor receives its own typing')
@@ -129,6 +130,42 @@ test('DOM edit: an input method key starts a replace edit and focuses the editor
   assert.equal(process.defaultPrevented, false, 'the composition must reach the editor')
   assert.equal(window.document.activeElement, editors.get('r1'), 'focus moved without waiting for a microtask')
   assert.equal(connection.getSnapshot().edit.entry, 'replace')
+  connection.disconnect()
+})
+
+test('DOM edit: a lone Korean letter starts no edit, and one of an input method starts a composition', () => {
+  for (const [init, started] of [[{ key: 'ㅎ', keyCode: 71 }, false], [{ key: 'ᄒ', keyCode: 71 }, false], [{ key: 'ㅎ', keyCode: 229 }, true]]) {
+    const { window, root, connection, cells, editors } = grid()
+    connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
+    cells.get('r1').focus()
+    const typed = key(window, init)
+    root.dispatchEvent(typed)
+    const { edit } = connection.getSnapshot()
+    assert.deepEqual([typed.defaultPrevented, edit.kind, edit.draft ?? ''], [false, started ? 'editing' : 'navigation', ''], JSON.stringify(init))
+    connection.disconnect()
+  }
+})
+
+test('DOM edit: a controlled edit that is canceled gives the editor its text back', () => {
+  let proposed
+  const { window, connection, commands, cells, editors } = grid({ controlled: { edit: true }, initialValues: { edit: { kind: 'navigation' } }, onEditStateChange: (edit) => { proposed = edit } })
+  const answer = () => assert.equal(connection.syncControlledValues({ edit: proposed }).ok, true)
+  const editor = editors.get('r1')
+  editor.value = 'Alpha'
+  connection.bindEditor(editor, { cell: cell('r1') })
+  cells.get('r1').focus()
+  const begin = () => { connection.handleEvent({ type: 'begin-edit', cell: cell('r1') }); answer() }
+  const press = (name) => { editor.dispatchEvent(key(window, { key: name })); answer() }
+  begin()
+  editor.focus()
+  editor.value = 'Changed'
+  editor.dispatchEvent(new window.Event('input', { bubbles: true }))
+  answer()
+  press('Escape')
+  assert.deepEqual([connection.getSnapshot().edit.kind, editor.value], ['navigation', 'Alpha'])
+  begin()
+  press('Enter')
+  assert.deepEqual([connection.getSnapshot().edit.kind, requests(commands)], ['navigation', []])
   connection.disconnect()
 })
 
@@ -487,6 +524,22 @@ function executorSetup(create, handler, options = {}) {
 
 for (const create of [createDataTable, createDataGrid]) {
   const name = create === createDataTable ? 'DataTable' : 'DataGrid'
+
+  test(`DOM commit executor ${name}: a rejection whose cells the commit does not hold fails all of it`, async () => {
+    const named = [[], [cell('zz')], [null], 'r1']
+    const told = []
+    const { window, connection, source } = executorSetup(create, async () => { throw { cells: named[told.length] } }, { onCommitError: ({ cells }) => told.push(cells) })
+    try {
+      connection.requestView()
+      await tick()
+      for (const [index] of named.entries()) {
+        connection.handleEvent({ type: 'commit-values', changes: [{ cell: cell('r1'), value: `v${index}` }] })
+        await tick()
+        assert.equal(stateOf(connection).commits.records.get(index + 1).status, 'failed')
+      }
+      assert.deepEqual(told, named)
+    } finally { source.dispose(); connection.disconnect(); await window.happyDOM.close() }
+  })
 
   test(`DOM commit executor ${name}: resolving saves the cell, rejecting fails it and a partial rejection fails only its cells`, async (t) => {
     const stats = instrument(t)

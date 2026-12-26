@@ -607,10 +607,8 @@ class DOMDataTable implements DataTableConnection {
   public getColumnSizeState(): DataTableColumnSizeState { return this.#columns.sizes.getState() }
 
   public syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot> {
-    const sizes = this.#columns.sizes.synchronize(values.columnSizes)
-    if (!sizes.ok) return sizes
-    const { columnSizes: _columnSizes, ...semanticValues } = values
-    const result = this.controller.syncControlledValues(semanticValues)
+    const { columnSizes, ...semanticValues } = values
+    const result = this.#columns.sizes.synchronize(columnSizes, () => this.controller.syncControlledValues(semanticValues))
     if (result.ok) this.#updated()
     return result
   }
@@ -914,10 +912,7 @@ class DOMDataTable implements DataTableConnection {
     }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       if (options.disabled === true) return
-      // The disclosure toggles what it states: the view's expansion, which a request still pending or failed has not changed.
-      const snapshot = this.getSnapshot()
-      const expansion = snapshot.state.expansion.filter((id) => id !== options.rowID)
-      this.handleEvent({ type: 'set-expansion', expansion: tableGroupShownOpen(snapshot, options.rowID) ? expansion : [...expansion, options.rowID] })
+      this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID })
     })
     this.#refreshers.add(update)
     update()
@@ -1164,7 +1159,7 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedProjection = null
     this.#appliedColumnSizes = null
     this.#refreshers.clear()
-    clearAttributes(this.#options.table, ['data-scope', 'data-part', 'data-state', 'aria-busy'])
+    clearAttributes(this.#options.table, ['data-scope', 'data-part', 'data-state', 'aria-busy', 'aria-rowcount'])
     if (this.#ownsController) this.controller.dispose()
   }
 

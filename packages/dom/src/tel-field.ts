@@ -1,4 +1,5 @@
 import { normalizeTelText, type TelFieldPolicies } from '@sectile/core/tel-text'
+import { formEventRoot } from './internal/form-events.js'
 import { connectTextValidity, type TextFieldIssue, type TextIssueDetails, type TextValidityConnection } from './text/validity.js'
 import { cancelDraftOnEscape } from './text/draft-settlement.js'
 import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
@@ -82,6 +83,7 @@ const parseTelText = (text: string): string | null => {
 class DOMTelField implements TelFieldConnection, EventListenerObject {
   readonly #options: TelFieldOptions
   readonly #validity: TextValidityConnection
+  readonly #formEvents: Node
   #policies: TelFieldPolicies | undefined
   #value: string | null
   #resetTimer: ReturnType<typeof setTimeout> | null = null
@@ -104,7 +106,8 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     options.element.addEventListener('keydown', this)
     options.element.addEventListener('change', this)
     options.element.addEventListener('blur', this)
-    if (options.onFormReset !== undefined) options.element.ownerDocument.addEventListener('reset', this, true)
+    this.#formEvents = formEventRoot(options.element)
+    if (options.onFormReset !== undefined) this.#formEvents.addEventListener('reset', this, true)
     this.#submission(options.element.form)
   }
 
@@ -189,14 +192,14 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     this.#options.element.removeEventListener('keydown', this)
     this.#options.element.removeEventListener('change', this)
     this.#options.element.removeEventListener('blur', this)
-    if (this.#options.onFormReset !== undefined) this.#options.element.ownerDocument.removeEventListener('reset', this, true)
+    this.#formEvents.removeEventListener('reset', this, true)
     if (this.#resetTimer !== null) clearTimeout(this.#resetTimer)
     this.#resetTimer = null
   }
 
   public handleEvent(event: Event): void {
     if (event.type === 'reset') {
-      // The capture listener sees every form of the document; only this input's form restores it. The native
+      // The capture listener sees every form around it; only this input's form restores it. The native
       // reset applies after the event, so the owner is asked once that task is over.
       if (event.target === this.#options.element.form && this.#resetTimer === null) {
         this.#resetTimer = setTimeout(() => {

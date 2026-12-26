@@ -98,6 +98,11 @@ export interface FormParticipant<ID extends StableID = StableID> {
   readonly prepareSubmission?: (() => FormPreparationResult | PromiseLike<FormPreparationResult>) | undefined
   readonly getValue?: (() => unknown) | undefined
   readonly isValueEqual?: ((current: unknown, baseline: unknown) => boolean) | undefined
+  /**
+   * Whether the control submits any number of values under its one name. `values` then holds a list for them, also for
+   * one value and for none. A `<select multiple>` and a file input with `multiple` are known without it.
+   */
+  readonly multiple?: boolean | undefined
   /** The text of a failed native constraint. A `setCustomValidity` text of the application takes its place. */
   readonly messages?: FormControlMessages | undefined
 }
@@ -203,8 +208,11 @@ export interface FormOptions<
   readonly onSubmit?: FormSubmitHandler<ID, Output>
   readonly mapSubmitError?: FormSubmitErrorMapper<ID>
   readonly onReset?: FormResetHandler
-  /** Called after the present values became the new baseline, so a host that renders later can take its values again. */
-  readonly onReinitialize?: () => void
+  /**
+   * Called after the present values became the new baseline, so a host that renders later can take its values again. The
+   * named fields were edited while the submission ran. Their baseline is the submitted value, which must stay.
+   */
+  readonly onReinitialize?: (edited: readonly ID[]) => void
   readonly onAnnounceSummary?: FormAnnounceSummaryHandler<ID>
   readonly onStateChange?: FormStateChangeHandler<ID>
   readonly onUpdate?: FormUpdateHandler

@@ -51,7 +51,8 @@ test('DOM linear controls expose orientation-aware semantic key maps', () => {
   assert.equal(toToolbarEvent({ key: 'Enter' }), 'invoke')
   assert.equal(toToolbarEvent({ key: 'ArrowDown' }), null)
   assert.equal(toTabsEvent({ key: 'ArrowRight' }, 'horizontal', 'rtl'), 'previous')
-  assert.equal(toRadioGroupEvent({ key: 'ArrowLeft' }, 'horizontal', 'rtl'), 'next')
+  assert.deepEqual(['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].map((key) => toRadioGroupEvent({ key })), ['next', 'next', 'previous', 'previous'])
+  assert.deepEqual(['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].map((key) => toRadioGroupEvent({ key }, 'rtl')), ['next', 'previous', 'previous', 'next'])
   assert.equal(toToolbarEvent({ key: 'ArrowRight' }, 'horizontal', 'rtl'), 'previous')
 })
 

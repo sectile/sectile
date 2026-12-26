@@ -311,7 +311,7 @@ test('a transfer needs two lists beside each other', (t) => {
   const { source, target, document } = page(t), outer = document.createElement('div')
   outer.append(target)
   for (const roots of [{ sourceRoot: source, targetRoot: source }, { sourceRoot: target, targetRoot: outer }, { sourceRoot: outer, targetRoot: target }]) {
-    assert.equal(tryCreateTransfer({ defaultNodes: NODES, ...LISTS, ...roots }).error.code, 'invalid-boundary')
+    assert.equal(tryCreateTransfer({ defaultNodes: NODES, ...LISTS, ...roots }).error.code, 'invalid-option')
     assert.throws(() => connectTransfer({ controller: createTransferController({ defaultNodes: NODES, ...LISTS }).value, ...roots }), TypeError)
   }
   const failure = Error('attach'), clean = document.createElement('div'), broken = document.createElement('div')

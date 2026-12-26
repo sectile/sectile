@@ -35,15 +35,16 @@ export class ColumnSizeStore {
 
   public getState(): TabularDOMColumnSizeState { return this.#state }
 
-  public synchronize(values: Readonly<Record<TabularColumnID, number>> | undefined): TabularResult<TabularDOMColumnSizeState> {
+  /** Takes the owner's sizes together with the values that `others` takes: a refusal of either leaves both as they were. */
+  public synchronize<Value>(values: Readonly<Record<TabularColumnID, number>> | undefined, others: () => TabularResult<Value>): TabularResult<Value> {
     if (this.#controlled !== (values !== undefined)) {
       return domFailure('invalid-controlled-shape', 'Controlled column sizes must preserve construction-time ownership.')
     }
-    if (values === undefined) return ok(this.#state)
-    const valid = validateColumnSizes(values)
+    const valid = values === undefined ? ok(true) : validateColumnSizes(values)
     if (!valid.ok) return valid
-    this.#state = freezeColumnSizes(this.#state.revision + 1, values)
-    return ok(this.#state)
+    const taken = others()
+    if (taken.ok && values !== undefined && !sameColumnSizes(this.#state.values, values)) this.#state = freezeColumnSizes(this.#state.revision + 1, values)
+    return taken
   }
 
   /** Proposes one column's size, or with `undefined` returns the column to its declared size. */
@@ -59,6 +60,7 @@ export class ColumnSizeStore {
       if (!Number.isFinite(size) || size <= 0) return domFailure('invalid-column-definition', 'Column size must be a positive finite number.', { columnID, size })
       values[columnID] = size
     }
+    if (sameColumnSizes(this.#state.values, values)) return ok(this.#state)
     const next = freezeColumnSizes(this.#state.revision + 1, values)
     this.#onChange?.(next)
     if (!this.#controlled) this.#state = next
@@ -197,6 +199,7 @@ export class TabularColumnSurface {
     }
     let releaseDrag: (() => void) | undefined
     let cancelDrag: (() => void) | undefined
+    let dragPointer: number | undefined
     const fit = (): void => {
       if (!autoSize()) return
       const header = element.closest<HTMLElement>('[data-part="column-header"]')
@@ -227,10 +230,13 @@ export class TabularColumnSurface {
       else if (key === 'End') size = maximum()
       else return
       event.preventDefault()
-      propose(size)
+      // A column at its limit stays as it is, and so do the columns that share the free width.
+      if (clampTabularColumnSize(definition(), size) !== currentSize()) propose(size)
     }
     const pointerdown = (event: PointerEvent): void => {
       if (event.button !== 0 || !bindingActive || !scope.active) return
+      // A second finger on the handle does not take the drag over.
+      if (dragPointer !== undefined && dragPointer !== event.pointerId) return
       event.preventDefault()
       // The handle sits inside its header; a resize must not also start dragging the header.
       event.stopPropagation()
@@ -246,29 +252,39 @@ export class TabularColumnSurface {
       refresh()
       const view = element.ownerDocument.defaultView
       if (view === null) return
+      let resized = false
       const move = (next: PointerEvent): void => {
-        if (next.pointerId === pointerID) propose(initial + sign * (next.clientX - start), held)
+        if (next.pointerId !== pointerID) return
+        const size = clampTabularColumnSize(definition(), initial + sign * (next.clientX - start))
+        // Until the column has another size, nothing holds it or the columns that share the free width.
+        if (!resized && size === clampTabularColumnSize(definition(), initial)) return
+        resized = true
+        propose(size, held)
       }
       const end = (next: PointerEvent): void => { if (next.pointerId === pointerID) release() }
+      const cancel = (next: PointerEvent): void => { if (next.pointerId === pointerID) cancelDrag?.() }
       const release = scope.retain(() => {
         view.removeEventListener('pointermove', move)
         view.removeEventListener('pointerup', end)
-        view.removeEventListener('pointercancel', end)
+        view.removeEventListener('pointercancel', cancel)
         element.removeAttribute('data-dragging')
         this.layout.endGesture()
-        if (releaseDrag === release) { releaseDrag = undefined; cancelDrag = undefined }
+        if (releaseDrag === release) { releaseDrag = undefined; cancelDrag = undefined; dragPointer = undefined }
       })
       releaseDrag = release
-      // Escape puts the column back where the drag began, to its declared size when it had no override.
+      dragPointer = pointerID
+      // Escape puts the column back where the drag began, to its declared size when it had no override. So does a pointer
+      // that the browser takes away, as it does to scroll the page.
       cancelDrag = () => {
         release()
+        if (!resized) return
         if (this.sizes.proposeAll({ ...Object.fromEntries(Object.keys(held).map((id) => [id, undefined])), [columnID]: declared }).ok) host.changed()
       }
       element.setAttribute('data-dragging', '')
       this.layout.beginGesture()
       view.addEventListener('pointermove', move)
       view.addEventListener('pointerup', end)
-      view.addEventListener('pointercancel', end)
+      view.addEventListener('pointercancel', cancel)
     }
     const removeKey = bindEvent(scope, element, 'keydown', keydown)
     const removeFocus = bindEvent(scope, element, 'focus', () => { currentSize(true); refresh() })
@@ -322,6 +338,11 @@ function validateColumnSizes(values: Readonly<Record<TabularColumnID, number>>):
     if (!Number.isFinite(size) || size <= 0) return domFailure('invalid-column-definition', 'Column sizes must be positive finite numbers.', { columnID, size })
   }
   return ok(true)
+}
+
+function sameColumnSizes(left: Readonly<Record<TabularColumnID, number>>, right: Readonly<Record<TabularColumnID, number>>): boolean {
+  const columnIDs = Object.keys(left)
+  return columnIDs.length === Object.keys(right).length && columnIDs.every((columnID) => left[columnID] === right[columnID])
 }
 
 function freezeColumnSizes(revision: number, values: Readonly<Record<TabularColumnID, number>>): TabularDOMColumnSizeState {

@@ -37,6 +37,7 @@ import { stableIDToken } from './identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delegated-event.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DragScroll } from './internal/drag-scroll.js'
+import { focusedElementOf } from './internal/focus-loss.js'
 
 export type ReorderOrientation = 'horizontal' | 'vertical'
 
@@ -272,10 +273,10 @@ function tryCreateSequenceReorder<ID extends StableID>(
   const controlled = options.controlled === true
   const direction = options.direction ?? 'ltr'
   if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-direction', 'Unknown Reorder reading direction.')
-  if (options.semantics !== undefined && options.semantics !== 'list' && options.semantics !== 'none') return failResult('construction', 'invalid-boundary', 'Unknown Reorder semantics.')
+  if (options.semantics !== undefined && options.semantics !== 'list' && options.semantics !== 'none') return failResult('construction', 'invalid-option', 'Unknown Reorder semantics.')
   const distance = options.activationDistance
   if (distance !== undefined && !(typeof distance === 'number' && Number.isFinite(distance) && distance >= 0)) {
-    return failResult('construction', 'invalid-boundary', 'Reorder activation distance must be a finite non-negative number.')
+    return failResult('construction', 'invalid-option', 'Reorder activation distance must be a finite non-negative number.')
   }
   const scope = { onOrderChange: options.onOrderChange }
   const runtime = createSemanticController<
@@ -303,7 +304,7 @@ function tryCreateTreeReorder<ID extends StableID, Node extends TreeNodeInput<ID
 ): Result<TreeReorderConnection<ID, Node>> {
   const controlled = options.controlled === true
   const layout = options.layout ?? 'tree', direction = options.direction ?? 'ltr'
-  if (layout !== 'tree' && layout !== 'columns') return failResult('construction', 'invalid-boundary', 'Unknown Reorder layout.')
+  if (layout !== 'tree' && layout !== 'columns') return failResult('construction', 'invalid-option', 'Unknown Reorder layout.')
   if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-direction', 'Unknown Reorder reading direction.')
   const supplied = options.policies
   if (supplied !== undefined && (supplied === null || typeof supplied !== 'object' || Array.isArray(supplied))) return failResult('construction', 'invalid-reorder-policy', 'Reorder policies require a record.')
@@ -751,7 +752,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
   protected captureKeyboardOrigin(id: ID): ReorderKeyboardOrigin<State> | undefined {
     if (this.#onKeyboardFocus === undefined) return undefined
     const item = this.elements.get(id)
-    const focused = item?.ownerDocument.activeElement
+    const focused = item && focusedElementOf(item)
     return item && focused && item.contains(focused) ? { item, focused, state: this.runtime.getSnapshot().state } : undefined
   }
 

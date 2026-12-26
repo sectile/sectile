@@ -127,11 +127,19 @@ interface OwnedValue {
   applied: string
 }
 
+interface ArrowMeasurement {
+  readonly width: number
+  readonly height: number
+  /** How far the box that `left` and `top` of the arrow count from lies inside the outer edge of the popup, in its own pixels. */
+  readonly insetLeft: number
+  readonly insetTop: number
+}
+
 interface Measurement {
   readonly reference: Rect
   readonly floating: { readonly width: number; readonly height: number }
   readonly boundary: Rect
-  readonly arrow: { readonly width: number; readonly height: number } | null
+  readonly arrow: ArrowMeasurement | null
   readonly cornerRadius: number
   readonly offsetParent: {
     readonly rect: Rect
@@ -159,16 +167,15 @@ export function detectPositionEngineCapabilities(view: Window): PositionEngineCa
   return Object.freeze({
     anchorName: supports('anchor-name', '--sectile-probe'),
     positionAnchor: supports('position-anchor', '--sectile-probe'),
-    positionArea: supports('position-area', 'bottom'),
+    positionArea: supports('position-area', 'bottom') && supports('position-area', 'bottom span-right') && supports('position-area', 'right span-bottom'),
     anchorGeometry: supports('width', 'anchor-size(width)')
       && supports('height', 'anchor-size(height)')
       && supports('max-width', 'max(0px, calc(100% - 8px))')
       && supports('max-height', 'max(0px, calc(100% - 8px))')
-      && supports('left', 'anchor(left)') && supports('left', 'anchor(center)') && supports('left', 'anchor(right)')
-      && supports('top', 'anchor(top)') && supports('top', 'anchor(center)') && supports('top', 'anchor(bottom)')
+      && supports('left', 'anchor(center)') && supports('top', 'anchor(center)')
       && supports('justify-self', 'unsafe left') && supports('justify-self', 'unsafe right')
       && supports('align-self', 'unsafe start') && supports('align-self', 'unsafe end')
-      && supports('translate', '-100% -50%'),
+      && supports('translate', '-50% 0%'),
   })
 }
 
@@ -736,19 +743,18 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     diagnostics.measurementReads += 1
     boundary = clipped ?? Object.freeze({ x: boundary.x, y: boundary.y, width: 0, height: 0 })
   }
-  let arrow: { readonly width: number; readonly height: number } | null = null
+  let arrow: ArrowMeasurement | null = null
   let cornerRadius = 0
   if (options.arrow !== undefined) {
     const measured = options.arrow.getBoundingClientRect()
     diagnostics.measurementReads += 1
-    arrow = Object.freeze({ width: measured.width, height: measured.height })
-    // An arrow over a rounded corner leaves the edge. A radius larger than the popup, as a pill declares,
-    // is limited to what still leaves the arrow room.
+    arrow = Object.freeze({ width: measured.width, height: measured.height, ...arrowInset(options.arrow, options.root) })
+    // An arrow over a rounded corner leaves the edge. The browser scales a radius down that two corners have no room for.
     const style = view.getComputedStyle(options.root)
     diagnostics.measurementReads += 1
     const radius = Math.max(0, ...[style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius]
       .map(value => Number.parseFloat(value) || 0))
-    cornerRadius = Math.max(0, Math.min(radius, (Math.min(floatingRect.width, floatingRect.height) - Math.max(measured.width, measured.height)) / 2))
+    cornerRadius = Math.min(radius, Math.min(floatingRect.width, floatingRect.height) / 2)
   }
   let offsetParent: Measurement['offsetParent'] = null
   const fixed = options.strategy === 'fixed'
@@ -809,6 +815,19 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
   })
 }
 
+/**
+ * The solver measures from the outer edge of the popup, and `left` and `top` count from the inner edge of a border: the
+ * one of the popup, or of a positioned element between the two that draws the panel.
+ */
+function arrowInset(arrow: HTMLElement, root: HTMLElement): Pick<ArrowMeasurement, 'insetLeft' | 'insetTop'> {
+  let insetLeft = root.clientLeft || 0, insetTop = root.clientTop || 0
+  for (let block = arrow.offsetParent as HTMLElement | null; block && block !== root && root.contains(block); block = block.offsetParent as HTMLElement | null) {
+    insetLeft += block.offsetLeft + block.clientLeft
+    insetTop += block.offsetTop + block.clientTop
+  }
+  return { insetLeft, insetTop }
+}
+
 function rect(value: DOMRectReadOnly): Rect {
   return Object.freeze({ x: value.left, y: value.top, width: Math.max(0, value.width), height: Math.max(0, value.height) })
 }
@@ -846,8 +865,9 @@ function projectJavaScript(
   if (options.arrow !== undefined) {
     writeStyle(styles, options.arrow, 'position', 'absolute', diagnostics)
     writeData(data, options.arrow, 'side', layout.side, diagnostics)
-    writeStyle(styles, options.arrow, 'left', layout.arrow === null ? '' : `${layout.arrow.x / scaleX}px`, diagnostics)
-    writeStyle(styles, options.arrow, 'top', layout.arrow === null ? '' : `${layout.arrow.y / scaleY}px`, diagnostics)
+    const { insetLeft = 0, insetTop = 0 } = measurement.arrow ?? {}
+    writeStyle(styles, options.arrow, 'left', layout.arrow === null ? '' : `${layout.arrow.x / scaleX - insetLeft}px`, diagnostics)
+    writeStyle(styles, options.arrow, 'top', layout.arrow === null ? '' : `${layout.arrow.y / scaleY - insetTop}px`, diagnostics)
     writeData(data, options.arrow, 'centerOffset', String(layout.arrow?.centerOffset ?? 0), diagnostics)
     // The arrow stops at the end of the straight edge; past the anchor it no longer points at anything.
     const span = layout.side === 'top' || layout.side === 'bottom' ? measurement.reference.width : measurement.reference.height
@@ -871,19 +891,19 @@ function projectCSS(
   // WebKit applies anchor scroll compensation to an absolute top-layer root in
   // addition to the document scroll, so the CSS route uses the viewport there.
   writeStyle(styles, options.root, 'position', topLayer ? 'fixed' : options.strategy ?? 'absolute', diagnostics)
-  writeStyle(styles, options.root, 'position-area', side, diagnostics)
-  // Disable the browser's implicit overflow alignment: shift=false owns this.
-  writeStyle(styles, options.root, 'justify-self', side === 'left' ? 'unsafe right' : 'unsafe left', diagnostics)
-  writeStyle(styles, options.root, 'align-self', side === 'top' ? 'unsafe end' : 'unsafe start', diagnostics)
-  for (const inset of ['top', 'right', 'bottom', 'left'] as const) writeStyle(styles, options.root, inset, 'auto', diagnostics)
   const vertical = side === 'top' || side === 'bottom'
-  const crossEdge = align === 'center' ? 'center' : vertical
-    ? align === 'start' ? 'left' : 'right'
-    : align === 'start' ? 'top' : 'bottom'
-  writeStyle(styles, options.root, vertical ? 'left' : 'top', `anchor(${crossEdge})`, diagnostics)
+  // The area reaches from the aligned edge to the far side, so a percentage of it is the room that is left there. A
+  // centred root has the whole width or height as its area: CSS cannot tell the distance to the nearer side.
+  const span = align === 'center' ? '' : ` span-${vertical ? align === 'start' ? 'right' : 'left' : align === 'start' ? 'bottom' : 'top'}`
+  writeStyle(styles, options.root, 'position-area', `${side}${span}`, diagnostics)
+  // Disable the browser's implicit overflow alignment: shift=false owns this.
+  writeStyle(styles, options.root, 'justify-self', side === 'left' || vertical && align === 'end' ? 'unsafe right' : 'unsafe left', diagnostics)
+  writeStyle(styles, options.root, 'align-self', side === 'top' || !vertical && align === 'end' ? 'unsafe end' : 'unsafe start', diagnostics)
+  for (const inset of ['top', 'right', 'bottom', 'left'] as const) writeStyle(styles, options.root, inset, 'auto', diagnostics)
   writeStyle(styles, options.root, side === 'top' ? 'bottom' : side === 'bottom' ? 'top' : side === 'left' ? 'right' : 'left', '0px', diagnostics)
-  const crossTranslate = align === 'start' ? '0%' : align === 'center' ? '-50%' : '-100%'
-  writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics)
+  if (align === 'center') writeStyle(styles, options.root, vertical ? 'left' : 'top', 'anchor(center)', diagnostics)
+  else writeStyle(styles, options.root, vertical ? align === 'start' ? 'left' : 'right' : align === 'start' ? 'top' : 'bottom', '0px', diagnostics)
+  writeStyle(styles, options.root, 'translate', align !== 'center' ? '0% 0%' : vertical ? '-50% 0%' : '0% -50%', diagnostics)
   writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics)
   // This route measures nothing, so the browser's own hiding of an out-of-view anchor is turned off.
   writeStyle(styles, options.root, 'position-visibility', 'always', diagnostics)
@@ -897,9 +917,11 @@ function projectCSS(
   // Percentages resolve against the selected position area. anchor() itself is
   // invalid in max-width/max-height, including when substituted through var().
   const availableWidth = `max(0px, calc(100% - ${side === 'left' ? padding.left + offset
-    : side === 'right' ? padding.right + offset : padding.left + padding.right}px))`
+    : side === 'right' ? padding.right + offset
+      : (align === 'start' ? 0 : padding.left) + (align === 'end' ? 0 : padding.right)}px))`
   const availableHeight = `max(0px, calc(100% - ${side === 'top' ? padding.top + offset
-    : side === 'bottom' ? padding.bottom + offset : padding.top + padding.bottom}px))`
+    : side === 'bottom' ? padding.bottom + offset
+      : (align === 'start' ? 0 : padding.top) + (align === 'end' ? 0 : padding.bottom)}px))`
   writeStyle(styles, options.root, '--sectile-position-available-width', availableWidth, diagnostics)
   writeStyle(styles, options.root, '--sectile-position-available-height', availableHeight, diagnostics)
   writeData(data, options.root, 'positionRoute', 'css-anchor', diagnostics)

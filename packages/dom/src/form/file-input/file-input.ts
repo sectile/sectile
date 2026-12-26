@@ -3,6 +3,7 @@ import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/rev
 import { requireInteraction, tryCreateInteractionState, type InteractionState, type InteractionStateInput } from '@sectile/core/interaction'
 import { failResult, okResult, unwrap, type CoreErrorCode, type Result, type SectileError } from '@sectile/core/result'
 import { tryCreateFilePolicy, type FilePolicy, type FilePolicyErrorCode, type FilePolicyOptions, type FileSelection } from '@sectile/form/files'
+import { focusedElementOf } from '../../internal/focus-loss.js'
 import { DragPresence } from '../../interaction/drag-presence.js'
 import { createDOMAttributeBinding, type DOMAttributeBinding } from '../../interaction/interaction.attributes.js'
 import { createResetDispatchTask } from '../reset-dispatch.js'
@@ -145,7 +146,7 @@ class FileInputHost implements FileInputConnection {
   public getPolicy(): FilePolicy | undefined { return this.#policy }
   public syncPolicy(options?: FilePolicyOptions): Result<FileInputSnapshot, FileInputErrorCode> {
     if (!this.#element) return inactive()
-    const policy = options === undefined ? policyWithHints(undefined, this.#nativeAccept, this.#nativeMultiple) : tryCreateFilePolicy(options)
+    const policy = policyWithHints(options, this.#nativeAccept, this.#nativeMultiple)
     if (!policy.ok) return this.#report(policy)
     const admitted = policy.value.validate(this.#snapshot.state.files)
     if (!admitted.ok) return this.#report(admitted)
@@ -352,7 +353,7 @@ class FileInputHost implements FileInputConnection {
   public focus(): boolean {
     const element = this.#element
     if (!this.getActive() || !element || element.matches(':disabled')) return false
-    element.focus(); return element.ownerDocument.activeElement === element
+    element.focus(); return focusedElementOf(element) === element
   }
   public open(): boolean {
     if (!this.#guard().ok) return false

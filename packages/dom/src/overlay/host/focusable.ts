@@ -24,13 +24,21 @@ export function tabbableBeyond(root: HTMLElement, from: HTMLElement, backward: b
   return focusable(root).some((element) => (from.compareDocumentPosition(element) & direction) !== 0)
 }
 
-/** The first tabbable element after `origin` in document order that no `skipped` element holds. */
+/**
+ * The first tabbable element after `origin` in document order that no `skipped` element holds. After the shadow tree of
+ * the origin comes what follows its host, so only elements of one tree are ever compared.
+ */
 export function nextFocusable(origin: HTMLElement, skipped: readonly HTMLElement[]): HTMLElement | null {
-  for (const element of origin.ownerDocument.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-    const position = origin.compareDocumentPosition(element)
-    // 4 follows the origin; 16 is inside it.
-    if ((position & 4) === 0 || (position & 16) !== 0 || element.hasAttribute('data-sectile-focus-guard')) continue
-    if (tabbable(element) && !skipped.some((holder) => holder.contains(element))) return element
+  let from: Element | undefined = origin
+  while (from !== undefined) {
+    const scope = (from.getRootNode?.() ?? origin.ownerDocument) as Document | ShadowRoot
+    for (const element of scope.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+      const position = from.compareDocumentPosition(element)
+      // 4 follows the origin; 16 is inside it.
+      if ((position & 4) === 0 || (position & 16) !== 0 || element.hasAttribute('data-sectile-focus-guard')) continue
+      if (tabbable(element) && !skipped.some((holder) => holder.contains(element))) return element
+    }
+    from = (scope as Partial<ShadowRoot>).host
   }
   return null
 }

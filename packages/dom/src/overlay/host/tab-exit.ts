@@ -1,6 +1,7 @@
 /**
  * Moves on with Tab from a non-modal surface in the reading order of the page, where a portaled popup does not sit.
  */
+import { focusedElementOf } from '../../internal/focus-loss.js'
 import { focusElement } from '../focus.js'
 import { reportLibraryFocusLeave } from './focus-leave.js'
 import { nextFocusable, tabbableBeyond } from './focusable.js'
@@ -29,7 +30,7 @@ function moveOn(context: OverlayFocusContext, event: KeyboardEvent): void {
     return
   }
   focusElement(to)
-  if (surface.ownerDocument.activeElement !== to && from.ownerDocument.activeElement === from) return
+  if (focusedElementOf(to) !== to && focusedElementOf(from) === from) return
   event.preventDefault()
   reportLibraryFocusLeave(layers, layerID, { from, to, event })
 }

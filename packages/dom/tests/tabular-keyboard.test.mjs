@@ -130,6 +130,20 @@ test('DOM keyboard map selects with Space, Shift+Space, Shift+Arrow and Ctrl+A',
   } finally { void cleanup() }
 })
 
+test('DOM keyboard map: Shift+Arrow extends the selection although the owner of the cursor answers later', () => {
+  let proposed
+  const { window, connection, cells, cleanup } = mount(createDataGrid, { controlled: { cursor: true }, initialValues: { cursor: { current: null } }, onCursorChange: (cursor) => { proposed = cursor } })
+  const answer = () => assert.equal(connection.syncControlledValues({ cursor: proposed }).ok, true)
+  try {
+    connection.handleEvent({ type: 'focus-cell', cell: at('r2', 'name') })
+    answer()
+    press(window, cells.get('r2:name'), 'ArrowDown', { shiftKey: true })
+    assert.deepEqual(current(connection), at('r2', 'name'))
+    answer()
+    assert.deepEqual([current(connection), selected(connection)], [at('r3', 'name'), ['r2', 'r3']])
+  } finally { void cleanup() }
+})
+
 test('DOM keyboard map: Shift+Space selects from the anchor to the current row and Ctrl+A selects all matching', () => {
   const { window, connection, cells, cleanup } = mount()
   try {

@@ -11,8 +11,9 @@ class Element {
   getBoundingClientRect() {
     this.reads++
     const animation = this.animations.at(-1), fraction = animation?.effect ? 1 - animation.progress : 0
-    return { left: this.x + this.swipeX + (animation?.x ?? 0) * fraction,
-      top: this.y + this.swipeY + (animation?.y ?? 0) * fraction }
+    // A browser gives its boxes in single precision.
+    return { left: Math.fround(this.x + this.swipeX + (animation?.x ?? 0) * fraction),
+      top: Math.fround(this.y + this.swipeY + (animation?.y ?? 0) * fraction) }
   }
   animate(keyframes, timing) {
     const [x, y] = keyframes[0].translate.split(' ').map(parseFloat)
@@ -158,4 +159,16 @@ test('retained facade, native effect and saved callbacks release the disconnecte
   for (const callback of retained.callbacks) callback()
   retained.connection.refresh(); retained.connection.disconnect()
   assert.equal(retained.animation.effect, null)
+})
+
+test('an item keeps its motion while boxes are only rounded', () => {
+  const f = fixture(1), result = connectLayoutMotion(f.options); assert.equal(result.ok, true)
+  try {
+    f.rows[0].y = 47; result.value.refresh(); f.flush()
+    const [motion] = f.rows[0].animations
+    for (const progress of [.1, .37, .72]) { motion.progress = progress; result.value.refresh(); f.flush() }
+    assert.equal(f.rows[0].animations.length, 1); assert.equal(motion.cancellations, 0)
+    f.rows[0].y = 47.25; result.value.refresh(); f.flush()
+    assert.equal(f.rows[0].animations.length, 2, 'a quarter of a pixel is a move')
+  } finally { result.value.disconnect() }
 })

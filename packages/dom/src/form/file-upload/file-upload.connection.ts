@@ -43,7 +43,7 @@ interface Ticket {
 function failure(code: FileUploadHostErrorCode): Result<never, FileUploadHostErrorCode> {
   return failResult('transition-rejection', code, 'The upload host cannot execute this operation.')
 }
-function reportAsync(error: unknown): void { queueMicrotask(() => { throw error }) }
+export function reportAsync(error: unknown): void { queueMicrotask(() => { throw error }) }
 // Foreign progress callbacks and unresolved promises retain only this revocable
 // ticket. They must not capture the owner, request, file or adapter task.
 function reporter(ticket: Ticket): FileUploadRequest['reportProgress'] {

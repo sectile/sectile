@@ -152,6 +152,52 @@ test('DOM DataGrid pointer resize holds the growers for the drag and Escape give
   connection.disconnect()
 })
 
+test('DOM a resize that leaves the column as it was holds nothing and reports nothing', () => {
+  const env = setup()
+  const told = []
+  const columns = schema.map((column) => column.id === 'a' ? { ...column, minSize: 80, maxSize: 200 } : column)
+  const { connection, headers } = mountGrid(env, { columns, onColumnSizesChange: ({ values }) => told.push(values) })
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  const view = env.window
+  const press = (type, clientX, clientY = 5) => (type === 'pointerdown' ? handle : view).dispatchEvent(new view.PointerEvent(type, { button: 0, buttons: 1, isPrimary: true, pointerId: 3, clientX, clientY, bubbles: true, cancelable: true }))
+  press('pointerdown', 100)
+  press('pointermove', 100, 9)
+  press('pointerup', 100, 9)
+  assert.deepEqual([told, connection.getColumnSizeState()], [[], { revision: 0, values: {} }])
+
+  // The browser takes the pointer away, as it does to scroll the page.
+  press('pointerdown', 100)
+  press('pointermove', 150)
+  assert.equal(told.splice(0).length, 1)
+  press('pointercancel', 150)
+  assert.deepEqual([told.splice(0), connection.getColumnSizeState().values], [[{}], {}])
+
+  press('pointerdown', 100)
+  for (const x of [230, 260, 290]) press('pointermove', x)
+  press('pointerup', 290)
+  assert.deepEqual(told.splice(0).map(({ a }) => a), [200], 'moves past the limit change nothing more')
+  handle.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+  assert.deepEqual(told, [])
+  connection.disconnect()
+})
+
+test('DOM refused controlled values leave the column sizes as they were', () => {
+  const env = setup()
+  const columnState = { order: schema.map(({ id }) => id), hidden: [], pinnedStart: [], pinnedEnd: [] }
+  const root = env.window.document.createElement('div')
+  env.window.document.body.append(root)
+  const connection = createDataGrid({ columns: schema, root, controlled: { columnState: true }, initialValues: { columnState }, columnSizes: { a: 100 } })
+  assert.equal(connection.synchronizeView(response(connection.controller, schema)).ok, true)
+  const before = connection.getColumnSizeState()
+  assert.equal(connection.syncControlledValues({ columnSizes: { a: 333 }, columnState: { ...columnState, order: ['zz'] } }).ok, false)
+  assert.equal(connection.getColumnSizeState(), before)
+  assert.equal(connection.syncControlledValues({ columnSizes: { a: 333 }, columnState }).ok, true)
+  assert.deepEqual(connection.getColumnSizeState().values, { a: 333 })
+  connection.disconnect()
+})
+
 test('DOM DataGrid pointer resize writes only the cells of the changed columns while it lasts', () => {
   const env = setup()
   const pinned = schema.map((column) => column.id === 'a' || column.id === 'b' ? { ...column, initialPin: 'start' } : column)

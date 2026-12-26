@@ -133,7 +133,7 @@ export function tryCreateTransfer<ID extends StableID, Node extends TreeNodeInpu
 
 function checkRoots(source: HTMLElement, target: HTMLElement): Result<void> {
   return source.contains(target) || target.contains(source)
-    ? { ok: false, error: { class: 'construction', code: 'invalid-boundary', message: 'A transfer needs two lists, neither inside the other.' } }
+    ? { ok: false, error: { class: 'construction', code: 'invalid-option', message: 'A transfer needs two lists, neither inside the other.' } }
     : { ok: true, value: undefined }
 }
 

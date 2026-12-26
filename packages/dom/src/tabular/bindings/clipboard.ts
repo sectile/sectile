@@ -10,6 +10,7 @@ import {
   type TabularRangeValues,
 } from '@sectile/tabular/interchange'
 import type { TabularCellAddress, TabularResult } from '@sectile/tabular'
+import { focusedElementOf } from '../../internal/focus-loss.js'
 import type { TabularDOMClipboardOptions } from '../tabular.contracts.js'
 import type { BindingScope } from './scope.js'
 
@@ -111,8 +112,7 @@ export class GridClipboard {
 
   /** Whether a clipboard event is about the grid: focus is on one of its cells, and the person is not selecting text in it. */
   #applies(): boolean {
-    const document = this.#host.root.ownerDocument
-    const focused = document.activeElement
+    const focused = focusedElementOf(this.#host.root)
     if (focused === null || !this.#host.root.contains(focused) || !this.#host.ownsFocus(focused) || this.#host.editing()) return false
     return !this.#selectingText()
   }

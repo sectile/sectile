@@ -1,5 +1,6 @@
 import { alignRect, clampRect, insetRect, intersectRects, outsetRect, type Rect } from '@sectile/core/geometry'
 import { failResult, okResult, type Result } from '@sectile/core/result'
+import { innermostFocusOf } from './internal/focus-loss.js'
 import { readViewportRect } from './internal/viewport.js'
 import { hasPositiveAxisAlignedTransform } from './interaction/gesture.js'
 
@@ -148,8 +149,7 @@ class FocusVisibilityOwner implements FocusVisibilityConnection {
       if (primary !== this.#element) return
       if (!root.isConnected || root.ownerDocument !== document || root !== primary && root.getRootNode() !== scope) { this.#observe(); return }
     } catch { this.#observe(); return }
-    let target = scope.activeElement
-    while (target?.shadowRoot?.activeElement) target = target.shadowRoot.activeElement
+    const target = innermostFocusOf(primary)
     if (!target || !target.isConnected) { this.#observe(); return }
     const visible = readViewportRect(document, view)
     if (!valid(visible)) { this.#observe(); return }

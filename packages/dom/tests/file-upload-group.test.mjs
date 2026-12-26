@@ -70,11 +70,31 @@ test('membership admission is atomic, retains same ID/file jobs and receipts, an
     assert.ok(f.updates.some(update => update.id === 'c' && update.snapshot === undefined)); assert.notEqual(a, done)
   } finally { f.owner.destroy() }
 })
+test('a lower concurrency lets running files finish and starts no other before it has room', async () => {
+  const f = fixture(items(['a', 'b', 'c', 'd']))
+  try {
+    f.owner.start(); assert.equal(f.live, 2)
+    assert.equal(f.owner.setConcurrency(1).ok, true); assert.equal(f.owner.state.concurrency, 1); assert.equal(f.live, 2)
+    f.tasks[0].resolve(); await new Promise(done => setTimeout(done, 5)); assert.equal(f.requests.length, 2)
+    f.tasks[1].resolve(); await f.wait(3); assert.equal(f.live, 1)
+    f.tasks[2].resolve(); await f.wait(4); f.tasks[3].resolve(); await new Promise(done => setTimeout(done, 5))
+    assert.equal(f.owner.state.counts.succeeded, 4)
+  } finally { f.owner.destroy() }
+})
+test('stop cancels what runs or waits and leaves the files nobody started', () => {
+  const f = fixture(items(['a', 'b', 'c', 'd', 'e']))
+  try {
+    f.owner.start(['a', 'b', 'c']); assert.equal(f.owner.state.pending, 1)
+    assert.equal(f.owner.stop().ok, true)
+    assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(id => f.owner.getItemSnapshot(id).state.status), ['canceled', 'canceled', 'canceled', 'queued', 'queued'])
+    const stopped = f.owner.getSnapshot(); f.owner.stop(); assert.equal(f.owner.getSnapshot(), stopped)
+    f.owner.start(['d']); assert.equal(f.owner.getItemSnapshot('d').state.status, 'uploading')
+  } finally { f.owner.destroy() }
+})
 test('concurrency changes preserve the admitted slot bound and reject an invalid subset before changing any item', () => {
   const f = fixture()
   try {
     f.owner.start(); const before = f.owner.getSnapshot()
-    assert.equal(f.owner.setConcurrency(1).error.code, 'dom.file-upload-concurrency-active'); assert.equal(f.owner.getSnapshot(), before)
     assert.equal(f.owner.start(['c', 'missing']).error.code, 'dom.file-upload-item-missing'); assert.equal(f.owner.getSnapshot(), before)
     f.owner.setConcurrency(3); assert.equal(f.requests.length, 3); assert.equal(f.live, 3); f.owner.cancel(['b', 'c']); f.owner.setConcurrency(1); assert.equal(f.owner.state.concurrency, 1); assert.equal(f.live, 1)
     const current = f.owner.getSnapshot(); f.owner.setConcurrency(1); assert.equal(f.owner.getSnapshot(), current)
@@ -124,4 +144,26 @@ test('one pump timer and occupied task resources are cleared on reset/destroy', 
 test('saved group methods, pending promises and retired reporters release batch payloads', () => {
   const result = spawnSync(process.execPath, ['--expose-gc', fileURLToPath(new URL('./file-upload-group-gc.worker.mjs', import.meta.url))], { encoding: 'utf8', timeout: 20000 })
   assert.equal(result.status, 0, result.stderr); assert.match(result.stdout, /released/)
+})
+test('the stop after a throwing callback is told, and the transport does not get the error', async () => {
+  const error = Error('observer failed'), told = {}, thrown = [], tasks = []
+  // The runner fails a test for any uncaught error, so its listeners step aside for the one expected here.
+  const runner = process.rawListeners('uncaughtException')
+  process.removeAllListeners('uncaughtException'); process.on('uncaughtException', reason => { thrown.push(reason) })
+  let updates = 0, fail = true
+  const owner = createFileUploadGroup({ items: items(['a', 'b', 'c']), concurrency: 1,
+    adapter(request) { tasks.push(request); return { result: new Promise(() => {}) } },
+    onUpdate() { updates++ },
+    onItemUpdate(id, snapshot) {
+      told[id] = snapshot.state.status
+      if (fail && snapshot.state.status === 'uploading' && snapshot.state.loaded > 0) { fail = false; throw error }
+    } })
+  try {
+    owner.start(); updates = 0
+    assert.doesNotThrow(() => tasks[0].reportProgress({ loaded: 1, total: 2 }))
+    assert.deepEqual(told, { a: 'canceled', b: 'canceled', c: 'canceled' }); assert.equal(updates, 1)
+    await turn(); assert.deepEqual(thrown, [error])
+  } finally {
+    owner.destroy(); process.removeAllListeners('uncaughtException'); for (const listener of runner) process.on('uncaughtException', listener)
+  }
 })

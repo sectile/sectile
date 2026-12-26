@@ -36,6 +36,22 @@ test('ScrollSpy navigates inside its root and selects the final visible section 
   assert.equal(connection.scrollToHeading(heading.id).error.code, 'dom.scroll-spy-disposed')
 })
 
+test('ScrollSpy reaches the article end in a scroll box with a height the browser rounds', () => {
+  for (const [position, active] of [[199.6, 'Third'], [200, 'Third'], [198, 'Second']]) {
+    const f = fixture({ nested: true })
+    f.rootTop = 0
+    f.positions[2] = 245
+    const connection = connectScrollSpy({ id: 'fraction', content: f.content, scrollRoot: f.root, onChange() {} }).value
+    try {
+      // The box is 100.4 pixels high and says 100.
+      f.scroll(position); f.run()
+      const snapshot = connection.getSnapshot()
+      assert.equal(getScrollSpyActiveHeading(snapshot).label, active, String(position))
+      assert.equal(snapshot.end === 3, active === 'Third')
+    } finally { connection.disconnect() }
+  }
+})
+
 test('ScrollSpy navigates to the visible start of a newly clipped scroll root', () => {
   const f = fixture({ nested: true })
   f.rootTop = 0

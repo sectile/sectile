@@ -214,4 +214,6 @@ test('file policy configuration is atomic and keeps canonical matching and nativ
   const valid = { accept: '.txt', multiple: true, maxFiles: 4 }; Object.defineProperty(valid, 'unknown', { enumerable: true, get() { throw Error('unknown options are not copied') } })
   assert.equal(owner.syncPolicy(valid).ok, true); assert.equal(owner.getPolicy().accept, '.txt'); assert.equal(owner.getPolicy().multiple, true); assert.equal(owner.getPolicy().maxFiles, 4); assert.equal(owner.getSnapshot(), snapshot)
   assert.equal(owner.syncPolicy().ok, true); assert.equal(owner.getPolicy().accept, '.txt'); assert.equal(owner.getPolicy().multiple, true)
+  assert.equal(owner.syncPolicy({ maxFiles: 4 }).ok, true, 'what a policy leaves out comes from the element, as at the beginning')
+  assert.deepEqual([owner.getPolicy().accept, owner.getPolicy().multiple, f.input.accept, f.input.multiple], ['.txt', true, '.txt', true])
 })

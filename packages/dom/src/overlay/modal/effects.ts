@@ -95,19 +95,22 @@ function applyTopModal(state: ModalState, beforeIsolation?: () => void): void {
     if (order !== null && order > topOrder) { top = entry; topOrder = order }
   }
   const branches = top?.branches.filter((branch) => branch.isConnected) ?? []
-  const allowedChildren = new Map<HTMLElement, Set<HTMLElement>>()
+  const allowedChildren = new Map<ParentNode, Set<Element>>()
   const roots = new Set(branches)
   for (const surface of branches) {
     // A branch inside another is already allowed; walking it would isolate that branch's other content.
     if (isInside(surface, roots, state.document.body)) continue
-    let branch: HTMLElement | null = surface
+    let branch: Element | null = surface
     while (branch !== null && branch !== state.document.body) {
-      const parent = branch.parentElement as HTMLElement | null
+      const parent: HTMLElement | ShadowRoot | null = branch.parentElement ?? shadowRootOf(branch)
       if (parent === null) break
-      const allowed = allowedChildren.get(parent) ?? new Set<HTMLElement>()
+      const allowed = allowedChildren.get(parent) ?? new Set<Element>()
       allowed.add(branch)
       allowedChildren.set(parent, allowed)
-      branch = parent
+      if (branch.parentElement !== null) { branch = branch.parentElement; continue }
+      // What is added to a shadow tree is not told to an observer of the page.
+      state.observer?.observe(parent, { childList: true, subtree: true })
+      branch = (parent as ShadowRoot).host
     }
   }
   const hidden = new Set<HTMLElement>()
@@ -135,13 +138,19 @@ function applyTopModal(state: ModalState, beforeIsolation?: () => void): void {
   }
 }
 
-function isInside(element: HTMLElement, containers: ReadonlySet<HTMLElement>, body: HTMLElement): boolean {
-  let parent = element.parentElement
-  while (parent !== null && parent !== body) {
+function isInside(element: HTMLElement, containers: ReadonlySet<Element>, body: HTMLElement): boolean {
+  let parent = element.parentElement ?? shadowRootOf(element)?.host
+  while (parent !== undefined && parent !== body) {
     if (containers.has(parent)) return true
-    parent = parent.parentElement
+    parent = parent.parentElement ?? shadowRootOf(parent)?.host
   }
   return false
+}
+
+/** The shadow tree that `element` stands at the top of. */
+function shadowRootOf(element: Element): ShadowRoot | null {
+  const root = element.parentNode as Partial<ShadowRoot> | null
+  return root?.host === undefined ? null : root as ShadowRoot
 }
 
 function lockScroll(document: Document): ScrollSnapshot {

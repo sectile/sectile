@@ -463,7 +463,7 @@ test('WebGL2 construction rolls back every partial base-resource failure', () =>
     value.setFailure(kind, at)
     const result = tryCreateChartRenderer(value.canvas, { mode: 'webgl2' })
     assert.equal(result.ok, false, `${kind}:${at}`)
-    assert.equal(result.error.code, 'invalid-boundary', `${kind}:${at}`)
+    assert.equal(result.error.code, 'invalid-option', `${kind}:${at}`)
     assertBalancedResources(value.resourceCounts(), `${kind}:${at}`)
   }
 
@@ -543,8 +543,8 @@ test('WebGL2 retains the latest projection while lost and ignores callbacks afte
 
 test('renderer construction rejects invalid styles and unavailable explicit modes', () => {
   const { canvas } = fixture()
-  assert.equal(tryCreateChartRenderer(canvas, { style: { pointRadius: 0 } }).error.code, 'invalid-boundary')
-  assert.equal(tryCreateChartRenderer(canvas, { mode: 'webgl2' }).error.code, 'invalid-boundary')
+  assert.equal(tryCreateChartRenderer(canvas, { style: { pointRadius: 0 } }).error.code, 'invalid-option')
+  assert.equal(tryCreateChartRenderer(canvas, { mode: 'webgl2' }).error.code, 'invalid-option')
 })
 
 test('fallible renderer construction contains throwing canvas boundaries', () => {
@@ -553,7 +553,7 @@ test('fallible renderer construction contains throwing canvas boundaries', () =>
   }
   const result = tryCreateChartRenderer(canvas, { mode: 'canvas2d' })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'invalid-boundary')
+  assert.equal(result.error.code, 'invalid-option')
 })
 
 test('automatic renderer falls back to Canvas2D when WebGL2 initialization fails', () => {

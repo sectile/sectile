@@ -155,8 +155,9 @@ export function connectTabularSource(
   }
   const failCommit = (requestID: number, error: unknown): void => {
     const cells = typeof error === 'object' && error !== null ? (error as { readonly cells?: unknown }).cells : undefined
-    const failed = target.failValueCommit(requestID, Array.isArray(cells) ? { error, cells: cells as readonly TabularCellAddress[] } : { error })
-    if (failed.ok) onCommitError?.(error)
+    const partly = Array.isArray(cells) && target.failValueCommit(requestID, { error, cells: cells as readonly TabularCellAddress[] }).ok
+    // Cells that the commit does not hold say nothing about it, so all of it failed.
+    if (partly || target.failValueCommit(requestID, { error }).ok) onCommitError?.(error)
   }
   // A commit nothing will settle any more would stay pending for good, so each one fails and can be committed again.
   const stopCommits = (): void => {

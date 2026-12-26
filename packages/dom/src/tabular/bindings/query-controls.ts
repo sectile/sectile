@@ -139,9 +139,16 @@ export function prepareFilterControlBinding(
     if (timer !== null) clearTimeout(timer)
     timer = null
   }
+  const heldText = (): string => {
+    const current = host.getSnapshot().state.query.filters.find((filter) => filter.id === id)
+    return current === undefined ? '' : format(current.value)
+  }
+  /** The text that was last sent, or taken from the filter. */
+  let settled = heldText()
   const flush = (): void => {
     cancel()
     dirty = false
+    settled = element.value
     const value = parse(element.value)
     if (value === null) {
       if (host.getSnapshot().state.query.filters.some((filter) => filter.id === id)) host.handleEvent({ type: 'remove-filter', id })
@@ -159,9 +166,8 @@ export function prepareFilterControlBinding(
     if (!capable && !element.disabled) { element.disabled = true; projectedDisabled = true }
     else if (capable && projectedDisabled) { element.disabled = false; projectedDisabled = false }
     if (dirty || element.matches(':focus')) return
-    const current = snapshot.state.query.filters.find((filter) => filter.id === id)
-    const text = current === undefined ? '' : format(current.value)
-    if (element.value !== text) element.value = text
+    settled = heldText()
+    if (element.value !== settled) element.value = settled
   }
   const disposers = [
     bindEvent(scope, element, 'input', () => {
@@ -170,7 +176,8 @@ export function prepareFilterControlBinding(
       if (delay === 0) flush()
       else timer = setTimeout(flush, delay)
     }),
-    bindEvent(scope, element, 'change', flush),
+    // A change that `input` told of was sent, and sending it again would undo what the filter became since.
+    bindEvent(scope, element, 'change', () => { if (dirty || element.value !== settled) flush() }),
     // A programmatic query change that arrived while the control had focus is reflected on blur.
     bindEvent(scope, element, 'blur', () => { if (dirty) flush(); else update() }),
     bindEvent(scope, element, 'keydown', (event) => { if (dirty && event.key === 'Enter' && !event.isComposing) flush() }),

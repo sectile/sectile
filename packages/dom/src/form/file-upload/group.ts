@@ -4,7 +4,7 @@ import { sameStableIDOrder, tryNormalizeStableIDs, type StableID } from '@sectil
 import { failResult, okResult, unwrap, type Result } from '@sectile/core/result'
 import { tryCreateFilePolicy, type FileMetadata, type FilePolicy } from '@sectile/form/files'
 import { applyFileUploadEvent, tryCreateFileUploadState, type FileUploadState } from '@sectile/form/uploads'
-import { tryCreateFileUpload, type FileUploadAdapter, type FileUploadConnection, type FileUploadHostErrorCode } from './file-upload.connection.js'
+import { reportAsync, tryCreateFileUpload, type FileUploadAdapter, type FileUploadConnection, type FileUploadHostErrorCode } from './file-upload.connection.js'
 
 export interface FileUploadItem<ID extends StableID = StableID, T extends FileMetadata = FileMetadata> { readonly id: ID; readonly file: T }
 export type FileUploadItemSnapshot<T extends FileMetadata = FileMetadata, Receipt = unknown> = RevisionSnapshot<FileUploadState<T, Receipt>>
@@ -20,7 +20,7 @@ export interface FileUploadGroupState<ID extends StableID = StableID> {
 }
 export type FileUploadGroupSnapshot<ID extends StableID = StableID> = RevisionSnapshot<FileUploadGroupState<ID>>
 export type FileUploadGroupErrorCode = FileUploadHostErrorCode | 'dom.file-upload-group-invalid'
-  | 'dom.file-upload-group-inactive' | 'dom.file-upload-group-busy' | 'dom.file-upload-item-missing' | 'dom.file-upload-concurrency-active'
+  | 'dom.file-upload-group-inactive' | 'dom.file-upload-group-busy' | 'dom.file-upload-item-missing'
 export interface FileUploadGroupOptions<ID extends StableID, T extends FileMetadata, Receipt = unknown> {
   readonly items: readonly FileUploadItem<ID, T>[]
   readonly adapter: FileUploadAdapter<NoInfer<T>, Receipt>
@@ -36,7 +36,10 @@ export interface FileUploadGroupConnection<ID extends StableID, T extends FileMe
   start(ids?: readonly ID[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
   cancel(ids?: readonly ID[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
   reset(ids?: readonly ID[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
+  /** Cancels what runs or waits for its turn. A file nobody started stays ready, unlike with `cancel()`. */
+  stop(): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
   syncItems(items: readonly FileUploadItem<ID, T>[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
+  /** Sets how many files run at once. Files that already run finish, also when they are more than the new number. */
   setConcurrency(concurrency: number): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode>
 }
 interface Entry<ID extends StableID, T extends FileMetadata, Receipt> {
@@ -125,6 +128,8 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
   #dirty = false
   #callbackFailed = false
   #callbackError: unknown
+  /** Files that a throwing callback canceled and that nobody was told about yet. */
+  #stopped: Entry<ID, T, Receipt>[] = []
   #snapshot: FileUploadGroupSnapshot<ID>
   #published: FileUploadGroupSnapshot<ID>
   constructor(options: FileUploadGroupOptions<ID, T, Receipt>, concurrency: number, policy: FilePolicy, plan: Plan<ID, T, Receipt>) {
@@ -177,7 +182,12 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
       if (state.status !== 'uploading') this.#retire(slot)
       this.#store(entry, state); return okResult(undefined)
     }
-    if (this.#busy) update(); else this.#run(update)
+    if (this.#busy) { update(); return }
+    try { this.#run(update) }
+    catch (error) {
+      // The transport only reported a fact, so the error of a callback is not its own.
+      reportAsync(error)
+    }
   }
   #fail(entry: Entry<ID, T, Receipt>, error: unknown): void {
     const start = applyFileUploadEvent(entry.snapshot.state, { type: 'start' })
@@ -214,11 +224,25 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
     for (const slot of active) this.#retire(slot)
     while (this.#head) {
       const entry = this.#head; this.#dequeue(entry)
-      const next = applyFileUploadEvent(entry.snapshot.state, { type: 'cancel' }); if (next.ok) this.#store(entry, next.value, false)
+      this.#cancelQuietly(entry)
     }
-    for (const entry of entries) if (entry?.snapshot.state.status === 'uploading') {
-      const next = applyFileUploadEvent(entry.snapshot.state, { type: 'cancel' }); if (next.ok) this.#store(entry, next.value, false)
+    for (const entry of entries) if (entry?.snapshot.state.status === 'uploading') this.#cancelQuietly(entry)
+  }
+  #cancelQuietly(entry: Entry<ID, T, Receipt>): void {
+    const next = applyFileUploadEvent(entry.snapshot.state, { type: 'cancel' })
+    if (next.ok) { this.#store(entry, next.value, false); this.#stopped.push(entry) }
+  }
+  /** Tells what the stop changed. The error that caused it is the one that is thrown, so those of these calls are not. */
+  #tellStopped(): void {
+    const stopped = this.#stopped; this.#stopped = []
+    for (const entry of stopped) {
+      try { if (this.#entries.get(entry.id) === entry) this.#itemUpdate?.(entry.id, entry.snapshot) } catch { /* As above. */ }
     }
+    if (!this.#connected) return
+    const snapshot = this.getSnapshot()
+    if (snapshot === this.#published) return
+    this.#published = snapshot
+    try { this.#notify?.() } catch { /* As above. */ }
   }
   #run(work: () => Result<void, FileUploadGroupErrorCode>): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> {
     if (!this.#connected) return rejected('dom.file-upload-group-inactive')
@@ -235,6 +259,7 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
     } catch (error) {
       this.#callbackFailed = false; this.#callbackError = undefined
       try { this.#quietStop() } catch { this.disconnect() }
+      this.#tellStopped()
       throw error
     } finally { this.#busy = false }
   }
@@ -258,11 +283,13 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
       this.#pump(); return okResult(undefined)
     })
   }
-  #stop(type: 'cancel' | 'reset', ids: readonly ID[] | undefined): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> {
+  #stop(type: 'cancel' | 'reset', ids?: readonly ID[], started = false): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> {
     return this.#run(() => {
       const targets = this.#targets(ids); if (!targets.ok) return targets
       for (const id of targets.value) {
-        const entry = this.#entries.get(id)!; this.#dequeue(entry)
+        const entry = this.#entries.get(id)!
+        if (started && !entry.pending && !this.#active.has(id)) continue
+        this.#dequeue(entry)
         const slot = this.#active.get(id)
         if (slot?.native) { const result = type === 'cancel' ? slot.native.cancel() : slot.native.reset(); if (result && !result.ok) return result }
         else if (type === 'reset' || entry.snapshot.state.status === 'queued') {
@@ -274,6 +301,7 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
   }
   cancel(ids?: readonly ID[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> { return this.#stop('cancel', ids) }
   reset(ids?: readonly ID[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> { return this.#stop('reset', ids) }
+  stop(): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> { return this.#stop('cancel', undefined, true) }
   syncItems(items: readonly FileUploadItem<ID, T>[]): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> {
     return this.#run(() => {
       const plan = prepare(items, this.#policy!, this.#entries, this.#ids); if (!plan.ok) return plan
@@ -294,7 +322,6 @@ class UploadGroup<ID extends StableID, T extends FileMetadata, Receipt> implemen
   setConcurrency(concurrency: number): Result<FileUploadGroupSnapshot<ID>, FileUploadGroupErrorCode> {
     return this.#run(() => {
       if (!limit(concurrency)) return rejected('dom.file-upload-group-invalid')
-      if (concurrency < this.#active.size) return rejected('dom.file-upload-concurrency-active')
       if (concurrency === this.#concurrency) return okResult(undefined)
       this.#concurrency = concurrency; this.#dirty = true
       this.#pump(); return okResult(undefined)

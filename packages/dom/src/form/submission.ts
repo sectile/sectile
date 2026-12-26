@@ -19,11 +19,28 @@ export function isNativeSubmitter(element: HTMLElement): boolean {
   return type === 'submit' || type === 'image'
 }
 
-export function includeNativeValidation(
+/** The value of a `novalidate` attribute that the connection wrote, so an authored one keeps its meaning beside it. */
+const heldNativeValidation = 'connected'
+
+/** Whether a submission reads the native constraints: neither the form nor the submitter was told to skip them. */
+export function wantsNativeValidation(
   form: HTMLFormElement,
   submitter: HTMLElement | null,
 ): boolean {
-  return !form.noValidate && !isFormNoValidateSubmitter(submitter)
+  return (!form.noValidate || form.getAttribute('novalidate') === heldNativeValidation) && !isFormNoValidateSubmitter(submitter)
+}
+
+/** Keeps the browser from checking a submission itself, also after an authored `novalidate` was taken away. */
+export function takeNativeValidation(form: HTMLFormElement): () => void {
+  const hold = (): void => { if (!form.noValidate) form.setAttribute('novalidate', heldNativeValidation) }
+  hold()
+  const Observer = form.ownerDocument.defaultView?.MutationObserver
+  const observer = Observer === undefined ? null : new Observer(hold)
+  observer?.observe(form, { attributes: true, attributeFilter: ['novalidate'] })
+  return () => {
+    observer?.disconnect()
+    if (form.getAttribute('novalidate') === heldNativeValidation) form.removeAttribute('novalidate')
+  }
 }
 
 export function nativeSubmitterForm(submitter: HTMLElement): HTMLFormElement | null {

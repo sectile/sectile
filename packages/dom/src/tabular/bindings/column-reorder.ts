@@ -1,5 +1,6 @@
 import type { TabularColumnID, TabularColumnMoveTarget } from '@sectile/tabular'
 import { createReorder, getReorderItemAttributes, type ReorderInteractionChange, type SequenceReorderConnection } from '../../reorder.js'
+import { focusedElementOf } from '../../internal/focus-loss.js'
 import type { TabularDOMColumnReorderOptions } from '../tabular.contracts.js'
 import type { ColumnPartitions } from './column-layout.js'
 import { type BindingScope, bindEvent } from './scope.js'
@@ -374,11 +375,11 @@ export class ColumnReorder {
         : event.key === 'Home' ? 'start' : event.key === 'End' ? 'end' : null
     if (target === null) return
     event.preventDefault()
-    const focused = element.ownerDocument.activeElement
+    const focused = focusedElementOf(element)
     if (!this.#host.move(columnID, target) || focused === null) return
     // Moving a header can detach and reinsert it, which drops focus; the person stays where they were.
     queueMicrotask(() => {
-      if (this.#host.scope.active && focused.isConnected && focused.ownerDocument.activeElement !== focused) (focused as HTMLElement).focus({ preventScroll: true })
+      if (this.#host.scope.active && focused.isConnected && focusedElementOf(focused) !== focused) (focused as HTMLElement).focus({ preventScroll: true })
     })
   }
 }

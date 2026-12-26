@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createAccordion } from '../.verification-dist/accordion.js'
+import { createCascadeList } from '../.verification-dist/cascade-list.js'
+import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js'
 import { createListbox } from '../.verification-dist/listbox.js'
 import { createRadioGroup } from '../.verification-dist/radio-group.js'
+import { createSelect } from '../.verification-dist/select.js'
 import { createTabs } from '../.verification-dist/tabs.js'
 import { createToggleGroup } from '../.verification-dist/toggle-group.js'
 import { createToolbar } from '../.verification-dist/toolbar.js'
@@ -210,6 +213,29 @@ for (const [name, control] of Object.entries(CONTROLS)) {
     })
   })
 }
+
+test('a list with columns or in a popup leaves the items of a list inside it alone', () => {
+  const nodes = IDS.map(id => ({ id, parentID: null }))
+  const controls = {
+    'cascade list': (document, root) => createCascadeList({ root, nodes }),
+    'cascade select': (document, root) => createCascadeSelect({ root, trigger: root.appendChild(document.createElement('button')), popup: root, nodes, defaultOpen: true, position: false }),
+    select: (document, root) => createSelect({ root, trigger: root.appendChild(document.createElement('button')), popup: root, list: root, items: IDS, defaultOpen: true, position: false }),
+  }
+  for (const [name, create] of Object.entries(controls)) {
+    const window = new Window(), { document } = window
+    const [root, innerRoot] = [0, 1].map(() => document.createElement('div'))
+    const [item, innerItem] = [0, 1].map(() => document.createElement('div'))
+    document.body.append(root)
+    const outer = create(document, root), inner = create(document, innerRoot)
+    root.append(item); item.append(innerRoot); innerRoot.append(innerItem)
+    outer.setItemAttributes(item, 'b'); inner.setItemAttributes(innerItem, 'a')
+    const value = ({ state }) => state.value ?? IDS.find(id => state.choice?.selection.has(id)) ?? null
+    try {
+      innerItem.click()
+      assert.deepEqual([value(outer.getSnapshot()), value(inner.getSnapshot())], ['b', 'a'], name)
+    } finally { inner.destroy?.(); outer.destroy?.(); window.close() }
+  }
+})
 
 for (const [name, control] of ROVING) {
   test(`${name}: the focus goes to the item that the owner accepted`, async () => {

@@ -246,3 +246,28 @@ test('DOM group status: the table row attributes carry the same state for server
   assert.deepEqual([attributes['data-state'], attributes['aria-busy']], ['loading', 'true'])
   connection.disconnect()
 })
+
+test('DOM group status DataTable: a second press before the answer asks for nothing new, and a disconnected table keeps no row count', () => {
+  const { document } = new Window()
+  const table = document.createElement('table')
+  document.body.append(table)
+  const treeColumns = [{ id: 'name' }], told = []
+  const connection = createDataTable({ columns: treeColumns, table, onExpansionChange: (expansion) => { told.push(expansion) } })
+  const group = (id) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded: false, cells: { name: id } })
+  assert.equal(answer(connection, [group('a'), group('b')], treeColumns).ok, true)
+  const press = Object.fromEntries(['a', 'b'].map((rowID) => {
+    const row = document.createElement('tr'), disclosure = document.createElement('button')
+    row.append(disclosure); table.append(row)
+    assert.equal(connection.registerRow(row, { rowID }).ok, true)
+    connection.bindDisclosure(disclosure, { rowID })
+    return [rowID, () => disclosure.click()]
+  }))
+  press.a(); press.b()
+  const { requestID } = pendingOf(connection)
+  press.a()
+  assert.equal(pendingOf(connection).requestID, requestID, 'the request that is awaited opens it already')
+  assert.deepEqual(told, [['a'], ['a', 'b']])
+  assert.equal(table.getAttribute('aria-rowcount') !== null, true)
+  connection.disconnect()
+  assert.equal(table.getAttribute('aria-rowcount'), null)
+})

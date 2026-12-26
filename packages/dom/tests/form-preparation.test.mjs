@@ -150,3 +150,30 @@ test('a text the control restores on blur is read again', () => withForm(['day']
   assert.equal(day.value, '2026-02-03')
   assert.deepEqual([form.getField('day').dirty, form.getField('day').touched], [false, true])
 }))
+
+test('a control that leaves while it is asked does not end the submission without a word', () => withForm(['a', 'b'], async ({ root, inputs: [a, b], calls, create }) => {
+  let answer
+  const form = create([{ id: 'a', element: a }])
+  const leave = form.registerParticipant({ id: 'b', element: b, messages: say, prepareSubmission: () => new Promise(resolve => { answer = resolve }) })
+  root.requestSubmit()
+  leave(); answer(false); await task()
+  assert.equal(calls.submitted.length, 1, 'the submission goes on without the control')
+}))
+
+test('a further request leaves the running checks of a submission alone, with an invalid native control too', () => withForm(['a', 'b'], async ({ root, inputs: [a], create }) => {
+  const checks = []
+  a.required = true
+  const form = create([{ id: 'a', element: a, messages: say }], { validate: (_, { signal }) => new Promise(resolve => { checks.push({ signal, resolve }) }) })
+  for (let request = 0; request < 4; request += 1) root.requestSubmit()
+  assert.equal(checks.length, 1); assert.equal(checks[0].signal.aborted, false); assert.equal(form.state.submission.count, 1)
+  checks[0].resolve({}); await task()
+  assert.deepEqual(nativeIssues(form), [['a', 'ko:missing:{}']])
+}))
+
+test('a reset leaves no field dirty whose control tells its default as an input', () => withForm(['a'], async ({ window, root, inputs: [a], create }) => {
+  const form = create([{ id: 'a', element: a, reset: () => { a.value = 'given'; a.dispatchEvent(new window.Event('input', { bubbles: true })) } }])
+  a.value = 'typed'; a.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.equal(form.state.fields.get?.('a')?.dirty ?? form.state.fields.find(({ id }) => id === 'a').dirty, true)
+  form.reset(); await task(); await task()
+  assert.equal(form.state.fields.find(({ id }) => id === 'a').dirty, false)
+}))

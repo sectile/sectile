@@ -1,7 +1,7 @@
 import type { StableID } from '@sectile/core'
 import type { Tree } from '@sectile/core/tree'
 import { DOMCompositeFocusEntry } from '../composite/focus-entry.js'
-import { findDelegatedStableID } from '../identity/delegated-event.js'
+import { findDelegatedIdentity } from '../identity/delegated-event.js'
 import { stableIDToken } from '../identity.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { ownsKey, takesKey } from '../interaction/keyboard.js'
@@ -98,6 +98,7 @@ class DOMCascadeChoiceBindingImplementation<
   Event,
 > implements DOMCascadeChoiceBinding<ID> {
   readonly #options: DOMCascadeChoiceBindingOptions<ID, Event>
+  readonly #items = new WeakMap<HTMLElement, ID>()
   readonly #idDataKey: 'cascadeListId' | 'cascadeSelectId'
   readonly #parentDataKey: 'cascadeListParent' | 'cascadeSelectParent'
   readonly #itemSelector: '[data-cascade-list-id]' | '[data-cascade-select-id]'
@@ -143,7 +144,7 @@ class DOMCascadeChoiceBindingImplementation<
       options.handleEvent(semantic, event)
     }
     this.#click = (event): void => {
-      const id = findDelegatedStableID(event.target, options.surface, this.#idDataKey) as ID | null
+      const id = findDelegatedIdentity(event.target, options.surface, this.#items)
       if (id !== null && options.eligible(id)) options.handleEvent({ type: 'select', id } as Event, event)
     }
     this.#bind()
@@ -167,6 +168,7 @@ class DOMCascadeChoiceBindingImplementation<
     const expanded = state.path.includes(id)
     const branch = this.#options.tree.isLeaf(id) === false
     const unavailable = this.#options.disabledItems.has(id) || this.#options.disabled === true
+    this.#items.set(element, id)
     element.dataset[this.#idDataKey] = stableIDToken(id)
     element.dataset['scope'] = this.#options.scope
     element.dataset['part'] = 'item'
@@ -257,7 +259,7 @@ class DOMCascadeChoiceBindingImplementation<
   /** Browser focus is input: a key starts from the item that holds it, which the page may have chosen itself. */
   #followFocus(event: KeyboardEvent): void {
     const { eligible, handleEvent, readState, surface } = this.#options
-    const id = findDelegatedStableID(event.target, surface, this.#idDataKey) as ID | null
+    const id = findDelegatedIdentity(event.target, surface, this.#items)
     if (id !== null && id !== readState().highlighted && eligible(id)) handleEvent({ type: 'focus', id } as Event, event)
   }
 

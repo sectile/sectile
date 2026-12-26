@@ -3,6 +3,8 @@
  * public layer host entry, so popups without a top-layer host do not carry it.
  */
 
+import { focusedElementOf, holdsFocus, innermostFocusOf } from '../../internal/focus-loss.js'
+
 /** Show `desired` in order; returns the elements now shown, in show order. */
 export type TopLayerPainter = (
   document: Document | undefined,
@@ -33,8 +35,8 @@ export const paintTopLayer: TopLayerPainter = (document, current, desired, wante
   let common = 0
   while (common < kept.length && common < desired.length && kept[common] === desired[common]) common++
   const replayed = kept.slice(common)
-  const focused = document?.activeElement as HTMLElement | null | undefined
-  const keepFocus = focused != null && replayed.some(element => element.contains(focused)) ? focused : undefined
+  const holder = replayed.find(holdsFocus)
+  const keepFocus = holder === undefined ? null : innermostFocusOf(holder) as HTMLElement
   for (let index = replayed.length - 1; index >= 0; index--) replayed[index]!.hidePopover()
   const shown = desired.slice(0, common)
   for (let index = common; index < desired.length; index++) {
@@ -46,6 +48,6 @@ export const paintTopLayer: TopLayerPainter = (document, current, desired, wante
     if (!popoverOpen(element)) { element.removeAttribute('popover'); continue }
     shown.push(element)
   }
-  if (keepFocus !== undefined && keepFocus.isConnected && document?.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true })
+  if (keepFocus?.isConnected && focusedElementOf(keepFocus) !== keepFocus) keepFocus.focus({ preventScroll: true })
   return shown
 }

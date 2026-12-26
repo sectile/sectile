@@ -134,6 +134,8 @@ interface GridDOMEditorRegistration {
   settlement: () => DataGridEditSettlement
   /** The editor's value and validity when its edit began, restored if the edit is canceled. */
   draft: { readonly value: TabularWireValue; readonly invalid: string | null } | null
+  /** The draft of the edit that the editor shows or was last told of, so one that came another way is written into it. */
+  shown: TabularWireValue
 }
 
 /** The options are the latest the host gave this cell: `setCellAttributes` replaces them, so a change of `disabled` is read from here. */
@@ -307,10 +309,8 @@ export class DOMTabularGrid<
   public getColumnSizeState(): TabularDOMColumnSizeState { return this.#columns.sizes.getState() }
 
   public syncControlledValues(values: GridDOMControlledValues): TabularResult<State> {
-    const sizes = this.#columns.sizes.synchronize(values.columnSizes)
-    if (!sizes.ok) return sizes as TabularResult<State>
-    const { columnSizes: _columnSizes, ...semantic } = values
-    const result = this.controller.syncControlledValues(semantic)
+    const { columnSizes, ...semantic } = values
+    const result = this.#columns.sizes.synchronize(columnSizes, () => this.controller.syncControlledValues(semantic))
     if (result.ok) this.#updated()
     return result
   }
@@ -747,7 +747,7 @@ export class DOMTabularGrid<
 
   public bindEditor(element: TabularDOMEditorElement, options: GridDOMEditorOptions): () => void {
     const key = cellKey(options.cell)
-    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false, settlement: () => CANCEL_SETTLEMENT, draft: null }
+    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false, settlement: () => CANCEL_SETTLEMENT, draft: null, shown: null }
     this.#editors.set(key, registration)
     setEditorAttributes(element, options, 'editor')
     const update = (): void => {
@@ -760,7 +760,12 @@ export class DOMTabularGrid<
         // rendered (a formatted value), and otherwise starts from the accepted value: a checkbox and a select have
         // no text to keep, and an empty control has nothing the host chose.
         if (edit.draft !== edit.baseValue || registration.draft.value === '' || element.tagName === 'SELECT' || (element as HTMLInputElement).type === 'checkbox') writeEditorDraft(element, edit.draft)
-      } else if (!active) registration.draft = null
+        registration.shown = edit.draft
+      } else if (active && edit.draft !== registration.shown) {
+        registration.shown = edit.draft
+        // What the person types into the editor is there already, and an owner may be behind with it.
+        if (focusedElementOf(element) !== element) writeEditorDraft(element, edit.draft)
+      } else if (!active) this.#restoreDraft(options.cell)
       element.hidden = attributes['hidden'] !== undefined
       element.tabIndex = Number(attributes['tabindex'])
       element.setAttribute('data-state', active ? 'editing' : 'idle')
@@ -1541,7 +1546,7 @@ export class DOMTabularGrid<
         if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault()
       } else if (event.key === 'Enter') {
         if (this.#editors.get(cellKey(edit.cell))?.commit() === true) event.preventDefault()
-      } else if (event.key.length === 1 && !this.#insideEditor(edit.cell, event.target)) {
+      } else if (event.key.length === 1 && event.keyCode !== 229 && !KOREAN_LETTER.test(event.key) && !this.#insideEditor(edit.cell, event.target)) {
         // A key that reached the cell before the editor took focus joins the draft; the editor gets focus with it.
         const draft = `${edit.draft === null ? '' : String(edit.draft)}${event.key}`
         if (this.handleEvent({ type: 'begin-edit', cell: edit.cell, draft } as Event)) event.preventDefault()
@@ -1567,13 +1572,9 @@ export class DOMTabularGrid<
         event.preventDefault()
         return
       }
-      const before = projection.cursor.current?.rowID
-      if (!this.handleEvent({ type: 'move-cell', direction } as Event)) return
-      const after = this.getProjection().cursor.current?.rowID
-      // Shift extends the selection to the row the cursor reached, from Tabular's anchor or, with none, the row it left.
-      if (event.shiftKey && mode === 'multiple' && (direction === 'up' || direction === 'down') && before !== undefined && after !== undefined && before !== after) {
-        this.handleEvent({ type: 'extend-row-selection', rowID: after, from: before } as Event)
-      }
+      // Shift takes the row selection along to the row the cursor reaches.
+      const extendRowSelection = event.shiftKey && mode === 'multiple' && (direction === 'up' || direction === 'down')
+      if (!this.handleEvent({ type: 'move-cell', direction, ...(extendRowSelection ? { extendRowSelection } : {}) } as Event)) return
       if (!ownsFocus) this.focusCurrent()
       event.preventDefault()
       return
@@ -1590,19 +1591,21 @@ export class DOMTabularGrid<
       return
     }
     if (!modified && !event.isComposing) {
-      // Typing replaces the cell's text, so Space stays the row toggle and the keys that edit nothing stay out.
+      // Safari and some input methods report the first key of a composition as `Process` or by the code 229; the editor
+      // must already hold focus for the composition to land in it, and the key itself is not prevented.
+      if (key === 'Process' || event.keyCode === 229) {
+        this.#typeIntoCell('', true)
+        return
+      }
+      // Typing replaces the cell's text, so Space stays the row toggle and the keys that edit nothing stay out. A lone
+      // Korean letter is one that an input method would have joined with the next, which no cell can take part in: as a
+      // finished text it could not be joined any more, so such an entry starts with Enter, F2 or a double click.
       if (key.length === 1 && key !== ' ') {
-        if (this.#typeIntoCell(key, false)) event.preventDefault()
+        if (!KOREAN_LETTER.test(key) && this.#typeIntoCell(key, false)) event.preventDefault()
         return
       }
       if (key === 'Backspace' || key === 'Delete') {
         if (this.#typeIntoCell('', false)) event.preventDefault()
-        return
-      }
-      // Safari and some input methods report the first key of a composition as `Process`; the editor must already
-      // hold focus for the composition to land in it, and the key itself is not prevented.
-      if (key === 'Process' || event.keyCode === 229) {
-        this.#typeIntoCell('', true)
         return
       }
     }
@@ -1710,6 +1713,9 @@ function sameCursorTarget(a: GridDOMProjection['cursor']['current'], b: GridDOMP
 
 const CANCEL_SETTLEMENT: DataGridEditSettlement = Object.freeze({ kind: 'cancel' })
 const KEEP_SETTLEMENT: DataGridEditSettlement = Object.freeze({ kind: 'keep' })
+
+/** A Korean consonant or vowel on its own, in any of the Unicode blocks that hold them. */
+const KOREAN_LETTER = /^[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]$/
 
 const ARROW_DIRECTIONS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | undefined>> = Object.freeze({
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',

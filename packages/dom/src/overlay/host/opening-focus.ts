@@ -1,3 +1,4 @@
+import { focusedElementOf } from '../../internal/focus-loss.js'
 import { availableFocusTarget, focusElement } from '../focus.js'
 import { firstFocusable } from './focusable.js'
 
@@ -13,7 +14,7 @@ export const createOpeningFocus: CreateOverlayOpeningFocus = ({ surface, behavio
     if (concealed) return
     const target = initialFocus !== undefined && availableFocusTarget(initialFocus) ? initialFocus : firstFocusable(surface) ?? surface
     focusElement(target)
-    applied = surface.ownerDocument?.activeElement === target
+    applied = focusedElementOf(target) === target
   }
   return {
     apply,

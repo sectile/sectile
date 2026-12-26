@@ -17,7 +17,7 @@ export const EDITED: string = `input${['button', 'checkbox', 'color', 'file', 'h
 const PRESSED = 'button,a[href],summary'
 const MULTILINE = 'textarea,[contenteditable]:not([contenteditable="false"])'
 /** A disabled control has no keys. The others name nothing here, so the page or an outer control may use the key. */
-const LEFT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set(['interaction-disabled', 'unsupported-dom-key', 'typeahead-no-match'])
+const LEFT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set(['interaction-disabled', 'unsupported-key', 'typeahead-no-match'])
 
 /** False for a key that an inner control used already, or that belongs to the input method. */
 export function takesKey(event: Partial<Pick<KeyboardEvent, 'defaultPrevented' | 'isComposing'>>): boolean {
@@ -66,7 +66,7 @@ export function usesKey(
 export function unsupportedKey(input: KeyboardInput, name: string): SectileError {
   return {
     class: 'transition-rejection',
-    code: 'unsupported-dom-key',
+    code: 'unsupported-key',
     message: `DOM keyboard input does not map to a ${name} semantic event.`,
     details: { key: input.key },
   }

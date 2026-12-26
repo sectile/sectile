@@ -583,7 +583,7 @@ test('fallible DOM Chart construction is total for malformed host and renderer s
   assert.doesNotThrow(() => {
     const malformed = tryCreateDOMChart({ root: {}, canvas: {}, controller: {} })
     assert.equal(malformed.ok, false)
-    assert.equal(malformed.error.code, 'invalid-boundary')
+    assert.equal(malformed.error.code, 'invalid-option')
   })
 
   const value = fixture()
@@ -594,7 +594,7 @@ test('fallible DOM Chart construction is total for malformed host and renderer s
     renderer: { capabilities: {} },
   })
   assert.equal(invalidRenderer.ok, false)
-  assert.equal(invalidRenderer.error.code, 'invalid-boundary')
+  assert.equal(invalidRenderer.error.code, 'invalid-option')
 })
 
 test('failed DOM Chart construction rolls back every acquired host resource', () => {
@@ -630,7 +630,7 @@ test('failed DOM Chart construction rolls back every acquired host resource', ()
 
   const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller, renderer, overlay: { axes: 'renderer' } })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'invalid-boundary')
+  assert.equal(result.error.code, 'invalid-option')
   assert.equal(listeners, 0)
   assert.equal(observed.size, 0)
   assert.equal(subscriptions, 0)

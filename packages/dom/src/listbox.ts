@@ -371,7 +371,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
       attempt(() => { result = outcome = run() })
       const settled = result
       // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
-      if (settled !== undefined && (settled.ok || settled.error.code !== 'unsupported-dom-key')) {
+      if (settled !== undefined && (settled.ok || settled.error.code !== 'unsupported-key')) {
         attempt(() => { onTransition?.(Object.freeze({ event, result: settled })) })
       }
       attempt(() => { this.#view.tell() })

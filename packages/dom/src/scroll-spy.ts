@@ -314,10 +314,10 @@ function connect(initial: Host, prefix: string, selector: string, explicitOffset
     mutations.observe(h.content, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['id', 'hidden', 'inert', 'aria-hidden', 'class', 'style'] })
     for (const element of ancestors) mutations.observe(element, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'inert', 'aria-hidden'] })
   }
-  const project = (edge: number): number => {
+  const project = (edge: number, slack = 0): number => {
     if (!index || edge < origin) return 0
     const local = edge - origin
-    if (local >= index.totalExtent) return index.size
+    if (local >= index.totalExtent || local > index.totalExtent - slack) return index.size
     const location = index.locateOffset(local)
     return location ? location.index + location.offsetWithin / (location.extent.kind === 'unknown' ? location.extent.fallback : location.extent.value) : 0
   }
@@ -351,7 +351,8 @@ function connect(initial: Host, prefix: string, selector: string, explicitOffset
       const left = host.root === host.document ? host.view.scrollX : (host.root as HTMLElement).scrollLeft
       const visible = flowClip && localViewport && intersectRects(flowClip, { ...localViewport, x: localViewport.x + left, y: localViewport.y + top })
       const startEdge = visible ? visible.y + Math.min(offset, visible.height) : top, endEdge = visible ? visible.y + visible.height : startEdge
-      const start = project(startEdge), end = Math.max(start, project(endEdge))
+      // The browser rounds the height of a scroll box, so its end may miss the end of the article by less than a pixel.
+      const start = project(startEdge), end = Math.max(start, project(endEdge, 1))
       const next = Object.freeze({ headings: metadata, start, end, first: end > start ? Math.floor(start) : -1, last: end > start ? Math.ceil(end) - 1 : -1 })
       if (metadata !== snapshot.headings || start !== snapshot.start || end !== snapshot.end) notify(next)
       return okResult(host ? snapshot : empty)

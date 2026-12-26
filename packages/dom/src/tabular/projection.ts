@@ -22,6 +22,7 @@ import {
   getTabularRowTotal,
   isTabularCellCovered,
   projectTabularDetails,
+  projectTabularColumnPartitions,
   projectTabularHeaders,
 } from '@sectile/tabular/model'
 import type {
@@ -38,16 +39,8 @@ export function currentView(snapshot: TabularSnapshot): TabularView | null {
 }
 
 export function orderedColumnIDs(snapshot: TabularSnapshot): readonly TabularColumnID[] {
-  const state = snapshot.state.columnState
-  const hidden = new Set(state.hidden)
-  const start = new Set(state.pinnedStart)
-  const end = new Set(state.pinnedEnd)
-  const visible = state.order.filter((id) => !hidden.has(id))
-  return Object.freeze([
-    ...visible.filter((id) => start.has(id)),
-    ...visible.filter((id) => !start.has(id) && !end.has(id)),
-    ...visible.filter((id) => end.has(id)),
-  ])
+  const { start, center, end } = projectTabularColumnPartitions(snapshot.state.columnState)
+  return start.length === 0 && end.length === 0 ? center : Object.freeze([...start, ...center, ...end])
 }
 
 export function headerMetrics(snapshot: TabularSnapshot): readonly TabularHeaderMetrics[] {

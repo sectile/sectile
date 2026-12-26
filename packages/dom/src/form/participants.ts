@@ -286,7 +286,28 @@ export function createParticipantOrder<ID extends StableID>(
   }
 }
 
-function isNativeInvalid(control: HTMLElement): boolean {
+/**
+ * The names whose controls submit any number of values, so the values hold a list for them whatever their number. A
+ * disabled control submits nothing and has no list either.
+ */
+export function listNames<ID extends StableID>(form: HTMLFormElement, participants: ReadonlyMap<ID, FormParticipant<ID>>): ReadonlySet<string> {
+  const names = new Set<string>(), checkboxes = new Set<string>()
+  for (const element of Array.from(form.elements) as HTMLInputElement[]) {
+    const { type, name } = element
+    const checkbox = type === 'checkbox'
+    if (!name || !checkbox && !(element.multiple && (type === 'select-multiple' || type === 'file')) || element.matches(':disabled')) continue
+    if (checkbox && !checkboxes.has(name)) checkboxes.add(name)
+    else names.add(name)
+  }
+  for (const participant of participants.values()) {
+    if (participant.active === false || participant.multiple !== true) continue
+    const name = participant.submissionElements?.[0]?.name || readParticipantName(participant)
+    if (name) names.add(name)
+  }
+  return names
+}
+
+export function isNativeInvalid(control: HTMLElement): boolean {
   const candidate = control as HTMLElement & {
     readonly validity?: ValidityState
     readonly willValidate?: boolean

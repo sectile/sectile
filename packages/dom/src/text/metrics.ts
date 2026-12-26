@@ -1,3 +1,5 @@
+import { focusedElementOf } from '../internal/focus-loss.js'
+
 /** Browser font ink, not an editing state or a replacement native editor. */
 export interface TextInkMetrics {
   readonly ascent: number; readonly descent: number
@@ -35,7 +37,7 @@ export function observeTextInk(options: {
   const refresh = (): void => {
     const target = element
     if (!target || !read || !publish || !target.isConnected) return
-    if (freeze && lastFont && target.ownerDocument.activeElement === target) return
+    if (freeze && lastFont && focusedElementOf(target) === target) return
     const value = read()
     if (value === undefined) { lastText = ''; dirty = true; publish(undefined); return }
     const text = value.length > 512 || value.length === 0 ? 'Hg' : value

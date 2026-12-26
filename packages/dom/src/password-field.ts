@@ -1,3 +1,5 @@
+import { formEventRoot } from './internal/form-events.js'
+
 export type PasswordConcealTrigger = 'submit' | 'reset' | 'pagehide' | 'blur'
 /** `disabled` reports a field that became disabled while it was revealed: a disabled field is concealed. */
 export type PasswordRevealTrigger = 'toggle' | PasswordConcealTrigger | 'controlled' | 'disabled'
@@ -91,7 +93,7 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
   readonly #input: HTMLInputElement
   readonly #options: PasswordFieldOptions
   readonly #controlled: boolean
-  readonly #document: Document
+  readonly #formEvents: Node
   readonly #window: Window | null
   readonly #original: string
   // The conceal triggers that currently have a listener.
@@ -109,8 +111,8 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     this.#revealed = options.revealed ?? options.defaultRevealed ?? false
     this.#disabled = options.disabled === true
     if (this.#disabled && !this.#controlled) this.#revealed = false
-    this.#document = input.ownerDocument
-    this.#window = this.#document.defaultView
+    this.#formEvents = formEventRoot(input)
+    this.#window = input.ownerDocument.defaultView
     this.#original = input.type
     input.spellcheck = false
     input.setAttribute('autocapitalize', 'off')
@@ -170,7 +172,7 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
       case 'blur':
       case 'pagehide': this.#conceal(event.type); return
       default:
-        // The capture listeners see every form of the document; only this input's form conceals it.
+        // The capture listeners see every form around them; only this input's form conceals it.
         if (event.target === this.#input.form) this.#conceal(event.type as PasswordConcealTrigger)
     }
   }
@@ -195,8 +197,8 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     const next = new Set(wanted)
     for (const trigger of concealTriggers) {
       if (next.has(trigger) === this.#triggers.has(trigger)) continue
-      // Form events are seen in the capture phase of the document; blur and pagehide have one target each.
-      const target: EventTarget | null = trigger === 'blur' ? this.#input : trigger === 'pagehide' ? this.#window : this.#document
+      // Form events are seen in the capture phase above the form; blur and pagehide have one target each.
+      const target: EventTarget | null = trigger === 'blur' ? this.#input : trigger === 'pagehide' ? this.#window : this.#formEvents
       const capture = trigger === 'submit' || trigger === 'reset'
       if (next.has(trigger)) target?.addEventListener(trigger, this, capture)
       else target?.removeEventListener(trigger, this, capture)

@@ -11,6 +11,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
+import { holdsFocus } from '../../internal/focus-loss.js'
 import {
   getDOMLayerManager,
   type LayerHostConnection,
@@ -298,7 +299,7 @@ class ConnectedPopup<State extends { readonly open: boolean }, Event> extends Ov
     const root = this.#options.root
     // A pointer opening returns focus only when focus has moved into the popup.
     const keepFocus = !open && previous === true && this.#focusHover?.hoverOpened?.() === true
-      && !root.contains(root.ownerDocument?.activeElement ?? null)
+      && !holdsFocus(root)
     this.#focusHover?.syncOpen?.(open)
     if (!open && previous === true) this.#focusHover?.cancelPending()
     return this.#cause.returnsFocus() && !keepFocus

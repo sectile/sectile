@@ -1992,8 +1992,12 @@ test('DOM Tabular column sizes preserve controlled ownership and validate host i
   }
   handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 30 }))
   handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 31 }))
-  assert.equal(listeners(), 3, 'a new gesture replaces the old window listeners')
+  assert.equal(listeners(), 3)
   window.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 31 }))
+  assert.equal(listeners(), 3, 'a second pointer neither takes the drag over nor ends it')
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 30 }))
+  assert.equal(listeners(), 3, 'a new gesture of the same pointer replaces the one whose end never came')
+  window.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 30 }))
   assert.equal(listeners(), 0)
   handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 40 }))
   release()

@@ -758,7 +758,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     if (!this.getActive() || event.defaultPrevented || isTriggerDisabled(trigger)) return
     if (this.getSnapshot().state.open) { this.handleEvent('close-popup'); return }
     const pointer = readMenuOpenIntent(event, 'menu-button')?.focus === 'trigger'
-    if (pointer) this.#pointerOpenFocus = trigger?.ownerDocument?.activeElement
+    if (pointer && trigger !== undefined) this.#pointerOpenFocus = focusedElementOf(trigger)
     if (!this.handleEvent(pointer ? { type: 'open-popup', focus: false } : 'open-popup')) this.#pointerOpenFocus = undefined
     this.#focusPointerOpener()
   }
@@ -797,7 +797,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     if (active === undefined || !this.getSnapshot().state.open) return
     this.#pointerOpenFocus = undefined
     const { trigger } = this.#options
-    if (this.getActive() && trigger !== undefined && trigger.ownerDocument?.activeElement === active && trigger !== active) trigger.focus()
+    if (this.getActive() && trigger !== undefined && focusedElementOf(trigger) === active && trigger !== active) trigger.focus()
   }
 
   #isDisabled(id: ID): boolean { return this.#controller.getInteraction().disabled || this.#controller.isDisabled(id) === true }

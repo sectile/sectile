@@ -478,8 +478,8 @@ test('DOM positioning excludes the arrow from its first floating measurement', (
 })
 
 test('DOM positioning keeps the arrow off the rounded corners of the popup', () => {
-  // A 20px anchor at the popup's start corner asks for an arrow 6px from that edge.
-  for (const [radius, x] of [['', 8], ['20px', 20], ['9999px', 36]]) {
+  // A 20px anchor at the popup's start corner asks for an arrow 6px from that edge. The round end of a pill is half its height.
+  for (const [radius, x] of [['', 8], ['20px', 20], ['9999px', 40]]) {
     const fixture = createPositionFixture()
     const arrow = fixture.window.document.createElement('div')
     fixture.root.append(arrow)
@@ -493,6 +493,31 @@ test('DOM positioning keeps the arrow off the rounded corners of the popup', () 
     engine.connect()
     fixture.frames.flush()
     assert.equal(arrow.style.left, `${x}px`, `radius ${radius || 'none'}`)
+    engine.disconnect()
+    fixture.close()
+  }
+})
+
+test('DOM positioning centres the arrow on the outer edge of the popup, whichever element draws the border', () => {
+  for (const [name, root, frame] of [['popup', 3, 0], ['frame inside it', 0, 3], ['both', 2, 1]]) {
+    const fixture = createPositionFixture()
+    const { document } = fixture.window
+    const panel = fixture.root.appendChild(document.createElement('div')), arrow = panel.appendChild(document.createElement('div'))
+    setRect(fixture.reference, { x: 100, y: 100, width: 20, height: 20 })
+    setRect(fixture.root, { x: 0, y: 0, width: 200, height: 80 })
+    setRect(fixture.boundary, { x: 0, y: 0, width: 400, height: 400 })
+    setRect(arrow, { x: 0, y: 0, width: 8, height: 8 })
+    for (const [element, border] of [[fixture.root, root], [panel, frame]]) {
+      Object.defineProperties(element, { clientLeft: { value: border }, clientTop: { value: border } })
+    }
+    Object.defineProperties(panel, { offsetParent: { value: fixture.root }, offsetLeft: { value: 0 }, offsetTop: { value: 0 } })
+    Object.defineProperty(arrow, 'offsetParent', { value: panel })
+    const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference, arrow,
+      collisionBoundary: fixture.boundary, side: 'bottom', align: 'center' })
+    engine.connect()
+    fixture.frames.flush()
+    // The middle of the popup is 100 px from its outer edge, and half of the arrow lies outside.
+    assert.deepEqual([arrow.style.left, arrow.style.top], ['93px', '-7px'], name)
     engine.disconnect()
     fixture.close()
   }
@@ -594,7 +619,7 @@ test('CSS route admits its exact geometry expressions and owns no measured layou
   const capability = detectPositionEngineCapabilities(window)
   assert.equal(capability.anchorGeometry, true)
   const geometry = queried.filter(([, value]) => value.includes('anchor(') || value.includes('anchor-size(') || value.startsWith('unsafe '))
-  assert.ok(geometry.some(([property, value]) => property === 'left' && value === 'anchor(left)'))
+  assert.ok(geometry.some(([property, value]) => property === 'left' && value === 'anchor(center)'))
   assert.ok(geometry.some(([property, value]) => property === 'top' && value === 'anchor(center)'))
   for (const missing of geometry) {
     window.CSS.supports = (property, value) => property !== missing[0] || value !== missing[1]

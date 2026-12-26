@@ -2,6 +2,7 @@
  * The focus side of hiding an overlay: visible focus inside keeps it shown, and focus left there by a pointer moves
  * to the trigger before the overlay hides and returns when it shows.
  */
+import { holdsFocus, innermostFocusOf } from '../../internal/focus-loss.js'
 import { focusElement, focusIsVisible } from '../focus.js'
 
 export interface AnchorFocusContext {
@@ -23,10 +24,8 @@ export const createAnchorFocus: CreateAnchorFocus = ({ surfaces, fallback }) => 
   let held: { readonly from: HTMLElement; readonly to: Element | null } | undefined
 
   const focused = (): HTMLElement | undefined => {
-    const document = surfaces()[0]?.ownerDocument
-    let active = document?.activeElement as HTMLElement | null | undefined
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement as HTMLElement
-    return active != null && surfaces().some((surface) => surface.contains(active)) ? active : undefined
+    const surface = surfaces().find(holdsFocus)
+    return surface === undefined ? undefined : innermostFocusOf(surface) as HTMLElement
   }
 
   return {
@@ -39,11 +38,11 @@ export const createAnchorFocus: CreateAnchorFocus = ({ surfaces, fallback }) => 
       const from = focused()
       if (from === undefined) return
       focusElement(fallback())
-      let to = from.ownerDocument.activeElement
+      let to = innermostFocusOf(from)
       // Nothing accepted the focus; it must still leave a surface that turns inert.
       if (to === from) {
         from.blur?.()
-        to = from.ownerDocument.activeElement
+        to = innermostFocusOf(from)
       }
       held = { from, to }
     },
@@ -51,7 +50,7 @@ export const createAnchorFocus: CreateAnchorFocus = ({ surfaces, fallback }) => 
       const kept = held
       held = undefined
       // Focus the user or the application moved on since stays where it is.
-      if (kept !== undefined && kept.from.isConnected && kept.from.ownerDocument.activeElement === kept.to) focusElement(kept.from)
+      if (kept !== undefined && kept.from.isConnected && innermostFocusOf(kept.from) === kept.to) focusElement(kept.from)
     },
   }
 }

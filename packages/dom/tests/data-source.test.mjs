@@ -168,6 +168,14 @@ test('DOM paged source: another query, page size or source starts over', async (
   assert.equal(paged.getSnapshot().content.status, 'idle')
   await paged.load()
   assert.equal(shownBy(paged)[0], 'xyz')
+  const both = letters('vwxyz')
+  assert.equal(paged.replaceSource(both, { query: 'v', itemsPerPage: 2 }), true)
+  await paged.load()
+  assert.deepEqual([shownBy(paged)[0], both.reads.length], ['wx', 1])
+  assert.equal(paged.setQuery('w', { itemsPerPage: 3 }), true); await setImmediate()
+  assert.deepEqual([shownBy(paged)[0], both.reads.length], ['vxy', 2], 'one read for a query and a page size')
+  assert.equal(paged.setQuery('', { itemsPerPage: 0 }), false); await setImmediate()
+  assert.equal(shownBy(paged)[0], 'vwx', 'a page size that is none does not hold the query back')
 })
 
 test('DOM paged source: a page past the end is not shown, and the last page that remains is read instead', async () => {
@@ -241,6 +249,18 @@ test('DOM paged source: a canceled change of the query is taken back, also after
   void paged.load()
   paged.cancel()
   assert.equal(paged.getSnapshot().query, 'closed', 'the other source was never asked for the former query')
+})
+
+test('DOM paged source: a canceled first request is asked again for the same page of the same query', () => {
+  const source = answered()
+  const paged = createPagedSource(source, { query: 'A', page: 3, cursor: 'cursor of A' })
+  paged.setQuery('B')
+  for (const _ of [1, 2]) { void paged.load(); paged.cancel() }
+  assert.deepEqual(source.reads.map(({ query: { query, page, cursor } }) => [query, page, cursor]), [['B', 1, null], ['B', 1, null]])
+
+  const numbered = createPagedSource(source, { query: 'A' })
+  numbered.goToPage(3); void numbered.load(); numbered.cancel()
+  assert.deepEqual([numbered.getSnapshot().request.page, numbered.getSnapshot().query], [3, 'A'])
 })
 
 test('DOM paged source: an answer that contradicts itself fails for good', async () => {

@@ -147,15 +147,14 @@ test('an inactive participant under an active Form retains metadata but owns no 
     ], onSubmit: () => ({ ok: false, issues: [{ id: 'email-server', source: 'server', fieldID: 'email', message: 'Retained' }] }) })
     input.value = 'accepted'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur'))
     for (let cycle = 0; cycle < 3; cycle++) {
-      input.dispatchEvent(new Event('invalid', { cancelable: true }))
       const validation = form.state.validation
       const accepted = form.getField('email'); available = false; assert.equal(form.refreshParticipantActivity('email'), true)
       assert.equal(count(), 0); assert.equal(form.getActive(), true); assert.equal(form.getField('email'), accepted)
       input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur'))
       input.dispatchEvent(new Event('invalid', { bubbles: false, cancelable: true })); await Promise.resolve(); assert.equal(form.getField('email'), accepted)
       sibling.value = `sibling-${cycle}`; sibling.dispatchEvent(new Event('input', { bubbles: true })); assert.equal(form.getField('sibling').dirty, true)
-      available = true; form.refreshParticipantActivity('email'); assert.equal(count(), 4); assert.equal(form.getField('email'), accepted)
-      await Promise.resolve(); assert.equal(form.state.validation, validation, 'a queued native invalid batch belongs to its previous participant availability')
+      available = true; form.refreshParticipantActivity('email'); assert.equal(count(), 3); assert.equal(form.getField('email'), accepted)
+      await Promise.resolve(); assert.equal(form.state.validation, validation)
     }
     available = false; form.refreshParticipantActivity('email'); input.required = true; input.value = ''
     root.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -183,19 +182,18 @@ test('Form suspension retains field baselines and releases root and external obs
     external.value = 'accepted'; external.dispatchEvent(new Event('input', { bubbles: true }))
     external.dispatchEvent(new Event('blur')); const accepted = form.state
     for (let cycle = 0; cycle < 3; cycle++) {
-      external.dispatchEvent(new Event('invalid', { cancelable: true }))
       form.suspend(); form.suspend(); assert.equal(form.getActive(), false); assert.equal(rootCount(), 0); assert.equal(externalCount(), 0)
       external.value = 'unobserved'; external.dispatchEvent(new Event('input', { bubbles: true })); external.dispatchEvent(new Event('blur'))
       assert.equal(form.state, accepted)
-      form.resume(); form.resume(); assert.equal(form.getActive(), true); assert.equal(rootCount(), 6); assert.equal(externalCount(), 4)
-      await Promise.resolve(); assert.equal(form.state, accepted, 'a queued invalid batch from the previous activation cannot restart validation')
+      form.resume(); form.resume(); assert.equal(form.getActive(), true); assert.equal(rootCount(), 6); assert.equal(externalCount(), 3)
+      await Promise.resolve(); assert.equal(form.state, accepted)
     }
     external.value = 'initial'; external.dispatchEvent(new Event('input', { bubbles: true })); assert.equal(form.getField('email').dirty, false)
     form.suspend(); const add = external.addEventListener, failure = new Error('External observation failed')
     external.addEventListener = function(type, ...args) { if (type === 'blur') throw failure; return add.call(this, type, ...args) }
     try { assert.throws(() => form.resume(), error => error === failure); assert.equal(rootCount(), 0); assert.equal(externalCount(), 0); assert.equal(form.getActive(), false) }
     finally { external.addEventListener = add }
-    form.resume(); assert.equal(externalCount(), 4); form.suspend(); form.destroy(); form.resume()
+    form.resume(); assert.equal(externalCount(), 3); form.suspend(); form.destroy(); form.resume()
     form.registerParticipant({ id: 'late', element: external }); assert.equal(rootCount(), 0); assert.equal(externalCount(), 0); assert.equal(form.getActive(), false)
   } finally { form?.destroy(); dom.restore() }
 })
@@ -1534,7 +1532,8 @@ test('ISSUE-123: reinitialize still preserves settled validation metadata', () =
 
     assert.equal(form.state.validation.status, 'invalid')
     assert.equal(form.state.validation.trigger, 'submit')
-    assert.equal(form.state.validation.intent, 'submission')
+    // The submission that the run belonged to is not kept, so the run cannot end in one.
+    assert.equal(form.state.validation.intent, 'interaction')
     assert.deepEqual(form.state.issues.map((issue) => [issue.source, issue.message]), [
       ['validate', 'Keep this settled issue.'],
     ])
@@ -2357,7 +2356,7 @@ test('registration and target refresh place participants from a verified documen
   Object.defineProperty(dom.window, 'MutationObserver', {
     configurable: true,
     value: class CountingMutationObserver extends NativeMutationObserver {
-      observe(...args) { observing.add(this); return super.observe(...args) }
+      observe(...args) { if (args[1].childList) observing.add(this); return super.observe(...args) }
       disconnect() { observing.delete(this); return super.disconnect() }
     },
   })

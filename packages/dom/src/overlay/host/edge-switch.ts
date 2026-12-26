@@ -4,6 +4,7 @@
  */
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 import { failResult, okResult, type Result } from '@sectile/core/result'
+import { focusIsNowhere, innermostFocusOf } from '../../internal/focus-loss.js'
 import { availableFocusTarget, focusElement } from '../focus.js'
 import type { createSurfaceSwipe } from '../surface-swipe.js'
 import type { SwipeSide, SwipeThresholds } from '../swipe-gesture.js'
@@ -176,8 +177,7 @@ class EdgeSwitch implements OverlayPlacementSwitch {
 
   /** The focused part may have gone with the placement it belonged to, such as the close control of a sheet. */
   #recoverFocus(): void {
-    const { activeElement, body } = this.#host.surface.ownerDocument
-    if (!this.#heldFocus || !this.#host.readOpen() || (activeElement !== null && activeElement !== body)) return
+    if (!this.#heldFocus || !this.#host.readOpen() || !focusIsNowhere(this.#host.surface.ownerDocument)) return
     this.#wantsFocus = true
     this.#focusInside()
   }
@@ -201,9 +201,7 @@ class EdgeSwitch implements OverlayPlacementSwitch {
   #holdsFocus(): boolean {
     const { surface, layers, layerID } = this.#host
     const inside: readonly Node[] = [surface, ...layers.getDescendantElements(layerID)]
-    let focused = surface.ownerDocument?.activeElement
-    while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement
-    for (let node: Node | null | undefined = focused; node != null; node = node.parentNode ?? (node as ShadowRoot).host) {
+    for (let node: Node | null | undefined = innermostFocusOf(surface); node != null; node = node.parentNode ?? (node as ShadowRoot).host) {
       if (inside.includes(node)) return true
     }
     return false

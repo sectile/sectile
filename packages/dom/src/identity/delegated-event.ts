@@ -1,6 +1,3 @@
-import type { StableID } from '@sectile/core'
-import { stableIDFromToken } from './token.js'
-
 /** The registered element that holds the target; stale or caller-written data markers do not confer ownership. */
 export function findDelegatedElement(target: EventTarget | null, root: HTMLElement, owners: WeakMap<HTMLElement, unknown>): HTMLElement | null {
   let element = target as HTMLElement | null
@@ -32,13 +29,4 @@ export function findDelegatedID(
     element = element.parentElement ?? null
   }
   return root.dataset[key] ?? null
-}
-
-export function findDelegatedStableID(
-  target: EventTarget | null,
-  root: HTMLElement,
-  key: string,
-): StableID | null {
-  const token = findDelegatedID(target, root, key)
-  return token === null ? null : stableIDFromToken(token)
 }

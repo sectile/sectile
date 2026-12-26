@@ -35,6 +35,25 @@ function setup(kind, options = {}) {
   return { window, document, a, b, disabled, content, group, proposals, unbind, isOpen: () => open }
 }
 
+test('a popup that opened without a trigger belongs to the last one, else to the first that can open it', () => {
+  const { window, a, b, group, unbind } = setup('popover')
+  const marked = () => [a, b].map(node => node.getAttribute('aria-expanded'))
+  group.sync(true)
+  assert.deepEqual([group.getActive().value, marked()], ['first', ['true', 'false']])
+  group.sync(false)
+  b.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+  group.sync(false)
+  assert.deepEqual(marked(), ['false', 'false'])
+  group.sync(true)
+  assert.deepEqual([group.getActive().value, marked()], ['second', ['false', 'true']])
+  group.sync(false)
+  unbind.forEach(stop => stop())
+  group.sync(true)
+  assert.equal(group.getActive(), undefined)
+  group.register(a, 'later')
+  assert.deepEqual([group.getActive().value, a.getAttribute('aria-expanded')], ['later', 'true'], 'a trigger that comes after the popup opened')
+})
+
 test('popover triggers open the shared popup for their own value and mark only the active trigger', () => {
   const { window, a, b, disabled, group, proposals, unbind } = setup('popover')
   unbind[0](); a.setAttribute('aria-controls', 'author'); group.register(a, 'first')

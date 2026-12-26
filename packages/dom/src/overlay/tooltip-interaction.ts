@@ -1,3 +1,4 @@
+import { holdsFocus } from '../internal/focus-loss.js'
 import { focusIsVisible } from './focus.js'
 import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, publishTriggerInput, releasePointerTooltip, type PointerTooltip, type TriggerInput } from './hover-intent.js'
 import { pointerRests } from './popup/popup-open-intent.js'
@@ -157,8 +158,7 @@ export function createTooltipInput(options: TooltipTimingOptions & { readonly tr
           trigger.addEventListener('focus', focus); trigger.addEventListener('blur', blur)
           trigger.addEventListener('click', click)
           trigger.addEventListener('pointerenter', enter); trigger.addEventListener('pointerleave', leave)
-          const focusedElement = trigger.ownerDocument?.activeElement
-          focused = !!focusedElement && (trigger === focusedElement || trigger.contains(focusedElement))
+          focused = holdsFocus(trigger)
         }
         syncOpen(hooks.readOpen())
       } catch (error) { try { disconnect() } catch { /* Preserve admission failure. */ } throw error }

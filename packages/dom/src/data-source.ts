@@ -363,12 +363,15 @@ export interface PagedSourceConnection<Query, Item> {
   /** False when the page does not exist or no known cursor leads to it. */
   goToPage(page: number): boolean
   setItemsPerPage(itemsPerPage: number): boolean
-  /** Another list: it starts at its first page. */
-  setQuery(query: Query): void
+  /**
+   * Another list: it starts at its first page, with another page size when one is given, and is read once for both.
+   * False when that is no page size. The query is taken either way.
+   */
+  setQuery(query: Query, options?: { readonly itemsPerPage?: number }): boolean
   /** Gives up the awaited page and goes back to the one that is shown. */
   cancel(): void
-  /** Reads from another source at the next `load`, for the same query unless another one is given. */
-  replaceSource(source: PagedSource<Query, Item>, options?: { readonly query?: Query }): void
+  /** Reads from another source at the next `load`, for the same query and page size unless others are given. */
+  replaceSource(source: PagedSource<Query, Item>, options?: { readonly query?: Query; readonly itemsPerPage?: number }): boolean
   disconnect(): void
 }
 
@@ -430,27 +433,36 @@ class DOMPagedSource<Query, Item> implements PagedSourceConnection<Query, Item> 
   public goToPage(page: number): boolean { return this.#move({ type: 'go-to-page', page }) }
   public setItemsPerPage(itemsPerPage: number): boolean { return this.#move({ type: 'set-items-per-page', itemsPerPage }) }
 
-  public setQuery(query: Query): void {
+  public setQuery(query: Query, { itemsPerPage }: { readonly itemsPerPage?: number } = {}): boolean {
+    const sized = this.#resize(itemsPerPage)
     this.#query = query
     this.#move({ type: 'restart' })
+    return sized
   }
 
   public cancel(): void {
     if (this.#data.getSnapshot().status !== 'pending') return
-    this.#query = this.#arrivedQuery
+    // Before the first page there is none to go back to, so the list stays where it was last asked to be.
+    if (this.#pages.arrived !== null) this.#query = this.#arrivedQuery
     this.#apply({ type: 'cancel' })
     this.#data.cancel()
   }
 
-  public replaceSource(source: PagedSource<Query, Item>, options: { readonly query?: Query } = {}): void {
+  public replaceSource(source: PagedSource<Query, Item>, options: { readonly query?: Query; readonly itemsPerPage?: number } = {}): boolean {
+    const sized = this.#resize(options.itemsPerPage)
     if ('query' in options) this.#query = options.query as Query
-    this.#arrivedQuery = this.#query
     this.#apply({ type: 'replace-source' })
     this.#data.replaceSource(source)
     this.#tell()
+    return sized
   }
 
   public disconnect(): void { this.#data.disconnect() }
+
+  /** Takes a page size for the page that is asked for next. */
+  #resize(itemsPerPage: number | undefined): boolean {
+    return itemsPerPage === undefined || this.#apply({ type: 'set-items-per-page', itemsPerPage }).ok
+  }
 
   #pagedQuery(): PagedQuery<Query> { return Object.freeze({ ...getPageRequest(this.#pages), query: this.#query }) }
 
@@ -461,8 +473,11 @@ class DOMPagedSource<Query, Item> implements PagedSourceConnection<Query, Item> 
       type: 'receive-page', generation: this.#pages.generation,
       answer: { count: items.length, total, nextCursor, previousCursor, hasNextPage },
     })
-    // An answer that contradicts itself would do so again.
-    if (!read.ok) throw Object.assign(new SectileResultError(read.error), { retryable: false })
+    // An answer that cannot be one would come again. One that was counted and read at two moments may fit the next time.
+    if (!read.ok) {
+      const error = new SectileResultError(read.error)
+      throw read.error.code === 'inconsistent-page-answer' ? error : Object.assign(error, { retryable: false })
+    }
     if (!read.value) this.#arrivedQuery = this.#query
     return read.value
   }
@@ -471,10 +486,7 @@ class DOMPagedSource<Query, Item> implements PagedSourceConnection<Query, Item> 
     const moved = this.#apply(event)
     if (moved.ok && moved.value) {
       if (this.#started) void this.load()
-      else {
-        this.#arrivedQuery = this.#query
-        this.#tell()
-      }
+      else this.#tell()
     }
     return moved.ok
   }

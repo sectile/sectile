@@ -191,6 +191,27 @@ for (const create of [createDataTable, createDataGrid]) {
     } finally { connection.disconnect(); await window.happyDOM.close() }
   })
 
+  test(`DOM ${name} filter control does not send a text again that was sent before the filter changed`, async () => {
+    const { window, document, connection, state } = setup(create)
+    try {
+      const input = document.createElement('input')
+      document.body.append(input)
+      connection.bindFilterControl(input, { scope: 'column', columnID: 'name', id: 'name-contains', predicate: 'contains', debounce: 0 })
+      input.focus()
+      input.value = 'old'
+      input.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+      assert.deepEqual(state().query.filters.map(({ value }) => value), ['old'])
+      connection.handleEvent({ type: 'remove-filter', id: 'name-contains' })
+      input.dispatchEvent(new window.Event('change', { bubbles: true }))
+      input.blur()
+      assert.deepEqual([state().query.filters, input.value], [[], ''])
+      // A page may write the control itself and tell only of the change.
+      input.value = 'given'
+      input.dispatchEvent(new window.Event('change', { bubbles: true }))
+      assert.deepEqual(state().query.filters.map(({ value }) => value), ['given'])
+    } finally { connection.disconnect(); await window.happyDOM.close() }
+  })
+
   test(`DOM ${name} filter control applies parse and format and updates a select immediately`, async () => {
     const { window, document, connection, state } = setup(create)
     try {

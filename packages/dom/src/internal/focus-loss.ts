@@ -63,6 +63,13 @@ export function focusedElementOf(node: Node): Element | null {
   return scope?.activeElement ?? node.ownerDocument?.activeElement ?? null
 }
 
+/** The innermost focused element, also when an open shadow tree inside the one that holds `node`, or outside it, has it. */
+export function innermostFocusOf(node: Node): Element | null {
+  let focused = focusedElementOf(node)
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement
+  return focused
+}
+
 /** Whether the focus is on `root` or inside it. */
 export function holdsFocus(root: HTMLElement): boolean {
   const focused = focusedElementOf(root)

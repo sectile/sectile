@@ -109,7 +109,7 @@ function prepareRules<ID extends StableID>(configuration: TreeSelectConfiguratio
   const { tree, selectionMode = 'single', disabledItems, policies = {} } = configuration
   const { eligible, selectable, closeOnSelect } = policies
   if (eligible !== undefined && typeof eligible !== 'function' || selectable !== undefined && typeof selectable !== 'function'
-    || closeOnSelect !== undefined && typeof closeOnSelect !== 'boolean') return { ok: false, error: { class: 'construction', code: 'invalid-boundary', message: 'TreeSelect requires predicate policies and boolean closeOnSelect.' } }
+    || closeOnSelect !== undefined && typeof closeOnSelect !== 'boolean') return { ok: false, error: { class: 'construction', code: 'invalid-option', message: 'TreeSelect requires predicate policies and boolean closeOnSelect.' } }
   const disabled = createDisabledItems(tree.preorder(), disabledItems)
   return disabled.ok ? { ok: true, value: { tree, selectionMode, policies: {
     eligible: id => !disabled.value.has(id) && eligible?.(id) !== false,
@@ -223,7 +223,7 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     if (this.#scope.retired) return rejectRevisionInput(this.getSnapshot(), this.#retired().error)
     if (this.#scope.admitting) return rejectRevisionInput(this.getSnapshot(), this.#busy().error)
     const event = toTreeSelectEvent<ID>(input)
-    return event === null ? this.#runtime.reject('unsupported-dom-key', 'DOM keyboard input does not map to a TreeSelect event.')
+    return event === null ? this.#runtime.reject('unsupported-key', 'DOM keyboard input does not map to a TreeSelect event.')
       : this.#link.popup.cause.run('keyboard', input.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event, expectedRevision))
   }
   public handleEvent(event: TreeSelectEvent<ID>, expectedRevision = this.getSnapshot().revision): RevisionResult<TreeSelectState<ID>, TreeSelectEffect<ID>> {

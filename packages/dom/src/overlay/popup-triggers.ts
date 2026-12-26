@@ -49,7 +49,10 @@ export interface PopupTriggerGroup<Value> {
   register(element: HTMLElement, value: Value): () => void
   /** The popup element whose ID the active trigger references; a tooltip also counts hovering it. */
   setContent(element: HTMLElement | undefined): void
-  /** Project the accepted open state onto the triggers. */
+  /**
+   * Project the accepted open state onto the triggers. A popup that opens without a trigger of its own, as one that the
+   * caller opens, belongs to the trigger that was active last, or else to the first one that is available.
+   */
   sync(open: boolean): void
   /**
    * Replaces the delays and the hover; omitted ones return to their defaults. An open popup stays open for its trigger,
@@ -250,6 +253,15 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     }
   }
 
+  const adopt = (): void => {
+    if (!open || active !== undefined) return
+    for (const { value, element } of bindings.values()) {
+      if (!available(element)) continue
+      active = Object.freeze({ value, element })
+      return
+    }
+  }
+
   let contentListeners: Listeners = []
   const listenersForContent = (): Listeners => hover === undefined ? [] : [
     ['pointerenter', (event) => { if (pointerRests(event)) { contentHovered = true; cancel() } }],
@@ -284,6 +296,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
       bindings.set(element, binding)
       if (!tooltip) element.setAttribute('aria-haspopup', 'dialog')
       binding.listeners = replaceListeners(element, [], listenersFor(binding))
+      adopt()
       project()
       return () => { unregister(element, binding) }
     },
@@ -300,6 +313,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
       open = next
       origin.accept(next); origin.settle()
       if (!next) { cancel(); contentHovered = false }
+      adopt()
       project()
       if (opening) opened()
     },

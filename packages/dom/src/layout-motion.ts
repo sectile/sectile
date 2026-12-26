@@ -22,6 +22,8 @@ interface Item {
   animation: Animation | undefined
   duration: number; easing: string; revision: number
 }
+/** Boxes come in single precision. A difference below a layout unit, about a 64th of a pixel, is that rounding and no move. */
+const SAME_PLACE = 0.01
 const property = (value: unknown): value is `--${string}` => typeof value === 'string' && value.length <= 128 && /^--[-_a-zA-Z0-9]+$/u.test(value)
 
 /** Event-driven native flow observation; no queue, frame evaluator or resources at module import. */
@@ -146,7 +148,7 @@ class LayoutMotionController implements LayoutMotionConnection {
           this.#stop(item); this.#resize?.unobserve(element); this.#items.delete(element)
           continue
         }
-        const changed = item.x !== item.nextX || item.y !== item.nextY
+        const changed = Math.abs(item.x - item.nextX) >= SAME_PLACE || Math.abs(item.y - item.nextY) >= SAME_PLACE
         if (!enabled || typeof element.animate !== 'function') {
           this.#stop(item); item.x = item.nextX; item.y = item.nextY
           continue
