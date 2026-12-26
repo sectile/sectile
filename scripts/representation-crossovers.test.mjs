@@ -25,7 +25,7 @@ test('frozen representation decisions have complete measured evidence and govern
   const governedSources = await loadGovernedSources(manifest)
   assert.deepEqual(
     validateCrossoverProvenance(manifest, baseline, workerSource, governedSources),
-    { decisions: 16, metrics: baseline.metrics.length },
+    { decisions: 14, metrics: baseline.metrics.length },
   )
 })
 

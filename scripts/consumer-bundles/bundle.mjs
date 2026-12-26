@@ -75,9 +75,7 @@ export function deriveFixtures(fragments) {
 function representativeNamedExport(packageName, subpath, surface) {
   const preferred = new Map([
     ['core:./json', 'trySnapshotJSON'],
-    ['core:./index-span', 'createIndexSpanSet'],
     ['core:./selection-expression', 'createSelectionExpression'],
-    ['core:./metric-index', 'createMetricIndex'],
     ['core:./geometry', 'intersectRects'],
     ['core:./anchored-layout', 'solveAnchoredLayout'],
     ['core:./color', 'srgbToOklch'],

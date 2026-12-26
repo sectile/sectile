@@ -48,7 +48,7 @@ export function runDeterministicWitness(size) {
       return sequence.indexOf(id)
     },
   }
-  const selected = unwrap(createSelectionState(domain, 'multiple', { selected: [ids[0]], anchor: ids[0] }))
+  const selected = createSelectionState(domain, 'multiple', { selected: [ids[0]], anchor: ids[0] })
   domainCounts.at = 0
   domainCounts.contains = 0
   domainCounts.indexOf = 0
@@ -80,6 +80,18 @@ export function runDeterministicWitness(size) {
     },
   })
   const visible = tree.visible(expansion)
+  // A row asks once whether it is open, so the questions count the rows that were visited.
+  const everyBranch = tree.normalizeExpansion(ids)
+  const expansionPrototype = Object.getPrototypeOf(everyBranch)
+  const { has } = expansionPrototype
+  let visits = 0
+  expansionPrototype.has = function (id) {
+    visits += 1
+    return has.call(this, id)
+  }
+  let everyRow
+  try { everyRow = tree.visible(everyBranch) } finally { expansionPrototype.has = has }
+  const leafInterval = tree.subtreeIntervalOf(ids[size - 1])
   const gridViewsCached = grid.domain() === grid.domain()
     && grid.row(0) === grid.row(0)
     && grid.column(0) === grid.column(0)
@@ -108,7 +120,10 @@ export function runDeterministicWitness(size) {
       expansionReads,
       visibleEntries: visible.size,
       viewsCached: treeViewsCached,
+      fullVisibleEntries: everyRow.size,
+      fullVisibleVisits: visits,
       rootIntervalEntries: tree.subtreeIntervalOf(ids[0])?.endExclusive ?? 0,
+      leafIntervalEntries: leafInterval === null ? 0 : leafInterval.endExclusive - leafInterval.start,
     }),
     text: Object.freeze({ inspectedUpperBound: text.length + 1, outputCodeUnits: replacement.length }),
   })

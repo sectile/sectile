@@ -44,7 +44,7 @@ test('a DOM and a terminal combobox say and hold the same through typing, keys, 
 })
 
 function resultOf(result) {
-  return result.ok ? result.commands.map(({ id }) => id ?? null) : result.error.code.replace(/^unsupported-(dom|terminal)-/, 'unsupported-')
+  return result.ok ? result.commands.map(({ id }) => id ?? null) : result.error.code
 }
 
 function selection(offset) {

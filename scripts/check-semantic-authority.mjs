@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { sep } from 'node:path'
 
 const root = new URL('..', import.meta.url)
-const rootPath = fileURLToPath(root)
 const manifest = await readJSON('verification/semantic-authority.json')
 const baseline = await readJSON('verification/semantic-authority-exception-baseline.json')
 
@@ -112,24 +110,17 @@ for (const projection of manifest.componentAuthority.hostProjections) {
   }
 }
 
-for (const helperRoot of manifest.hostHelperRoots) {
-  assert.equal(helperRoot.classification, 'platform-only', `${helperRoot.root}: helper root must be platform-only.`)
-  if (helperRoot.semanticException !== undefined) {
-    assert.ok(exceptions.has(helperRoot.semanticException),
-      `${helperRoot.root}: semantic helper exception must be reviewed.`)
-  }
-  assert.ok(
-    helperRoot.semanticPaths.length === 0 || helperRoot.semanticException !== undefined,
-    `${helperRoot.root}: semantic helper paths require a reviewed exception.`,
-  )
-  assertUnique(helperRoot.semanticPaths, `${helperRoot.root} semantic helper paths`)
-  const files = await sourceFiles(helperRoot.root)
-  const fileSet = new Set(files)
-  for (const path of helperRoot.semanticPaths) {
-    assert.ok(fileSet.has(path), `${path}: declared semantic helper does not exist.`)
-  }
-  assert.equal(files.length > 0, true, `${helperRoot.root}: helper root is empty.`)
+// A rule belongs in Core when two packages need it. A subpath that fewer use is there for a reason that is recorded.
+const coreSupport = await usersOfCoreSupport()
+for (const [subpath, users] of coreSupport) {
+  const reason = manifest.coreSupport[subpath]
+  if (users.size < 2) {
+    assert.ok(typeof reason === 'string' && reason.length > 0,
+      `@sectile/core/${subpath}: ${users.size === 0 ? 'no package uses it' : `only ${[...users]} uses it`}. Move it to its user or record in coreSupport why it is in Core.`)
+  } else assert.equal(reason, undefined, `@sectile/core/${subpath}: ${[...users].sort().join(', ')} use it, so it needs no reason.`)
 }
+assert.deepEqual(Object.keys(manifest.coreSupport).filter((subpath) => !coreSupport.has(subpath)), [],
+  'coreSupport names what is no support subpath of Core.')
 
 const graph = new Map(manifest.dependencyGraph.map((entry) => [entry.name, entry]))
 assertUnique([...graph.keys()], 'Semantic dependency packages')
@@ -160,7 +151,9 @@ for (const entry of graph.values()) {
 }
 for (const name of graph.keys()) assert.ok(!dependencyCycle(name, graph), `${name}: semantic dependency cycle detected.`)
 
-console.log(`semantic authority passed: ${componentOwners.size} components, ${catalog.tabularProfiles.length} tabular profiles, ${manifest.domainAuthority.length} domains, ${exceptionIDs.length} reviewed exceptions`)
+// What a host file decides is not read here: that a second owner of a rule is missing is for a review to say.
+console.log(`semantic authority passed: one declared owner for ${componentOwners.size} components, ${catalog.tabularProfiles.length} tabular profiles and ${manifest.domainAuthority.length} domains, `
+  + `${coreSupport.size} support subpaths of Core with their users, ${exceptionIDs.length} reviewed exceptions`)
 
 async function readJSON(path) {
   return JSON.parse(await readFile(new URL(path, root), 'utf8'))
@@ -207,21 +200,23 @@ function dependencyCycle(start, entries) {
   return visit(start)
 }
 
-async function sourceFiles(directory) {
-  const absolute = new URL(`${directory}/`, root)
-  const absolutePath = fileURLToPath(absolute)
-  const result = []
-  const visit = async (current) => {
-    for (const entry of await readdir(current, { withFileTypes: true })) {
-      const path = join(current, entry.name)
-      if (entry.isDirectory()) await visit(path)
-      else if (entry.isFile() && entry.name.endsWith('.ts')) {
-        result.push(relative(rootPath, path).split(sep).join('/'))
+/** The subpaths of Core that are no component, with the packages whose source imports them. */
+async function usersOfCoreSupport() {
+  const { exports } = await readJSON('packages/core/package.json')
+  const users = new Map(Object.keys(exports)
+    .filter((subpath) => subpath !== '.' && subpath !== './package.json' && !componentOwners.has(subpath.slice(2)))
+    .map((subpath) => [subpath.slice(2), new Set()]))
+  for (const { manifest: path, name } of manifest.dependencyGraph) {
+    if (name === '@sectile/core') continue
+    const source = new URL(path.replace('package.json', 'src/'), root)
+    for (const file of await readdir(source, { recursive: true })) {
+      if (!/\.(?:ts|vue)$/u.test(file)) continue
+      for (const [, subpath] of (await readFile(new URL(file.split(sep).join('/'), source), 'utf8')).matchAll(/'@sectile\/core\/([a-z-]+)'/gu)) {
+        users.get(subpath)?.add(name)
       }
     }
   }
-  await visit(absolutePath)
-  return result.sort()
+  return users
 }
 
 function assertUnique(values, label) {

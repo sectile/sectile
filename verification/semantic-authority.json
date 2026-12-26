@@ -42,78 +42,16 @@
       "excludedHosts": ["@sectile/terminal"]
     }
   ],
-  "hostHelperRoots": [
-    {
-      "root": "packages/dom/src/internal",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/terminal/src/overlay",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/terminal/src/choice",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/terminal/src/scalar",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/terminal/src/text",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/terminal/src/temporal/internal",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/internal",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/form",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/temporal",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/tabular",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/virtual",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/overlay",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/presence",
-      "classification": "platform-only",
-      "semanticPaths": []
-    },
-    {
-      "root": "packages/vue/src/input",
-      "classification": "platform-only",
-      "semanticPaths": []
-    }
-  ],
+  "coreSupport": {
+    "anchored-layout": "Where a popup goes is computed without a page, so it can be proved without a browser. Only the DOM has layers that overlap a page.",
+    "color": "The value of the color picker, which an application makes and reads.",
+    "color-text": "The text of a color, which the color picker takes and gives and an application writes.",
+    "data-source": "Which of several answers a request takes. Only the DOM host reads from sources that answer later.",
+    "number-field-format": "The format of number and quantity fields, which an application makes. Opus makes one for a currency.",
+    "selection": "The selection that every choice machine of Core gives out, which an application reads and makes.",
+    "selection-expression": "A selection of items that are not loaded. Only Tabular has them.",
+    "tel-text": "The digits and the caret of a telephone number. The terminal has no field for one."
+  },
   "dependencyGraph": [
     { "name": "@sectile/core", "manifest": "packages/core/package.json", "semanticDependencies": [] },
     { "name": "@sectile/chart", "manifest": "packages/chart/package.json", "semanticDependencies": ["@sectile/core"] },

@@ -938,7 +938,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
 
   const owners = [
-    ['overlay/layer/manager', ['overlay-layer-manager', 'overlay-layer-regions', 'overlay-interact']],
+    ['overlay/layer/manager', ['foundation', 'overlay-layer-manager', 'overlay-layer-regions', 'overlay-interact']],
     ['overlay/modal/effects', ['overlay-modal']],
     ['overlay/position/engine', ['overlay-position-engine', 'viewport']],
     ['overlay/position/position.connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
@@ -1029,7 +1029,7 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
     ['projection', ['foundation', 'tabular-contracts', 'tabular-projection']],
     ['bindings/query-controls', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-query']],
     ['bindings/scope', ['tabular-scope']],
-    ['bindings/columns', ['tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns', 'tabular-column-layout', 'tabular-column-reorder'], ['controls']],
+    ['bindings/columns', ['foundation', 'tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns', 'tabular-column-layout', 'tabular-column-reorder'], ['controls']],
     ['bindings/editor', ['tabular-contracts', 'tabular-result', 'tabular-editor']],
     ['bindings/selection', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-selection']],
   ]

@@ -26,6 +26,16 @@ const packDirectory = tarballDirectory ?? join(temporary, 'packs')
 const tarballs = {}
 let vueDependency
 
+/** What `verification/form-scenarios.json` names as the evidence of a scenario. */
+const checks = {
+  'form-alone': verifyDirectFormConsumer,
+  'dom-without-form': verifyDOMBaseConsumer,
+  'vue-without-form': verifyVueBaseConsumer,
+  'dom-with-form': verifyDOMFormConsumer,
+  'vue-with-form-and-types': verifyVueFormConsumer,
+  'terminal-has-no-form': verifyTerminalConsumer,
+}
+
 try {
   for (const name of packageNames) {
     if (tarballDirectory === null) await run('pnpm', ['--filter', `@sectile/${name}`, 'build'], root)
@@ -44,16 +54,9 @@ try {
     join(temporary, 'dependency-packs'),
   )
 
-  await runTasks([
-    verifyDirectFormConsumer,
-    verifyDOMBaseConsumer,
-    verifyVueBaseConsumer,
-    verifyDOMFormConsumer,
-    verifyVueFormConsumer,
-    verifyTerminalConsumer,
-  ], 4)
+  await runTasks(Object.values(checks), 4)
 
-  console.log('Form packed consumers passed: direct, optional-peer, DOM, Vue, typing, and Terminal absence')
+  console.log(`Form packed consumers passed: ${Object.keys(checks).join(', ')}`)
 } finally {
   await rm(temporary, { recursive: true, force: true })
 }

@@ -554,15 +554,7 @@
           "role": "structures",
           "kind": "owner"
         },
-        "src/structures/index-span.ts": {
-          "role": "structures",
-          "kind": "owner"
-        },
         "src/structures/json.ts": {
-          "role": "structures",
-          "kind": "owner"
-        },
-        "src/structures/metric-index.ts": {
           "role": "structures",
           "kind": "owner"
         },
@@ -1437,6 +1429,7 @@
         "grid": {
           "reason": "Shared grid interaction and projection compose the table controller and read its commit records.",
           "allows": [
+            "model",
             "contracts",
             "foundation",
             "model-slices",
@@ -1458,6 +1451,7 @@
         "virtual": {
           "reason": "Optional Virtual adapters consume Tabular projections and public Virtual layout contracts.",
           "allows": [
+            "foundation",
             "contracts",
             "model",
             "table",
@@ -2376,6 +2370,7 @@
         "overlay-layer-manager": {
           "reason": "Document-scoped layer registry, descendant closure and native input ownership over Core-owned interactive layers.",
           "allows": [
+            "foundation",
             "overlay-layer-manager",
             "overlay-layer-regions",
             "overlay-interact"
@@ -2612,7 +2607,7 @@
         },
         "text-metrics": {
           "reason": "Native font ink measurement and scoped cleanup, independent of editing transitions.",
-          "allows": ["text-metrics"]
+          "allows": ["foundation", "text-metrics"]
         },
         "text-controlled": {
           "reason": "How an element holds a text and its caret, without browser resource ownership.",
@@ -2691,7 +2686,7 @@
         },
         "tabular-clipboard": {
           "reason": "Copy and paste of a grid's cell range: Ctrl/Cmd+C keydown, one async clipboard write, the document copy and paste events, released with the connection scope and keeping no timer.",
-          "allows": ["tabular-contracts", "tabular-scope", "tabular-clipboard"]
+          "allows": ["foundation", "tabular-contracts", "tabular-scope", "tabular-clipboard"]
         },
         "tabular-columns": {
           "reason": "Host-owned column sizes, resize-control bindings and the column surface that composes layout and reordering.",
@@ -2703,7 +2698,7 @@
         },
         "tabular-column-reorder": {
           "reason": "Pointer and keyboard column reordering over the Sequence reorder connection, with one drag connection released when the last header is.",
-          "allows": ["tabular-contracts", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "controls"]
+          "allows": ["foundation", "tabular-contracts", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "controls"]
         },
         "tabular-editor": {
           "reason": "Native cell-editor value capture and attribute projection.",
@@ -2996,6 +2991,7 @@
         "form-connection": {
           "reason": "Single DOM Form connection state/resource owner and orchestration boundary.",
           "allows": [
+            "foundation",
             "form-reset-dispatch",
             "form-contracts",
             "form-messages",
@@ -3154,6 +3150,7 @@
         "src/internal/client-scale.ts": { "role": "viewport", "kind": "owner" },
         "src/internal/drag-scroll.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/focus-loss.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/form-events.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/live-region.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/page-configuration.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/held-pointer.ts": { "role": "controls", "kind": "owner" },

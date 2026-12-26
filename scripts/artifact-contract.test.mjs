@@ -227,7 +227,7 @@ test('shared package builder preserves other outputs and fails closed on invalid
     await writeFile(join(fixture, 'dist/index.d.ts'), declaration)
 
     const { pathToFileURL } = await import('node:url')
-    const imports = ['build.mjs', 'reproducible-build.mjs', 'public-signatures.mjs']
+    const imports = ['build.mjs', 'laws.mjs', 'reproducible-build.mjs', 'public-signatures.mjs']
       .map((file) => `import ${JSON.stringify(pathToFileURL(join(fixture, 'node_modules/@sectile/tooling', file)).href)};`)
       .join('\n')
     const consumer = join(fixture, 'src/import-tools.mjs')
@@ -255,6 +255,37 @@ test('shared package builder preserves other outputs and fails closed on invalid
     assert.match(rejected.stdout + rejected.stderr, /Cannot find name 'document'/u)
     await assert.rejects(readFile(join(fixture, 'dist/index.js')), { code: 'ENOENT' })
     assert.equal(await readFile(join(fixture, '.verification-dist/index.js'), 'utf8'), verification)
+  } finally { await rm(fixture, { recursive: true, force: true }) }
+})
+
+test('a law needs a passed test that names it, and a title names no unknown law', async () => {
+  const { mkdtemp, rm, writeFile } = await import('node:fs/promises')
+  const { spawnSync } = await import('node:child_process')
+  const { createRequire } = await import('node:module')
+  const { tmpdir } = await import('node:os')
+  const fixture = await mkdtemp(join(tmpdir(), 'sectile-laws-'))
+  try {
+    const tool = createRequire(import.meta.url).resolve('@sectile/tooling/laws')
+    const { NODE_TEST_CONTEXT: _context, ...env } = process.env
+    const check = async (titles, source = (title) => `test(${JSON.stringify(title)}, () => {})`) => {
+      await writeFile(join(fixture, 'laws.test.mjs'), `// ABC-01 ABC-02 ABC-03\nimport test from 'node:test'\n${titles.map(source).join('\n')}\n`)
+      const result = spawnSync(process.execPath, [tool, 'registry.json', 'evidence.json'], { cwd: fixture, env, encoding: 'utf8', timeout: 30_000 })
+      return { passed: result.status === 0, text: result.stdout + result.stderr }
+    }
+    const laws = ['ABC-01', 'ABC-02', 'ABC-03']
+    await writeFile(join(fixture, 'registry.json'), JSON.stringify({ laws: laws.map((id) => ({ id })) }))
+    await writeFile(join(fixture, 'evidence.json'), JSON.stringify({ evidence: Object.fromEntries(laws.map((id) => [id, 'laws.test.mjs'])) }))
+
+    for (const titles of [['ABC-01..03: all'], ['ABC-01,03: two', 'ABC-02: one'], ['ABC-01, ABC-02: named', 'ABC-03: UTF-16']]) {
+      assert.equal((await check(titles)).passed, true, titles.join())
+    }
+    const missing = await check(['ABC-01..02: two'])
+    assert.equal(missing.passed, false)
+    assert.match(missing.text, /ABC-03 in laws\.test\.mjs/u)
+    assert.equal((await check([])).passed, false, 'a comment is no evidence')
+    assert.equal((await check(['ABC-01..03: all'], (title) => `test.skip(${JSON.stringify(title)}, () => {})`)).passed, false)
+    assert.equal((await check(['ABC-01..03: all'], (title) => `test(${JSON.stringify(title)}, () => { throw new Error('no') })`)).passed, false)
+    assert.match((await check(['ABC-01..04: more'])).text, /does not hold these laws/u)
   } finally { await rm(fixture, { recursive: true, force: true }) }
 })
 

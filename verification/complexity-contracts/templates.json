@@ -30,7 +30,7 @@
       "benchmarkIDs": ["VAL-016:runtime-export-coverage", "VAL-017:public-conservative-bound"],
       "deterministicWork": ["work does not exceed one input/state/output traversal", "resource counts do not exceed declared bounds"],
       "resourceRationale": "The conservative fallback includes validation/output allocation and requires surface overrides for host resources.",
-      "proof": "The conservative public ceiling permits one pass over input, retained state, and produced output; registered hot operations provide tighter source proof.",
+      "proof": "Declared and not measured for each export: one pass over input, retained state, and produced output is the most an export may do. Only registered hot operations carry a proof of their own, and only the functions of Core that take a list are timed at two sizes.",
       "adversarialWitness": "Maximum-size external input with maximum-size retained state and full snapshot output.",
       "evidence": ["scripts/complexity-contracts.test.mjs", "scripts/complexity-witnesses.test.mjs"],
       "fullScan": { "allowed": true, "rationale": "The public fallback admits external validation and explicit full-output materialization; hot canonical paths require a tighter operation contract." }

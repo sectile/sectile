@@ -74,9 +74,7 @@ function observe(result) {
     : {
         ok: false,
         revision: result.snapshot.revision,
-        error: result.error.code === 'unsupported-dom-key' || result.error.code === 'unsupported-terminal-key'
-          ? 'unsupported-host-key'
-          : result.error.code,
+        error: result.error.code,
       }
 }
 

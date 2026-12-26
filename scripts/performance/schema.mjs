@@ -13,10 +13,10 @@ export const PERFORMANCE_TIMING_PACKAGES = Object.freeze(['core', 'chart', 'tabu
 const DEFAULT_METRIC_EVIDENCE = Object.freeze(['timing', 'allocation'])
 
 export const WORKLOAD_SCHEMA = Object.freeze({
-  version: 20,
+  version: 21,
   scales: Object.freeze([1_000, 10_000, 100_000]),
   chartScales: Object.freeze([10_000, 100_000, 1_000_000]),
-  patchDepths: Object.freeze([1, 8, 32, 64]),
+  patchDepths: Object.freeze([1, 8, 32]),
   changedDensities: Object.freeze([1, 32, 'full']),
   families: Object.freeze([
     'runner',
@@ -50,16 +50,12 @@ const METRIC_RULES = Object.freeze([
   rule(/^core:selection:toggle:/u, 'core', 'mutation', 'selection'),
   rule(/^core:selection-expression:(?:contains|materialize):/u, 'core', 'query', 'selection-expression'),
   rule(/^core:selection-expression:union:/u, 'core', 'mutation', 'selection-expression'),
-  rule(/^core:metric-index:construct:/u, 'core', 'construct', 'metric-index'),
-  rule(/^core:metric-index:(?!construct:)/u, 'core', 'query', 'metric-index'),
-  rule(/^core:tree:(?:views|visible):/u, 'core', 'query', 'tree'),
+  rule(/^core:tree:construct:/u, 'core', 'construct', 'tree'),
+  rule(/^core:tree:(?:views|visible|subtree-interval):/u, 'core', 'query', 'tree'),
   rule(/^core:text:/u, 'core', 'mutation', 'text'),
   rule(/^core:sequence-reorder:/u, 'core', 'mutation', 'sequence-reorder'),
   rule(/^core:tree-reorder:/u, 'core', 'mutation', 'tree-reorder'),
   rule(/^core:grid:/u, 'core', 'query', 'grid'),
-  rule(/^core:index-span:normalize:/u, 'core', 'construct', 'index-span'),
-  rule(/^core:index-span:contains:/u, 'core', 'query', 'index-span'),
-  rule(/^core:index-span:union:/u, 'core', 'mutation', 'index-span'),
   rule(/^core:listbox:/u, 'core', 'transition', 'listbox'),
   rule(/^core:tree-view:/u, 'core', 'transition', 'tree-view'),
   rule(/^core:menu:/u, 'core', 'transition', 'menu'),

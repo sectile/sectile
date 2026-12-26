@@ -1,9 +1,7 @@
 import { applySequencePatch, createSequence } from '../../../packages/core/dist/structures/sequence.js'
 import { createGrid } from '../../../packages/core/dist/structures/grid.js'
 import { createRange } from '../../../packages/core/dist/structures/range.js'
-import { containsIndexInSpanSet, createIndexSpanSet, unionIndexSpanSets } from '../../../packages/core/dist/structures/index-span.js'
 import { createSelectionExpression, materializeSelectionExpression, unionSelectionExpressions } from '../../../packages/core/dist/structures/selection-expression.js'
-import { createMetricIndex } from '../../../packages/core/dist/structures/metric-index.js'
 import { boundsOfRects, rectanglesIntersect } from '../../../packages/core/dist/structures/geometry.js'
 import { solveAnchoredLayout } from '../../../packages/core/dist/structures/anchored-layout.js'
 import { oklchToSrgb, rgba8ToSrgb, srgbToOklch } from '../../../packages/core/dist/structures/color.js'
@@ -35,9 +33,6 @@ export function* createCoreWorkloadGroups({ quick, selection }) {
     if (wantsAny(selection, 'core', ['query', 'mutation'], 'selection-expression', size)) {
       yield workloadGroup(() => selectionExpressionWorkloads(size, quick, selection))
     }
-    if (wantsAny(selection, 'core', ['construct', 'query'], 'metric-index', size)) {
-      yield workloadGroup(() => metricIndexWorkloads(size, quick, selection))
-    }
     if (wants(selection, 'core', 'query', 'tree', size)) {
       yield workloadGroup(() => treeWorkloads(size, quick))
     }
@@ -55,9 +50,6 @@ export function* createCoreWorkloadGroups({ quick, selection }) {
     }
     if (wants(selection, 'core', 'query', 'grid', size)) {
       yield workloadGroup(() => gridWorkloads(size, quick))
-    }
-    if (wantsAny(selection, 'core', ['construct', 'query', 'mutation'], 'index-span', size)) {
-      yield workloadGroup(() => indexSpanWorkloads(size, quick, selection))
     }
     for (const domain of ['listbox', 'tree-view', 'menu', 'cascade', 'grid-control', 'tree-grid']) {
       if (wants(selection, 'core', 'transition', domain, size)) {
@@ -100,15 +92,18 @@ function sequenceWorkloads(size, quick, selection) {
     result.push(timed(`core:sequence:index-of:${size}`, 'core-structure', { size, operation: 'index-of' }, quick ? 1_000 : 10_000, (iteration) =>
       sequence.indexOf(ids[(iteration * 8191) % size])))
     for (const depth of quick ? [1, 8] : WORKLOAD_SCHEMA.patchDepths) {
-      let patched = sequence
+      let patched = sequence, unread = sequence
       for (let patch = 0; patch < depth; patch += 1) {
+        unread = patched
         patched = applySequencePatch(patched, {
           type: 'splice', index: patched.size, deleteCount: 0, inserted: [`patch-${size}-${depth}-${patch}`],
         }, { maxItems: size + 128 })
       }
       result.push(
         timed(`core:sequence:patch-lookup:${size}:${depth}`, 'core-structure', { size, patchDepth: depth, operation: 'lookup' }, quick ? 500 : 5_000, () => patched.indexOf(ids[size - 1])),
-        timed(`core:sequence:materialize:${size}:${depth}`, 'core-structure', { size, patchDepth: depth, operation: 'materialize' }, iterations(size, quick), () => patched.ids.length),
+        // The last patch makes an order that nobody has read, so every run builds the ids anew.
+        timed(`core:sequence:materialize:${size}:${depth}`, 'core-structure', { size, patchDepth: depth, operation: 'materialize' }, iterations(size, quick), (iteration) =>
+          applySequencePatch(unread, { type: 'splice', index: unread.size, deleteCount: 0, inserted: [`last-${size}-${iteration}`] }, { maxItems: size + 128 }).ids.length),
       )
     }
   }
@@ -126,9 +121,9 @@ function sequenceWorkloads(size, quick, selection) {
 function selectionWorkloads(size, quick) {
   const ids = idsFor(size)
   const sequence = createSequence(ids, { maxItems: size + 128 })
-  const selection = unwrap(createSelectionState(sequence, 'multiple', {
+  const selection = createSelectionState(sequence, 'multiple', {
     selected: ids.filter((_id, index) => index % 100 === 0), anchor: ids[0],
-  }))
+  })
   return [timed(`core:selection:toggle:${size}`, 'core-selection', { size, selected: selection.size, operation: 'toggle' }, iterations(size, quick), (iteration) =>
     toggleMultipleSelection(selection, ids[(iteration * 97) % size], sequence).size)]
 }
@@ -152,44 +147,21 @@ function selectionExpressionWorkloads(size, quick, selection) {
   return result
 }
 
-function metricIndexWorkloads(size, quick, selection) {
-  const ids = idsFor(size)
-  const points = Object.freeze(ids.map((id, index) => Object.freeze({ id, coordinates: Object.freeze([index % 997, Math.floor(index / 997)]) })))
-  const result = []
-  if (wants(selection, 'core', 'construct', 'metric-index', size)) {
-    result.push(
-      timed(`core:metric-index:construct:2d:packed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'construct-packed' }, iterations(size, quick), () => createMetricIndex(points, { dimensions: 2, maxItems: size }).size),
-      timed(`core:metric-index:construct:2d:indexed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'construct-indexed' }, iterations(size, quick), () => createMetricIndex(points, { dimensions: 2, maxItems: size, expectedQueries: 128 }).size),
-    )
-  }
-  if (wants(selection, 'core', 'query', 'metric-index', size)) {
-    const packed = createMetricIndex(points, { dimensions: 2, maxItems: size })
-    const indexed = createMetricIndex(points, { dimensions: 2, maxItems: size, expectedQueries: 128 })
-    const metric32 = createMetricIndex(ids.map((id, index) => ({
-      id,
-      coordinates: Array.from({ length: 32 }, (_, dimension) => ((index * (dimension + 3)) % 10_007) / 10_007),
-    })), { dimensions: 32, maxItems: size })
-    const targets = Object.freeze(Array.from({ length: 10 }, (_, target) => Object.freeze(
-      Array.from({ length: 32 }, (_, dimension) => (((target + 1) * (dimension + 5)) % 10_007) / 10_007),
-    )))
-    result.push(
-      timed(`core:metric-index:nearest:2d:indexed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'nearest-indexed' }, iterations(size, quick), (iteration) => indexed.nearest([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)])?.squaredDistance ?? -1),
-      timed(`core:metric-index:nearest:2d:packed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'nearest-packed' }, iterations(size, quick), (iteration) => packed.nearest([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)])?.squaredDistance ?? -1),
-      timed(`core:metric-index:radius:2d:indexed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'radius-indexed' }, iterations(size, quick), (iteration) => indexed.withinRadius([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)], 2).length),
-      timed(`core:metric-index:radius:2d:packed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'radius-packed' }, iterations(size, quick), (iteration) => packed.withinRadius([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)], 2).length),
-      timed(`core:metric-index:forward:2d:indexed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'forward-indexed' }, iterations(size, quick), (iteration) => indexed.forwardNearest([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)], [1, 0.25])?.squaredDistance ?? -1),
-      timed(`core:metric-index:forward:2d:packed:${size}`, 'core-structure', { size, dimensions: 2, operation: 'forward-packed' }, iterations(size, quick), (iteration) => packed.forwardNearest([(iteration * 8191) % 997, iteration % Math.ceil(size / 997)], [1, 0.25])?.squaredDistance ?? -1),
-      timed(`core:metric-index:nearest:32d:${size}`, 'core-structure', { size, dimensions: 32, operation: 'nearest-packed' }, iterations(size, quick), (iteration) => metric32.nearest(targets[iteration % targets.length])?.squaredDistance ?? -1),
-    )
-  }
-  return result
-}
-
 function treeWorkloads(size, quick) {
-  const tree = treeFor(size, 'tree', 3)
+  const nodes = treeNodes(size, 'tree', 3), tree = createTree(nodes)
+  const root = nodes[0].id, leaf = nodes[size - 1].id
+  const expansion = tree.normalizeExpansion(nodes.map(({ id }) => id))
+  if (tree.visible(expansion).size !== size) throw new Error('The visible workload does not reach every row.')
   return [
     timed(`core:tree:views:${size}`, 'core-structure', { size, operation: 'views' }, quick ? 100 : 1_000, (iteration) => tree.preorder().at((iteration * 8191) % size)?.length ?? 0),
-    timed(`core:tree:visible:${size}`, 'core-structure', { size, operation: 'visible' }, iterations(size, quick), () => tree.visible(tree.normalizeExpansion([`tree-${size}-0`])).size),
+    // A tree builds its postorder view once, so every run needs a tree of its own.
+    timed(`core:tree:construct:${size}`, 'core-structure', { size, operation: 'construct-and-first-views' }, iterations(size, quick), () => {
+      const cold = createTree(nodes)
+      return cold.postorder().size + (cold.childrenOf(root)?.size ?? 0)
+    }),
+    timed(`core:tree:visible:${size}`, 'core-structure', { size, operation: 'visible' }, iterations(size, quick), () => tree.visible(expansion).size),
+    timed(`core:tree:subtree-interval:${size}`, 'core-structure', { size, operation: 'subtree-interval' }, quick ? 1_000 : 10_000, () =>
+      (tree.subtreeIntervalOf(root)?.endExclusive ?? 0) + (tree.subtreeIntervalOf(leaf)?.endExclusive ?? 0)),
   ]
 }
 
@@ -220,25 +192,6 @@ function gridWorkloads(size, quick) {
     timed(`core:grid:position:${size}`, 'core-structure', { size, operation: 'position' }, quick ? 1_000 : 10_000, (iteration) => grid.positionOf(`grid-${size}-${(iteration * 8191) % size}`)?.row ?? -1),
     timed(`core:grid:views:${size}`, 'core-structure', { size, operation: 'views' }, quick ? 100 : 1_000, (iteration) => (grid.row(iteration % rowCount)?.size ?? 0) + (grid.column(iteration % columnCount)?.size ?? 0)),
   ]
-}
-
-function indexSpanWorkloads(size, quick, selection) {
-  const result = []
-  if (wants(selection, 'core', 'construct', 'index-span', size)) {
-    const contiguous = Object.freeze(Array.from({ length: size }, (_, index) => Object.freeze({ start: index, endExclusive: index + 1 })))
-    result.push(timed(`core:index-span:normalize:${size}`, 'core-structure', { size, operation: 'normalize-contiguous' }, iterations(size, quick), () => createIndexSpanSet(contiguous).spanCount))
-  }
-  if (wantsAny(selection, 'core', ['query', 'mutation'], 'index-span', size)) {
-    const left = createIndexSpanSet(Array.from({ length: size >>> 1 }, (_, index) => ({ start: index * 4, endExclusive: index * 4 + 1 })))
-    if (wants(selection, 'core', 'query', 'index-span', size)) {
-      result.push(timed(`core:index-span:contains:${size}`, 'core-structure', { size, spans: left.spanCount, operation: 'contains' }, quick ? 1_000 : 10_000, (iteration) => containsIndexInSpanSet(left, (iteration * 8191) % (size * 2)) ? 1 : 0))
-    }
-    if (wants(selection, 'core', 'mutation', 'index-span', size)) {
-      const right = createIndexSpanSet(Array.from({ length: size >>> 1 }, (_, index) => ({ start: index * 4 + 2, endExclusive: index * 4 + 3 })))
-      result.push(timed(`core:index-span:union:${size}`, 'core-structure', { size, spans: left.spanCount + right.spanCount, operation: 'union' }, iterations(size, quick), () => unionIndexSpanSets(left, right).spanCount))
-    }
-  }
-  return result
 }
 
 function semanticWorkloads(domain, size, quick) {
@@ -359,7 +312,8 @@ function colorTextWorkload(quick) {
 }
 
 function idsFor(size) { return Object.freeze(Array.from({ length: size }, (_, index) => `id-${size}-${index}`)) }
-function treeFor(size, prefix, divisor) { return createTree(Array.from({ length: size }, (_, index) => ({ id: `${prefix}-${size}-${index}`, parentID: index === 0 ? null : `${prefix}-${size}-${Math.floor((index - 1) / divisor)}` }))) }
+function treeNodes(size, prefix, divisor) { return Array.from({ length: size }, (_, index) => ({ id: `${prefix}-${size}-${index}`, parentID: index === 0 ? null : `${prefix}-${size}-${Math.floor((index - 1) / divisor)}` })) }
+function treeFor(size, prefix, divisor) { return createTree(treeNodes(size, prefix, divisor)) }
 function gridFor(size) {
   const columnCount = size === 1_000 ? 40 : size === 10_000 ? 100 : 400; const rowCount = Math.ceil(size / columnCount)
   const rows = Array.from({ length: rowCount }, (_, row) => Array.from({ length: columnCount }, (_, column) => { const index = row * columnCount + column; return index < size ? `grid-${size}-${index}` : null }))

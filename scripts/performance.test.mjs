@@ -261,7 +261,7 @@ test('performance baselines partition environment and workload selection indepen
   shard.runner.selection = normalizePerformanceSelection({
     owners: ['core'],
     types: ['query'],
-    domains: ['metric-index'],
+    domains: ['selection-expression'],
     scales: ['representative'],
     evidence: ['timing'],
   })
@@ -456,10 +456,10 @@ test('comparison requires isolated-process distributions to separate', () => {
 })
 
 test('workload schema covers required scales, patch depth, density, domains, and browser counters', async () => {
-  assert.equal(WORKLOAD_SCHEMA.version, 20)
+  assert.equal(WORKLOAD_SCHEMA.version, 21)
   assert.deepEqual(WORKLOAD_SCHEMA.scales, [1_000, 10_000, 100_000])
   assert.deepEqual(WORKLOAD_SCHEMA.chartScales, [10_000, 100_000, 1_000_000])
-  assert.deepEqual(WORKLOAD_SCHEMA.patchDepths, [1, 8, 32, 64])
+  assert.deepEqual(WORKLOAD_SCHEMA.patchDepths, [1, 8, 32])
   assert.deepEqual(WORKLOAD_SCHEMA.changedDensities, [1, 32, 'full'])
   assert.equal(WORKLOAD_SCHEMA.browserQualifiedRegistrations[0].portableTimingBudget, false)
   const workloads = await createWorkloads({ quick: true })
@@ -557,15 +557,15 @@ test('every central workload has one selectable owner, type, domain, scale, and 
   const selection = normalizePerformanceSelection({
     owners: ['core'],
     types: ['query'],
-    domains: ['metric-index'],
+    domains: ['selection-expression'],
     scales: ['representative'],
     evidence: ['timing'],
   })
-  assert.equal(performanceSelectionID(selection), 'core__query__metric-index__representative__timing')
+  assert.equal(performanceSelectionID(selection), 'core__query__selection-expression__representative__timing')
   const selected = workloads.filter(({ metadata }) => performanceMetricSelected(metadata, selection))
   assert.ok(selected.length > 1)
   assert.equal(selected.every(({ metadata }) => metadata.owner === 'runner'
-    || (metadata.owner === 'core' && metadata.type === 'query' && metadata.domain === 'metric-index')), true)
+    || (metadata.owner === 'core' && metadata.type === 'query' && metadata.domain === 'selection-expression')), true)
   const targeted = await createWorkloads({ quick: true, selection })
   assert.deepEqual(targeted.map(({ id }) => id), selected.map(({ id }) => id))
 })
@@ -633,7 +633,7 @@ test('targeted and certification reports reject broader workload execution conte
       processCount: certification ? 10 : 3,
       certification,
       selection: normalizePerformanceSelection({
-        owners: ['core'], types: ['query'], domains: ['metric-index'], scales: ['representative'], evidence: ['timing'],
+        owners: ['core'], types: ['query'], domains: ['selection-expression'], scales: ['representative'], evidence: ['timing'],
       }),
     }
     assert.throws(

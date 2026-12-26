@@ -99,12 +99,14 @@ test('shared tooling changes verify consumers and workspace ownership', () => {
   assert.ok(selection.workspaceGates.includes('workspace-boundaries'))
 })
 
-test('host source changes add cross-host verification', () => {
-  const gates = deriveAffectedWorkspaceGates(
-    ['packages/dom/src/internal/chart/chart.connection.ts'],
-    new Set(['@sectile/dom']),
-  )
-  assert.ok(gates.includes('cross-host'))
+test('a change in either host or in what both share adds cross-host verification', () => {
+  const selects = (path) => deriveAffectedSelection(graph, [path]).workspaceGates.includes('cross-host')
+  for (const name of ['core', 'temporal', 'virtual', 'tabular', 'dom', 'terminal', 'vue']) {
+    assert.equal(selects(`packages/${name}/src/index.ts`), true, name)
+  }
+  for (const path of ['packages/opus/src/index.ts', 'packages/chart/src/index.ts', 'docs/index.md']) {
+    assert.equal(selects(path), false, path)
+  }
 })
 
 test('governed representation sources select crossover verification without broad package coupling', () => {

@@ -25,6 +25,8 @@ test('Core source and public DAG is complete and exception-free', async () => {
   assert.deepEqual([...new Set(control.facadeTargets)], [
     'src/cell-controller.ts',
     'src/internal/composites/grid-control.composite.ts',
+    'src/internal/state/cursor.state.ts',
+    'src/internal/state/selection.state.ts',
     'src/owned-controller.ts',
     'src/shared.ts',
     'src/structures/grid.ts',

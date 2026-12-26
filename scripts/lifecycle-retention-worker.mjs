@@ -10,6 +10,8 @@ import {
   createPositionEngine,
   readPositionSourceRegistryDiagnostics,
 } from '../packages/dom/dist/overlay/position/engine.js'
+import { connectPasswordField } from '../packages/dom/dist/password-field.js'
+import { createTooltip } from '../packages/dom/dist/tooltip.js'
 import { createVirtualizer } from '../packages/dom/dist/virtual.js'
 import {
   createVirtualCollection,
@@ -68,6 +70,8 @@ const virtualStrategy = Object.freeze({
 for (let batch = 0; batch < batchCount; batch += 1) {
   runBatch(window, resources, baselineListeners, baselineRegistry, 1_000)
   window.document.body.replaceChildren()
+  // What a batch put off to the end of its turn is work to do, not memory that is kept.
+  await setImmediate()
   forceGC()
   if (heapCheck && batch >= warmupBatches) samples.push(getHeapStatistics().used_heap_size)
 }
@@ -143,6 +147,22 @@ function runBatch(view, resources, baselineListeners, baselineRegistry, count) {
       const checkboxElement = document.createElement('button')
       const checkbox = createDOMCheckbox({ element: checkboxElement })
       checkbox.destroy()
+      // A password field listens on its form, on the window and on itself.
+      const formElement = document.createElement('form')
+      const input = document.createElement('input')
+      formElement.append(input)
+      document.body.append(formElement)
+      connectPasswordField({ input }).disconnect()
+      // A tooltip that a pointer waits for holds a timer, and an open one listens on the document.
+      const trigger = document.createElement('button')
+      const root = document.createElement('div')
+      document.body.append(trigger, root)
+      const tooltip = createTooltip({ root, trigger, position: false, openDelay: 500 })
+      trigger.dispatchEvent(new view.PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      if (index === 0) assert.ok(resources.pendingTimers() > 0, 'The tooltip of the lifecycle gate does not wait for the pointer.')
+      tooltip.destroy()
+      createTooltip({ root, trigger, position: false, defaultOpen: true }).destroy()
+      for (const element of [formElement, trigger, root]) element.remove()
       const terminal = createTerminalCheckbox()
       terminal.send('toggle')
       terminal.destroy()
@@ -206,28 +226,59 @@ function runBatch(view, resources, baselineListeners, baselineRegistry, count) {
   assert.equal(resources.activeListeners(), baselineListeners)
   assert.equal(resources.activeObservers(), 0)
   assert.equal(resources.pendingFrames(), 0)
+  assert.equal(resources.pendingTimers(), 0)
   assert.deepEqual(readPositionSourceRegistryDiagnostics(), baselineRegistry)
 }
 
 function installResourceCounters(view) {
   const listeners = new WeakMap()
   let activeListeners = 0
-  const prototype = view.EventTarget.prototype
-  const add = prototype.addEventListener
-  const remove = prototype.removeEventListener
-  prototype.addEventListener = function (type, listener, options) {
-    if (listener !== null) {
-      let byType = listeners.get(this)
-      if (byType === undefined) { byType = new Map(); listeners.set(this, byType) }
-      const active = byType.get(type) ?? new Set()
-      if (!active.has(listener)) { active.add(listener); activeListeners += 1 }
-      byType.set(type, active)
-    }
-    return add.call(this, type, listener, options)
+  const forget = (target, key, listener) => {
+    if (listeners.get(target)?.get(key)?.delete(listener) === true) activeListeners -= 1
   }
-  prototype.removeEventListener = function (type, listener, options) {
-    if (listener !== null && listeners.get(this)?.get(type)?.delete(listener) === true) activeListeners -= 1
-    return remove.call(this, type, listener, options)
+  // A listener in the capture phase is another one than the same function in the bubble phase.
+  const keyOf = (type, options) => `${type} ${typeof options === 'object' && options !== null ? options.capture === true : options === true}`
+  const count = (prototype) => {
+    const add = prototype.addEventListener
+    const remove = prototype.removeEventListener
+    prototype.addEventListener = function (type, listener, options) {
+      const signal = options?.signal
+      if (listener !== null && listener !== undefined && signal?.aborted !== true) {
+        const key = keyOf(type, options)
+        let byKey = listeners.get(this)
+        if (byKey === undefined) { byKey = new Map(); listeners.set(this, byKey) }
+        const active = byKey.get(key) ?? new Set()
+        if (!active.has(listener)) { active.add(listener); activeListeners += 1 }
+        byKey.set(key, active)
+        const target = this
+        signal?.addEventListener('abort', () => { forget(target, key, listener) }, { once: true })
+        if (options?.once === true) {
+          add.call(this, type, function once() { remove.call(target, type, once, options); forget(target, key, listener) }, options)
+        }
+      }
+      return add.call(this, type, listener, options)
+    }
+    prototype.removeEventListener = function (type, listener, options) {
+      forget(this, keyOf(type, options), listener)
+      return remove.call(this, type, listener, options)
+    }
+  }
+  // Elements, the document and the window need not inherit from the EventTarget that the window exposes. Each one is
+  // counted at the prototype that its methods come from.
+  const targets = [view.document.createElement('div'), view.document, view]
+  const owners = new Set(targets.map((target) => {
+    let owner = target
+    while (!Object.hasOwn(owner, 'addEventListener')) owner = Object.getPrototypeOf(owner)
+    return owner
+  }))
+  for (const owner of owners) count(owner)
+  // A counter that counts nothing passes every leak, so it proves itself before the workloads run.
+  for (const target of targets) {
+    const listener = () => undefined
+    target.addEventListener('scroll', listener)
+    assert.equal(activeListeners, 1, 'The lifecycle gate does not see a listener that is added.')
+    target.removeEventListener('scroll', listener)
+    assert.equal(activeListeners, 0, 'The lifecycle gate does not see a listener that is removed.')
   }
   let activeObservers = 0
   class Observer {
@@ -239,6 +290,22 @@ function installResourceCounters(view) {
   }
   view.ResizeObserver = Observer
   view.IntersectionObserver = Observer
+  const { MutationObserver } = view
+  view.MutationObserver = class extends MutationObserver {
+    active = false
+    observe(...input) { if (!this.active) { this.active = true; activeObservers += 1 } super.observe(...input) }
+    disconnect() { if (this.active) { this.active = false; activeObservers -= 1 } super.disconnect() }
+  }
+  const timers = new Set()
+  for (const owner of [globalThis, view]) {
+    const { setTimeout, clearTimeout } = owner
+    owner.setTimeout = (callback, delay, ...input) => {
+      const timer = setTimeout.call(owner, () => { timers.delete(timer); callback(...input) }, delay)
+      timers.add(timer)
+      return timer
+    }
+    owner.clearTimeout = (timer) => { timers.delete(timer); clearTimeout.call(owner, timer) }
+  }
   let frameSequence = 0
   const frames = new Map()
   view.requestAnimationFrame = (callback) => { const id = ++frameSequence; frames.set(id, callback); return id }
@@ -247,6 +314,7 @@ function installResourceCounters(view) {
     activeListeners: () => activeListeners,
     activeObservers: () => activeObservers,
     pendingFrames: () => frames.size,
+    pendingTimers: () => timers.size,
   }
 }
 

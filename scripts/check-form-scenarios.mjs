@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { runTests } from '@sectile/tooling/laws'
 
+const packedConsumer = 'verification/consumer-install/form.mjs'
 const manifest = JSON.parse(await readFile('verification/form-scenarios.json', 'utf8'))
 assert.equal(manifest.schemaVersion, 1, 'Unsupported Form scenario schema.')
 assert.ok(Array.isArray(manifest.scenarios), 'Form scenarios must be an array.')
@@ -10,23 +13,40 @@ assert.deepEqual(
   'Form scenarios must cover the specification exactly once and in order.',
 )
 
-for (const scenario of manifest.scenarios) {
-  assert.equal(typeof scenario.description, 'string', `Scenario ${scenario.id} needs a description.`)
-  assert.ok(scenario.description.length > 0, `Scenario ${scenario.id} needs a description.`)
-  assert.ok(Array.isArray(scenario.evidence) && scenario.evidence.length > 0,
-    `Scenario ${scenario.id} needs executable evidence.`)
-  const evidenceKeys = new Set()
-  for (const witness of scenario.evidence) {
-    assert.equal(typeof witness.file, 'string', `Scenario ${scenario.id} evidence needs a file.`)
-    const source = await readFile(witness.file, 'utf8')
-    const needle = witness.test === undefined ? witness.contains : `test('${witness.test}'`
-    assert.equal(typeof needle, 'string', `Scenario ${scenario.id} evidence needs test or contains.`)
-    assert.ok(source.includes(needle),
-      `Scenario ${scenario.id} evidence is stale: ${witness.file} does not contain ${needle}.`)
-    const key = `${witness.file}\0${needle}`
-    assert.equal(evidenceKeys.has(key), false, `Scenario ${scenario.id} repeats evidence ${key}.`)
-    evidenceKeys.add(key)
+/**
+ * A witness is a test that passes here, a check that the packed consumers run under that name, or an assertion of the
+ * public type tests. The latter two run in stages of their own, so here they are only looked up.
+ */
+const tests = []
+let elsewhere = 0
+for (const { id, description, evidence } of manifest.scenarios) {
+  assert.ok(typeof description === 'string' && description.length > 0, `Scenario ${id} needs a description.`)
+  assert.ok(Array.isArray(evidence) && evidence.length > 0, `Scenario ${id} needs evidence.`)
+  const seen = new Set()
+  for (const witness of evidence) {
+    const { file, test, check, type } = witness
+    const [kind, ...more] = Object.keys(witness).filter((key) => key !== 'file')
+    assert.ok(typeof file === 'string' && more.length === 0 && ['test', 'check', 'type'].includes(kind) && typeof witness[kind] === 'string',
+      `Scenario ${id} evidence needs a file and one test, check or type.`)
+    const key = `${file}: ${witness[kind]}`
+    assert.equal(seen.has(key), false, `Scenario ${id} repeats evidence ${key}.`)
+    seen.add(key)
+    if (test !== undefined) { tests.push({ id, file, title: test }); continue }
+    elsewhere += 1
+    const source = await readFile(file, 'utf8')
+    if (check !== undefined) {
+      assert.equal(file, packedConsumer, `Scenario ${id}: only ${packedConsumer} names checks.`)
+      assert.ok(source.includes(`\n  '${check}': `), `Scenario ${id} evidence is stale: ${file} has no check ${check}.`)
+      continue
+    }
+    assert.match(file, /^packages\/[a-z]+\/type-tests\//u, `Scenario ${id}: ${file} is no public type test.`)
+    assert.ok(source.includes(type), `Scenario ${id} evidence is stale: ${file} does not contain ${type}.`)
   }
 }
 
-console.log('Form scenario contract: all 24 specification scenarios have executable evidence')
+const { passed, failed } = await runTests([...new Set(tests.map(({ file }) => resolve(file)))])
+assert.deepEqual(failed, [], 'Evidence failed.')
+assert.deepEqual(tests.filter(({ file, title }) => !passed.get(resolve(file)).has(title))
+  .map(({ id, file, title }) => `scenario ${id}: ${file}: ${title}`), [], 'No passed test has these titles.')
+
+console.log(`Form scenarios: ${manifest.scenarios.length} with evidence, ${tests.length} times a test that passed here and ${elsewhere} times a packed consumer or a public type test`)

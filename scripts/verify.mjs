@@ -189,7 +189,6 @@ function verificationSteps() {
   }
   if (selectedPackages.has('@sectile/tabular')) {
     result.push(commandStep('tabular:laws', 'Tabular law coverage', process.execPath, [join(root, 'scripts/check-tabular-laws.mjs')]))
-    if (!fullRepositoryVerification && !workspaceGates.has('cross-host')) result.push(commandStep('tabular:virtual-witnesses', 'Tabular raw Virtual witnesses', process.execPath, ['--test', join(root, 'verification/cross-host/tabular-virtual.test.mjs')]))
     result.push(commandStep('tabular:implementation', 'Tabular implementation evidence', process.execPath, [join(root, 'scripts/check-tabular-implementation.mjs')]))
   }
   const reproducibleBuilds = reproducibleBuildStep()

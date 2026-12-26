@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
 
 const semanticPackagePaths = [
   'packages/core/package.json',
@@ -12,7 +12,7 @@ const hostPackagePaths = {
 const vuePackagePath = 'packages/vue/package.json'
 const supportSubpaths = new Set([
   'json',
-  'package.json', 'adapter-runtime', 'owned-controller', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'number-field-format', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'typeahead', 'interaction', 'identity',
+  'package.json', 'adapter-runtime', 'owned-controller', 'sequence', 'selection', 'selection-expression', 'geometry', 'anchored-layout', 'color', 'color-text', 'number-field-format', 'extent-index', 'range', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'typeahead', 'interaction', 'identity',
   'collection-window', 'virtual-layout', 'virtual', 'layer-stack', 'reorder', 'position', 'presence',
   'form', 'form/messages',
   'appearance', 'attributes', 'connection', 'layer-host', 'placement', 'layout-basis', 'stylesheet', 'keyboard', 'layout', 'node', 'screen', 'units',
@@ -145,6 +145,44 @@ for (const family of declaredFamilies) {
     }
   }
 }
+
+// A file that is there proves nothing. A witness of a component is a test that imports its public subpath, whether the
+// test runs against the package or its verification build. The package suites run every one of these tests.
+const witnessPackages = { core: ['core', 'temporal'], dom: ['dom'], terminal: ['terminal'], vue: ['vue'] }
+const packageExports = Object.fromEntries(await Promise.all([...new Set(Object.values(witnessPackages).flat())].map(async (name) => [
+  name, JSON.parse(await readFile(`packages/${name}/package.json`, 'utf8')).exports,
+])))
+const sources = new Map()
+const readSource = async (path) => {
+  if (!sources.has(path)) sources.set(path, await readFile(path, 'utf8'))
+  return sources.get(path)
+}
+const importsOf = (source) => new Set([...source.matchAll(/\b(?:from|import)\s*\(?\s*['"`]([^'"`]+)['"`]/gu)]
+  .map(([, specifier]) => specifier.replace(/^(?:\.\.\/)+(?:\.verification-dist|dist)\//u, './dist/')))
+const specifiersOf = (name, id) => [id, `temporal/${id}`].filter((subpath) => packageExports[name][`./${subpath}`] !== undefined)
+  .flatMap((subpath) => [`@sectile/${name}/${subpath}`, packageExports[name][`./${subpath}`].import])
+const testsComponent = async (path, host, id) => {
+  const source = await readSource(path), imported = [...importsOf(source)]
+  // A table of controls imports each one by its name, so the name has to be an entry of it.
+  const named = new RegExp(`'${id}'|^\\s*${id}: \\{`, 'mu').test(source)
+  const covers = (specifier) => imported.some((from) => from === specifier || (named && from.includes('\${')
+    && new RegExp(`^${from.split(/\$\{[^}]*\}/u).map((part) => part.replaceAll(/[.*+?^()[\]{}|\\/]/gu, '\\$&')).join('.+')}$`, 'u').test(specifier)))
+  return /\btest\(/u.test(source) && witnessPackages[host].some((name) => specifiersOf(name, id).some(covers))
+}
+const crossHostTests = (await readdir('verification/cross-host')).filter((name) => name.endsWith('.test.mjs')).map((name) => `verification/cross-host/${name}`)
+const comparesHosts = async (path, id) => await testsComponent(path, 'dom', id) && await testsComponent(path, 'terminal', id)
+const untested = []
+for (const { id, family } of entries) {
+  for (const host of Object.keys(witnessPackages)) {
+    const found = await Promise.all(evidence.families[family][host].map((path) => testsComponent(path, host, id)))
+    if (!found.includes(true)) untested.push(`${id}: no ${host} evidence imports it`)
+  }
+  const compared = (await Promise.all(crossHostTests.map((path) => comparesHosts(path, id)))).includes(true)
+  if (compared === (manifest.migrationGaps[id]?.includes('cross-host-parity') === true)) {
+    untested.push(compared ? `${id}: a test compares its hosts, so its gap can go` : `${id}: no test in verification/cross-host compares its hosts`)
+  }
+}
+assert.deepEqual(untested, [], 'Every component needs a test of its own in each package and one that compares its hosts.')
 
 const supportHosts = {
   ...Object.fromEntries(Object.entries(compositionSupportSubpaths).map(([name, projections]) => [name, Object.keys(projections)])),

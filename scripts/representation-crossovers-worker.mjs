@@ -145,47 +145,12 @@ const ratios = Array.from({ length: 2_048 }, (_, index) => [BigInt(index * 97 + 
 measure('exact-ratio', 'euclidean-reduce', { operands: ratios.length }, () => { let total = 0n; for (const [a, b] of ratios) total ^= gcd(a, b); return Number(total) }, { work: ratios.length * 12, allocationUnits: 0, retainedBytes: 0 })
 measure('exact-ratio', 'memoized-gcd-and-powers', { operands: ratios.length }, () => { const cache = new Map(); let total = 0n; for (const [a, b] of ratios) { const key = `${a}/${b}`; let value = cache.get(key); if (value === undefined) { value = gcd(a, b); cache.set(key, value) } total ^= value } return Number(total) }, { work: ratios.length * 13, allocationUnits: ratios.length, retainedBytes: ratios.length * 72 })
 
-const spans = Array.from({ length: 10_000 }, (_, index) => [index * 3, index * 3 + 1])
-measure('index-span-set', 'flat-normalized-vector', { spans: spans.length }, () => { let total = 0; for (let query = 0; query < 1_024; query += 1) { const target = query * 29; let low = 0; let high = spans.length; while (low < high) { const middle = (low + high) >>> 1; if (spans[middle][1] <= target) low = middle + 1; else high = middle } total += spans[low]?.[0] <= target ? 1 : 0 } return total }, { work: 1_024 * Math.log2(spans.length), allocationUnits: spans.length, retainedBytes: spans.length * 16 })
-measure('index-span-set', 'interval-tree', { spans: spans.length }, () => { const nodes = spans.map(([start, end]) => ({ start, end, max: end })); let total = 0; for (let query = 0; query < 1_024; query += 1) { const target = query * 29; let low = 0; let high = nodes.length; while (low < high) { const middle = (low + high) >>> 1; if (nodes[middle].end <= target) low = middle + 1; else high = middle } total += nodes[low]?.start <= target ? 1 : 0 } return total }, { work: spans.length + 1_024 * Math.log2(spans.length), allocationUnits: spans.length, retainedBytes: spans.length * 48 })
-
 for (const exceptionCount of [4_096, 50_000]) {
   const exceptions = Array.from({ length: exceptionCount }, (_, index) => `id-${index.toString().padStart(6, '0')}`)
   const exceptionSet = new Set(exceptions)
   const lookups = exceptionCount * 8
   measure('selection-expression', 'set-plus-vector', { exceptions: exceptions.length, lookups }, () => { let total = 0; for (let query = 0; query < lookups; query += 1) { const target = `id-${((query * 7) % 100_000).toString().padStart(6, '0')}`; total += exceptionSet.has(target) ? 1 : 0 } return total }, { work: lookups, allocationUnits: exceptions.length + 1, retainedBytes: exceptions.length * 40 })
   measure('selection-expression', 'sorted-vector-only', { exceptions: exceptions.length, lookups }, () => { let total = 0; for (let query = 0; query < lookups; query += 1) { const target = `id-${((query * 7) % 100_000).toString().padStart(6, '0')}`; total += exceptions[lowerBound(exceptions, target)] === target ? 1 : 0 } return total }, { work: lookups * Math.log2(exceptions.length), allocationUnits: exceptions.length, retainedBytes: exceptions.length * 8 })
-}
-
-function points(count, dimensions) { const result = new Float64Array(count * dimensions); let seed = 17; for (let index = 0; index < result.length; index += 1) { seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0; result[index] = seed / 0xffff_ffff } return result }
-function buildKD(data, dimensions, order, depth = 0) {
-  if (order.length === 0) return null
-  const axis = depth % dimensions
-  order.sort((left, right) => data[left * dimensions + axis] - data[right * dimensions + axis] || left - right)
-  const middle = order.length >>> 1
-  return {
-    id: order[middle],
-    axis,
-    left: buildKD(data, dimensions, order.slice(0, middle), depth + 1),
-    right: buildKD(data, dimensions, order.slice(middle + 1), depth + 1),
-  }
-}
-function nearestKD(node, data, dimensions, target, best) {
-  if (node === null) return best
-  let distance = 0
-  for (let axis = 0; axis < dimensions; axis += 1) { const delta = data[node.id * dimensions + axis] - target[axis]; distance += delta * delta }
-  if (distance < best.distance || (distance === best.distance && node.id < best.id)) best = { id: node.id, distance }
-  const delta = target[node.axis] - data[node.id * dimensions + node.axis]
-  const near = delta < 0 ? node.left : node.right
-  const far = delta < 0 ? node.right : node.left
-  best = nearestKD(near, data, dimensions, target, best)
-  return delta * delta <= best.distance ? nearestKD(far, data, dimensions, target, best) : best
-}
-for (const count of [256, 4_096]) for (const dimensions of [2, 16]) for (const queries of [32, 512]) {
-  const data = points(count, dimensions)
-  measure('metric-index', 'packed-vector-scan', { count, dimensions, queries }, () => { let checksum = 0; for (let query = 0; query < queries; query += 1) { let best = Infinity; let bestID = 0; for (let item = 0; item < count; item += 1) { let distance = 0; for (let axis = 0; axis < dimensions; axis += 1) { const delta = data[item * dimensions + axis] - ((query + axis) % 31) / 31; distance += delta * delta } if (distance < best) { best = distance; bestID = item } } checksum ^= bestID } return checksum }, { work: count * dimensions * queries, allocationUnits: 1, retainedBytes: data.byteLength })
-  measure('metric-index', 'balanced-kd', { count, dimensions, queries }, () => { const tree = buildKD(data, dimensions, ids.slice(0, count)); let checksum = 0; for (let query = 0; query < queries; query += 1) { const target = Array.from({ length: dimensions }, (_, axis) => ((query + axis) % 31) / 31); checksum ^= nearestKD(tree, data, dimensions, target, { id: Number.MAX_SAFE_INTEGER, distance: Infinity }).id } return checksum }, { work: count * Math.log2(count) * dimensions + queries * count * dimensions, allocationUnits: count * 3 + queries, retainedBytes: data.byteLength + count * 32 })
-  measure('metric-index', 'spatial-hash', { count, dimensions, queries }, () => { const buckets = new Map(); for (let item = 0; item < count; item += 1) { const key = Math.floor(data[item * dimensions] * 32); const bucket = buckets.get(key); if (bucket === undefined) buckets.set(key, [item]); else bucket.push(item) } let checksum = buckets.size; for (let query = 0; query < queries; query += 1) { let best = Infinity; let bestID = 0; for (let item = 0; item < count; item += 1) { let distance = 0; for (let axis = 0; axis < dimensions; axis += 1) { const delta = data[item * dimensions + axis] - ((query + axis) % 31) / 31; distance += delta * delta } if (distance < best) { best = distance; bestID = item } } checksum ^= bestID } return checksum }, { work: count + count * dimensions * queries, allocationUnits: count + 32, retainedBytes: data.byteLength + count * 16 })
 }
 
 measure('geometry', 'immutable-object-candidates', { candidates: 12, iterations: 20_000 }, () => { let total = 0; for (let iteration = 0; iteration < 20_000; iteration += 1) { const candidates = Array.from({ length: 12 }, (_, index) => ({ x: index * 3, y: index * 5, overflow: Math.abs(6 - index) })); candidates.sort((left, right) => left.overflow - right.overflow); total += candidates[0].x } return total }, { work: 20_000 * 12, allocationUnits: 20_000 * 13, retainedBytes: 0 })

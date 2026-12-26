@@ -6,8 +6,8 @@
       "description": "Standalone Sectile controls and host roots remain usable without the optional Form peer.",
       "evidence": [
         { "file": "packages/vue/tests/form.dom.test.mjs", "test": "Vue Form value-control inventory is an explicit integration ratchet" },
-        { "file": "verification/consumer-install/form.mjs", "contains": "async function verifyDOMBaseConsumer()" },
-        { "file": "verification/consumer-install/form.mjs", "contains": "async function verifyVueBaseConsumer()" }
+        { "file": "verification/consumer-install/form.mjs", "check": "dom-without-form" },
+        { "file": "verification/consumer-install/form.mjs", "check": "vue-without-form" }
       ]
     },
     {
@@ -106,7 +106,7 @@
       "id": 13,
       "description": "Raw defineFormSubmission values remain honestly unknown without an arbitrary output generic.",
       "evidence": [
-        { "file": "packages/vue/type-tests/component-contracts.ts", "contains": "Raw FormData-derived values remain unknown without a schema." }
+        { "file": "packages/vue/type-tests/component-contracts.ts", "type": "// @ts-expect-error Raw FormData-derived values remain unknown without a schema.\n    values.email.toUpperCase()" }
       ]
     },
     {
@@ -114,14 +114,14 @@
       "description": "Standard Schema output is inferred through one atomic DOM/Vue definition and Vue v-bind.",
       "evidence": [
         { "file": "packages/vue/tests/form.test.mjs", "test": "Vue defineFormSubmission keeps schema and handler atomic for v-bind" },
-        { "file": "packages/vue/type-tests/fixtures/form-submission.vue", "contains": "const submission = defineFormSubmission({" }
+        { "file": "packages/vue/type-tests/fixtures/form-submission.vue", "type": "const submission = defineFormSubmission({" }
       ]
     },
     {
       "id": 15,
       "description": "Issue sources coexist and asynchronous validation is cancellable with deterministic focus and summary behavior.",
       "evidence": [
-        { "file": "packages/form/tests/state/form.test.mjs", "test": "issue replacement preserves other sources and unregistered server issues" },
+        { "file": "packages/form/tests/state/form.test.mjs", "test": "FRM-08: issue replacement preserves other sources and unregistered server issues" },
         { "file": "packages/form/tests/state/form.test.mjs", "test": "FRM-01, FRM-02: form generations reject stale validation and submission results atomically" },
         { "file": "packages/dom/tests/form.test.mjs", "test": "DOM Form focuses the summary when invalid issues have no focusable field owner" }
       ]
@@ -167,14 +167,17 @@
       "evidence": [
         { "file": "packages/vue/tests/form.test.mjs", "test": "Vue Form renders native semantics and stable compound part boundaries during SSR" },
         { "file": "packages/vue/tests/hydration.dom.test.mjs", "test": "[HYD-07] Form hydration registers one participant and preserves controlled ownership" },
-        { "file": "verification/consumer-install/form.mjs", "contains": "await missingPeer(directory, '@sectile/vue/form', '@sectile/form')" }
+        { "file": "verification/consumer-install/form.mjs", "check": "vue-without-form" }
       ]
     },
     {
       "id": 21,
       "description": "Renderer-neutral, DOM, and Vue package paths work while Terminal has no Form surface or dependency.",
       "evidence": [
-        { "file": "verification/consumer-install/form.mjs", "contains": "Form packed consumers passed: direct, optional-peer, DOM, Vue, typing, and Terminal absence" },
+        { "file": "verification/consumer-install/form.mjs", "check": "form-alone" },
+        { "file": "verification/consumer-install/form.mjs", "check": "dom-with-form" },
+        { "file": "verification/consumer-install/form.mjs", "check": "vue-with-form-and-types" },
+        { "file": "verification/consumer-install/form.mjs", "check": "terminal-has-no-form" },
         { "file": "packages/terminal/tests/factory-api.test.mjs", "test": "terminal has no Form package surface or dependency edge" }
       ]
     },
@@ -193,8 +196,8 @@
       "evidence": [
         { "file": "packages/form/tests/state/form.test.mjs", "test": "submission failures do not create validation issues or move field focus" },
         { "file": "packages/vue/tests/form.dom.test.mjs", "test": "Vue Form owns async submission success and failure lifecycle" },
-        { "file": "packages/vue/type-tests/fixtures/form-selectors.vue", "contains": "serverIssues" },
-        { "file": "verification/consumer-install/form.mjs", "contains": "state.submission.failure satisfies" }
+        { "file": "packages/vue/type-tests/fixtures/form-selectors.vue", "type": "serverIssues" },
+        { "file": "verification/consumer-install/form.mjs", "check": "vue-with-form-and-types" }
       ]
     },
     {

@@ -9,9 +9,7 @@ export const REQUIRED_CROSSOVER_DECISIONS = Object.freeze([
   'text',
   'reorder',
   'exact-ratio',
-  'index-span-set',
   'selection-expression',
-  'metric-index',
   'geometry',
   'tabular-cache',
   'virtual-spatial',
@@ -119,9 +117,6 @@ function requireMatrix(metrics) {
   assert.deepEqual(new Set(inputs('sequence').map(({ depth }) => depth)), new Set([1, 8, 32, 64]), 'Sequence depth matrix drifted')
   assert.deepEqual(new Set(inputs('sequence').map(({ reads }) => reads)), new Set([4, 256]), 'Sequence read-ratio matrix drifted')
   assert.deepEqual(new Set(inputs('tree').map(({ shape }) => shape)), new Set(['balanced', 'chain']), 'Tree shape matrix drifted')
-  assert.deepEqual(new Set(inputs('metric-index').map(({ count }) => count)), new Set([256, 4_096]), 'MetricIndex count matrix drifted')
-  assert.deepEqual(new Set(inputs('metric-index').map(({ dimensions }) => dimensions)), new Set([2, 16]), 'MetricIndex dimension matrix drifted')
-  assert.deepEqual(new Set(inputs('metric-index').map(({ queries }) => queries)), new Set([32, 512]), 'MetricIndex query-mix matrix drifted')
   assert.deepEqual(new Set(inputs('selection-expression').map(({ exceptions }) => exceptions)), new Set([4_096, 50_000]), 'SelectionExpression exception matrix drifted')
   for (const family of ['virtual-spatial', 'virtual-track']) {
     assert.deepEqual(new Set(inputs(family).map(({ changed }) => changed)), new Set([1, 8, 64, 12_500]), `${family} update-density matrix drifted`)
@@ -149,7 +144,7 @@ export function renderCrossoverDocumentation(manifest, baseline) {
   const lines = [
     '# Representation crossovers',
     '',
-    'This generated record freezes WI-018 representation choices before implementation. Timings are medians from nine isolated Node processes; deterministic work, allocation units, retained bytes, observed heap delta, and prototype source bytes are separate evidence dimensions. A selected adaptive representation includes the fallback named in its rule.',
+    'This generated record freezes WI-018 representation choices before implementation. Timings are medians from nine isolated Node processes; deterministic work, allocation units, retained bytes, observed heap delta, and prototype source bytes are separate evidence dimensions. Retained bytes are those of the prototype alone: the ID index that a sequence, tree or grid keeps beside its order is not in them (measured with 100,000 text IDs in Node 24, a sequence keeps about 4.6 MB and a tree about 27 MB). A selected adaptive representation includes the fallback named in its rule.',
     '',
     '| Family | Selected | Frozen rule | Evidence range |',
     '|---|---|---|---|',

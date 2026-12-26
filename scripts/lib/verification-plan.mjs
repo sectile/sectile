@@ -69,7 +69,8 @@ export function deriveAffectedWorkspaceGates(changedFiles, selectedPackages, opt
   const gates = new Set()
   const crossoverGovernedSources = new Set(options.crossoverGovernedSources ?? [])
   const sourceChanged = changedFiles.some((path) => /^packages\/[^/]+\/src\//u.test(path))
-  const hostSourceChanged = changedFiles.some((path) => /^packages\/(?:dom|vue)\/src\//u.test(path))
+  // The packages that the cross-host suite imports. A change in any of them can part the hosts.
+  const hostSourceChanged = changedFiles.some((path) => /^packages\/(?:core|temporal|virtual|tabular|dom|terminal|vue)\/src\//u.test(path))
   const toolingChanged = changedFiles.some((path) => (
     path === 'package.json'
     || path === 'pnpm-lock.yaml'

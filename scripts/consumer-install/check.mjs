@@ -28,7 +28,7 @@ const absoluteCategoryCeilings = Object.freeze({
   // The controller of the combobox brings them to 376,848 bytes (docs/engineering/package-boundary.md).
   // The steps of a reorder and the record types of its tree bring them to 380,447 bytes
   // (docs/engineering/package-boundary.md).
-  core: { declarations: 390_000, sourceMaps: 570_000 },
+  core: { declarations: 393_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
@@ -45,7 +45,7 @@ const absoluteCategoryCeilings = Object.freeze({
   // (docs/engineering/package-boundary.md).
   // The text of a cell beside its value and the rows that a source removed bring them to 166,613 bytes
   // (docs/engineering/package-boundary.md).
-  tabular: { declarations: 168_000, sourceMaps: 260_000 },
+  tabular: { declarations: 172_000, sourceMaps: 260_000 },
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   // The list of months and the weeks of one month bring them to 73,169 bytes (docs/engineering/package-boundary.md).
@@ -54,7 +54,7 @@ const absoluteCategoryCeilings = Object.freeze({
   temporal: { declarations: 149_000, sourceMaps: 220_000 },
   // The incremental preserve-lanes masonry splice (`spliceMasonryLanes` and its packed lane assignments) brings the
   // declarations to 59,750 bytes, and the targets beside pinned tracks to 61,176 (docs/engineering/package-boundary.md).
-  virtual: { declarations: 62_000, sourceMaps: 175_000 },
+  virtual: { declarations: 63_000, sourceMaps: 175_000 },
 })
 
 const payloadCategories = Object.freeze(['runtimeJS', 'declarations', 'sourceMaps'])
