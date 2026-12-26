@@ -96,36 +96,75 @@ for (const name of ['Menu', 'Menubar', 'MenuButton', 'ContextMenu', 'NavigationM
   })
 }
 
-test('items that keep their structure keep the connection', async () => {
-  const state = reactive({ items, grid: false, off: [], log: [] }), host = document.createElement('div')
+test('a menu keeps its connection, its open submenu and the focus through other items and rules', async () => {
+  const state = reactive({ items, grid: false, off: [], disabled: false, label: 'View', log: [] }), host = document.createElement('div')
   document.body.append(host)
-  // Vue writes the role of the root once, so every later write comes from a new connection.
-  const setAttribute = HTMLElement.prototype.setAttribute
-  let connections = 0
   const app = createApp({ render: () => h(menus.MenuRoot, {
-    items: state.items.map((entry) => ({ ...entry })), disabledItems: [...state.off], defaultHighlightedValue: 'grid',
+    items: state.items.map((entry) => ({ ...entry })), disabledItems: [...state.off], disabled: state.disabled, label: state.label, defaultHighlightedValue: 'grid',
     textValue: (id) => `${id}${state.grid}`, onInvoke: (id) => { state.grid = !state.grid; state.log.push(id) },
-  }, { default: () => [item('grid', { checked: state.grid }), item('more'), h(menus.MenuSubContent, { for: 'more' }, { default: () => item('inner') })] }) })
+  }, { default: () => [
+    ...state.items.filter(({ parentID }) => parentID === null).map(({ id }) => item(id, id === 'grid' ? { checked: state.grid } : {})),
+    h(menus.MenuSubContent, { for: 'more' }, { default: () => state.items.filter(({ parentID }) => parentID === 'more').map(({ id }) => item(id)) }),
+  ] }) })
   app.mount(host)
   await settle()
-  const root = host.querySelector('[data-part="root"]')
-  root.setAttribute = function (name, value) { if (name === 'role') connections += 1; setAttribute.call(this, name, value) }
-  const press = async (key) => {
-    host.querySelector('[data-probe="grid"]').dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  const root = host.querySelector('[data-part="root"]'), probe = (id) => host.querySelector(`[data-probe="${id}"]`), submenu = host.querySelector('[data-part="sub-content"]')
+  const focused = () => document.activeElement.dataset.probe
+  const press = async (id, key) => {
+    probe(id).dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
     await settle()
   }
+  // Every connection listens to its root anew.
+  const addEventListener = root.addEventListener
+  root.addEventListener = function (...rest) { connections += 1; return addEventListener.apply(this, rest) }
+  let connections = 0
   try {
-    await press(' ')
-    assert.deepEqual(state.log, ['grid']); assert.equal(host.querySelector('[data-probe="grid"]').getAttribute('aria-checked'), 'true')
-    assert.equal(connections, 0, 'new item objects and a new resolver')
+    await press('grid', ' ')
+    assert.deepEqual(state.log, ['grid']); assert.equal(probe('grid').getAttribute('aria-checked'), 'true')
     state.off = ['grid']; await settle()
-    assert.equal(connections, 1, 'another disabled item')
-    await press(' ')
+    await press('grid', ' ')
     assert.equal(state.log.length, 1)
-    state.off = []; state.items = [...items, { id: 'late', parentID: null }]; await settle()
-    assert.equal(connections, 2, 'another item')
-    await press(' ')
-    assert.equal(state.log.length, 2)
+    assert.equal(probe('grid').getAttribute('aria-disabled'), 'true')
+
+    await press('more', 'ArrowRight')
+    assert.equal(focused(), 'inner')
+    state.off = []; state.label = 'Look'
+    state.items = [{ id: 'late', parentID: null }, ...items, { id: 'deep', parentID: 'more' }]; await settle()
+    assert.deepEqual([focused(), submenu.hidden, root.getAttribute('aria-label')], ['inner', false, 'Look'])
+    await press('inner', 'ArrowDown')
+    assert.equal(focused(), 'deep', 'an item that came later takes part')
+    state.items = state.items.filter(({ id }) => id !== 'deep'); await settle()
+    assert.deepEqual([focused(), submenu.hidden], ['inner', false], 'the person goes to the item beside the one that is gone')
+    state.items = state.items.filter(({ parentID }) => parentID === null); await settle()
+    assert.deepEqual([focused(), submenu.hidden, probe('more').getAttribute('aria-expanded')], ['more', true, null], 'and out of a submenu that is empty')
+    state.items = [...items]; await settle()
+    await press('more', 'ArrowRight')
+    assert.deepEqual([focused(), submenu.hidden, probe('more').getAttribute('aria-controls')], ['inner', false, submenu.id], 'the submenu that waited takes part again')
+
+    state.disabled = true; await settle()
+    await press('inner', 'ArrowUp'); await press('inner', 'Enter')
+    assert.deepEqual([root.getAttribute('aria-disabled'), state.log.length], ['true', 1])
+    state.disabled = false; await settle()
+    await press('inner', 'Enter')
+    assert.deepEqual([root.getAttribute('aria-disabled'), state.log.length], [null, 2])
+    assert.equal(connections, 0)
+  } finally { app.unmount(); host.remove() }
+})
+
+test('items that make no menu reach the application, and the menu goes on with those before', async () => {
+  const state = reactive({ items }), host = document.createElement('div'), errors = []
+  document.body.append(host)
+  const app = createApp({ render: () => h(menus.MenuRoot, { items: state.items, disabledItems: ['nowhere'], defaultHighlightedValue: 'nowhere' }, { default: () => [item('grid'), item('more')] }) })
+  app.config.errorHandler = (error) => { errors.push(error) }
+  app.mount(host)
+  await settle()
+  try {
+    assert.deepEqual(errors, [], 'an item that is not there yet is no mistake')
+    state.items = [...items, items[0]]; await settle()
+    assert.equal(errors.length, 1)
+    host.querySelector('[data-probe="grid"]').focus()
+    document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); await settle()
+    assert.equal(document.activeElement.dataset.probe, 'more')
   } finally { app.unmount(); host.remove() }
 })
 

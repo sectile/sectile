@@ -15,5 +15,4 @@ export {
 export type { TypeaheadRules } from '@sectile/core/typeahead'
 
 export const MenubarRoot = /* @__PURE__ */ createInlineMenuRoot('menubar', inlineMenuProps, tryCreateMenubar)
-export type MenubarOpenChangeHandler = NonNullable<InstanceType<typeof MenubarRoot>['$props']['onUpdate:open']>
 export type MenubarInvokeHandler = NonNullable<InstanceType<typeof MenubarRoot>['$props']['onInvoke']>

@@ -93,6 +93,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
     slots: Object as SlotsType<{ default: (props: MenuButtonRootSlotProps) => VNodeChild }>,
     setup(rawProps, { emit, expose, slots }) {
       const props = rawProps as unknown as OverlayRootProps & ContextMenuRootProps
+      const controlled = props.open !== undefined
       let owner: Connection | undefined
       // The opening a new connection takes over: the one its predecessor held, or the one supplied with `open`.
       let opening = props.open === true ? props.opening ?? undefined : undefined
@@ -101,7 +102,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
       let intent: { readonly focus: MenuOpenIntent['focus'] | MenuFocusRequest; readonly focused: Element | null } | undefined
       const propose = (focus: MenuOpenIntent['focus'], cause: PopupEventCause, next?: ContextMenuOpenOptions): boolean => {
         const previous = { intent, opening }
-        intent = { focus, focused: document.activeElement }
+        intent = { focus, focused: cause.trigger?.ownerDocument.activeElement ?? null }
         opening = next
         if (overlay.proposeOpen(cause)) return true
         ;({ intent, opening } = previous)
@@ -138,7 +139,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
         const { trigger, list, onAnchorPositioned: _, ...popup } = options
         if (trigger === undefined) return undefined
         if (list === undefined) throw new TypeError(`${family}Content requires a ${family}List around its items.`)
-        const connection = menu.connect(popup.root, (base) => construct({
+        const connection = menu.connect((base) => construct({
           ...popup, ...base, trigger, list,
           ...(opening === undefined ? {} : { opening }),
           onInvoke: (id) => { emit('invoke', id) },
@@ -210,10 +211,9 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
       })
       watch(overlay.context.open, (open) => { if (!open) intent = undefined })
 
-      watch([...menu.sources, ...positionSources(props), () => props.whenAnchorHidden], () => {
-        menu.project()
-        overlay.reconnect()
-      })
+      // An owner passes the open state that the menu has now. Its answer to a request comes with `open` itself.
+      watch(menu.configuration, () => { menu.configure(controlled ? owner?.getSnapshot().state.open : undefined) })
+      watch([...positionSources(props), () => props.whenAnchorHidden], () => { overlay.reconnect() })
       if (kind === 'context-menu') {
         watch(() => props.open, (open) => {
           // Without a connection the supplied opening waits for the next one.

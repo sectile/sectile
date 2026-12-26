@@ -20,9 +20,8 @@ export type {
 export type {
   ContextMenuInvokeHandler, ContextMenuOpenChangeHandler, ContextMenuOpenChangeRequestHandler,
 } from './context-menu.js'
-export { MenubarRoot, type MenubarInvokeHandler, type MenubarOpenChangeHandler } from './menubar.js'
-export { NavigationMenuRoot, type NavigationMenuInvokeHandler, type NavigationMenuOpenChangeHandler } from './navigation-menu.js'
+export { MenubarRoot, type MenubarInvokeHandler } from './menubar.js'
+export { NavigationMenuRoot, type NavigationMenuInvokeHandler } from './navigation-menu.js'
 
 export const MenuRoot = /* @__PURE__ */ createInlineMenuRoot('menu', inlineMenuProps, tryCreateMenu)
-export type MenuOpenChangeHandler = NonNullable<InstanceType<typeof MenuRoot>['$props']['onUpdate:open']>
 export type MenuInvokeHandler = NonNullable<InstanceType<typeof MenuRoot>['$props']['onInvoke']>

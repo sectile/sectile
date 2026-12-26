@@ -53,10 +53,8 @@ function menuComposedClickScenario() {
   try {
     inside.click()
     const openShadow = invoked.length === 1 && invoked[0] === 'inside' && retargeted
-    menu.send('open-popup')
     closedInside.click()
     const closedShadow = invoked.length === 2 && invoked[1] === 'closed-host'
-    menu.send('open-popup')
     const before = menu.getSnapshot()
     unmatched.click()
     const rootBoundary = invoked.length === 2 && menu.getSnapshot() === before

@@ -133,6 +133,33 @@ test('a menu opened with ArrowUp ends on the last of the items that replaced the
   }
 })
 
+test('a menu whose owner answers late opens where the person asked for, on the items there are by then', async () => {
+  for (const [family, key, expected] of [['MenuButton', 'ArrowDown', 'N'], ['MenuButton', 'ArrowUp', 'M'], ['ContextMenu', 'ContextMenu', 'N']]) {
+    const open = ref(false), disabled = ref([]), asked = []
+    const view = await mount(family, () => ({ open: open.value, disabledItems: disabled.value }), (next) => { asked.push(next) })
+    try {
+      press(key)
+      await settle()
+      assert.deepEqual([asked, focused()], [[true], 'trigger'], 'nothing opens before the answer')
+      view.values.value = after
+      await settle()
+      disabled.value = ['A']
+      await settle()
+      assert.equal(focused(), 'trigger')
+      open.value = true
+      await settle()
+      assert.equal(focused(), expected, `${family} ${key}`)
+      press('Escape')
+      await settle()
+      assert.deepEqual([asked, focused()], [[true, false], expected], 'a menu that stays open keeps the focus')
+      open.value = false
+      await settle()
+      assert.equal(focused(), 'trigger')
+      assert.deepEqual(view.errors, [])
+    } finally { view.dispose() }
+  }
+})
+
 test('a context menu opened from outside with new items opens on them', async () => {
   for (const unmountOnExit of [false, true]) {
     const view = await mount('ContextMenu', () => ({ unmountOnExit }), () => {})

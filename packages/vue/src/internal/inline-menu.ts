@@ -16,12 +16,11 @@ import {
 
 export const inlineMenuProps = { ...menuModelProps, ...menuPartProps } as const
 export const navigationMenuProps = { ...inlineMenuProps, current: { type: String, default: undefined } } as const
-const inlineMenuEmits = { 'update:open': (_value: boolean): boolean => true, invoke: (_value: string): boolean => true }
+const inlineMenuEmits = { invoke: (_value: string): boolean => true }
 const names = { menu: 'SectileMenuRoot', menubar: 'SectileMenubarRoot', 'navigation-menu': 'SectileNavigationMenuRoot' } as const
 
-export interface InlineMenuOptions extends MenuHostOptions {
+export type InlineMenuOptions = MenuHostOptions & {
   readonly root: HTMLElement
-  readonly onOpenChange: (open: boolean) => void
   readonly onInvoke: (id: string) => void
   readonly onUpdate: () => void
 }
@@ -60,9 +59,8 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
         disconnect()
         const element = root.value
         if (element === undefined) return
-        connection.value = menu.connect(element, (options) => create({
+        connection.value = menu.connect((options) => create({
           ...options, root: element,
-          onOpenChange: (value) => { emit('update:open', value) },
           onInvoke: (value) => { emit('invoke', value) },
           onUpdate: () => { menu.publish(); lifecycle.update() },
         }))
@@ -84,7 +82,7 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
       }
       onMounted(() => { mounted = true; lifecycle.reconnect() })
       onBeforeUnmount(() => { mounted = false; disconnect() })
-      watch(menu.sources, () => { menu.project(); lifecycle.reconnect() })
+      watch(menu.configuration, () => { menu.configure() })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { registerRoot(node instanceof HTMLElement ? node : undefined) },
         ...getMenuRootAttributes({

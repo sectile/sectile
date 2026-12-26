@@ -749,11 +749,8 @@ export type {
   MenuButtonOpenChangeHandler,
   MenuButtonOpenChangeRequestHandler,
   MenuInvokeHandler,
-  MenuOpenChangeHandler,
   MenubarInvokeHandler,
-  MenubarOpenChangeHandler,
   NavigationMenuInvokeHandler,
-  NavigationMenuOpenChangeHandler,
 } from './menu.js'
 export {
   MeterIndicator,

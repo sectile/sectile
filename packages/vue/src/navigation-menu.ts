@@ -10,7 +10,6 @@ import {
 } from './presence/conditional-presence.js'
 
 export const NavigationMenuRoot = /* @__PURE__ */ createInlineMenuRoot('navigation-menu', navigationMenuProps, tryCreateNavigationMenu)
-export type NavigationMenuOpenChangeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onUpdate:open']>
 export type NavigationMenuInvokeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onInvoke']>
 // The items of a navigation menu lead somewhere, so they offer no checked state.
 export type NavigationMenuItemProps = Omit<MenuItemProps, 'checked' | 'radio'>
