@@ -19,6 +19,25 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 reorder
+
+A pointer, a key and a call moved an item by different rules. DOM and Terminal each
+worked out the place that a key names, a key moved one item of a selection, and a drop
+before an item that moved along was refused. Core has one move of several items for all of
+them and names the next place for a key. DOM and Terminal translate the input, and Vue
+forwards its props. The types of a tree carry the records of the caller.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 630,822 → 631,208 | 1,490,740 → 1,496,473 | 0.38% |
+| DOM | 1,401,862 → 1,398,601 | 3,221,234 → 3,224,435 | 0.10% |
+| Terminal | 179,560 → 177,630 | 471,313 → 468,105 | -0.68% |
+| Vue | 983,737 → 983,761 | 2,905,657 → 2,906,202 | 0.02% |
+
+The four packages shrink by 4,781 bytes of JavaScript together. The absolute ceiling of
+the Core declarations moves from 380,000 to 390,000 bytes for a measured 381,228: the
+steps, the record types and what they promise. No bundle leaves its budget.
+
 ## December 2026 combobox
 
 A combobox held a value only as long as its candidates did, so results that arrived for

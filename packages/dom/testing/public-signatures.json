@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1fd7cf240165af63c3b7a17e6eaa306db52f5db86aff98b25b9e009e33b0c9e4",
+  "fingerprint": "76a599415585781edc7c3270bc775411b60acaf9cb1b5c9427b05bd100712d40",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -515,7 +515,7 @@
     },
     {
       "path": "dist/drag-drop-native.d.ts",
-      "sha256": "10a28ffadf2324875486a25ed2b18d20f95a6eed247de0c43d9171f6dceea7bd"
+      "sha256": "6b28ff6d200ead0502c6986a584cebd6f14b09f13ea0616a161d89b919b7f622"
     },
     {
       "path": "dist/drag-drop.d.ts",
@@ -843,7 +843,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "47c2ebc15ae512573becda82246c330c4a91ee910667cb2bcb852d30c0cb9570"
+      "sha256": "a423006ab83a1f86f9e10dccc5e8f44ff148b12cc77fd2a7d47ff099931217ef"
     },
     {
       "path": "dist/scalar/checked-control.d.ts",

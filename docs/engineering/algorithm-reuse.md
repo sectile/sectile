@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 789; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 778; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -10,8 +10,8 @@ Findings: 789; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | bounded-small | 68 |
 | migration-required | 163 |
-| result-proportional | 253 |
-| reuse | 305 |
+| result-proportional | 243 |
+| reuse | 304 |
 
 ## Categories
 
@@ -21,9 +21,9 @@ Findings: 789; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 90 |
 | measurement-authority | 88 |
 | private-algorithm-bypass | 17 |
-| raw-full-domain-scan | 529 |
+| raw-full-domain-scan | 520 |
 | repeated-immutable-view | 13 |
-| whole-domain-validation | 36 |
+| whole-domain-validation | 34 |
 
 ## Migration-required findings
 
@@ -184,8 +184,8 @@ Findings: 789; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:520` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:620` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:156` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:349` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:629` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:359` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:640` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:71` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:741` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:745` | controller-rebuild |

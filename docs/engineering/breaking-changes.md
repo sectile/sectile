@@ -30,6 +30,7 @@
 | — | @sectile/terminal | `./tabs` | `TabsOptions`, `TabsConnection.syncControlledValues`, `TabsPolicies.boundary default` | @sectile/terminal/tabs |
 | — | @sectile/terminal | `./toggle-group` | `ToggleGroupOptions`, `ToggleGroupConnection.syncControlledValues` | @sectile/terminal/toggle-group |
 | — | @sectile/terminal | `./toolbar` | `ToolbarEffect`, `ToolbarOptions`, `onInvoke` | @sectile/terminal/toolbar |
+| — | @sectile/terminal | `./reorder` | `TerminalTreeReorderOptions`, `TerminalTreeReorderConnection`, `createReorder`, `tryCreateReorder`, `syncOrder` | @sectile/terminal/reorder |
 | — | @sectile/terminal | `./timer` | `TimerOptions.onRunningChange`, `TimerOptions.targetMs`, `TimerOptions.onUpdate`, `TimerConnection.handleKeyboardInput` | @sectile/terminal/timer |
 | — | @sectile/terminal | `./toast` | `ToastOptions.initialToasts`, `ToastOptions.onItemsChange`, `ToastOptions.onUpdate`, `ToastConnection.syncControlledValues`, `ToastConnection.configure` | @sectile/terminal/toast |
 | WI-001 | @sectile/temporal | `./date-picker` | `DatePickerEvent`, `TemporalErrorCode` | @sectile/temporal/date-picker |
@@ -190,7 +191,7 @@
 | WI-014 | @sectile/core | `./menubar` | `Tree declaration closure`, `createMenubarState`, `tryCreateMenubarState`, `applyMenubarEvent` | @sectile/core/menubar |
 | WI-014 | @sectile/tabular | `./model` | `TabularLimits.maxLiveRequestGenerations`, `TabularLimitErrorCode.live-request-generation-ceiling-exceeded`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular/model |
 | WI-014 | @sectile/core | `./navigation-menu` | `Tree declaration closure`, `createNavigationMenuState`, `tryCreateNavigationMenuState`, `applyNavigationMenuEvent` | @sectile/core/navigation-menu |
-| WI-014 | @sectile/core | `./reorder` | `Grid declaration closure`, `SequenceReorderEvent`, `getSequenceReorderCohort`, `getTreeReorderCohort`, `canMoveTreeReorderNodes` | @sectile/core/reorder |
+| WI-014 | @sectile/core | `./reorder` | `Grid declaration closure`, `SequenceReorderEvent`, `getSequenceReorderCohort`, `getTreeReorderCohort`, `canMoveTreeReorderNodes`, `stepSequenceReorder`, `stepTreeReorder`, `synchronizeTreeReorderState`, `TreeReorderState`, `TreeReorderCommand`, `invalid-reorder-event`, `invalid-reorder-policy`, `reorder-ids-duplicate` | @sectile/core/reorder |
 | WI-014 | @sectile/tabular | `.` | `TabularLimits.maxLiveRequestGenerations`, `TabularLimitErrorCode.live-request-generation-ceiling-exceeded`, `TabularRowSelection declaration closure`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular |
 | WI-014 | @sectile/core | `.` | `Grid.domain`, `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core |
 | WI-014 | @sectile/tabular | `./source` | `Partial<TabularLimits>.maxLiveRequestGenerations`, `TabularLeafRow.contextOnly declaration closure`, `answers for a page past the end` | @sectile/tabular/source |

@@ -315,7 +315,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "0460a114d19d2ef33c1dc3f836ab411643aefea03994c9667a9a606d226bd7c7",
+  "fingerprint": "b6f1839f82b5f6c64d8f6860bf418cbbc5696e16054b38bb7711166c6431a824",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -407,7 +407,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "370a6ffcc69d0af58338f6562fe5566c9914f196bf4f2d7ee2d8c92e6cb5dda8"
+      "sha256": "4766347df1ab3570cb45ae81ceca2519b61dd8a5b991c12e13ee3af3d96bfb32"
     },
     {
       "path": "dist/feed.d.ts",
@@ -631,7 +631,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "b0c9df70b23e870de70744f8e38defabea2862bf84319a0b5207b737de654761"
+      "sha256": "a196142ee54a33f49ecf45257ec9c2338810ba9e03d7485079aafc5ea3e25ecd"
     },
     {
       "path": "dist/result.d.ts",

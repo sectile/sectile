@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "0460a114d19d2ef33c1dc3f836ab411643aefea03994c9667a9a606d226bd7c7",
+    "publicSignatureFingerprint": "b6f1839f82b5f6c64d8f6860bf418cbbc5696e16054b38bb7711166c6431a824",
     "subpaths": [
       ".",
       "./accordion",
@@ -326,6 +326,8 @@
       "invalid-quantity-minimum",
       "invalid-quantity-value",
       "invalid-read-only-state",
+      "invalid-reorder-event",
+      "invalid-reorder-policy",
       "invalid-revision",
       "invalid-scan-ceiling",
       "invalid-select-open",
@@ -451,10 +453,10 @@
       "quantity-code-unit-ceiling-exceeded",
       "quantity-commit-during-composition",
       "reorder-id-missing",
+      "reorder-ids-duplicate",
       "reorder-tree-capacity-exceeded",
       "reorder-tree-cycle",
       "reorder-tree-depth-exceeded",
-      "reorder-tree-ids-duplicate",
       "reorder-tree-move-overlap",
       "reorder-tree-move-rejected",
       "reorder-tree-sibling-invalid",
@@ -619,6 +621,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A combobox keeps its value and its query apart from its text and candidates, and one controller keeps it with its owner"
+    "reason": "Reorder states hold the records of the caller and take other ones over in place"
   }
 }

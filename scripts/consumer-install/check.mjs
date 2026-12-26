@@ -26,7 +26,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The controllers of the popups and of the controls with one value bring them to 367,182 bytes
   // (docs/engineering/package-boundary.md).
   // The controller of the combobox brings them to 376,848 bytes (docs/engineering/package-boundary.md).
-  core: { declarations: 380_000, sourceMaps: 570_000 },
+  // The steps of a reorder and the record types of its tree bring them to 380,447 bytes
+  // (docs/engineering/package-boundary.md).
+  core: { declarations: 390_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).

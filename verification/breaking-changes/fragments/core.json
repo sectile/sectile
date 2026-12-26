@@ -121,9 +121,9 @@
       "id": "WI-014:reorder-grid-closure",
       "change": "signature-changed",
       "before": { "subpath": "./reorder" },
-      "symbols": ["Grid declaration closure", "SequenceReorderEvent", "getSequenceReorderCohort", "getTreeReorderCohort", "canMoveTreeReorderNodes"],
+      "symbols": ["Grid declaration closure", "SequenceReorderEvent", "getSequenceReorderCohort", "getTreeReorderCohort", "canMoveTreeReorderNodes", "stepSequenceReorder", "stepTreeReorder", "synchronizeTreeReorderState", "TreeReorderState", "TreeReorderCommand", "invalid-reorder-event", "invalid-reorder-policy", "reorder-ids-duplicate"],
       "replacement": { "package": "@sectile/core", "subpath": "./reorder" },
-      "removalReason": "Handle move-items in exhaustive SequenceReorderEvent switches. Index-backed cohort helpers support sequence and tree batch interactions."
+      "removalReason": "Handle move-items in exhaustive SequenceReorderEvent switches. A move before one of the items that it moves goes before the next one that stays, in place of a refusal, and the published patch covers only the places that changed. The cohort helpers leave out identities that are not there. stepSequenceReorder and stepTreeReorder name the next place for a key. Tree states and commands carry the type of the caller's records and hold the records themselves in place of frozen copies; one that goes under another parent is a new record with all its fields. synchronizeTreeReorderState takes other records and keeps the hierarchy while every node keeps its place. An unknown event is refused with invalid-reorder-event, a wrong policy with invalid-reorder-policy, and a repeated identity with reorder-ids-duplicate in place of reorder-tree-ids-duplicate."
     },
     {
       "id": "WI-014:tree-observations",

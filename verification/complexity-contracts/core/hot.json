@@ -1901,12 +1901,35 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "A canonical state retains its Sequence owner. A single move resolves its source and target through the index, creates one move overlay in O(1), and materializes the ids snapshot once. A batch captures at most n IDs, validates through the same index, and constructs one replacement order with a linear pass. A no-op preserves state identity.",
-        "adversarialWitness": "A getter-backed move proves the discriminant, source, and target are each observed once while a maximum-size first-to-last move still performs two indexed lookups, one overlay, and one full output materialization.",
+        "proof": "A canonical state retains its Sequence owner. Every event becomes one move of j <= n items before an anchor, read once and resolved through the index. Items that stand together move as one range, one overlay in O(1) beyond the j lookups; items that stand apart are gathered with one linear pass, whose equal ends are left out of the patch. The ids snapshot is materialized once. A move that changes nothing keeps the state identity and publishes nothing.",
+        "adversarialWitness": "A getter-backed move proves the discriminant, source, and target are each observed once while a maximum-size first-to-last move still performs two indexed lookups, one overlay, and one full output materialization. A model test compares every move of small lists with an order built by hand, anchors among the moved items included, and applies each published patch to the order before it.",
         "fullScan": {
           "allowed": true,
           "rationale": "Only the public full ordered output has a linear lower bound; source and target lookup do not scan."
         }
+      }
+    },
+    {
+      "id": "reorder.step",
+      "inherits": "linear-v1",
+      "source": "packages/core/src/reorder.ts",
+      "benchmarkIDs": ["VAL-019:tree-reorder-availability-work"],
+      "specificationCeiling": "O(c) in a list; O(k + p(c log c + s)) in a tree",
+      "contract": {
+        "variables": [
+          { "name": "c", "meaning": "moved identities", "ceiling": "c <= Sequence maxItems or Tree maxItems" },
+          { "name": "p", "meaning": "places that the policies refuse before the one that is named; one for a step along the siblings and for inward", "ceiling": "ancestors of the place, or siblings of its parent" },
+          { "name": "s", "meaning": "moved subtree nodes visited by the optional depth policy", "ceiling": "s <= Tree maxItems" },
+          { "name": "k", "meaning": "children admitted into a cold child view", "ceiling": "k <= Tree maxItems" }
+        ],
+        "time": { "bound": "O(k + p(c log c + s))", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(c)", "output": "O(1)", "retained": "O(k)" },
+        "resources": { "allocations": "O(p c + k)", "cacheEntries": "O(k)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "A step captures the moved identities once, finds its place through the index and passes over at most c of them. It names one event and builds neither an order nor a tree. In a tree each named place goes through the admission of the reducer; only outward, previous-parent and next-parent name a further one after a refusal.",
+        "adversarialWitness": "Model tests take every step from every place of small lists and forests and compare the result with the place worked out from the children that stay, with every parent refused in turn.",
+        "evidence": ["packages/core/tests/runtime/reorder.test.mjs"],
+        "assumptions": ["State is canonical; application callback CPU is excluded."],
+        "fullScan": { "allowed": false, "rationale": "Only the moved identities, the refused places and their moved subtrees are visited." }
       }
     },
     {
@@ -1988,7 +2011,7 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "A canonical state retains the current Tree and input-order index. Caller-owned source, parent, and optional sibling target are captured once. Single moves use indexed resolution. Batch moves capture j <= n unique roots once, validate disjoint subtree intervals with one preorder pass, and preserve supplied root order with one input-order output pass. Optional constraints capture policy fields once, check preserved roots and permissions per moved root, scan at most n disjoint subtree nodes for depth, and query increasing destination capacity once from the existing Tree's child Sequence count. The first destination view may cost O(k) for k children; subsequent reads borrow it in O(1), and permission refusal precedes that admission. No next Tree/output vector is built on rejection. One output vector and exactly one next Tree are constructed on acceptance; O(n+j) remains O(n) because j <= n, excluding application callback CPU. Empty and unchanged sibling placement return the existing state.",
+        "proof": "A canonical state retains the current Tree and input-order index. Caller-owned source, parent, and optional sibling target are captured once. Every event becomes one move of j <= n unique roots, captured once; more than one validates disjoint subtree intervals with one preorder pass, and one input-order output pass keeps the supplied root order. Optional constraints capture policy fields once, check preserved roots and permissions per moved root, scan at most n disjoint subtree nodes for depth, and query increasing destination capacity once from the existing Tree's child Sequence count. The first destination view may cost O(k) for k children; subsequent reads borrow it in O(1), and permission refusal precedes that admission. No next Tree/output vector is built on rejection. One output vector and exactly one next Tree are constructed on acceptance; O(n+j) remains O(n) because j <= n, excluding application callback CPU. Empty and unchanged sibling placement return the existing state.",
         "adversarialWitness": "Getter-backed single/batch moves and policies observe each caller field/ID once. Ordered multi-root moves retain descendants and reject overlap, duplicates, cycles, missing IDs and invalid anchors atomically. Dense transfers at16/128/4096 roots, both unrestricted and constrained, bound Map writes by16*(n+2), ruling out one next Tree per root. Permission rejection writes0 Maps; depth covers complete moved subtrees, mixed-source capacity counts only incoming roots, and overfull local reordering remains possible. Reorder tests also cover unchanged interleaved records and structural caller admission.",
         "fullScan": {
           "allowed": true,

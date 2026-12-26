@@ -2179,7 +2179,7 @@
         },
         "data-transfer": {
           "reason": "Native string-format admission and drag/drop effects share one browser DataTransfer owner over existing Core result/text and DOM attribute/gesture lifetimes.",
-          "allows": ["data-transfer", "interaction-attributes", "foundation"]
+          "allows": ["data-transfer", "interaction-attributes", "interaction-keyboard", "foundation"]
         },
         "image": {
           "reason": "One native image resource observation owns load/error listeners, revocable decode tickets and source invalidation without source, presentation or portable geometry ownership.",
@@ -2930,7 +2930,7 @@
         },
         "form-file-input": {
           "reason": "Native file event, controlled FileList effects and bounded input/form/drop resource ownership; metadata policy remains Form.",
-          "allows": ["form-file-input", "form-native-files", "form-reset-dispatch", "interaction-attributes"]
+          "allows": ["form-file-input", "form-native-files", "form-reset-dispatch", "interaction-attributes", "foundation"]
         },
         "form-file-upload": {
           "reason": "Single-file adapter execution, AbortController/disposer and revocable Promise/progress ownership over canonical Form upload transitions.",
@@ -3252,6 +3252,7 @@
         },
         "src/interaction/clock.ts": { "role": "foundation", "kind": "owner" },
         "src/interaction/gesture.ts": { "role": "foundation", "kind": "owner" },
+        "src/interaction/drag-presence.ts": { "role": "foundation", "kind": "owner" },
         "src/interaction/press-repeat.ts": { "role": "foundation", "kind": "owner" },
         "src/overlay/focus.ts": { "role": "overlay-focus", "kind": "owner" },
         "src/overlay/open-change.ts": { "role": "overlay-open-change", "kind": "owner" },

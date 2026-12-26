@@ -985,6 +985,9 @@
         "getSequenceReorderOrder",
         "getTreeReorderCohort",
         "getTreeReorderHierarchy",
+        "stepSequenceReorder",
+        "stepTreeReorder",
+        "synchronizeTreeReorderState",
         "tryCreateSequenceReorderState",
         "tryCreateTreeReorderState"
       ],

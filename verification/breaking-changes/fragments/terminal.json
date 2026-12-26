@@ -398,6 +398,14 @@
       "removalReason": "Changes as ./slider does. With orientation vertical the down arrow and Page Down go down."
     },
     {
+      "id": "terminal-reorder-records",
+      "change": "signature-changed",
+      "before": { "subpath": "./reorder" },
+      "symbols": ["TerminalTreeReorderOptions", "TerminalTreeReorderConnection", "createReorder", "tryCreateReorder", "syncOrder"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./reorder" },
+      "removalReason": "Tree options and connections carry the type of the caller's records, and a moved record keeps its fields. syncOrder takes records of that type. The keys take the same steps as in the DOM: a key without a place returns false, and onUpdate runs once for a change."
+    },
+    {
       "id": "pagination-unknown-total",
       "change": "signature-changed",
       "before": { "subpath": "./pagination" },
