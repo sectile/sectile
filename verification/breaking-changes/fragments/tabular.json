@@ -6,25 +6,25 @@
       "id": "WI-014:root-request-generation-contract",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["TabularLimits.maxLiveRequestGenerations", "TabularLimitErrorCode.live-request-generation-ceiling-exceeded", "TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "TabularViewResponse.hasRow"],
+      "symbols": ["TabularLimits.maxLiveRequestGenerations", "TabularLimitErrorCode.live-request-generation-ceiling-exceeded", "TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "TabularViewResponse.hasRow", "TabularEvent", "TabularUpdate", "applyTabularEvent", "reconcileTabularState"],
       "replacement": { "package": "@sectile/tabular", "subpath": "." },
-      "removalReason": "The names of ./model and ./source that changed there changed here as well."
+      "removalReason": "The names of ./model and ./source that changed there changed here as well. applyTabularEvent, reconcileTabularState, controlledSubset and their types are gone: use a table profile or its controller."
     },
     {
       "id": "WI-014:model-request-generation-contract",
       "change": "signature-changed",
       "before": { "subpath": "./model" },
-      "symbols": ["TabularLimits.maxLiveRequestGenerations", "TabularLimitErrorCode.live-request-generation-ceiling-exceeded", "TabularLeafRow.contextOnly declaration closure", "expansion of unknown rows"],
+      "symbols": ["TabularLimits.maxLiveRequestGenerations", "TabularLimitErrorCode.live-request-generation-ceiling-exceeded", "TabularLeafRow.contextOnly declaration closure", "expansion of unknown rows", "applyTabularEvent", "reconcileTabularState", "TabularColumn leading", "string IDs", "projectTabularColumnPartitions", "stale-request"],
       "replacement": { "package": "@sectile/tabular", "subpath": "./model" },
-      "removalReason": "An expanded ID that names no group opens nothing instead of being refused. getTabularCellValue reads the value of a cell and getTabularRowKey names a row, for hosts that draw them."
+      "removalReason": "An expanded ID that names no group opens nothing instead of being refused. getTabularCellValue reads the value of a cell and getTabularRowKey names a row, for hosts that draw them. applyTabularEvent and reconcileTabularState are gone: use a table profile. An ID of a row, a column or a group is text. A column with leading: true stays before every other one. A new column takes its place beside its neighbour in the schema. An answer about the selection of a group that belongs to an older request is refused with stale-request. The columns of a table are divided by projectTabularColumnPartitions. The code uncontrolled-value-update is gone, and page sizes above maxRows are refused."
     },
     {
       "id": "WI-014:source-request-generation-contract",
       "change": "signature-changed",
       "before": { "subpath": "./source" },
-      "symbols": ["Partial<TabularLimits>.maxLiveRequestGenerations", "TabularLeafRow.contextOnly declaration closure", "answers for a page past the end", "TabularViewResponse.hasRow", "totals of a cursor list", "revisions of a client source"],
+      "symbols": ["Partial<TabularLimits>.maxLiveRequestGenerations", "TabularLeafRow.contextOnly declaration closure", "answers for a page past the end", "TabularViewResponse.hasRow", "totals of a cursor list", "revisions of a client source", "duplicate-identity", "cursors after the first page"],
       "replacement": { "package": "@sectile/tabular", "subpath": "./source" },
-      "removalReason": "A page past the end of a list is a page without rows instead of a rejected answer, and the table asks for one that exists. Pages of an unknown total are known by their cursors or by hasNextPage. A cursor list takes the totals as they are told. A client source answers every generation of its table, counts one revision for a changed view, and keeps its filtered and sorted rows while the parts of the query that made them stay the same. An answer may tell through hasRow which rows its source has, so that the selected and expanded ones that are gone leave the table."
+      "removalReason": "A page past the end of a list is a page without rows instead of a rejected answer, and the table asks for one that exists. Pages of an unknown total are known by their cursors or by hasNextPage. A cursor list takes the totals as they are told. A client source answers every generation of its table, counts one revision for a changed view, and keeps its filtered and sorted rows while the parts of the query that made them stay the same. An answer may tell through hasRow which rows its source has, so that the selected and expanded ones that are gone leave the table. A header leaf that is named twice is refused with duplicate-identity, and rows that are no list with response-envelope-mismatch."
     },
     {
       "id": "WI-010:data-table-virtual-cross-extent",
@@ -38,25 +38,25 @@
       "id": "WI-032:data-grid-selection-expression-closure",
       "change": "signature-changed",
       "before": { "subpath": "./data-grid" },
-      "symbols": ["TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "edits of an owned cell", "exportCSV over missing rows"],
+      "symbols": ["TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "edits of an owned cell", "exportCSV over missing rows", "applyDataGridEvent"],
       "replacement": { "package": "@sectile/tabular", "subpath": "./data-grid" },
-      "removalReason": "A grid keeps what it changed itself at once and tells the owner of its state when that is taken up. An export fails when rows of the view are not loaded instead of leaving them out. Rows that the source removed leave the selection and the open details: their callbacks tell so, and an owner of either is only asked. A hidden column no longer keeps the grid from taking other columns."
+      "removalReason": "A grid keeps what it changed itself at once and tells the owner of its state when that is taken up. An export fails when rows of the view are not loaded instead of leaving them out. Rows that the source removed leave the selection and the open details: their callbacks tell so, and an owner of either is only asked. A hidden column no longer keeps the grid from taking other columns. applyDataGridEvent is gone: use createDataGrid. The commands of an event come in the order grid, table, callbacks of the table, callbacks of the grid. The other rules change as those of ./data-table do."
     },
     {
       "id": "WI-032:data-table-selection-expression",
       "change": "signature-changed",
       "before": { "subpath": "./data-table" },
-      "symbols": ["rowSelectionContains", "TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "rows that the source removed"],
+      "symbols": ["rowSelectionContains", "TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "rows that the source removed", "applyDataTableEvent sync-controlled", "set-row-expanded", "controlled values", "moved"],
       "replacement": { "package": "@sectile/tabular", "subpath": "./data-table" },
-      "removalReason": "Rows that the source removed leave the selection and the open details: their callbacks tell so, and an owner of either is only asked."
+      "removalReason": "Rows that the source removed leave the selection and the open details: their callbacks tell so, and an owner of either is only asked. set-row-expanded opens or closes one row as in the grids, and the order of the open groups says nothing. An event that changes nothing gives the state itself and tells nothing. replace-source and reset tell only the values that differ, and replace-source forgets the revision of the former columns. A page move that is canceled leaves the rows as current as they were. The page and the selection that follow from an owned query are told to their owners. A refused step has the class transition-rejection, and a resource-rejection stays one."
     },
     {
       "id": "WI-032:data-tree-grid-selection-expression-closure",
       "change": "signature-changed",
       "before": { "subpath": "./data-tree-grid" },
-      "symbols": ["TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "edits of an owned cell", "exportCSV over missing rows"],
+      "symbols": ["TabularRowSelection declaration closure", "TabularLeafRow.contextOnly declaration closure", "edits of an owned cell", "exportCSV over missing rows", "applyDataTreeGridEvent"],
       "replacement": { "package": "@sectile/tabular", "subpath": "./data-tree-grid" },
-      "removalReason": "It changes as ./data-grid does."
+      "removalReason": "It changes as ./data-grid does. applyDataTreeGridEvent is gone: use createDataTreeGrid."
     },
     {
       "id": "WI-002:query-canonicalization-closure",

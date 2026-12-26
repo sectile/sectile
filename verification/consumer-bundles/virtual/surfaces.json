@@ -75,7 +75,8 @@
         "anchorForPlan",
         "normalizeQuery",
         "placedIn",
-        "pointDelta"
+        "pointDelta",
+        "scrollTargetViewport"
       ],
       "typeBearing": true,
       "optionalPeer": null,

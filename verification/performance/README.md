@@ -13,7 +13,7 @@ narrow it further.
 
 ```sh
 pnpm performance:check -- chart --type projection
-pnpm performance:check -- core --type query --domain metric-index
+pnpm performance:check -- core --type query --domain selection-expression
 pnpm performance:check -- virtual --type mutation --domain spatial
 pnpm performance:check -- core --evidence allocation
 pnpm performance:compare -- tabular --type query
@@ -43,7 +43,7 @@ one shard.
 ```sh
 pnpm performance:certify
 pnpm performance:certify -- chart --type projection
-pnpm performance:certify -- core --type query --domain metric-index --scale scaling
+pnpm performance:certify -- core --type query --domain selection-expression --scale scaling
 pnpm performance:record
 pnpm performance:record -- chart --type projection
 pnpm performance:record -- chart --profile screening --scale representative --evidence timing

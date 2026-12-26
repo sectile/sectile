@@ -47,7 +47,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "9550c67dc09d67e4d1583c47cbd5b412f7c2a2275a26205e1f5a12c38cb2dea9",
+  "fingerprint": "c9f6e6ab7fe1a50682f7888f42fd305205113bf4737f7bc2d5158faaed596363",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -55,7 +55,7 @@
     },
     {
       "path": "dist/interchange/csv.d.ts",
-      "sha256": "996bbf146b5bb958c4f107ab5e108ef21a1d9935dd67e7b3f0f9386fa6a9980d"
+      "sha256": "1ca0b0e20f636874c885efa345054a439fa30064c0323d93cda02c019a768eac"
     },
     {
       "path": "dist/interchange/export.d.ts",
@@ -75,23 +75,23 @@
     },
     {
       "path": "dist/interchange/text.d.ts",
-      "sha256": "64cc8faea583d447b55974fdd8227c1063f02a7d2c99dc812ee84fa58b5c1f6c"
+      "sha256": "99e6cd23a37c202f6b8b0c303beb3e8545e8f470cbb6454b7597f7e9f55cf02a"
     },
     {
       "path": "dist/model/access.d.ts",
-      "sha256": "5e528f8533588923a56a91576a6a8710c1d98dff84177c114cc27e5b916f5989"
+      "sha256": "6c9a58e1b1e2642e9b377a60f8d22d9760523bde6c95d081f8d31ef8537b8ab5"
     },
     {
       "path": "dist/model/cell-values.d.ts",
-      "sha256": "ff78c8fab19f34096948428834dfb79fc9c16f8b07286561a54a8a47b0543e20"
+      "sha256": "9a1c67eb51e3c0719c3984fdda3a73182d806cc15ea51b8a5fabe7d25df6987d"
     },
     {
       "path": "dist/model/columns.d.ts",
-      "sha256": "6e3943531f4b4b191ce18885683c2ac7e4dfeec188965e6a801d4c83ea22c7e0"
+      "sha256": "7166913b28f767ef98b2980e98a7d6db29447e61879b631d0c31ee26977d0976"
     },
     {
       "path": "dist/model/commits.d.ts",
-      "sha256": "f631535ce27e881e3c6ccf586ea5d91c141119f342a15be5be08eceb1f3f4075"
+      "sha256": "0e7e2d72e120b2349495ec3ddf59940a98b993daf6929fc9eea9ff6ca95cdad6"
     },
     {
       "path": "dist/model/display-status.d.ts",
@@ -99,15 +99,15 @@
     },
     {
       "path": "dist/model/group-selection.d.ts",
-      "sha256": "72c8545a5492cc2fdfeaf7d216f9a5bbc9ca2f1edfc45a36e3298ae18b15c26d"
+      "sha256": "84beb24b855dc59fc6cc38559f2873c6e6b02bf7945f3e05c1e1cfe9ca72fdfb"
     },
     {
       "path": "dist/model/model.d.ts",
-      "sha256": "9cb727f9a99839fe1f6679df97003d63f9872c115027c8c67b6673658489ed3f"
+      "sha256": "e3de2bee955a16b424e6a1fa49c74707f77c0c0b7ea746726a8c5f2e5073d582"
     },
     {
       "path": "dist/model/selection.d.ts",
-      "sha256": "a5f442b12d7c6be93afcadb298524285bd9b975e017896c2a4ffd60639a9ae2a"
+      "sha256": "dee998d68cd33149f2a70c74424fa86c4adf98ded8a937192a18da4abcea584b"
     },
     {
       "path": "dist/model/spans.d.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "dist/model/window.d.ts",
-      "sha256": "fb3967a4c943a6e1985a508dab788497e0cefff44ec5ff5449dcee0196045a4a"
+      "sha256": "9d012b0c57fef35c3e35f36bc5e5dcb446a01a96b3e921218b15d86e56d2f319"
     },
     {
       "path": "dist/policies.d.ts",
@@ -123,19 +123,19 @@
     },
     {
       "path": "dist/profiles/data-grid.d.ts",
-      "sha256": "5028e99c3810c24116de541f849816a70e3cc067adf1a133ae6da4ca1adc61d2"
+      "sha256": "a7c2248795470f1e797dfc86ae1ba253e95cfc3659b43851429e9803d58758aa"
     },
     {
       "path": "dist/profiles/data-table.d.ts",
-      "sha256": "069389d9f0030219e552d17db5937f19ca45d8fab7bc4a8f22b3c50924d0ad62"
+      "sha256": "100c502a6eb4f10fa78d20c10f8f22d000eb9c468476a6f6ad951913d1c8cae2"
     },
     {
       "path": "dist/profiles/data-tree-grid.d.ts",
-      "sha256": "0454fcca571b017af661ad8f5d07f207a83e1980a513e2f9916475576c0128f9"
+      "sha256": "c290ef82cc55ed06efb3f7f84eca75f17e7c9f171d75d29093b50f99b0caa39c"
     },
     {
       "path": "dist/profiles/grid.d.ts",
-      "sha256": "bbc11b06895f71b24c9103f9bf1ab860f500089458f3d1b059d7af2e3007f406"
+      "sha256": "1e5540669b44167296d8f6c2353b4b71a574e86560d3bb2eef01d02bfa21058c"
     },
     {
       "path": "dist/source/params.d.ts",
@@ -151,7 +151,7 @@
     },
     {
       "path": "dist/tabular.contracts.d.ts",
-      "sha256": "e7ff1c53cd54c2b0e4fb3d74a95bb6516d974155481e88fbfa5a452d50f9bf49"
+      "sha256": "431ab12a13b9a5a285a3fa2870bf78c29e7f19f7f086efb97497aac79ab1f0e6"
     },
     {
       "path": "dist/virtual.d.ts",

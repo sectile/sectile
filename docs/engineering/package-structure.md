@@ -914,10 +914,8 @@ delegate to Core. The state of popups, disclosures and checked controls, the ord
 of their callbacks and their errors belong to the controllers of Core.
 
 Role rules keep each support family below public controls and separate from
-unrelated helper families. The semantic-authority inventory covers the overlay,
-choice, scalar, text and Temporal support roots. The regrouping changes private
-import paths while preserving public exports, algorithms and distribution
-budgets.
+unrelated helper families. The regrouping changes private import paths while
+preserving public exports, algorithms and distribution budgets.
 
 ## Vue Form ownership
 

@@ -525,36 +525,6 @@
       ]
     },
     {
-      "subpath": "./index-span",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "DEFAULT_MAX_SPANS",
-        "clampIndexSpan",
-        "clampIndexSpanSet",
-        "containsIndex",
-        "containsIndexInSpanSet",
-        "createIndexSpan",
-        "createIndexSpanSet",
-        "intersectIndexSpanSets",
-        "resizeIndexSpan",
-        "resizeIndexSpanSet",
-        "subtractIndexSpanSets",
-        "translateIndexSpan",
-        "translateIndexSpanSet",
-        "tryCreateIndexSpan",
-        "tryCreateIndexSpanSet",
-        "unionIndexSpanSets"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": null,
-      "fixtureModes": [
-        "side-effect",
-        "named"
-      ]
-    },
-    {
       "subpath": "./interaction",
       "classification": "named-subpath",
       "platform": "browser",
@@ -716,27 +686,6 @@
       "rootEquivalentExport": null,
       "fixtureModes": [
         "side-effect"
-      ]
-    },
-    {
-      "subpath": "./metric-index",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "DEFAULT_MAX_METRIC_COORDINATE_MAGNITUDE",
-        "DEFAULT_MAX_METRIC_DIMENSIONS",
-        "DEFAULT_MAX_METRIC_ITEMS",
-        "MAX_METRIC_DIMENSIONS",
-        "MAX_METRIC_ITEMS",
-        "createMetricIndex",
-        "tryCreateMetricIndex"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": null,
-      "fixtureModes": [
-        "side-effect",
-        "named"
       ]
     },
     {
@@ -1020,6 +969,7 @@
       "platform": "browser",
       "runtimeExports": [
         "SectileResultError",
+        "asTransitionRejection",
         "failResult",
         "okResult",
         "unwrap"
@@ -1079,7 +1029,8 @@
         "reconcileSelection",
         "selectInterval",
         "selectOne",
-        "toggleMultipleSelection"
+        "toggleMultipleSelection",
+        "tryCreateSelectionState"
       ],
       "typeBearing": true,
       "optionalPeer": null,

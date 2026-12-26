@@ -48,6 +48,22 @@
     "SEL-07": "tests/state/selection.reference-law.test.mjs",
     "SEL-08": "tests/state/selection.reference-law.test.mjs",
     "SEL-09": "tests/state/selection.reference-law.test.mjs",
+    "CUR-01": "tests/state/cursor.reference-law.test.mjs",
+    "CUR-02": "tests/state/cursor.reference-law.test.mjs",
+    "CUR-03": "tests/state/cursor.reference-law.test.mjs",
+    "CUR-04": "tests/state/cursor.reference-law.test.mjs",
+    "TXT-01": "tests/editing/text.reference-law.test.mjs",
+    "TXT-02": "tests/editing/text.reference-law.test.mjs",
+    "TXT-03": "tests/editing/text.reference-law.test.mjs",
+    "TXT-04": "tests/editing/text.reference-law.test.mjs",
+    "TXT-05": "tests/editing/text.reference-law.test.mjs",
+    "TXT-06": "tests/editing/text.reference-law.test.mjs",
+    "TXT-07": "tests/editing/text.reference-law.test.mjs",
+    "TXT-08": "tests/editing/text.reference-law.test.mjs",
+    "TXT-09": "tests/editing/text.reference-law.test.mjs",
+    "TXT-10": "tests/editing/text.reference-law.test.mjs",
+    "TXT-11": "tests/editing/text.reference-law.test.mjs",
+    "TXT-12": "tests/editing/text.reference-law.test.mjs",
     "LAY-01": "tests/runtime/layer-stack.test.mjs",
     "LAY-02": "tests/runtime/layer-stack.test.mjs",
     "LAY-03": "tests/runtime/layer-stack.test.mjs",
@@ -63,6 +79,5 @@
     "ORD-02": "tests/runtime/reorder.test.mjs",
     "ORD-03": "tests/runtime/reorder.test.mjs",
     "ORD-04": "tests/runtime/reorder.test.mjs"
-  },
-  "differentialEvidence": "tests/differential/optimized-differential.test.mjs"
+  }
 }

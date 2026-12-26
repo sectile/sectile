@@ -103,10 +103,6 @@
       "types": "dist/identity.d.ts"
     },
     {
-      "subpath": "./index-span",
-      "types": "dist/structures/index-span.d.ts"
-    },
-    {
       "subpath": "./interaction",
       "types": "dist/interaction.d.ts"
     },
@@ -141,10 +137,6 @@
     {
       "subpath": "./meter-group",
       "types": "dist/meter-group.d.ts"
-    },
-    {
-      "subpath": "./metric-index",
-      "types": "dist/structures/metric-index.d.ts"
     },
     {
       "subpath": "./multi-thumb-slider",
@@ -319,11 +311,11 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "33d03d7ac42e4c6a86c7ad00de4ba60f8aaf36efc2e69290205cff661793b63c",
+  "fingerprint": "0e3db96d56a5bf0f86e0eec13d7619aaea7ac22877b2949a34d80c55de013195",
   "files": [
     {
       "path": "dist/accordion.d.ts",
-      "sha256": "f44da8c58782888f59a8c459f733e1f1344ff5b8382dcf1b7f1870f8d8df3ae7"
+      "sha256": "88959b9c0419c63cc01936b1eed15f7a62ab040ce971c43188e8b6e8334d1927"
     },
     {
       "path": "dist/adapter-runtime.d.ts",
@@ -335,15 +327,15 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "dbc00b41b7cbca172e3ab9bd8821538b9ea4418ab3a57a20a6238866fe92d50e"
+      "sha256": "d9d61c203b2e26fd0b7b95bac7745359bf11569425ea37f63a02692a7201b525"
     },
     {
       "path": "dist/cascade-list.d.ts",
-      "sha256": "1d303a61833e9edc8168bef23e31664d8737b0e0d66930770239931a1334264a"
+      "sha256": "ebae1b1b70e7acfd41453d5bbe4b9108272376a5fc828e1ccfff120c8f13fbca"
     },
     {
       "path": "dist/cascade-select.d.ts",
-      "sha256": "cfb457cb17d9dbee13c1108ba1d9c49435bceb636a8221d729533dd2d219630c"
+      "sha256": "77f54b31c418b9df2c916814a6f55a99a10b11abce5fccf8a4ded35220328b49"
     },
     {
       "path": "dist/cell-controller.d.ts",
@@ -351,7 +343,7 @@
     },
     {
       "path": "dist/checkbox-group.d.ts",
-      "sha256": "23c89f728b9cf4e2947c3482c4e819097d8672e2061a6957a6e2d7ebd3b46d9d"
+      "sha256": "6d658ccc2cec7ae24320aa600ceedf9141a065383c8febaa3b1e27066b68efbc"
     },
     {
       "path": "dist/checkbox.d.ts",
@@ -371,7 +363,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "5e54faaabfb2935c190af4c390cf962f6b9adfd56b09498b44baa263ce5f3076"
+      "sha256": "f42469d79ceaaf125853d6e0c5af9f87be247888005d6bdc828f5a6b45934fad"
     },
     {
       "path": "dist/data-source.d.ts",
@@ -411,15 +403,15 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "cff01ee3f17b5c71fb49789d7105c09f26f00549254b15cf83bcd9425ef91641"
+      "sha256": "c9c9f06167ca8c993c37307e2d96573883b95aa1da127c0639371060dd3ef872"
     },
     {
       "path": "dist/feed.d.ts",
-      "sha256": "0779c96823e716ae3e875ccaacd6dd874e23084263e47b921ba99ce0d36168ee"
+      "sha256": "05d1228c07d54f5c460628f57d0d7abf1d1a6c237e969dd792461bada8bba5d0"
     },
     {
       "path": "dist/grid-control.d.ts",
-      "sha256": "dd75ed50392a57c6a20e1e63c635ec23fa74a239281611e3655832717fa72a07"
+      "sha256": "b35a8198d7e3bf19eed782641a6c03b5eed4eb174e8d57979417fc7bff2c331c"
     },
     {
       "path": "dist/identity.d.ts",
@@ -435,7 +427,7 @@
     },
     {
       "path": "dist/internal/composites/cascade-choice.composite.d.ts",
-      "sha256": "b0689935bb47e2533e9f2c3cabfc4a7514a37d21372dbd4e8d988ef30392881e"
+      "sha256": "22a8d58ee1f521bc7bbea0330d75f6ed0ac617665fbc4401ff789a40426262b3"
     },
     {
       "path": "dist/internal/composites/combobox.composite.d.ts",
@@ -443,23 +435,23 @@
     },
     {
       "path": "dist/internal/composites/grid-control.composite.d.ts",
-      "sha256": "7457ac7fe85d8a09d90fa0f568d4bab8339f0d2f953e91ecfe4b2d694b91e5d6"
+      "sha256": "1b8c51263fac7d1deed0cd981bde3ff38d3e47ae13d5a8567c527c4b01b4a83a"
     },
     {
       "path": "dist/internal/composites/linear-action.composite.d.ts",
-      "sha256": "d7123c6188e2273f847899a1549ecf17eb1eb8feea1114b2fbd9445ebaf76f9c"
+      "sha256": "1e55300b7e54a98bde26019026ddc41434afeacd21cbd7d8324cd87aa9cf54f0"
     },
     {
       "path": "dist/internal/composites/linear-choice.composite.d.ts",
-      "sha256": "e1a83a2ba16db7b9fee90252228a6345c8332d244e7e6d22a7fd8d7fc2ff5759"
+      "sha256": "220da1d2c3426215e58465a9d973caeda3cabee6bd7c0a450ff864392f03b293"
     },
     {
       "path": "dist/internal/composites/listbox.composite.d.ts",
-      "sha256": "f30dd64c6dc643814b4b0ffb7b1abc31445f1825857ec113e3a00699d0a84fe7"
+      "sha256": "2f88d2cec7d6106447dd37a31a8b0e3cb2c32be1ec27acf5de284f9d670ec117"
     },
     {
       "path": "dist/internal/composites/menu.composite.d.ts",
-      "sha256": "f6c70435d15274227c7e28efdced7529f3cbe95ccd725e7066fb38065ebaa867"
+      "sha256": "6f019914931734b12f6065d4fd4f145276bdee06ac1889ac7992092645aff047"
     },
     {
       "path": "dist/internal/composites/meter.composite.d.ts",
@@ -487,7 +479,7 @@
     },
     {
       "path": "dist/internal/composites/tree-view.composite.d.ts",
-      "sha256": "db6a633688e24a28df1257012aa2de5df239304daf6fa0eeefddc680143f3349"
+      "sha256": "6a1c6aef2e7cbde24ce4e5ed4cf28bae3835d7a3a135a87de27e8ad94ae85a2a"
     },
     {
       "path": "dist/internal/editing/calculator.editing.d.ts",
@@ -515,11 +507,11 @@
     },
     {
       "path": "dist/internal/kernel/foundation.d.ts",
-      "sha256": "b0d2fb9a0285e99c06963f229c4c612e9db9bba57b2d29e47a8bf462ce0abf9e"
+      "sha256": "49012ba0ef98902ad8f06f62269d6d1be26f49feb6d6516a38005f01521fce59"
     },
     {
       "path": "dist/internal/kernel/indexed-sequence.d.ts",
-      "sha256": "80216d0a2c2afad3fee00fd97a541f53934e32e6a59ef1c379104da30902cdd9"
+      "sha256": "b6accb143ad3ca61c26993fe75466b63df71fc86d55799595e272bfbd991f255"
     },
     {
       "path": "dist/internal/kernel/machine.d.ts",
@@ -547,7 +539,7 @@
     },
     {
       "path": "dist/internal/state/expansion.state.d.ts",
-      "sha256": "ec40b8390731e0533c63eec5a8dd480bc03f94e70ad8a61ca4d2d150662ee5e5"
+      "sha256": "1a06d6bf0b3ace3a55cfc4a6b672503c6f10150e9e93c03224d135ab3f1c9ad0"
     },
     {
       "path": "dist/internal/state/open.state.d.ts",
@@ -563,23 +555,23 @@
     },
     {
       "path": "dist/layer-stack.d.ts",
-      "sha256": "7a3d57b269a48a6e7e37c23024d91dcde5632cdcc72c79566fb484dc82ae552c"
+      "sha256": "add8eb03fc2559ae8c0d67c3531d3153066e470f8a2ab603eb4e7e64caefe268"
     },
     {
       "path": "dist/listbox.d.ts",
-      "sha256": "c4297ecd37903ddb4bc8be1df4d256dfd268bf20e964ced0296bfd42fed9f798"
+      "sha256": "b3f53738da23d52e886daf968dae77893367cf08cfcac0430fa54072a696a884"
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "4ca7e01443913939e82aaeb6bdbb2a37b498eea765ef2d655f75d727cd864040"
+      "sha256": "23455e0f236fcaba72167176f4adf408fb583aa45a2bd82fbdd7d5e7e459b621"
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "8e94536e71c237ad6dfe1b8e38035ea1890116d28677738820dc1b78795c84c9"
+      "sha256": "983c6adf07f0493080f7c68328ffe1da5fd521a9848f21c883e0e7552c68f77a"
     },
     {
       "path": "dist/menubar.d.ts",
-      "sha256": "083caacf20b6f72468eadf2c66440492723d66506344ea318d89b88ddb1ad8ba"
+      "sha256": "bbcab7e7db897ce8f1457e8bea6ea2a990be2bcaa779af63f2de1d78d03dcb4c"
     },
     {
       "path": "dist/meter-group.d.ts",
@@ -591,11 +583,11 @@
     },
     {
       "path": "dist/multi-thumb-slider.d.ts",
-      "sha256": "d2d6217d08f8882d18c3f18c08c424ad3a01c8845559b91918766b6a09869fec"
+      "sha256": "ec64a2ee5c903214d99474031d23e1f2c478cfe3e5da7a5deaa58786d5346afa"
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "908bfb4054131cbca47dc926520a67a6c873f6f8d1b13738ec75307a6e2382dc"
+      "sha256": "d69a1842647ec2cc8933f911dcf52117f9b984f8fc0a01178a18eede1cd48d88"
     },
     {
       "path": "dist/number-field.d.ts",
@@ -607,7 +599,7 @@
     },
     {
       "path": "dist/page-source.d.ts",
-      "sha256": "ce46a776ba26b9a77a9649931fb42fb29067db2147f8cd80eb25eb6724977b44"
+      "sha256": "04082bde4e33d4327c7729ff8e997f2138415ac21537f944c13662ff8eeeb7ed"
     },
     {
       "path": "dist/pagination.d.ts",
@@ -635,7 +627,7 @@
     },
     {
       "path": "dist/radio-group.d.ts",
-      "sha256": "b7b89d14d8a09653cee03da5e1430b4bae2ec922d0cb501d88bdb7a03cd05d3b"
+      "sha256": "1d9b09bad8dd1a1b5e3c71ed6c0b777b32462488745831f555260de595d2659a"
     },
     {
       "path": "dist/reorder.d.ts",
@@ -643,7 +635,7 @@
     },
     {
       "path": "dist/result.d.ts",
-      "sha256": "58951dcc7de752ee95986ed6841b80a1857177ce65d7d38d40d913ccb356d971"
+      "sha256": "86402ca5011f8bd28c1b438dd9dc3642326f6b4550e2d786057974b1a815d73f"
     },
     {
       "path": "dist/revision.d.ts",
@@ -651,15 +643,15 @@
     },
     {
       "path": "dist/select.d.ts",
-      "sha256": "762a0e1dc12541318b7aa0ae87cde34c1ab1c9a32adfc9b80e7998ebeb7b5f2e"
+      "sha256": "3bf1d13b05720ef4f68eb0df3afb3662bb5e28cdfa6b5c57e5894eca6d6eb584"
     },
     {
       "path": "dist/selection.d.ts",
-      "sha256": "6742ca262a742079585442f48f7cb2722aa2dee39fcacd25f8cab977479e883e"
+      "sha256": "038769980250648adbd4d177ac5c4228b31e92157bccff87cd9fcf3894db5b8d"
     },
     {
       "path": "dist/shared.d.ts",
-      "sha256": "e62793e7fb4a4f6e377c19babbba4c071efc078853b0d89a08becd831fda822b"
+      "sha256": "caa704e937b6b8313e9797b5c3c5b00124e4b3f8b2b725ef9690d2dc4658871a"
     },
     {
       "path": "dist/slider.d.ts",
@@ -683,19 +675,11 @@
     },
     {
       "path": "dist/structures/grid.d.ts",
-      "sha256": "64ce75d082d58df9c37ef851a9dd03e1dad42c079e12c67eb60baaf9525526de"
-    },
-    {
-      "path": "dist/structures/index-span.d.ts",
-      "sha256": "eb89590b7faabd19420e48422243b15ebbda7565907b3cb52d4d35abc35e1ff7"
+      "sha256": "4ee31c03572989144e70f077dca1d107712654c26f58dbac9880930200f07103"
     },
     {
       "path": "dist/structures/json.d.ts",
       "sha256": "2482bf0ed99bb770af406ee748522a98e1ac48c6ad8f5b80dc0dba5bbc5bcb12"
-    },
-    {
-      "path": "dist/structures/metric-index.d.ts",
-      "sha256": "a3dccd71ad4986c3f2976365b7937cbce40a5c547dd2462bdaf6680f62ceba11"
     },
     {
       "path": "dist/structures/range.d.ts",
@@ -719,7 +703,7 @@
     },
     {
       "path": "dist/tabs.d.ts",
-      "sha256": "8f98da6e2f428eb8544ac2c83e24066852c81608adce5f95384733ddba1eb5f8"
+      "sha256": "8c7e6713095f7fbd52b0f641ec27a710a4b2ebf42051a9a1c24ef80baf71009e"
     },
     {
       "path": "dist/tags-input.d.ts",
@@ -747,11 +731,11 @@
     },
     {
       "path": "dist/toggle-group.d.ts",
-      "sha256": "9d627b0d20daee5d1da250f2dab91512cba55b841c549ff41de0e4a97db2f13c"
+      "sha256": "67e48a5685d70dc971eb3e34d1e263140a385a489841e1e1341804cf66a491d1"
     },
     {
       "path": "dist/toolbar.d.ts",
-      "sha256": "b3f5ef7a468c5f19b9090de81507137439400d049206f0c17afc7b8710ac03bb"
+      "sha256": "122f93d6f17a535dd2254aa4578a714ae0ea4ee4ff7d47386ebb246975c19dde"
     },
     {
       "path": "dist/tooltip.d.ts",
@@ -759,19 +743,19 @@
     },
     {
       "path": "dist/transfer.d.ts",
-      "sha256": "2614d68c219fb5ddc70dcb3ff67dacac48ca1556748040d607cf0e23967a8192"
+      "sha256": "e46aa8c6578da0eeac1739a3dbe15c4e92d5a0f77bc16ab3cdb936752e23591c"
     },
     {
       "path": "dist/tree-grid.d.ts",
-      "sha256": "a81442b3447a165bb90f89f57b790837d0a4fc28a170bc3fdbb07020c7f93dc8"
+      "sha256": "e9d3bac19d56f33843dd2a30d28293d7846aab9f4f095990a5cf1d0b66bd76e2"
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "9508f06a5b72e437ef26ba08aabab975db907c12da1574c8f56fe4ba38390df9"
+      "sha256": "4f613f3e82dff44ab34c2d93c559d2ee9ee66116100ab03e913119644c8557d0"
     },
     {
       "path": "dist/tree-view.d.ts",
-      "sha256": "db7d4f503045b594391f2689b9ab02fc20a2dd15cdd576d4674d334da5e0cb16"
+      "sha256": "c55c3d6ac2d7e660c69d8b8ab9e96022e57d5e86f8db406751b1d2b5ff142cfe"
     },
     {
       "path": "dist/typeahead.d.ts",

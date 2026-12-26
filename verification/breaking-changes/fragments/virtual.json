@@ -6,16 +6,17 @@
       "id": "WI-034:root-core-geometry-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["VirtualPoint, VirtualSize, VirtualRect, and VirtualInsets declaration closure", "rectanglesIntersect", "VirtualCollectionIDResolver", "TrackGridLayoutSnapshot"],
+      "symbols": ["VirtualPoint, VirtualSize, VirtualRect, and VirtualInsets declaration closure", "rectanglesIntersect", "VirtualCollectionIDResolver", "TrackGridLayoutSnapshot", "error classes", "no-op mutations"],
       "replacement": { "package": "@sectile/virtual", "subpath": "." },
-      "removalReason": "placedIn(rect, bounds) takes the place of rectanglesIntersect: an entry without extent has a place on the edges of the bounds too, and bounds without extent show nothing. A collection asks for the ID of a value without its index, so that a moved value keeps its ID; read the ID from the value. An equal replacement gives a projection without the change that came before it."
+      "removalReason": "placedIn(rect, bounds) takes the place of rectanglesIntersect: an entry without extent has a place on the edges of the bounds too, and bounds without extent show nothing. A collection asks for the ID of a value without its index, so that a moved value keeps its ID; read the ID from the value. An equal replacement gives a projection without the change that came before it. A refused transition has the class transition-rejection, and a resource-rejection stays one. A mutation that changes nothing gives the state itself, and a track, region or extent that is no object is refused in place of a throw."
     },
     {
       "id": "WI-002:extent-index-virtual-error-closure",
       "change": "signature-changed",
       "before": { "subpath": "./extent-index" },
-      "symbols": ["VirtualErrorCode declaration closure"],
-      "replacement": { "package": "@sectile/virtual", "subpath": "./extent-index" }
+      "symbols": ["VirtualErrorCode declaration closure", "error classes"],
+      "replacement": { "package": "@sectile/virtual", "subpath": "./extent-index" },
+      "removalReason": "A refused change has the class transition-rejection, and a list that is none is refused in place of a throw."
     },
     {
       "id": "WI-034:layout-core-geometry-closure",
@@ -50,17 +51,17 @@
       "id": "WI-039:partitioned-track-indexed-views",
       "change": "signature-changed",
       "before": { "subpath": "./partitioned-track-grid-layout" },
-      "symbols": ["PartitionedTrackGridLayoutState.rows and columns readonly arrays", "Virtual geometry declaration closure", "pinned tracks and scroll targets"],
+      "symbols": ["PartitionedTrackGridLayoutState.rows and columns readonly arrays", "Virtual geometry declaration closure", "pinned tracks and scroll targets", "unknown axis"],
       "replacement": { "package": "@sectile/virtual", "subpath": "./partitioned-track-grid-layout" },
-      "removalReason": "Pinned tracks stay inside the grid, a scroll target with the alignment start lies beside the pinned tracks, and a viewport that lies past the grid shows nothing."
+      "removalReason": "Pinned tracks stay inside the grid, a scroll target with the alignment start lies beside the pinned tracks, and a viewport that lies past the grid shows nothing. An unknown axis or alignment is refused."
     },
     {
       "id": "WI-039:dense-grid-indexed-view",
       "change": "signature-changed",
       "before": { "subpath": "./track-grid-layout" },
-      "symbols": ["TrackGridLayoutState.regions readonly array", "Virtual geometry declaration closure", "TrackGridLayoutSnapshot.dense"],
+      "symbols": ["TrackGridLayoutState.regions readonly array", "Virtual geometry declaration closure", "TrackGridLayoutSnapshot.dense", "no-op mutations", "unknown axis"],
       "replacement": { "package": "@sectile/virtual", "subpath": "./track-grid-layout" },
-      "removalReason": "The snapshot of a grid whose items fill the cells in their order has dense: true, so that the restored grid takes the mutations of a dense one. A stored snapshot without dense is read as before."
+      "removalReason": "The snapshot of a grid whose items fill the cells in their order has dense: true, so that the restored grid takes the mutations of a dense one. A stored snapshot without dense is read as before. A mutation that changes nothing gives the state itself, and an unknown axis or alignment is refused."
     }
   ]
 }

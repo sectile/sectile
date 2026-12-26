@@ -6,25 +6,25 @@
       "id": "WI-009:form-root-contract-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["FormErrorCode form-event-invalid", "typed field-state commands", "local StandardSchema declaration closure", "FormState.revalidation", "FormCommand announce-summary"],
+      "symbols": ["FormErrorCode form-event-invalid", "typed field-state commands", "local StandardSchema declaration closure", "FormState.revalidation", "FormCommand announce-summary", "form-result-unexpected"],
       "replacement": { "package": "@sectile/form", "subpath": "." },
-      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset. The names of ./state that changed there changed here as well."
+      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset. The names of ./state that changed there changed here as well. The code form-result-unexpected is gone, because nothing gave it."
     },
     {
       "id": "WI-009:form-error-contract-closure",
       "change": "signature-changed",
       "before": { "subpath": "./error" },
-      "symbols": ["FormErrorCode form-event-invalid", "Core Result declaration closure"],
+      "symbols": ["FormErrorCode form-event-invalid", "Core Result declaration closure", "form-result-unexpected"],
       "replacement": { "package": "@sectile/form", "subpath": "./error" },
-      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset."
+      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset. The code form-result-unexpected is gone, because nothing gave it."
     },
     {
       "id": "WI-047:cohesive-form-state",
       "change": "signature-changed",
       "before": { "subpath": "./state" },
-      "symbols": ["FormEvent update-field", "FormFieldInput.valid", "getFormFieldIDsByIssueSource", "FormState flat validation and submission fields", "FormStateInput flat validation and submission fields", "FormIssue", "FormFieldState", "FormEvent submit-failed", "FormState.revalidation", "FormCommand announce-summary", "FormEvent validation-started", "FormEvent validation-succeeded"],
+      "symbols": ["FormEvent update-field", "FormFieldInput.valid", "getFormFieldIDsByIssueSource", "FormState flat validation and submission fields", "FormStateInput flat validation and submission fields", "FormIssue", "FormFieldState", "FormEvent submit-failed", "FormState.revalidation", "FormCommand announce-summary", "FormEvent validation-started", "FormEvent validation-succeeded", "no-op events", "issue IDs", "reinitialize without submission", "allIssues"],
       "replacement": { "package": "@sectile/form", "subpath": "./state" },
-      "removalReason": "Field validity is derived from issues. Use the typed field commands, state.validation and state.submission snapshots, submission.failure for save failures, and relatedFieldIds/relatedIssues for one issue that invalidates several fields. state.revalidation names the checks that a changed value still needs, or null, and test states must have it. announce-summary tells through takesFocus whether the summary takes the focus, which it does only after a submission. Only a check that belongs to a submission counts as one, drops the issues of the server and asks to submit. validation-started is refused with form-validation-during-submit while a submission is checked, and a refused submission leaves the form invalid."
+      "removalReason": "Field validity is derived from issues. Use the typed field commands, state.validation and state.submission snapshots, submission.failure for save failures, and relatedFieldIds/relatedIssues for one issue that invalidates several fields. state.revalidation names the checks that a changed value still needs, or null, and test states must have it. announce-summary tells through takesFocus whether the summary takes the focus, which it does only after a submission. Only a check that belongs to a submission counts as one, drops the issues of the server and asks to submit. validation-started is refused with form-validation-during-submit while a submission is checked, and a refused submission leaves the form invalid. An event that changes nothing gives the state itself. An issue whose ID another one has gets a new one, and allIssues lists them in the order of the fields. reinitialize that keeps the validation and not the submission turns a check for a submission into one for an interaction, and drops an invalid status that only the server had caused."
     },
     {
       "id": "WI-002:path-foundation-closure",
@@ -45,8 +45,9 @@
       "id": "WI-002:values-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./values" },
-      "symbols": ["Core Result declaration closure"],
-      "replacement": { "package": "@sectile/form", "subpath": "./values" }
+      "symbols": ["Core Result declaration closure", "createFormValues lists", "tryCreateFormValues lists"],
+      "replacement": { "package": "@sectile/form", "subpath": "./values" },
+      "removalReason": "createFormValues and tryCreateFormValues take the paths that hold a list as a third argument, so that a list with one value or none stays a list."
     }
   ]
 }

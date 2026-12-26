@@ -237,6 +237,86 @@
       "statement": "selection state owns no cursor authority"
     },
     {
+      "id": "CUR-01",
+      "theory": "cursor",
+      "statement": "the current identity is in the domain or there is none"
+    },
+    {
+      "id": "CUR-02",
+      "theory": "cursor",
+      "statement": "an existing current identity is preserved"
+    },
+    {
+      "id": "CUR-03",
+      "theory": "cursor",
+      "statement": "the fallback is explicit"
+    },
+    {
+      "id": "CUR-04",
+      "theory": "cursor",
+      "statement": "reconciliation is idempotent"
+    },
+    {
+      "id": "TXT-01",
+      "theory": "text",
+      "statement": "text is well-formed UTF-16"
+    },
+    {
+      "id": "TXT-02",
+      "theory": "text",
+      "statement": "offsets are explicit code units"
+    },
+    {
+      "id": "TXT-03",
+      "theory": "text",
+      "statement": "no boundary splits a surrogate pair"
+    },
+    {
+      "id": "TXT-04",
+      "theory": "text",
+      "statement": "a replacement changes the length by exactly the difference of both passages"
+    },
+    {
+      "id": "TXT-05",
+      "theory": "text",
+      "statement": "a replacement has an inverse"
+    },
+    {
+      "id": "TXT-06",
+      "theory": "text",
+      "statement": "anchor and focus keep their order"
+    },
+    {
+      "id": "TXT-07",
+      "theory": "text",
+      "statement": "text is never normalized implicitly"
+    },
+    {
+      "id": "TXT-08",
+      "theory": "text",
+      "statement": "a composition keeps its baseline"
+    },
+    {
+      "id": "TXT-09",
+      "theory": "text",
+      "statement": "a composition update replaces the whole active passage"
+    },
+    {
+      "id": "TXT-10",
+      "theory": "text",
+      "statement": "a commit promotes the composed text"
+    },
+    {
+      "id": "TXT-11",
+      "theory": "text",
+      "statement": "a cancellation restores the baseline"
+    },
+    {
+      "id": "TXT-12",
+      "theory": "text",
+      "statement": "a stale or invalid composition is rejected"
+    },
+    {
       "id": "LAY-01",
       "theory": "layer-stack",
       "statement": "open layer identities are unique"

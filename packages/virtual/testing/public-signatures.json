@@ -43,7 +43,7 @@
       "types": "dist/layout/grid/track-grid-layout.d.ts"
     }
   ],
-  "fingerprint": "be1f8cecad0766dcfa3a493ffc3a8757edf827a2ec0173b2122f9c09351e32fa",
+  "fingerprint": "a471914cce7f206327d83ee8ff888c12da3d30384e1e10a4e057017ec97b5fcd",
   "files": [
     {
       "path": "dist/collection.d.ts",
@@ -75,7 +75,7 @@
     },
     {
       "path": "dist/layout/grid/region-index.d.ts",
-      "sha256": "3cd4a85a458e6320771e4eae64084445e3012112bc15a182a8f7224ddad3f55a"
+      "sha256": "9b73d1c6ba3bcc0c0f9bd0f1f8f9de77dc737eb7813956f3ebb71b2571e00736"
     },
     {
       "path": "dist/layout/grid/track-grid-layout.d.ts",
@@ -83,7 +83,7 @@
     },
     {
       "path": "dist/layout/layout.d.ts",
-      "sha256": "d1c4d0559aa37b6575665ad32e6b6dc5b39d4b65f67c4250391ff70f43d0b841"
+      "sha256": "b2bfaac1db48ec964981166b9750bf35b6377e3ee10f7613dc06c4ef40f71bdc"
     },
     {
       "path": "dist/layout/linear-layout.d.ts",

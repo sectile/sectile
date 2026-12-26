@@ -6,9 +6,9 @@
       "id": "WI-002:result-constructors",
       "change": "signature-changed",
       "before": { "subpath": "./result" },
-      "symbols": ["okResult", "failResult", "invalid-drawer-swipe-threshold", "invalid-drawer-swipe-velocity-threshold"],
+      "symbols": ["okResult", "failResult", "invalid-drawer-swipe-threshold", "invalid-drawer-swipe-velocity-threshold", "asTransitionRejection"],
       "replacement": { "package": "@sectile/core", "subpath": "./result" },
-      "removalReason": "The swipe error codes belong to one gesture shared by drawer, sheet and toast; read invalid-swipe-threshold and invalid-swipe-velocity-threshold."
+      "removalReason": "The swipe error codes belong to one gesture shared by drawer, sheet and toast; read invalid-swipe-threshold and invalid-swipe-velocity-threshold. An error of a check inside a transition is a transition-rejection, and a resource-rejection stays one: use asTransitionRejection(result) to answer with the error of a check in the same way."
     },
     {
       "id": "WI-002:machine-update-constructor",
@@ -54,20 +54,22 @@
         "TreeGridPolicies",
         "set-expanded",
         "createTreeGridModel",
-        "createTreeGridModelFromRows"
+        "createTreeGridModelFromRows",
+        "expand without a cell"
       ],
       "replacement": {
         "package": "@sectile/core",
         "subpath": "./grid-control"
       },
-      "removalReason": "Edits end as those of a grid do. Closing a row whose branch holds the cursor moves it to the same column of that row, or to the nearest cell that can be used, and no longer refuses; an edit that this would hide is settled first. createTreeGridModelFromRows puts rows below their parents, and createTreeGridModel refuses rows in another order than those of its tree. A direct event for a row that no open branch shows is refused."
+      "removalReason": "Edits end as those of a grid do. Closing a row whose branch holds the cursor moves it to the same column of that row, or to the nearest cell that can be used, and no longer refuses; an edit that this would hide is settled first. createTreeGridModelFromRows puts rows below their parents, and createTreeGridModel refuses rows in another order than those of its tree. A direct event for a row that no open branch shows is refused. expand and collapse without a current cell are refused."
     },
     {
       "id": "WI-014:root-structure-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["Grid.domain", "Tree.subtreeIntervalOf", "TreeSubtreeInterval"],
-      "replacement": { "package": "@sectile/core", "subpath": "." }
+      "symbols": ["Grid.domain", "Tree.subtreeIntervalOf", "TreeSubtreeInterval", "error codes of one owner", "NoInfer of owner input"],
+      "replacement": { "package": "@sectile/core", "subpath": "." },
+      "removalReason": "Codes that several owners had under different names have one each: unsupported-key for a key that a control does not take (in place of unsupported-dom-key, unsupported-terminal-key and unsupported-input), invalid-geometry, invalid-option, invalid-ratio, invalid-color, invalid-id-list and incoherent-tree in place of invalid-boundary where they fit, and inconsistent-page-answer. A selection outside its items is refused with the codes of ./selection by every control. Functions that take a sequence, a tree or a grid infer the ID from it alone, so an ID that it cannot hold is a type error."
     },
     {
       "id": "WI-014:cascade-list-tree-closure",
@@ -144,9 +146,9 @@
       "id": "WI-031:range-exact-ratio-algebra",
       "change": "signature-changed",
       "before": { "subpath": "./range" },
-      "symbols": ["ExactRatio", "QuantizedRange", "maxCount"],
+      "symbols": ["ExactRatio", "QuantizedRange", "maxCount", "invalid-option"],
       "replacement": { "package": "@sectile/core", "subpath": "./range" },
-      "removalReason": "A range takes any decimal text: nearestTick, snap and tickAtPosition lead to the nearest value, also from beyond a bound. Its count has no ceiling below Number.MAX_SAFE_INTEGER unless maxCount names one. A ratio is a plain { numerator, denominator } pair, and getNearestTick puts one on a scale of whole steps. A range with a missing text is refused instead of throwing."
+      "removalReason": "A range takes any decimal text: nearestTick, snap and tickAtPosition lead to the nearest value, also from beyond a bound. Its count has no ceiling below Number.MAX_SAFE_INTEGER unless maxCount names one. A ratio is a plain { numerator, denominator } pair, and getNearestTick puts one on a scale of whole steps. A range with a missing text is refused instead of throwing. The refusal of a tie policy has the code invalid-option."
     },
     {
       "id": "WI-031:meter-range-closure",
@@ -238,9 +240,9 @@
       "id": "WI-002:editable-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./editable" },
-      "symbols": ["Result and machine-update declaration closure", "EditableEvent leave"],
+      "symbols": ["Result and machine-update declaration closure", "EditableEvent leave", "editing"],
       "replacement": { "package": "@sectile/core", "subpath": "./editable" },
-      "removalReason": "EditableEvent has leave, which commits as commit does and asks for no focus; code that handles every event must take it. cancel and leave change nothing while no edit is open. An event that nobody defined gives invalid-editable-event. createEditableController is new and keeps an editable with its owner."
+      "removalReason": "EditableEvent has leave, which commits as commit does and asks for no focus; code that handles every event must take it. cancel and leave change nothing while no edit is open. An event that nobody defined gives invalid-editable-event. createEditableController is new and keeps an editable with its owner. An editing flag that is no boolean is refused with invalid-option."
     },
     {
       "id": "WI-002:feed-foundation-closure",
@@ -349,9 +351,9 @@
       "id": "WI-002:stable-id-listbox",
       "change": "signature-changed",
       "before": { "subpath": "./listbox" },
-      "symbols": ["StableID declaration closure", "clear", "deselectable", "findListboxTypeaheadMatch", "ListboxTypeaheadOptions", "invalid-typeahead-normalizer"],
+      "symbols": ["StableID declaration closure", "clear", "deselectable", "findListboxTypeaheadMatch", "ListboxTypeaheadOptions", "invalid-typeahead-normalizer", "selection codes"],
       "replacement": { "package": "@sectile/core", "subpath": "./listbox" },
-      "removalReason": "In a list with several selected items, clear keeps the disabled ones, and with deselectable false toggle keeps the last one. A state with several selected items is refused in single mode, whoever made it. An unknown event is refused instead of doing the default. activate toggles the item in a list with several selected items and keeps the others, where it dropped them before; with selectOnActivate false it only gives its command. The search for an item by its name moved to @sectile/core/typeahead: use findTypeaheadMatch(text, scope, options) or createTypeahead, and matches(name, typed) in place of normalize, whose code is now invalid-typeahead-matches. createListboxController is new and keeps a list with its owner; it takes typeahead and onActivate."
+      "removalReason": "In a list with several selected items, clear keeps the disabled ones, and with deselectable false toggle keeps the last one. A state with several selected items is refused in single mode, whoever made it. An unknown event is refused instead of doing the default. activate toggles the item in a list with several selected items and keeps the others, where it dropped them before; with selectOnActivate false it only gives its command. The search for an item by its name moved to @sectile/core/typeahead: use findTypeaheadMatch(text, scope, options) or createTypeahead, and matches(name, typed) in place of normalize, whose code is now invalid-typeahead-matches. createListboxController is new and keeps a list with its owner; it takes typeahead and onActivate. A selection that cannot be is refused with the codes of ./selection, such as selected-id-outside-domain."
     },
     {
       "id": "WI-002:stable-id-number-field",
@@ -365,9 +367,9 @@
       "id": "WI-002:stable-id-pagination",
       "change": "signature-changed",
       "before": { "subpath": "./pagination" },
-      "symbols": ["StableID declaration closure", "PaginationModel.total", "PaginationItemRange.end", "PaginationItemRange.total"],
+      "symbols": ["StableID declaration closure", "PaginationModel.total", "PaginationItemRange.end", "PaginationItemRange.total", "firstPage at another page size"],
       "replacement": { "package": "@sectile/core", "subpath": "./pagination" },
-      "removalReason": "A list may have an unknown total. The total of a model and the end and total of the shown items are null then, so code that calculates with them handles null; a model with a total keeps numbers. The error code incomplete-controlled-pagination is gone, because the page and the page size can be held separately."
+      "removalReason": "A list may have an unknown total. The total of a model and the end and total of the shown items are null then, so code that calculates with them handles null; a model with a total keeps numbers. The error code incomplete-controlled-pagination is gone, because the page and the page size can be held separately. A page size so large that every page holds items before firstPage leaves the last page as the only one that can be reached."
     },
     {
       "id": "WI-002:stable-id-pin-input",
@@ -397,9 +399,9 @@
       "id": "WI-002:stable-id-radio-group",
       "change": "signature-changed",
       "before": { "subpath": "./radio-group" },
-      "symbols": ["StableID declaration closure", "RadioGroupEvent", "RadioGroupPolicies"],
+      "symbols": ["StableID declaration closure", "RadioGroupEvent", "RadioGroupPolicies", "selection codes"],
       "replacement": { "package": "@sectile/core", "subpath": "./radio-group" },
-      "removalReason": "The focus event moves without checking the item; send check with the id to check it. The new event leave puts the cursor back on the checked item. boundary defaults to wrap, also when it is given as undefined."
+      "removalReason": "The focus event moves without checking the item; send check with the id to check it. The new event leave puts the cursor back on the checked item. boundary defaults to wrap, also when it is given as undefined. A selection that cannot be is refused with the codes of ./selection."
     },
     {
       "id": "WI-008:core-rating-removal",
@@ -421,15 +423,17 @@
       "id": "WI-002:stable-id-selection",
       "change": "signature-changed",
       "before": { "subpath": "./selection" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./selection" }
+      "symbols": ["StableID declaration closure", "createSelectionState", "tryCreateSelectionState"],
+      "replacement": { "package": "@sectile/core", "subpath": "./selection" },
+      "removalReason": "createSelectionState throws as every create function does; tryCreateSelectionState answers with a Result as it did."
     },
     {
       "id": "WI-002:stable-id-sequence",
       "change": "signature-changed",
       "before": { "subpath": "./sequence" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./sequence" }
+      "symbols": ["StableID declaration closure", "tryCreateSequence of a list", "splice without a change"],
+      "replacement": { "package": "@sectile/core", "subpath": "./sequence" },
+      "removalReason": "A value that is no array is refused with invalid-id-list, an unknown patch with an error in place of a throw, and the refusal of an inserted ID names its place in the sequence. A splice that puts back what is there gives the same sequence."
     },
     {
       "id": "WI-008:core-stepper-removal",
@@ -443,17 +447,17 @@
       "id": "WI-002:stable-id-tabs",
       "change": "signature-changed",
       "before": { "subpath": "./tabs" },
-      "symbols": ["StableID declaration closure"],
+      "symbols": ["StableID declaration closure", "selection codes"],
       "replacement": { "package": "@sectile/core", "subpath": "./tabs" },
-      "removalReason": "createTabsController is new and keeps the tabs with their owner. Its onActivate runs after the owner has heard of the new tab."
+      "removalReason": "createTabsController is new and keeps the tabs with their owner. Its onActivate runs after the owner has heard of the new tab. A selection that cannot be is refused with the codes of ./selection."
     },
     {
       "id": "WI-002:stable-id-tags-input",
       "change": "signature-changed",
       "before": { "subpath": "./tags-input" },
-      "symbols": ["StableID declaration closure", "TagsInputCommand announce-tag", "TagsInputCommand announce-tags", "TagsInputEvent type", "TagsInputEvent clear"],
+      "symbols": ["StableID declaration closure", "TagsInputCommand announce-tag", "TagsInputCommand announce-tags", "TagsInputEvent type", "TagsInputEvent clear", "lists with gaps"],
       "replacement": { "package": "@sectile/core", "subpath": "./tags-input" },
-      "removalReason": "announce-tags stands for every change of the tags, with added, removed and skipped; announce-tag is gone. The new event type reads a typed text and ends a tag at a new comma, and clear removes all tags at once. An index has to be the place of a tag, also as a whole number. An event that nobody defined gives invalid-tags-input-event. createTagsInputController is new and keeps a tags input with its owner."
+      "removalReason": "announce-tags stands for every change of the tags, with added, removed and skipped; announce-tag is gone. The new event type reads a typed text and ends a tag at a new comma, and clear removes all tags at once. An index has to be the place of a tag, also as a whole number. An event that nobody defined gives invalid-tags-input-event. createTagsInputController is new and keeps a tags input with its owner. A gap in the list of tags is refused."
     },
     {
       "id": "WI-002:stable-id-text",

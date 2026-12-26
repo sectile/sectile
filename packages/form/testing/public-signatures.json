@@ -35,11 +35,11 @@
       "types": "dist/values.d.ts"
     }
   ],
-  "fingerprint": "33f2a54cae9e80e98f2b2a5b4cb61053e8b5daf06b39ef5236be53629b7cdab7",
+  "fingerprint": "c48f86b0bbf5d69f1cd5cf7f8a4009f1a672692c02cc31d454cc189cf20d6d28",
   "files": [
     {
       "path": "dist/error.d.ts",
-      "sha256": "958843be1baa78692ba613a27443df5ea4aae62d9c7aa5a691ae6227547fecec"
+      "sha256": "ed4458f876fe0a54c0b523911e6dca2ea295e1578ec4e846ff9da19473738717"
     },
     {
       "path": "dist/files.d.ts",
@@ -59,7 +59,7 @@
     },
     {
       "path": "dist/internal/construction/values.construction.d.ts",
-      "sha256": "b23eee3e4f9629275531ae18dc1ef1dc0d8a4b8244e79e23f91214cfdeabffde"
+      "sha256": "e035a1d037a4c70692c52b86519347e8fad7861de352112eff305cf2e9237171"
     },
     {
       "path": "dist/internal/state/create.d.ts",

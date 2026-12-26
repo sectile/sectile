@@ -28,9 +28,11 @@ The same component ID must exist in the combined renderer-neutral semantic packa
 
 `verification/component-completeness.json` is the machine-readable inventory, and
 `verification/component-evidence.json` binds every semantic family to concrete Core, DOM,
-Terminal, and Vue test files. Each family also declares the host-input channels exercised by
-those witnesses: keyboard, pointer, focus, IME, text, timers, or native form behavior as
-applicable. Coordination support such as layer ownership and reorder has the same
+Terminal, and Vue test files. In each package at least one of those files is a test that
+imports the public subpath of the component, and a test in `verification/cross-host` imports it
+from both hosts; the package suites and the cross-host stage run them. Each family also
+declares the host-input channels exercised by those witnesses: keyboard, pointer, focus, IME,
+text, timers, or native form behavior as applicable. Coordination support such as layer ownership and reorder has the same
 cross-host evidence contract. Existing gaps are an explicit migration baseline. The checker
 rejects an unlisted public subpath, package export drift, an invalid capability entry,
 missing host or Vue evidence, or a newly introduced component with an unaudited gap. Migration

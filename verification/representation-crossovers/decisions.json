@@ -14,7 +14,7 @@
         "adaptive-flat-overlay",
         "chunked-piece-table"
       ],
-      "rule": "Keep a flat indexed base plus at most 32 overlay patches; compact when depth exceeds 32, cumulative changed cardinality exceeds n/8, or projected overlay reads exceed one materialization.",
+      "rule": "Keep a flat indexed base plus at most 32 overlay patches; compact when depth exceeds 32 or cumulative changed cardinality exceeds n/8. A read by place uses the materialized ids once somebody asked for them.",
       "rationale": "The overlay removes full-copy mutation cost while bounded compaction prevents depth degradation; chunk objects lose on retained bytes and cold construction at the supported ceiling.",
       "rejected": [
         {
@@ -102,8 +102,8 @@
         "repeated-dfs",
         "lazy-euler-cache"
       ],
-      "rule": "Build immutable preorder, postorder, child views, and Euler subtree intervals lazily once per Tree owner, then reuse them by owner identity.",
-      "rationale": "The first output remains linear, repeated traversal becomes constant-time access, and lazy ownership avoids paying retained space when a view is never observed.",
+      "rule": "Build and keep the preorder with its index, the postorder, and the ends of the subtrees in the one traversal that validates a Tree; build the postorder view and the view of a node's children at their first read, then reuse them by owner identity.",
+      "rationale": "Validation visits every node in this order anyway, so keeping the orders costs their arrays and makes repeated traversal constant-time access; a view that is never read costs no ID index.",
       "rejected": [
         {
           "candidate": "repeated-dfs",
@@ -188,29 +188,6 @@
       ]
     },
     {
-      "id": "index-span-set",
-      "governedSources": [
-        "packages/core/src/structures/index-span.ts"
-      ],
-      "selected": "flat-normalized-vector",
-      "candidates": [
-        "flat-normalized-vector",
-        "interval-tree"
-      ],
-      "rule": "Store sorted non-overlapping half-open spans in a frozen flat vector, merge adjacency, use binary membership, and merge set algebra linearly in input span counts.",
-      "rationale": "Normalization removes the overlapping-interval query that motivates an interval tree; the tree adds objects without improving logarithmic membership or linear merges.",
-      "rejected": [
-        {
-          "candidate": "interval-tree",
-          "reason": "Adds node/max metadata while normalized non-overlapping spans need only binary search."
-        }
-      ],
-      "evidence": [
-        "index-span-set:flat-normalized-vector:10000",
-        "index-span-set:interval-tree:10000"
-      ]
-    },
-    {
       "id": "selection-expression",
       "governedSources": [
         "packages/core/src/structures/selection-expression.ts"
@@ -231,44 +208,6 @@
       "evidence": [
         "selection-expression:set-plus-vector:4096-32768",
         "selection-expression:sorted-vector-only:4096-32768"
-      ]
-    },
-    {
-      "id": "metric-index",
-      "governedSources": [
-        "packages/core/src/structures/metric-index.ts"
-      ],
-      "selected": "balanced-kd",
-      "candidates": [
-        "packed-vector-scan",
-        "balanced-kd",
-        "spatial-hash"
-      ],
-      "rule": "Use packed scan for x<=128, d>8, fewer than 128 nearest/radius queries per immutable owner, or update-heavy owners; otherwise build a balanced kd index and fall back when one query inspects more than x/2 candidates.",
-      "rationale": "Low-dimensional repeated nearest queries justify kd pruning, while packed vectors win small/high-dimensional/adversarial workloads and provide the deterministic worst-case fallback.",
-      "rejected": [
-        {
-          "candidate": "packed-vector-scan",
-          "reason": "Remains the fallback but cannot be the sole representation for large low-dimensional query-heavy owners."
-        },
-        {
-          "candidate": "spatial-hash",
-          "reason": "Requires distribution- and radius-specific cell sizing and has unstable sparse/skewed worst cases."
-        }
-      ],
-      "evidence": [
-        "metric-index:packed-vector-scan:4096-2-32",
-        "metric-index:packed-vector-scan:4096-2-512",
-        "metric-index:packed-vector-scan:4096-16-32",
-        "metric-index:packed-vector-scan:4096-16-512",
-        "metric-index:balanced-kd:4096-2-32",
-        "metric-index:balanced-kd:4096-2-512",
-        "metric-index:balanced-kd:4096-16-32",
-        "metric-index:balanced-kd:4096-16-512",
-        "metric-index:spatial-hash:4096-2-32",
-        "metric-index:spatial-hash:4096-2-512",
-        "metric-index:spatial-hash:4096-16-32",
-        "metric-index:spatial-hash:4096-16-512"
       ]
     },
     {
@@ -455,6 +394,6 @@
       ]
     }
   ],
-  "sourceFingerprint": "sha256:20e181f8781fe8cc776677afe80657db11e50d80cfc9fb983a9398d9115e21f5",
-  "evidenceFingerprint": "sha256:4be97a0765a6641c3204bc926bcc98cc3671c540dcab44ef372666016d0dc2dd"
+  "sourceFingerprint": "sha256:ae012340bd95b927a40f52576cf2d520d3132e049fc14ff8dd7bcb398632d36f",
+  "evidenceFingerprint": "sha256:4f627b54b9ab19703723486e5c844a8eff73d39a2b900067afc5c8d5d794062b"
 }

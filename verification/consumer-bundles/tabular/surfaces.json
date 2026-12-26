@@ -19,7 +19,6 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "applyDataGridEvent",
         "createDataGrid",
         "tryCreateDataGrid"
       ],
@@ -56,7 +55,6 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "applyDataTreeGridEvent",
         "createDataTreeGrid",
         "tryCreateDataTreeGrid"
       ],
@@ -109,7 +107,6 @@
         "TABULAR_MIN_COLUMN_SIZE",
         "TABULAR_PINNED_COLUMN_SIZE",
         "TABULAR_SPAN_DIAGNOSTIC_LIMIT",
-        "applyTabularEvent",
         "canMoveTabularColumn",
         "canonicalizeTabularStateQuery",
         "clampTabularColumnSize",
@@ -132,11 +129,11 @@
         "moveTabularColumn",
         "overlayCommittedRows",
         "pinTabularColumn",
+        "projectTabularColumnPartitions",
         "projectTabularDetails",
         "projectTabularHeaders",
         "projectTabularRows",
         "projectTabularSpans",
-        "reconcileTabularState",
         "resolveTabularColumnExtents",
         "resolveTabularPinnedExtents",
         "setTabularColumnVisibility",

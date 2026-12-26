@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "8cdb8095c99f29c006a996c99e14637ac022b66930e7fb0adb47c510932b1fe5",
+  "fingerprint": "219c68919d5c0cfac442e3b0aeff4a66a6535d6c27115bc5f829186d12722d92",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/data-source.d.ts",
-      "sha256": "b19072ec17561536fdebcd43c59ff3941b8f756c158444d5dd09f3fb1209ea40"
+      "sha256": "adec9ae0eec83f9274dfeb1b3f8877f37a0d0f947c2b6377a465df54e65a60e1"
     },
     {
       "path": "dist/dialog.d.ts",
@@ -551,15 +551,15 @@
     },
     {
       "path": "dist/form/file-upload/file-upload.connection.d.ts",
-      "sha256": "0ac0ba19f28240d80eb143b6efb6f3c77b634f57a416a211b9cde06ff0957b2a"
+      "sha256": "f4232554c45f9a099df4f59dd20ffa3f9e9b7accf33904696abd59e5f69a0d30"
     },
     {
       "path": "dist/form/file-upload/group.d.ts",
-      "sha256": "aa3996f87958d555b3b801a734892d85c5ecf90069d17d4e67ead615ea2cc240"
+      "sha256": "c55cb545c247d7df6e29074d2552d12681d3a98bc8b2fba03c81d4ab59d5723b"
     },
     {
       "path": "dist/form/form.contracts.d.ts",
-      "sha256": "43c677c2c5dd76510d8cb429e50f81db5520203ae16ea0ba6de80cfd965748f8"
+      "sha256": "c8af379c741fbb9897b4a63a615d01a1d06d4278d373be6424302c35ac8dd7f1"
     },
     {
       "path": "dist/form/form.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/internal/focus-loss.d.ts",
-      "sha256": "38ac5f55ebebec8ebbefd0524ca87d57dc0ca91e04839c1d15992190b12df06b"
+      "sha256": "62b0fdbe17262b8f20934881b72ad4443708577cf9cd4586e013b7d82e464c63"
     },
     {
       "path": "dist/internal/held-pointer.d.ts",
@@ -767,7 +767,7 @@
     },
     {
       "path": "dist/overlay/popup-triggers.d.ts",
-      "sha256": "4b1d5a02001b1e3253e2a8a758f11f168c59706932aba548a5f68d5541e9493f"
+      "sha256": "5d0a4a71538587a14ef38b7ede54b0699b564df32cda10e19b608c01e7003fb5"
     },
     {
       "path": "dist/overlay/popup/popup-open-intent.d.ts",
@@ -839,7 +839,7 @@
     },
     {
       "path": "dist/radio-group.d.ts",
-      "sha256": "0361659a707c4d0a9a23161144279ce76e24a6eb7ca38635e576c3b28438e3f8"
+      "sha256": "267a339c7fdcdaf2a7212277aa0723054689ef3864abba1392c8a4e0d5eae790"
     },
     {
       "path": "dist/reorder.d.ts",

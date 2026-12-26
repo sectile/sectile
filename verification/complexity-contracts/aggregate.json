@@ -109,7 +109,7 @@
         "resource counts do not exceed declared bounds"
       ],
       "resourceRationale": "The conservative fallback includes validation/output allocation and requires surface overrides for host resources.",
-      "proof": "The conservative public ceiling permits one pass over input, retained state, and produced output; registered hot operations provide tighter source proof.",
+      "proof": "Declared and not measured for each export: one pass over input, retained state, and produced output is the most an export may do. Only registered hot operations carry a proof of their own, and only the functions of Core that take a list are timed at two sizes.",
       "adversarialWitness": "Maximum-size external input with maximum-size retained state and full snapshot output.",
       "evidence": [
         "scripts/complexity-contracts.test.mjs",
@@ -2019,150 +2019,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./index-span:DEFAULT_MAX_SPANS",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "DEFAULT_MAX_SPANS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./index-span:clampIndexSpan",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "clampIndexSpan",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:clampIndexSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "clampIndexSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:containsIndex",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "containsIndex",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:containsIndexInSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "containsIndexInSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:createIndexSpan",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "createIndexSpan",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:createIndexSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "createIndexSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:intersectIndexSpanSets",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "intersectIndexSpanSets",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:resizeIndexSpan",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "resizeIndexSpan",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:resizeIndexSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "resizeIndexSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:subtractIndexSpanSets",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "subtractIndexSpanSets",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:translateIndexSpan",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "translateIndexSpan",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:translateIndexSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "translateIndexSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:tryCreateIndexSpan",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "tryCreateIndexSpan",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:tryCreateIndexSpanSet",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "tryCreateIndexSpanSet",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./index-span:unionIndexSpanSets",
-      "package": "core",
-      "subpath": "./index-span",
-      "exportName": "unionIndexSpanSets",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./interaction:createInteractionState",
       "package": "core",
       "subpath": "./interaction",
@@ -2572,69 +2428,6 @@
       "package": "core",
       "subpath": "./meter-group",
       "exportName": "tryCreateMeterGroupState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./metric-index:DEFAULT_MAX_METRIC_COORDINATE_MAGNITUDE",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "DEFAULT_MAX_METRIC_COORDINATE_MAGNITUDE",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./metric-index:DEFAULT_MAX_METRIC_DIMENSIONS",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "DEFAULT_MAX_METRIC_DIMENSIONS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./metric-index:DEFAULT_MAX_METRIC_ITEMS",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "DEFAULT_MAX_METRIC_ITEMS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./metric-index:MAX_METRIC_DIMENSIONS",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "MAX_METRIC_DIMENSIONS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./metric-index:MAX_METRIC_ITEMS",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "MAX_METRIC_ITEMS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./metric-index:createMetricIndex",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "createMetricIndex",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./metric-index:tryCreateMetricIndex",
-      "package": "core",
-      "subpath": "./metric-index",
-      "exportName": "tryCreateMetricIndex",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3405,6 +3198,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./result:asTransitionRejection",
+      "package": "core",
+      "subpath": "./result",
+      "exportName": "asTransitionRejection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./result:failResult",
       "package": "core",
       "subpath": "./result",
@@ -3589,6 +3391,15 @@
       "package": "core",
       "subpath": "./selection",
       "exportName": "toggleMultipleSelection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./selection:tryCreateSelectionState",
+      "package": "core",
+      "subpath": "./selection",
+      "exportName": "tryCreateSelectionState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6946,6 +6757,15 @@
       "package": "dom",
       "subpath": "./form/file-upload",
       "exportName": "createFileUploadGroup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./form/file-upload:reportAsync",
+      "package": "dom",
+      "subpath": "./form/file-upload",
+      "exportName": "reportAsync",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12369,15 +12189,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "tabular:./data-grid:applyDataGridEvent",
-      "package": "tabular",
-      "subpath": "./data-grid",
-      "exportName": "applyDataGridEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "tabular:./data-grid:createDataGrid",
       "package": "tabular",
       "subpath": "./data-grid",
@@ -12454,15 +12265,6 @@
       "package": "tabular",
       "subpath": "./data-table",
       "exportName": "tryCreateDataTable",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "tabular:./data-tree-grid:applyDataTreeGridEvent",
-      "package": "tabular",
-      "subpath": "./data-tree-grid",
-      "exportName": "applyDataTreeGridEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12702,15 +12504,6 @@
       "inherits": "public-value-v1"
     },
     {
-      "key": "tabular:./model:applyTabularEvent",
-      "package": "tabular",
-      "subpath": "./model",
-      "exportName": "applyTabularEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "tabular:./model:canMoveTabularColumn",
       "package": "tabular",
       "subpath": "./model",
@@ -12909,6 +12702,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:projectTabularColumnPartitions",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "projectTabularColumnPartitions",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:projectTabularDetails",
       "package": "tabular",
       "subpath": "./model",
@@ -12940,15 +12742,6 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "projectTabularSpans",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "tabular:./model:reconcileTabularState",
-      "package": "tabular",
-      "subpath": "./model",
-      "exportName": "reconcileTabularState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -18124,6 +17917,15 @@
       "package": "virtual",
       "subpath": "./layout",
       "exportName": "pointDelta",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "virtual:./layout:scrollTargetViewport",
+      "package": "virtual",
+      "subpath": "./layout",
+      "exportName": "scrollTargetViewport",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -30236,274 +30038,6 @@
     {
       "package": "core",
       "surface": "hot",
-      "id": "index-span.construct",
-      "source": "packages/core/src/structures/index-span.ts",
-      "benchmarkIDs": [
-        "ISSUE-186:index-span-construction-work"
-      ],
-      "specificationCeiling": "O(n log n)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "n",
-            "meaning": "captured accepted input span cardinality",
-            "ceiling": "n <= maxSpans"
-          }
-        ],
-        "time": {
-          "bound": "O(n log n)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(n)",
-          "output": "O(n)",
-          "retained": "O(n)"
-        },
-        "resources": {
-          "allocations": "O(n)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "n is captured once before span-element observation and n > maxSpans rejects before reading any element.",
-          "Construction consumes exactly indexed positions [0,n); caller-provided iteration cannot extend or block the admitted work.",
-          "Each accepted external span contributes one captured start/endExclusive pair, and retained normalized spans remain bounded by n <= maxSpans."
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "A one-element array with an expanding custom iterator performs one indexed element read, zero iterator starts, and zero yielded-iterator observations.",
-          "A getter-backed accepted span observes start and endExclusive exactly once and retains the same validated pair with coherent coveredCount.",
-          "An input initially above maxSpans rejects with zero indexed element observations."
-        ],
-        "resourceRationale": "Construction temporarily retains at most n captured span records, sorts that bounded vector in place, and retains at most n normalized output spans. No cache, listener, observer, timer, or subscription is created.",
-        "proof": "tryCreateIndexSpanSet captures n = spans.length, rejects n > maxSpans, then visits exactly n indexed positions. Each position is canonicalized immediately to one internal start/endExclusive record; sorting is O(n log n), normalization is one O(n) pass, and retained output cannot exceed n spans.",
-        "adversarialWitness": "ISSUE-186 combines a custom iterator that would yield beyond the accepted array length with getter-backed bounds that change after their first observation. Production ignores external iteration, observes each accepted bound once, and preserves the validated half-open span invariants; the stable over-ceiling control performs zero element reads.",
-        "evidence": [
-          "packages/core/tests/structures/index-span.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "External construction must validate every span in the admitted indexed prefix before sorting and normalization."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "index-span.contains",
-      "source": "packages/core/src/structures/index-span.ts",
-      "benchmarkIDs": [
-        "VAL-035:index-span-membership-work"
-      ],
-      "specificationCeiling": "O(log a)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "a",
-            "meaning": "normalized span count",
-            "ceiling": "maxSpans"
-          }
-        ],
-        "time": {
-          "bound": "O(log a)",
-          "kind": "worst-case",
-          "runtimeState": "trusted"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(1)",
-          "retained": "O(1)"
-        },
-        "resources": {
-          "allocations": "0",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "canonical owner identity and generation are current"
-        ],
-        "ceilings": [
-          "safe-integer and package resource ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:constant-work"
-        ],
-        "deterministicWork": [
-          "bounded indexed/scalar steps",
-          "zero domain traversal"
-        ],
-        "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "Binary search halves the sorted disjoint span vector after each comparison.",
-        "adversarialWitness": "A miss between the final pair of maximum-count singleton spans reaches logarithmic depth.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": false,
-          "rationale": "Membership must not linearly scan spans or expand indexes."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "index-span.set-algebra",
-      "source": "packages/core/src/structures/index-span.ts",
-      "benchmarkIDs": [
-        "VAL-035:index-span-merge-work"
-      ],
-      "specificationCeiling": "O(a + bSpan)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "a",
-            "meaning": "left normalized span count",
-            "ceiling": "maxSpans"
-          },
-          {
-            "name": "bSpan",
-            "meaning": "right normalized span count",
-            "ceiling": "maxSpans"
-          },
-          {
-            "name": "rSpan",
-            "meaning": "result normalized span count",
-            "ceiling": "maxSpans"
-          }
-        ],
-        "time": {
-          "bound": "O(a + bSpan)",
-          "kind": "worst-case",
-          "runtimeState": "trusted"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(rSpan)",
-          "retained": "O(rSpan)"
-        },
-        "resources": {
-          "allocations": "O(rSpan)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "operation item and output ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
-        ],
-        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Two monotone cursors visit each input span at most once and normalize while emitting without sorting or index expansion.",
-        "adversarialWitness": "Alternating disjoint singleton spans force every input visit and maximum output spans.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "Both explicit span vectors are the bounded inputs and every output span may be required."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "index-span.transform",
-      "source": "packages/core/src/structures/index-span.ts",
-      "benchmarkIDs": [
-        "VAL-035:index-span-transform-work"
-      ],
-      "specificationCeiling": "O(a)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "a",
-            "meaning": "input normalized span count",
-            "ceiling": "maxSpans"
-          },
-          {
-            "name": "rSpan",
-            "meaning": "result normalized span count",
-            "ceiling": "maxSpans"
-          }
-        ],
-        "time": {
-          "bound": "O(a)",
-          "kind": "worst-case",
-          "runtimeState": "trusted"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(rSpan)",
-          "retained": "O(rSpan)"
-        },
-        "resources": {
-          "allocations": "O(rSpan)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "operation item and output ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
-        ],
-        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Clamp, translate, and resize traverse the ordered input once, validate each boundary, and coalesce while emitting.",
-        "adversarialWitness": "Maximum-count separated spans survive the transform without merging.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "An immutable transformed result must inspect and emit every surviving span."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
       "id": "layer-stack.configure",
       "source": "packages/core/src/layer-stack.ts",
       "benchmarkIDs": [
@@ -30877,241 +30411,6 @@
         "fullScan": {
           "allowed": false,
           "rationale": "Only the current ancestor path and one root sibling are relevant."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "metric-index.construct",
-      "source": "packages/core/src/structures/metric-index.ts",
-      "benchmarkIDs": [
-        "core:metric-index:construct:2d:packed:1000",
-        "core:metric-index:construct:2d:packed:10000",
-        "core:metric-index:construct:2d:packed:100000",
-        "core:metric-index:construct:2d:indexed:1000",
-        "core:metric-index:construct:2d:indexed:10000",
-        "core:metric-index:construct:2d:indexed:100000"
-      ],
-      "specificationCeiling": "O(x log x * d)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "x",
-            "meaning": "captured accepted metric point count",
-            "ceiling": "x <= maxItems"
-          },
-          {
-            "name": "d",
-            "meaning": "captured fixed vector dimension",
-            "ceiling": "d <= maxDimensions"
-          }
-        ],
-        "time": {
-          "bound": "O(x log x * d)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(x*d)",
-          "output": "O(1)",
-          "retained": "O(x*d + x)"
-        },
-        "resources": {
-          "allocations": "O(x log x * d)",
-          "cacheEntries": "O(x)",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "x is captured once before point-element observation and later caller-owned point-array growth cannot extend traversal or retained storage.",
-          "Explicit dimensions require no point inference; inferred d reuses the first accepted point and coordinates reference, and d is then fixed for allocation and packing.",
-          "Each accepted point id, coordinates reference, coordinates length, and each of its d coordinate scalars is consumed from one captured observation before canonical publication."
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "A one-point input that appends another point from its accepted point getter performs one point observation and retains one identity/coordinate tuple under maxItems 1.",
-          "An inferred-dimension point with changing id/coordinates getters is observed once per point/header/scalar and publishes the first validated observations consistently across ids, lookup, and coordinateOf().",
-          "Initially over-ceiling inputs reject with zero point-element observations whether dimensions are explicit or inferred."
-        ],
-        "resourceRationale": "Capture-once preflight adds only fixed scalar/reference locals. Packed coordinates remain O(x*d), identity/index ownership remains O(x), optional KD ownership retains the existing bounded representation, and Core owns no lifecycle resources.",
-        "proof": "Construction captures one point count x <= maxItems before any point traversal, resolves one fixed d <= maxDimensions without unnecessary explicit-dimension inference, allocates exactly x*d packed coordinate slots, and visits exactly those x point positions. Each accepted point contributes one captured id, coordinates reference/length, and d validated scalars to both the identity index and packed storage. When expectedQueries reaches the frozen low-dimensional crossover, d stable presorts plus balanced level partitions build the private KD index over the same x packed points; otherwise construction remains O(x*d).",
-        "adversarialWitness": "ISSUE-185 grows the caller point array after the accepted point boundary and supplies changing id/coordinates getters; construction remains bounded to x and publishes one coherent captured tuple per accepted point. Stable over-ceiling controls perform zero point reads. Existing maximum low-dimensional query-heavy input still selects indexed construction, while high-dimensional, small, and low-query inputs retain the packed path.",
-        "evidence": [
-          "packages/core/tests/structures/metric-index.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "Construction must validate and retain every coordinate in the admitted maxItems-bounded point prefix; caller growth outside that prefix is not part of the accepted domain."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "metric-index.lookup-distance",
-      "source": "packages/core/src/structures/metric-index.ts",
-      "benchmarkIDs": [
-        "VAL-037:metric-index-lookup-distance-work"
-      ],
-      "specificationCeiling": "O(d)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "d",
-            "meaning": "fixed vector dimension",
-            "ceiling": "maxDimensions"
-          }
-        ],
-        "time": {
-          "bound": "O(d)",
-          "kind": "worst-case",
-          "runtimeState": "trusted"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(d)",
-          "retained": "O(1)"
-        },
-        "resources": {
-          "allocations": "O(d)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "operation item and output ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
-        ],
-        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "ID resolution is one expected constant-time map lookup; coordinate snapshots and squared distance visit exactly d packed coordinates.",
-        "adversarialWitness": "Maximum dimension emits a full immutable snapshot or accumulates every squared component once.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "The explicit vector output or distance lower bound is proportional only to fixed dimension, never point count."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "metric-index.query",
-      "source": "packages/core/src/structures/metric-index.ts",
-      "benchmarkIDs": [
-        "core:metric-index:nearest:2d:indexed:1000",
-        "core:metric-index:nearest:2d:indexed:10000",
-        "core:metric-index:nearest:2d:indexed:100000",
-        "core:metric-index:nearest:2d:packed:1000",
-        "core:metric-index:nearest:2d:packed:10000",
-        "core:metric-index:nearest:2d:packed:100000",
-        "core:metric-index:radius:2d:indexed:1000",
-        "core:metric-index:radius:2d:indexed:10000",
-        "core:metric-index:radius:2d:indexed:100000",
-        "core:metric-index:radius:2d:packed:1000",
-        "core:metric-index:radius:2d:packed:10000",
-        "core:metric-index:radius:2d:packed:100000",
-        "core:metric-index:forward:2d:indexed:1000",
-        "core:metric-index:forward:2d:indexed:10000",
-        "core:metric-index:forward:2d:indexed:100000",
-        "core:metric-index:forward:2d:packed:1000",
-        "core:metric-index:forward:2d:packed:10000",
-        "core:metric-index:forward:2d:packed:100000",
-        "core:metric-index:nearest:32d:1000",
-        "core:metric-index:nearest:32d:10000",
-        "core:metric-index:nearest:32d:100000"
-      ],
-      "specificationCeiling": "O(x*d + rMetric)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "x",
-            "meaning": "indexed point count",
-            "ceiling": "maxItems"
-          },
-          {
-            "name": "d",
-            "meaning": "fixed vector dimension",
-            "ceiling": "maxDimensions"
-          },
-          {
-            "name": "cMetric",
-            "meaning": "candidates inspected before indexed completion or fallback",
-            "ceiling": "x"
-          },
-          {
-            "name": "rMetric",
-            "meaning": "radius matches emitted in stable domain order",
-            "ceiling": "x"
-          }
-        ],
-        "time": {
-          "bound": "O(x*d + rMetric)",
-          "kind": "worst-case",
-          "runtimeState": "trusted"
-        },
-        "space": {
-          "auxiliary": "O(d + log x + rMetric)",
-          "output": "O(rMetric)",
-          "retained": "O(1)"
-        },
-        "resources": {
-          "allocations": "O(d + rMetric)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "balanced kd expected work is O(cMetric*d + rMetric) for the selected low-dimensional repeated-query regime"
-        ],
-        "ceilings": [
-          "operation item and output ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
-        ],
-        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Packed queries inspect x points; the fixed 2D radius path reads one scalar coordinate pair per point without changing scan or output order. Indexed queries prune by squared axis distance, abort above x/2 candidates, and restart one packed scan; construction performs all index building so no query rebuild is hidden. Radius output is restored to domain order with bounded radix passes.",
-        "adversarialWitness": "Collinear or duplicate coordinates defeat pruning, cross the x/2 threshold, and execute the bounded packed fallback with stable ties.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "Exact nearest and radius semantics require a bounded x*d fallback under adversarial geometry."
         }
       }
     },
@@ -32090,7 +31389,7 @@
       "source": "packages/core/src/internal/kernel/indexed-sequence.ts",
       "benchmarkIDs": [
         "core:sequence:materialize:100000:1",
-        "core:sequence:materialize:100000:64"
+        "core:sequence:materialize:100000:32"
       ],
       "specificationCeiling": "O(n)",
       "reviewedWeakening": null,
@@ -32146,7 +31445,7 @@
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
         "proof": "Materialization walks at most 32 metadata overlays whose cumulative changed cardinality is at most one eighth of the resulting domain, copies the indexed base vector once, applies patches in order, and caches the one frozen result; larger changes compact eagerly.",
-        "adversarialWitness": "A depth-64 patched 100k sequence requests the full ids projection.",
+        "adversarialWitness": "A 100k sequence under 32 patches that nobody has read is asked for its ids.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"
@@ -34240,7 +33539,8 @@
       "id": "tree.construct",
       "source": "packages/core/src/structures/tree.ts",
       "benchmarkIDs": [
-        "VAL-017:tree-adversarial-work"
+        "VAL-017:tree-adversarial-work",
+        "core:tree:construct:100000"
       ],
       "specificationCeiling": "O(n)",
       "reviewedWeakening": null,
@@ -34305,9 +33605,9 @@
       "id": "tree.subtree-interval",
       "source": "packages/core/src/structures/tree.ts",
       "benchmarkIDs": [
-        "core:tree:views:1000",
-        "core:tree:views:10000",
-        "core:tree:views:100000"
+        "core:tree:subtree-interval:1000",
+        "core:tree:subtree-interval:10000",
+        "core:tree:subtree-interval:100000"
       ],
       "specificationCeiling": "O(1)",
       "reviewedWeakening": null,
@@ -34371,7 +33671,10 @@
       "benchmarkIDs": [
         "core:tree:views:1000",
         "core:tree:views:10000",
-        "core:tree:views:100000"
+        "core:tree:views:100000",
+        "core:tree:construct:1000",
+        "core:tree:construct:10000",
+        "core:tree:construct:100000"
       ],
       "specificationCeiling": "O(n)",
       "reviewedWeakening": null,
@@ -34421,15 +33724,15 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "The first child/preorder/postorder read builds one indexed immutable view; repeated reads return that same view in O(1) with zero allocation.",
-        "adversarialWitness": "A first maximum-size preorder read indexes every node, then repeated reads preserve object identity.",
+        "proof": "Construction already holds the preorder with its index, so a preorder read returns that view. The first postorder read and the first read of a node's children each build one indexed immutable view of a retained array; repeated reads return that same view in O(1) with zero allocation.",
+        "adversarialWitness": "The first postorder read of a maximum-size tree indexes every node, then repeated reads preserve object identity.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"
         ],
         "fullScan": {
           "allowed": true,
-          "rationale": "Only first observation constructs the output-sized retained view."
+          "rationale": "Only the first postorder read or the first read of the children of a node constructs an output-sized retained view."
         }
       }
     },
@@ -47067,7 +46370,10 @@
           "expansionReads": 64,
           "visibleEntries": 129,
           "viewsCached": true,
-          "rootIntervalEntries": 1000
+          "fullVisibleEntries": 1000,
+          "fullVisibleVisits": 1000,
+          "rootIntervalEntries": 1000,
+          "leafIntervalEntries": 1
         },
         "text": {
           "inspectedUpperBound": 1001,
@@ -47097,7 +46403,10 @@
           "expansionReads": 64,
           "visibleEntries": 129,
           "viewsCached": true,
-          "rootIntervalEntries": 10000
+          "fullVisibleEntries": 10000,
+          "fullVisibleVisits": 10000,
+          "rootIntervalEntries": 10000,
+          "leafIntervalEntries": 1
         },
         "text": {
           "inspectedUpperBound": 10001,
@@ -47127,7 +46436,10 @@
           "expansionReads": 64,
           "visibleEntries": 129,
           "viewsCached": true,
-          "rootIntervalEntries": 100000
+          "fullVisibleEntries": 100000,
+          "fullVisibleVisits": 100000,
+          "rootIntervalEntries": 100000,
+          "leafIntervalEntries": 1
         },
         "text": {
           "inspectedUpperBound": 100001,
