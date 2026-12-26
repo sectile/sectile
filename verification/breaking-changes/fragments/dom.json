@@ -244,17 +244,17 @@
       "id": "WI-046:text-native-dispatch",
       "change": "signature-changed",
       "before": { "subpath": "./text" },
-      "symbols": ["TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "remapTextState"],
+      "symbols": ["TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "remapTextState", "TextInput composition events", "TextOptions.onValueChange"],
       "replacement": { "package": "@sectile/dom", "subpath": "./text" },
-      "removalReason": "Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. remapTextState moved to @sectile/core/text."
+      "removalReason": "Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. remapTextState moved to @sectile/core/text. An edit is counted in the text that the owner holds, so an owner that refuses, shortens or answers late gets the right range, and it hears of the whole text each time, also when that is the accepted one again. The composition events of TextInput are those of @sectile/core/text and bring their range; a settled composition comes as composition-commit with its text. A blur settles a composition that has ended."
     },
     {
       "id": "WI-046:combobox-text-native-dispatch",
       "change": "signature-changed",
       "before": { "subpath": "./combobox" },
-      "symbols": ["TextInput declaration closure", "ComboboxConnectionOptions positioning options", "automatic input-relative positioning", "ComboboxOptions.manageVisibility", "ComboboxConnectionOptions.layerHost"],
+      "symbols": ["TextInput declaration closure", "ComboboxConnectionOptions positioning options", "automatic input-relative positioning", "ComboboxOptions.manageVisibility", "ComboboxConnectionOptions.layerHost", "ComboboxControllerOptions.domain", "ComboboxControllerOptions.labels", "ComboboxController.domain", "ComboboxController.labels", "ComboboxConnection.domain", "ComboboxConnection.labels", "ComboboxConnectionOptions.isItemRendered", "ComboboxConnectionItemRenderedPredicate", "ComboboxConnectionOptions.onAccept", "ComboboxConnectionAcceptHandler", "ComboboxConnectionOptions.disabled", "ComboboxConnectionOptions.readOnly", "ComboboxItemAttributes.disabled", "ComboboxEffect close-popup"],
       "replacement": { "package": "@sectile/dom", "subpath": "./combobox" },
-      "removalReason": "Combobox text transitions retain the same TextInput union, and popup positioning is now automatic by default; pass position=false to preserve consumer-owned layout. Q9 adds optional layerHost to connection/construction options: omission retains ordinary construction, a supplied LayerHostConnection owns popup admission and order, and null leaves popups inactive. Inline presentation still owns no separate layer. Vue UI inherits the host without a new component prop."
+      "removalReason": "The controller is that of @sectile/core/combobox and takes items of { id, label }, disabledItems, disabled and readOnly, which configure gives anew in place; domain and labels are gone. onAccept belongs to the controller options, onSearch tells of each searched text, and ComboboxControllerAcceptHandler replaces ComboboxConnectionAcceptHandler. A candidate is on the page while it has an element: setItemAttributes gives it one, and releaseItem takes it back, in place of isItemRendered. Name a disabled candidate in disabledItems, not in setItemAttributes. The text names the value, a value stays without its candidate, and only a matching candidate of an open list can be taken. autocomplete is new. Popup positioning is now automatic by default; pass position=false to preserve consumer-owned layout. Q9 adds optional layerHost to connection/construction options: omission retains ordinary construction, a supplied LayerHostConnection owns popup admission and order, and null leaves popups inactive. Inline presentation still owns no separate layer. Vue UI inherits the host without a new component prop."
     },
     {
       "id": "WI-008:slider-semantic-controller-closure",

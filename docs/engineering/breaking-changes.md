@@ -67,7 +67,7 @@
 | WI-002 | @sectile/core | `./alert-dialog` | `StableID declaration closure`, `AlertDialogEvent set-open`, `createAlertDialogController` | @sectile/core/alert-dialog |
 | WI-002 | @sectile/core | `./carousel` | `StableID declaration closure`, `createCarouselState`, `tryCreateCarouselState`, `CarouselCommand`, `toggle-pause`, `interact` | @sectile/core/carousel |
 | WI-002 | @sectile/core | `./checkbox-group` | `StableID declaration closure`, `CheckboxGroupEvent`, `CheckboxGroupCommand`, `CheckboxGroupPolicies.selectOnActivate`, `clear` | @sectile/core/checkbox-group |
-| WI-002 | @sectile/core | `./combobox` | `StableID declaration closure` | @sectile/core/combobox |
+| WI-002 | @sectile/core | `./combobox` | `StableID declaration closure`, `ComboboxState.selection`, `ComboboxStateInput.selected`, `ComboboxStateInput.anchor`, `createComboboxState`, `applyComboboxEvent`, `ComboboxEvent`, `ComboboxCommand close-popup`, `createComboboxController` | @sectile/core/combobox |
 | WI-002 | @sectile/core | `./dialog` | `StableID declaration closure`, `DialogState`, `DialogEvent set-open`, `createDialogController` | @sectile/core/dialog |
 | WI-002 | @sectile/core | `./drawer` | `StableID declaration closure`, `DrawerEvent set-open`, `createDrawerController` | @sectile/core/drawer |
 | WI-002 | @sectile/core | `./interaction` | `StableID declaration closure` | @sectile/core/interaction |
@@ -83,7 +83,7 @@
 | WI-002 | @sectile/core | `./sequence` | `StableID declaration closure` | @sectile/core/sequence |
 | WI-002 | @sectile/core | `./tabs` | `StableID declaration closure` | @sectile/core/tabs |
 | WI-002 | @sectile/core | `./tags-input` | `StableID declaration closure`, `TagsInputCommand announce-tag`, `TagsInputCommand announce-tags`, `TagsInputEvent type`, `TagsInputEvent clear` | @sectile/core/tags-input |
-| WI-002 | @sectile/core | `./text` | `StableID declaration closure` | @sectile/core/text |
+| WI-002 | @sectile/core | `./text` | `StableID declaration closure`, `TextEvent composition-update`, `TextEvent composition-commit` | @sectile/core/text |
 | WI-002 | @sectile/core | `./timer` | `StableID declaration closure`, `TimerPolicies.targetMs`, `TimerState.completed`, `invalid-timer-event`, `timer-running-invalid` | @sectile/core/timer |
 | WI-002 | @sectile/core | `./toast` | `StableID declaration closure`, `createToastState`, `tryCreateToastState`, `ToastState.pauseReasons`, `ToastCommand announce-toast`, `ToastInput.description`, `reconcileToastProposal`, `reconcileToastState`, `areToastInputsEqual`, `toast error codes` | @sectile/core/toast |
 | WI-002 | @sectile/core | `./toggle-button` | `StableID declaration closure`, `applyToggleButtonEvent`, `createToggleButtonController` | @sectile/core/toggle-button |
@@ -113,7 +113,7 @@
 | WI-005 | @sectile/vue | `./tabs` | `TabsContent.forcePresent`, `TabsTriggerProps.disabled`, `TabsRootProps.boundary` | @sectile/vue/tabs |
 | WI-005 | @sectile/vue | `./tree-view` | `TreeViewGroup.forcePresent`, `TreeViewItem.disabled` | @sectile/vue/tree-view |
 | WI-007 | @sectile/vue | `./tree-grid` | `TreeGridEditor.forcePresent`, `TreeGridRow rowIndex, level and expandable`, `TreeGridCell.columnIndex`, `TreeGridRowSlotProps`, `TreeGridRoot aria-rowcount`, `data-row-index`, `data-column-index` | @sectile/vue/tree-grid |
-| WI-008 | @sectile/terminal | `./combobox` | `Combobox controller declaration closure` | @sectile/terminal/combobox |
+| WI-008 | @sectile/terminal | `./combobox` | `Combobox controller declaration closure`, `ComboboxControllerOptions.domain`, `ComboboxControllerOptions.labels`, `ComboboxController.domain`, `ComboboxController.labels`, `ComboboxConnectionOptions.onAccept`, `ComboboxConnectionAcceptHandler`, `ComboboxEffect close-popup` | @sectile/terminal/combobox |
 | WI-008 | @sectile/core | `./rating` | `all runtime and type exports` | Rating only renamed radio-group events and added a clear command. Use @sectile/core/radio-group with ordered score IDs, and clear by creating a state with no selected value. |
 | WI-008 | @sectile/core | `./stepper` | `all runtime and type exports` | Stepper only renamed tabs events under manual activation. Use @sectile/core/tabs with the default manual activation; express step gating through eligibility policies. |
 | WI-008 | @sectile/dom | `./accordion` | `DOM keyboard declaration closure`, `connectAccordion`, `openIDs`, `defaultOpenIDs`, `onOpenChange`, `AccordionConnection.setRootAttributes`, `AccordionConnection.setHeaderAttributes`, `AccordionConnection.setTriggerAttributes`, `getAccordionTriggerAttributes`, `getAccordionPanelAttributes`, `AccordionTriggerAttributes`, `AccordionTriggerAttributesOptions.disabled`, `AccordionValueChangeDetails`, `AccordionHighlightChangeDetails`, `AccordionControllerValueChangeHandler`, `AccordionControllerHighlightedValueChangeHandler`, `AccordionOpenChangeHandler`, `AccordionUpdateHandler`, `open-changed effect` | @sectile/dom/accordion |
@@ -228,7 +228,7 @@
 | WI-036 | @sectile/vue | `./alert-dialog` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./alert-dialog` | `Floating UI declaration closure`, `PositionOptions`, `AlertDialogOptions.disabled` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./cascade-select` | `CascadeSelectOptions positioning options`, `automatic trigger-relative positioning`, `CascadeSelectOptions.manageVisibility`, `CascadeSelectOptions.layerHost`, `CascadeSelectConnection.setItemAttributes` | @sectile/dom/cascade-select |
-| WI-036 | @sectile/vue | `./combobox` | `ComboboxRoot positioning props`, `automatic input-relative positioning`, `ComboboxEmpty.forcePresent` | @sectile/vue/combobox |
+| WI-036 | @sectile/vue | `./combobox` | `ComboboxRoot positioning props`, `automatic input-relative positioning`, `ComboboxEmpty.forcePresent`, `ComboboxRootProps.renderedItems`, `ComboboxRootProps.defaultInputValue`, `ComboboxItemProps.disabled`, `ComboboxRootExpose.clear`, `search` | @sectile/vue/combobox |
 | WI-036 | @sectile/vue | `./dialog` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./dialog` | `Floating UI declaration closure`, `PositionOptions`, `DialogOptions.disabled` | @sectile/dom/position |
 | WI-036 | @sectile/vue | `./drawer` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
@@ -274,8 +274,8 @@
 | WI-040 | @sectile/vue | `./toggle-group` | `Primitive declaration closure`, `ToggleGroupRoot`, `ToggleGroupRootProps`, `ToggleGroupItemProps.disabled` | @sectile/vue/toggle-group |
 | WI-040 | @sectile/vue | `./toolbar` | `Primitive declaration closure` | @sectile/vue/toolbar |
 | WI-040 | @sectile/vue | `./window-splitter` | `Primitive declaration closure` | @sectile/vue/window-splitter |
-| WI-046 | @sectile/dom | `./combobox` | `TextInput declaration closure`, `ComboboxConnectionOptions positioning options`, `automatic input-relative positioning`, `ComboboxOptions.manageVisibility`, `ComboboxConnectionOptions.layerHost` | @sectile/dom/combobox |
-| WI-046 | @sectile/dom | `./text` | `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `remapTextState` | @sectile/dom/text |
+| WI-046 | @sectile/dom | `./combobox` | `TextInput declaration closure`, `ComboboxConnectionOptions positioning options`, `automatic input-relative positioning`, `ComboboxOptions.manageVisibility`, `ComboboxConnectionOptions.layerHost`, `ComboboxControllerOptions.domain`, `ComboboxControllerOptions.labels`, `ComboboxController.domain`, `ComboboxController.labels`, `ComboboxConnection.domain`, `ComboboxConnection.labels`, `ComboboxConnectionOptions.isItemRendered`, `ComboboxConnectionItemRenderedPredicate`, `ComboboxConnectionOptions.onAccept`, `ComboboxConnectionAcceptHandler`, `ComboboxConnectionOptions.disabled`, `ComboboxConnectionOptions.readOnly`, `ComboboxItemAttributes.disabled`, `ComboboxEffect close-popup` | @sectile/dom/combobox |
+| WI-046 | @sectile/dom | `./text` | `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `remapTextState`, `TextInput composition events`, `TextOptions.onValueChange` | @sectile/dom/text |
 | WI-047 | @sectile/form | `./state` | `FormEvent update-field`, `FormFieldInput.valid`, `getFormFieldIDsByIssueSource`, `FormState flat validation and submission fields`, `FormStateInput flat validation and submission fields`, `FormIssue`, `FormFieldState`, `FormEvent submit-failed` | @sectile/form/state |
 | WI-047 | @sectile/dom | `./form` | `FormConnection.subscribe`, `FormConnection field mutation surface`, `FormValidationIssue`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormSubmitFailureResult`, `FormConnection.submitFailed`, `FormAnnounceSummaryHandler`, `FormOptions.manageSummaryVisibility` | @sectile/dom/form |
 | WI-047 | @sectile/vue | `./form` | `FormRootSlotProps`, `FormRoot default slot`, `FormSummary default slot`, `FormReset default slot`, `FormSubmit default slot`, `FormSubmitSlotProps.submissionStatus`, `FormFieldSlotProps`, `FormIssueInput`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormMessage.forcePresent`, `FormSummary.forcePresent` | @sectile/vue/form |

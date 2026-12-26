@@ -315,7 +315,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f8c2e8bfacab413a14ff74cfa44294f1beb4b36aa87999a6736c4b3ef21e2a2f",
+  "fingerprint": "0460a114d19d2ef33c1dc3f836ab411643aefea03994c9667a9a606d226bd7c7",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -343,7 +343,7 @@
     },
     {
       "path": "dist/cell-controller.d.ts",
-      "sha256": "e05a9c4b5b70e39c5501251311834dd5b6d269778195017b7869ba882d9f63ec"
+      "sha256": "6f98602bb08b0edd216b4c271416579364157074538996f40bcaf201a03a643e"
     },
     {
       "path": "dist/checkbox-group.d.ts",
@@ -367,7 +367,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "c0e739139264f2282e8f18d157647678cacf2c8c8267b25e5d3cbbef4e103574"
+      "sha256": "5e54faaabfb2935c190af4c390cf962f6b9adfd56b09498b44baa263ce5f3076"
     },
     {
       "path": "dist/data-source.d.ts",
@@ -407,7 +407,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "14ed7d9b5117afe5a2147aabe066e360d44fdf76d065973aa4708979ffded7fd"
+      "sha256": "370a6ffcc69d0af58338f6562fe5566c9914f196bf4f2d7ee2d8c92e6cb5dda8"
     },
     {
       "path": "dist/feed.d.ts",
@@ -435,7 +435,7 @@
     },
     {
       "path": "dist/internal/composites/combobox.composite.d.ts",
-      "sha256": "088631aa7e7a69309fe0d37990a08425d8f0f61cf8cbb655c8efca209c56d19a"
+      "sha256": "58689e7e482db9b92b9b038924b86cd14d38d7f0ad5f14b7b203573d99b2b0c3"
     },
     {
       "path": "dist/internal/composites/grid-control.composite.d.ts",
@@ -491,7 +491,7 @@
     },
     {
       "path": "dist/internal/editing/text.editing.d.ts",
-      "sha256": "2379edd585c343e0ff25936323b2df0ad16e9337d74a5bed35c577ba16f6e1d5"
+      "sha256": "ebcefa2c73a5e83a818d374602e43011eadf3050d15e32b90ce6a664a0cd238c"
     },
     {
       "path": "dist/internal/kernel/bounded-scalar.d.ts",
@@ -595,7 +595,7 @@
     },
     {
       "path": "dist/owned-controller.d.ts",
-      "sha256": "fee5d62151e29ff925b69759f7bbb1ffdaf6f9e1ff77fd5d47892474078a86aa"
+      "sha256": "c898dc1026b47e751e470106269cf98829815b62cac966b33ccd094b8887ce3d"
     },
     {
       "path": "dist/page-source.d.ts",
@@ -723,7 +723,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "5f35f173472c7fb971938b12332f41524d6f33e16cd610c27f793710ac57a98e"
+      "sha256": "5b1076a632a2eadbbdbe8ed7a59184854c82abc23b37744cb76410bc22018002"
     },
     {
       "path": "dist/timer.d.ts",

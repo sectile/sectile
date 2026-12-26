@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 146; edges: 752; public subpaths: 79; cycles: 0; upward edges: 0.
+Modules: 146; edges: 751; public subpaths: 79; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -29,18 +29,18 @@ Modules: 146; edges: 752; public subpaths: 79; cycles: 0; upward edges: 0.
 | `src/internal/kernel/indexed-sequence.ts` | 89 | 52 |
 | `src/internal/kernel/machine.ts` | 93 | 52 |
 | `src/structures/sequence.ts` | 87 | 52 |
-| `src/interaction.ts` | 52 | 43 |
-| `src/identity.ts` | 49 | 40 |
+| `src/interaction.ts` | 53 | 44 |
+| `src/identity.ts` | 50 | 41 |
+| `src/internal/runtime/revision.runtime.ts` | 51 | 41 |
+| `src/revision.ts` | 50 | 41 |
+| `src/adapter-runtime.ts` | 49 | 40 |
 | `src/internal/editing/text.editing.ts` | 55 | 40 |
-| `src/internal/runtime/revision.runtime.ts` | 50 | 40 |
-| `src/revision.ts` | 49 | 40 |
-| `src/adapter-runtime.ts` | 48 | 39 |
-| `src/internal/kernel/hangul.ts` | 50 | 39 |
-| `src/internal/kernel/publication.ts` | 49 | 39 |
-| `src/internal/kernel/typed-text.ts` | 48 | 38 |
-| `src/text.ts` | 47 | 38 |
-| `src/typeahead.ts` | 47 | 38 |
-| `src/owned-controller.ts` | 46 | 37 |
+| `src/internal/kernel/hangul.ts` | 51 | 40 |
+| `src/internal/kernel/publication.ts` | 50 | 40 |
+| `src/internal/kernel/typed-text.ts` | 49 | 39 |
+| `src/text.ts` | 48 | 39 |
+| `src/typeahead.ts` | 48 | 39 |
+| `src/owned-controller.ts` | 47 | 38 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
 
 ## Public subpaths
@@ -61,7 +61,7 @@ Modules: 146; edges: 752; public subpaths: 79; cycles: 0; upward edges: 0.
 | `./color` | `src/structures/color.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./color-picker` | `src/color-picker.ts` | public | `src/editing/color-text.ts`, `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/color.ts` |
 | `./color-text` | `src/editing/color-text.ts` | editing | `src/internal/kernel/foundation.ts`, `src/shared.ts`, `src/structures/color.ts` |
-| `./combobox` | `src/combobox.ts` | public | `src/internal/composites/combobox.composite.ts`, `src/internal/editing/text.editing.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./combobox` | `src/combobox.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/combobox.composite.ts`, `src/internal/composites/combobox.composite.ts`, `src/internal/editing/text.editing.ts`, `src/owned-controller.ts`, `src/shared.ts` |
 | `./data-source` | `src/data-source.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/shared.ts` |
 | `./dialog` | `src/dialog.ts` | public | `src/internal/composites/popup.composite.ts`, `src/popup-controller.ts`, `src/result.ts`, `src/shared.ts` |
 | `./disclosure` | `src/disclosure.ts` | public | `src/interaction.ts`, `src/internal/state/open.state.ts`, `src/internal/state/open.state.ts`, `src/popup-controller.ts`, `src/shared.ts` |

@@ -164,9 +164,9 @@
       "id": "WI-036:combobox-positioning-props",
       "change": "signature-changed",
       "before": { "subpath": "./combobox" },
-      "symbols": ["ComboboxRoot positioning props", "automatic input-relative positioning", "ComboboxEmpty.forcePresent"],
+      "symbols": ["ComboboxRoot positioning props", "automatic input-relative positioning", "ComboboxEmpty.forcePresent", "ComboboxRootProps.renderedItems", "ComboboxRootProps.defaultInputValue", "ComboboxItemProps.disabled", "ComboboxRootExpose.clear", "search"],
       "replacement": { "package": "@sectile/vue", "subpath": "./combobox" },
-      "removalReason": "ComboboxContent now uses automatic input-relative positioning by default; pass position=false to preserve consumer-owned layout."
+      "removalReason": "ComboboxContent now uses automatic input-relative positioning by default; pass position=false to preserve consumer-owned layout. Without inputValue or defaultInputValue the field shows the label of the value, and update:inputValue tells of it when the value changes. A value stays when items no longer hold it. Name candidates that cannot be chosen in disabledItems of the root; ComboboxItem takes no disabled. renderedItems is gone, since each ComboboxItem on the page tells of itself. Another array in items is the answer to the present search. The event search, the prop autocomplete and the method clear are new, and structural mocks of ComboboxRootExpose have to provide clear."
     },
     {
       "id": "WI-036:tooltip-positioning-props",

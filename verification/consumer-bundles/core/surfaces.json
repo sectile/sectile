@@ -311,7 +311,13 @@
       "platform": "browser",
       "runtimeExports": [
         "applyComboboxEvent",
+        "comboboxIntent",
+        "createComboboxController",
+        "createComboboxItems",
         "createComboboxState",
+        "reconcileComboboxState",
+        "synchronizeComboboxState",
+        "tryCreateComboboxItems",
         "tryCreateComboboxState"
       ],
       "typeBearing": true,

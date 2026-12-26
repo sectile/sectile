@@ -1004,6 +1004,21 @@
     },
     {
       "source": "src/combobox.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/combobox.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/combobox.ts",
+      "target": "src/internal/composites/combobox.composite.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/combobox.ts",
       "target": "src/internal/composites/combobox.composite.ts",
       "kind": "import"
     },
@@ -1014,17 +1029,12 @@
     },
     {
       "source": "src/combobox.ts",
-      "target": "src/result.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
       "source": "src/combobox.ts",
       "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/combobox.ts",
-      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -1485,11 +1495,6 @@
     {
       "source": "src/internal/composites/combobox.composite.ts",
       "target": "src/internal/state/cursor.state.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/composites/combobox.composite.ts",
-      "target": "src/internal/state/selection.state.ts",
       "kind": "import"
     },
     {
@@ -2154,17 +2159,7 @@
     },
     {
       "source": "src/internal/reference/composites/combobox.reference.ts",
-      "target": "src/internal/reference/state/selection.reference.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/reference/composites/combobox.reference.ts",
       "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/reference/composites/combobox.reference.ts",
-      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -4551,11 +4546,13 @@
       "source": "src/combobox.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/interaction.ts",
+        "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/combobox.composite.ts",
         "src/internal/editing/text.editing.ts",
-        "src/result.ts",
-        "src/shared.ts",
-        "src/structures/sequence.ts"
+        "src/owned-controller.ts",
+        "src/shared.ts"
       ]
     },
     {
@@ -5392,7 +5389,7 @@
         "src/owned-controller.ts",
         "src/timer.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5402,6 +5399,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -5509,6 +5507,7 @@
         "src/accordion.ts",
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
+        "src/combobox.ts",
         "src/listbox.ts",
         "src/radio-group.ts",
         "src/tabs.ts",
@@ -5516,10 +5515,11 @@
         "src/toolbar.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 12,
+      "transitiveDependentCount": 13,
       "publicSubpaths": [
         "./accordion",
         "./checkbox-group",
+        "./combobox",
         "./grid-control",
         "./listbox",
         "./radio-group",
@@ -5770,7 +5770,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5780,6 +5780,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -5835,6 +5836,7 @@
         "src/checkbox.ts",
         "src/choice-controller.ts",
         "src/color-picker.ts",
+        "src/combobox.ts",
         "src/disclosure.ts",
         "src/editable.ts",
         "src/feed.ts",
@@ -5859,7 +5861,7 @@
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 52,
+      "transitiveDependentCount": 53,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5871,6 +5873,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -6434,7 +6437,7 @@
         "src/internal/kernel/typed-text.ts",
         "src/text-match.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6443,6 +6446,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -6659,7 +6663,7 @@
       "directDependents": [
         "src/adapter-runtime.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6669,6 +6673,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -6707,7 +6712,7 @@
       "directDependents": [
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6716,6 +6721,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -6880,7 +6886,6 @@
     {
       "module": "src/internal/reference/state/selection.reference.ts",
       "directDependents": [
-        "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/composites/grid-control.reference.ts",
         "src/internal/reference/composites/linear-choice.reference.ts",
         "src/internal/reference/composites/listbox.reference.ts",
@@ -6888,7 +6893,7 @@
         "src/internal/reference/composites/tree-view.reference.ts",
         "src/internal/reference/state/cell.reference.ts"
       ],
-      "transitiveDependentCount": 7,
+      "transitiveDependentCount": 6,
       "publicSubpaths": []
     },
     {
@@ -6923,7 +6928,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6933,6 +6938,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -7011,10 +7017,11 @@
         "src/select.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 29,
+      "transitiveDependentCount": 30,
       "publicSubpaths": [
         "./accordion",
         "./checkbox-group",
+        "./combobox",
         "./grid-control",
         "./listbox",
         "./radio-group",
@@ -7127,7 +7134,6 @@
     {
       "module": "src/internal/state/selection.state.ts",
       "directDependents": [
-        "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/tree-select.composite.ts",
@@ -7140,7 +7146,7 @@
         "src/internal/state/choice.state.ts",
         "src/selection.ts"
       ],
-      "transitiveDependentCount": 37,
+      "transitiveDependentCount": 35,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7264,6 +7270,7 @@
         "src/cell-controller.ts",
         "src/choice-controller.ts",
         "src/color-picker.ts",
+        "src/combobox.ts",
         "src/editable.ts",
         "src/feed.ts",
         "src/grid-control.ts",
@@ -7282,7 +7289,7 @@
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 46,
+      "transitiveDependentCount": 47,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7291,6 +7298,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -7432,7 +7440,6 @@
         "src/checkbox-group.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
-        "src/combobox.ts",
         "src/dialog.ts",
         "src/drawer.ts",
         "src/editable.ts",
@@ -7588,7 +7595,7 @@
         "src/toolbar.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7598,6 +7605,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -8004,7 +8012,6 @@
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
         "src/choice-controller.ts",
-        "src/combobox.ts",
         "src/feed.ts",
         "src/index.ts",
         "src/internal/composites/cascade-choice.composite.ts",
@@ -8016,7 +8023,6 @@
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
-        "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/composites/feed.reference.ts",
         "src/internal/reference/composites/linear-action.reference.ts",
         "src/internal/reference/composites/linear-choice.reference.ts",
@@ -8180,7 +8186,7 @@
         "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 47,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8189,6 +8195,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",
@@ -8310,7 +8317,7 @@
         "src/owned-controller.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 47,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8319,6 +8326,7 @@
         "./checkbox",
         "./checkbox-group",
         "./color-picker",
+        "./combobox",
         "./dialog",
         "./disclosure",
         "./drawer",

@@ -1353,10 +1353,64 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./combobox:comboboxIntent",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "comboboxIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./combobox:createComboboxController",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "createComboboxController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./combobox:createComboboxItems",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "createComboboxItems",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./combobox:createComboboxState",
       "package": "core",
       "subpath": "./combobox",
       "exportName": "createComboboxState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./combobox:reconcileComboboxState",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "reconcileComboboxState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./combobox:synchronizeComboboxState",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "synchronizeComboboxState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./combobox:tryCreateComboboxItems",
+      "package": "core",
+      "subpath": "./combobox",
+      "exportName": "tryCreateComboboxItems",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -28766,8 +28820,8 @@
         "variables": [
           {
             "name": "n",
-            "meaning": "borrowed candidate/selected IDs and immutable text code units",
-            "ceiling": "existing Sequence, selection and text owners"
+            "meaning": "borrowed candidate IDs and immutable text code units",
+            "ceiling": "existing Sequence and text owners"
           }
         ],
         "time": {
@@ -28799,17 +28853,17 @@
         ],
         "deterministicWork": [
           "zero matcher/eligibility callbacks",
-          "zero candidate-domain traversal or selection materialization"
+          "zero candidate-domain traversal"
         ],
-        "resourceRationale": "Only fixed state/result wrappers are new; all candidate/text/selection storage remains borrowed from its existing owner.",
-        "proof": "After canonical domain/state admission, selection delegates to the constant-work Text owner and reuses the same popup flag, cursor and selection. Candidate matching, eligibility resolution, traversal and focus commands are not part of this transition.",
-        "adversarialWitness": "Move selection with 4096 candidates and preserve both closed/open popup states, current candidate and selected identity without callback work.",
+        "resourceRationale": "Only fixed state/result wrappers are new; all candidate/text storage remains borrowed from its existing owner.",
+        "proof": "After canonical candidate/state admission, selecting text delegates to the constant-work Text owner and reuses the same query, popup flag, cursor and value. Candidate matching, eligibility resolution, traversal and focus commands are not part of this transition.",
+        "adversarialWitness": "Select text with 4096 candidates and preserve both closed/open popup states, current candidate, query and value identity without callback work.",
         "evidence": [
           "packages/core/tests/composites/combobox.reference-law.test.mjs"
         ],
         "fullScan": {
           "allowed": false,
-          "rationale": "Selection does not change the committed query or candidate source."
+          "rationale": "Selecting text does not change the query or the candidate source."
         }
       }
     },

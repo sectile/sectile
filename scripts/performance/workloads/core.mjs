@@ -271,9 +271,11 @@ function semanticWorkloads(domain, size, quick) {
     ]
   }
   if (domain === 'cascade') {
-    const depth = Math.min(size, 1_024)
-    const tree = createTree(Array.from({ length: depth }, (_, index) => ({ id: `cascade-${size}-${index}`, parentID: index === 0 ? null : `cascade-${size}-${index - 1}` })))
-    const state = createCascadeListState(tree, { value: `cascade-${size}-${depth - 1}` }); const external = Object.freeze({ ...state })
+    // A deep path whose last column holds the other items, so a movement that visits them grows with the list.
+    const depth = Math.min(size >> 1, 1_024)
+    const tree = createTree(Array.from({ length: size }, (_, index) => ({ id: `cascade-${size}-${index}`, parentID: index === 0 ? null : `cascade-${size}-${Math.min(index, depth - 1) - 1}` })))
+    const middle = depth + ((size - depth) >> 1), state = createCascadeListState(tree, { value: `cascade-${size}-${middle}` }); const external = Object.freeze({ ...state })
+    if (unwrap(applyCascadeListEvent(tree, state, 'next')).state.highlighted !== `cascade-${size}-${middle + 1}`) throw new Error('The cascade workload does not move.')
     return [
       timed(`core:cascade:next:${size}`, 'core-semantic', { size, depth, operation: 'canonical-transition' }, canonicalIterations, () => unwrap(applyCascadeListEvent(tree, state, 'next')).state.path.length),
       timed(`core:cascade:next:external:${size}`, 'core-semantic', { size, depth, operation: 'external-validation-reference' }, externalIterations, () => unwrap(applyCascadeListEvent(tree, external, 'next')).state.path.length),

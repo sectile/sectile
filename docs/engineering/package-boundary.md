@@ -19,6 +19,40 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 combobox
+
+A combobox held a value only as long as its candidates did, so results that arrived for
+another text took the value away, and a stored value showed an empty field. It searched
+for the label that a choice had just written into the field. DOM, Terminal and Vue each
+kept a part of the answer: which candidates match, which one is current, and what an
+owner has refused. Core has one controller for it now. It keeps the value and what is
+searched apart from the text and from the candidates. DOM and Terminal translate the
+input, and Vue forwards its props.
+
+A composition can bring its own range now, so an owner that refuses, shortens or answers
+late no longer moves the place where an input method writes.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 620,688 → 630,822 | 1,462,105 → 1,490,740 | 1.96% |
+| DOM | 1,408,277 → 1,401,862 | 3,232,009 → 3,221,234 | -0.33% |
+| Terminal | 185,543 → 179,560 | 482,623 → 471,313 | -2.34% |
+| Vue | 986,524 → 983,737 | 2,909,707 → 2,905,657 | -0.14% |
+
+The four packages shrink by 5,051 bytes of JavaScript together. The absolute ceilings
+of Core move: the declarations from 370,000 to 380,000 bytes for a measured 376,848, the
+payload from 1,470,000 to 1,500,000 bytes, and the JavaScript from 623,000 to 634,000
+bytes.
+
+A page with nothing but one combobox of DOM leaves its bundle budget. It grows from
+130,468 to 136,327 bytes, or from 39,404 to 42,282 with gzip. Of that, 3,541 bytes are
+the controller that keeps a value with its owner, which every other control carries
+already. A page with a combobox, a select, a listbox and a text field grows by 3,346
+bytes, from 176,644 to 179,990, and everything that Vue exports by 393 bytes. The rest is
+the query, the value without a candidate, and the check that only a matching candidate
+of an open list is taken, which no host decides any more. The measured sizes become the
+baseline.
+
 ## December 2026 popups and controls with one value
 
 DOM and Terminal each decided for themselves when a popup moves the focus, and did

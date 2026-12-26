@@ -65,9 +65,10 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   combobox: {
     inline: '결과 목록을 팝업으로 띄우지 않고 본문 안에 표시합니다.',
     'anchor-to': '결과 목록을 배치할 기준을 지정합니다. `input`은 입력 전체, `caret`은 입력 커서 위치입니다.',
-    'rendered-items': '현재 DOM에 렌더링된 옵션의 식별자 목록을 연결합니다.',
+    autocomplete: '입력에 따라 결과 목록이 달라지는지 보조 기술에 알립니다. 무엇을 입력해도 목록이 같으면 `none`을 지정합니다.',
     'item-i-d': '옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.',
     '@accept': '사용자가 옵션을 수락하면 그 옵션의 id를 전달합니다.',
+    clear: '선택한 값과 입력한 텍스트를 함께 비웁니다. 비활성이거나 읽기 전용이면 아무것도 바꾸지 않고 `false`를 반환합니다.',
   },
   dashboard: {
     '@update:sidebar-collapsed': '사이드바가 접히거나 펼쳐지면 새 접힘 상태를 전달합니다.',

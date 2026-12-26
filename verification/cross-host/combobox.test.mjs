@@ -2,109 +2,49 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
 import { createComboboxController as createDOMComboboxController } from '@sectile/dom/combobox'
-import { createSequence } from '@sectile/core/sequence'
 import { createComboboxController as createTerminalComboboxController } from '@sectile/terminal/combobox'
+import { createPropertyRandom } from '../support/property.mjs'
 
-test('DOM and terminal combobox controllers produce equivalent editing and navigation traces', () => {
-  const options = fixture()
-  const DOMController = unwrap(createDOMComboboxController(options))
-  const terminalController = unwrap(createTerminalComboboxController(options))
-  assert.deepEqual(
-    observe(DOMController.handleTextInput({
-      type: 'beforeinput',
-      inputType: 'insertText',
-      data: 'al',
-      startCodeUnitOffset: 0,
-      endCodeUnitOffset: 0,
-      selection: selection(2),
-    })),
-    observe(terminalController.handleTextInput({
-      type: 'insert',
-      text: 'al',
-      startCodeUnitOffset: 0,
-      endCodeUnitOffset: 0,
-      selection: selection(2),
-    })),
-  )
-  assert.deepEqual(
-    observe(DOMController.handleKeyboardInput({ key: 'ArrowDown' })),
-    observe(terminalController.handleKeyboardInput({ key: 'down' })),
-  )
-  assert.deepEqual(
-    observe(DOMController.handleKeyboardInput({ key: 'Enter' })),
-    observe(terminalController.handleKeyboardInput({ key: 'enter' })),
-  )
-  assert.deepEqual(observeState(DOMController), observeState(terminalController))
-})
+const ITEMS = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }, { id: 'c', label: 'Alpine' }]
+const KEYS = [['ArrowDown', 'down'], ['ArrowUp', 'up'], ['Enter', 'enter'], ['Escape', 'escape']]
+const matches = (label, query) => label.toLowerCase().startsWith(query.toLowerCase())
 
-test('DOM and terminal combobox controllers remain equivalent across 20,000 operations', () => {
-  const DOMController = unwrap(createDOMComboboxController(fixture()))
-  const terminalController = unwrap(createTerminalComboboxController(fixture()))
-  for (let index = 0; index < 10_000; index += 1) {
-    if (index % 2 === 0) {
-      const text = index % 4 === 0 ? 'al' : 'be'
-      const length = DOMController.getSnapshot().state.text.snapshot.text.length
-      assert.deepEqual(
-        observe(DOMController.handleTextInput({
-          type: 'beforeinput',
-          inputType: 'insertReplacementText',
-          data: text,
-          startCodeUnitOffset: 0,
-          endCodeUnitOffset: length,
-          selection: selection(text.length),
-        })),
-        observe(terminalController.handleTextInput({
-          type: 'replace',
-          text,
-          startCodeUnitOffset: 0,
-          endCodeUnitOffset: length,
-          selection: selection(text.length),
-        })),
-      )
+test('a DOM and a terminal combobox say and hold the same through typing, keys, candidates and settings', () => {
+  const random = createPropertyRandom(0xC0B0), told = { DOM: [], terminal: [] }
+  const listen = (to) => Object.fromEntries(['onValueChange', 'onOpenChange', 'onHighlightedValueChange', 'onInputStateChange', 'onSearch', 'onAccept'].map((name) =>
+    [name, (news) => to.push([name, name === 'onInputStateChange' ? news.value.snapshot.text : news?.value === undefined ? news : news.value])]))
+  const policies = { matches, boundary: 'wrap' }
+  const DOM = unwrap(createDOMComboboxController({ items: ITEMS, policies, ...listen(told.DOM) }))
+  const terminal = unwrap(createTerminalComboboxController({ items: ITEMS, policies, ...listen(told.terminal) }))
+  const lists = [ITEMS, ITEMS.slice(1), [...ITEMS].reverse(), []], seen = new Set()
+  for (let step = 0; step < 20_000; step += 1) {
+    const kind = random.int(0, 10), length = DOM.getSnapshot().state.text.snapshot.text.length
+    let left, right
+    if (kind < 3) {
+      const text = random.pick(['al', 'be', 'Alpha', '', 'x']), edit = { startCodeUnitOffset: 0, endCodeUnitOffset: length, selection: selection(text.length) }
+      left = DOM.handleTextInput({ type: 'beforeinput', inputType: 'insertReplacementText', data: text, ...edit })
+      right = terminal.handleTextInput({ type: 'replace', text, ...edit })
+    } else if (kind < 8) {
+      const [key, name] = random.pick(KEYS)
+      left = DOM.handleKeyboardInput({ key }); right = terminal.handleKeyboardInput({ key: name })
+    } else if (kind === 8) {
+      const event = random.pick(['open', 'toggle', 'clear', ...ITEMS.map(({ id }) => ({ type: 'accept', id }))])
+      left = DOM.handleEvent(event); right = terminal.handleEvent(event)
     } else {
-      assert.deepEqual(
-        observe(DOMController.handleKeyboardInput({ key: 'ArrowDown' })),
-        observe(terminalController.handleKeyboardInput({ key: 'down' })),
-      )
+      const configuration = { items: random.pick(lists), policies, readOnly: random.int(0, 8) === 0 }
+      assert.deepEqual([DOM, terminal].map((controller) => controller.configure(configuration).ok), [true, true])
     }
+    const where = `step ${step}`
+    if (left !== undefined) assert.deepEqual(resultOf(left), resultOf(right), where)
+    assert.deepEqual(DOM.getSnapshot(), terminal.getSnapshot(), where)
+    assert.deepEqual(told.DOM.splice(0), told.terminal.splice(0), where)
+    seen.add(JSON.stringify(DOM.getSnapshot().state))
   }
+  assert.ok(seen.size > 60, `${seen.size} states`)
 })
 
-function fixture() {
-  return {
-    domain: createSequence(['a', 'b', 'c']),
-    labels: new Map([['a', 'Alpha'], ['b', 'Beta'], ['c', 'Alpine']]),
-    policies: {
-      matches: (label, query) => label.toLowerCase().startsWith(query.toLowerCase()),
-      boundary: 'wrap',
-    },
-  }
-}
-
-function observe(result) {
-  const state = result.snapshot.state
-  return result.ok
-    ? {
-        ok: true,
-        revision: result.snapshot.revision,
-        inputState: state.text,
-        open: state.popupOpen,
-        current: state.cursor.current,
-        selected: state.selection.selected,
-        commandIDs: result.commands.map((command) => command.id),
-      }
-    : { ok: false, revision: result.snapshot.revision, error: result.error.code }
-}
-
-function observeState(controller) {
-  const { revision, state } = controller.getSnapshot()
-  return {
-    revision,
-    inputState: state.text,
-    open: state.popupOpen,
-    current: state.cursor.current,
-    selected: state.selection.selected,
-  }
+function resultOf(result) {
+  return result.ok ? result.commands.map(({ id }) => id ?? null) : result.error.code.replace(/^unsupported-(dom|terminal)-/, 'unsupported-')
 }
 
 function selection(offset) {

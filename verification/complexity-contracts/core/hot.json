@@ -734,16 +734,16 @@
       "benchmarkIDs": ["VAL-019:combobox-select-canonical"],
       "specificationCeiling": "O(1)",
       "contract": {
-        "variables": [{ "name": "n", "meaning": "borrowed candidate/selected IDs and immutable text code units", "ceiling": "existing Sequence, selection and text owners" }],
+        "variables": [{ "name": "n", "meaning": "borrowed candidate IDs and immutable text code units", "ceiling": "existing Sequence and text owners" }],
         "time": { "bound": "O(1)", "kind": "expected", "runtimeState": "trusted" },
         "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(n)" },
         "resources": { "allocations": "O(1)", "cacheEntries": "existing weak canonical owner marks", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "After canonical domain/state admission, selection delegates to the constant-work Text owner and reuses the same popup flag, cursor and selection. Candidate matching, eligibility resolution, traversal and focus commands are not part of this transition.",
-        "deterministicWork": ["zero matcher/eligibility callbacks", "zero candidate-domain traversal or selection materialization"],
-        "resourceRationale": "Only fixed state/result wrappers are new; all candidate/text/selection storage remains borrowed from its existing owner.",
-        "adversarialWitness": "Move selection with 4096 candidates and preserve both closed/open popup states, current candidate and selected identity without callback work.",
+        "proof": "After canonical candidate/state admission, selecting text delegates to the constant-work Text owner and reuses the same query, popup flag, cursor and value. Candidate matching, eligibility resolution, traversal and focus commands are not part of this transition.",
+        "deterministicWork": ["zero matcher/eligibility callbacks", "zero candidate-domain traversal"],
+        "resourceRationale": "Only fixed state/result wrappers are new; all candidate/text storage remains borrowed from its existing owner.",
+        "adversarialWitness": "Select text with 4096 candidates and preserve both closed/open popup states, current candidate, query and value identity without callback work.",
         "evidence": ["packages/core/tests/composites/combobox.reference-law.test.mjs"],
-        "fullScan": { "allowed": false, "rationale": "Selection does not change the committed query or candidate source." }
+        "fullScan": { "allowed": false, "rationale": "Selecting text does not change the query or the candidate source." }
       }
     },
     {

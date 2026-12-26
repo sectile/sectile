@@ -17,26 +17,25 @@ watch(query, async (value, _, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   status.value = 'loading'
+  options.value = []
   try {
     const cities = await loadCities(value, { signal: controller.signal })
     const matcher = createTextMatcher(value)
     options.value = cities.filter(name => matcher.test(name)).map(name => ({ value: name, label: name }))
     status.value = options.value.length ? 'ready' : 'empty'
   } catch {
-    if (controller.signal.aborted) return
-    options.value = []
-    status.value = 'failed'
+    if (!controller.signal.aborted) status.value = 'failed'
   }
 }, { immediate: true })
 </script>
 
 <template>
   <UICombobox
-    v-model:input-value="query"
-    :options="status === 'ready' ? options : []"
+    :options="options"
     :matches="false"
     label="도시 검색"
     placeholder="도시 입력"
     :empty-label="status === 'loading' ? '도시를 찾는 중' : status === 'failed' ? '도시를 불러오지 못했습니다.' : '일치하는 도시가 없습니다.'"
+    @search="query = $event"
   />
 </template>
