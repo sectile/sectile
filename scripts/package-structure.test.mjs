@@ -941,7 +941,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
     ['overlay/layer/manager', ['foundation', 'overlay-layer-manager', 'overlay-layer-regions', 'overlay-interact']],
     ['overlay/modal/effects', ['overlay-modal']],
     ['overlay/position/engine', ['overlay-position-engine', 'viewport']],
-    ['overlay/position/position.connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
+    ['overlay/position/position.connection', ['foundation', 'positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
     ['overlay/presence/presence.motion', ['overlay-presence-motion']],
     ['interact-outside', ['overlay-interact']],
   ]

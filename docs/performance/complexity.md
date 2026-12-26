@@ -10,7 +10,7 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 |---|---:|---:|---:|
 | core | 499 | 19 | 87 |
 | chart | 99 | 0 | 16 |
-| dom | 698 | 187 | 64 |
+| dom | 699 | 187 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 101 | 0 | 12 |
 | temporal | 177 | 13 | 5 |

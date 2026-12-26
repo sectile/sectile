@@ -2,15 +2,15 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 772; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 52 |
-| migration-required | 159 |
-| result-proportional | 256 |
+| migration-required | 158 |
+| result-proportional | 259 |
 | reuse | 303 |
 
 ## Categories
@@ -21,7 +21,7 @@ Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 93 |
 | measurement-authority | 88 |
 | private-algorithm-bypass | 19 |
-| raw-full-domain-scan | 526 |
+| raw-full-domain-scan | 528 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 20 |
 
@@ -32,10 +32,10 @@ Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:308` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:351` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/grid-control.composite.ts:103` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:79` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:82` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:331` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:351` | linear-membership |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:86` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:89` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:359` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:379` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:318` | raw-identity-lookup |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:354` | raw-identity-lookup |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:374` | immutable-view-construction |
@@ -110,13 +110,13 @@ Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:820` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clear-focus.ts:14` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clearable.composition.ts:84` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/collection/collection-actions.ts:16` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/collection/collection-actions.ts:17` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:37` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:43` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:66` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/cascade-select.composition.ts:48` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:56` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:89` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:90` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
@@ -133,8 +133,7 @@ Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:205` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:219` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:223` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:329` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:331` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:336` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/reorder/reorder-transition-group.ts:99` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-area.controller.ts:154` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:51` | raw-identity-lookup |
@@ -180,8 +179,8 @@ Findings: 770; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:205` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:286` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:122` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:542` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:642` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:553` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:655` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:156` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:360` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:641` | controller-rebuild |

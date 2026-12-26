@@ -7131,6 +7131,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./menu:getMenuSubmenuPlacement",
+      "package": "dom",
+      "subpath": "./menu",
+      "exportName": "getMenuSubmenuPlacement",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./menu:readMenuOpenIntent",
       "package": "dom",
       "subpath": "./menu",

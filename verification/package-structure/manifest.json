@@ -2348,6 +2348,7 @@
         "positioning": {
           "reason": "Public PositionOptions and related host vocabulary; lower positioning runtime owners depend on this contract, not the reverse.",
           "allows": [
+            "foundation",
             "positioning"
           ]
         },
@@ -2398,11 +2399,11 @@
         },
         "overlay-focus": {
           "reason": "Native focus return eligibility and fallback, and popup-bounded focus moves, shared by popup, menu, collection and picker connections.",
-          "allows": []
+          "allows": ["foundation"]
         },
         "overlay-open-change": {
           "reason": "Open-change cause vocabulary and dispatch-scoped cause tracking shared by popup, menu, collection and picker connections.",
-          "allows": []
+          "allows": ["foundation"]
         },
         "overlay-popup": {
           "reason": "Shared popup connection coordinating focus, layer, modal, visibility and outside-interaction resources.",
@@ -2424,6 +2425,7 @@
         "overlay-host-contracts": {
           "reason": "Contracts between the overlay host and its capabilities, with no runtime code, so the host imports no capability.",
           "allows": [
+            "foundation",
             "overlay-layer-manager",
             "overlay-modal",
             "overlay-surface-move",
@@ -2433,6 +2435,7 @@
         "overlay-host": {
           "reason": "One overlay host core owning layer registration, dismissal input, suspension, inertness and paint order.",
           "allows": [
+            "foundation",
             "interaction-visibility",
             "overlay-layer-manager",
             "overlay-modal",
@@ -2518,6 +2521,7 @@
         "overlay-menu-popup": {
           "reason": "The anchored popup of the menus that open from a control, with hiding of their submenus, apart from menu items and keys.",
           "allows": [
+            "foundation",
             "interaction-keyboard",
             "overlay-position-engine",
             "overlay-host-capability",
@@ -2918,6 +2922,7 @@
           "reason": "The popup of a time picker: the shared popup connection with the field alignment of the choice popups and focus that enters the first column.",
           "allows": [
             "choice-popup",
+            "foundation",
             "overlay-anchored-placement",
             "overlay-host-capability",
             "overlay-host-contracts",
@@ -3151,6 +3156,8 @@
         "src/internal/drag-scroll.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/focus-loss.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/form-events.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/anchor-element.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/layer-order.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/live-region.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/page-configuration.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/held-pointer.ts": { "role": "controls", "kind": "owner" },
@@ -4955,6 +4962,8 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/internal/anchor-element.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/checked-value.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/menu-context.ts": {
           "role": "menu",
           "kind": "owner"
@@ -6286,6 +6295,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/menu/menu.context.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/menu/menu.messages.ts": {
           "role": "components",
           "kind": "owner"
@@ -6575,6 +6588,10 @@
           "kind": "owner"
         },
         "src/components/scroll/scroll-area.controller.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/scroll-gutter.ts": {
           "role": "components",
           "kind": "owner"
         },
