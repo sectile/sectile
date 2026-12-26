@@ -103,7 +103,8 @@ try {
     const report = Object.freeze({ schemaVersion: 2, packages, installs, opusInstalls })
     // Preserve complete observations even when admission against historical budgets fails.
     if (reportPath !== undefined) await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' })
-    if (mode === 'check') validateInstallBaseline(JSON.parse(await readFile(baselinePath, 'utf8')), report)
+    // A record is measured against itself, so only the absolute ceilings can refuse it.
+    validateInstallBaseline(mode === 'record' ? report : JSON.parse(await readFile(baselinePath, 'utf8')), report)
     // The Opus consumer type matrix: one isolated consumer per compiler, run in
     // sequence so their installs and compiler heaps never overlap.
     for (const compiler of opusTypeCompilers) {

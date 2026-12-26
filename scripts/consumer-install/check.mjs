@@ -45,7 +45,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // (docs/engineering/package-boundary.md).
   // The text of a cell beside its value and the rows that a source removed bring them to 166,613 bytes
   // (docs/engineering/package-boundary.md).
-  tabular: { declarations: 172_000, sourceMaps: 260_000 },
+  // The repaired findings that needed no new owner bring the declarations to 170,464 and the source maps from 257,099 to
+  // 266,038 bytes (docs/engineering/package-boundary.md).
+  tabular: { declarations: 172_000, sourceMaps: 268_000 },
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   // The list of months and the weeks of one month bring them to 73,169 bytes (docs/engineering/package-boundary.md).

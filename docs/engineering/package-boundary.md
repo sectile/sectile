@@ -35,16 +35,16 @@ its ID, and for the checks of what a source or an owner gives.
 | Chart | 352,891 → 353,525 | 723,737 → 724,873 | 0.16% |
 | Virtual | 196,672 → 199,307 | 410,693 → 416,173 | 1.33% |
 | Form | 90,299 → 91,157 | 189,543 → 191,090 | 0.82% |
-| DOM | 1,298,309 → 1,303,386 | 3,097,601 → 3,109,447 | 0.38% |
+| DOM | 1,298,309 → 1,303,740 | 3,097,601 → 3,110,086 | 0.40% |
 | Terminal | 134,286 → 134,106 | 399,249 → 399,032 | -0.05% |
 | Vue | 940,429 → 944,219 | 2,822,273 → 2,832,226 | 0.35% |
 | Opus | 1,438,448 → 1,439,794 | 3,163,917 → 3,167,052 | 0.10% |
 
-Together the ten packages take 912 bytes of JavaScript less. The absolute ceiling of
+Together the ten packages take 558 bytes of JavaScript less. The absolute ceiling of
 JavaScript goes down from 636,000 to 612,000 bytes for Core, and up from 347,000 to 360,000
 for Tabular and from 198,000 to 201,000 for Virtual. Those of declarations go from 390,000 to
 393,000 bytes for Core, from 168,000 to 172,000 for Tabular and from 62,000 to 63,000 for
-Virtual.
+Virtual, and that of source maps from 260,000 to 268,000 bytes for Tabular.
 
 Three fixtures leave their bundle budget. `applyDataTableEvent` alone goes from 76,234 to
 84,409 bytes, 20,633 to 22,572 with gzip, and a page with `createDataTable` from 130,282 to
