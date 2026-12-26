@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { applyNumberFieldEvent, createNumberFieldState } from '@sectile/core/number-field'
+import { createTextEditingState } from '@sectile/core/text'
 import { computed } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import { editErrorMessage, parseFailure, parseSuccess, useTabularEditorParts, type TabularEditorFeedback, type TabularEditorParseResult } from './tabular.editing'
@@ -41,19 +43,24 @@ const parse = (text: string): TabularEditorParseResult => {
 }
 
 // The cell holds a text input that Sectile parses, not the browser's number input with its spinner, so the
-// arrow keys step by `step` here. An empty or unparsable draft steps from zero or not at all.
+// arrow keys step by `step` here, as they do in a number field: from the typed number with all its decimals, from
+// zero in an empty control, up to a bound, and not at all from a text that is no number.
 function stepByKey(event: KeyboardEvent) {
   if (props.step === 'any' || event.defaultPrevented || event.isComposing) return
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   const input = event.currentTarget as HTMLInputElement
-  const current = input.value.trim() === '' ? 0 : Number(input.value)
-  if (!Number.isFinite(current)) return
+  const text = input.value.trim()
+  if (text !== '' && !Number.isFinite(Number(text))) return
   event.preventDefault()
   event.stopPropagation()
-  const decimals = (String(props.step).split('.')[1] ?? '').length
-  const stepped = Number((current + (event.key === 'ArrowUp' ? props.step : -props.step)).toFixed(decimals))
-  const clamped = Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, stepped))
-  input.value = String(clamped)
+  const stepped = applyNumberFieldEvent(createNumberFieldState(null, createTextEditingState(text)), {
+    type: 'step', delta: String(event.key === 'ArrowUp' ? props.step : -props.step),
+  }, {
+    ...(props.min === undefined ? {} : { min: String(props.min) }),
+    ...(props.max === undefined ? {} : { max: String(props.max) }),
+  })
+  if (!stepped.ok || stepped.value.state.value === null || stepped.value.state.value === text) return
+  input.value = stepped.value.state.value
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 </script>

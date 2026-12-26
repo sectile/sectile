@@ -8,7 +8,6 @@ export {
   ChartBand as UIChartBand,
   ChartBoxPlot as UIChartBoxPlot,
   ChartCandlestick as UIChartCandlestick,
-  ChartBar as UIChartBar,
   ChartInterval as UIChartInterval,
   ChartWaterfall as UIChartWaterfall,
   ChartHeatmap as UIChartHeatmap,
@@ -28,6 +27,7 @@ export {
 export { UIChart, UIChartNavigation, createUIChartComponents } from './chart.runtime'
 export { createChartData, type ChartData, type ChartDataKind } from './chart-data-builder'
 export type { ChartStyles } from './chart.style'
+export { UIChartBar } from './chart-bar'
 export { UIChartPie } from './chart-pie'
 export type { ChartTooltipDatum, ChartTooltipGroup } from './chart-tooltip'
 export { default as UIChartPlot } from './UIChartPlot.vue'

@@ -4,9 +4,11 @@ import type { TabularPageNavigation } from '@sectile/tabular/model'
 import type { DataTableEvent, UseDataTableOptions } from '@sectile/vue/data-table'
 import { computed, h, watch, type Component, type VNodeChild } from 'vue'
 import UIPagination from '../navigation/UIPagination.vue'
+import { useMessages } from '../shared/opus.messages'
 import { pageSizeOf, useTableColumns, type ColumnID, type TableCell, type TableMode, type TableRow, type WireCells } from './table-columns'
 import { EMPTY_QUERY, type TableData } from './table-data'
 import { readVisibleColumns, selectedRows, useTableView, type TableViewParts, type TableViewProps } from './table-view'
+import { announceSelection, tabularMessages, type TabularSelectionAnnouncement } from './tabular.messages'
 import { SELECTION_COLUMN } from './tabular.query'
 
 /**
@@ -102,25 +104,31 @@ export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<
     return row === undefined ? rows.all === undefined : props.isRowSelectable?.(row) ?? true
   }
   const controlled = props.selected !== undefined
-  /**
-   * An "all matching" proposal names every matching row, the unselectable ones too. A table that keeps its own
-   * selection records them as exclusions in the state it applies, so its checkboxes show what is reported.
-   */
-  function withoutUnselectable(next: TabularRowSelection): TabularRowSelection {
-    if (next.kind !== 'all-matching' || rows.all === undefined || props.isRowSelectable === undefined) return next
-    const excluded = new Set(next.excludedRowIDs)
-    const unselectable = rows.all.matchingIDs().filter(id => !excluded.has(id) && !isSelectable(id))
-    return unselectable.length === 0 ? next : { ...next, excludedRowIDs: [...next.excludedRowIDs, ...unselectable] }
-  }
+  /** The ids reported last. A table that keeps its own selection holds exactly these. */
+  let reported: readonly string[] = []
   function selectionChanged(next: TabularRowSelection) {
-    const settled = controlled ? next : withoutUnselectable(next)
-    // The corrected selection reaches this function again, and that is the one reported.
-    if (settled !== next && view.dispatch({ type: 'set-row-selection', selection: settled }).ok) return
-    if (next.kind === 'explicit-rows') { props['onUpdate:selected']?.(next.rowIDs); return }
-    // "All matching" is reported as the selectable rows it covers now, which only rows that are all here can name.
-    if (rows.all === undefined) return
-    const excluded = new Set(next.excludedRowIDs)
-    props['onUpdate:selected']?.(rows.all.matchingIDs().filter(id => !excluded.has(id) && isSelectable(id)))
+    // Only ids are reported, so "all matching" is settled into the rows at hand. Rows that come later are not
+    // chosen without a report, and the checkboxes show what was reported.
+    const rowIDs = next.kind === 'explicit-rows' ? next.rowIDs : rowsAtHand(next.excludedRowIDs)
+    if (!controlled && next.kind === 'all-matching') {
+      // The settled selection reaches this function again, and that is the one reported.
+      if (view.dispatch({ type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs } }).ok) return
+    }
+    reported = rowIDs
+    props['onUpdate:selected']?.(rowIDs)
+  }
+  /** Every matching row when all of them are here, otherwise the rows of the page beside those chosen before. */
+  function rowsAtHand(excludedRowIDs: readonly string[]): readonly string[] {
+    const excluded = new Set(excludedRowIDs)
+    const former = controlled ? props.selected ?? [] : reported
+    const ids = rows.all ? rows.all.matchingIDs() : new Set([...former, ...shownRows.value.keys()])
+    return [...ids].filter(id => !excluded.has(id) && isSelectable(id))
+  }
+  const messages = useMessages('tabular', tabularMessages)
+  /** Tells how many rows a "select all" came to; without all rows here it has not chosen every one that matches. */
+  function announceRows(announcement: TabularSelectionAnnouncement) {
+    return announceSelection(messages.value, announcement.change !== 'all-matching' ? announcement
+      : { change: rows.all ? 'all-matching' : 'select', count: { kind: 'known', value: reported.length } })
   }
 
   const view = profile.use({
@@ -188,7 +196,7 @@ export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<
   }
 
   const render = useTableView<Cells, ID>({
-    props, columns: table, attrs, slots, controller: view, parts: profile.partsOf(view), actions, pager,
+    props, columns: table, attrs, slots, controller: view, parts: profile.partsOf(view), actions, pager, announceSelection: announceRows,
     listeners: { get onCommand() { return props.onCommand }, get onError() { return props.onError } },
     rowOf: row => rows.all ? rows.all.row(row.id) : row as unknown as TableRow<Cells>,
   })

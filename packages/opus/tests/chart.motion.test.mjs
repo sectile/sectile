@@ -863,6 +863,42 @@ test('axis labels follow the provided temporal locale and time zone', t => {
   assert.equal(canvas.labels.has(clockLabel), false)
 })
 
+test('no two ticks of an axis read the same', t => {
+  const labelsOf = (x, y, first, last) => {
+    const [projection] = projections(t, {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: 'x', orientation: 'x', field: 'x', ...x }, { id: 'y', orientation: 'y', field: 'y', ...y },
+      ] },
+      layers: [{ id: 'readings', kind: 'line', data: [{ id: 1, ...first }, { id: 2, ...last }], xAxis: 'x', yAxis: 'y' }],
+    })
+    const canvas = canvasRenderer(t, {})
+    canvas.renderer.render(projection)
+    canvas.renderer.paintPending()
+    const [horizontal, vertical] = projection.layout.axes
+    const { plot } = projection.layout
+    const written = side => [...canvas.labels].filter(([, at]) => side === 'x' ? at >= plot.x : at < plot.x).map(([label]) => label)
+    return { x: written('x'), y: written('y'), ticks: { x: horizontal.ticks.length, y: vertical.ticks.length } }
+  }
+  const temporal = { scale: 'temporal', ticks: 5 }
+  const linear = { scale: 'linear', ticks: 5 }
+  const hour = 3_600_000
+  const cases = [
+    // Small steps far from zero, tiny steps and steps in a shortened number.
+    [linear, linear, { x: 1, y: 1_000_000 }, { x: 2, y: 1_000_004 }],
+    [linear, linear, { x: 1, y: 0.00001 }, { x: 2, y: 0.00005 }],
+    [linear, linear, { x: 1, y: 1_234_000 }, { x: 2, y: 1_238_000 }],
+    // Hours over several days, days of several years, and parts of a second.
+    [temporal, linear, { x: startTime, y: 1 }, { x: startTime + 40 * hour, y: 2 }],
+    [temporal, linear, { x: startTime, y: 1 }, { x: startTime + 24 * 365 * 4 * hour, y: 2 }],
+    [temporal, linear, { x: startTime, y: 1 }, { x: startTime + 800, y: 2 }],
+  ]
+  for (const [index, given] of cases.entries()) {
+    const labels = labelsOf(...given)
+    assert.equal(labels.x.length, labels.ticks.x, `${index}: ${labels.x.join(' | ')}`)
+    assert.equal(labels.y.length, labels.ticks.y, `${index}: ${labels.y.join(' | ')}`)
+  }
+})
+
 test('offscreen charts defer painting and use the latest projection for bitmap reads and reentry', t => {
   const [before, after, revised] = projections(t, timeSeries(119), timeSeries(120), timeSeries(121))
   const canvas = canvasRenderer(t, { observe: true })

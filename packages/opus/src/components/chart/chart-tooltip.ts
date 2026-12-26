@@ -17,7 +17,7 @@ import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from '
 import type { ChartTickFormatter } from './chart-renderer'
 import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
-import { createChartFormats, type ChartFormats } from './chart-format'
+import { chartDay, chartDayData, createChartFormats, type ChartFormats } from './chart-format'
 import { chartMessages, type ChartMessages } from './chart.messages'
 import { chartBarSpan, chartMarkStyle, chartStepInset, type ChartMarkStyles, type ChartStyles } from './chart.style'
 
@@ -227,15 +227,51 @@ export function chartPolylineIdentities(projection: ChartProjection): ReadonlySe
 
 const defaultText: ChartTooltipText = { messages: chartMessages, formats: createChartFormats(defaultTemporalFormatting) }
 
-function displayValue(formats: ChartFormats, value: AxisValue, axis?: ChartAxisLayout) {
-  if (value === null) return null
-  if (typeof value === 'string') return value
-  if (axis?.axis.scale === 'temporal') {
-    const domain = axis.descriptor.geometryDomain
-    return formats.date(domain.maximum - domain.minimum < 86_400_000 ? 'clock' : 'monthDay').format(value)
+/** The moments the marks of a projection put on one of its axes. */
+function* axisMoments({ definition, projection }: Pick<ChartRootSlotProps, 'definition' | 'projection'>, { axis }: ChartAxisLayout) {
+  for (const batch of projection?.batches ?? []) {
+    const layer = definition?.layers[batch.layerIndex]
+    if (!definition || (layer?.xAxis !== axis.id && layer?.yAxis !== axis.id)) continue
+    for (const index of batch.identityIndices) {
+      const id = projection?.identities[index]
+      const info = id === undefined ? null : getChartDatumInfo(definition.model, id)
+      const values = info?.kind === 'interval' ? [info.start, info.end] : [axis.orientation === 'x' ? info?.x : info?.y]
+      for (const value of values) if (typeof value === 'number') yield value
+    }
   }
-  const formatted = formats.number('rounded').format(value)
-  return axis?.axis.unit ? `${formatted} ${axis.axis.unit}` : formatted
+}
+
+const dayAxes = new WeakMap<ChartProjection, { formats: ChartFormats; days: Map<ChartTooltipID, boolean> }>()
+
+/** Whether the data on a time axis is about days, read once for each projection. */
+function showsDays(scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>, axis: ChartAxisLayout, formats: ChartFormats) {
+  const { projection } = scope
+  if (!projection) return false
+  let known = dayAxes.get(projection)
+  if (known?.formats !== formats) dayAxes.set(projection, known = { formats, days: new Map() })
+  let days = known.days.get(axis.axis.id)
+  if (days === undefined) known.days.set(axis.axis.id, days = chartDayData(axisMoments(scope, axis), formats))
+  return days
+}
+
+/** Writes a moment with the year and the time it takes to tell it from the others on its axis. */
+function momentText(formats: ChartFormats, value: number, axis: ChartAxisLayout, isDays: () => boolean) {
+  const { minimum, maximum } = axis.descriptor.geometryDomain
+  const time = value % 1_000 !== 0 ? 'millisecond' : value % 60_000 !== 0 ? 'second' : 'minute'
+  if (maximum - minimum < chartDay) return formats.moment({ date: false, clock: time === 'minute' ? 'second' : time }).format(value)
+  const year = formats.date('year')
+  return formats.moment({ year: year.format(minimum) !== year.format(maximum), date: true, clock: isDays() ? null : time }).format(value)
+}
+
+/** Writes the values of one projection. A value of the data is written whole, one read back from the drawing is rounded. */
+function valueText(scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>, formats: ChartFormats) {
+  return (value: AxisValue, axis?: ChartAxisLayout, number: 'exact' | 'rounded' = 'exact') => {
+    if (value === null) return null
+    if (typeof value === 'string') return value
+    if (axis?.axis.scale === 'temporal') return momentText(formats, value, axis, () => showsDays(scope, axis, formats))
+    const formatted = formats.number(number).format(value)
+    return axis?.axis.unit ? `${formatted} ${axis.axis.unit}` : formatted
+  }
 }
 
 function axisValue(axis: ChartAxisLayout | undefined, value: number) {
@@ -272,10 +308,11 @@ function markAnchor(batch: ChartProjectionBatch, index: number) {
 }
 
 function tooltipLayer(
-  { definition, projection }: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
+  scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   batch: ChartProjectionBatch,
   paint?: ChartTooltipPaint,
 ) {
+  const { definition, projection } = scope
   const layer = definition?.layers[batch.layerIndex]
   const data = projection && getChartDataBatch(projection, batch)
   const geometry = data?.geometry
@@ -295,8 +332,10 @@ function tooltipLayer(
     : layer?.kind === 'bar' || layer?.kind === 'waterfall' || batch.hit !== 'exact' ? 'bar' : 'node'
   const categoryScale = (horizontalBar ? yAxis : xAxis)?.geometryScale
   return {
-    geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model,
+    scope, geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model,
     layerKind: layer?.kind, stacked: typeof layer?.barPlacement === 'object', paint, barSlot: layer?.barSlot,
+    // The chart has already placed the bodies of these bars, so their rectangles are what is painted.
+    placed: layer?.barBodies !== undefined,
     categoryAscending: !categoryScale || (categoryScale.normalize(1) ?? 0) >= (categoryScale.normalize(0) ?? 0),
   }
 }
@@ -313,7 +352,8 @@ function tooltipMark(
   details?: ChartTooltipDetails,
   formatTick?: ChartTickFormatter,
 ): ChartTooltipTarget | undefined {
-  const { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model } = layer
+  const { scope, geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model } = layer
+  const write = valueText(scope, formats)
   const anchor = markAnchor(batch, index)
   const plot = projection.layout?.plot
   if (plot && (anchor.x < plot.x - 0.5 || anchor.x > plot.x + plot.width + 0.5
@@ -335,13 +375,13 @@ function tooltipMark(
     y = info.y ?? null
     value = info.delta ?? info.value ?? null
     if (info.kind === 'interval' && info.start !== undefined && info.end !== undefined) {
-      description = `${displayValue(formats, info.start, xAxis)} – ${displayValue(formats, info.end, xAxis)}`
+      description = `${write(info.start, xAxis)} – ${write(info.end, xAxis)}`
     } else if (info.lower !== undefined && info.upper !== undefined) {
-      description = `${displayValue(formats, info.lower, yAxis)} – ${displayValue(formats, info.upper, yAxis)}`
+      description = `${write(info.lower, yAxis)} – ${write(info.upper, yAxis)}`
     } else if (info.summary) {
-      description = messages.median(String(displayValue(formats, info.summary[2], yAxis)))
+      description = messages.median(String(write(info.summary[2], yAxis)))
     } else if (info.balance !== undefined) {
-      const balance = displayValue(formats, info.balance, yAxis)
+      const balance = write(info.balance, yAxis)
       if (info.role === 'change' && info.delta !== undefined) {
         const unit = yAxis?.axis.unit
         const change = `${formats.number('signed').format(info.delta)}${unit ? ` ${unit}` : ''}`
@@ -365,12 +405,14 @@ function tooltipMark(
     value = batch.cells[index * CHART_CELL_STRIDE + 4]!
   }
 
-  const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || displayValue(formats, x, xAxis) : displayValue(formats, x, xAxis)
-  const yLabel = y !== null && yAxis?.axis.scale === 'categorical' ? formatTick?.(y, yAxis.axis) || displayValue(formats, y, yAxis) : displayValue(formats, y, yAxis)
+  const number = info || details ? 'exact' : 'rounded'
+  const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || write(x, xAxis) : write(x, xAxis, number)
+  const yLabel = y !== null && yAxis?.axis.scale === 'categorical' ? formatTick?.(y, yAxis.axis) || write(y, yAxis) : write(y, yAxis, number)
   const title = details?.title ?? (info?.kind === 'interval' ? yLabel ?? label : batch.type === 'cell'
     ? [xLabel, yLabel].filter(Boolean).join(', ') || label
     : (horizontalBar ? yLabel : xLabel) ?? label)
-  description ??= batch.type === 'cell' ? displayValue(formats, value) : displayValue(formats, value, horizontalBar ? xAxis : yAxis) ?? (horizontalBar ? xLabel : yLabel)
+  description ??= batch.type === 'cell' ? write(value, undefined, number)
+    : write(value, horizontalBar ? xAxis : yAxis, number) ?? (horizontalBar ? xLabel : yLabel)
   const datum: ChartTooltipDatum = {
     id, label, series: details?.series ?? series, x, y, title, description,
     colorIndex: (details?.series || series) && info?.kind !== 'waterfall' && batch.type !== 'cell' ? batch.layerIndex : undefined,
@@ -390,7 +432,7 @@ function clampToPlot(value: number, top: number, height: number) {
 /** The extent the renderer paints for a filled mark, inside the slot its projection reserves. */
 function markBounds(
   batch: ChartProjectionBatch, index: number,
-  { horizontalBar, markKind, seriesID, layerKind, stacked, paint, barSlot, categoryAscending }: ReturnType<typeof tooltipLayer>,
+  { horizontalBar, markKind, seriesID, layerKind, stacked, paint, barSlot, placed, categoryAscending }: ReturnType<typeof tooltipLayer>,
 ): ChartTooltipBounds | undefined {
   if (batch.type === 'cell') {
     const offset = index * CHART_CELL_STRIDE
@@ -412,7 +454,7 @@ function markBounds(
     const inset = chartStepInset(height, chartMarkStyle(paint?.options, 'interval', seriesID), 'interval')
     return { x, y: y + inset, width, height: Math.max(0, height - inset * 2) }
   }
-  if (markKind !== 'bar') return { x, y, width, height }
+  if (markKind !== 'bar' || placed) return { x, y, width, height }
   const style = stacked ? paint?.options?.bar : chartMarkStyle(paint?.options, 'bar', seriesID)
   const [start, thickness] = chartBarSpan(horizontalBar ? y : x, horizontalBar ? height : width, style,
     { adjoining: paint?.adjoining === true, slot: barSlot, ascending: categoryAscending })
@@ -573,6 +615,10 @@ export function createSharedChartTooltip(
     }
   }(), { start, end: start + (horizontal ? plot.height : plot.width) })
   const targets = new Map<NonNullable<AxisValue>, SharedTooltipTarget>()
+  const write = valueText(scope, text.formats)
+  // Hours an author gathers into days are titled as the days they are gathered into.
+  let days: boolean | undefined
+  const groupsAreDays = () => days ??= chartDayData([...groups.keys()].filter(key => typeof key === 'number'), text.formats)
   for (const { key: value, position } of axisBands.bands) {
     const group = groups.get(value)!
     const reach = group.bounds || horizontal ? 0 : (group.maximum - group.minimum) / 2
@@ -585,7 +631,8 @@ export function createSharedChartTooltip(
       group: { ids: group.ids, position, horizontal, guide: group.guide, ...(group.markers.length ? { markers: group.markers } : {}) },
       datum: {
         ...group.first.datum,
-        title: displayValue(text.formats, value, groupAxis) ?? String(value),
+        title: (typeof value === 'number' && groupAxis.axis.scale === 'temporal'
+          ? momentText(text.formats, value, groupAxis, groupsAreDays) : write(value, groupAxis)) ?? String(value),
         items: [...group.items.values()].sort((a, b) => a.colorIndex - b.colorIndex),
       },
     }

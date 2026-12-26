@@ -6,6 +6,7 @@ import { treemapSpacing, withTreemapMarks } from './chart-treemap'
 import UIChartMarkLabels from './UIChartMarkLabels.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<DataChartProps<'tile' | 'slice'> & {
   data: ChartHierarchyDefinition['nodes']
   layout?: ChartHierarchyDefinition['layout']
@@ -14,7 +15,7 @@ const props = withDefaults(defineProps<DataChartProps<'tile' | 'slice'> & {
 }>(), { layout: 'treemap', tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
-const { chart, components, available } = useChartDefinition(
+const { chart, components } = useChartDefinition(
   () => ({
     nodes: props.data,
     layout: props.layout,
@@ -43,11 +44,11 @@ function tooltipDetails(id: ChartID) {
 </script>
 
 <template>
-  <component :is="components.Provider" v-if="available && components">
-    <UIDataChartFrame :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
+  <component :is="components.Provider" v-if="components">
+    <UIDataChartFrame v-bind="$attrs" :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
       <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="hierarchy" :get-label="labelMark" /></template>
       <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
   </component>
-  <div v-else role="img" :aria-label="label" />
+  <div v-else v-bind="$attrs" role="img" :aria-label="label" />
 </template>

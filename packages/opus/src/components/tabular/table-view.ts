@@ -1,9 +1,10 @@
 import type { TabularCellRecord, TabularQueryValue, TabularRowSelection, TabularWireValue } from '@sectile/tabular'
+import { getTabularCellValue } from '@sectile/tabular/model'
 import { computed, defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import { useMessages } from '../shared/opus.messages'
-import { filterKindOf, readCell, type TableCell, type TableColumn, type TableColumns, type TableRow, type WireCells } from './table-columns'
+import { filterKindOf, type TableCell, type TableColumn, type TableColumns, type TableRow, type WireCells } from './table-columns'
 import { readColumnPartitions, readFilters, SELECTION_COLUMN, type TabularFilterController, type TabularProjectionController } from './tabular.query'
-import { tabularMessages } from './tabular.messages'
+import { tabularMessages, type TabularSelectionAnnouncement } from './tabular.messages'
 import UITabularFilterSummary from './UITabularFilterSummary.vue'
 
 /** What every table and grid made from column definitions takes, wherever its rows come from. */
@@ -62,6 +63,8 @@ export interface TableViewOptions<Cells extends WireCells<Cells>, ID extends str
   readonly slots: { readonly cell?: (scope: TableCell<Cells, ID>) => VNodeChild }
   /** Read at render, so the root sees whether an error listener is attached. */
   readonly listeners: { readonly onCommand: unknown; readonly onError: unknown }
+  /** The words of a selection gesture. */
+  readonly announceSelection: (announcement: TabularSelectionAnnouncement) => string
   readonly controller: { readonly snapshot: { readonly value: unknown } }
   readonly parts: TableViewParts
   /** The row that a projected row shows, or undefined for one that is gone. */
@@ -89,7 +92,7 @@ export function selectedRows(selected: () => readonly string[] | undefined) {
 
 /** Renders a table or grid from its column definitions: the toolbar, the headers, the rows and the pager. */
 export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
-  { props, columns, attrs, slots, listeners, controller: view, parts, rowOf, actions, pager }: TableViewOptions<Cells, ID>,
+  { props, columns, attrs, slots, listeners, announceSelection, controller: view, parts, rowOf, actions, pager }: TableViewOptions<Cells, ID>,
 ) {
   const { mode, selectable, actionCount, headerFloor } = columns
   const selectionMode = props.selectionMode ?? 'none'
@@ -128,7 +131,7 @@ export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
     setup(cell) {
       return () => {
         const { row, column, renderCell } = cell
-        const value = readCell(row.cells as WireCells<TabularCellRecord>, column.id)
+        const value = getTabularCellValue(row.cells, column.id)
         const content = renderCell?.({ row, column, columnID: column.id, value } as TableCell<Cells, ID>) ?? formatValue(value)
         // An empty value renders nothing on the server, so the client must not expect a text node there: a
         // component whose root is an empty text vnode leaves its cell with fewer child nodes than the vdom.
@@ -163,7 +166,7 @@ export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
     ])
   }
 
-  const rowName = (row: TableRow<Cells>) => formatValue(readCell(row.cells as WireCells<TabularCellRecord>, columns.list()[0]?.id ?? '')) || row.id
+  const rowName = (row: TableRow<Cells>) => formatValue(getTabularCellValue(row.cells, columns.list()[0]?.id ?? '')) || row.id
   const selectionHeader = () => selectionMode === 'multiple'
     ? h(parts.BulkSelectionControl as Component, { target: { kind: 'visible-rows' }, 'aria-label': messages.value.selectPage })
     : h('span', { class: 'opus-tabular-visually-hidden' }, messages.value.selectionColumn)
@@ -181,7 +184,7 @@ export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
     toolbar(),
     // The table scrolls inside its own region, so a table wider than its frame never carries the toolbar or the pagination away.
     h('div', { 'data-opus-tabular-scroll': '', 'tabindex': 0, 'role': 'region', 'aria-label': messages.value.scrollRegion(props.label) }, h(parts.Root as Component, {
-      ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
+      announceSelection, ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
       ...tableFloor.value ? { style: [attrs['style'], { minInlineSize: `${tableFloor.value}px` }] } : {},
       lines: props.lines, framed: props.framed, density: props.density, striped: props.striped, overflow: props.overflow,
     }, { default: (scope: { readonly columns: readonly string[] }) => {

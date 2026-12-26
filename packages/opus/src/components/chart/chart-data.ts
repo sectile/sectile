@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { ChartAppearanceProps } from './chart.runtime'
 import type { ChartMarkStyles, ChartStyles } from './chart.style'
 import { chartRowID, type ChartAxisOptions, type FieldOf } from './cartesian-series'
-import { useChartFormats } from './chart-format'
+import { chartDayData, useChartFormats } from './chart-format'
 import type { ChartTooltipDatum } from './chart-tooltip'
 
 export type ChartID = number | string
@@ -24,13 +24,20 @@ export interface ChartRowsProps<Datum extends object, Kind extends keyof ChartMa
   readonly getID?: ((row: NoInfer<Datum>) => ChartID) | undefined
 }
 
-/** Joins the values of a datum into its accessible label, in the chart's locale. */
-export function useChartRowLabel() {
+/**
+ * Joins the values of a datum into its accessible label, in the chart's locale. `getValues` gives the values of
+ * all rows, which decide whether the dates among them need the time of day to tell the rows apart.
+ */
+export function useChartRowLabel(getValues?: () => readonly unknown[]) {
   const formats = useChartFormats()
+  const dateKind = computed(() => {
+    const moments = getValues?.().flatMap(value => value instanceof Date ? [value.getTime()] : []) ?? []
+    return moments.length === 0 || chartDayData(moments, formats.value) ? 'row' : 'rowTime'
+  })
   return (...values: (ChartID | Date)[]) => {
     const { value } = formats
-    return values.map(item => item instanceof Date ? value.date('row').format(item)
-      : typeof item === 'number' ? value.number('plain').format(item) : item).join(', ')
+    return values.map(item => item instanceof Date ? value.date(dateKind.value).format(item)
+      : typeof item === 'number' ? value.number('exact').format(item) : item).join(', ')
   }
 }
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { createCalendarMonthWeeks, isCalendarValueAvailable, type CalendarPolicies } from '@sectile/temporal/calendar'
 import type { DateValue } from '@sectile/temporal/date-field'
 import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import {
-  MonthPickerCell, MonthPickerGrid, MonthPickerRoot, MonthPickerYearList, type MonthPickerYearListExpose,
+  MonthPickerCell, MonthPickerGrid, MonthPickerRoot, MonthPickerYearList, type MonthPickerRootSlotProps, type MonthPickerYearListExpose,
 } from '@sectile/vue/temporal/month-picker'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
@@ -18,7 +19,7 @@ import type { CalendarMonthSlotProps, CalendarYearSlotProps } from './calendar-s
 import { calendarListRecipe, calendarStyles } from './calendar.style'
 import { temporalMessages } from './temporal.messages'
 
-const { highlighted, disabled, min, max, week, scope, scroll } = defineProps<{
+const { highlighted, disabled, policies, week, scope, scroll } = defineProps<{
   highlighted: DateValue
   scope: string
   week?: boolean | undefined
@@ -26,8 +27,8 @@ const { highlighted, disabled, min, max, week, scope, scroll } = defineProps<{
   scroll?: boolean
   joined?: boolean
   disabled: boolean
-  min?: DateValue | undefined
-  max?: DateValue | undefined
+  /** The days that the calendar offers. */
+  policies?: CalendarPolicies | undefined
 }>()
 const emit = defineEmits<{ navigate: [date: DateValue] }>()
 const slots = defineSlots<{
@@ -42,34 +43,37 @@ const messages = useMessages('temporal', temporalMessages)
 const period = useTemplateRef<HTMLElement>('period')
 const title = useTemplateRef<HTMLButtonElement>('title')
 const periodOpen = ref(false)
-const monthHighlight = ref(highlighted)
 const yearList = useTemplateRef<MonthPickerYearListExpose>('yearList')
 // The year a list of months has scrolled to; a page shows the year of its highlight.
 const scrolledYear = ref<number>()
-const monthPolicies = computed(() => ({
-  ...(min ? { min: { ...min, day: 1 } } : {}),
-  ...(max ? { max: { ...max, day: 1 } } : {}),
-}))
+// A month can be chosen when one of its days can.
+const monthPolicies = computed(() => {
+  const { min, max } = policies ?? {}
+  return {
+    ...(min ? { min: { ...min, day: 1 } } : {}),
+    ...(max ? { max: { ...max, day: 1 } } : {}),
+    ...(policies?.unavailable ? {
+      unavailable: (month: DateValue) => !createCalendarMonthWeeks(month).some(days => days.some(day => day && isCalendarValueAvailable(day, policies))),
+    } : {}),
+  }
+})
 
 // The months only navigate, so they take no part in a form around the calendar.
 provideFormBoundary()
 
 function openPeriod() {
-  monthHighlight.value = highlighted
   scrolledYear.value = undefined
   periodOpen.value = true
 }
 
 /** Highlights a month of a year and shows that year, also when the highlight is there already. */
-function chooseYear(year: number, month: number) {
-  if (year === min?.year) month = Math.max(month, min.month)
-  if (year === max?.year) month = Math.min(month, max.month)
-  monthHighlight.value = { year, month, day: 1 }
-  yearList.value?.showYear({ year, month })
+function chooseYear({ browseTo, view }: MonthPickerRootSlotProps, year: number) {
+  browseTo({ year })
+  yearList.value?.showYear({ year, month: view.month })
 }
 
-function toggleYears(open: boolean, { year, month }: { year: number; month: number }) {
-  if (open) chooseYear(scrolledYear.value ?? year, month)
+function toggleYears(open: boolean, state: MonthPickerRootSlotProps) {
+  if (open) chooseYear(state, scrolledYear.value ?? state.view.year)
 }
 
 async function leaveMonths() {
@@ -96,7 +100,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
       inline
       :disabled="disabled"
       :policies="monthPolicies"
-      v-model:highlighted-value="monthHighlight"
+      :default-highlighted-value="highlighted"
       v-slot="state"
       v-bind="monthHandlers"
     >
@@ -107,19 +111,19 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
         year-first
         :joined="joined"
         :disabled="disabled"
-        :min="min"
-        :max="max"
+        :min="policies?.min"
+        :max="policies?.max"
         :leave="leaveMonths"
-        @select-year="year => chooseYear(year, state.view.month)"
-        @update:year-open="open => toggleYears(open, state.view)"
+        @select-year="year => chooseYear(state, year)"
+        @update:year-open="open => toggleYears(open, state)"
       >
         <template v-if="!scroll" #previous>
           <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'month', -1, monthPolicies)"
-            :label="messages.previousYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
+            :label="messages.previousYear" scope="month-picker" unit="year" @navigate="state.browseTo" />
         </template>
         <template v-if="!scroll" #next>
           <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'month', 1, monthPolicies)"
-            :label="messages.nextYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
+            :label="messages.nextYear" scope="month-picker" unit="year" @navigate="state.browseTo" />
         </template>
         <template #grid>
           <MonthPickerGrid v-if="scroll" v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">

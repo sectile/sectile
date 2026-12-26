@@ -1,6 +1,5 @@
 import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
 import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/form-boundary'
-import { useTemporalReferenceDate } from '@sectile/vue/temporal/temporal-provider'
 import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell, DatePickerMonthList,
   DatePickerClose, DatePickerOverlay, DatePickerPortal,
@@ -14,7 +13,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, mergeProps, onBeforeUpdate, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, mergeProps, onUpdated, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -194,7 +193,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
     setup(props, { attrs, slots, emit, expose }) {
       const picker = forwardRequestClose(expose)
       const popupBindings = () => anchor ? { unmountOnExit: props.unmountOnExit } : {}
-      const reference = useTemporalReferenceDate()
       const display = useTemporalDisplay()
       const messages = useMessages('temporal', temporalMessages)
       provideTemporalIssues(messages, range ? 'rangeRequired' : dateTimePicker ? 'dateTimeRequired' : 'dateRequired')
@@ -205,64 +203,41 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       provideCalendarDayLabel(display.locale, describe)
       const weekdayName = useWeekdayName(display.locale)
       const trigger = shallowRef<{ $el?: HTMLElement }>()
-      const highlight = shallowRef<DateValue>()
-      // A boolean from the start: the root reads an undefined `open` as uncontrolled and cannot switch later.
-      const localOpen = shallowRef(props.picker && controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) === true)
-      const isOpen = () => attrs['open'] === undefined ? localOpen.value : controlFlag(attrs['open'])
-      function updateOpen(open: boolean) {
-        localOpen.value = open
-        emit('update:open', open)
-      }
-
+      const updateOpen = (open: boolean) => { emit('update:open', open) }
+      const updateHighlight = (value: DateValue) => { emit('update:highlightedValue', value) }
+      const defaultOpen = () => controlFlag(attrs['defaultOpen'] ?? attrs['default-open'])
       const sheet = anchor ? provideOverlaySheet({
-        wanted: () => props.sheet,
-        open: () => hasCustomControlContent(attrs, slots) ? controlFlag(attrs['open']) : props.picker && isOpen(),
-        defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
+        wanted: () => props.sheet, open: () => controlFlag(attrs['open']), defaultOpen: defaultOpen(),
       }) : undefined
+      // Without a picker nothing opens, whoever holds the open state.
+      const openBindings = () => !anchor ? {} : {
+        ...(attrs['open'] === undefined ? {} : { open: props.picker && controlFlag(attrs['open']) === true }),
+        defaultOpen: props.picker && defaultOpen() === true, 'onUpdate:open': updateOpen,
+      }
+      watch(() => props.picker, enabled => { if (anchor && !slots['default'] && !enabled) picker.value?.requestClose?.() })
 
-      watch(() => props.picker, enabled => {
-        if (anchor && !slots['default'] && !enabled && isOpen()) updateOpen(false)
-      })
-
-      // The shown period follows a value the owner sets, while a pick already moved it and clearing leaves it in place.
-      const boundDate = () => selectedDate((attrs['modelValue'] ?? attrs['model-value']) as Value | undefined)
-      const sameDate = (first: DateValue | undefined, second: DateValue | undefined) =>
-        first === second || Boolean(first && second && compareDateValues(first, second) === 0)
-      let shownDate = boundDate()
-      let picked: { readonly date: DateValue | undefined } | undefined
       const monthList = shallowRef<DatePickerMonthListExpose>()
       const visibleMonth = shallowRef<CalendarMonthValue>()
-      const boundEnd = () => rangeEnd((attrs['modelValue'] ?? attrs['model-value']) as Value | undefined)
-      let shownEnd = boundEnd()
-      let pickedEnd: DateValue | undefined
-      function trackPick(value: Value) {
-        picked = { date: selectedDate(value) }
-        pickedEnd = rangeEnd(value)
-      }
-      onBeforeUpdate(() => {
-        const date = boundDate(), end = boundEnd()
-        // The paged calendar stays at the start of a range; a list goes to the end that changed.
-        const movedEnd = monthList.value && sameDate(date, shownDate) && end && !sameDate(end, shownEnd) && !(pickedEnd && sameDate(end, pickedEnd))
-        shownEnd = end
-        pickedEnd = undefined
-        if (movedEnd) highlight.value = end
-        if (sameDate(date, shownDate)) return
-        if (!date) {
-          if (!(attrs['defaultHighlightedValue'] ?? attrs['default-highlighted-value'])) highlight.value ??= shownDate
-        } else if (!(picked && sameDate(date, picked.date))) highlight.value = date
-        shownDate = date
-        picked = undefined
+      // An owner that moves only the end of a range leaves the calendar at the start, while a list goes to that end.
+      const bound = () => (attrs['modelValue'] ?? attrs['model-value']) as Value | undefined
+      const sameDate = (first: DateValue | undefined, second: DateValue | undefined) =>
+        first === second || Boolean(first && second && compareDateValues(first, second) === 0)
+      let shown = bound(), told: Value | undefined
+      const trackPick = (value: Value) => { told = value }
+      onUpdated(() => {
+        const value = bound(), previous = shown, end = rangeEnd(value)
+        if (value === previous) return
+        shown = value
+        if (end && sameDate(selectedDate(value), selectedDate(previous)) && !sameDate(end, rangeEnd(previous)) && !sameDate(end, rangeEnd(told))) {
+          monthList.value?.showMonth(end)
+        }
+        told = undefined
       })
 
-      function selectHighlight(value: DateValue) {
-        highlight.value = value
-        emit('update:highlightedValue', value)
-      }
-
-      function navigate(target: DateValue) {
+      function navigate({ browseTo }: State, target: DateValue) {
         const { min, max } = datePolicies.value ?? {}
         const date = min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target
-        selectHighlight(date)
+        browseTo(date)
         // The highlight may be there already while the list shows another month.
         monthList.value?.showMonth(date)
       }
@@ -283,7 +258,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         if (!slots['footer']) return
         const { highlightedValue, viewMode, disabled, readonly } = state, view = shownMonth(state)
         return h('div', calendarStyles(state).footer, [
-          slots['footer']({ highlightedValue, view, viewMode, disabled, readonly, navigate: date => { if (!disabled) navigate(date) } } satisfies CalendarFooterSlotProps),
+          slots['footer']({ highlightedValue, view, viewMode, disabled, readonly, navigate: date => { if (!disabled) navigate(state, date) } } satisfies CalendarFooterSlotProps),
         ])
       }
 
@@ -304,7 +279,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const arrow = (direction: -1 | 1, label: string) => h(UICalendarNavigationButton, {
           direction, label, scope, unit,
           target: calendarNavigationTarget(state, granularity, direction, datePolicies.value),
-          onNavigate: selectHighlight,
+          onNavigate: state.browseTo,
         })
         const row = (key: number, children: ReturnType<typeof h>[]) => h('div', { key, role: 'row' }, children)
         // The first and last supported weeks hold padding days, so the names come from a week in the middle.
@@ -367,16 +342,15 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           return h(UIInlineCalendarPeriod, {
             class: 'opus-temporal-picker__calendar',
             highlighted: scrolls ? { ...shownMonth(state), day: 1 } : state.highlightedValue,
-            disabled: state.disabled, min, max, week, scroll: scrolls, joined: scrolls && range, onNavigate: navigate, scope,
+            disabled: state.disabled, policies: datePolicies.value, week, scroll: scrolls, joined: scrolls && range, scope,
+            onNavigate: (date: DateValue) => { navigate(state, date) },
           }, { ...periodSlots, ...(monthSlot ? { month: monthSlot } : {}) })
         }
         return h(UICalendarPeriodHeader, {
           class: 'opus-temporal-picker__calendar',
           view: state.view, choosingMonth, yearFirst: kind !== 'month', disabled: state.disabled, min, max,
           leave: kind === 'month' ? undefined : () => state.setViewMode('month'),
-          onSelectYear(year: number) {
-            navigate({ year, month: state.view.month, day: 1 })
-          },
+          onSelectYear: (year: number) => { state.browseTo({ year }) },
         }, {
           ...periodSlots,
           default: () => h(DatePickerYearViewTrigger, { class: 'opus-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.chooseMonthYear}` }, () => [
@@ -505,10 +479,10 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         if (anchor && !periodPicker && hasCustomControlContent(attrs, slots)) {
           return h(root, mergeProps({
             ...attrs, ref: picker, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies, ...popupBindings(),
-            'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
+            'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': updateHighlight,
           }, sheet?.bindings() ?? {}), sheet ? { ...slots, default: sheet.slot(slots['default']) } : slots)
         }
-        const { 'highlighted-value': highlighted, ...bindings } = attrs
+        const bindings = { ...attrs }
         for (const key of Object.keys(bindings)) if (isElementAttribute(key)) delete bindings[key]
         if (inlineTime) {
           delete bindings['timePrecision']
@@ -521,12 +495,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           ref: picker,
           policies: props.policies,
           ...popupBindings(),
-          ...(anchor ? { open: props.picker && isOpen(), 'onUpdate:open': updateOpen } : {}),
+          ...openBindings(),
           asChild: false,
-          highlightedValue: bindings['highlightedValue'] ?? highlighted ?? highlight.value ??
-            bindings['defaultHighlightedValue'] ?? bindings['default-highlighted-value'] ??
-            selectedDate(bindings['modelValue'] as Value | undefined) ?? bindings['referenceDate'] ?? bindings['reference-date'] ?? reference.value,
-          'onUpdate:highlightedValue': selectHighlight,
+          'onUpdate:highlightedValue': updateHighlight,
           'onUpdate:modelValue': [trackPick, bindings['onUpdate:modelValue']].flat().filter(Boolean),
         }, sheet?.bindings() ?? {}), { default: sheet?.slot(renderDefault) ?? renderDefault })
       }

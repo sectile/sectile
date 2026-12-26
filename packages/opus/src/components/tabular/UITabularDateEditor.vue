@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tryCreateDateValue } from '@sectile/temporal/date-field'
 import { CalendarIcon } from '../shared/icons'
 import { computed, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -41,9 +42,8 @@ const isoOf = (value: DateValue) => `${pad(value.year, 4)}-${pad(value.month, 2)
 const dateOf = (text: string): DateValue | null => {
   const match = /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/.exec(text.trim())
   if (match === null) return null
-  const value = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
-  const probe = new Date(Date.UTC(value.year, value.month - 1, value.day))
-  return probe.getUTCFullYear() === value.year && probe.getUTCMonth() === value.month - 1 && probe.getUTCDate() === value.day ? value : null
+  const value = tryCreateDateValue(Number(match[1]), Number(match[2]), Number(match[3]))
+  return value.ok ? value.value : null
 }
 const bound = (text: string | undefined) => text === undefined ? null : dateOf(text)
 const min = computed(() => bound(props.min))

@@ -1,4 +1,4 @@
-import type { ChartAxisLayout, ChartPlotRect } from '@sectile/chart/layout'
+import { chartTickPrecision, type ChartAxisLayout, type ChartPlotRect } from '@sectile/chart/layout'
 import type { ChartCommand, ChartState } from '@sectile/chart/interaction'
 import { getChartDatumInfo } from '@sectile/chart/model'
 import {
@@ -17,6 +17,7 @@ import { observeElementIntersection } from '../../utils/element-intersection'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 import {
   chartBarSpan,
+  chartBodySpan,
   chartDash,
   chartMarkStyle,
   chartSeriesColor,
@@ -31,6 +32,7 @@ import {
 } from './chart.style'
 import { chartTreemapMarks } from './chart-treemap'
 import type { ChartID } from './chart-data'
+import { createChartFormats, type ChartFormats, type ChartFormatting } from './chart-format'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartEmphasisBandPadding, chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesRecede,
   type ChartEmphasisBand, type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
@@ -153,31 +155,6 @@ function joinedBarRadii(radius: number, joins: number, horizontal: boolean) {
 
 export function chartAxisTitle(label?: string, unit?: string) {
   return label && unit ? `${label} (${unit})` : label || unit || ''
-}
-
-export interface ChartAxisFormatting { readonly locale: string; readonly timeZone: string }
-interface AxisFormats extends ChartAxisFormatting {
-  readonly date: Intl.DateTimeFormat
-  readonly year: Intl.DateTimeFormat
-  readonly yearDate: Intl.DateTimeFormat
-  readonly time: Intl.DateTimeFormat
-  readonly seconds: Intl.DateTimeFormat
-  readonly number: Intl.NumberFormat
-  readonly compactNumber: Intl.NumberFormat
-}
-
-// Axis labels follow the app's temporal locale and zone, so server and client agree on every label.
-function createAxisFormats({ locale, timeZone }: ChartAxisFormatting): AxisFormats {
-  return {
-    locale, timeZone,
-    date: new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', timeZone }),
-    year: new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone }),
-    yearDate: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'numeric', day: 'numeric', timeZone }),
-    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }),
-    seconds: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }),
-    number: new Intl.NumberFormat(locale, { maximumSignificantDigits: 5 }),
-    compactNumber: new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 }),
-  }
 }
 
 /** `inspect` marks a member of the group a shared tooltip describes. */
@@ -314,11 +291,28 @@ function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis
   context.restore()
 }
 
-function tickLabel(axis: ChartAxisLayout['axis'], value: number | string, formatter: Intl.DateTimeFormat, formats: AxisFormats) {
-  if (typeof value === 'string' || axis.scale === 'categorical') return String(value)
-  if (axis.scale === 'temporal' && Number.isFinite(new Date(value).getTime())) return formatter.format(value)
-  return formats.number.format(value)
+/** Writes ticks as finely as the distance between them asks for, in the app's temporal locale and zone. */
+function tickLabels({ axis, descriptor, ticks, precision = chartTickPrecision({ axis, descriptor }, ticks) }: ChartPaintLayout['axes'][number], formats: ChartFormats) {
+  if (precision?.kind === 'temporal') {
+    const { minimum, maximum } = descriptor.geometryDomain
+    const year = formats.date('year')
+    const moment = formats.moment({ ...precision, year: precision.date && year.format(minimum) !== year.format(maximum) })
+    return { full: (value: number) => moment.format(value) }
+  }
+  if (!precision) return { full: (value: number) => formats.number('rounded').format(value) }
+  const { step, fractionDigits } = precision
+  const decimals = formats.decimals(fractionDigits)
+  return {
+    full: (value: number) => decimals.format(value),
+    short: (value: number) => {
+      const digits = value === 0 ? 1 : Math.floor(Math.log10(Math.abs(value))) - Math.floor(Math.log10(step)) + 2
+      return formats.compact(Math.max(1, Math.min(digits, 21))).format(value)
+    },
+  }
 }
+
+/** How far a number may be squeezed to fit beside its axis before it is left out. */
+const minimumTickScale = 0.6
 
 function fitAxisText(context: AxisContext, text: string, limit: number) {
   const width = context.measureText(text).width
@@ -455,7 +449,7 @@ function paintAxes(
   layout: ChartPaintLayout,
   style: ChartPaintStyle,
   hasExternalTitles: boolean,
-  formats: AxisFormats,
+  formats: ChartFormats,
   formatTick?: ChartTickFormatter,
 ) {
   const { plot, viewport } = layout
@@ -465,7 +459,8 @@ function paintAxes(
   const lineHeight = Math.ceil(style.textHeight * 1.15)
   const edge = 4
   const tickGap = 8
-  for (const { axis, descriptor, ticks } of layout.axes) {
+  for (const axisLayout of layout.axes) {
+    const { axis, ticks } = axisLayout
     const horizontal = axis.orientation === 'x'
     const right = !horizontal && axis.side === 'right'
     const axisX = right ? plot.x + plot.width : plot.x
@@ -474,18 +469,7 @@ function paintAxes(
     const labelWidth = horizontal ? Math.min(120, viewport.width - 2 * edge)
       : (right ? viewport.width - axisX : axisX) - tickGap - edge
     const order = [...ticks].sort((first, second) => (second.opacity ?? 1) - (first.opacity ?? 1) || first.position - second.position)
-    let formatter = formats.date
-    if (axis.scale === 'temporal') {
-      const { minimum, maximum } = descriptor.geometryDomain
-      const span = maximum - minimum
-      if (span < 3_600_000) {
-        formatter = formats.seconds
-      } else if (span < 86_400_000) {
-        formatter = formats.time
-      } else if (formats.year.format(minimum) !== formats.year.format(maximum)) {
-        formatter = formats.yearDate
-      }
-    }
+    const labels = tickLabels(axisLayout, formats)
     const plotStart = horizontal ? plot.x : plot.y
     const plotEnd = plotStart + (horizontal ? plot.width : plot.height)
     const occupied: { start: number; end: number }[] = []
@@ -493,13 +477,19 @@ function paintAxes(
     for (const { value, position, opacity = 1 } of order) {
       if (opacity < 0.12 || position < plotStart - 0.5 || position > plotEnd + 0.5) continue
       const customLabel = formatTick?.(value, axis)
-      let label = customLabel ?? tickLabel(axis, value, formatter, formats)
+      let label = customLabel ?? (typeof value === 'number' && !categorical ? labels.full(value) : String(value))
       if (!label) continue
-      if (customLabel === undefined && typeof value === 'number' && (axis.scale === 'linear' || axis.scale === 'logarithmic')
-        && context.measureText(label).width > labelWidth) label = formats.compactNumber.format(value)
+      let squeezable = false
+      if (customLabel === undefined && typeof value === 'number' && !categorical && labels.short
+        && context.measureText(label).width > labelWidth) {
+        const short = labels.short(value)
+        if (context.measureText(short).width < context.measureText(label).width) label = short
+        squeezable = context.measureText(label).width * minimumTickScale <= labelWidth
+      }
       const lines = categorical ? wrapAxisText(context, label, labelWidth) : [label]
       if (!lines.length) continue
-      const width = Math.max(...lines.map(line => context.measureText(line).width))
+      const natural = Math.max(...lines.map(line => context.measureText(line).width))
+      const width = squeezable ? Math.min(natural, labelWidth) : natural
       const height = lines.length * lineHeight
       const top = horizontal ? plotEndY + tickGap : position - height / 2
       const left = Math.max(edge, Math.min(position - width / 2, viewport.width - width - edge))
@@ -523,7 +513,7 @@ function paintAxes(
       context.textAlign = horizontal ? 'center' : right ? 'left' : 'right'
       context.textBaseline = 'top'
       lines.forEach((line, index) => {
-        context.fillText(line, horizontal ? left + width / 2 : axisX + tickDirection * tickGap, top + index * lineHeight)
+        context.fillText(line, horizontal ? left + width / 2 : axisX + tickDirection * tickGap, top + index * lineHeight, labelWidth)
       })
     }
 
@@ -579,7 +569,7 @@ function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialG
   context.restore()
 }
 
-function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, style: ChartPaintStyle, width: number, formats: AxisFormats) {
+function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, style: ChartPaintStyle, width: number, formats: ChartFormats) {
   const { center, radius, spokes, ticks } = guides
   context.save()
   context.fillStyle = style.label
@@ -598,7 +588,7 @@ function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, s
   if (minimum !== undefined && maximum !== undefined && minimum < maximum) {
     context.textAlign = 'left'
     context.textBaseline = 'bottom'
-    context.fillText(`${formats.number.format(minimum)}–${formats.number.format(maximum)}`,
+    context.fillText(`${formats.number('exact').format(minimum)}–${formats.number('exact').format(maximum)}`,
       Math.max(4, center.x - radius), Math.max(style.textHeight + 4, center.y - radius))
   }
   context.restore()
@@ -1144,12 +1134,12 @@ export function createUIChartRenderer(
   isPointerNavigating: () => boolean = () => false,
   isHoverSuspended: () => boolean = () => false,
   emphasis?: ChartEmphasisSource,
-  getFormatting: () => ChartAxisFormatting = () => defaultTemporalFormatting,
+  getFormatting: () => ChartFormatting = () => defaultTemporalFormatting,
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; refreshEmphasis(): void; paintPending(): void } {
-  let formats: AxisFormats | undefined
-  const axisFormats = (): AxisFormats => {
+  let formats: ChartFormats | undefined
+  const axisFormats = (): ChartFormats => {
     const { locale, timeZone } = getFormatting()
-    if (formats?.locale !== locale || formats.timeZone !== timeZone) formats = createAxisFormats({ locale, timeZone })
+    if (formats?.locale !== locale || formats.timeZone !== timeZone) formats = createChartFormats({ locale, timeZone })
     return formats
   }
   let canvas: HTMLCanvasElement | null = null
@@ -1470,9 +1460,10 @@ export function createUIChartRenderer(
         const opacity = batchOpacity * (bar ? 1 : fade)
         context.globalAlpha = opacity
         const barZero = bar && progress < 1 ? barValueZero(projection, batch, layer, horizontalBars) : undefined
-        const categoryScale = layer?.barSlot
+        const categoryScale = layer?.barSlot || layer?.barBodies
           ? layout?.axes.find(({ axis }) => axis.id === (horizontalBars ? layer.yAxis : layer.xAxis))?.geometryScale : undefined
-        const categoryAscending = !categoryScale || (categoryScale.normalize(1) ?? 0) >= (categoryScale.normalize(0) ?? 0)
+        const categoryStep = categoryScale ? (categoryScale.normalize(1) ?? 0) - (categoryScale.normalize(0) ?? 0) : 0
+        const barSlotSize = layer?.barBodies ? Math.abs(categoryStep) / layer.barBodies.slots.length : 0
         const joins = stackJoins?.get(batch)
         let previousBalance: { x: number; y: number } | undefined
         for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
@@ -1480,7 +1471,8 @@ export function createUIChartRenderer(
           const height = rectangles[index + 3]!
           if (width <= 0 || (height <= 0 && !waterfall)) continue
           const mark = index / CHART_RECTANGLE_STRIDE
-          const rectangle = mergeChartMarkStyle(base, datumStyle?.(mark)?.[markKind])
+          const datumMark = datumStyle?.(mark)?.[markKind]
+          const rectangle = mergeChartMarkStyle(base, datumMark)
           const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(rectangle?.opacity, 1, 1)
             * (group && !group.ids.has(identities[batch.identityIndices[mark]!]!) ? chartGroupRecededOpacity : 1)
           if (strength <= 0) continue
@@ -1495,8 +1487,11 @@ export function createUIChartRenderer(
           let barWidth = width - insetX * 2
           let barHeight = height - insetY * 2
           if (bar) {
-            const [start, thickness] = chartBarSpan(horizontalBars ? y : x, shortSide, widthStyle,
-              { adjoining: histogram, slot: layer?.barSlot, ascending: categoryAscending })
+            const sized = datumMark && ('widthRatio' in datumMark || 'maxWidth' in datumMark)
+            const [start, thickness] = layer?.barBodies
+              ? chartBodySpan(horizontalBars ? y : x, shortSide, barSlotSize, sized && !stacked ? rectangle : undefined)
+              : chartBarSpan(horizontalBars ? y : x, shortSide, widthStyle,
+                { adjoining: histogram, slot: layer?.barSlot, ascending: categoryStep >= 0 })
             if (horizontalBars) [y, barHeight] = [start, thickness]
             else [x, barWidth] = [start, thickness]
           }

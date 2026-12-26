@@ -88,6 +88,27 @@ test('the number editor of a DataTable commits a parsed number', async t => {
   assert.deepEqual(committed.map(change => [change.cell.columnID, change.value]), [['score', 7]])
 })
 
+test('the arrow keys of the number editor step from the typed number with all its decimals and stop at the bounds', async t => {
+  const { container, committed } = await mountEditor(t, TabularNumberEditor, { column: 'score', 'aria-label': 'Score', step: 0.1, min: -1, max: 2 })
+  const input = container.querySelector('input.opus-tabular-editor--number')
+  const press = (text, key) => {
+    input.value = text
+    const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    return [input.value, event.defaultPrevented]
+  }
+  assert.deepEqual(press('1.25', 'ArrowUp'), ['1.35', true])
+  assert.deepEqual(press('0.3', 'ArrowDown'), ['0.2', true])
+  assert.deepEqual(press('', 'ArrowUp'), ['0.1', true])
+  assert.deepEqual(press('1.95', 'ArrowUp'), ['2', true])
+  assert.deepEqual(press('2', 'ArrowUp'), ['2', true], 'at the bound the key does nothing')
+  assert.deepEqual(press('many', 'ArrowUp'), ['many', false], 'a text that is no number is left alone')
+  press('1.95', 'ArrowUp')
+  enter(input)
+  await nextTick()
+  assert.deepEqual(committed.map(change => change.value), [2])
+})
+
 test('the select editor of a DataTable commits the chosen option', async t => {
   const options = [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]
   const { container, committed } = await mountEditor(t, TabularSelectEditor, { column: 'status', 'aria-label': 'Status', options })
@@ -117,6 +138,18 @@ test('the date editor of a DataTable commits an entered date', async t => {
   enter(input)
   await nextTick()
   assert.deepEqual(committed.map(change => [change.cell.columnID, change.value]), [['due', '2026-02-03']])
+})
+
+test('the date editor reads the first years as they are written, also in its bounds', async t => {
+  for (const [text, max, expected] of [['0050-01-01', undefined, ['0050-01-01']], ['0200-01-01', '0050-12-31', []], ['2026-02-30', undefined, []]]) {
+    const { container, committed } = await mountEditor(t, TabularDateEditor, { column: 'due', 'aria-label': 'Due', ...(max === undefined ? {} : { max }) })
+    const input = container.querySelector('input.opus-tabular-editor--date')
+    input.value = text
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    enter(input)
+    await nextTick()
+    assert.deepEqual(committed.map(change => change.value), expected, text)
+  }
 })
 
 test('every editor of a DataTable is a tab stop, because a table has no cursor that moves focus into it', async t => {

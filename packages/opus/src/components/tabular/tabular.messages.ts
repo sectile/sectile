@@ -130,6 +130,22 @@ export interface TabularMessages {
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
 
+/** What one selection gesture did; the count is unknown while the source has not told how many rows match. */
+export interface TabularSelectionAnnouncement {
+  readonly change: 'select' | 'deselect' | 'all-matching' | 'clear'
+  readonly count: { readonly kind: string; readonly value?: number }
+}
+
+export function announceSelection(messages: TabularMessages, { change, count }: TabularSelectionAnnouncement): string {
+  const known = count.kind === 'known' ? count.value ?? 0 : null
+  switch (change) {
+    case 'select': return messages.rowsSelected({ count: known ?? 0 })
+    case 'deselect': return messages.rowsDeselected({ count: known ?? 0 })
+    case 'all-matching': return messages.allMatchingSelected({ count: known })
+    default: return messages.selectionCleared
+  }
+}
+
 function ordinal(position: number) {
   const tens = position % 100
   const suffix = tens >= 11 && tens <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][position % 10] ?? 'th'

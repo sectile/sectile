@@ -16,16 +16,16 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'interval'> & {
   grid?: ChartGrid
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
-const rowLabel = useChartRowLabel()
+const rowLabel = useChartRowLabel(() => rows.value.flatMap(({ start, end }) => [start, end]))
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const lane = chartFieldValue(row, props.lane ?? 'lane')
   const start = chartTime(chartFieldValue(row, props.start ?? 'start'))
   const end = chartTime(chartFieldValue(row, props.end ?? 'end'))
   // Rows without both times are absent; a reversed interval reaches the chart owner, which rejects it.
-  if (chartCategory(lane) && start !== undefined && end !== undefined) return { lane, start, end }
+  if (chartCategory(lane) && start !== undefined && end !== undefined) return { lane, start: new Date(start), end: new Date(end) }
   return undefined
-}, ({ lane, start, end }) => rowLabel(lane, new Date(start), new Date(end)))
+}, ({ lane, start, end }) => rowLabel(lane, start, end))
 const domain = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.lane))].reverse() }))
 const laneTicks = computed(() => {
   const configured = props.laneAxis?.domain

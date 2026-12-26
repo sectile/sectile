@@ -4,7 +4,7 @@ import { omitComponentListeners } from '../../component.events'
 import { forwardRequestClose, type OverlayListeners } from '../overlay/overlay.events'
 import { withCalendarDayLabel } from './calendar-day'
 import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
-import { provideFormBoundary } from '@sectile/vue/form-boundary'
+import { provideFormBoundary, provideFormControlReset, useFormFieldDefaults } from '@sectile/vue/form-boundary'
 import { PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { CalendarContent, CalendarInput, CalendarRoot } from '@sectile/vue/temporal/calendar'
 import { WeekCalendarContent, WeekCalendarInput, WeekCalendarRoot } from '@sectile/vue/temporal/week-calendar'
@@ -204,6 +204,8 @@ const TimePickerDefaultParts = /* @__PURE__ */ defineComponent({
     requestClose: { type: Function as PropType<() => void>, required: true } },
   setup(props) {
     const messages = useMessages('temporal', temporalMessages)
+    // The label of a field around the control names the input.
+    const inField = useFormFieldDefaults() !== undefined
     const canOpen = computed(() => props.picker && !props.readonly)
     watch(canOpen, enabled => { if (!enabled && props.open) props.requestClose() }, { flush: 'post' })
     return () => {
@@ -214,7 +216,7 @@ const TimePickerDefaultParts = /* @__PURE__ */ defineComponent({
         default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part)),
       })
       return [
-        h(UITimePickerInput, { id: props.id, label }),
+        h(UITimePickerInput, definedProps({ id: props.id, label: props.label ?? (inField ? undefined : label) })),
         canOpen.value && h(TimeFieldTrigger),
         canOpen.value && (props.portal ? h(TimePickerPortal, null, popup) : popup()),
       ]
@@ -256,6 +258,7 @@ type TimePickerWithInline = new () => Omit<TimePickerInstance, '$props' | '$slot
 
 const TimePickerComposition = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
+  __sectileFormLabelMode: (props: Readonly<Record<string, unknown>>) => controlFlag(props['inline']) === true ? 'labelledby' : 'for',
   props: {
     id: String, inline: Boolean, picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true },
     size: controlSizeProp, format: Object as PropType<TimeFieldFormat>, sheet: { type: Boolean, default: undefined },
@@ -363,7 +366,9 @@ const TimeRangePickerChoices = /* @__PURE__ */ defineComponent({
   setup(props, { emit }) {
     provideFormBoundary()
     const draft = shallowRef<TimeRangePickerDraft>()
-    watch(() => [props.startText, props.endText, props.format, props.policies], () => { draft.value = undefined })
+    // An equal bound that the page writes anew leaves the half of the choice that was made.
+    const bounds = computed(() => JSON.stringify([props.policies?.min, props.policies?.max]))
+    watch(() => [props.startText, props.endText, props.format, bounds.value], () => { draft.value = undefined })
 
     function readTime(text: string) {
       const result = parseTimeFieldValue(text, props.format)
@@ -434,7 +439,13 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()
     const picker = forwardRequestClose(expose)
-    const sheet = provideOverlaySheet({ wanted: () => props.sheet, open: () => props.open, defaultOpen: props.defaultOpen })
+    const initialOpen = props.defaultOpen, localOpen = shallowRef(initialOpen)
+    const open = () => props.open ?? localOpen.value
+    provideFormControlReset(() => {
+      clear?.reset?.()
+      localOpen.value = initialOpen
+    })
+    const sheet = provideOverlaySheet({ wanted: () => props.sheet, open })
     const format = computed(() => {
       const precision = attrs['precision'] as TimeFieldPrecision | undefined
       return (attrs['format'] as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
@@ -458,9 +469,9 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
         ...listeners,
         ...(typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? { anchor: element } : {}),
         ref: picker, label, align: 'start', unmountOnExit: props.unmountOnExit,
-        ...(props.open === undefined ? {} : { open: props.open }), defaultOpen: props.defaultOpen, disabled: state.disabled,
+        open: open(), disabled: state.disabled,
         closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave,
-        'onUpdate:open': (value: boolean) => emit('update:open', value),
+        'onUpdate:open': (value: boolean) => { localOpen.value = value; emit('update:open', value) },
       }, sheet.bindings()), {
         default: sheet.slot(() => [
           h(TimeRangeFieldTrigger),

@@ -81,6 +81,49 @@ test('stacked tooltips show the signed contribution instead of the projected sta
   assert.equal(first.reach, undefined)
 })
 
+function lineTooltip(t, data, groupValue) {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'temporal', field: 'when' },
+      { id: 'y', orientation: 'y', scale: 'linear', field: 'amount', unit: 'KRW' },
+    ] },
+    layers: [{ id: 'sales', kind: 'line', label: 'Sales', xAxis: 'x', yAxis: 'y',
+      data: data.map(([when, amount], index) => ({ id: index, when: Date.parse(when), amount })) }],
+  } })
+  t.after(() => controller.dispose())
+  const result = controller.project({ viewport: { width: 600, height: 260 } })
+  assert.ok(result.ok)
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() }
+  const shared = createSharedChartTooltip(scope, groupValue)
+  return data.map((_, id) => {
+    const single = resolveChartTooltip(scope, id).datum
+    const group = shared.byID.get(id).datum
+    if (!groupValue) assert.equal(group.title, single.title)
+    return [group.title, single.description]
+  })
+}
+
+test('a tooltip writes the values of the data whole', t => {
+  assert.deepEqual(lineTooltip(t, [['2026-01-05T00:00Z', 1_234_567.25], ['2026-01-06T00:00Z', 0.1 + 0.2]]), [
+    ['1/5', '1,234,567.25 KRW'], ['1/6', '0.3 KRW'],
+  ])
+})
+
+test('a tooltip writes a moment with what tells it from the others of its axis', t => {
+  const titles = data => lineTooltip(t, data).map(([title]) => title)
+  // Hours over several days say the time, days do not, and days of two years say the year.
+  assert.deepEqual(titles([['2026-01-05T09:00Z', 1], ['2026-01-05T15:30Z', 2], ['2026-01-07T09:00Z', 3]]),
+    ['1/5, 09:00 AM', '1/5, 03:30 PM', '1/7, 09:00 AM'])
+  assert.deepEqual(titles([['2026-01-05T00:00Z', 1], ['2026-01-07T00:00Z', 3]]), ['1/5', '1/7'])
+  assert.deepEqual(titles([['2025-12-31T00:00Z', 1], ['2026-12-31T00:00Z', 3]]), ['12/31/2025', '12/31/2026'])
+  // Within a day the date is the same for all of them.
+  assert.deepEqual(titles([['2026-01-05T09:00Z', 1], ['2026-01-05T09:00:30.250Z', 2]]), ['09:00:00 AM', '09:00:30.250 AM'])
+  // Hours gathered into days are titled as those days.
+  const day = value => Math.floor(value / 86_400_000) * 86_400_000
+  assert.deepEqual(lineTooltip(t, [['2026-01-05T09:00Z', 1], ['2026-01-05T15:30Z', 2], ['2026-01-07T09:00Z', 3]], day).map(([title]) => title),
+    ['1/5', '1/5', '1/7'])
+})
+
 test('a bar tooltip measures the painted bar inside its slot and honors bar width styles', t => {
   const controller = createChartController({ definition: {
     coordinate: { kind: 'cartesian', axes: [

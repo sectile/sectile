@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="Datum extends object">
 import type { ChartAxisInputValue } from '@sectile/chart/contract'
-import { ChartBar, ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
+import { UIChartBar } from './chart-bar'
 import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from './cartesian-series'
 import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from './chart-data'
 import UIChartLegend from './UIChartLegend.vue'
@@ -42,7 +43,7 @@ const xScale = computed(() => props.series.some(series => series.kind === 'bar')
       <template v-for="layer in plotted" :key="layer.id">
         <ChartLine v-if="layer.kind === 'line'" :id="layer.id" :data="layer.data" x-axis="x" :y-axis="layer.axis" :label="layer.label"
           :get-y="row => row.value" v-bind="layer.interpolation === undefined ? {} : { interpolation: layer.interpolation }" missing="break" />
-        <ChartBar v-else-if="layer.kind === 'bar'" :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" placement="grouped" />
+        <UIChartBar v-else-if="layer.kind === 'bar'" :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" placement="grouped" />
         <ChartScatter v-else :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" />
       </template>
     </ChartCartesian>

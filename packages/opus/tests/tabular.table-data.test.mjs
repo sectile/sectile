@@ -44,6 +44,55 @@ function mount(t, render, { fails = false } = {}) {
   return Object.assign(container, { errors })
 }
 
+const checkedRows = container => Array.from(container.querySelectorAll('[data-part="body"] [data-part="row"]'))
+  .filter(row => row.querySelector('input[type="checkbox"]').checked).map(row => row.getAttribute('data-row-id'))
+async function selectAll(container) {
+  container.querySelector('[data-part="body"] [data-part="cell"]:not([data-column-id="$select"])').focus()
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+  await settle()
+}
+
+test('select all in a grid with remote rows chooses the rows of the page beside those chosen before, and reports them', async t => {
+  for (const owned of [false, true]) {
+    const reported = []
+    const selected = ref([])
+    const data = remote(serverOf(counted(() => books)))
+    const container = mount(t, () => h(DataGrid, {
+      label: 'Books', data, pageSize: 3, selectionMode: 'multiple', isRowSelectable: row => row.id !== 'b2',
+      ...(owned ? { selected: selected.value } : {}),
+      'onUpdate:selected': ids => { reported.push([...ids]); selected.value = [...ids] },
+    }))
+    await settle()
+    await selectAll(container)
+    assert.deepEqual([reported, checkedRows(container)], [[['b1', 'b3']], ['b1', 'b3']], String(owned))
+    Array.from(container.querySelectorAll('nav button')).find(button => button.textContent.trim() === '2').click()
+    await settle()
+    assert.deepEqual(checkedRows(container), [], 'rows of the next page are not chosen by themselves')
+    await selectAll(container)
+    assert.deepEqual([reported.at(-1), checkedRows(container)], [['b1', 'b3', 'b4', 'b5', 'b6'], ['b4', 'b5', 'b6']])
+    await settle(600)
+    assert.match(document.body.textContent, /5 rows selected\./u)
+  }
+})
+
+test('rows that leave or join local data after select all are not chosen without a report', async t => {
+  const rowsOf = ids => ids.map(id => ({ id, cells: { title: id, status: 'open', amount: 1 } }))
+  const data = shallowRef(createTableData({ columns, rows: rowsOf(['x', 'y']) }))
+  const reported = []
+  const container = mount(t, () => h(DataGrid, { label: 'Books', data: data.value, selectionMode: 'multiple', 'onUpdate:selected': ids => reported.push([...ids]) }))
+  await settle()
+  await selectAll(container)
+  data.value = createTableData({ columns, rows: rowsOf(['x', 'y', 'z']) })
+  await settle()
+  assert.deepEqual([reported, checkedRows(container)], [[['x', 'y']], ['x', 'y']])
+  data.value = createTableData({ columns, rows: rowsOf(['y', 'z']) })
+  await settle()
+  assert.deepEqual([reported, checkedRows(container)], [[['x', 'y'], ['y']], ['y']], 'a row that is gone leaves the selection and is reported')
+  data.value = createTableData({ columns, rows: rowsOf(['x', 'y', 'z']) })
+  await settle()
+  assert.deepEqual(checkedRows(container), ['y'], 'and is not chosen when it comes back')
+})
+
 const columns = [
   { id: 'title', label: 'Title' },
   { id: 'status', label: 'Status', filterOptions: [{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }] },

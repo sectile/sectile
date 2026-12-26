@@ -775,6 +775,8 @@
       display: grid;
       place-items: center;
       cursor: col-resize;
+      /* Decided when the finger comes down, so it cannot wait for the drag: the page would take the gesture. */
+      touch-action: none;
     }
 
     &:where([data-part="column-resize-handle"])::after {
@@ -793,10 +795,6 @@
     &:where([data-part="column-resize-handle"]):focus-visible {
       /* Forced colors draw the transparent outline. */
       outline: var(--opus-focus-ring-width) solid transparent;
-    }
-
-    &:where([data-part="column-resize-handle"][data-dragging]) {
-      touch-action: none;
     }
 
     /*

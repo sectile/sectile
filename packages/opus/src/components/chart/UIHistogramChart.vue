@@ -42,14 +42,16 @@ const rows = computed(() => {
   const first = bin(min)
   const format = formats.value.number('exact')
   const buckets = Array.from({ length: bin(max) - first + 1 }, (_, index) => {
-    const lower = (first + index) * width
-    return { id: lower, range: `${format.format(lower)}–${format.format(lower + width)}`, count: 0 }
+    // A bound may be any number, which a stable ID may not, so a bin goes by its place among the multiples of the width.
+    const id = first + index
+    const lower = id * width
+    return { id, lower, range: `${format.format(lower)}–${format.format(lower + width)}`, count: 0 }
   })
   for (const value of values) buckets[bin(value) - first]!.count++
   return buckets
 })
 const labels = computed(() => new Map(rows.value.map(row => [row.id, rowLabel(row.range, row.count)])))
-const ranges = computed(() => new Map(rows.value.map(row => [row.id, row.range])))
+const ranges = computed(() => new Map(rows.value.map(row => [row.lower, row.range])))
 const datumLabel = (id: ChartID) => typeof id === 'number' ? labels.value.get(id) ?? String(id) : id
 const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && typeof value === 'number' ? ranges.value.get(value) : undefined
 </script>
@@ -57,7 +59,7 @@ const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && ty
 <template>
   <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
     <ChartCartesian>
-      <ChartXAxis v-bind="xAxis" id="bins" field="id" scale="categorical" />
+      <ChartXAxis v-bind="xAxis" id="bins" field="lower" scale="categorical" />
       <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />
       <ChartBar id="bins" :data="rows" x-axis="bins" y-axis="frequency" v-bind="yAxis?.label === undefined ? {} : { label: yAxis.label }" />
     </ChartCartesian>

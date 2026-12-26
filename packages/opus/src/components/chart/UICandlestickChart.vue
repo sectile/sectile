@@ -4,7 +4,7 @@ import { ChartCandlestick, ChartCartesian, ChartXAxis, ChartYAxis } from '@secti
 import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions } from './cartesian-series'
 import { chartMessages } from './chart.messages'
-import { useChartFormats } from './chart-format'
+import { chartDayData, useChartFormats } from './chart-format'
 import { chartNumber, chartTime, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
@@ -61,7 +61,7 @@ const body = computed(() => {
   }
 })
 const format = computed(() => formats.value.number('decimal'))
-const dateFormat = computed(() => formats.value.date('medium'))
+const dateFormat = computed(() => formats.value.date(chartDayData(candles.value.keys(), formats.value) ? 'medium' : 'mediumTime'))
 const candleID = (row: { readonly date: number }): ChartID => row.date
 function candleLabel(id: ChartID) {
   const date = Number(id)

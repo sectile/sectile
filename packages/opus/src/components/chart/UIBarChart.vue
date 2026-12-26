@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Datum extends object">
-import { ChartBar, ChartCartesian, ChartRenderer, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { ChartCartesian, ChartRenderer, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
+import { UIChartBar } from './chart-bar'
 import { UIChart } from './chart.runtime'
 import type { ChartTooltipDatum } from './chart-tooltip'
 import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartCategoryField } from './cartesian-series'
@@ -45,7 +46,7 @@ const bars = computed(() => layers.value.map(layer => ({
     <ChartCartesian>
       <ChartXAxis v-bind="x" />
       <ChartYAxis v-bind="y" />
-      <ChartBar v-for="layer in bars" :key="layer.id" v-bind="layer" :x-axis="x.id" :y-axis="y.id"
+      <UIChartBar v-for="layer in bars" :key="layer.id" v-bind="layer" :x-axis="x.id" :y-axis="y.id"
         :get-x="point => horizontal ? point.value : point.axis" :get-y="point => horizontal ? point.axis : point.value"
         :orientation :placement="placement === 'stacked' ? stack : 'grouped'" />
     </ChartCartesian>

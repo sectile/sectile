@@ -1,3 +1,4 @@
+import type { ChartBarBody } from '@sectile/chart/contract'
 import type { ComputedRef, CSSProperties, InjectionKey } from 'vue'
 import type { ChartID } from './chart-data'
 
@@ -154,14 +155,33 @@ export function chartBarInset(size: number, defaults: number, style: ChartBarSty
   return (size - Math.min(width, chartStyleNumber(style.maxWidth, width))) / 2
 }
 
-/** The inset of a bar across its short side. Adjoining bars, as in a histogram, keep only a hairline gap. */
-export function chartBarSlotInset(size: number, style: ChartBarStyle | undefined, adjoining: boolean) {
-  return chartBarInset(size, adjoining ? Math.min(0.75, size / 4) : Math.max(size * 0.17, (size - 48) / 2),
-    style, adjoining ? 1 : 0.66)
-}
+/** The share of its slot a bar fills, and the pixels it stops growing at, while no style says otherwise. */
+const chartBarRatio = 0.66
+const chartBarMaximum = 48
 
 /** Gap between bars that share a category, narrow enough that the group reads as one unit. */
 const chartGroupedBarGap = 2
+
+/** The inset of a bar across its short side. Adjoining bars, as in a histogram, keep only a hairline gap. */
+export function chartBarSlotInset(size: number, style: ChartBarStyle | undefined, adjoining: boolean) {
+  return chartBarInset(size, adjoining ? Math.min(0.75, size / 4) : Math.max(size * (1 - chartBarRatio) / 2, (size - chartBarMaximum) / 2),
+    style, adjoining ? 1 : chartBarRatio)
+}
+
+/** The width style of a bar layer as the body its chart places. The body and the inset above give the same thickness. */
+export function chartBarBody(style: ChartBarStyle | undefined): ChartBarBody {
+  const ratio = chartStyleNumber(style?.widthRatio, chartBarRatio, 1)
+  if (ratio === 0) return { maximum: 0, gap: chartGroupedBarGap }
+  const maximum = chartStyleNumber(style?.maxWidth, style?.widthRatio === undefined ? chartBarMaximum : Infinity)
+  return { ratio, gap: chartGroupedBarGap, ...(maximum === Infinity ? {} : { maximum }) }
+}
+
+/** Resizes a bar around its center when a single datum has a width of its own; every other bar is painted where the chart placed it. */
+export function chartBodySpan(start: number, thickness: number, slot: number, style: ChartBarStyle | undefined): readonly [start: number, thickness: number] {
+  if (style?.widthRatio === undefined && style?.maxWidth === undefined) return [start, thickness]
+  const own = slot - chartBarSlotInset(slot, style, false) * 2
+  return [start + (thickness - own) / 2, own]
+}
 
 /**
  * The painted start and thickness of a bar across its category axis. `start` and `size` describe

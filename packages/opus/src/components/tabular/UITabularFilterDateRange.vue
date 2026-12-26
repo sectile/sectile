@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createDatePeriodRange, createDatePeriodStart } from '@sectile/temporal/calendar'
+import { compareDateValues, parseDateValue, tryCreateDateValue } from '@sectile/temporal/date-field'
 import { computed } from 'vue'
 import { UIRangeCalendar, type CalendarGranularity, type DateValue } from '../temporal/temporal.runtime'
 
@@ -20,18 +21,18 @@ const pad = (value: number, width: number) => String(value).padStart(width, '0')
 const unit = computed(() => props.granularity === undefined || props.granularity === 'day' ? null : props.granularity)
 const toDateValue = (text: string | undefined): DateValue | null => {
   if (text === undefined) return null
-  if (props.years === true) return /^\d{1,4}$/.test(text) ? { year: Number(text), month: 1, day: 1 } : null
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
-  return match === null ? null : { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+  const value = props.years !== true ? parseDateValue(text) : /^\d{1,4}$/.test(text) ? tryCreateDateValue(Number(text), 1, 1) : null
+  return value?.ok ? value.value : null
 }
 const textOf = (value: DateValue) => props.years === true ? String(value.year) : `${pad(value.year, 4)}-${pad(value.month, 2)}-${pad(value.day, 2)}`
 
 // The calendar shows a range once both ends are set; a filter with one open end has no range to draw. A bound is
-// kept as written, so the calendar names the period each one falls in.
+// kept as written, so the calendar names the period each one falls in. A link can also name days that do not exist or
+// ends in the wrong order, which are no range either.
 const range = computed(() => {
   const start = toDateValue(props.min)
   const end = toDateValue(props.max)
-  if (start === null || end === null) return null
+  if (start === null || end === null || compareDateValues(start, end) > 0) return null
   return unit.value === null ? { start, end }
     : { start: createDatePeriodStart(start, { unit: unit.value }), end: createDatePeriodStart(end, { unit: unit.value }) }
 })

@@ -10,7 +10,7 @@ import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
 import { readSort, registerFilterRoot, type TabularFilterController } from './tabular.query'
-import { tabularMessages, type TabularMessages } from './tabular.messages'
+import { announceSelection, tabularMessages, type TabularMessages, type TabularSelectionAnnouncement } from './tabular.messages'
 /**
  * The presentation props of a styled root: `lines` draws the lines between `rows` (the default), `columns`, both
  * (`grid`) or `none`; `framed` set to false removes the outer border; `density` `compact` tightens the cells;
@@ -200,20 +200,12 @@ function styleRoot<Part extends Component>(Root: Part): WithRootPresentation<Par
       onUpdated(() => warnAboutSpanHeights(instance?.vnode.el))
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
-      const announceSelection = ({ change, count }: { readonly change: 'select' | 'deselect' | 'all-matching' | 'clear', readonly count: { readonly kind: string, readonly value?: number } }) => {
-        const known = count.kind === 'known' ? count.value ?? 0 : null
-        switch (change) {
-          case 'select': return messages.value.rowsSelected({ count: known ?? 0 })
-          case 'deselect': return messages.value.rowsDeselected({ count: known ?? 0 })
-          case 'all-matching': return messages.value.allMatchingSelected({ count: known })
-          default: return messages.value.selectionCleared
-        }
-      }
       const announceCommitFailure = ({ count }: { readonly count: number }) => messages.value.commitFailed({ count })
       const announceEditReverted = () => messages.value.editReverted
       return () => h(Root, {
         ref: root,
-        announce, announceColumnMove, announceSelection, announceCommitFailure, announceEditReverted,
+        announce, announceColumnMove, announceCommitFailure, announceEditReverted,
+        announceSelection: (announcement: TabularSelectionAnnouncement) => announceSelection(messages.value, announcement),
         ...props.lines === undefined || props.lines === 'rows' ? {} : { 'data-opus-tabular-lines': props.lines },
         ...props.framed === false ? { 'data-opus-tabular-framed': 'false' } : {},
         ...props.density === 'compact' ? { 'data-opus-tabular-density': 'compact' } : {},

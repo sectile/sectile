@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
   upper?: ChartValueField<NoInfer<Datum>>
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
-const rowLabel = useChartRowLabel()
+const rowLabel = useChartRowLabel(() => rows.value.map(({ x }) => x))
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')

@@ -26,7 +26,7 @@ async function chartLabels(wrap) {
   }
   await read('boxPlot', BoxPlotChart, { data: [{ category: 'A', summary: [1000.5, 2000.5, 3000.5, 4000.5, 5000.5] }] }, 0)
   await read('pie', PieChart, { data: [{ label: 'A', value: 1234.5 }] }, 0)
-  await read('histogram', HistogramChart, { data: [1000.5, 3000.5] }, 1000)
+  await read('histogram', HistogramChart, { data: [1000.5, 3000.5] }, 1)
   await read('candlestick', CandlestickChart, { data: [{ date: day, open: 1000.5, high: 3000.5, low: 900.5, close: 2000.5 }] }, day)
   await read('line', LineChart, {
     data: [{ x: new Date(day), y: 1234.5 }], x: { field: 'x', scale: 'temporal' }, series: [{ field: 'y', label: 'Y' }],

@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "aa4f06e01589c9fb7938ceca4a3ddb2305469d7904324dd68a3273366224fbad",
+  "fingerprint": "79497435d87f047bf4208f9d92d8de9f8aaae32ba23addd4c6f4a3d9bd218bd0",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -362,12 +362,16 @@
       "sha256": "5653fda07a0e71b5e6abf58911999b0593a9a10f16cd9bd0cbbf4954a5f2e645"
     },
     {
+      "path": "dist/components/chart/chart-bar.d.ts",
+      "sha256": "61bdddb0cf8db41741f0e31a9e9d2a87eebfcb352a6f35e22db799ad6eb71ec8"
+    },
+    {
       "path": "dist/components/chart/chart-data-builder.d.ts",
       "sha256": "32a89b5d6cc4196dd2f9a0a73ca8e030de80933c74d717a54e4ddaffdbe43128"
     },
     {
       "path": "dist/components/chart/chart-data.d.ts",
-      "sha256": "0c8f8ec2eed695a531dd2f73212d05c7c2a7936408cb00fc21d2af6c68a75c5e"
+      "sha256": "fcd3a1d9db9491f00f5f5dbd44f8534127ab10c84893953d7ea852a938309b71"
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
@@ -375,7 +379,7 @@
     },
     {
       "path": "dist/components/chart/chart-format.d.ts",
-      "sha256": "714fdd3d9c7f5f95c46704cadfd2d06abedef7448e42ffba9bdf8d496e8c82dc"
+      "sha256": "38c9fe60270d99d6d478bf8f155f6a86efa963f71fcdb9e9fa9e8e08afae114e"
     },
     {
       "path": "dist/components/chart/chart-pie.d.ts",
@@ -383,7 +387,7 @@
     },
     {
       "path": "dist/components/chart/chart-renderer.d.ts",
-      "sha256": "ea81a59e5a5401fa08ec1391f8fe73981dacec4850d886a0fdda4e5696b26f6d"
+      "sha256": "6595bfe1feb2b0551135019bf2b9d8b4aba4f8706297fbe7e4793ff0be21791d"
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
@@ -391,7 +395,7 @@
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",
-      "sha256": "1f320e9d0ce76d12e186b0c40ff6db9389bad5d7548beaf828955ae8cbe2a144"
+      "sha256": "0b3a8c23cb4eef49c1809fa83b707f7fd57268a2c55b65a9a542a0821832d2d6"
     },
     {
       "path": "dist/components/chart/chart.messages.d.ts",
@@ -399,7 +403,7 @@
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
-      "sha256": "b031a5e7413c302089b2b2233db66790761e554f1b5da58ded7e115a00f18c82"
+      "sha256": "d4c880474c522f15a373769f5b9b2a3573209218abd554d168b099784a77af65"
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
@@ -407,7 +411,7 @@
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
-      "sha256": "365f7aeb86621a9f38602eaa11d9804182a64a51665af31a9897390848c7a4cb"
+      "sha256": "b601fabb5d8ea5fb08d96c46da9cb536deaf819ab2c0c5b2606a61cc305fcfae"
     },
     {
       "path": "dist/components/clear/UIFieldClear.vue.d.ts",
@@ -1143,7 +1147,7 @@
     },
     {
       "path": "dist/components/tabular/table-columns.d.ts",
-      "sha256": "b27a8ab7a7a93ce419c79428dd4ba858e1e9372010f29a4ee9c6906b60cf7426"
+      "sha256": "78341b7204824a33b4da1220d431ef0cf07f660224eb058453bb6461f95d78ea"
     },
     {
       "path": "dist/components/tabular/table-data.d.ts",
@@ -1151,7 +1155,7 @@
     },
     {
       "path": "dist/components/tabular/table-view.d.ts",
-      "sha256": "07c2bf4257afded552f1cf8ff3b14b20d77715d290e7c1b7346b7c19d28ac718"
+      "sha256": "75cb2f3f4911aee19a593c3e59579fc6d84da3332157fb7e0866b049196a69cc"
     },
     {
       "path": "dist/components/tabular/tabular.components.d.ts",
@@ -1163,7 +1167,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "32b186336367b1ca628e7cab8e268a15294dab8357299e76cb90686b61171d01"
+      "sha256": "b790a3db47f76fa33b4c3e6e468c6bc29462f2c178026cba10f3f3a224aeb2aa"
     },
     {
       "path": "dist/components/tabular/tabular.query.d.ts",
@@ -1215,7 +1219,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "ff5de6fe4879e0a38ab2188da6b2ca5121a10bc3f1e90db2eda2de20dad493e4"
+      "sha256": "62e1034d088c3fca9de6e3eb5acd908a827c4bb0574581157d40aaf0fd254ee7"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",

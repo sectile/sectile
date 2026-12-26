@@ -1,6 +1,7 @@
 import { createDateFieldFormat, type DateFieldFormat, type DateFieldFormatOptions } from '@sectile/temporal/date-field'
 import { createDateTimeFieldFormat, type DateTimeFieldFormat, type DateTimeFieldFormatOptions, type DateTimeRange, type DateTimeValue } from '@sectile/temporal/date-time-field'
 import { createTimeFieldFormat, type TimeFieldFormat, type TimeFieldHourCycle, type TimeFieldPrecision } from '@sectile/temporal/time-field'
+import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
 import type { DateTimePickerRoot } from '@sectile/vue/temporal/date-time-picker'
 import type { DateTimeRangePickerRoot } from '@sectile/vue/temporal/date-time-range-picker'
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
@@ -150,6 +151,7 @@ export function timeChoiceFormats(format: TimeFieldFormat): NonNullable<Temporal
 export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root): Root {
   return defineComponent({
     inheritAttrs: false,
+    ...inheritFormComponentMetadata(root),
     props: { precision: { type: String as PropType<TimeFieldPrecision>, default: 'minute' } },
     setup(props, { attrs, slots, expose }) {
       const picker = forwardRequestClose(expose)

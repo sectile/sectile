@@ -30,7 +30,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
 const summaryRows = [4, 3, 2, 1, 0] as const
 function summaryValue(value: number) {
   const unit = props.valueAxis?.unit
-  const text = formats.value.number('rounded').format(value)
+  const text = formats.value.number('exact').format(value)
   return unit ? `${text} ${unit}` : text
 }
 </script>

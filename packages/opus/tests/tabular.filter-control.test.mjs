@@ -124,6 +124,20 @@ test('clearing a query that the control applied after its own pause removes the 
   assert.equal(input.value, ''); assert.deepEqual(filters(controller), [], 'Escape clears the filter at once too')
 })
 
+test('bounds that name no range leave the calendar of a date filter empty and usable', async t => {
+  for (const [min, max, granularity] of [
+    ['2024-01-01', '2024-02-31'], ['2024-05-01', '2024-01-01'], ['0000-01-01', '2024-01-01'], ['2024-05-01', '2024-01-01', 'month'],
+  ]) {
+    const { controller, container } = mount(t, { column: 'due', kind: 'date', ...(granularity === undefined ? {} : { granularity }) })
+    const set = controller.dispatch({ type: 'set-filters', filters: [{ scope: 'column', id: 'due', columnID: 'due', predicate: 'between', value: { min, max } }] })
+    assert.equal(set.ok, true, JSON.stringify(set.error))
+    await settle()
+    // The years of the header mark the year in view.
+    assert.equal(container.querySelectorAll('[role="gridcell"][aria-selected="true"]:not([data-scope="year-picker"])').length, 0, `${min} ${max}`)
+    assert.ok(container.querySelectorAll('[role="gridcell"]').length >= 12)
+  }
+})
+
 test('two picked days of the calendar write the ISO days the native date inputs did', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
   const days = Array.from(container.querySelectorAll('[data-scope="range-calendar"] [data-part="cell"]:not([data-outside-month]):not([aria-disabled="true"])'))

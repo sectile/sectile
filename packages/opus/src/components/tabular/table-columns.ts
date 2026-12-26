@@ -104,10 +104,6 @@ export function filterKindOf(column: Pick<TableColumn, 'type' | 'filterOptions' 
   }
 }
 
-export function readCell(cells: WireCells<TabularCellRecord>, id: string): TabularWireValue {
-  return Object.hasOwn(cells, id) ? cells[id] ?? null : null
-}
-
 /** The previous list while it names the same ids, so a watcher runs only when they change. */
 export function stableIDs(ids: string[], previous?: string[]) {
   return previous?.length === ids.length && ids.every((id, index) => id === previous[index]) ? previous : ids

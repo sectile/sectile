@@ -111,13 +111,12 @@ test('split date-time ranges use the requested time precision and inherit the in
   assertPickerInput(html, 'precise-range', 'end-time-input', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
 })
 
-test('picker fields own their open state from the first render', async () => {
-  // An `open` that starts undefined makes the root uncontrolled, and opening later switches its ownership.
+test('picker fields leave their open state to the picker, which closes it when a form is reset', async () => {
   const opens = []
-  const app = createSSRApp({ render: () => [h(UIDateField, { picker: true }), h(UIDateTimeField, { picker: true })] })
+  const app = createSSRApp({ render: () => [h(UIDateField, { picker: true }), h(UIDateTimeField, { picker: true, open: true }), h(UIDateField, { open: true })] })
   app.mixin({ beforeCreate() { if (/^Sectile.*PickerRoot$/.test(this.$options.name ?? '')) opens.push(this.$props.open) } })
   await renderToString(app)
-  assert.deepEqual(opens, [false, false])
+  assert.deepEqual(opens, [undefined, true, false], 'without a picker nothing opens')
 })
 
 test('a time range picker renders both formatted lists when open', async () => {

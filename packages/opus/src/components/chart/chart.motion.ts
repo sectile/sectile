@@ -1,4 +1,4 @@
-import type { ChartAxisLayout, ChartPlotLayout, ChartPlotRect } from '@sectile/chart/layout'
+import { chartTickPrecision, type ChartAxisLayout, type ChartPlotLayout, type ChartPlotRect, type ChartTickPrecision } from '@sectile/chart/layout'
 import type { ChartController } from '@sectile/chart/controller'
 import {
   CHART_ARC_STRIDE,
@@ -16,7 +16,11 @@ export interface ChartPaintTick extends ChartTick {
   readonly opacity?: number
 }
 
-type ChartPaintAxis = Omit<ChartAxisLayout, 'ticks'> & { readonly ticks: readonly ChartPaintTick[] }
+type ChartPaintAxis = Omit<ChartAxisLayout, 'ticks'> & {
+  readonly ticks: readonly ChartPaintTick[]
+  /** The precision of the ticks a transition ends at, since the ticks on their way lie at other distances. */
+  readonly precision?: ChartTickPrecision | null
+}
 export type ChartPaintLayout = Omit<ChartPlotLayout, 'axes'> & { readonly axes: readonly ChartPaintAxis[] }
 type DatumID = ChartProjection['identities'][number]
 type PaintDefinition = NonNullable<ReturnType<ChartController<DatumID>['getDefinition']>>
@@ -120,9 +124,11 @@ function tickTransition(previous: ChartPaintAxis, next: ChartPaintAxis, plot: Ch
       opacityTo: 0,
     }))
   const transitions = [...entering, ...exiting]
+  const precision = chartTickPrecision(next, next.ticks)
 
   return (progress: number): ChartPaintAxis => ({
     ...next,
+    precision,
     ticks: transitions.map(tick => ({
       value: tick.value,
       position: mix(tick.from, tick.to, progress),
@@ -527,7 +533,7 @@ function withoutDraw<Batch extends ChartPaintBatch | ChartProjectionBatch>(batch
   return path as Batch
 }
 
-export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
+export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection & Pick<ChartPaintFrame, 'definition'>, navigating = false,
   scrollingAxis?: ChartAxisLayout['axis']['id']) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return
 
@@ -616,9 +622,11 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       }
     }
     const data = getChartDataBatch(next, source)
-    const x = layout?.axes.find(({ axis }) => axis.id === data?.xAxisID)
+    // Bars placed in pixels carry no data geometry, so their layer names the axes.
+    const layer = next.definition?.layers[source.layerIndex]
+    const x = layout?.axes.find(({ axis }) => axis.id === (data?.xAxisID ?? layer?.xAxis))
       ?? layout?.axes.find(({ axis }) => axis.orientation === 'x')
-    const y = layout?.axes.find(({ axis }) => axis.id === data?.yAxisID)
+    const y = layout?.axes.find(({ axis }) => axis.id === (data?.yAxisID ?? layer?.yAxis))
       ?? layout?.axes.find(({ axis }) => axis.orientation === 'y')
     const bar = batch.type === 'rectangle' && batch.hit !== 'exact'
     const horizontal = batch.type === 'rectangle' && batch.hit ? batch.hit === 'category-y' : y?.axis.scale === 'categorical'

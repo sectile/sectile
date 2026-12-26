@@ -1,8 +1,9 @@
 import type { TabularCellRecord, TabularRequest, TabularViewResponse } from '@sectile/tabular'
+import { getTabularCellValue } from '@sectile/tabular/model'
 import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
 import { createClientTabularSource } from '@sectile/tabular/source'
 import { computed, ref, watch } from 'vue'
-import { readCell, stableIDs, type ColumnID, type TableColumn, type TableRow, type WireCells } from './table-columns'
+import { stableIDs, type ColumnID, type TableColumn, type TableRow, type WireCells } from './table-columns'
 import type { TableData, TableRows, TableRowsContext } from './table-data'
 
 /** Rows the application holds, with their columns. */
@@ -41,7 +42,7 @@ function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, colum
           records: rows(),
           columnSchema: { revision, columns: columns(), headers: [] },
           getRowID: row => row.id,
-          getValue: (row, column) => readCell(row.cells, column),
+          getValue: (row, column) => getTabularCellValue(row.cells, column),
           cellMaterialization: 'access-range',
           policies: LOCAL_POLICIES,
         }),
@@ -61,7 +62,14 @@ function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, colum
   function resolve(request: TabularRequest): TabularViewResponse {
     const result = answer(request)
     if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`)
-    return { ...result.value, viewRevision: request.requestID }
+    return numbered(result.value, request)
+  }
+  /**
+   * Every source counts its answers from one and is replaced with the rows, so the request numbers them. The way to
+   * ask for a row, by which the table lets go of rows that are gone, is no part of the data a spread copies.
+   */
+  function numbered(view: TabularViewResponse, { requestID }: TabularRequest): TabularViewResponse {
+    return { ...view, viewRevision: requestID, ...(view.hasRow === undefined ? {} : { hasRow: view.hasRow }) }
   }
   /** Reads a chunk of a page at a time from the same source that answers the view. */
   function matchingIDs(): readonly string[] {
@@ -84,7 +92,7 @@ function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, colum
   const initial = answer(request)
   return {
     resolve: Object.assign(resolve, { columnSchema: { columns: columns(), headers: [] } }),
-    ...(initial.ok ? { initialView: { ...initial.value, viewRevision: request.requestID } } : {}),
+    ...(initial.ok ? { initialView: numbered(initial.value, request) } : {}),
     all: { row: id => rowsByID.value.get(id), matchingIDs },
     canReadByID: () => true,
     refresh: () => { version += 1 },

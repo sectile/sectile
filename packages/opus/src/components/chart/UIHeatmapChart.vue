@@ -33,6 +33,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   return undefined
 }, ({ x, y, value }) => rowLabel(x, y, value))
 const orderedRows = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }))
+const values = computed(() => new Map<ChartID, number>(rows.value.map(row => [row.id, row.value])))
 const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>()
 function range(projection: ChartProjection | null) {
   if (!projection) return { minimum: 0, maximum: 0 }
@@ -42,8 +43,11 @@ function range(projection: ChartProjection | null) {
   let maximum = -Infinity
   for (const batch of projection.batches) {
     if (batch.type !== 'cell') continue
-    for (let index = 4; index < batch.cells.length; index += CHART_CELL_STRIDE) {
-      const value = batch.cells[index]!
+    for (let index = 0; index < batch.identityIndices.length; index++) {
+      // Drawn cells keep single precision. The row has the value itself; a reduced cell has only its drawn digits.
+      const id = props.reduction ? undefined : projection.identities[batch.identityIndices[index]!]
+      const value = (id === undefined ? undefined : values.value.get(id))
+        ?? Number(batch.cells[index * CHART_CELL_STRIDE + 4]!.toPrecision(7))
       minimum = Math.min(minimum, value)
       maximum = Math.max(maximum, value)
     }

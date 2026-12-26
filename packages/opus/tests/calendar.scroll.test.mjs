@@ -238,6 +238,32 @@ test('a month chosen in a date-time field takes focus to its first day', async t
   assert.equal(title(popup), 'March 2027')
 })
 
+test('a month or a year chosen in the header lands on a day that can be picked', async t => {
+  const weekend = ({ year, month, day }) => [0, 6].includes(new Date(Date.UTC(year, month - 1, day)).getUTCDay())
+  const stop = container => all(container, '[data-part="cell"][tabindex="0"]').map(cell => cell.getAttribute('aria-label'))
+  // May 2027 starts on a Saturday, and nothing of August can be picked.
+  const props = { unavailable: value => weekend(value) || (value.year === 2027 && value.month === 8), defaultHighlightedValue: date(2026, 5, 11) }
+  const { container } = await mount(t, Calendar, props)
+  const press = async (selector, text) => { all(container, selector).find(cell => (cell.getAttribute('aria-label') ?? cell.textContent).includes(text)).click(); await settle() }
+  await press('[data-part="year-view-trigger"]', 'May')
+  await press('.opus-calendar-list[data-cells="year"] [data-part="cell"]', '2027')
+  assert.equal(labelled(container, 'August 2027').disabled, true)
+  await press('.opus-calendar-list[data-cells="month"] [data-part="cell"]', 'May 2027')
+  assert.match(document.activeElement.getAttribute('aria-label'), /May 3, 2027/)
+  assert.deepEqual([title(container), stop(container).length], ['May 2027', 1])
+
+  const paged = (await mount(t, Calendar, { ...props, paging: 'page' })).container
+  paged.querySelector('[data-part="year-view-trigger"]').click()
+  await settle()
+  all(paged, '[data-scope="year-picker"][data-part="cell"]').find(cell => cell.textContent.trim() === '2027').click()
+  await settle()
+  all(paged, '[data-part="month-cell"]').find(cell => cell.getAttribute('aria-label').includes('May 2027')).click()
+  await settle()
+  assert.equal(title(paged), 'May 2027')
+  assert.equal(stop(paged).length, 1)
+  assert.doesNotMatch(stop(paged)[0], /Saturday|Sunday/)
+})
+
 test('Escape leaves the years, then the months, then the calendar', async t => {
   const press = async () => {
     const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })

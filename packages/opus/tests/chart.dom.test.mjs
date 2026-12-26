@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict'
+import test, { after } from 'node:test'
+import { Window } from 'happy-dom'
+
+globalThis.__VUE_DEVTOOLS_GLOBAL_HOOK__ ??= { emit() {} }
+const window = new Window({ url: 'https://sectile.test/chart' })
+after(async () => {
+  await window.happyDOM.abort()
+  await window.happyDOM.close()
+})
+Object.assign(globalThis, {
+  window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
+  HTMLCanvasElement: window.HTMLCanvasElement, HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement,
+  Event: window.Event, PointerEvent: window.PointerEvent, MouseEvent: window.MouseEvent, KeyboardEvent: window.KeyboardEvent,
+  WheelEvent: window.WheelEvent, FocusEvent: window.FocusEvent, MutationObserver: window.MutationObserver,
+  ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window),
+  requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+})
+window.HTMLElement.prototype.getBoundingClientRect = () => ({
+  x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 300, width: 400, height: 300, toJSON() {},
+})
+// Reduced motion, so that a chart is painted as it ends up.
+window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+// happy-dom never reports an intersection, and a chart out of sight is not painted.
+window.IntersectionObserver = undefined
+// A canvas that keeps the bars of its last painting.
+const painted = []
+const noop = () => {}
+const context = new Proxy({}, {
+  get(target, key) {
+    if (key in target) return target[key]
+    if (key === 'canvas') return { width: 400, height: 300, clientHeight: 300 }
+    if (key === 'measureText') return text => ({ width: text.length * 6 })
+    if (key === 'createLinearGradient') return () => ({ addColorStop: noop })
+    if (key === 'clearRect') return () => { painted.length = 0 }
+    if (key === 'roundRect') return (x, y, width, height) => { painted.push({ x, y, width, height }) }
+    return noop
+  },
+})
+window.HTMLCanvasElement.prototype.getContext = () => context
+globalThis.Path2D = class {
+  rect() {} moveTo() {} lineTo() {} closePath() {} addPath() {} arc() {} roundRect() {}
+}
+
+const { createApp, h, nextTick, shallowRef } = await import('vue')
+const { hitTestChartProjection } = await import('@sectile/chart/query')
+const {
+  BandChart, BarChart, BoxPlotChart, CandlestickChart, Chart, ChartBar, ChartCartesian, ChartPlot, ChartRenderer, ChartXAxis, ChartYAxis, ComboChart,
+  HeatmapChart, HierarchyChart, HistogramChart, IntervalChart, LineChart, PieChart, RadarChart, SankeyChart, ScatterChart, WaterfallChart,
+} = await import('@sectile/opus')
+
+async function mount(t, component, given, slots, expected = 0) {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const props = shallowRef({ label: 'Chart', ...given })
+  const app = createApp({ render: () => h(component, props.value, slots) })
+  const errors = []
+  app.config.errorHandler = error => errors.push(error)
+  app.mount(container)
+  t.after(() => { app.unmount(); container.remove(); assert.equal(errors.length, expected, String(errors)) })
+  const settle = async () => {
+    for (let turn = 0; turn < 3; turn++) {
+      await nextTick()
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+  }
+  await settle()
+  return {
+    container, errors,
+    options: () => container.querySelectorAll('[role="option"]').length,
+    async set(next) { props.value = { ...props.value, ...next }; await settle() },
+  }
+}
+
+test('charts take rows that arrive later and rows that all go away', async t => {
+  const day = 86_400_000
+  const charts = [
+    [BarChart, { category: 'c', series: [{ field: 'v' }] }, [{ id: 1, c: 'A', v: 3 }, { id: 2, c: 'B', v: 5 }]],
+    [ComboChart, { x: { field: 'c' }, series: [{ field: 'v', kind: 'bar' }, { field: 'w', kind: 'line' }] }, [{ id: 1, c: 'A', v: 3, w: 1 }, { id: 2, c: 'B', v: 5, w: 2 }]],
+    [LineChart, { x: { field: 'x' }, series: [{ field: 'v' }] },[{ id: 1, x: 1, v: 3 }, { id: 2, x: 2, v: 5 }]],
+    [LineChart, { x: { field: 'x', scale: 'categorical' }, series: [{ field: 'v' }] }, [{ id: 1, x: 'A', v: 3 }, { id: 2, x: 'B', v: 5 }]],
+    [ScatterChart, {}, [{ id: 1, x: 1, y: 2 }, { id: 2, x: 2, y: 3 }]],
+    [HistogramChart, {}, [1, 2, 3, 4]],
+    [BoxPlotChart, {}, [{ id: 1, category: 'A', summary: [1, 2, 3, 4, 5] }]],
+    [IntervalChart, {}, [{ id: 1, lane: 'A', start: 0, end: day }]],
+    [WaterfallChart, {}, [{ id: 1, category: 'A', role: 'change', delta: 3 }]],
+    [HeatmapChart, {}, [{ id: 1, x: 'a', y: 'r', value: 3 }]],
+    [CandlestickChart, {}, [{ date: day, open: 1, high: 3, low: 0, close: 2 }]],
+    [BandChart, {}, [{ id: 1, x: 1, lower: 1, upper: 3 }, { id: 2, x: 2, lower: 1, upper: 3 }]],
+    [PieChart, {}, [{ id: 1, label: 'a', value: 3 }]],
+  ]
+  await Promise.all(charts.map(async ([component, props, data], index) => {
+    const name = `${index} ${component.__name ?? component.name}`
+    const full = await mount(t, component, { ...props, data })
+    const count = full.options()
+    assert.ok(count > 0, `${name}: shows its rows`)
+    const late = await mount(t, component, { ...props, data: [] })
+    assert.equal(late.options(), 0, `${name}: opens without rows`)
+    await late.set({ data })
+    assert.equal(late.options(), count, `${name}: takes the rows that arrive`)
+    await full.set({ data: [] })
+    assert.equal(full.options(), 0, `${name}: gives up its rows`)
+  }))
+})
+
+test('every chart tells its listener, or Vue, about data it refuses and keeps showing the data before', async t => {
+  const spokes = ['a', 'b', 'c'].map(id => ({ id, label: id }))
+  const radar = count => ({
+    domain: { kind: 'numeric', minimum: 0, maximum: 5 }, spokes: spokes.slice(0, count),
+    series: [{ id: 's', values: spokes.slice(0, count).map(({ id }, index) => ({ id: index, spokeID: id, value: index })) }],
+  })
+  const flow = value => ({
+    stages: ['from', 'to'].map(id => ({ id: `${id} stage`, nodes: [{ id, label: id }] })),
+    links: [{ id: 'link', source: 'from', target: 'to', weight: value }],
+  })
+  const charts = [
+    [PieChart, [{ id: 1, label: 'a', value: 3 }], [{ id: 1, label: 'a', value: -1 }]],
+    [RadarChart, radar(3), radar(1)],
+    [SankeyChart, flow(2), flow(-1)],
+    [HierarchyChart, [{ id: 1, label: 'root', weight: 2 }], [{ id: 1, label: 'root', weight: 2 }, { id: 2, parentID: 9, label: 'lost', weight: 1 }]],
+  ]
+  await Promise.all(charts.map(async ([component, data, refused]) => {
+    const name = component.__name
+    const heard = []
+    const chart = await mount(t, component, { data, class: 'mine', onError: error => heard.push(error) })
+    const count = chart.options()
+    assert.ok(count > 0, name)
+    assert.ok(chart.container.querySelector('.mine canvas'), `${name}: the class reaches the chart`)
+    await chart.set({ data: refused })
+    assert.equal(heard.length, 1, name)
+    assert.match(heard[0].message, /^chart-/, name)
+    assert.equal(chart.options(), count, `${name}: keeps the data before`)
+    const silent = await mount(t, component, { data: refused }, undefined, 1)
+    assert.match(silent.errors[0].message, /./, name)
+    await silent.set({ data })
+    assert.equal(silent.options(), count, `${name}: opens once the data is right`)
+  }))
+})
+
+test('a histogram shows every value whatever the width of its bins', async t => {
+  const cases = [
+    { data: [1, 2, 3, 4] },
+    { data: [31, 34, 35, 38, 41, 44, 52, 53, 61] },
+    { data: [1, 2, 3, 4], binWidth: 0.5 },
+    { data: [0.1, 0.4, 0.9, 1.2], binWidth: 0.25 },
+    { data: [-0.3, -0.1, 0.2], binWidth: 0.1 },
+    { data: [7] },
+  ]
+  await Promise.all(cases.map(async props => {
+    const { container, options } = await mount(t, HistogramChart, props)
+    assert.ok(options() > 0, JSON.stringify(props))
+    const labels = Array.from(container.querySelectorAll('[role="option"]'), option => option.getAttribute('aria-label') ?? option.textContent)
+    assert.equal(labels.reduce((sum, label) => sum + Number(label.split(', ').at(-1)), 0), props.data.length, labels.join(' | '))
+  }))
+})
+
+test('the legend of a heatmap shows the values of the data', async t => {
+  const { container, set } = await mount(t, HeatmapChart, {
+    data: [{ id: 1, x: 'a', y: 'r', value: 4.2 }, { id: 2, x: 'b', y: 'r', value: 0.1 }, { id: 3, x: 'c', y: 'r', value: 1_234_567.89 }],
+  })
+  const ends = () => Array.from(container.querySelectorAll('.opus-chart-scale-legend > span:not([aria-hidden])')).slice(1).map(end => end.textContent)
+  assert.deepEqual(ends(), ['0.1', '1,234,567.89'])
+  // Reduced cells are drawn with single precision, whose stray digits stay out of the legend.
+  await set({ data: [{ id: 1, x: 'a', y: 'r', value: 0.1 }, { id: 2, x: 'b', y: 'r', value: 0.3 }], reduction: 'mean' })
+  assert.deepEqual(ends(), ['0.1', '0.3'])
+})
+
+test('a pointer finds a bar exactly where it is painted', async t => {
+  let scope
+  const data = [{ c: 'A', v: 30, w: 50 }, { c: 'B', v: 40, w: 20 }]
+  const series = ['v', 'w']
+  const chart = await mount(t, Chart, {}, {
+    default: current => {
+      scope = current
+      return [
+        h(ChartCartesian, null, () => [
+          h(ChartXAxis, { id: 'x', field: 'c', scale: 'categorical' }),
+          h(ChartYAxis, { id: 'y', scale: 'linear' }),
+          ...series.map(field => h(ChartBar, {
+            id: field, data, xAxis: 'x', yAxis: 'y', placement: 'grouped',
+            getID: row => `${field}${row.c}`, getX: row => row.c, getY: row => row[field],
+          })),
+        ]),
+        h(ChartPlot, null, () => h(ChartRenderer)),
+      ]
+    },
+  })
+  const placed = () => scope.projection.batches.flatMap(batch => Array.from({ length: batch.rectangles.length / 4 }, (_, index) => ({
+    id: scope.projection.identities[batch.identityIndices[index]],
+    x: batch.rectangles[index * 4], y: batch.rectangles[index * 4 + 1],
+    width: batch.rectangles[index * 4 + 2], height: batch.rectangles[index * 4 + 3],
+  })))
+  const near = (first, second) => Math.abs(first - second) < 0.01
+  for (const styles of [undefined, { bar: { widthRatio: 0.4 } }, { bar: { maxWidth: 12 } }]) {
+    await chart.set({ styles })
+    const bars = placed()
+    assert.equal(bars.length, 4)
+    for (const bar of bars) {
+      assert.ok(painted.some(mark => near(mark.x, bar.x) && near(mark.width, bar.width) && near(mark.height, bar.height)),
+        `${JSON.stringify(bar)} is not among ${JSON.stringify(painted)}`)
+      const at = x => hitTestChartProjection(scope.projection, { x, y: bar.y + bar.height / 2, radius: 0 }).map(hit => hit.id)
+      assert.deepEqual(at(bar.x + 1), [bar.id])
+      assert.deepEqual(at(bar.x + bar.width - 1), [bar.id])    }
+  }
+})

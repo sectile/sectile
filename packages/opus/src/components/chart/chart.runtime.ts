@@ -1,7 +1,8 @@
-import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from '@sectile/vue/chart'
+import { ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from '@sectile/vue/chart'
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from 'vue'
 import { defineRecipe } from '../shared/recipe-variants'
 import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
+import { UIChartBar } from './chart-bar'
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
@@ -59,7 +60,7 @@ function renderSeries(series: ChartSeries) {
     h(ChartCartesian, null, () => [
       h(ChartXAxis, { scale: series.type === 'bar' ? 'categorical' : 'linear', ...series.x, id: 'x' }),
       h(ChartYAxis, { scale: 'linear', ...series.y, id: 'y' }),
-      series.type === 'bar' ? h(ChartBar, layer) : h(ChartLine, layer),
+      series.type === 'bar' ? h(UIChartBar, layer) : h(ChartLine, layer),
     ]),
     h(UIChartPlot, null, () => h(ChartRenderer)),
   ]

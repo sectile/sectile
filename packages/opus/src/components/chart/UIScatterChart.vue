@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> &
   density?: boolean
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
-const rowLabel = useChartRowLabel()
+const rowLabel = useChartRowLabel(() => rows.value.flatMap(({ x, y }) => [x, y]))
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')
