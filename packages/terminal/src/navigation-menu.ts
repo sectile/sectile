@@ -1,15 +1,18 @@
+import type { Result, StableID } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
-import type { Result, StableID } from '@sectile/core'
-import { createMenuControl, type MenuControl, type MenuControlOptions } from './overlay/menu-control.js'
+import { createMenuControl, type InlineMenu, type InlineMenuOptions } from './overlay/menu-control.js'
 
-export type NavigationMenuOptions<ID extends StableID = StableID> = Omit<MenuControlOptions<ID>, 'kind' | 'open' | 'defaultOpen'>
-export type NavigationMenuConnection<ID extends StableID = StableID> = MenuControl<ID>
+export interface NavigationMenuOptions<ID extends StableID = StableID> extends InlineMenuOptions<ID> {}
+export interface NavigationMenuConnection<ID extends StableID = StableID> extends InlineMenu<ID> {}
 
 export function createNavigationMenu<ID extends StableID>(options: NavigationMenuOptions<ID>): FacadeConnection<NavigationMenuConnection<ID>> {
   return unwrap(tryCreateNavigationMenu(options))
 }
 
 export function tryCreateNavigationMenu<ID extends StableID>(options: NavigationMenuOptions<ID>): Result<FacadeConnection<NavigationMenuConnection<ID>>> {
-  return createFacadeConnection(options, (resolved) => createMenuControl({ ...resolved, kind: 'navigation-menu' }))
+  return createFacadeConnection(
+    options,
+    (connected: NavigationMenuOptions<ID>): Result<NavigationMenuConnection<ID>> => createMenuControl(connected, 'navigation-menu'),
+  )
 }

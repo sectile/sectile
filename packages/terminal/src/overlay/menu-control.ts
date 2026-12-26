@@ -1,213 +1,108 @@
 import type { Result, StableID } from '@sectile/core'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import type { Tree, TreeNodeInput } from '@sectile/core/tree'
+import { ControllerView } from '@sectile/core/adapter-runtime'
 import {
-  applyMenuEvent,
+  createMenuController,
   resolveMenuHorizontalArrow,
   tryCreateMenuModel,
-  tryCreateMenuState,
-  type MenuCommand,
+  type MenuConfiguration,
+  type MenuController,
+  type MenuControllerOptions,
   type MenuEvent,
-  type MenuPolicies,
   type MenuState,
 } from '@sectile/core/menu'
-import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
-import { printableText } from '../choice/terminal-choice.js'
+import type { RevisionSnapshot } from '@sectile/core/revision'
+import type { Tree, TreeNodeInput } from '@sectile/core/tree'
+import { printableText, unsupportedKey } from '../choice/terminal-choice.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
-import {
-  createControlledComponentController,
-  tryCreateDisabledIdentitySet,
-  type ControlledComponentController,
-} from '@sectile/core/adapter-runtime'
 
 export type MenuKind = 'menu' | 'menubar' | 'menu-button' | 'navigation-menu'
 
-export interface MenuControlOptions<ID extends StableID> {
-  readonly disabled?: boolean
+/** A menu that opens over the page. */
+export interface PopupMenuOptions<ID extends StableID> extends Omit<MenuControllerOptions<ID>, 'model' | 'persistent'> {
   readonly items: readonly TreeNodeInput<ID>[]
-  readonly kind: MenuKind
-  readonly policies?: MenuPolicies<ID>
-  readonly disabledItems?: readonly ID[]
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly defaultHighlightedValue?: ID | null
-  /** Finds an item of the open row by the text that a person types. */
-  readonly typeahead?: TypeaheadOptions<ID>
-  readonly onOpenChange?: (open: boolean) => void
-  readonly onInvoke?: (id: ID) => void
   readonly onUpdate?: () => void
 }
 
-export interface MenuControl<ID extends StableID> {
+/** A menu that is a part of the page and always open. */
+export interface InlineMenuOptions<ID extends StableID> extends Omit<PopupMenuOptions<ID>, 'open' | 'defaultOpen' | 'onOpenChange'> {}
+
+export interface InlineMenu<ID extends StableID> {
   getSnapshot(): RevisionSnapshot<MenuState<ID>>
-  syncControlledValue(open: boolean): Result<RevisionSnapshot<MenuState<ID>>>
+  /** Puts other items and rules in the place of the old ones. A person keeps the place as far as the new items allow it. */
+  configure(configuration: MenuConfiguration<ID>): Result<RevisionSnapshot<MenuState<ID>>>
   handleEvent(event: MenuEvent<ID>): boolean
   handleKeyboardInput(input: TerminalKeyboardInput): boolean
 }
 
-export function createMenuControl<ID extends StableID>(
-  options: MenuControlOptions<ID>,
-): Result<MenuControl<ID>> {
-  const model = tryCreateMenuModel(options.items)
-  if (!model.ok) return model
-
-  const disabledResult = tryCreateDisabledIdentitySet(
-    { contains: (id: ID) => model.value.tree.has(id) },
-    options.disabledItems,
-  )
-  if (!disabledResult.ok) return disabledResult
-  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead)
-  if (typeahead?.ok === false) return typeahead
-  const disabled = disabledResult.value
-
-  const suppliedDisabled = options.policies?.disabled
-  const policies: MenuPolicies<ID> = {
-    ...options.policies,
-    disabled: (id) => disabled.has(id) || (suppliedDisabled?.(id) ?? false),
-  }
-  const openControlled = options.kind === 'menu-button' && options.open !== undefined
-  const initialOpen = options.kind === 'menu-button'
-    ? options.open ?? options.defaultOpen ?? false
-    : true
-  let pendingOpenState: MenuState<ID> | undefined
-  const runtime = createControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>({
-    controlled: openControlled,
-    interaction: options,
-    initial: tryCreateMenuState(
-      model.value.tree,
-      initialOpen,
-      initialOpen ? options.defaultHighlightedValue ?? null : null,
-      [],
-    ),
-    reducer: (state, event) => applyMenuEvent(model.value.tree, state, event, policies),
-    create: (requestedOpen, proposed) => {
-      const open = options.kind === 'menu-button' ? requestedOpen : true
-      const reference = open && !proposed.open ? pendingOpenState ?? proposed : proposed
-      const result = tryCreateMenuState(
-        model.value.tree,
-        open,
-        open ? reference.cursor.current : null,
-        open ? reference.openPath : [],
-      )
-      // Keep the canonical opening proposal until the owner accepts or rejects it.
-      if (result.ok) pendingOpenState = !open && proposed.open ? proposed : undefined
-      return result
-    },
-    read: (state) => state.open,
-    onChange: (open) => options.onOpenChange?.(open),
-  })
-
-  return runtime.ok
-    ? {
-      ok: true,
-      value: new TerminalMenuControl(options, model.value.tree, runtime.value, typeahead?.value),
-    }
-    : runtime
+export interface PopupMenu<ID extends StableID> extends InlineMenu<ID> {
+  /** Takes the open state that the owner holds. */
+  syncControlledValue(open: boolean): Result<RevisionSnapshot<MenuState<ID>>>
+  /** Puts other items and rules in the place of the old ones. `open` is given exactly when the owner holds it. */
+  configure(configuration: MenuConfiguration<ID>, open?: boolean): Result<RevisionSnapshot<MenuState<ID>>>
 }
 
-class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
-  readonly #options: MenuControlOptions<ID>
-  readonly #tree: Tree<ID>
-  readonly #runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>
-  readonly #typeahead: Typeahead<ID> | undefined
+export function createMenuControl<ID extends StableID>(options: PopupMenuOptions<ID>, kind: MenuKind): Result<PopupMenu<ID>> {
+  const model = tryCreateMenuModel(options.items)
+  if (!model.ok) return model
+  const created: Result<MenuController<ID, TerminalKeyboardInput>> = createMenuController(
+    { ...options, model: model.value, persistent: kind !== 'menu-button' },
+    {
+      toEvent: (input, state) => toMenuEvent(input, kind, created.ok ? created.value.tree : model.value.tree, state),
+      toText: printableText,
+      unsupported: unsupportedKey,
+    },
+  )
+  return created.ok ? { ok: true, value: new TerminalMenu(created.value, options.onUpdate) } : created
+}
 
-  public constructor(
-    options: MenuControlOptions<ID>,
-    tree: Tree<ID>,
-    runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>,
-    typeahead: Typeahead<ID> | undefined,
-  ) {
-    this.#options = options
-    this.#tree = tree
-    this.#runtime = runtime
-    this.#typeahead = typeahead
+class TerminalMenu<ID extends StableID> implements PopupMenu<ID> {
+  readonly #controller: MenuController<ID, TerminalKeyboardInput>
+  readonly #view: ControllerView
+
+  public constructor(controller: MenuController<ID, TerminalKeyboardInput>, onUpdate: (() => void) | undefined) {
+    this.#controller = controller
+    this.#view = new ControllerView(controller, undefined, onUpdate)
   }
 
-  public getSnapshot(): RevisionSnapshot<MenuState<ID>> {
-    return this.#runtime.getSnapshot()
-  }
+  public getSnapshot(): RevisionSnapshot<MenuState<ID>> { return this.#controller.getSnapshot() }
 
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<MenuState<ID>>> {
-    const result = this.#runtime.syncControlledValue(open)
-    if (result.ok) this.#options.onUpdate?.()
-    return result
+    return this.#view.run(() => this.#controller.syncControlledValues({ open }))
+  }
+
+  public configure(configuration: MenuConfiguration<ID>, open?: boolean): Result<RevisionSnapshot<MenuState<ID>>> {
+    return this.#view.run(() => this.#controller.configure(configuration, open === undefined ? {} : { open }))
   }
 
   public handleEvent(event: MenuEvent<ID>): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) {
-      for (const effect of result.commands) {
-        if (effect.type === 'invoke') this.#options.onInvoke?.(effect.id)
-      }
-      this.#options.onUpdate?.()
-    }
-    return result.ok
+    return this.#view.run(() => this.#controller.handleEvent(event).ok)
   }
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    const event = this.#toEvent(input)
-    if (this.#search(input, event !== null)) return true
-    if (event === null) return false
-    this.#typeahead?.end()
-    return this.handleEvent(event)
-  }
-
-  #toEvent(input: TerminalKeyboardInput): MenuEvent<ID> | null {
-    const state = this.getSnapshot().state
-    const current = state.cursor.current
-    const kind = this.#options.kind
-    const horizontal = input.key === 'right' ? 'next' : input.key === 'left' ? 'previous' : null
-    // Only the navigation menu keeps a horizontal root row; the terminal menubar
-    // projects its roots vertically, so its arrows stay submenu movement.
-    if (horizontal !== null && !input.altKey && !input.ctrlKey && kind === 'navigation-menu') {
-      // Core resolves root movement and submenu levels from the tree position.
-      return resolveMenuHorizontalArrow(this.#tree, state, kind, horizontal)
-    }
-    return toMenuEvent(input, kind, {
-      branch: current !== null && !this.#tree.isLeaf(current),
-      nested: current !== null && this.#tree.parentOf(current) !== null,
-    })
-  }
-
-  /** Goes to the item of the open row whose name a person types, among the ones that the arrows reach. */
-  #search(input: TerminalKeyboardInput, acts: boolean): boolean {
-    const typeahead = this.#typeahead, { open, cursor: { current } } = this.getSnapshot().state
-    const text = typeahead === undefined || !open ? null : printableText(input)
-    if (typeahead === undefined || text === null) return false
-    const parent = current === null ? null : this.#tree.parentOf(current)
-    const items = (parent === null ? null : this.#tree.childrenOf(parent)) ?? this.#tree.roots
-    const found = typeahead.type({ text, acts }, { items, current })
-    if (found?.ok === true) this.handleEvent({ type: 'focus', id: found.value })
-    return found !== null
+    return this.#view.run(() => this.#controller.handleKeyboardInput(input).ok)
   }
 }
 
-interface MenuKeyboardContext {
-  readonly branch: boolean
-  readonly nested: boolean
-}
-
-function toMenuEvent(
-  input: TerminalKeyboardInput,
+function toMenuEvent<ID extends StableID>(
+  { key, altKey, ctrlKey }: TerminalKeyboardInput,
   kind: MenuKind,
-  context: MenuKeyboardContext,
-): Extract<MenuEvent, string> | null {
-  if (input.altKey || input.ctrlKey) return null
-  if (input.key === 'escape') return 'escape'
-  if (input.key === 'home') return 'first'
-  if (input.key === 'end') return 'last'
-  if (input.key === 'enter' || input.key === 'space') {
-    return context.branch ? 'open-submenu' : 'invoke'
+  tree: Tree<ID>,
+  state: MenuState<ID>,
+): Extract<MenuEvent<ID>, string> | null {
+  if (altKey === true || ctrlKey === true) return null
+  if (key === 'escape') return 'escape'
+  if (key === 'home') return 'first'
+  if (key === 'end') return 'last'
+  if (key === 'enter' || key === 'space') return 'invoke'
+  // Only a navigation menu has its root items in a row. A menu bar lists them from top to bottom, as every other menu.
+  if (kind === 'navigation-menu') {
+    const { current } = state.cursor, atRoot = current === null || tree.parentOf(current) === null
+    if (key === 'right' || key === 'left') return resolveMenuHorizontalArrow(tree, state, kind, key === 'right' ? 'next' : 'previous')
+    if (atRoot && (key === 'down' || key === 'up')) return 'open-submenu'
   }
-
-  if (kind === 'navigation-menu' && !context.nested) {
-    if (input.key === 'down' || input.key === 'up') return 'open-submenu'
-    return null
-  }
-
-  if (input.key === 'down') return 'next'
-  if (input.key === 'up') return 'previous'
-  if (input.key === 'right') return 'open-submenu'
-  if (input.key === 'left') return 'close-submenu'
+  if (key === 'down') return 'next'
+  if (key === 'up') return 'previous'
+  if (key === 'right') return 'open-submenu'
+  if (key === 'left') return 'close-submenu'
   return null
 }
