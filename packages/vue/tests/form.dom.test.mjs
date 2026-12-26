@@ -519,7 +519,8 @@ for (const controlled of [0, 2, 5, 7]) test(`Combobox registered reset retains m
     assert.equal(state.open, Boolean(controlled & 4)); assert.equal(input.value, state.inputValue)
     assert.deepEqual(new FormData(form).getAll('service'), [state.inputValue]); assert.equal(events.length, count, 'reset does not propose new controlled values')
     options.value = { ...options.value, items: [items[1]] }; await drain(); form.reset(); await drain()
-    assert.equal(state.value, controlled & 1 ? 'b' : null, 'removed mount identities are reconciled against the current domain')
+    assert.equal(state.value, controlled & 1 ? 'b' : 'a', 'a value stays also while the candidates do not hold it')
+    assert.equal(state.inputValue, controlled & 2 ? 'Beta' : 'Alpha')
     form.reset(); const retained = input.value; app.unmount(); unmounted = true; await drain(); assert.equal(input.value, retained)
   } finally { if (!unmounted) app.unmount(); host.remove() }
 })

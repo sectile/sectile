@@ -146,8 +146,8 @@ test('ComboboxResults reuses matching publication across windows and preserves t
   const matches = (label, query) => { reads++; return label.startsWith(query) }
   const policies = shallowRef({ matches, eligible: id => id !== 'b' }), visible = shallowRef(['b'])
   const host = document.createElement('div'); document.body.append(host)
-  const app = createApp({ render: () => h(ComboboxRoot, { items: items.value, renderedItems: visible.value, policies: policies.value,
-    inline: true, defaultOpen: true, defaultInputValue: 'Beta', defaultValue: 'b', label: 'Search',
+  const app = createApp({ render: () => h(ComboboxRoot, { items: items.value, policies: policies.value,
+    inline: true, defaultOpen: true, defaultInputValue: 'Beta', defaultValue: 'a', label: 'Search',
   }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, null, {
     default: () => h(ComboboxResults, null, { default: projection => {
       results = projection.items
@@ -166,12 +166,12 @@ test('ComboboxResults reuses matching publication across windows and preserves t
     input.setSelectionRange(0, input.value.length); input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
     input.value = '한'; input.setSelectionRange(1, 1)
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true })); await settle()
-    assert.deepEqual(results.map(item => item.id), ['b']); assert.equal(state.value, 'b')
+    assert.deepEqual(results.map(item => item.id), ['b']); assert.equal(state.value, 'a')
     input.value = '한글'; input.setSelectionRange(2, 2); input.dispatchEvent(new Event('compositionend', { bubbles: true }))
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); await settle()
-    assert.deepEqual(results.map(item => item.id), ['k']); assert.equal(state.value, 'b')
-    policies.value = undefined; await settle(); assert.equal(results, items.value)
-    items.value = [{ id: 'next', label: 'Next' }]; await settle(); assert.equal(results, items.value)
+    assert.deepEqual(results.map(item => item.id), ['k']); assert.equal(state.value, 'a')
+    policies.value = undefined; await settle(); assert.deepEqual(results, items.value)
+    items.value = [{ id: 'next', label: 'Next' }]; await settle(); assert.deepEqual(results, items.value)
     policies.value = { matches }; await settle(); assert.deepEqual(results, [])
   } finally { app.unmount(); host.remove() }
 })
@@ -182,7 +182,7 @@ test('combobox rendered windows publish only mounted IDs without rebuilding text
   })))
   const visible = shallowRef(['0'])
   const host = document.createElement('div'); document.body.append(host)
-  const app = createApp({ render: () => h(ComboboxRoot, { items: choices.value, renderedItems: visible.value,
+  const app = createApp({ render: () => h(ComboboxRoot, { items: choices.value,
     inline: true, defaultOpen: true, label: 'Choices', 'onUpdate:modelValue': value => proposals.push(value),
   }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, { id: 'windowed-results' }, {
     default: () => (visible.value ?? choices.value.map(item => item.id)).filter(id => choices.value.some(item => item.id === id))

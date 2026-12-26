@@ -141,7 +141,7 @@ const TextFieldImplementation = defineComponent({
     const clearPort: TextFieldActionPort = { request: null, read: null, query: null, replace: null }
     let clearing: TextEditOperation | null = null
     let frame: TextFrame | null = null
-    let synchronizedModelValue = props.modelValue // The owner value taken last; one set during a composition waits for its end.
+    let synchronizedModelValue = props.modelValue // The owner value taken last. A lazy field lets one wait for the end of a composition.
     // Preserve existing public instance props while adding revocable text actions.
     Object.defineProperty(instance.proxy!, 'clear', { configurable: true, value: textFieldClear(clearPort) })
     Object.defineProperty(instance.proxy!, 'getTextSnapshot', { configurable: true, value: textFieldRead(clearPort) })
@@ -203,13 +203,6 @@ const TextFieldImplementation = defineComponent({
         element: element.value,
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
-        onTransition: ({ input }) => {
-          if (!controlled || props.modelModifiers.lazy || input.type !== 'composition-commit') return
-          const proposal = proposedState
-          if (proposal === null || proposal.composition !== null || connection === null) return
-          const result = connection.syncControlledValues({ value: proposal })
-          if (!result.ok) throw new TypeError(result.error.message)
-        },
       })
       connection.render()
       notifySnapshotChange()
@@ -329,7 +322,8 @@ const TextFieldImplementation = defineComponent({
 
     watch(() => props.modelValue, (value) => {
       if (!controlled || value === undefined || connection === null) return
-      if (proposedState !== null && proposedState.composition !== null) return
+      // The field of a lazy model holds its own text, and a new one would end the composition in it.
+      if (props.modelModifiers.lazy && proposedState !== null && proposedState.composition !== null) return
       const text = String(value)
       const proposal = proposedState
       const state = ownerTextState(text, proposal ?? connection.getSnapshot().state, element.value)
@@ -360,8 +354,9 @@ const TextFieldImplementation = defineComponent({
       const operation: TextEditOperation = { restore: controlled ? captureNativeTextState(input, state.snapshot.text) : null, proposal: null, settlement: null }
       clearing = operation
       try {
+        // The range counts in the text that the owner accepted, also while a typed one waits for the answer.
         const accepted = target.handleEvent({ type: 'input', inputType: 'deleteByCut', text: '',
-          startCodeUnitOffset: 0, endCodeUnitOffset: state.snapshot.text.length,
+          startCodeUnitOffset: 0, endCodeUnitOffset: target.getSnapshot().state.snapshot.text.length,
           selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } })
         if (accepted && mounted && connection === target && props.modelModifiers.lazy) {
           const proposal = proposedState

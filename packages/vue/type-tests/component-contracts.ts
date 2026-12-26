@@ -176,7 +176,7 @@ import { ListboxItemIndicator } from '@sectile/vue/listbox'
 import { NavigationMenuIndicator, NavigationMenuLink, NavigationMenuTrigger, type NavigationMenuItemSlotProps } from '@sectile/vue/navigation-menu'
 import { RadioGroupIndicator } from '@sectile/vue/radio-group'
 import { SelectItemIndicator, SelectRoot } from '@sectile/vue/select'
-import { ComboboxEditor, ComboboxEmpty, ComboboxResults, ComboboxRoot, type ComboboxRootProps, type ComboboxResultsSlotProps } from '@sectile/vue/combobox'
+import { ComboboxEditor, ComboboxEmpty, ComboboxResults, ComboboxRoot, type ComboboxItemProps, type ComboboxRootProps, type ComboboxResultsSlotProps } from '@sectile/vue/combobox'
 import { ComboboxEditor as RootComboboxEditor } from '@sectile/vue'
 const editorPart: typeof ComboboxEditor = RootComboboxEditor; void editorPart
 h(ComboboxEditor, {}, { default: () => h(TextField, { defaultValue: '@Ad', multiline: true }) })
@@ -189,9 +189,16 @@ const resultProjection: ComboboxResultsSlotProps = { items: [{ id: 'open', label
   highlightedValue: null, open: false, active: false, disabled: false, readonly: false }
 // @ts-expect-error Results borrow readonly records rather than providing a writable source.
 resultProjection.items.push({ id: 'other', label: 'Other' })
-const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], renderedItems: ['open'], inline: true, itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
-// @ts-expect-error Rendered window IDs use the same native string vocabulary.
-const invalidRenderedItems: ComboboxRootProps = { items: [], renderedItems: [1] }; void invalidRenderedItems
+const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], disabledItems: ['open'], autocomplete: 'none', inline: true, itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
+// @ts-expect-error An option that is mounted tells of itself.
+const renderedComboboxItems: ComboboxRootProps = { items: [], renderedItems: ['open'] }; void renderedComboboxItems
+// @ts-expect-error Completion inside of the input is not offered.
+const invalidAutocomplete: ComboboxRootProps = { items: [], autocomplete: 'inline' }; void invalidAutocomplete
+import type { ComboboxSearchHandler } from '@sectile/vue'
+const searched: ComboboxSearchHandler = (query: string) => { void query }
+h(ComboboxRoot, { items: [], onSearch: searched })
+// @ts-expect-error An option is disabled by its root, for the keyboard as well.
+const disabledComboboxItem: ComboboxItemProps = { value: 'open', disabled: true }; void disabledComboboxItem
 // @ts-expect-error Option IDs remain DOM strings.
 const invalidComboboxItemId: ComboboxRootProps = { items: [], itemID: () => 1 }; void invalidComboboxItemId
 void inlineComboboxProps

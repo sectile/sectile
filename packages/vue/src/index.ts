@@ -608,6 +608,7 @@ export type {
   ComboboxInputValueChangeHandler,
   ComboboxOpenChangeHandler,
   ComboboxOpenChangeRequestHandler,
+  ComboboxSearchHandler,
   ComboboxValueChangeHandler,
 } from './combobox.js'
 export type {

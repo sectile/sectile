@@ -618,6 +618,73 @@ test('controlled Vue TextField defers external values until composition settles'
   host.remove()
 })
 
+/** A field with an owner that stores what `answer` makes of each text it is asked for. */
+function ownedField(kind, initial, answer) {
+  const host = document.createElement('div'), value = ref(initial), updates = [], errors = []; let instance
+  document.body.append(host)
+  const update = (next) => { updates.push(next); value.value = answer(next, value.value) }
+  const app = createApp({ render: () => kind === 'TextField'
+    ? h(TextField, { modelValue: value.value, 'onUpdate:modelValue': update, ref: (current) => { if (current) instance = current } })
+    : h(ComboboxRoot, { items: [], inline: true, label: 'City', inputValue: value.value, 'onUpdate:inputValue': update }, () => h(ComboboxInput)) })
+  app.config.errorHandler = error => errors.push(error); app.mount(host)
+  const input = host.querySelector('input')
+  const write = (text, caret = text.length, inputType = 'insertCompositionText') => {
+    input.value = text; input.setSelectionRange(caret, caret)
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }))
+  }
+  return { input, value, updates, errors, write, get instance() { return instance },
+    start: () => { input.dispatchEvent(compositionEvent('compositionstart', '')) },
+    end: (text) => { input.dispatchEvent(compositionEvent('compositionend', text)) },
+    dispose() { app.unmount(); host.remove() } }
+}
+
+for (const kind of ['TextField', 'ComboboxInput']) {
+  test(`${kind} keeps the syllable in composition when its owner answers with another text`, async () => {
+    const field = ownedField(kind, 'ab', (next) => next.toUpperCase()), { input, value, write, start, end } = field
+    try {
+      await settleClear(); input.focus(); input.setSelectionRange(2, 2)
+      start(); write('abㅎ'); await settleClear(); write('ab한'); end('한')
+      // The next syllable begins before the owner has answered to the one before.
+      start(); write(input.value + 'ㄱ'); await settleClear()
+      write(input.value.slice(0, -1) + '국'); end('국'); await settleClear()
+      assert.deepEqual([input.value, value.value], ['AB한국', 'AB한국']); assert.deepEqual(field.errors, [])
+    } finally { field.dispose() }
+  })
+
+  test(`${kind} holds the text that its input shows after a word was composed again`, async () => {
+    const field = ownedField(kind, 'helo', (next) => next), { input, value, write, start, end } = field
+    try {
+      await settleClear(); input.focus(); input.setSelectionRange(4, 4)
+      start(); write('hello'); end('hello'); await settleClear()
+      assert.deepEqual([input.value, value.value], ['hello', 'hello'])
+      start(); write('hell'); end('hell'); await settleClear()
+      assert.deepEqual([input.value, value.value, input.selectionStart], ['hell', 'hell', 4])
+    } finally { field.dispose() }
+  })
+
+  test(`${kind} starts each edit from the accepted text once its owner refused one`, async () => {
+    const field = ownedField(kind, 'a', (next, before) => next.includes('b') ? before : next), { input, write, updates } = field
+    try {
+      await settleClear(); input.focus()
+      write('ab', 2, 'insertText'); assert.equal(input.value, 'ab'); await settleClear(); assert.equal(input.value, 'a')
+      write('ac', 2, 'insertText'); await settleClear()
+      assert.deepEqual([input.value, updates], ['ac', ['ab', 'ac']])
+      // Two edits before the owner can answer to the first.
+      write('acd', 3, 'insertText'); write('acde', 4, 'insertText'); await settleClear()
+      assert.deepEqual([input.value, updates.slice(2)], ['acde', ['acd', 'acde']])
+    } finally { field.dispose() }
+  })
+}
+
+test('TextField clear empties a text whose owner has not answered yet', async () => {
+  const field = ownedField('TextField', 'a', (next) => next), { input, write, updates } = field
+  try {
+    await settleClear(); input.focus(); write('abc', 3, 'insertText')
+    assert.equal(field.instance.clear(), true); await settleClear()
+    assert.deepEqual([input.value, updates], ['', ['abc', '']])
+  } finally { field.dispose() }
+})
+
 test('TextField first connection uses the latest controlled value across repeated deferred mounts', async () => {
   const value = ref('setup'), entry = shallowRef(); const updates = [], errors = []
   const Waiting = defineComponent({ async setup() { const pending = entry.value.pending; await pending; return () => h('p', 'Ready') } })

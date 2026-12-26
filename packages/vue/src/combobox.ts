@@ -1,9 +1,12 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, provide,
+  computed, defineComponent, h, inject, mergeProps, provide,
   shallowRef, watch, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
+import { okResult } from '@sectile/core/result'
+import type { ComboboxState } from '@sectile/core/combobox'
 import {
-  createCombobox, type ComboboxAnchorTo, type ComboboxConnection, type ComboboxItem as ComboboxItemDefinition, type ComboboxPolicies,
+  connectCombobox, createComboboxController, type ComboboxAnchorTo, type ComboboxConfiguration, type ComboboxConnection, type ComboboxController,
+  type ComboboxControlledValues, type ComboboxItem as ComboboxItemDefinition, type ComboboxPolicies,
 } from '@sectile/dom/combobox'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import { createTextState, type TextState } from '@sectile/dom/text'
@@ -14,8 +17,11 @@ import { ownerTextState } from './input/native-text-state.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
-import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
+import { captureCollectionSlot, keepIDs, projectActiveItem } from './internal/collection.js'
+import { keepRules, ownedValue, useOwnedControl } from './internal/composite-control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { createElementRegistry, useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { useNextTickTask } from './internal/scheduled-task.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -26,30 +32,42 @@ export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/d
 export { requestOpenChange } from '@sectile/dom/dialog'
 
 export interface ComboboxRootProps extends ChoicePopupRootProps {
+  /**
+   * The candidates in their order. While something is searched, another array is the answer to it and offers its first
+   * match, so an owner that searches elsewhere gives a new array only once it has the candidates.
+   */
   readonly items: readonly ComboboxItemDefinition<string>[]
+  /** The chosen candidate. It stays while the candidates do not hold it, as after a search for something else. */
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
   readonly inputValue?: string
+  /** Defaults to the label of the value. */
   readonly defaultInputValue?: string
+  /** Candidates that show and cannot be chosen. */
+  readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
   readonly label?: string
   /** What the popup is placed against: the whole input or the text caret in it. Default `input`. */
   readonly anchorTo?: ComboboxAnchorTo
+  /** `none` tells assistive technology that the candidates stay the same whatever is typed. Default `list`. */
+  readonly autocomplete?: 'list' | 'none'
   /** True when the list is part of the surrounding content, which then owns Escape and any layer. */
   readonly inline?: boolean
   /** DOM option IDs; logical item values remain unchanged. */
   readonly itemID?: (id: string) => string
-  /** Currently rendered IDs; undefined preserves complete-list publication. */
-  readonly renderedItems?: readonly string[] | undefined
+  /** A new function in `policies` is asked for every candidate, so keep the same one while its answers stay the same. */
   readonly policies?: ComboboxPolicies<string>
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export interface ComboboxRootExpose extends ChoicePopupRootExpose {}
+export interface ComboboxRootExpose extends ChoicePopupRootExpose {
+  /** Asks the owners to give up the value and the text, as a button beside the input does. False while neither can change. */
+  clear(): boolean
+}
 export type ComboboxOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
 export interface ComboboxRootSlotProps { readonly value: string | null; readonly inputValue: string; readonly highlightedValue: string | null; readonly open: boolean; readonly disabled: boolean; readonly: boolean }
-export interface ComboboxItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface ComboboxItemProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ComboboxItemSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface ComboboxResultsSlotProps extends ComboboxRootSlotProps {
   /** The items that match the input while the popup is open; while it is closed, the items it last showed open. */
@@ -62,19 +80,22 @@ export interface ComboboxEmptyProps extends ComboboxPartProps, ConditionalPresen
 interface Context {
   readonly active: Readonly<ShallowRef<boolean>>
   readonly overlay: OverlayContext
+  readonly autocomplete: ComputedRef<'list' | 'none'>
   readonly state: ComputedRef<ComboboxRootSlotProps>
   readonly slot: ReturnType<typeof captureCollectionSlot<ComboboxRootSlotProps>>
+  readonly items: Pick<ElementRegistry, 'register' | 'release'>
+  elementID(id: string): string
   isSelected(id: string): boolean
   isHighlighted(id: string): boolean
+  isDisabled(id: string): boolean
   readonly matchingItems: ComputedRef<readonly ComboboxItemDefinition<string>[]>
   matchesItem(id: string): boolean
-  hasMatches(): boolean
   registerInput(element?: HTMLInputElement | HTMLTextAreaElement, manageText?: boolean): void
-  registerItem(element: HTMLElement, id: string, disabled: boolean): void
   setInputComposing(composing: boolean): void
   reset(): void
 }
 const key = Symbol('SectileComboboxRoot')
+const empty: readonly string[] = /* @__PURE__ */ Object.freeze([])
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } }
 
 const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
@@ -82,208 +103,167 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
   props: {
     items: { type: Array as PropType<readonly ComboboxItemDefinition<string>[]>, required: true },
     modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
-    inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: '' },
+    inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: undefined },
+    disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined },
     ...anchoredPopupProps,
     unmountOnExit: { type: Boolean, default: false },
     inline: { type: Boolean, default: false },
     anchorTo: { type: String as PropType<ComboboxAnchorTo>, default: 'input' },
+    autocomplete: { type: String as PropType<'list' | 'none'>, default: 'list' },
     itemID: Function as PropType<(id: string) => string>,
-    renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     policies: { type: Object as PropType<ComboboxPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: {
     'update:modelValue': (_value: string | null): boolean => true,
     'update:inputValue': (_value: string): boolean => true,
+    /** Tells of each text that is searched for, and of an empty one once nothing is searched any more. */
+    search: (_query: string): boolean => true,
     ...choicePopupEmits,
     highlight: (_value: string | null): boolean => true,
     accept: (_value: string): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: ComboboxRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, expose, slots }) {
+    type State = ComboboxState<string>
+    type Configuration = ComboboxConfiguration<string>
     const flags = useFormControlFlags(props)
+    const disabled = computed(() => flags.value.disabled), readonly = computed(() => flags.value.readonly)
     let input: HTMLInputElement | HTMLTextAreaElement | undefined
     let manageText = true
-    const matchingText = shallowRef<TextState>()
-    const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
-    const localInput = shallowRef(props.inputValue ?? props.defaultInputValue)
-    const initialValue = localValue.value, initialInput = localInput.value, initialOpen = props.defaultOpen
-    const highlighted = shallowRef<string | null>(null)
-    let proposedInputState: TextState | null = null
-    /** The text a replaced connection leaves to the next one. */
-    let carriedText: TextState | undefined
-    const livePolicies = {} as ComboboxPolicies<string>
-    Object.defineProperties(livePolicies, {
-      matches: { get: () => props.policies?.matches },
-      eligible: { get: () => props.policies?.eligible },
-      boundary: { get: () => props.policies?.boundary },
-    })
-    const controlled = {
-      value: useControlledStateInvariant('ComboboxRoot', 'modelValue', () => props.modelValue),
-      input: useControlledStateInvariant('ComboboxRoot', 'inputValue', () => props.inputValue),
-      open: useControlledStateInvariant('ComboboxRoot', 'open', () => props.open),
-    }
+    /** Whether the overlay root passes the open state on, after what else an attached popup takes over first. */
+    let opening = false
+    /** Whether the connection has not been given the candidates yet. */
+    let unfilled = false
+    /** The text that the owner was asked for, with a caret and a composition that the text of the owner does not tell. */
+    let asked: TextState | undefined
+
     const popup: EditableChoicePopup<ComboboxConnection<string>> = useEditableChoicePopup<ComboboxConnection<string>>({
       ...listPopupOperations,
-      scope: 'combobox', disabled: () => flags.value.disabled, inline: () => props.inline,
+      scope: 'combobox', disabled: () => disabled.value, inline: () => props.inline,
       retire: (connection) => {
-        if (manageText && (proposedInputState ?? connection.getSnapshot().state.text).composition !== null) {
-          connection.handleEvent({ type: 'text', event: { type: 'composition-commit' } })
-        }
-        carriedText = connection.getSnapshot().state.text
+        // The input method lets go of the input together with the connection.
+        if (connection.getSnapshot().state.text.composition !== null) connection.handleEvent({ type: 'text', event: { type: 'composition-commit' } })
+        if (asked?.composition != null) asked = undefined
       },
       connect: (list) => {
-        const previousText = carriedText
-        carriedText = undefined
         if (input === undefined) return undefined
-        const requestedValue = controlled.value ? props.modelValue as string | null : localValue.value
-        const reconciled = reconcileCollectionState(
-          props.items.map((item) => item.id), requestedValue === null ? [] : [requestedValue], highlighted.value,
-          [], 'single', { preserveNullCurrent: true },
-        )
-        const value = reconciled.selected[0] ?? null
-        localValue.value = value
-        highlighted.value = reconciled.current
-        if (controlled.value && requestedValue !== value) emit('update:modelValue', value)
-        const connection = createCombobox({
-          ...list, input, inline: popup.inline.value, anchorTo: props.anchorTo, items: props.items,
-          manageText, isInputComposing: popup.editing, policies: livePolicies,
-          ...(controlled.value ? { value } : { defaultValue: value }),
-          defaultHighlightedValue: reconciled.current,
-          // A proposal the owner has not answered yet is not lost with the connection that made it.
-          ...(controlled.input ? { inputState: proposedInputState ?? acceptedInput(previousText) } : { defaultInputState: previousText ?? createTextState(localInput.value) }),
-          ...(controlled.open ? { open: props.open as boolean } : { defaultOpen: open.value }),
-          disabled: flags.value.disabled, readOnly: flags.value.readonly,
-          getItemElementID: props.itemID ?? ((id) => `${popup.context.contentID}-${stableIDElementToken(id)}`),
-          isItemRendered: id => renderedItems.value?.has(id) ?? true,
-          onValueChange: ({ value }) => { localValue.value = value; emit('update:modelValue', value) },
-          onInputStateChange: ({ value }) => {
-            proposedInputState = value
-            matchingText.value = value
-            localInput.value = value.snapshot.text
-            emit('update:inputValue', value.snapshot.text)
-            if (!controlled.input || value.composition !== null) return
-            const proposal = value
-            void nextTick(() => {
-              const current = popup.connection()
-              if (current === undefined || proposedInputState !== proposal) return
-              proposedInputState = null
-              accept(current, { inputState: ownerTextState(props.inputValue as string, proposal, input) })
-              publish(current)
-            })
-          },
-          onOpenChangeRequest: popup.overlay.openChange.request,
-          onOpenChange: (change) => { popup.overlay.openChange.change(change.value, change) },
-          onHighlightedValueChange: ({ value }) => { highlighted.value = value; emit('highlight', value) },
-          onAccept: (id) => emit('accept', id), onUpdate: popup.update,
+        unfilled = true
+        return connectCombobox({
+          ...list, controller, input, manageText, inline: popup.inline.value, anchorTo: props.anchorTo, autocomplete: props.autocomplete,
+          isInputComposing: popup.editing, getItemElementID: elementID, onUpdate: popup.update,
         })
-        connection.setInputAttributes(props.label ?? input.getAttribute('aria-label') ?? undefined)
-        return connection
       },
-      syncOpen: (connection, next) => synchronize(connection, { open: next }),
-      publish: (connection) => { publish(connection) },
+      syncOpen: () => {
+        opening = true
+        try { control.update() } finally { opening = false }
+        return okResult(undefined)
+      },
+      publish: () => {
+        if (!unfilled) return
+        unfilled = false
+        elements.refresh()
+      },
     }, props, emit as unknown as OverlayRootEmit)
-    const { open } = popup.context
-    expose({ requestClose: popup.requestClose } satisfies ComboboxRootExpose)
-    /** The text a controlled input shows; the accepted state keeps its selection and composition. */
-    const acceptedInput = (current: TextState | undefined): TextState => {
-      const text = props.inputValue as string
-      return current?.snapshot.text === text && proposedInputState?.snapshot.text !== text ? current
-        : ownerTextState(text, proposedInputState ?? current, input)
+    const { active, open } = popup.context
+    const elementID = (id: string): string => props.itemID?.(id) ?? `${popup.context.contentID}-${stableIDElementToken(id)}`
+
+    // A copy for each array that arrives, also for one that its owner changes in place.
+    const items = computed(() => Object.freeze(props.items.map((item) => { void item.id; void item.label; return item })))
+    const disabledItems = computed<readonly string[]>((previous) => {
+      if (props.disabledItems.length === 0) return empty
+      const known = new Set(items.value.map(({ id }) => id))
+      return keepIDs(previous, props.disabledItems.filter((id) => known.has(id)))
+    })
+    const policies = computed<ComboboxPolicies<string> | undefined>((previous) => keepRules(previous, props.policies))
+    const initialValue = props.defaultValue, initialInput = props.defaultInputValue, initialOpen = props.defaultOpen
+    const controlledOpen = props.open !== undefined
+    const startingText = ({ items }: Configuration): string => {
+      const value = props.modelValue === undefined ? initialValue : props.modelValue
+      return props.inputValue ?? initialInput ?? items.find(({ id }) => id === value)?.label ?? ''
     }
-    const synchronize = (connection: ComboboxConnection<string>, values: { readonly open?: boolean; readonly inputState?: TextState }) => {
-      const { selection, text, popupOpen } = connection.getSnapshot().state
-      const requested = props.modelValue
-      return connection.syncControlledValues({
-        // Items that changed with the value reach the next connection, which then takes the value too.
-        ...(controlled.value ? { value: requested == null || connection.labels.has(requested) ? requested ?? null : selection.selected[0] ?? null } : {}),
-        ...(controlled.input ? { inputState: values.inputState ?? acceptedInput(text) } : {}),
-        ...(controlled.open ? { open: values.open ?? popupOpen } : {}),
-      })
-    }
-    const accept = (connection: ComboboxConnection<string>, values: { readonly open?: boolean; readonly inputState?: TextState }): void => {
-      const result = synchronize(connection, values)
-      if (!result.ok) throw new TypeError(result.error.message)
-    }
+    // The controller also serves SSR and outlives the connection of the input to it.
+    const control = useOwnedControl<State, Configuration, ComboboxControlledValues<string>, ComboboxController<string>, ComboboxConnection<string>>({
+      configuration: computed<Configuration>(() => ({
+        items: items.value, disabledItems: disabledItems.value, disabled: disabled.value, readOnly: readonly.value,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+      })),
+      values: {
+        value: ownedValue<State, Configuration, string | null>({
+          name: ['ComboboxRoot', 'modelValue'], read: () => props.modelValue, initial: initialValue,
+          tell: (value) => { emit('update:modelValue', value) },
+        }),
+        inputState: {
+          controlled: useControlledStateInvariant('ComboboxRoot', 'inputValue', () => props.inputValue), source: computed(() => props.inputValue),
+          take: ({ next, state }) => {
+            const text = props.inputValue, latest = asked ?? state?.text
+            asked = undefined
+            if (state === null) return createTextState(startingText(next))
+            return text === undefined ? undefined : ownerTextState(text, latest, input)
+          },
+          hear: (next) => {
+            const { snapshot: { text }, composition } = next
+            asked = next
+            emit('update:inputValue', text)
+            // An owner of the text alone has nothing to answer to a composition that begins or ends, or to a caret.
+            if (text === props.inputValue) control.update()
+            else if (composition === null) control.awaitAnswer()
+          },
+        },
+        open: {
+          controlled: controlledOpen, source: computed(() => props.open),
+          take: ({ state }) => state === null ? props.open ?? initialOpen
+            : !controlledOpen ? undefined : popup.attached() && !opening ? state.popupOpen : props.open,
+          // The overlay root hears of it, together with what the person did.
+          hear: () => {},
+        },
+        highlightedValue: {
+          controlled: false, source: computed(() => undefined), take: () => undefined,
+          hear: (value) => { emit('highlight', value) },
+        },
+      },
+      create: (options) => createComboboxController({
+        ...options, onOpenChangeRequest: popup.overlay.openChange.request,
+        onOpenChange: (change) => { popup.overlay.openChange.change(change.value, change) },
+        onSearch: (query) => { emit('search', query) }, onAccept: (id) => { emit('accept', id) },
+      }),
+      connection: () => popup.connection(),
+    })
+    const { controller, configuration, state: accepted } = control
+    const elements = createElementRegistry(() => popup.connection(), (connection, element, id) => { connection.setItemAttributes(element, { id }) },
+      (connection, element, id) => { connection.releaseItem(element, id) })
+    expose({
+      requestClose: popup.requestClose,
+      clear: () => popup.connection()?.handleEvent('clear') ?? controller.handleEvent('clear').ok,
+    } satisfies ComboboxRootExpose)
+
     const state = computed<ComboboxRootSlotProps>(() => Object.freeze({
-      value: props.modelValue !== undefined ? props.modelValue : localValue.value,
-      inputValue: props.inputValue ?? localInput.value, highlightedValue: highlighted.value,
-      open: open.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
+      value: accepted.value.value, inputValue: accepted.value.text.snapshot.text, highlightedValue: accepted.value.cursor.current,
+      open: open.value, disabled: disabled.value, readonly: readonly.value,
     }))
     const slot = captureCollectionSlot(() => state.value)
-    const itemLabels = computed(() => new Map(props.items.map((item) => [item.id, item.label] as const)))
-    const renderedItems = computed<ReadonlySet<string> | undefined>(() => {
-      const ids = props.renderedItems
-      if (ids === undefined) return undefined
-      if (!Array.isArray(ids)) throw new TypeError('ComboboxRoot renderedItems requires an array of IDs')
-      const rendered = new Set<string>()
-      if (ids.length !== 0) {
-        const domain = itemLabels.value
-        for (const id of ids) if (domain.has(id)) rendered.add(id)
-      }
-      return rendered
-    })
-    const matchingQuery = computed(() => {
-      const text = matchingText.value
-      return text === undefined
-        ? slot.value.inputValue
-        : text.composition === null
-          ? text.snapshot.text
-          : text.composition.baseline.text
-    })
     // The popup shows the live results while open and keeps what it last rendered open while it closes,
     // so an exit animation never shows results for the text an accepted item wrote into the input.
     // The record is taken after rendering: props update one at a time and the result slot reads them
     // synchronously, so the items can change while the open prop has not yet turned false.
-    const liveView = computed(() => ({ labels: itemLabels.value, items: props.items, query: matchingQuery.value, matches: props.policies?.matches }))
+    const query = computed(() => accepted.value.query ?? '')
+    const liveView = computed(() => ({ items: configuration.value.items, query: query.value, matches: configuration.value.policies?.matches }))
     let shownView: typeof liveView.value | undefined
     watch(() => state.value.open ? liveView.value : undefined, (shown) => { if (shown !== undefined) shownView = shown }, { flush: 'post', immediate: true })
-    const view = computed(() => state.value.open || shownView === undefined ? liveView.value : shownView)
-    const matchesItem = (id: string): boolean => {
-      const { labels, query, matches } = view.value
-      const label = labels.get(id)
-      if (label === undefined) return false
-      return matches === undefined || matches(label, query, id)
-    }
-    const hasMatches = (): boolean => {
-      for (const item of view.value.items) {
-        if (matchesItem(item.id)) return true
-      }
-      return false
-    }
-    const matchingItems = computed<readonly ComboboxItemDefinition<string>[]>(() => view.value.matches === undefined
-      ? view.value.items
-      : Object.freeze(view.value.items.filter(item => matchesItem(item.id))))
-    const publish = (connection: ComboboxConnection<string>): void => {
-      const { text, selection, cursor } = connection.getSnapshot().state
-      matchingText.value = text
-      localValue.value = selection.selected[0] ?? null
-      localInput.value = text.snapshot.text
-      highlighted.value = cursor.current
-      popup.element.value?.querySelectorAll<HTMLElement>('[data-sectile-combobox-id]').forEach((element) => {
-        const id = element.dataset['sectileComboboxId']
-        if (id !== undefined) connection.setItemAttributes(element, { id, disabled: element.dataset['disabled'] === 'true' })
-      })
-    }
-    let unmounted = false
-    onBeforeUnmount(() => { unmounted = true })
+    const matchingItems = computed<readonly ComboboxItemDefinition<string>[]>(() => {
+      const { items, query, matches } = state.value.open || shownView === undefined ? liveView.value : shownView
+      return matches === undefined ? items : Object.freeze(items.filter(({ id, label }) => matches(label, query, id)))
+    })
+    const matchingIDs = computed<ReadonlySet<string>>(() => new Set(matchingItems.value.map(({ id }) => id)))
+    const resetTask = useNextTickTask(() => { popup.reset(initialOpen, control.reset) })
     provide<Context>(key, {
-      reset: () => {
-        queueMicrotask(() => {
-          if (unmounted) return
-          proposedInputState = null
-          popup.reset(initialOpen, () => {
-            localValue.value = controlled.value ? props.modelValue as string | null : initialValue
-            localInput.value = controlled.input ? props.inputValue as string : initialInput
-            highlighted.value = null; matchingText.value = undefined
-          })
-        })
-      },
-      state, slot, active: popup.context.active, overlay: popup.context,
+      reset: resetTask.schedule,
+      state, slot, active, overlay: popup.context, autocomplete: computed(() => props.autocomplete), items: elements, elementID,
       isSelected: projectActiveItem(() => state.value.value),
-      isHighlighted: projectActiveItem(() => highlighted.value),
-      matchesItem, hasMatches, matchingItems,
+      isHighlighted: projectActiveItem(() => state.value.highlightedValue),
+      isDisabled: (id) => { void configuration.value; return disabled.value || controller.isDisabled(id) !== false },
+      matchesItem: (id) => matchingIDs.value.has(id), matchingItems,
       registerInput: (element, ownsText = true) => {
         if (input === element && manageText === ownsText) return
         const replaced = input !== element
@@ -291,28 +271,14 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
         if (replaced) popup.replaceInput()
         else popup.rebuild()
       },
-      registerItem: (element, id, disabled) => popup.connection()?.setItemAttributes(element, { id, disabled }),
       setInputComposing: popup.setEditing,
     })
-    watch(() => props.items, (items, previousItems) => {
-      if (!sameComboboxItems(items, previousItems)) popup.rebuild()
-    })
-    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.inline, () => props.anchorTo, () => props.itemID], popup.rebuild)
-    watch(renderedItems, () => {
-      const connection = popup.connection()
-      if (connection?.getActive()) connection.setInputAttributes(props.label)
-    }, { flush: 'post' })
-    watch([() => props.modelValue, () => props.inputValue, () => props.open], () => {
-      const connection = popup.connection()
-      // The overlay root passes an open state on to an attached popup itself.
-      if (connection !== undefined) accept(connection, popup.attached() || props.open === undefined ? {} : { open: props.open })
-      proposedInputState = null
-      if (connection !== undefined) publish(connection)
-    })
+    watch([() => props.inline, () => props.anchorTo, () => props.autocomplete], popup.rebuild)
+    watch(() => props.itemID, () => { popup.connection()?.render() }, { flush: 'post' })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, 'data-scope': 'combobox', 'data-part': 'root',
-      'data-state': slot.value.open ? 'open' : 'closed', 'data-disabled': flags.value.disabled ? '' : undefined,
-      'data-readonly': flags.value.readonly ? '' : undefined,
+      'data-state': slot.value.open ? 'open' : 'closed', 'data-disabled': disabled.value ? '' : undefined,
+      'data-readonly': readonly.value ? '' : undefined,
     }), { default: () => slots['default']?.(slot.live) })
   },
 })
@@ -323,6 +289,7 @@ export const ComboboxRoot = ComboboxRootImplementation as typeof ComboboxRootImp
 
 export type ComboboxValueChangeHandler = (value: string | null) => void
 export type ComboboxInputValueChangeHandler = (value: string) => void
+export type ComboboxSearchHandler = (query: string) => void
 export type ComboboxOpenChangeHandler = (value: boolean) => void
 export type ComboboxHighlightHandler = (value: string | null) => void
 export type ComboboxAcceptHandler = (value: string) => void
@@ -401,18 +368,20 @@ export const ComboboxContent = /* @__PURE__ */ defineComponent({
 
 export const ComboboxItem = /* @__PURE__ */ (() => defineComponent({
   name: 'SectileComboboxItem', inheritAttrs: false,
-  props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, ...partProps },
+  props: { value: { type: String, required: true }, disabled: { type: null as unknown as PropType<never> }, ...partProps },
   slots: Object as SlotsType<{ default: (props: ComboboxItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('ComboboxItem'); const state = computed<ComboboxItemSlotProps>(() => ({
+    const root = useRoot('ComboboxItem')
+    const elementRef = useItemElement(() => props.value, root.items)
+    const state = computed<ComboboxItemSlotProps>(() => ({
       value: props.value, selected: root.isSelected(props.value),
-      highlighted: root.isHighlighted(props.value), disabled: root.slot.value.disabled || props.disabled,
+      highlighted: root.isHighlighted(props.value), disabled: root.isDisabled(props.value),
     }))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerItem(node, props.value, state.value.disabled) },
-      role: 'option', hidden: !root.matchesItem(props.value),
+      as: props.as, asChild: props.asChild, elementRef,
+      id: root.elementID(props.value), role: 'option', hidden: !root.matchesItem(props.value),
       'aria-selected': String(state.value.selected), 'aria-disabled': state.value.disabled ? 'true' : undefined,
-      'data-sectile-combobox-id': props.value, 'data-disabled': state.value.disabled ? 'true' : undefined,
+      'data-disabled': state.value.disabled ? 'true' : undefined,
       'data-scope': 'combobox', 'data-part': 'item', 'data-selected': state.value.selected ? '' : undefined,
       'data-highlighted': state.value.highlighted ? '' : undefined,
     }), { default: () => slots['default']?.(state.value) })
@@ -424,7 +393,7 @@ export const ComboboxEmpty = /* @__PURE__ */ (() => defineComponent({
   slots: Object as SlotsType<{ default: (props: ComboboxRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('ComboboxEmpty')
-    const active = computed(() => !root.hasMatches())
+    const active = computed(() => root.matchingItems.value.length === 0)
     const forcePresent = computed(() => props.forcePresent)
     const presence = useConditionalPresence(active, forcePresent)
     return (): VNodeChild => {
@@ -448,7 +417,7 @@ export const ComboboxEmpty = /* @__PURE__ */ (() => defineComponent({
 function inputAttributes(root: Context): Record<string, unknown> {
   const { label, controls, open } = root.overlay
   return {
-    role: 'combobox', 'aria-autocomplete': 'list',
+    role: 'combobox', 'aria-autocomplete': root.autocomplete.value,
     // A combobox opens a listbox unless it says otherwise.
     ...overlayTriggerAttributes(open.value, { haspopup: undefined, controls: controls.value }),
     ...(label.value === undefined ? {} : { 'aria-label': label.value }),
@@ -456,16 +425,3 @@ function inputAttributes(root: Context): Record<string, unknown> {
 }
 
 function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside ComboboxRoot.`); return root }
-
-function sameComboboxItems(
-  items: readonly ComboboxItemDefinition<string>[],
-  previousItems: readonly ComboboxItemDefinition<string>[],
-): boolean {
-  return items.length === previousItems.length
-    && items.every((item, index) => {
-      const previousItem = previousItems[index]
-      return previousItem !== undefined
-        && item.id === previousItem.id
-        && item.label === previousItem.label
-    })
-}

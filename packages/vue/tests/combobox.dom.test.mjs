@@ -109,11 +109,11 @@ for (const [multiline, accept] of [[false, true], [true, true], [false, false]])
 test('inline Combobox shares Dialog dismissal and nested popup ancestry through mode and IME churn', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const inline = shallowRef(true), open = shallowRef(true), nested = shallowRef(false), requests = []; let state
-  const itemID = shallowRef(value => 'first-' + value)
+  const itemID = shallowRef(value => 'first-' + value), policies = { matches: () => true }
   const drain = async () => { for (let turn = 0; turn < 8; turn++) await nextTick() }
   const app = createApp({ render: () => h(DialogRoot, { open: open.value, autoFocus: false, 'onUpdate:open': value => { requests.push(value); open.value = value } }, {
     default: () => h(DialogContent, { 'data-inline-dialog': '', 'aria-label': 'Commands' }, { default: () => h(ComboboxRoot, {
-      items: [{ id: 'a', label: 'Alpha' }], inline: inline.value, itemID: itemID.value, open: true, defaultInputValue: 'a',
+      items: [{ id: 'a', label: 'Alpha' }], policies, inline: inline.value, itemID: itemID.value, open: true, defaultInputValue: 'a',
     }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, { id: 'inline-commands-results' }, { default: () => [h(ComboboxItem, { value: 'a' }),
       h(PopoverRoot, { open: nested.value, position: false, autoFocus: false, 'onUpdate:open': value => { nested.value = value } }, {
         default: () => h(PopoverPortal, { to: document.body }, { default: () => h(PopoverContent, { 'data-inline-nested': '' }) }),
@@ -136,7 +136,7 @@ test('inline Combobox shares Dialog dismissal and nested popup ancestry through 
     input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })); input.value = '한'; input.setSelectionRange(1, 1)
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText' }))
     inline.value = false; itemID.value = value => 'second-' + value; await drain(); assertOrder(1); assert.equal(panel.style.position, '')
-    assert.equal(panel.querySelector('[role=option]').id, 'first-a')
+    assert.equal(panel.querySelector('[role=option]').id, 'second-a'); assert.equal(input.getAttribute('aria-activedescendant'), 'second-a')
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '한' }))
     await new Promise(resolve => setTimeout(resolve, 0)); await drain()
     assertOrder(2); assert.ok(panel.style.position !== ''); assert.equal(input.value, '한'); assert.equal(state.inputValue, '한')
@@ -341,31 +341,141 @@ test('a closing Vue combobox keeps the results it showed while open', async () =
   host.remove()
 })
 
-test('Vue combobox clears a controlled value removed from its item domain', async () => {
-  const host = document.createElement('div')
+/** A combobox with its list, and everything that its owner hears of it. */
+function comboboxFixture(initial, { take = {}, slot = () => null } = {}) {
+  const host = document.createElement('div'), props = shallowRef(initial), root = shallowRef(), told = [], errors = []; let state
   document.body.append(host)
-  const items = ref([{ id: 'alpha', label: 'Alpha' }, { id: 'beta', label: 'Beta' }])
-  const value = ref('beta')
-  const updates = []
-  const app = createApp({
-    render: () => h(ComboboxRoot, {
-      items: items.value,
-      modelValue: value.value,
-      'onUpdate:modelValue': (next) => { updates.push(next); value.value = next },
-    }, { default: () => h(ComboboxInput) }),
-  })
-
+  const listeners = Object.fromEntries(['update:modelValue', 'update:inputValue', 'update:open', 'search', 'highlight', 'accept'].map((name) =>
+    [`on${name[0].toUpperCase()}${name.slice(1)}`, (value) => {
+      told.push([name.replace('update:', ''), value])
+      if (take[name] !== undefined) props.value = { ...props.value, ...take[name](value) }
+    }]))
+  const app = createApp({ render: () => h(ComboboxRoot, { ref: root, position: false, label: 'City', ...props.value, ...listeners }, { default: (value) => {
+    state = value
+    return [h(ComboboxInput), h(ComboboxContent, null, { default: () => h(ComboboxResults, null, { default: ({ items }) =>
+      [...items.map(({ id, label }) => h(ComboboxItem, { value: id, key: id }, () => label)), slot()] }) })]
+  } }) })
+  app.config.errorHandler = (error) => errors.push(error)
   app.mount(host)
-  await nextTick()
-  items.value = [{ id: 'alpha', label: 'Alpha' }]
-  await nextTick()
-  await nextTick()
+  const input = host.querySelector('input')
+  return {
+    host, props, told, errors, input, get root() { return root.value }, get state() { return state },
+    options: () => [...host.querySelectorAll('[role=option]')],
+    async settle() { for (let turn = 0; turn < 8; turn++) await nextTick() },
+    heard: () => told.splice(0),
+    press: (key) => input.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    write(text) {
+      input.value = text; input.setSelectionRange(text.length, text.length)
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+    },
+    dispose() { app.unmount(); host.remove(); assert.deepEqual(errors, []) },
+  }
+}
+const cities = [{ id: 'busan', label: 'Busan' }, { id: 'seoul', label: 'Seoul' }, { id: 'sejong', label: 'Sejong' }]
+const startsWith = { matches: (label, query) => label.toLowerCase().startsWith(query.toLowerCase()) }
 
-  assert.deepEqual(updates, [null])
-  assert.equal(value.value, null)
+test('Vue combobox shows the name of its value, also when the value or its name comes late', async () => {
+  const field = comboboxFixture({ items: cities, modelValue: 'seoul' }), { input, props, settle } = field
+  try {
+    await settle(); assert.equal(input.value, 'Seoul')
+    props.value = { items: cities, modelValue: 'busan' }; await settle(); assert.equal(input.value, 'Busan')
+    props.value = { items: cities, modelValue: null }; await settle(); assert.equal(input.value, '')
+    props.value = { items: [], modelValue: 'sejong' }; await settle(); assert.deepEqual([input.value, field.state.value], ['', 'sejong'])
+    props.value = { items: cities, modelValue: 'sejong' }; await settle(); assert.equal(input.value, 'Sejong')
+    // The owner of the value alone hears of the text that follows it.
+    assert.deepEqual(field.heard(), [['inputValue', 'Busan'], ['inputValue', ''], ['inputValue', 'Sejong']])
+  } finally { field.dispose() }
+})
 
-  app.unmount()
-  host.remove()
+test('Vue combobox keeps a value that its candidates do not hold', async () => {
+  for (const props of [{ modelValue: 'seoul' }, { defaultValue: 'seoul' }]) {
+    const field = comboboxFixture({ items: cities, ...props }, { take: { 'update:modelValue': (modelValue) => 'modelValue' in props ? { modelValue } : {} } })
+    try {
+      await field.settle(); field.props.value = { ...field.props.value, items: [cities[0]] }; await field.settle()
+      assert.deepEqual([field.state.value, field.input.value, field.heard()], ['seoul', 'Seoul', []])
+      field.press('ArrowDown'); await field.settle(); field.press('Enter'); await field.settle()
+      assert.deepEqual([field.state.value, field.input.value], ['busan', 'Busan'])
+    } finally { field.dispose() }
+  }
+})
+
+test('Vue combobox tells what is searched, and offers the first answer that comes', async () => {
+  const field = comboboxFixture({ items: cities, defaultValue: 'seoul' }), { input, settle, heard } = field
+  try {
+    await settle(); field.press('ArrowDown'); await settle()
+    assert.deepEqual([field.state.highlightedValue, field.options().length, heard()], ['seoul', 3, [['open', true], ['highlight', 'seoul']]])
+    field.write('Bu'); await settle()
+    assert.deepEqual(heard(), [['inputValue', 'Bu'], ['search', 'Bu'], ['highlight', null]])
+    field.press('Enter'); await settle(); assert.deepEqual(heard(), [], 'an answer to the text before cannot be taken')
+    field.props.value = { ...field.props.value, items: [cities[0], cities[2]] }; await settle()
+    assert.deepEqual([field.state.highlightedValue, field.state.value, heard()], ['busan', 'seoul', [['highlight', 'busan']]])
+    assert.equal(input.getAttribute('aria-activedescendant'), field.options()[0].id)
+    field.press('Enter'); await settle()
+    assert.deepEqual([field.state.value, input.value, field.state.open], ['busan', 'Busan', false])
+    assert.deepEqual(heard().toSorted(), [['accept', 'busan'], ['highlight', null], ['inputValue', 'Busan'], ['modelValue', 'busan'], ['open', false], ['search', '']])
+  } finally { field.dispose() }
+})
+
+test('Vue combobox shows every candidate again once the text names the value', async () => {
+  const field = comboboxFixture({ items: cities, policies: startsWith }), { settle } = field
+  try {
+    await settle(); field.write('se'); await settle()
+    assert.deepEqual([field.options().map(({ textContent }) => textContent), field.state.highlightedValue], [['Seoul', 'Sejong'], 'seoul'])
+    field.press('ArrowDown'); field.press('Enter'); await settle(); assert.equal(field.input.value, 'Sejong')
+    field.press('ArrowDown'); await settle()
+    assert.deepEqual([field.options().map(({ textContent }) => textContent), field.state.highlightedValue], [['Busan', 'Seoul', 'Sejong'], 'sejong'])
+  } finally { field.dispose() }
+})
+
+test('Vue combobox passes over a disabled candidate and does not take it', async () => {
+  const field = comboboxFixture({ items: cities, disabledItems: ['busan', 'unknown'] }), { settle } = field
+  try {
+    await settle(); field.press('ArrowDown'); await settle(); assert.equal(field.state.highlightedValue, 'seoul')
+    assert.deepEqual(field.options().map((option) => option.getAttribute('aria-disabled')), ['true', null, null])
+    field.options()[0].click(); await settle(); assert.deepEqual([field.state.value, field.state.open], [null, true])
+    field.props.value = { ...field.props.value, disabledItems: ['seoul'] }; await settle()
+    assert.deepEqual([field.options().map((option) => option.getAttribute('aria-disabled')), field.state.highlightedValue], [[null, 'true', null], 'busan'])
+    field.options()[0].click(); await settle(); assert.equal(field.state.value, 'busan')
+  } finally { field.dispose() }
+})
+
+test('Vue combobox leaves the text to an owner that keeps its value', async () => {
+  const field = comboboxFixture({ items: cities, modelValue: 'seoul' }), { settle } = field
+  try {
+    await settle(); field.press('ArrowDown'); field.press('ArrowDown'); await settle(); field.press('Enter'); await settle()
+    assert.deepEqual([field.state.value, field.input.value], ['seoul', 'Seoul'])
+    assert.deepEqual(field.heard().filter(([name]) => name === 'modelValue' || name === 'inputValue'), [['modelValue', 'sejong']])
+  } finally { field.dispose() }
+})
+
+test('Vue combobox clears its value and its text together, as far as their owners agree', async () => {
+  for (const owned of [false, true]) for (const agrees of owned ? [true, false] : [true]) {
+    const field = comboboxFixture({ items: cities, ...(owned ? { modelValue: 'seoul' } : { defaultValue: 'seoul' }) },
+      { take: { 'update:modelValue': (modelValue) => owned && agrees ? { modelValue } : {} } }), { settle } = field
+    const shown = () => [field.state.value, field.input.value]
+    try {
+      await settle(); assert.equal(field.root.clear(), true); await settle()
+      assert.deepEqual(shown(), agrees ? [null, ''] : ['seoul', 'Seoul'])
+      assert.deepEqual(field.heard(), agrees ? [['modelValue', null], ['inputValue', '']] : [['modelValue', null]])
+      field.write('Bu'); await settle(); field.root.clear(); await settle()
+      assert.deepEqual([...shown(), field.state.open], agrees ? [null, '', true] : ['seoul', 'Seoul', true])
+      field.props.value = { ...field.props.value, readonly: true }; await settle(); assert.equal(field.root.clear(), false)
+    } finally { field.dispose() }
+  }
+})
+
+test('Vue combobox names the kind of its suggestions and keeps one controller through changed settings', async () => {
+  const field = comboboxFixture({ items: cities, autocomplete: 'none' }), { input, props, settle } = field
+  try {
+    await settle(); assert.equal(input.getAttribute('aria-autocomplete'), 'none')
+    field.write('Se'); await settle()
+    for (const next of [{ autocomplete: 'list' }, { inline: true }, { anchorTo: 'caret' }, { items: [...cities] }, { policies: startsWith }]) {
+      props.value = { ...props.value, ...next }; await settle()
+      assert.deepEqual([input.value, field.state.open], ['Se', true], JSON.stringify(next))
+    }
+    assert.equal(input.getAttribute('aria-autocomplete'), 'list')
+    field.press('Enter'); await settle(); assert.equal(input.value, 'Seoul')
+  } finally { field.dispose() }
 })
 
 test('controlled Vue combobox chains rapid native insertions and deletions before render', async () => {
