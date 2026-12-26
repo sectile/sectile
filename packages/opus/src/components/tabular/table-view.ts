@@ -155,7 +155,7 @@ export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
       controls.push(h(props.columnMenu, {
         column: column.id, label: column.label, controller,
         sortable: column.sortable !== false,
-        filtered: filters.some(filter => filter.id === column.id), filterID: column.id,
+        filtered: filters.some(filter => filter.columnID === column.id),
         groupable: false,
       }))
     }

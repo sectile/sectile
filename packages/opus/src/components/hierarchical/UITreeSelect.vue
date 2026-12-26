@@ -159,7 +159,7 @@ function getInteractiveInput(event: Event) {
     event.defaultPrevented || !(input instanceof HTMLInputElement) ||
     !input.matches('[data-scope="tree-select"][data-part="input"]') ||
     input.closest('[data-scope="tree-select"][data-part="root"]') !== event.currentTarget ||
-    input.disabled || input.readOnly
+    input.disabled
   ) return
   return input
 }

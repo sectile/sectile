@@ -143,7 +143,8 @@ export function pathRulerLayout(geometry: PathScaleProps, viewport: Size, path: 
   const authoredBounds = x !== undefined && y !== undefined && width !== undefined && height !== undefined
     && [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { x, y, width, height } : undefined
   const fit = fitBounds(authoredBounds ?? path?.bounds ?? { x: 0, y: 0, width: 100, height: 100 }, viewport)
-  const pathTransform = `translate(${coordinate(fit)}) scale(${svgNumber(fit.scale)})`
+  // The scale multiplies coordinates of any size, so its digits count from the first one that is not zero.
+  const pathTransform = `translate(${coordinate(fit)}) scale(${Number(fit.scale.toPrecision(12))})`
   const end = geometry.length ?? (path ? Number(path.length.toPrecision(6)) : 0)
   if (!path || !(end > 0) || !Number.isFinite(end)) return { pathTransform, tracks: [] }
 

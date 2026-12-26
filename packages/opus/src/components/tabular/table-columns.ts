@@ -141,8 +141,7 @@ export function useTableColumns<ID extends string>(mode: TableMode, columns: () 
    */
   const tableSizing = (column: TableColumn<ID>) => mode === 'table' ? { minSize: headerFloor(column) } : {}
   const definitions = computed<readonly TabularColumnDefinition[]>(() => [
-    // The selection column leads the table, and it is pinned with any column that is pinned to the start so it stays first.
-    ...selectable ? [{ id: SELECTION_COLUMN, size: 48, minSize: 48, ...columns().some(column => column.pin === 'start') ? { initialPin: 'start' as const } : {} }] : [],
+    ...selectable ? [{ id: SELECTION_COLUMN, size: 48, minSize: 48, leading: true }] : [],
     ...columns().map(column => ({
       id: column.id,
       // The label names the column in an export's header row.

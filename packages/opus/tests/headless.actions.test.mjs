@@ -177,6 +177,25 @@ test('a page without the Clipboard API copies through a selection and says when 
   assert.deepEqual(hosts, ['body'])
 })
 
+/** Mounts a component into a list of nodes, for a page without a document. */
+function mountCopy(t, component) {
+  const container = {}
+  const children = []
+  const app = createRenderer({
+    createText: () => ({}),
+    createComment: () => ({}),
+    insert(node, _parent, anchor) {
+      const index = children.indexOf(anchor)
+      children.splice(index === -1 ? children.length : index, 0, node)
+    },
+    remove(node) { children.splice(children.indexOf(node), 1) },
+    parentNode: () => container,
+    nextSibling: node => children[children.indexOf(node) + 1] ?? null,
+  }).createApp(component)
+  app.mount(container)
+  t.after(() => app.unmount())
+}
+
 test('a host clipboard writer owns the copy result and keeps its failure visible', async t => {
   const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
   const browserWrite = t.mock.fn()
@@ -191,20 +210,7 @@ test('a host clipboard writer owns the copy result and keeps its failure visible
   let value = 'first'
   let feedback
   let rejectWrite
-  const container = {}
-  const children = []
-  const renderer = createRenderer({
-    createText: () => ({}),
-    createComment: () => ({}),
-    insert(node, _parent, anchor) {
-      const index = children.indexOf(anchor)
-      children.splice(index === -1 ? children.length : index, 0, node)
-    },
-    remove(node) { children.splice(children.indexOf(node), 1) },
-    parentNode: () => container,
-    nextSibling: node => children[children.indexOf(node) + 1] ?? null,
-  })
-  const app = renderer.createApp({
+  mountCopy(t, {
     render: () => h(CopyToClipboard, {
       value: () => value,
       writeText(text) {
@@ -213,8 +219,6 @@ test('a host clipboard writer owns the copy result and keeps its failure visible
       },
     }, { default: (state) => { feedback = state; return null } }),
   })
-  app.mount(container)
-  t.after(() => app.unmount())
 
   const first = feedback.copy()
   await nextTick()
@@ -233,6 +237,36 @@ test('a host clipboard writer owns the copy result and keeps its failure visible
   assert.equal(feedback.error, undefined)
   assert.deepEqual(writes, ['first', 'second'])
   assert.equal(browserWrite.mock.callCount(), 0)
+})
+
+test('a value function written in the template is new at every render and still ends as copied', async t => {
+  const written = Promise.withResolvers()
+  const renders = ref(0)
+  const text = ref()
+  let feedback
+  mountCopy(t, {
+    render: () => {
+      void renders.value
+      return h(CopyToClipboard, {
+        value: text.value ?? (() => 'install'),
+        copiedDuration: 0,
+        writeText: () => written.promise,
+      }, { default: state => { feedback = state; return null } })
+    },
+  })
+  const copied = feedback.copy()
+  renders.value++
+  await nextTick()
+  assert.equal(feedback.status, 'pending')
+  written.resolve()
+  assert.equal(await copied, true)
+  renders.value++
+  await nextTick()
+  assert.equal(feedback.status, 'copied')
+  text.value = 'other text'
+  await nextTick()
+  await nextTick()
+  assert.equal(feedback.status, 'idle', 'another text is not the one that was copied')
 })
 
 test('action bindings expose owner state and pass each source on the same stack', async () => {

@@ -256,7 +256,8 @@ test('Form handler bindings return the runtime schema and separate submission ca
 test('Form forwards only the native submit event its own form element receives', async (t) => {
   const submitted = []
   const root = createNode()
-  const form = { ...createNode(), tag: 'form', dataset: {}, addEventListener() {}, removeEventListener() {} }
+  const form = { ...createNode(), tag: 'form', dataset: {}, ownerDocument: {}, addEventListener() {}, removeEventListener() {},
+    setAttribute() {}, getAttribute: () => null }
   const app = createTestRenderer(() => form).createApp({
     render: () => h(Form, { onSubmit: (event) => submitted.push(event) }),
   })

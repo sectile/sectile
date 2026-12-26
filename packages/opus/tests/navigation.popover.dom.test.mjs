@@ -30,7 +30,7 @@ const press = (target, detail = 1) => {
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail }))
 }
 
-async function mount(t) {
+async function mount(t, accept = () => true) {
   const container = document.createElement('div')
   const after = document.createElement('button')
   document.body.append(container, after)
@@ -38,7 +38,7 @@ async function mount(t) {
   const app = createApp({
     render: () => h(NavigationMenu, {
       presentation: 'popover', items, 'aria-label': 'Site', open: open.value,
-      'onUpdate:open': value => { log.push(value); open.value = value },
+      'onUpdate:open': value => { log.push(value); if (accept(value)) open.value = value },
       onInvoke: id => { invoked.push(id) },
     }),
   })
@@ -46,8 +46,38 @@ async function mount(t) {
   t.after(() => { app.unmount(); container.remove(); after.remove() })
   await settle()
   const trigger = name => [...container.querySelectorAll('button')].find(button => button.textContent.trim() === name)
-  return { after, trigger, log, invoked }
+  const expanded = () => items.map(({ id }) => trigger(id).getAttribute('aria-expanded'))
+  return { after, trigger, log, invoked, open, expanded }
 }
+
+test('navigation popover: the triggers show the open state that the application holds', async t => {
+  let accepted = false
+  const { trigger, log, open, expanded } = await mount(t, () => accepted)
+  press(trigger('Company'))
+  await settle()
+  assert.deepEqual([shown(), expanded(), log], [false, ['false', 'false'], [true]], 'a refused opening')
+
+  open.value = true
+  await settle()
+  assert.deepEqual([shown(), expanded()], [true, ['false', 'true']], 'the branch that was asked for last')
+  press(trigger('Company'))
+  await settle()
+  assert.deepEqual([shown(), expanded(), log], [true, ['false', 'true'], [true, false]], 'a refused closing')
+  open.value = false
+  await settle()
+  accepted = true
+  press(trigger('Products'))
+  await settle()
+  assert.deepEqual([shown(), expanded()], [true, ['true', 'false']])
+})
+
+test('navigation popover: an application that opens it shows the first branch and marks its trigger', async t => {
+  const { open, expanded } = await mount(t)
+  open.value = true
+  await settle()
+  assert.deepEqual([shown(), expanded()], [true, ['true', 'false']])
+  assert.match(panel().textContent, /Tools/u)
+})
 
 test('navigation popover: a key opening focuses the first link and Escape returns to the trigger', async t => {
   const { trigger, log } = await mount(t)

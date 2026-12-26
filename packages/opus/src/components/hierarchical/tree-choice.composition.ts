@@ -63,6 +63,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         get readonly() { return controlFlag(attrs['readonly']) },
       }, {
         values: () => (attrs['modelValue'] as readonly string[] | undefined) ?? [],
+        multiple: true,
         focus: '[role="treeitem"][tabindex="0"]',
       }) : undefined
       expose({

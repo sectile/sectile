@@ -68,6 +68,7 @@ function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option
       const state = useInputState(formProps)
       const renderForm = submits ? useCompositeValueForm(formProps, {
         values: () => (attrs['modelValue'] as readonly string[] | undefined) ?? [],
+        multiple: true,
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined
       if (root === ListboxRoot) provideRequiredMessage(messages =>

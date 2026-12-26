@@ -202,7 +202,7 @@ test('the column menu follows the order Tabular displays a pin region in, not th
 })
 
 test('the selection column is never a sibling of a data column: it neither blocks nor receives a move', async t => {
-  const controller = readyController([{ id: '$select', initialPin: 'start' }, { id: 'a', initialPin: 'start' }, { id: 'b', initialPin: 'start' }, { id: 'c' }])
+  const controller = readyController([{ id: '$select', leading: true }, { id: 'a', initialPin: 'start' }, { id: 'b', initialPin: 'start' }, { id: 'c' }])
   const container = mount(t, () => h('div', ['a', 'b'].map(column => menuOf(column, controller))))
   await settle()
   assert.deepEqual(await disabledMenuItems(container, 'a'), ['move-start', 'move-earlier'], 'the first data column is already first')
@@ -238,7 +238,7 @@ test('the column menu offers only the moves Tabular accepts when the header grou
 })
 
 test('pinning a data column to the start keeps the selection column ahead of it in the same region', async t => {
-  const controller = readyController([{ id: '$select' }, { id: 'a' }, { id: 'b' }, { id: 'c' }])
+  const controller = readyController([{ id: '$select', leading: true }, { id: 'a' }, { id: 'b' }, { id: 'c' }])
   assert.deepEqual(controller.getProjection().columns.start, [], 'nothing is pinned yet, so the selection column sits in the centre')
   const container = mount(t, () => h('div', ['a', 'b'].map(column => menuOf(column, controller))))
   await settle()
@@ -260,6 +260,24 @@ test('a local table pins its selection column with the first data column pinned 
   assert.deepEqual(pins(), ['$select:null', 'a:null', 'b:null', 'c:null'])
   await chooseFromMenu(container, 'Gamma', 'Pin to start')
   assert.deepEqual(pins(), ['$select:start', 'c:start', 'a:null', 'b:null'])
+})
+
+test('a filter with an id of its own is the filter of its column in the header and in the menu', async t => {
+  const data = createTableData({
+    columns: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }],
+    rows: [{ id: 'r1', cells: { a: 'one', b: 'x' } }, { id: 'r2', cells: { a: 'two', b: 'y' } }],
+  })
+  const container = mount(t, () => h(DataTable, {
+    data, label: 'People', columnMenu: TabularColumnMenu, filterPopover: TabularFilterPopover,
+    defaultQuery: { sort: [], grouping: [], filters: [{ id: 'f1', scope: 'column', columnID: 'a', predicate: 'contains', value: 'one', enabled: true }] },
+  }))
+  await settle()
+  const marked = () => Array.from(container.querySelectorAll('[data-opus-tabular-filter]')).map(button => `${button.getAttribute('data-opus-tabular-filter')}:${button.hasAttribute('data-active')}`)
+  const rows = () => container.querySelectorAll('[data-part="body"] [data-part="row"]').length
+  assert.deepEqual([rows(), marked()], [1, ['a:true', 'b:false']])
+  await chooseFromMenu(container, 'Alpha', 'Clear filter')
+  await settle()
+  assert.deepEqual([rows(), marked()], [2, ['a:false', 'b:false']])
 })
 
 // A pinned column takes a fixed size so its sticky offset is known; the default of 120 pixels leaves a title of

@@ -21,7 +21,7 @@ const props = defineProps<{
   column: string
   /** The predicate of the descriptor the panel writes. Defaults to the one that fits `kind`. */
   predicate?: string
-  /** The descriptor's id; defaults to the column. */
+  /** The descriptor the panel edits, for a column with several. Without it the panel edits the filter the column has. */
   id?: string
   /** The default control the panel shows when no slot is given. */
   kind?: TabularFilterKind
@@ -51,7 +51,7 @@ const options = computed(() => props.options ?? [])
 // A date filter is a calendar, which needs its own width and the height of its weeks.
 const calendar = computed(() => kind === 'date' || (kind === 'number' && props.granularity !== undefined))
 const filter = useColumnFilter(props.controller, {
-  id: props.id ?? props.column,
+  ...props.id === undefined ? {} : { id: props.id },
   predicate: props.predicate ?? tabularFilterPredicates[kind],
   columnID: props.column,
 })

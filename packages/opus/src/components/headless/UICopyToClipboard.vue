@@ -98,7 +98,8 @@ async function copy() {
   }
 }
 
-watch(() => props.value, () => reset('value-change'), { flush: 'sync' })
+// A function written in a template is another function at every render, which says nothing about the text it returns.
+watch(() => typeof props.value === 'function' ? undefined : props.value, () => reset('value-change'), { flush: 'sync' })
 onScopeDispose(() => { revision++; clearTimeout(timer) })
 const action = useActionBinding({
   pending: () => status.value === 'pending',

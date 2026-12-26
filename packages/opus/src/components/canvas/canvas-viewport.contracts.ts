@@ -1,7 +1,10 @@
 import type { MediaPointerAdmission } from '@sectile/vue/media-gesture'
 import type { RulerProps } from './ruler-options'
 
-/** Displacement from the viewport center in CSS pixels and zoom in percent. */
+/**
+ * How far the center of the sheet lies from the center of the area, in the units of the sheet, and the zoom in percent.
+ * It names the same place of the sheet in an area of any size.
+ */
 export interface CanvasViewportView {
   x: number
   y: number

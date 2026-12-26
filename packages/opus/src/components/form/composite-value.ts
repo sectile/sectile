@@ -17,6 +17,8 @@ export function useCompositeValueForm(props: Props, options: {
   focus: string
   reset?: () => void
   requiredMessage?: string
+  /** The control holds a list, so the values of the Form do too, also for one value and for none. */
+  multiple?: boolean
 }) {
   const state = useInputState(props)
   const messages = useMessages('form', formMessages)
@@ -39,6 +41,7 @@ export function useCompositeValueForm(props: Props, options: {
       explicit: ownedSubmission,
     })),
     ...(options.reset === undefined ? {} : { reset: options.reset }),
+    ...(options.multiple ? { multiple: () => !state.disabled.value } : {}),
   })
   provideFormControlOwner()
 

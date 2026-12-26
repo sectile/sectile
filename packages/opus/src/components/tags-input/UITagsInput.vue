@@ -74,6 +74,7 @@ watch(() => tags.value.value.length, async (count, previous) => {
 const draft = useControlValue(() => props.inputValue, props.defaultInputValue ?? '', value => emit('update:inputValue', value))
 const renderForm = useCompositeValueForm(props, {
   values: () => tags.value.value,
+  multiple: true,
   focus: '[data-scope="tags-input"][data-part="input"]',
   get requiredMessage() { return messages.value.required },
   reset() {

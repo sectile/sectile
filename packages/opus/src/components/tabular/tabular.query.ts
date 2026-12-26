@@ -57,9 +57,14 @@ export interface ActiveFilter {
 }
 
 export function readFilters(snapshot: unknown): readonly ActiveFilter[] {
+  return readQueryFilters(snapshot).filter(filter => (filter as { readonly enabled?: boolean }).enabled !== false)
+}
+
+/** Every filter descriptor of a snapshot, also the ones that are switched off. */
+export function readQueryFilters(snapshot: unknown): readonly ActiveFilter[] {
   const profile = snapshot as { readonly state?: { readonly query?: { readonly filters?: readonly ActiveFilter[] } }; readonly tabular?: unknown }
   const state = profile.tabular === undefined ? profile.state : (profile.tabular as typeof profile).state
-  return state?.query?.filters?.filter(filter => (filter as { readonly enabled?: boolean }).enabled !== false) ?? []
+  return state?.query?.filters ?? []
 }
 
 export interface SortRule {

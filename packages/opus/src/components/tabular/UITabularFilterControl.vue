@@ -30,7 +30,7 @@ const props = defineProps<{
   granularity?: CalendarGranularity
   /** The predicate of the descriptor; defaults to the one that fits the control. */
   predicate?: string
-  /** The descriptor's id; defaults to the column, so one control per column shares its filter. */
+  /** The descriptor this control edits, for a column with several. Without it the control edits the filter the column has. */
   id?: string
   /** The choices of `choice` and `multiple` controls. */
   options?: readonly TabularFilterOption[]
@@ -45,7 +45,7 @@ const options = computed(() => props.options ?? [])
 
 const messages = useMessages('tabular', tabularMessages)
 const filter = useColumnFilter(props.controller, {
-  id: props.id ?? props.column,
+  ...props.id === undefined ? {} : { id: props.id },
   predicate: props.predicate ?? tabularFilterPredicates[kind],
   columnID: props.column,
 })

@@ -42,9 +42,10 @@ const panel = useTemplateRef<InstanceType<typeof PopoverPanel>>('panel')
 const panelElement = () => actionElement(panel.value)
 const panelID = useId()
 const returnsFocus = shallowRef(true)
-// The trigger group owns activation, hover intent and the branch buttons' ARIA; the model mirrors it.
+// The trigger group owns activation, hover intent and the branch buttons' ARIA; the model decides whether it is open.
 const hoverTiming = createPopoverHover(popoverDelays)
 const triggers = usePopoverTriggers<string>({
+  open,
   hover: () => hoverTiming,
   onOpenChangeRequest(details) {
     // A pointer that leaves the menu returns focus only when it had moved into the panel.
@@ -55,8 +56,6 @@ const triggers = usePopoverTriggers<string>({
 const { active: target } = triggers
 const anchor = computed(() => target.value?.element)
 const { focusPanel } = usePanelFocus(open)
-watch(triggers.open, value => { open.value = value }, { flush: 'sync' })
-watch(open, value => { if (!value) triggers.close() }, { flush: 'sync' })
 watch(panelElement, element => { triggers.content(element) }, { immediate: true, flush: 'post' })
 watch([triggers.open, target], ([visible, current], [wasOpen, previous]) => {
   if (visible && triggers.method.value === 'keyboard' && (!wasOpen || current !== previous)) {

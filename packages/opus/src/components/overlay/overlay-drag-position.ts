@@ -12,19 +12,30 @@ export function useMovableOverlay(
 ) {
   const handle = useTemplateRef<HTMLElement>('handle')
   let point = origin()
+  /** Where the user put it. A viewport without room for that place shows another one, until it has the room again. */
+  let chosen = origin()
   let drag: { id: number; target: HTMLElement; press: OverlayMovePoint; saved: OverlayMovePoint; start: OverlayMovePoint; started: boolean } | undefined
   let suppressClick = false
 
-  function frame() {
+  /**
+   * A user keeps the panel, or at least its grip, inside the part of the page that shows. A page that is zoomed in, or
+   * moved above a keyboard, shows another part all the time, and a panel that followed could never be seen as a whole.
+   */
+  function boundary(win: Window, shown: boolean) {
+    const { visualViewport: visual, document: { documentElement: page } } = win
+    return shown && visual
+      ? { left: visual.offsetLeft, top: visual.offsetTop, width: visual.width, height: visual.height }
+      : { left: 0, top: 0, width: page.clientWidth || win.innerWidth, height: page.clientHeight || win.innerHeight }
+  }
+
+  function frame(shown = true) {
     const box = layout()
     const win = box?.ownerDocument.defaultView
     if (!box || !win) return
     const rect = box.getBoundingClientRect()
     const scale = readElementScale(box, rect)
     if (!scale) return
-    const boundary = win.visualViewport
-    const left = boundary?.offsetLeft ?? 0
-    const top = boundary?.offsetTop ?? 0
+    const { left, top, width, height } = boundary(win, shown)
     const style = win.getComputedStyle(box)
     const inset = (edge: string) => Number.parseFloat(style.getPropertyValue(`--opus-overlay-safe-${edge}`)) || 0
     const grip = (controls() ?? handle.value)?.getBoundingClientRect() ?? rect
@@ -33,14 +44,14 @@ export function useMovableOverlay(
       bounds: {
         left: left + inset('left'),
         top: top + inset('top'),
-        right: left + (boundary?.width ?? win.innerWidth) - inset('right'),
-        bottom: top + (boundary?.height ?? win.innerHeight) - inset('bottom'),
+        right: left + width - inset('right'),
+        bottom: top + height - inset('bottom'),
       },
     }
   }
 
-  function move(wish: OverlayMovePoint) {
-    const geometry = frame()
+  function move(wish: OverlayMovePoint, shown = true) {
+    const geometry = frame(shown)
     if (!geometry) return
     const { box, rect, grip, scale, bounds } = geometry
     const clamp = (wanted: number, start: number, end: number, lower: number, upper: number) =>
@@ -56,6 +67,7 @@ export function useMovableOverlay(
   }
 
   function remember() {
+    chosen = { ...point }
     const saved = savedPosition()
     if (saved) Object.assign(saved, point)
   }
@@ -65,9 +77,18 @@ export function useMovableOverlay(
     drag = undefined
     const box = layout()
     if (!current) return
+    current.target.ownerDocument.defaultView?.removeEventListener('keydown', escape, true)
     if (restore && current.started) move(current.saved)
     if (current.target.hasPointerCapture(current.id)) current.target.releasePointerCapture(current.id)
     box?.removeAttribute('data-opus-overlay-dragging')
+  }
+
+  /** Escape gives up the move, and only a later one reaches the overlay. */
+  function escape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !drag?.started) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    cleanup(true)
   }
 
   function down(event: PointerEvent) {
@@ -94,6 +115,8 @@ export function useMovableOverlay(
       if (Math.hypot(dx, dy) < 4) return
       current.started = true
       suppressClick = true
+      // The window hears the key before the overlay does.
+      current.target.ownerDocument.defaultView?.addEventListener('keydown', escape, true)
       layout()?.setAttribute('data-opus-overlay-dragging', '')
       const offset = takeOffset()
       current.start = { x: point.x + offset.x, y: point.y + offset.y }
@@ -131,6 +154,7 @@ export function useMovableOverlay(
     function reset() {
       cleanup(false)
       point = origin()
+      chosen = origin()
       box!.style.removeProperty('--opus-overlay-move-x')
       box!.style.removeProperty('--opus-overlay-move-y')
     }
@@ -145,7 +169,7 @@ export function useMovableOverlay(
           reset()
         }
         if (box.inert) cleanup(false)
-        else move(drag?.started ? point : savedPosition() ?? point)
+        else move(drag?.started ? point : savedPosition() ?? chosen, false)
       }
     }
     const fitAfterTransition = (event: TransitionEvent) => {
@@ -158,8 +182,6 @@ export function useMovableOverlay(
     // Entrance scaling can temporarily leave more room than the settled panel has.
     box.addEventListener('transitionend', fitAfterTransition)
     win.addEventListener('resize', fit)
-    win.visualViewport?.addEventListener('resize', fit)
-    win.visualViewport?.addEventListener('scroll', fit)
     fit()
     onCleanup(() => {
       reset()
@@ -169,8 +191,6 @@ export function useMovableOverlay(
       observer.disconnect()
       box.removeEventListener('transitionend', fitAfterTransition)
       win.removeEventListener('resize', fit)
-      win.visualViewport?.removeEventListener('resize', fit)
-      win.visualViewport?.removeEventListener('scroll', fit)
     })
   }, { immediate: true, flush: 'post' })
 

@@ -85,9 +85,17 @@ const mediaAspectRatio = ref(0)
 const photoProjection = shallowRef<CSSProperties>()
 const viewTransitionsEnabled = () => viewTransition
 const transition = useLightboxTransition(viewTransitionsEnabled)
-const selectedIndex = computed(() =>
-  Math.max(0, Math.min(items.length - 1, Number.isFinite(index.value) ? Math.trunc(index.value) : 0)),
-)
+// The item on screen stays while the list changes around it. Only another index asks for another item.
+const selection = computed<{ requested: number; position: number; id: LightboxItem['id'] | undefined }>(previous => {
+  const requested = index.value
+  if (previous?.id !== undefined && previous.requested === requested) {
+    const position = items.findIndex(item => item.id === previous.id)
+    if (position !== -1) return { requested, position, id: previous.id }
+  }
+  const position = Math.max(0, Math.min(items.length - 1, Number.isFinite(requested) ? Math.trunc(requested) : 0))
+  return { requested, position, id: items[position]?.id }
+})
+const selectedIndex = computed(() => selection.value.position)
 const current = computed(() => items[selectedIndex.value])
 const displayedOpen = computed(() => open.value && Boolean(current.value))
 const hasOpened = computed(previous => displayedOpen.value || previous === true)
@@ -136,7 +144,14 @@ function neighbor(offset: -1 | 1): number | undefined {
 const canGoBack = computed(() => neighbor(-1) !== undefined)
 const canGoForward = computed(() => neighbor(1) !== undefined)
 
+// Props change one after another, so the item is looked up only once all of them have.
+watch(selection, (next, previous) => {
+  if (next.id === previous.id && next.position !== previous.position && next.requested === previous.requested) index.value = next.position
+})
+
 watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
+  // Without an item left the viewer is closed, and a later item does not open it again.
+  if (wasOpen && !key) open.value = false
   clearSwipe()
   video.value?.pause()
   if (key !== previousKey) mediaAspectRatio.value = 0
@@ -145,7 +160,7 @@ watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
     if (!transition.isClosing()) transition.stop(false)
   }
   if (key !== previousKey || isOpen) mediaFailed.value = false
-}, { flush: 'sync' })
+})
 
 watch(viewTransitionsEnabled, enabled => {
   if (enabled) return
@@ -326,7 +341,17 @@ function canMove(offset: -1 | 1) {
 
 let swipe: { x: number; y: number; dx: number; dy: number; width: number; rtl: boolean; horizontal: boolean } | undefined
 let admitsTouch = false
-const swipeActive = computed(() => displayedOpen.value && current.value?.kind === 'image' && items.length > 1)
+// On a page that is zoomed in, one finger moves across the photo.
+const pageZoomed = shallowRef(false)
+watch([displayedOpen, panel], ([isOpen, content], _previous, onCleanup) => {
+  const viewport = isOpen ? content?.ownerDocument.defaultView?.visualViewport : undefined
+  if (!viewport) return
+  const measure = () => { pageZoomed.value = viewport.scale > 1 }
+  measure()
+  viewport.addEventListener('resize', measure)
+  onCleanup(() => { viewport.removeEventListener('resize', measure) })
+}, { flush: 'post' })
+const swipeActive = computed(() => displayedOpen.value && current.value?.kind === 'image' && items.length > 1 && !pageZoomed.value)
 
 function swipeInput(start: NonNullable<typeof swipe>) {
   return {
@@ -456,7 +481,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
                 </div>
               </UIScrollArea>
               <div class="opus-lightbox__stage">
-                <div ref="visual" class="opus-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 || undefined"
+                <div ref="visual" class="opus-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 && !pageZoomed || undefined"
                   :style="mediaAspectRatio ? { '--opus-lightbox-media-ratio': mediaAspectRatio } : undefined"
                   @pointerdown.capture="onPointerDown">
                   <p v-if="mediaFailed || (current.kind === 'video' && !current.sources.length)"

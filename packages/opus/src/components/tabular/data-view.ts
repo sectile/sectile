@@ -128,7 +128,7 @@ export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<
   /** Tells how many rows a "select all" came to; without all rows here it has not chosen every one that matches. */
   function announceRows(announcement: TabularSelectionAnnouncement) {
     return announceSelection(messages.value, announcement.change !== 'all-matching' ? announcement
-      : { change: rows.all ? 'all-matching' : 'select', count: { kind: 'known', value: reported.length } })
+      : { change: rows.all ? 'all-matching' : 'select', count: { kind: 'known', value: rowsAtHand([]).length } })
   }
 
   const view = profile.use({

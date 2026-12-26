@@ -17,7 +17,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 const { createApp, h, shallowReactive, shallowRef } = await import('vue')
-const { Combobox } = await import('@sectile/opus')
+const { Combobox, TreeSelect } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 const options = [{ value: 'seoul', label: '서울' }, { value: 'busan', label: '부산' }, { value: 'sokcho', label: '속초' }]
@@ -128,4 +128,27 @@ test('an owner that starts without a text can hold one later', async t => {
   await field.write('속'); assert.deepEqual([field.props.inputValue, field.input() === input], ['속', true], 'an owner that repeats the text leaves the field alone')
   field.props.inputValue = '서'; await settle(); assert.equal(field.input().value, '서')
   await field.write('서울'); assert.deepEqual([field.input().value, field.props.inputValue], ['서울', '서울'])
+})
+
+test('a click opens the tree of a field that can only be read, and none of a disabled one', async t => {
+  const nodes = [{ id: 'kr', parentID: null, label: '한국' }, { id: 'jp', parentID: null, label: '일본' }]
+  for (const [state, opens] of [[{}, true], [{ readonly: true }, true], [{ disabled: true }, false]]) {
+    const container = document.createElement('div'), asked = [], values = []
+    document.body.append(container)
+    const app = createApp({ render: () => h(TreeSelect, {
+      nodes, label: 'Country', portal: false, position: false, defaultValue: ['kr'], ...state,
+      'onUpdate:open': open => asked.push(open), 'onUpdate:modelValue': value => values.push(value),
+    }) })
+    app.mount(container)
+    t.after(() => { app.unmount(); container.remove() })
+    await settle()
+    const input = container.querySelector('[role="combobox"]')
+    input.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, button: 0 }))
+    await settle()
+    assert.deepEqual([asked, input.getAttribute('aria-expanded')], [opens ? [true] : [], String(opens)], JSON.stringify(state))
+    if (state.readonly !== true) continue
+    container.querySelectorAll('[role="treeitem"]')[1].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, button: 0 }))
+    await settle()
+    assert.deepEqual(values, [])
+  }
 })
