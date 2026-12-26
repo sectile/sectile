@@ -10,6 +10,14 @@ new TreeReorderRoot({ nodes, policies: { canMove: (move: { id: 'missing' }) => !
 // @ts-expect-error Parent IDs must belong to the source node domain.
 new TreeReorderRoot({ nodes: [{ id: 'a', parentID: 'missing' }] })
 new TreeReorderRoot({ nodes, edgeScroll: false })
+interface Task { readonly id: ID; readonly parentID: ID | null; readonly title: string }
+declare const tasks: readonly Task[]
+const board = new TreeReorderRoot({ nodes: tasks, 'onUpdate:nodes': value => { const moved: readonly Task[] = value; void moved } })
+board.$slots.default?.({} as TreeReorderRootSlotProps<ID, Task>)
+declare const boardSlot: TreeReorderRootSlotProps<ID, Task>
+const title: string | undefined = boardSlot.nodes[0]?.title; void title
+// @ts-expect-error A moved record has only the fields that the application gave.
+new TreeReorderRoot({ nodes, 'onUpdate:nodes': value => value[0]?.title })
 new SequenceReorderRoot({ items: ['a', 'b'] as const, keyboardMode: 'preview', edgeScroll: false,
   'onInteraction-change': change => { const exact: 'a' | 'b' | null = change.interaction.sourceID; void exact },
   'onUpdate:items': values => { const exact: readonly ('a' | 'b')[] = values; void exact } })

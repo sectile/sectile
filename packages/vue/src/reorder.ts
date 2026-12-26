@@ -38,6 +38,7 @@ import {
 } from '@sectile/core/reorder'
 import { unwrap, failResult } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
+import type { Sequence } from '@sectile/core/sequence'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostActive, useHostDirection } from './host-provider.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
@@ -75,8 +76,9 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly selected?: readonly NoInfer<ID>[]
   readonly defaultSelected?: readonly NoInfer<ID>[]
 }
-export interface TreeReorderRootProps<ID extends string = string> {
-  readonly nodes: readonly TreeReorderNode<ID>[]
+/** `Node` is the record of the application; a moved record keeps every field and changes only its `parentID`. */
+export interface TreeReorderRootProps<ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>> {
+  readonly nodes: readonly (Node & TreeReorderNode<ID>)[]
   readonly keyboardMode?: 'immediate' | 'preview'
   readonly getSourceIDs?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
   readonly controlled?: boolean
@@ -107,12 +109,12 @@ export interface ReorderRootSlotProps<ID extends string = string> {
   cancelInteraction(): void
   refreshDropTarget(): void
 }
-export interface TreeReorderRootSlotProps<ID extends string = string> {
-  readonly nodes: readonly TreeReorderNode<ID>[]
+export interface TreeReorderRootSlotProps<ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>> {
+  readonly nodes: readonly Node[]
   readonly disabled: boolean
   readonly readonly: boolean
   readonly interaction: ReorderInteractionSnapshot<ID>
-  getPreviewState: TreeReorderConnection<ID>['getPreviewState']
+  getPreviewState: TreeReorderConnection<ID, Node>['getPreviewState']
   cancelInteraction(): void
   refreshDropTarget(): void
   getChildren(parentID: NoInfer<ID> | null): readonly ID[]
@@ -147,10 +149,10 @@ export interface ReorderItemProps<ID extends string = string> {
   readonly asChild?: boolean
 }
 export type SequenceReorderRootEmits<ID extends string = string> = { 'update:items': [items: readonly NoInfer<ID>[]]; 'update:selected': [selected: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
-export type TreeReorderRootEmits<ID extends string = string> = { 'update:nodes': [nodes: readonly TreeReorderNode<NoInfer<ID>>[]]; 'update:selected': [selected: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
+export type TreeReorderRootEmits<ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>> = { 'update:nodes': [nodes: readonly NoInfer<Node>[]];'update:selected': [selected: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
 export type { ReorderInteractionSnapshot, ReorderInteractionChange } from '@sectile/dom/reorder'
 export interface SequenceReorderRootSlots<ID extends string = string> { default?: (state: ReorderRootSlotProps<ID>) => VNodeChild }
-export interface TreeReorderRootSlots<ID extends string = string> { default?: (state: TreeReorderRootSlotProps<ID>) => VNodeChild }
+export interface TreeReorderRootSlots<ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>> { default?: (state: TreeReorderRootSlotProps<ID, Node>) => VNodeChild }
 export type TreeReorderTarget<ID extends string = string> = NativeDropTarget<ID>
 export interface TreeReorderExpose<ID extends string = string> {
   readonly element: HTMLElement | null
@@ -200,7 +202,7 @@ const idleInteraction: ReorderInteractionSnapshot<string> = /* @__PURE__ */ Obje
 function previewPort<State>(source: { getPreviewState(): Result<State>; cancelInteraction(): void; refreshDropTarget(): void }) {
   let port: typeof source | undefined = source
   return { value: {
-    getPreviewState: (): Result<State> => port?.getPreviewState() ?? failResult('transition-rejection', 'invalid-boundary', 'Reorder component is unmounted.'),
+    getPreviewState: (): Result<State> => port?.getPreviewState() ?? failResult('resource-rejection', 'connection-destroyed', 'Reorder component is unmounted.'),
     cancelInteraction: (): void => { port?.cancelInteraction() }, refreshDropTarget: (): void => { port?.refreshDropTarget() },
   }, retire: (): void => { port = undefined } }
 }
@@ -220,21 +222,29 @@ const selectionProps = {
   selected: { type: Array as PropType<readonly string[]>, default: undefined },
   defaultSelected: { type: Array as PropType<readonly string[]>, default: (): readonly string[] => emptyItems },
 }
-/** The move selection: the DOM owner reports toggles, and a move from a selected item carries the selection. */
+/**
+ * The move selection: the DOM owner reports toggles, and a move from a selected item carries the selection. An item
+ * that leaves the order leaves the selection, which its owner hears; one that has not come yet stays in it.
+ */
 function useMoveSelection(
   props: { readonly multiple: boolean; readonly selected: readonly string[] | undefined; readonly defaultSelected: readonly string[] },
-  emit: (selected: readonly string[]) => void,
+  { order, emit }: { readonly order: () => Sequence<string>; readonly emit: (selected: readonly string[]) => void },
 ) {
   const own = shallowRef(props.defaultSelected)
   const current = computed(() => props.selected ?? own.value)
   const members = computed(() => new Set(current.value))
+  const select = (next: readonly string[]): void => {
+    if (props.selected === undefined) own.value = next
+    emit(next)
+  }
+  watch(order, (next, previous) => {
+    const kept = current.value.filter(id => next.contains(id) || !previous.contains(id))
+    if (kept.length !== current.value.length) select(kept)
+  })
   return {
     selected: (id: string): boolean => props.multiple && members.value.has(id),
     toggle: (id: string): void => {
-      if (!props.multiple) return
-      const next = members.value.has(id) ? current.value.filter(entry => entry !== id) : [...current.value, id]
-      if (props.selected === undefined) own.value = next
-      emit(next)
+      if (props.multiple) select(members.value.has(id) ? current.value.filter(entry => entry !== id) : [...current.value, id])
     },
     sources: (primary: string): readonly string[] | undefined =>
       props.multiple && members.value.has(primary) ? current.value : undefined,
@@ -293,7 +303,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     const registrations = new Map<string, HTMLElement>()
     const inheritedDirection = useHostDirection()
     const direction = computed(() => props.direction ?? inheritedDirection.value)
-    const selection = useMoveSelection(props, value => emit('update:selected', value))
+    const selection = useMoveSelection(props, { order: () => getSequenceReorderOrder(current.value), emit: value => emit('update:selected', value) })
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       connection.value = undefined; interaction.value = idleInteraction
@@ -348,9 +358,6 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
     watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.edgeScroll, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
     watch(() => props.items, (items) => {
-      // A host that renders again often passes a new array of the order it already has; replacing the state would end a drag in progress.
-      const ids = current.value.ids
-      if (connection.value !== undefined && items.length === ids.length && items.every((id, index) => id === ids[index])) return
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
         : unwrap(connection.value.syncOrder(items)).state
@@ -438,7 +445,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     const targets = new Map<HTMLElement, NativeDropTarget<string>>()
     const active = useHostActive(), inheritedDirection = useHostDirection()
     const direction = computed(() => props.direction ?? inheritedDirection.value)
-    const selection = useMoveSelection(props, value => { if (alive) emit('update:selected', value) })
+    const selection = useMoveSelection(props, { order: () => getTreeReorderHierarchy(current.value).preorder(), emit: value => { if (alive) emit('update:selected', value) } })
     let alive = true, mounted = false, generation = 0
     let connectedElement: HTMLElement | undefined
     let pendingFocus: {
@@ -470,12 +477,14 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       replacement.focus({ preventScroll: true })
     })
     const retire = (): void => {
-      generation += 1
-      pendingFocus = undefined; repairFocus.cancel()
-      const previous = connection.value
-      connection.value = undefined; connectedElement = undefined
-      interaction.value = idleInteraction
-      previous?.disconnect()
+      // A move that this breaks off still tells its owner so, and then nothing of the connection counts any more.
+      try { connection.value?.disconnect() }
+      finally {
+        generation += 1
+        pendingFocus = undefined; repairFocus.cancel()
+        connection.value = undefined; connectedElement = undefined
+        interaction.value = idleInteraction
+      }
     }
     const validTarget = (target: NativeDropTarget<string>): boolean => applyTreeReorderEvent(current.value, {
       type: 'move-nodes', ids: [], parentID: target.parentID, beforeID: target.beforeID ?? null,
@@ -621,10 +630,12 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     expose(exposure.value)
     onMounted(() => { mounted = true; connect() })
     onBeforeUnmount(() => {
-      alive = false; pendingFocus = undefined; repairFocus.cancel()
       preview.retire()
-      exposure.retire(); context.retire()
-      try { retire() } finally { registrations.clear(); targets.clear(); root.value = undefined }
+      try { retire() }
+      finally {
+        alive = false; exposure.retire(); context.retire()
+        registrations.clear(); targets.clear(); root.value = undefined
+      }
     })
     watch(root, () => connect(), { flush: 'post' })
     watch(active, () => {
@@ -635,14 +646,12 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       direction, () => props.multiple],
     () => connect(true), { flush: 'post' })
     watch(() => props.nodes, (nodes) => {
-      // As in the sequence, the same tree in a new array keeps the move in progress.
-      const held = current.value.nodes
-      if (connection.value !== undefined && nodes.length === held.length
-        && nodes.every((node, index) => node.id === held[index]!.id && node.parentID === held[index]!.parentID)) return
+      const tree = getTreeReorderHierarchy(current.value)
       current.value = connection.value === undefined
         ? createTreeReorderState(nodes, props.layout === 'columns' ? { maxDepth: 1 } : undefined)
         : unwrap(connection.value.syncOrder(nodes)).state
-      projectTargets()
+      // Targets that are set again end the drag over them, and other records in the same places move no target.
+      if (getTreeReorderHierarchy(current.value) !== tree) projectTargets()
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -664,9 +673,10 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
   },
 })
 
-type TreeProps<ID extends string> = TreeReorderRootProps<ID> & PublicProps & EmitsToProps<TreeReorderRootEmits<ID>>
-type TreeInstance<ID extends string> = InstanceType<DefineSetupFnComponent<TreeReorderRootProps<ID>, TreeReorderRootEmits<ID>, SlotsType<TreeReorderRootSlots<ID>>>> & TreeReorderExpose<ID>
-export const TreeReorderRoot: new<const ID extends string = string>(props: TreeProps<ID>) => Omit<TreeInstance<ID>, '$props'> & { readonly $props: TreeProps<ID> } = TreeRootImplementation as unknown as new<const ID extends string = string>(props: TreeProps<ID>) => Omit<TreeInstance<ID>, '$props'> & { readonly $props: TreeProps<ID> }
+type TreeProps<ID extends string, Node extends TreeReorderNode<ID>> = TreeReorderRootProps<ID, Node> & PublicProps & EmitsToProps<TreeReorderRootEmits<ID, Node>>
+type TreeInstance<ID extends string, Node extends TreeReorderNode<ID>> = InstanceType<DefineSetupFnComponent<TreeReorderRootProps<ID, Node>, TreeReorderRootEmits<ID, Node>, SlotsType<TreeReorderRootSlots<ID, Node>>>> & TreeReorderExpose<ID>
+type TreeConstructor = new<const ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>>(props: TreeProps<ID, Node>) => Omit<TreeInstance<ID, Node>, '$props'> & { readonly $props: TreeProps<ID, Node> }
+export const TreeReorderRoot: TreeConstructor = TreeRootImplementation as unknown as TreeConstructor
 
 export const TreeReorderItem = /* @__PURE__ */ defineComponent({
   name: 'SectileTreeReorderItem',

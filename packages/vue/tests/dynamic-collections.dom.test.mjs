@@ -307,6 +307,99 @@ test('Vue reorder roots keep a multiple move selection and move it together', as
     assert.deepEqual([...tree.host.querySelectorAll('[role="treeitem"]')].map(node => node.getAttribute('aria-selected')), ['false', 'true'])
   } finally { unmount(tree.app, tree.host) }
 })
+test('an item that leaves a Vue reorder leaves the move selection, and the others still move together', async () => {
+  for (const tree of [false, true]) for (const mode of ['own', 'answered', 'held']) {
+    const Root = tree ? TreeReorderRoot : SequenceReorderRoot, Item = tree ? TreeReorderItem : SequenceReorderItem
+    // `later` is chosen before it comes, as a page that loads its list may do.
+    const items = shallowRef(['a', 'b', 'c', 'd']), selected = shallowRef(['a', 'b', 'c', 'later']), told = [], changes = []
+    const fixture = mount(() => h(Root, { multiple: true, keyboardMode: 'preview',
+      ...(tree ? { nodes: items.value.map(id => ({ id, parentID: null })) } : { items: items.value }),
+      ...(mode === 'own' ? { defaultSelected: selected.value } : { selected: selected.value }),
+      'onUpdate:selected': value => { told.push(value); if (mode === 'answered') selected.value = value },
+      onInteractionChange: ({ type, interaction }) => changes.push([type, interaction.sourceIDs]) }, {
+      default: () => items.value.map(value => h(Item, { key: value, value }, { default: state => `${value}:${state.selected}` })),
+    }))
+    try {
+      await settle()
+      items.value = ['b', 'c', 'd']; await settle()
+      assert.deepEqual(told, [['b', 'c', 'later']])
+      const b = fixture.host.querySelector('[data-value="b"]'), key = name => b.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+      assert.equal(b.textContent, 'b:true')
+      key(' '); await settle()
+      assert.deepEqual(changes, [['start', ['b', 'c']]])
+      key('End'); key('Enter'); await settle()
+      assert.deepEqual([...changes.map(([type]) => type)], ['start', 'preview', 'commit', 'end'])
+      items.value = ['d', 'b', 'c', 'later']; await settle()
+      assert.equal(fixture.host.querySelector('[data-value="later"]').textContent, 'later:true')
+      assert.deepEqual(told, [['b', 'c', 'later']])
+    } finally { unmount(fixture.app, fixture.host) }
+  }
+})
+test('a Vue reorder that breaks off a move tells its owner so, also when it goes', async () => {
+  for (const tree of [false, true]) for (const reason of ['label', 'disabled', 'direction', 'unmount', 'host']) {
+    const Root = tree ? TreeReorderRoot : SequenceReorderRoot, Item = tree ? TreeReorderItem : SequenceReorderItem
+    const props = shallowRef({}), active = ref(true), changes = [], seen = []
+    let state
+    const fixture = mount(() => h(HostProvider, { active: active.value }, { default: () => h(Root, { keyboardMode: 'preview', ...props.value,
+      ...(tree ? { nodes: boardNodes } : { items: ['a', 'b'] }),
+      onInteractionChange: ({ type }) => { changes.push(type); seen.push(state.getPreviewState().ok) } }, {
+      default: current => { state = current; return ['a', 'b'].map(value => h(Item, { key: value, value })) },
+    }) }))
+    try {
+      await settle()
+      const a = fixture.host.querySelector('[data-value="a"]')
+      for (const key of [' ', 'ArrowDown']) a.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      assert.deepEqual(changes, ['start', 'preview'], reason)
+      if (reason === 'unmount') { unmount(fixture.app, fixture.host); fixture.app = undefined }
+      else if (reason === 'host') active.value = false
+      else props.value = { label: { label: 'Tasks' }, disabled: { disabled: true }, direction: { direction: 'rtl' } }[reason]
+      await settle()
+      assert.deepEqual(changes, ['start', 'preview', 'cancel', 'end'], `${tree ? 'tree' : 'sequence'} ${reason}`)
+      if (reason === 'unmount') assert.equal(state.getPreviewState().error.code, 'connection-destroyed')
+    } finally { if (fixture.app) unmount(fixture.app, fixture.host) }
+  }
+})
+test('a Vue tree finds the place under a pointer that the root holds', async () => {
+  const nodes = shallowRef([{ id: 'left', parentID: null, title: 'Left' }, { id: 'right', parentID: null, title: 'Right' }, { id: 'a', parentID: 'left', title: 'A' }])
+  const fixture = mount(() => h(TreeReorderRoot, { nodes: nodes.value, 'onUpdate:nodes': value => { nodes.value = value } }, { default: boardParts }))
+  const find = document.elementFromPoint
+  try {
+    await settle()
+    const root = fixture.host.querySelector('[data-part="root"]'), a = fixture.host.querySelector('[data-value="a"]')
+    const lane = [...fixture.host.querySelectorAll('[data-part="drop-target"]')].at(-1)
+    const fire = (type, target) => target.dispatchEvent(new window.PointerEvent(type, { pointerId: 3, button: 0, buttons: 1, isPrimary: true, bubbles: true, cancelable: true, clientX: 5, clientY: type === 'pointerdown' ? 5 : 50 }))
+    fire('pointerdown', a)
+    document.elementFromPoint = () => lane
+    fire('pointermove', root); fire('pointerup', root); await settle()
+    assert.deepEqual(nodes.value.find(node => node.id === 'a'), { id: 'a', parentID: 'right', title: 'A' })
+  } finally { document.elementFromPoint = find; unmount(fixture.app, fixture.host) }
+})
+test('a Vue tree shows and moves the records that its owner holds now, also while an item moves', async () => {
+  for (const controlled of [false, true]) for (const layout of ['tree', 'columns']) {
+    const titled = title => [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left', title }]
+    const nodes = shallowRef(titled('Draft')), told = [], changes = []; let state
+    const fixture = mount(() => h(TreeReorderRoot, { nodes: nodes.value, controlled, layout,
+      'onUpdate:nodes': value => told.push(value), onInteractionChange: ({ type }) => changes.push(type) }, {
+      default: current => { state = current; return [h('output', current.nodes.map(node => node.title ?? '').join('')), ...boardParts(current)] } }))
+    const find = document.elementFromPoint
+    try {
+      await settle()
+      const root = fixture.host.querySelector('[data-part="root"]'), a = fixture.host.querySelector('[data-value="a"]')
+      const lane = [...fixture.host.querySelectorAll('[data-part="drop-target"]')].at(-1)
+      const fire = (type, target) => target.dispatchEvent(new window.PointerEvent(type, { pointerId: 3, button: 0, buttons: 1, isPrimary: true, bubbles: true, cancelable: true, clientX: 5, clientY: type === 'pointerdown' ? 5 : 50 }))
+      fire('pointerdown', a)
+      document.elementFromPoint = () => lane
+      fire('pointermove', root); await settle()
+      nodes.value = titled('Final'); await settle()
+      assert.equal(fixture.host.querySelector('output').textContent, 'Final')
+      assert.equal(state.interaction.sourceID, 'a'); assert.deepEqual(state.nodes[2], nodes.value[2])
+      assert.equal(state.getPreviewState().value.nodes.find(node => node.id === 'a').title, 'Final')
+      fire('pointerup', root); await settle()
+      assert.deepEqual(changes, ['start', 'preview', 'commit', 'end'], `${layout} ${controlled}`)
+      assert.deepEqual(told.map(value => value.find(node => node.id === 'a')), [{ id: 'a', parentID: 'right', title: 'Final' }])
+    } finally { document.elementFromPoint = find; unmount(fixture.app, fixture.host) }
+  }
+})
 function heldBoardPorts() {
   const root = shallowRef(), payload = { marker: 'board-policy' }; let state
   const fixture = mount(() => h(TreeReorderRoot, { ref: root, nodes: boardNodes, layout: 'columns', policies: { canMove: () => !!payload.marker } }, {
