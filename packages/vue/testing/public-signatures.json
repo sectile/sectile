@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "8e2846566334fbc56c0b8ffa9044183674504d607884125fe9c45a828c6b0b00",
+  "fingerprint": "a6c23762b6d86acc082dd97f68c7b64c17decaefc0955e8dbe5f9a6da47e3c91",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "75c165cd442f5298742357c9bf2fa3d846c8f6d900963a6f5a73c34eefb4c7f3"
+      "sha256": "3912743de5629c1d416fe458f0b064d0100c520a633606a4c7f3787ed57d50e4"
     },
     {
       "path": "dist/component-handle.d.ts",
@@ -586,12 +586,20 @@
       "sha256": "46de06e2996ade84b6bccd65ce5d9afea24058b31a6c814823df40d4aaa3808c"
     },
     {
+      "path": "dist/internal/composite-control.d.ts",
+      "sha256": "b244fd80b18b61cbafdbbab2a7a932d8e5a54afb122e37fd349fb28f4dbf8878"
+    },
+    {
       "path": "dist/internal/element-connection.d.ts",
       "sha256": "8e3d03eb78beffd5e891a40a0d1c3f194a57fe273c1532cac2e37c92f151e123"
     },
     {
       "path": "dist/internal/menu-context.d.ts",
       "sha256": "9a9f63f0ab58bc7d7eb10dd9e0df6435a75f0e93dacff854d9a9cd2815e5aa73"
+    },
+    {
+      "path": "dist/internal/owned-text.d.ts",
+      "sha256": "87f3b9608f95e924c744f358d6344e416b4adc7641441f93bd2f038cd856c068"
     },
     {
       "path": "dist/internal/position-options.d.ts",
@@ -799,7 +807,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "32758afc84adba739f4fc57c27a6f5efbee692671d4bc83a40941ff08f38cd8e"
+      "sha256": "a36cffbfe76f9759227767faafa747a8657143e90f23e8608b86d2ad42ca2095"
     },
     {
       "path": "dist/tel-field.d.ts",
@@ -927,7 +935,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "8a7133f88127e3bdbd07baa4b42d1b51d3a1eb57cfdf23f2c0ccdf620ea59005"
+      "sha256": "2e7ebd3641ade8091749811c85cd5b2ed6f3deffdeca1c3c2685b3cf72b41b82"
     },
     {
       "path": "dist/timer.d.ts",
@@ -959,7 +967,7 @@
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "c1b881cefe7130a1938fe9336bc4b08cc37fe8af0eb45c9cd12c9ff38ef83a21"
+      "sha256": "a880a7ab5cdd78a036f15b49b464cadecd749f35971710eebefce69956f233a6"
     },
     {
       "path": "dist/tree-view.d.ts",

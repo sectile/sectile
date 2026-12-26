@@ -2,26 +2,26 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 780; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 777; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 68 |
-| migration-required | 163 |
+| migration-required | 162 |
 | result-proportional | 244 |
-| reuse | 305 |
+| reuse | 303 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 16 |
+| controller-connection-rebuild | 15 |
 | discarded-canonical-index | 91 |
 | measurement-authority | 88 |
 | private-algorithm-bypass | 17 |
-| raw-full-domain-scan | 521 |
+| raw-full-domain-scan | 519 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 34 |
 
@@ -177,7 +177,7 @@ Findings: 780; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:202` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:276` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:286` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:297` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:273` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:122` | controller-rebuild |
@@ -189,6 +189,5 @@ Findings: 780; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:71` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:741` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:745` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:333` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:103` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.runtime.ts:330` | controller-rebuild |

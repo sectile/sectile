@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "2ae4cbf3e9e683ef22dd5450106ee628e80c769ed67c2b6c8dbbca4f33427506",
+  "fingerprint": "6016250621b12ccff0a1960e26f132e95fe05f365ba6a95a661bdb92553397bf",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -331,7 +331,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "2b7d4d83c804be37f9602ce57a2bfc1a0e0ea923dd923abf3e9fa8cb6be430aa"
+      "sha256": "814c5be1abe2a59c3908249d4ec0a13032856eadd5a6a621fa49125eab309422"
     },
     {
       "path": "dist/composite/terminal-control.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "c833250ecf29c047aa3fd4ffd1f2b8f4a1ca9ed6df7167b71d4d856d4a06302f"
+      "sha256": "cb6f782d0a55d04cd9969ebbadb91742d718248c9ae16a476e54db61530673bc"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -567,7 +567,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "74326a426d105fb2fcaa47336f588ba4998247e856c5e9f68ecccc8fb8c8c74f"
+      "sha256": "457cb18ab029a68e75f423360875fbc6c109604affa13d9c0de6007df3a3d7d0"
     },
     {
       "path": "dist/text/number-input.d.ts",
@@ -575,7 +575,7 @@
     },
     {
       "path": "dist/text/text.input.d.ts",
-      "sha256": "0c3a399873a124e162f2e858881207b9078e1864b14bf3a67a11556d61bbf91d"
+      "sha256": "7b326ced86ee0abd87d525399693651a319d07bcd1fed8b09f6a319a7c85f80a"
     },
     {
       "path": "dist/timer.d.ts",

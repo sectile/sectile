@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "12ecced35461a18417b651eefa6f572f38475926848f603278b45280cbd3dbeb",
+    "publicSignatureFingerprint": "3087faa1028b50901a1ca581141f1f5f536c00748d24aaaa74204beb9980508a",
     "subpaths": [
       ".",
       "./accordion",
@@ -556,11 +556,9 @@
       "unknown-unit-token",
       "unsupported-calculator-token",
       "unsupported-dom-key",
-      "unsupported-dom-text-input",
       "unsupported-input",
       "unsupported-json-data-key",
-      "unsupported-terminal-key",
-      "unsupported-terminal-text-input"
+      "unsupported-terminal-key"
     ]
   },
   "defaults": [
@@ -621,6 +619,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A transfer keeps the records of its nodes, a move is planned once for the question and the event, its owner takes nodes, choices and places through one controller, and a refused repair changes nothing."
+    "reason": "The five direct text operations are gone, a text controller keeps the text of a field with its owner, and two error codes that nothing gives any more are removed."
   }
 }

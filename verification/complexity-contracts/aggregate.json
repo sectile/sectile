@@ -3936,19 +3936,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./text:cancelTextComposition",
+      "key": "core:./text:createTextController",
       "package": "core",
       "subpath": "./text",
-      "exportName": "cancelTextComposition",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./text:commitTextComposition",
-      "package": "core",
-      "subpath": "./text",
-      "exportName": "commitTextComposition",
+      "exportName": "createTextController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4035,15 +4026,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./text:replaceTextState",
-      "package": "core",
-      "subpath": "./text",
-      "exportName": "replaceTextState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./text:sameTextEditingState",
       "package": "core",
       "subpath": "./text",
@@ -4062,15 +4044,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./text:startTextComposition",
-      "package": "core",
-      "subpath": "./text",
-      "exportName": "startTextComposition",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./text:tryCreateTextEditingState",
       "package": "core",
       "subpath": "./text",
@@ -4084,15 +4057,6 @@
       "package": "core",
       "subpath": "./text",
       "exportName": "tryCreateTextSnapshot",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./text:updateTextComposition",
-      "package": "core",
-      "subpath": "./text",
-      "exportName": "updateTextComposition",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6487,15 +6451,6 @@
       "package": "dom",
       "subpath": "./combobox",
       "exportName": "toComboboxEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./combobox:toComboboxTextEvent",
-      "package": "dom",
-      "subpath": "./combobox",
-      "exportName": "toComboboxTextEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9381,15 +9336,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./text:toTextEvent",
-      "package": "dom",
-      "subpath": "./text",
-      "exportName": "toTextEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./text:tryCreateText",
       "package": "dom",
       "subpath": "./text",
@@ -11127,15 +11073,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:toComboboxTextEvent",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "toComboboxTextEvent",
-      "kind": "function",
-      "aliasOf": "dom:./combobox:toComboboxTextEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:toListboxEffect",
       "package": "dom",
       "subpath": ".",
@@ -11178,15 +11115,6 @@
       "exportName": "toTabsEvent",
       "kind": "function",
       "aliasOf": "dom:./tabs:toTabsEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:toTextEvent",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "toTextEvent",
-      "kind": "function",
-      "aliasOf": "dom:./text:toTextEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -14592,15 +14520,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./combobox:toComboboxTextEvent",
-      "package": "terminal",
-      "subpath": "./combobox",
-      "exportName": "toComboboxTextEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:./combobox:tryCreateCombobox",
       "package": "terminal",
       "subpath": "./combobox",
@@ -16641,15 +16560,6 @@
       "exportName": "toComboboxEvent",
       "kind": "function",
       "aliasOf": "terminal:./combobox:toComboboxEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toComboboxTextEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toComboboxTextEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./combobox:toComboboxTextEvent",
       "inherits": "public-callable-v1"
     },
     {

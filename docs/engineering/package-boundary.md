@@ -19,6 +19,31 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 text
+
+DOM and Terminal each had a controller for the text of a field, with a vocabulary of
+input of its own beside the events of Core, and Vue made another one whenever its owner
+changed the text. Core has one controller for a text and its owner now, and a text field,
+a combobox and the fields of a date speak in the text events of Core.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 633,388 → 633,341 | 1,507,163 → 1,507,930 | 0.05% |
+| DOM | 1,381,435 → 1,378,494 | 3,195,409 → 3,191,467 | -0.12% |
+| Terminal | 177,630 → 170,015 | 468,105 → 453,658 | -3.09% |
+| Vue | 980,510 → 976,582 | 2,901,705 → 2,898,791 | -0.10% |
+
+The four packages shrink by 14,531 bytes of JavaScript together, and so do the bundles of
+the whole of DOM, Terminal, Vue and Opus.
+
+A page with nothing but one text field pays for the owner that every other control shares.
+The fixture of the DOM text leaves its bundle budget with 9,637 to 14,790 bytes, 3,392 to
+5,209 compressed, and those of the text, search, password, email, URL and telephone fields
+of Vue and Opus grow by about 3,600 bytes, 2,000 compressed. Most of it is
+`owned-controller`, which a page with any second control has already: a page with a
+combobox shrinks from 136,433 to 134,055 bytes in DOM and from 168,186 to 166,001 in Vue,
+and one with a number field from 59,065 to 57,064.
+
 ## December 2026 transfer
 
 A transfer asked with one rule whether a move does something and moved by another, so a

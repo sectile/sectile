@@ -315,7 +315,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "12ecced35461a18417b651eefa6f572f38475926848f603278b45280cbd3dbeb",
+  "fingerprint": "3087faa1028b50901a1ca581141f1f5f536c00748d24aaaa74204beb9980508a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -323,7 +323,7 @@
     },
     {
       "path": "dist/adapter-runtime.d.ts",
-      "sha256": "6ba1b0d89a6581aed0248f88093240de13c2b425b122d16059923f1ce7693f96"
+      "sha256": "866240febefc440fcca78c0e1fe52b40992bd40d36607e9dff223cc7bb65cf6b"
     },
     {
       "path": "dist/alert-dialog.d.ts",
@@ -407,7 +407,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "4766347df1ab3570cb45ae81ceca2519b61dd8a5b991c12e13ee3af3d96bfb32"
+      "sha256": "cff01ee3f17b5c71fb49789d7105c09f26f00549254b15cf83bcd9425ef91641"
     },
     {
       "path": "dist/feed.d.ts",
@@ -491,7 +491,7 @@
     },
     {
       "path": "dist/internal/editing/text.editing.d.ts",
-      "sha256": "ebcefa2c73a5e83a818d374602e43011eadf3050d15e32b90ce6a664a0cd238c"
+      "sha256": "7fb1e02141164158909a29f84b4531cdde52a5d1a14310322f0c7937243d3c5b"
     },
     {
       "path": "dist/internal/kernel/bounded-scalar.d.ts",
@@ -595,7 +595,7 @@
     },
     {
       "path": "dist/owned-controller.d.ts",
-      "sha256": "e6e80659b2c271e65d8220cd0ed1745b032ce78bf6950609f1f9d15b3786103a"
+      "sha256": "a3e999f1edcc7e787be690fab8eaa8c7cbc6d06894a7737221abeff694d5ea89"
     },
     {
       "path": "dist/page-source.d.ts",
@@ -723,7 +723,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "5b1076a632a2eadbbdbe8ed7a59184854c82abc23b37744cb76410bc22018002"
+      "sha256": "3fe0061f5e10ab5f59972d96a26fd967505450e7ac2f03fa2463bea5d284cbfa"
     },
     {
       "path": "dist/timer.d.ts",

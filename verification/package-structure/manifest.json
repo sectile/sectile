@@ -2538,13 +2538,14 @@
             "composite-focus",
             "text",
             "text-caret",
+            "text-contracts",
             "text-binding",
             "text-controlled",
             "data-source"
           ]
         },
         "text-contracts": {
-          "reason": "Public DOM text input and host-element contracts shared below the Text connection.",
+          "reason": "The element that shows a text, below the Text connection.",
           "allows": [
             "text-contracts"
           ]
@@ -2554,10 +2555,11 @@
           "allows": ["positioning"]
         },
         "text-binding": {
-          "reason": "Native input/search/composition listener owner translating one TextElement into TextInput events.",
+          "reason": "Native input/search/composition listener owner translating what a person does in one TextElement into the text events of Core.",
           "allows": [
             "foundation",
             "text-contracts",
+            "text-controlled",
             "text-binding"
           ]
         },
@@ -2566,17 +2568,18 @@
           "allows": ["text-metrics"]
         },
         "text-controlled": {
-          "reason": "Controlled field input text and selection reconciliation without browser resource ownership.",
+          "reason": "How an element holds a text and its caret, without browser resource ownership.",
           "allows": [
-            "text-binding",
+            "text-contracts",
             "text-controlled"
           ]
         },
         "text": {
-          "reason": "Public Text controller and connection owner over lower DOM text contracts and native binding.",
+          "reason": "Public Text connection of the Core controller over lower DOM text contracts and native binding.",
           "allows": [
             "text-metrics",
             "interaction-attributes",
+            "interaction-keyboard",
             "text-contracts",
             "text-binding",
             "text-controlled",
@@ -4865,6 +4868,10 @@
           "kind": "owner"
         },
         "src/internal/value-control.ts": {
+          "role": "control-connection",
+          "kind": "owner"
+        },
+        "src/internal/owned-text.ts": {
           "role": "control-connection",
           "kind": "owner"
         },

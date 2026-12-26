@@ -109,9 +109,9 @@
       "id": "WI-009:terminal-text-input-ownership",
       "change": "signature-changed",
       "before": { "subpath": "./text" },
-      "symbols": ["TextInput declaration owner", "toTextEvent declaration owner"],
+      "symbols": ["TextInput", "toTextEvent", "TextController.handleTextInput", "TextConnectionOptions.disabled", "TextConnectionOptions.readOnly", "TextTransitionDetails.input", "TextOptions.onUpdate"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./text" },
-      "removalReason": "TextInput and toTextEvent now share the lower text input translation owner. The existing public Text exports and types are preserved; consumers do not need to change imports or behavior."
+      "removalReason": "The controller is that of @sectile/core/text with the keys of a terminal: handleKeyboardInput takes a key and handleEvent an event of a text, in place of handleTextInput. TextInput is gone, toTextEvent(input, state) gives the event that a key makes in a text, and onTransition gives event in place of input. disabled and readOnly belong to the controller, which createText takes as before. left, right, home and end move the caret by whole characters, and with Shift they select. getCaret, handleTextInput for a pasted text, handleEvent and configure are new on the connection, and onUpdate runs only for a new state."
     },
     {
       "id": "number-field-owner",
@@ -169,9 +169,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock", "popup and checked connections"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock", "TerminalTextInput", "toTextEvent", "toComboboxTextEvent", "popup and checked connections"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. The connections of the popups, the checkbox, the switch, the toggle button and the disclosure have one shape, and their options are those of the controller in Core; see their entries. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the listbox, the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. The connections of the popups, the checkbox, the switch, the toggle button and the disclosure have one shape, and their options are those of the controller in Core; see their entries. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the listbox, the combobox, the text, the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -257,9 +257,9 @@
       "id": "WI-008:combobox-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./combobox" },
-      "symbols": ["Combobox controller declaration closure", "ComboboxControllerOptions.domain", "ComboboxControllerOptions.labels", "ComboboxController.domain", "ComboboxController.labels", "ComboboxConnectionOptions.onAccept", "ComboboxConnectionAcceptHandler", "ComboboxEffect close-popup"],
+      "symbols": ["Combobox controller declaration closure", "ComboboxControllerOptions.domain", "ComboboxControllerOptions.labels", "ComboboxController.domain", "ComboboxController.labels", "ComboboxConnectionOptions.onAccept", "ComboboxConnectionAcceptHandler", "ComboboxController.handleTextInput", "toComboboxTextEvent", "ComboboxEffect close-popup"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./combobox" },
-      "removalReason": "The controller is that of @sectile/core/combobox and takes items of { id, label }, disabledItems, disabled and readOnly, which configure gives anew in place; domain and labels are gone. onAccept belongs to the controller options, onSearch tells of each searched text, and ComboboxControllerAcceptHandler replaces ComboboxConnectionAcceptHandler. The connection has handleEvent, configure, isDisabled and disconnect, and state, send, update, subscribe and destroy as every other control. The text names the value, a value stays without its candidate, and only a matching candidate of an open list can be taken. Enter without a candidate and Escape on a closed list are left to the application. onUpdate runs only for a new state."
+      "removalReason": "The controller is that of @sectile/core/combobox and takes items of { id, label }, disabledItems, disabled and readOnly, which configure gives anew in place; domain and labels are gone. onAccept belongs to the controller options, onSearch tells of each searched text, and ComboboxControllerAcceptHandler replaces ComboboxConnectionAcceptHandler. The connection has handleEvent, configure, isDisabled and disconnect, and state, send, update, subscribe and destroy as every other control. The text names the value, a value stays without its candidate, and only a matching candidate of an open list can be taken. An edit of the text is the event { type: 'text', event } with an event of @sectile/core/text, in place of handleTextInput and toComboboxTextEvent, and left and right move the caret. Enter without a candidate and Escape on a closed list are left to the application. onUpdate runs only for a new state."
     },
     {
       "id": "WI-008:slider-semantic-controller-closure",

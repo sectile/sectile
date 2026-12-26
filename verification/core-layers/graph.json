@@ -3044,17 +3044,17 @@
     },
     {
       "source": "src/owned-controller.ts",
+      "target": "src/internal/editing/text.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/owned-controller.ts",
       "target": "src/revision.ts",
       "kind": "import"
     },
     {
       "source": "src/owned-controller.ts",
       "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/owned-controller.ts",
-      "target": "src/text.ts",
       "kind": "import"
     },
     {
@@ -3874,8 +3874,8 @@
     },
     {
       "source": "src/text.ts",
-      "target": "src/internal/editing/text.editing.ts",
-      "kind": "export"
+      "target": "src/interaction.ts",
+      "kind": "import"
     },
     {
       "source": "src/text.ts",
@@ -3885,7 +3885,22 @@
     {
       "source": "src/text.ts",
       "target": "src/internal/editing/text.editing.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/text.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/text.ts",
+      "target": "src/owned-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/text.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
     },
     {
       "source": "src/timer.ts",
@@ -5193,9 +5208,12 @@
       "source": "src/text.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/editing/text.editing.ts",
-        "src/internal/editing/text.editing.ts"
+        "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
+        "src/shared.ts"
       ]
     },
     {
@@ -5425,7 +5443,7 @@
         "src/owned-controller.ts",
         "src/timer.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5458,6 +5476,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -5810,7 +5829,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 51,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5844,6 +5863,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -5896,6 +5916,7 @@
         "src/switch.ts",
         "src/tabs.ts",
         "src/tags-input.ts",
+        "src/text.ts",
         "src/toast.ts",
         "src/toggle-button.ts",
         "src/toggle-group.ts",
@@ -5903,7 +5924,7 @@
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 54,
+      "transitiveDependentCount": 55,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5940,6 +5961,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -6179,6 +6201,7 @@
         "src/internal/editing/number.editing.ts",
         "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/editing/text.reference.ts",
+        "src/owned-controller.ts",
         "src/text.ts"
       ],
       "transitiveDependentCount": 56,
@@ -6481,7 +6504,7 @@
         "src/internal/kernel/typed-text.ts",
         "src/text-match.ts"
       ],
-      "transitiveDependentCount": 52,
+      "transitiveDependentCount": 53,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6513,6 +6536,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./text-match",
         "./toast",
         "./toggle-button",
@@ -6543,7 +6567,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 89,
+      "transitiveDependentCount": 90,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6584,6 +6608,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -6641,6 +6666,7 @@
         "src/slider.ts",
         "src/spin-button.ts",
         "src/tags-input.ts",
+        "src/text.ts",
         "src/timer.ts",
         "src/toast.ts",
         "src/toggle-button.ts",
@@ -6708,7 +6734,7 @@
       "directDependents": [
         "src/adapter-runtime.ts"
       ],
-      "transitiveDependentCount": 51,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6741,6 +6767,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -6758,7 +6785,7 @@
       "directDependents": [
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6790,6 +6817,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./toast",
         "./toggle-button",
         "./toggle-group",
@@ -6975,7 +7003,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 52,
+      "transitiveDependentCount": 53,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7009,6 +7037,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -7331,6 +7360,7 @@
         "src/slider.ts",
         "src/spin-button.ts",
         "src/tags-input.ts",
+        "src/text.ts",
         "src/toast.ts",
         "src/toolbar.ts",
         "src/transfer.ts",
@@ -7338,7 +7368,7 @@
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7370,6 +7400,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./toast",
         "./toggle-button",
         "./toggle-group",
@@ -7646,7 +7677,7 @@
         "src/transfer.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 51,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7680,6 +7711,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -7827,6 +7859,7 @@
         "src/tabs.ts",
         "src/tags-input.ts",
         "src/text-match.ts",
+        "src/text.ts",
         "src/timer.ts",
         "src/toast.ts",
         "src/toggle-button.ts",
@@ -8099,7 +8132,7 @@
         "src/tree-view.ts",
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 87,
+      "transitiveDependentCount": 88,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8140,6 +8173,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -8235,51 +8269,14 @@
       "module": "src/text.ts",
       "directDependents": [
         "src/number-field.ts",
-        "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 3,
       "publicSubpaths": [
         ".",
-        "./accordion",
-        "./alert-dialog",
-        "./carousel",
-        "./checkbox",
-        "./checkbox-group",
-        "./color-picker",
-        "./combobox",
-        "./dialog",
-        "./disclosure",
-        "./drawer",
-        "./editable",
-        "./feed",
-        "./grid-control",
-        "./listbox",
-        "./menu",
-        "./menu-button",
-        "./menubar",
-        "./multi-thumb-slider",
-        "./navigation-menu",
         "./number-field",
-        "./pin-input",
-        "./popover",
         "./quantity-field",
-        "./radio-group",
-        "./slider",
-        "./spin-button",
-        "./switch",
-        "./tabs",
-        "./tags-input",
-        "./text",
-        "./toast",
-        "./toggle-button",
-        "./toggle-group",
-        "./toolbar",
-        "./tooltip",
-        "./transfer",
-        "./tree-grid",
-        "./tree-view",
-        "./window-splitter"
+        "./text"
       ]
     },
     {
@@ -8371,7 +8368,7 @@
         "src/transfer.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8403,6 +8400,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./text",
         "./toast",
         "./toggle-button",
         "./toggle-group",

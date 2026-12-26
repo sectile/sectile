@@ -1239,8 +1239,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTextEvent",
-        "cancelTextComposition",
-        "commitTextComposition",
+        "createTextController",
         "createTextEditingState",
         "createTextSnapshot",
         "findTextQuery",
@@ -1250,13 +1249,10 @@
         "remapTextSelection",
         "remapTextState",
         "replacePlainText",
-        "replaceTextState",
         "sameTextEditingState",
         "slicePlainText",
-        "startTextComposition",
         "tryCreateTextEditingState",
-        "tryCreateTextSnapshot",
-        "updateTextComposition"
+        "tryCreateTextSnapshot"
       ],
       "typeBearing": true,
       "optionalPeer": null,

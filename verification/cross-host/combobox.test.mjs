@@ -21,9 +21,9 @@ test('a DOM and a terminal combobox say and hold the same through typing, keys, 
     const kind = random.int(0, 10), length = DOM.getSnapshot().state.text.snapshot.text.length
     let left, right
     if (kind < 3) {
-      const text = random.pick(['al', 'be', 'Alpha', '', 'x']), edit = { startCodeUnitOffset: 0, endCodeUnitOffset: length, selection: selection(text.length) }
-      left = DOM.handleTextInput({ type: 'beforeinput', inputType: 'insertReplacementText', data: text, ...edit })
-      right = terminal.handleTextInput({ type: 'replace', text, ...edit })
+      const text = random.pick(['al', 'be', 'Alpha', '', 'x'])
+      const event = { type: 'text', event: { type: 'replace', text, startCodeUnitOffset: 0, endCodeUnitOffset: length, selection: selection(text.length) } }
+      left = DOM.handleEvent(event); right = terminal.handleEvent(event)
     } else if (kind < 8) {
       const [key, name] = random.pick(KEYS)
       left = DOM.handleKeyboardInput({ key }); right = terminal.handleKeyboardInput({ key: name })

@@ -86,7 +86,6 @@
         "toCalendarEvent",
         "toComboboxEffect",
         "toComboboxEvent",
-        "toComboboxTextEvent",
         "toDatePickerEvent",
         "toDisclosureEvent",
         "toListboxEffect",
@@ -339,7 +338,6 @@
         "createComboboxController",
         "toComboboxEffect",
         "toComboboxEvent",
-        "toComboboxTextEvent",
         "tryCreateCombobox"
       ],
       "typeBearing": true,

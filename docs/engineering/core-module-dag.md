@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 146; edges: 757; public subpaths: 79; cycles: 0; upward edges: 0.
+Modules: 146; edges: 760; public subpaths: 79; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -26,22 +26,22 @@ Modules: 146; edges: 757; public subpaths: 79; cycles: 0; upward edges: 0.
 | `src/result.ts` | 139 | 78 |
 | `src/shared.ts` | 140 | 78 |
 | `src/internal/kernel/foundation.ts` | 134 | 73 |
-| `src/internal/kernel/indexed-sequence.ts` | 89 | 52 |
+| `src/internal/kernel/indexed-sequence.ts` | 90 | 53 |
+| `src/structures/sequence.ts` | 88 | 53 |
 | `src/internal/kernel/machine.ts` | 93 | 52 |
-| `src/structures/sequence.ts` | 87 | 52 |
-| `src/interaction.ts` | 54 | 45 |
-| `src/identity.ts` | 51 | 42 |
-| `src/internal/runtime/revision.runtime.ts` | 52 | 42 |
-| `src/revision.ts` | 51 | 42 |
-| `src/adapter-runtime.ts` | 50 | 41 |
+| `src/interaction.ts` | 55 | 46 |
+| `src/identity.ts` | 52 | 43 |
+| `src/internal/runtime/revision.runtime.ts` | 53 | 43 |
+| `src/revision.ts` | 52 | 43 |
+| `src/adapter-runtime.ts` | 51 | 42 |
+| `src/internal/kernel/hangul.ts` | 53 | 42 |
+| `src/internal/kernel/publication.ts` | 52 | 42 |
 | `src/internal/editing/text.editing.ts` | 56 | 41 |
-| `src/internal/kernel/hangul.ts` | 52 | 41 |
-| `src/internal/kernel/publication.ts` | 51 | 41 |
-| `src/internal/kernel/typed-text.ts` | 50 | 40 |
-| `src/text.ts` | 49 | 40 |
-| `src/typeahead.ts` | 49 | 40 |
-| `src/owned-controller.ts` | 48 | 39 |
+| `src/internal/kernel/typed-text.ts` | 51 | 41 |
+| `src/typeahead.ts` | 50 | 41 |
+| `src/owned-controller.ts` | 49 | 40 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
+| `src/internal/state/selection.state.ts` | 35 | 16 |
 
 ## Public subpaths
 
@@ -110,7 +110,7 @@ Modules: 146; edges: 757; public subpaths: 79; cycles: 0; upward edges: 0.
 | `./tags-input` | `src/tags-input.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tel-format` | `src/editing/tel-format.ts` | editing | `src/editing/tel-text.ts` |
 | `./tel-text` | `src/editing/tel-text.ts` | editing | `src/internal/kernel/digit.ts`, `src/result.ts`, `src/shared.ts` |
-| `./text` | `src/text.ts` | public | `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts` |
+| `./text` | `src/text.ts` | public | `src/interaction.ts`, `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/shared.ts` |
 | `./text-match` | `src/text-match.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/hangul.ts`, `src/result.ts`, `src/shared.ts` |
 | `./timer` | `src/timer.ts` | public | `src/adapter-runtime.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toast` | `src/toast.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/pause.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |

@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "8724ecfd14644fb24044c0d16c13c4bef32daeeaaf272ea11096ef348080a4ef",
+  "fingerprint": "6073d7aa76aac96b56654188fe874b1baf5eb4334eb67a285c996a6a3dd22f94",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -479,7 +479,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "f11ab890091932baf25669861b593acec394566343518a598e525f7cc1fc10c9"
+      "sha256": "8c5f6ffbc45159777bed3c5ae2cf0e4ca6419b3e605f8c29dbf7e0778db3c9ce"
     },
     {
       "path": "dist/composite/composite-host.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "3965e824861b9ee490d56b6a26905f119188ff241b30e0d1cf281b49caa89976"
+      "sha256": "24edd439f74012322fe7a410af5f92bc167e6b1a4add9b2ef4c66f3f06874bbb"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -1047,7 +1047,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "c110e15ed99e90a0bd2f66ceafe5ceebf630c57480d8ffea7bcbcca341c466d5"
+      "sha256": "0c927d9b279d441d6e5d4ec07bfe5b9f0971ad49c783a73528241f9dc921777c"
     },
     {
       "path": "dist/text/draft-submission.d.ts",
@@ -1067,7 +1067,7 @@
     },
     {
       "path": "dist/text/text.contracts.d.ts",
-      "sha256": "89f6028672b6805f205bdf2b9bcbfdd76a4ef03ee5019156b179b44a844b7d5d"
+      "sha256": "bee26826149c4cdfb345f0696717f2a7e31d6f22019be609bc2eb6ee3f1c5d7f"
     },
     {
       "path": "dist/text/validity.d.ts",

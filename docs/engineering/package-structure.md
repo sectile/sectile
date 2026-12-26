@@ -393,22 +393,22 @@ host support is grouped below it under `src/text/`:
 
 ```text
 text/
-  text.contracts.ts    # public TextInput and TextElement contracts
+  text.contracts.ts    # public TextElement contract
   element-binding.ts   # native input/search/composition listener owner
-  controlled-input.ts  # controlled text/selection reconciliation
+  controlled-input.ts  # how an element holds a text, and its caret
 ```
 
-The public Text controller and connection remain one semantic state owner in
-`text.ts`. `element-binding.ts` no longer imports that upper host: it depends
-only on the lower contracts, removing the previous source cycle between
-`text.ts` and the native binding. Number, quantity and Temporal field adapters
-keep their existing public modules and consume only the lower helpers they need.
+Core owns the state of a text and the rules of its owner in `createTextController`
+of `@sectile/core/text`. `text.ts` connects that controller to an element, and
+`element-binding.ts` turns what a person did there into the text events of Core,
+which are the only vocabulary for an edit. The binding depends on the lower
+contracts and not on `text.ts`. Number, quantity, combobox and Temporal field
+adapters keep their public modules and use the binding below them.
 
-Each `DOMTextElementBinding` still owns one stable listener for `input`,
-`search`, `compositionstart` and `compositionend`, with the same composition
-generation guard and disconnect cleanup. Controlled-input synchronization remains
-stateless and does not add a registry, listener or scheduled resource. Native
-replacement derivation and Core text semantics are unchanged.
+Each `DOMTextElementBinding` owns one stable listener for `input`, `search`,
+`compositionstart` and `compositionend`, with a composition generation guard and
+disconnect cleanup. `controlled-input.ts` is stateless and adds no registry,
+listener or scheduled resource.
 
 ## DOM Virtual ownership
 
@@ -823,16 +823,17 @@ those public owners:
 
 ```text
 text/
-  text.input.ts  # TextInput and keyboard/text-to-Core event translation
+  text.input.ts  # what a key does to a text, as a text event of Core
   grapheme.ts    # single segmenter, text boundaries and terminal cell widths
 ```
 
-The public Text module retains its controller and connection. It re-exports the
-same `TextInput` and `toTextEvent` from the lower input owner. Number, quantity,
-Temporal fields and Combobox use that translation owner directly; translating a
-key or text edit does not import the Text controller. Input translation depends
-on the keyboard contract and grapheme support, never the higher field or screen
-owners. Core continues to own semantic text transitions.
+The public Text module connects the text controller of Core to the keys of a
+terminal, and re-exports `toTextEvent` from the lower input owner. Number,
+quantity, Temporal fields and Combobox use that translation owner directly, so
+they share the caret keys and the deletion of whole graphemes; translating a key
+does not import the Text controller. Input translation depends on the keyboard
+contract and grapheme support, never the higher field or screen owners. Core owns
+the text transitions and the rules of a text's owner.
 
 Grapheme support retains one `Intl.Segmenter`, the same width tables and regular
 expressions, and its original license notice. Boundary scans and cell-width work
