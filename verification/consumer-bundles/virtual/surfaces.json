@@ -74,8 +74,8 @@
         "alignedScrollOffset",
         "anchorForPlan",
         "normalizeQuery",
-        "pointDelta",
-        "rectanglesIntersect"
+        "placedIn",
+        "pointDelta"
       ],
       "typeBearing": true,
       "optionalPeer": null,

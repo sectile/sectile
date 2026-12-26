@@ -223,22 +223,22 @@ test('sheet code outside a switching overlay, or its gesture without a Handle, f
 
 test('a calendar that is part of the page fails with overlay code', () => {
   for (const id of ['dom:./temporal/range-calendar:named', 'vue:./temporal/range-calendar:named', 'vue:./temporal/calendar:named']) {
-    assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/dom/dist/temporal/internal/range-picker.js'], 1)]))
+    assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/dom/dist/temporal/internal/calendar-grid.js'], 1)]))
     for (const module of ['dom/dist/overlay/host/overlay-host', 'dom/dist/overlay/layer/manager', 'dom/dist/overlay/position/engine', 'vue/dist/overlay/overlay-root']) {
       assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', [`@sectile/${module}.js`], 1)]), /calendar without a popup retained overlay code/u)
     }
   }
 })
 
-test('base date hosts exclude period behavior while period hosts retain their own capabilities', () => {
+test('base date hosts exclude the period pickers, which bring their own', () => {
   for (const id of ['dom:./temporal/date-picker:named', 'dom:./temporal/date-range-picker:named', 'temporal:./calendar:named']) {
     assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/temporal/dist/calendar.js'], 1)]))
     for (const module of [
-      '@sectile/dom/dist/temporal/internal/period-picker.js',
-      '@sectile/temporal/dist/pickers/period/period.navigation.js',
+      '@sectile/dom/dist/temporal/month-range-picker.js',
+      '@sectile/temporal/dist/pickers/period/month-range-picker.js',
     ]) {
       const modules = [module]
-      assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', modules, 1)]), /base date host retained period-only behavior/u)
+      assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', modules, 1)]), /base date host retained a period picker/u)
       assert.doesNotThrow(() => validateGranularClosures([fixtureResult('dom:./temporal/month-range-picker:named', 'named', modules, 1)]))
     }
   }

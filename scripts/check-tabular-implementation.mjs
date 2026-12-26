@@ -12,10 +12,12 @@ const groups = ['model', 'source', 'columns', 'selection', 'advanced', 'profiles
 const evidence = []
 for (const group of groups) {
   const path = join(packageRoot, `verification/${group}.json`)
-  const bytes = await readFile(path)
+  let bytes = await readFile(path)
   const parsed = JSON.parse(bytes)
   assert.equal(parsed.package, '@sectile/tabular')
   assert.ok(Array.isArray(parsed.tests) && parsed.tests.length > 0)
+  // The package renews the record of its own tests; the witnesses are tests of the repository, so they are read here.
+  if (group === 'virtual-witnesses') bytes = await witnessRecord(path, bytes, parsed)
   evidence.push({ group, tests: parsed.tests.length, sha256: hash(bytes) })
 }
 
@@ -79,6 +81,18 @@ const outputPath = join(packageRoot, 'verification/implementation-verification.j
 if (args[0] === '--write') await writeFile(outputPath, output)
 else assert.equal(await readFile(outputPath, 'utf8'), output, 'Tabular implementation evidence drifted; review and run pnpm update:tabular-implementation.')
 console.log(`Tabular implementation evidence ${args[0] === '--write' ? 'updated' : 'passed'}: ${evidence.reduce((total, entry) => total + entry.tests, 0)} tests, ${benchmark.scales.length} scales`)
+
+async function witnessRecord(path, bytes, record) {
+  for (const witness of record.tests) {
+    const source = await readFile(join(root, witness.file), 'utf8')
+    assert.ok(source.includes(`test('${witness.title}'`), `${witness.file} has no test ${witness.id}.`)
+    witness.sha256 = hash(source)
+  }
+  const current = `${JSON.stringify(record, null, 2)}\n`
+  if (args[0] === '--write') await writeFile(path, current)
+  else assert.equal(bytes.toString(), current, 'The record of the Virtual witnesses drifted; review and run pnpm update:tabular-implementation.')
+  return current
+}
 
 async function files(directory) {
   const result = []

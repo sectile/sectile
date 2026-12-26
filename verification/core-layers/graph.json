@@ -174,6 +174,10 @@
       "layer": "editing"
     },
     {
+      "path": "src/internal/editing/draft.editing.ts",
+      "layer": "editing"
+    },
+    {
       "path": "src/internal/editing/number.editing.ts",
       "layer": "editing"
     },
@@ -1983,6 +1987,21 @@
       "kind": "import"
     },
     {
+      "source": "src/internal/editing/draft.editing.ts",
+      "target": "src/internal/editing/text.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/draft.editing.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/draft.editing.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/internal/editing/number.editing.ts",
       "target": "src/editing/number-field-format.ts",
       "kind": "import"
@@ -1995,11 +2014,6 @@
     {
       "source": "src/internal/editing/number.editing.ts",
       "target": "src/internal/editing/calculator.editing.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/editing/number.editing.ts",
-      "target": "src/internal/editing/text.editing.ts",
       "kind": "import"
     },
     {
@@ -2989,6 +3003,11 @@
     },
     {
       "source": "src/number-field.ts",
+      "target": "src/internal/editing/draft.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
       "target": "src/internal/editing/number.editing.ts",
       "kind": "import"
     },
@@ -3035,6 +3054,11 @@
     {
       "source": "src/owned-controller.ts",
       "target": "src/adapter-runtime.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/owned-controller.ts",
+      "target": "src/error-code.ts",
       "kind": "import"
     },
     {
@@ -3220,6 +3244,11 @@
     {
       "source": "src/quantity-field.ts",
       "target": "src/internal/editing/calculator.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/internal/editing/draft.editing.ts",
       "kind": "import"
     },
     {
@@ -3876,6 +3905,11 @@
       "source": "src/text.ts",
       "target": "src/interaction.ts",
       "kind": "import"
+    },
+    {
+      "source": "src/text.ts",
+      "target": "src/internal/editing/draft.editing.ts",
+      "kind": "export"
     },
     {
       "source": "src/text.ts",
@@ -4896,6 +4930,7 @@
         "src/interaction.ts",
         "src/internal/editing/calculator.editing.ts",
         "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/editing/number.editing.ts",
         "src/internal/kernel/decimal.ts",
         "src/internal/kernel/decimal.ts",
@@ -4916,6 +4951,20 @@
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
         "src/shared.ts"
+      ]
+    },
+    {
+      "subpath": "./owned-controller",
+      "source": "src/owned-controller.ts",
+      "layer": "public",
+      "facadeTargets": [
+        "src/adapter-runtime.ts",
+        "src/error-code.ts",
+        "src/interaction.ts",
+        "src/internal/editing/text.editing.ts",
+        "src/revision.ts",
+        "src/shared.ts",
+        "src/typeahead.ts"
       ]
     },
     {
@@ -4991,6 +5040,7 @@
         "src/editing/number-field-format.ts",
         "src/interaction.ts",
         "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/editing/number.editing.ts",
         "src/internal/kernel/decimal.ts",
         "src/internal/kernel/decimal.ts",
@@ -5209,6 +5259,7 @@
       "layer": "public",
       "facadeTargets": [
         "src/interaction.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/machine.ts",
@@ -5467,6 +5518,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -5715,11 +5767,12 @@
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/runtime/revision.runtime.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 141,
+      "transitiveDependentCount": 142,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5761,6 +5814,7 @@
         "./navigation-menu",
         "./number-field",
         "./number-field-format",
+        "./owned-controller",
         "./page-source",
         "./pagination",
         "./pin-input",
@@ -5854,6 +5908,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -5951,6 +6006,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -6180,6 +6236,21 @@
       ]
     },
     {
+      "module": "src/internal/editing/draft.editing.ts",
+      "directDependents": [
+        "src/number-field.ts",
+        "src/quantity-field.ts",
+        "src/text.ts"
+      ],
+      "transitiveDependentCount": 4,
+      "publicSubpaths": [
+        ".",
+        "./number-field",
+        "./quantity-field",
+        "./text"
+      ]
+    },
+    {
       "module": "src/internal/editing/number.editing.ts",
       "directDependents": [
         "src/number-field.ts",
@@ -6198,7 +6269,7 @@
         "src/combobox.ts",
         "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/tree-select.composite.ts",
-        "src/internal/editing/number.editing.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/editing/text.reference.ts",
         "src/owned-controller.ts",
@@ -6227,6 +6298,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -6369,6 +6441,7 @@
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
         "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/editing/number.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
@@ -6421,7 +6494,7 @@
         "src/typeahead.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 134,
+      "transitiveDependentCount": 135,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6461,6 +6534,7 @@
         "./navigation-menu",
         "./number-field",
         "./number-field-format",
+        "./owned-controller",
         "./page-source",
         "./pagination",
         "./pin-input",
@@ -6527,6 +6601,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -6595,6 +6670,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -6701,6 +6777,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./page-source",
         "./pagination",
         "./pin-input",
@@ -6758,6 +6835,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -6808,6 +6886,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -7027,6 +7106,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -7391,6 +7471,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -7584,7 +7665,7 @@
         "src/typeahead.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 139,
+      "transitiveDependentCount": 140,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7626,6 +7707,7 @@
         "./navigation-menu",
         "./number-field",
         "./number-field-format",
+        "./owned-controller",
         "./page-source",
         "./pagination",
         "./pin-input",
@@ -7701,6 +7783,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -7787,6 +7870,7 @@
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
         "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/draft.editing.ts",
         "src/internal/editing/number.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
@@ -7873,7 +7957,7 @@
         "src/units.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 140,
+      "transitiveDependentCount": 141,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7915,6 +7999,7 @@
         "./navigation-menu",
         "./number-field",
         "./number-field-format",
+        "./owned-controller",
         "./page-source",
         "./pagination",
         "./pin-input",
@@ -8160,6 +8245,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",
@@ -8391,6 +8477,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./owned-controller",
         "./pin-input",
         "./popover",
         "./quantity-field",

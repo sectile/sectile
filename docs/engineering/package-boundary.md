@@ -19,6 +19,57 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 dates, tables, charts, virtual lists and forms
+
+DOM, Terminal and Vue each had fields, calendars and pickers of their own beside the rules
+of Temporal, one for every kind of date. Temporal has the controllers now: one for a field
+with parts, one for a range of them, and one for a picker, of which a calendar is the part
+without a popup. The hosts translate their input for them. The other packages took the
+corrections of the same review where they stood.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 633,341 → 634,348 | 1,507,930 → 1,511,467 | 0.23% |
+| Temporal | 153,609 → 160,634 | 348,369 → 439,905 | 26.28% |
+| Tabular | 340,031 → 345,536 | 756,759 → 769,248 | 1.65% |
+| Chart | 338,923 → 352,891 | 691,925 → 723,737 | 4.60% |
+| Virtual | 191,841 → 196,672 | 400,477 → 410,693 | 2.55% |
+| Form | 89,394 → 90,299 | 187,117 → 189,543 | 1.30% |
+| DOM | 1,378,494 → 1,298,309 | 3,191,467 → 3,097,601 | -2.94% |
+| Terminal | 170,015 → 134,286 | 453,658 → 399,249 | -11.99% |
+| Vue | 976,582 → 940,429 | 2,898,791 → 2,822,273 | -2.64% |
+| Opus | 1,431,614 → 1,438,448 | 3,925,143 → 3,941,170 | 0.41% |
+
+The ten packages shrink by 111,992 bytes of JavaScript together. Most of what Temporal
+grows by is declarations, 75,732 to 147,034 bytes: the contracts that DOM and Terminal
+declared before. The absolute ceilings of JavaScript move from 634,000 to 636,000 bytes
+for Core, from 154,000 to 162,000 for Temporal, from 341,000 to 347,000 for Tabular, from
+339,500 to 354,500 for Chart, from 192,000 to 198,000 for Virtual, and from 81,080 to
+82,800 for the part of Form without files and uploads. Those of declarations move from
+76,500 to 149,000 bytes for Temporal, from 164,500 to 168,000 for Tabular and from 60,000
+to 62,000 for Virtual.
+
+A page with one control of the family leaves its bundle budget, because it carries the
+shared controllers whole:
+
+| Page, bundled by esbuild | Bytes | With gzip |
+| --- | ---: | ---: |
+| Vue, date field | 57,692 → 68,418 | 18,419 → 23,077 |
+| Vue, calendar | 54,165 → 66,717 | 18,022 → 23,367 |
+| Vue, date picker | 213,180 → 227,020 | 66,927 → 74,091 |
+| Vue, date-time picker | 261,729 → 252,694 | 80,184 → 82,752 |
+| DOM, date picker | 152,361 → 171,272 | 46,422 → 54,625 |
+| Vue, date and date-time picker together | 369,232 → 342,836 | 113,774 → 111,655 |
+| Vue, all six fields | 127,444 → 108,063 | 36,511 → 35,342 |
+| Vue, all ten pickers | 427,626 → 379,001 | 126,988 → 122,015 |
+
+From the second picker on, a page of Vue is no larger than before. The fixtures of the
+three range fields of Vue take only the input for the end, which goes from 1,200 to
+between 83,000 and 101,000 bytes: the parts of a field are made together now, and no page
+has one of them without the others. A field without a format no longer carries the check
+of formats and the JSON snapshot of Core, which keeps 4,500 bytes out of every page of
+this family.
+
 ## December 2026 text
 
 DOM and Terminal each had a controller for the text of a field, with a vocabulary of
@@ -786,8 +837,8 @@ Recurring verification requires these canonical exports:
 ./tree
 ./result
 ./adapter-runtime
+./owned-controller
 ./listbox
-./calendar
 ./combobox
 ./slider
 ./tree-view
@@ -810,6 +861,8 @@ The August 2026 Core foundation expansion replaced the previous 1,125,000-byte t
 The same work replaced Form's 40,000-byte JavaScript ceiling with 55,000 bytes after the built engine reached 52,462 bytes. The measured increase owns retained field/source indexes, chunked structural sharing, and selector-routed state publication; these remove whole-form work from field updates but add 4,653 bytes gzip in the largest measured `@sectile/vue/form` named fixture. Side-effect fixtures remained empty, optional Form installation remains isolated, and this explicit cost is accepted because runtime work and allocation take priority over compatibility and package convenience.
 
 `@sectile/core/adapter-runtime` owns host-independent controller revision, reconciliation, notification, command projection, facade, and destruction behavior. Its public `createSemanticController` contract connects semantic reduction to projected effects without executing platform work. DOM and terminal packages decode host input into events before they call it, and retain listener lifecycle and effect execution. Host state equality is semantic and component-specific; adapter runtime code must not serialize arbitrary state to compare it.
+
+`@sectile/core/owned-controller` owns what every control with a value of an owner shares: which of its values the application holds, what it proposes to that owner, when a change is told, and how other rules or values are taken up in place. The controllers of Core are built on it, and those of `@sectile/temporal` import it in place of a copy. It names no value, no platform and no component. An application uses the controllers and not this subpath.
 
 Node-specific terminal integration is isolated behind `@sectile/terminal/node`; importing the terminal package root or another terminal subpath does not load `node:*` modules. Portable terminal keyboard and layout helpers remain separate exported subpaths so browser terminals can provide their own byte source while sharing normalized adapter input.
 

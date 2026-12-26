@@ -228,7 +228,8 @@ test('a controlled empty date-time range stages each time before proposing selec
   const expected = createDateTimeRange(createDateTimeValue(startDate, startTime), createDateTimeValue(endDate, endTime))
   for (const create of [createDOMDateTimeRangePicker, createTerminalDateTimeRangePicker]) {
     const proposed = []
-    const picker = create({ value: null, referenceDate: startDate, onValueChange: value => proposed.push(value) })
+    const page = create === createDOMDateTimeRangePicker ? { root: new FakeElement(), grid: new FakeElement(), trigger: new FakeElement() } : {}
+    const picker = create({ ...page, value: null, referenceDate: startDate, onValueChange: value => proposed.push(value) })
     try {
       assert.equal(picker.handleEvent({ type: 'set-start-time', value: startTime }), true)
       assert.equal(picker.syncControlledValues({ value: null }).ok, true)

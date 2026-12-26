@@ -43,7 +43,7 @@
       "types": "dist/layout/grid/track-grid-layout.d.ts"
     }
   ],
-  "fingerprint": "dae11e8b6123cbaced59279d8f1630a2becc1dcbc0805dccdfec05690dbcf2d8",
+  "fingerprint": "be1f8cecad0766dcfa3a493ffc3a8757edf827a2ec0173b2122f9c09351e32fa",
   "files": [
     {
       "path": "dist/collection.d.ts",
@@ -51,7 +51,7 @@
     },
     {
       "path": "dist/collection/projection.d.ts",
-      "sha256": "5f25a29462d3a848023a50657151bd48f31ba017a9309b0514f21df6f8da30a0"
+      "sha256": "3582b122b0d27ee393cf983d3ec0879bf552599055988df0cce24b30a15d195d"
     },
     {
       "path": "dist/collection/surface.runtime.d.ts",
@@ -79,11 +79,11 @@
     },
     {
       "path": "dist/layout/grid/track-grid-layout.d.ts",
-      "sha256": "4068f4ca52a693f41e085faba11c2a9812da48522e2d917ac80192d06e559ff1"
+      "sha256": "94fa8174d2f1a15564dfd87b472d0877c42b6c2d1c9297c2e3fe2bf30fdd4cfc"
     },
     {
       "path": "dist/layout/layout.d.ts",
-      "sha256": "f06d0f2b8cd2689ed5c9ee091e0fe88c2f3e11d48f72ea6fd7a76ed1890a8f85"
+      "sha256": "d1c4d0559aa37b6575665ad32e6b6dc5b39d4b65f67c4250391ff70f43d0b841"
     },
     {
       "path": "dist/layout/linear-layout.d.ts",

@@ -80,9 +80,9 @@ export function validateGranularClosures(results) {
     }
     if (/^(?:dom:\.\/temporal\/(?:date|date-range)-picker|temporal:\.\/calendar):named$/u.test(result.id)) {
       assert.deepEqual(
-        result.modules.filter((path) => /^(?:@sectile\/dom\/dist\/temporal\/internal\/period-picker\.js|@sectile\/temporal\/dist\/pickers\/period\/period\.navigation\.js)$/u.test(path)),
+        result.modules.filter((path) => /^@sectile\/(?:dom\/dist\/temporal|temporal\/dist\/pickers\/period)\/(?:week|month|year)-(?:range-)?picker\.js$/u.test(path)),
         [],
-        `${result.bundler}:${result.id}: base date host retained period-only behavior`,
+        `${result.bundler}:${result.id}: base date host retained a period picker`,
       )
     }
     if (result.source === '@sectile/vue/chart' && result.exportName === 'ChartAxisTicks') {

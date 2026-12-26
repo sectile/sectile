@@ -6,9 +6,9 @@
       "id": "WI-009:form-root-contract-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["FormErrorCode form-event-invalid", "typed field-state commands", "local StandardSchema declaration closure"],
+      "symbols": ["FormErrorCode form-event-invalid", "typed field-state commands", "local StandardSchema declaration closure", "FormState.revalidation", "FormCommand announce-summary"],
       "replacement": { "package": "@sectile/form", "subpath": "." },
-      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset."
+      "removalReason": "Unknown runtime events now return form-event-invalid instead of being interpreted as reset. The names of ./state that changed there changed here as well."
     },
     {
       "id": "WI-009:form-error-contract-closure",
@@ -22,9 +22,9 @@
       "id": "WI-047:cohesive-form-state",
       "change": "signature-changed",
       "before": { "subpath": "./state" },
-      "symbols": ["FormEvent update-field", "FormFieldInput.valid", "getFormFieldIDsByIssueSource", "FormState flat validation and submission fields", "FormStateInput flat validation and submission fields", "FormIssue", "FormFieldState", "FormEvent submit-failed"],
+      "symbols": ["FormEvent update-field", "FormFieldInput.valid", "getFormFieldIDsByIssueSource", "FormState flat validation and submission fields", "FormStateInput flat validation and submission fields", "FormIssue", "FormFieldState", "FormEvent submit-failed", "FormState.revalidation", "FormCommand announce-summary", "FormEvent validation-started", "FormEvent validation-succeeded"],
       "replacement": { "package": "@sectile/form", "subpath": "./state" },
-      "removalReason": "Field validity is derived from issues. Use the typed field commands, state.validation and state.submission snapshots, submission.failure for save failures, and relatedFieldIds/relatedIssues for one issue that invalidates several fields."
+      "removalReason": "Field validity is derived from issues. Use the typed field commands, state.validation and state.submission snapshots, submission.failure for save failures, and relatedFieldIds/relatedIssues for one issue that invalidates several fields. state.revalidation names the checks that a changed value still needs, or null, and test states must have it. announce-summary tells through takesFocus whether the summary takes the focus, which it does only after a submission. Only a check that belongs to a submission counts as one, drops the issues of the server and asks to submit. validation-started is refused with form-validation-during-submit while a submission is checked, and a refused submission leaves the form invalid."
     },
     {
       "id": "WI-002:path-foundation-closure",

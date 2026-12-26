@@ -163,6 +163,10 @@
       "types": "dist/editing/number-field-format.d.ts"
     },
     {
+      "subpath": "./owned-controller",
+      "types": "dist/owned-controller.d.ts"
+    },
+    {
       "subpath": "./page-source",
       "types": "dist/page-source.d.ts"
     },
@@ -315,7 +319,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "3087faa1028b50901a1ca581141f1f5f536c00748d24aaaa74204beb9980508a",
+  "fingerprint": "33d03d7ac42e4c6a86c7ad00de4ba60f8aaf36efc2e69290205cff661793b63c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -490,6 +494,10 @@
       "sha256": "1b7c628211b4cba860fb2a1c22cf57c170b6dcff21e42a9cda1a074ad3d5e703"
     },
     {
+      "path": "dist/internal/editing/draft.editing.d.ts",
+      "sha256": "77e758b81a9d5ca038d6b37bc1b044e81c611a058ca6982c293e6cca7b57ffc5"
+    },
+    {
       "path": "dist/internal/editing/text.editing.d.ts",
       "sha256": "7fb1e02141164158909a29f84b4531cdde52a5d1a14310322f0c7937243d3c5b"
     },
@@ -591,15 +599,15 @@
     },
     {
       "path": "dist/number-field.d.ts",
-      "sha256": "a36cbab4782a8bd62973c3e1099d1bf80a2ad7510105a7b4c251dd259d022940"
+      "sha256": "46a563bbb2f6b4ae2736c1f16b3702b0a3da250225e95c861c04f0ca01a0a7fd"
     },
     {
       "path": "dist/owned-controller.d.ts",
-      "sha256": "a3e999f1edcc7e787be690fab8eaa8c7cbc6d06894a7737221abeff694d5ea89"
+      "sha256": "a66c4b09a0a2f7dd19510de51380c0b1d9035e4e85d35fec079f9f026b34b113"
     },
     {
       "path": "dist/page-source.d.ts",
-      "sha256": "e0312b8cc895a18cdd0823c921d40922b74336c459369f1e8b4937dcb77cba86"
+      "sha256": "ce46a776ba26b9a77a9649931fb42fb29067db2147f8cd80eb25eb6724977b44"
     },
     {
       "path": "dist/pagination.d.ts",
@@ -623,7 +631,7 @@
     },
     {
       "path": "dist/quantity-field.d.ts",
-      "sha256": "44ebd9982ed2a2590063787842725a7c9e141592a1fe06e034f119ceb63bc66e"
+      "sha256": "2695e4ae5d0e3e76d300398809e6dbfd04114df5d188e1079e7765bee3b0d135"
     },
     {
       "path": "dist/radio-group.d.ts",
@@ -671,7 +679,7 @@
     },
     {
       "path": "dist/structures/geometry.d.ts",
-      "sha256": "b5654e2c80214da80067a275dfdd7379fe0767b26d737f480f1b08780f843ac1"
+      "sha256": "0474a11c6e7e6ab9e6be03c2a42c3447b3772554d91d12463847848aca63f4c1"
     },
     {
       "path": "dist/structures/grid.d.ts",
@@ -723,7 +731,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "3fe0061f5e10ab5f59972d96a26fd967505450e7ac2f03fa2463bea5d284cbfa"
+      "sha256": "2e6ed5a2815d0607019928d674caa34ab986271f4773ddabf6efdb9f1ce4707d"
     },
     {
       "path": "dist/timer.d.ts",

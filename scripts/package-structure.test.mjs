@@ -27,8 +27,6 @@ test('Vue popup, presence and input owners retain lower dependency closures', as
     ['input/native-input.ts', ['input-style']],
     ['input/decimal-input.ts', ['input-decimal']],
     ['input/native-text-state.ts', ['foundation']],
-    ['input/native-field.ts', ['native-field', 'foundation', 'form-control']],
-    ['input/native-range-field.ts', ['native-field', 'foundation', 'form-control']],
     ['overlay/popup.ts', popupRoles],
     ...profiles.map((path) => [path, ['overlay-profiles', ...popupRoles]]),
   ]
@@ -149,7 +147,7 @@ test('Vue Temporal capability adapters, presentation and provider remain below p
   for (const { path: source } of lower) {
     const role = classes.get(source).role
     const allowed = role === 'temporal-presentation' ? ['temporal-provider'] : ['temporal-capability']
-    if (/\/capabilities\/date-time(?:-range)?-picker\.capability\.ts$/u.test(source)) allowed.push('temporal-presentation')
+    if (/\/capabilities\/date(?:-time)?(?:-range)?-picker\.capability\.ts$/u.test(source)) allowed.push('temporal-presentation')
     for (const edge of graph.edges.filter((edge) => edge.source === source && edge.target !== null)) {
       const target = classes.get(edge.target)
       const sharedFormatType = edge.target === formatContract && edge.phase === 'type'
@@ -167,7 +165,7 @@ test('Vue Temporal capability adapters, presentation and provider remain below p
     }
   }
   assert.ok(!graph.edges.some(({ source, target }) => source === formatContract && target !== null && classes.get(target).package === 'vue'))
-  const formatImport = { source: 'packages/vue/src/temporal/picker.ts', target: 'packages/vue/src/temporal/internal/time-presentation.ts',
+  const formatImport = { source: 'packages/vue/src/temporal/picker.ts', target: 'packages/vue/src/temporal/internal/editing-format.ts',
     targetPackage: '@sectile/vue', phase: 'value', kind: 'import' }
   assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, formatImport] }, policy, classes)), /direction/u)
 })
@@ -181,11 +179,11 @@ test('Vue Form contracts and participation stay below mounted components', async
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]))
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
   for (const [entry, allowed] of [
-    ['control', ['form-control']],
+    ['control', ['form-control', 'foundation']],
     ['control-inventory', ['form-control']],
     ['form.contracts', ['form-contracts', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
     ['form.context', ['form-context', 'form-contracts', 'form-control', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
-    ['native', ['form-native', 'form-control', 'form-diagnostics']],
+    ['native', ['form-native', 'form-control', 'form-diagnostics', 'foundation']],
     ['diagnostics', ['form-diagnostics']],
   ]) {
     const source = `packages/vue/src/form/${entry}.ts`
@@ -614,7 +612,10 @@ test('Temporal values and calendar stay below input fields and picker compositio
     ['values/date', ['foundation', 'date-values']],
     ['values/time', ['foundation', 'time-values']],
     ['values/date-time', ['foundation', 'date-values', 'time-values', 'date-time-values']],
-    ['calendar', ['foundation', 'machine', 'date-values', 'calendar']],
+    ['internal/calendar-transition', ['foundation', 'machine', 'date-values', 'calendar-composition']],
+    // A calendar is the picker without a popup, so its controller is made of the parts that the pickers are made of.
+    ['calendar', ['foundation', 'machine', 'date-values', 'calendar', 'calendar-composition', 'picker-composition', 'date-picker-composition',
+      'field-composition', 'range-field-composition', 'date-field', 'date-range-field']],
   ]) {
     const visited = new Set()
     const pending = [`packages/temporal/src/${entry}.ts`]
@@ -644,7 +645,7 @@ test('DOM Temporal support stays below field, calendar and picker composition', 
   assertStructure(inspectStructure(graph, policy, classes))
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]))
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
-  for (const entry of ['internal/temporal.result', 'internal/date-picker-cell', 'internal/reference-date', 'internal/period-picker']) {
+  for (const entry of ['internal/temporal.result', 'internal/input-kinds', 'internal/reference-date']) {
     const source = `packages/dom/src/temporal/${entry}.ts`
     const visited = new Set()
     const pending = [source]
@@ -754,7 +755,8 @@ test('Terminal Temporal support stays below field, calendar and picker controlle
   for (const [entry, allowed] of [
     ['temporal.result', ['temporal-result']],
     ['reference-date', ['temporal-reference']],
-    ['temporal.input', ['temporal-input', 'foundation', 'text-grapheme']],
+    ['required-rule', ['temporal-input']],
+    ['time-step', ['temporal-input', 'foundation', 'text-grapheme']],
   ]) {
     const source = `packages/terminal/src/temporal/internal/${entry}.ts`
     for (const path of closure(source)) {
@@ -769,9 +771,10 @@ test('Terminal Temporal support stays below field, calendar and picker controlle
     }
   }
   for (const entry of ['date-range-picker', 'date-time-picker', 'date-time-range-picker']) {
-    const reachable = closure(`packages/terminal/src/temporal/${entry}.ts`)
-    assert.ok(reachable.has('packages/terminal/src/temporal/internal/temporal.input.ts'), entry)
-    assert.ok(!reachable.has('packages/terminal/src/temporal/date-picker.ts'), entry)
+    const source = `packages/terminal/src/temporal/${entry}.ts`
+    assert.ok(closure(source).has('packages/terminal/src/temporal/internal/calendar-control.ts'), entry)
+    assert.ok(!graph.edges.some((edge) => edge.source === source && edge.phase !== 'type'
+      && edge.target === 'packages/terminal/src/temporal/date-picker.ts'), entry)
   }
   for (const phase of ['type', 'value']) {
     const reverse = { source: 'packages/terminal/src/temporal/date-field.ts', target: 'packages/terminal/src/temporal/date-picker.ts', targetPackage: '@sectile/terminal', phase, kind: 'import' }
@@ -861,8 +864,8 @@ test('DOM identity, choice, and composite helpers stay below control owners', as
     ['identity/delegated-event', ['foundation', 'identity-token', 'identity-delegated']],
     ['choice/disabled-items', ['choice-disabled']],
     ['choice/cascade-binding', ['foundation', 'interaction-attributes', 'interaction-keyboard', 'identity-token', 'identity-delegated', 'overlay-focus', 'composite-focus', 'choice-cascade']],
-    ['choice/roving-choice', ['foundation', 'interaction-keyboard', 'identity-token', 'identity-delegated', 'composite-focus', 'choice-roving']],
-    ['composite/focus-entry', ['foundation', 'identity-token', 'identity-delegated', 'composite-focus']],
+    ['choice/roving-choice', ['foundation', 'interaction-attributes', 'interaction-keyboard', 'identity-token', 'identity-delegated', 'composite-focus', 'choice-roving']],
+    ['composite/focus-entry', ['foundation', 'interaction-attributes', 'identity-token', 'identity-delegated', 'composite-focus']],
   ]) {
     const source = `packages/dom/src/${entry}.ts`
     const visited = new Set()

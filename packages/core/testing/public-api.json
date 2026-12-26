@@ -20,6 +20,7 @@
     "./json",
     "./selection",
     "./interaction",
+    "./owned-controller",
     "./adapter-runtime",
     "./collection-window",
     "./layer-stack",

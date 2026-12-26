@@ -1493,12 +1493,12 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectCalendar",
         "createCalendar",
+        "createCalendarController",
         "createCalendarListScroll",
         "getCalendarCellAttributes",
         "getCalendarGridAttributes",
-        "getCalendarGridKey",
-        "toCalendarEvent",
         "tryCreateCalendar"
       ],
       "typeBearing": true,
@@ -1514,8 +1514,11 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateField",
         "createDateField",
+        "createDateFieldController",
         "formatDateValue",
+        "getDateFieldInputAttributes",
         "getDateFieldPlaceholder",
         "parseDateValue",
         "tryCreateDateField"
@@ -1534,10 +1537,12 @@
       "platform": "browser",
       "runtimeExports": [
         "calendarID",
+        "connectDatePicker",
         "createCalendarMonth",
         "createCalendarWeek",
         "createCalendarYear",
         "createDatePicker",
+        "createDatePickerController",
         "isCalendarValueAvailable",
         "tryCreateDatePicker"
       ],
@@ -1554,7 +1559,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateRangeField",
         "createDateRangeField",
+        "createDateRangeFieldController",
+        "getDateRangeFieldInputAttributes",
         "tryCreateDateRangeField",
         "tryCreateDateRangeFieldState"
       ],
@@ -1571,7 +1579,9 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateRangePicker",
         "createDateRangePicker",
+        "createDateRangePickerController",
         "tryCreateDateRangePicker"
       ],
       "typeBearing": true,
@@ -1587,9 +1597,12 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateTimeField",
         "createDateTimeField",
+        "createDateTimeFieldController",
         "formatDateTimeRange",
         "formatDateTimeValue",
+        "getDateTimeFieldInputAttributes",
         "getDateTimeFieldPlaceholder",
         "tryCreateDateTimeField"
       ],
@@ -1606,7 +1619,9 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateTimePicker",
         "createDateTimePicker",
+        "createDateTimePickerController",
         "tryCreateDateTimePicker"
       ],
       "typeBearing": true,
@@ -1622,7 +1637,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateTimeRangeField",
         "createDateTimeRangeField",
+        "createDateTimeRangeFieldController",
+        "getDateTimeRangeFieldInputAttributes",
         "tryCreateDateTimeRangeField",
         "tryCreateDateTimeRangeFieldState"
       ],
@@ -1639,7 +1657,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectDateTimeRangePicker",
+        "connectDateTimeRangePickerDisplay",
         "createDateTimeRangePicker",
+        "createDateTimeRangePickerController",
         "tryCreateDateTimeRangePicker"
       ],
       "typeBearing": true,
@@ -1671,7 +1692,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectMonthPicker",
+        "createMonthCalendarController",
         "createMonthPicker",
+        "createMonthPickerController",
         "createMonthPickerYear",
         "tryCreateMonthPicker"
       ],
@@ -1688,7 +1712,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectMonthRangePicker",
+        "createMonthRangeCalendarController",
         "createMonthRangePicker",
+        "createMonthRangePickerController",
         "createMonthRangePickerYear",
         "tryCreateMonthRangePicker"
       ],
@@ -1705,7 +1732,9 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectRangeCalendar",
         "createRangeCalendar",
+        "createRangeCalendarController",
         "tryCreateRangeCalendar"
       ],
       "typeBearing": true,
@@ -1721,8 +1750,11 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectTimeField",
         "createTimeField",
+        "createTimeFieldController",
         "formatTimeValue",
+        "getTimeFieldInputAttributes",
         "getTimeFieldPlaceholder",
         "tryCreateTimeField"
       ],
@@ -1755,7 +1787,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectTimeRangeField",
         "createTimeRangeField",
+        "createTimeRangeFieldController",
+        "getTimeRangeFieldInputAttributes",
         "tryCreateTimeRangeField",
         "tryCreateTimeRangeFieldState"
       ],
@@ -1772,7 +1807,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectWeekPicker",
+        "createWeekCalendarController",
         "createWeekPicker",
+        "createWeekPickerController",
         "tryCreateWeekPicker"
       ],
       "typeBearing": true,
@@ -1788,7 +1826,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectWeekRangePicker",
+        "createWeekRangeCalendarController",
         "createWeekRangePicker",
+        "createWeekRangePickerController",
         "tryCreateWeekRangePicker"
       ],
       "typeBearing": true,
@@ -1804,7 +1845,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectYearPicker",
+        "createYearCalendarController",
         "createYearPicker",
+        "createYearPickerController",
         "tryCreateYearPicker"
       ],
       "typeBearing": true,
@@ -1820,7 +1864,10 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "connectYearRangePicker",
+        "createYearRangeCalendarController",
         "createYearRangePicker",
+        "createYearRangePickerController",
         "tryCreateYearRangePicker"
       ],
       "typeBearing": true,
@@ -1843,6 +1890,7 @@
         "createTextController",
         "createTextState",
         "observeTextInk",
+        "prepareInputs",
         "stripScheme",
         "tryCreateText",
         "writeClipboardText"

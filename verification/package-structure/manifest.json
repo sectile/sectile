@@ -263,6 +263,7 @@
           "kind": "owner"
         },
         "src/internal/editing/calculator.editing.ts": { "role": "editing", "kind": "owner" },
+        "src/internal/editing/draft.editing.ts": { "role": "editing", "kind": "owner" },
         "src/internal/editing/number.editing.ts": { "role": "editing", "kind": "owner" },
         "src/internal/editing/text.editing.ts": {
           "role": "editing",
@@ -763,10 +764,16 @@
             "definition-contracts"
           ]
         },
+        "bar-layout": {
+          "reason": "Slots and bodies of the bars of one layout, read by the definition that plans them and the projection that paints them.",
+          "allows": ["foundation", "input", "definition-contracts", "bar-layout"]
+        },
         "definition": {
           "reason": "Capture definition inputs, resolve axes and assemble canonical models.",
           "allows": [
             "foundation",
+            "scale",
+            "bar-layout",
             "input",
             "limits",
             "model-contracts",
@@ -781,6 +788,7 @@
           "reason": "Borrowed packed projections and bounded geometry/color caches.",
           "allows": [
             "foundation",
+            "bar-layout",
             "input",
             "scale",
             "model-contracts",
@@ -909,7 +917,7 @@
           "kind": "owner"
         },
         "src/internal/definition/bar-planner.ts": {
-          "role": "definition",
+          "role": "bar-layout",
           "kind": "owner"
         },
         "src/internal/definition/resolve.ts": {
@@ -1487,6 +1495,7 @@
           "role": "model-slices",
           "kind": "owner"
         },
+        "src/model/cell-values.ts": { "role": "model-slices", "kind": "owner" },
         "src/model/columns.ts": {
           "role": "model-slices",
           "kind": "owner"
@@ -1640,6 +1649,7 @@
           "reason": "Date input editing, segment and validation policy.",
           "allows": [
             "date-field",
+            "field-composition",
             "foundation",
             "machine",
             "date-values"
@@ -1649,6 +1659,7 @@
           "reason": "Time input editing, segment and validation policy.",
           "allows": [
             "time-field",
+            "field-composition",
             "foundation",
             "machine",
             "time-values"
@@ -1656,12 +1667,13 @@
         },
         "time-picker": {
           "reason": "Bounded time-part choice projection over canonical field formats and value admission.",
-          "allows": ["time-picker", "foundation", "time-field", "time-values"]
+          "allows": ["time-picker", "foundation", "field-composition", "time-field", "time-values"]
         },
         "date-time-field": {
           "reason": "Date-time input editing and format composition over existing date/time field and value owners.",
           "allows": [
             "date-time-field",
+            "field-composition",
             "date-field",
             "time-field",
             "foundation",
@@ -1671,9 +1683,25 @@
             "date-time-values"
           ]
         },
+        "field-composition": {
+          "reason": "Private transition and controller that every typed Temporal field shares, with the format and the values of its family passed in.",
+          "allows": ["field-composition", "foundation", "machine"]
+        },
         "range-field-composition": {
           "reason": "Private two-endpoint composition with family-owned field and value semantics.",
-          "allows": ["range-field-composition", "foundation", "machine"]
+          "allows": ["range-field-composition", "field-composition", "foundation", "machine"]
+        },
+        "calendar-composition": {
+          "reason": "Private search, bounds, view moves, cells and keys of one calendar surface over date values.",
+          "allows": ["calendar-composition", "foundation", "machine", "date-values"]
+        },
+        "picker-composition": {
+          "reason": "Private transitions and controller of a calendar in or without a popup, for one value and for a range, with the texts that go with it.",
+          "allows": ["picker-composition", "calendar-composition", "field-composition", "range-field-composition", "foundation", "machine", "date-values"]
+        },
+        "date-picker-composition": {
+          "reason": "The picker composition bound to the texts of dates, for every calendar and picker whose values are days or periods.",
+          "allows": ["date-picker-composition", "picker-composition", "calendar-composition", "date-field", "date-range-field", "foundation", "date-values"]
         },
         "date-time-range-field": {
           "reason": "Date-time range editing composes existing fields and ordered values.",
@@ -1702,9 +1730,12 @@
           ]
         },
         "calendar": {
-          "reason": "Calendar state/navigation and bounded projections consume date values, not field input.",
+          "reason": "The public calendar over the shared calendar and picker composition.",
           "allows": [
             "calendar",
+            "calendar-composition",
+            "picker-composition",
+            "date-picker-composition",
             "foundation",
             "machine",
             "date-values"
@@ -1714,6 +1745,9 @@
           "reason": "Open state around lower calendar behavior.",
           "allows": [
             "date-picker",
+            "picker-composition",
+            "date-picker-composition",
+            "date-values",
             "foundation",
             "machine",
             "calendar"
@@ -1723,6 +1757,8 @@
           "reason": "Date-range selection composing calendar and date picker.",
           "allows": [
             "date-range-picker",
+            "picker-composition",
+            "date-picker-composition",
             "foundation",
             "machine",
             "date-values",
@@ -1734,56 +1770,56 @@
           "reason": "Date-time selection with shared time-policy types and lower calendar/picker state.",
           "allows": [
             "date-time-picker",
+            "calendar-composition",
+            "picker-composition",
             "foundation",
             "machine",
             "date-values",
             "time-values",
             "date-time-values",
+            "date-field",
+            "date-time-field",
             "time-field",
             "calendar",
             "date-picker"
           ]
         },
-        "period-navigation": {
-          "reason": "Month/year navigation before concrete period adapters.",
-          "allows": [
-            "period-navigation",
-            "foundation",
-            "machine",
-            "date-values",
-            "calendar",
-            "date-picker",
-            "date-range-picker"
-          ]
-        },
         "period-picker": {
-          "reason": "Month/year adapters and bounded page projection.",
+          "reason": "Week, month and year pickers name the period of a day and leave its transitions to the shared composition.",
           "allows": [
             "period-picker",
             "foundation",
             "date-values",
             "calendar",
-            "date-picker",
-            "period-navigation"
+            "calendar-composition",
+            "picker-composition",
+            "date-picker-composition",
+            "date-picker"
           ]
         },
         "period-range": {
-          "reason": "Month/year range adapters compose lower single-period and date-range behavior.",
+          "reason": "Week, month and year range pickers compose lower single-period and date-range behavior.",
           "allows": [
             "period-range",
             "foundation",
             "date-values",
             "calendar",
+            "calendar-composition",
+            "picker-composition",
+            "date-picker-composition",
             "date-picker",
             "date-range-picker",
-            "period-navigation",
             "period-picker"
           ]
         },
         "range-calendar": {
-          "reason": "Existing high-level aliases, not a lower calendar primitive.",
+          "reason": "The range picker's states under the names of a calendar, and its controller without a popup.",
           "allows": [
             "range-calendar",
+            "foundation",
+            "date-values",
+            "picker-composition",
+            "date-picker-composition",
             "calendar",
             "date-range-picker"
           ]
@@ -1808,7 +1844,6 @@
             "date-picker",
             "date-range-picker",
             "date-time-picker",
-            "period-navigation",
             "period-picker",
             "period-range",
             "range-calendar"
@@ -1852,7 +1887,21 @@
         "src/fields/time-format.ts": { "role": "time-field", "kind": "owner" },
         "src/internal/field-format.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/time-bounds.ts": { "role": "date-time-picker", "kind": "owner" },
+        "src/internal/field-transition.ts": { "role": "field-composition", "kind": "owner" },
+        "src/internal/field-controller.ts": { "role": "field-composition", "kind": "owner" },
         "src/internal/range-field.ts": { "role": "range-field-composition", "kind": "owner" },
+        "src/internal/range-field-controller.ts": { "role": "range-field-composition", "kind": "owner" },
+        "src/internal/calendar-search.ts": { "role": "calendar-composition", "kind": "owner" },
+        "src/internal/calendar-policies.ts": { "role": "calendar-composition", "kind": "owner" },
+        "src/internal/calendar-transition.ts": { "role": "calendar-composition", "kind": "owner" },
+        "src/internal/calendar-cells.ts": { "role": "calendar-composition", "kind": "owner" },
+        "src/internal/calendar-keys.ts": { "role": "calendar-composition", "kind": "owner" },
+        "src/internal/picker-transition.ts": { "role": "picker-composition", "kind": "owner" },
+        "src/internal/range-picker-transition.ts": { "role": "picker-composition", "kind": "owner" },
+        "src/internal/picker-controller.ts": { "role": "picker-composition", "kind": "owner" },
+        "src/internal/picker-fields.ts": { "role": "picker-composition", "kind": "owner" },
+        "src/internal/date-picker-controller.ts": { "role": "date-picker-composition", "kind": "owner" },
+        "src/internal/date-time-picker-fields.ts": { "role": "date-time-picker", "kind": "owner" },
         "src/fields/date-time-range-field.ts": { "role": "date-time-range-field", "kind": "owner" },
         "src/fields/date-time-field.ts": {
           "role": "date-time-field",
@@ -1892,10 +1941,6 @@
           "role": "date-time-picker",
           "kind": "owner"
         },
-        "src/pickers/period/period.navigation.ts": {
-          "role": "period-navigation",
-          "kind": "owner"
-        },
         "src/pickers/period/month-picker.ts": {
           "role": "period-picker",
           "kind": "owner"
@@ -1922,7 +1967,7 @@
         },
         "src/pickers/range-calendar.ts": {
           "role": "range-calendar",
-          "kind": "facade"
+          "kind": "owner"
         },
         "src/index.ts": {
           "role": "exports",
@@ -2302,6 +2347,7 @@
           "allows": [
             "foundation",
             "identity-delegated",
+            "interaction-attributes",
             "composite-focus"
           ]
         },
@@ -2512,6 +2558,7 @@
         "controls": {
           "reason": "Compact public DOM control profiles own their named contracts and compose explicitly classified lower host support.",
           "allows": [
+            "text-field-input",
             "viewport",
             "controls",
             "foundation",
@@ -2813,8 +2860,18 @@
             "form-connection"
           ]
         },
+        "text-field-input": {
+          "reason": "The input of a value a person types: one connection for the draft, its report, its submission and the owner's answer, below number and Temporal fields.",
+          "allows": [
+            "foundation",
+            "interaction-attributes",
+            "interaction-keyboard",
+            "text-binding",
+            "text-field-input"
+          ]
+        },
         "temporal-support": {
-          "reason": "Temporal-only DOM result, date-cell, reference-date and period host translation support.",
+          "reason": "Temporal-only DOM result, input kinds, reference date and list scrolling.",
           "allows": [
             "temporal-support",
             "text-binding"
@@ -2823,40 +2880,43 @@
         "temporal-field": {
           "reason": "DOM field input translation and projection over Temporal field state.",
           "allows": [
-            "controls",
             "foundation",
             "interaction-attributes",
+            "interaction-keyboard",
             "temporal-field",
             "temporal-support",
-            "text",
             "text-binding",
-            "text-controlled"
+            "text-field-input"
           ]
         },
         "temporal-calendar": {
-          "reason": "DOM calendar keyboard/click translation and calendar-cell projection.",
+          "reason": "DOM calendar keyboard/click translation, focus and calendar-cell projection, with or without a popup around it.",
           "allows": [
             "foundation",
+            "identity-delegated",
             "interaction-attributes",
+            "interaction-keyboard",
+            "overlay-focus",
             "temporal-calendar",
             "temporal-support"
           ]
         },
         "temporal-picker": {
-          "reason": "DOM date/date-time picker connections composing lower field, detached text-state projection and the choice popup shared with the other fields.",
+          "reason": "DOM picker connections composing the calendar grid, the lower fields and the choice popup shared with the other fields.",
           "allows": [
             "choice-popup",
             "foundation",
             "interaction-attributes",
+            "interaction-keyboard",
             "overlay-anchored-popup",
             "overlay-focus",
             "overlay-host-contracts",
             "overlay-open-change",
+            "temporal-calendar",
             "temporal-field",
             "temporal-picker",
             "temporal-support",
-            "text-binding",
-            "text-controlled"
+            "text-binding"
           ]
         },
         "temporal-time-picker": {
@@ -2874,16 +2934,10 @@
         "temporal-period": {
           "reason": "DOM month/year picker adapters over the lower picker and period host support.",
           "allows": [
+            "temporal-calendar",
             "temporal-period",
             "temporal-picker",
             "temporal-support"
-          ]
-        },
-        "temporal-facade": {
-          "reason": "Range-calendar public aliases over the date-range picker owner.",
-          "allows": [
-            "temporal-facade",
-            "temporal-picker"
           ]
         },
         "form-contracts": {
@@ -3380,6 +3434,7 @@
           "role": "text-binding",
           "kind": "owner"
         },
+        "src/text/field-input.ts": { "role": "text-field-input", "kind": "owner" },
         "src/text/number-input.ts": { "role": "controls", "kind": "owner" },
         "src/text/submitted-text.ts": {
           "role": "text-binding",
@@ -3630,29 +3685,19 @@
           "role": "temporal-picker",
           "kind": "owner"
         },
-        "src/temporal/internal/date-picker-cell.ts": {
-          "role": "temporal-support",
-          "kind": "owner"
-        },
-        "src/temporal/internal/period-picker.ts": {
-          "role": "temporal-support",
-          "kind": "owner"
-        },
         "src/temporal/internal/reference-date.ts": {
           "role": "temporal-support",
           "kind": "owner"
         },
-        "src/temporal/internal/range-field-options.ts": {
-          "role": "temporal-support",
-          "kind": "owner"
-        },
-        "src/temporal/internal/picker-field-options.ts": { "role": "temporal-support", "kind": "owner" },
-        "src/temporal/internal/picker-popup.ts": { "role": "temporal-picker", "kind": "owner" },
-        "src/temporal/internal/calendar-grid-input.ts": { "role": "temporal-support", "kind": "owner" },
+        "src/temporal/internal/input-kinds.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/list-scroll.ts": { "role": "temporal-support", "kind": "owner" },
-        "src/temporal/internal/range-picker.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/segment-input.ts": { "role": "temporal-field", "kind": "owner" },
+        "src/temporal/internal/calendar-grid.ts": { "role": "temporal-calendar", "kind": "owner" },
+        "src/temporal/internal/picker-controller.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/picker-fields.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/picker-popup.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/date-pickers.ts": { "role": "temporal-picker", "kind": "owner" },
         "src/temporal/time-picker.ts": { "role": "temporal-time-picker", "kind": "owner" },
-        "src/temporal/internal/field-binding.ts": { "role": "temporal-field", "kind": "owner" },
         "src/temporal/internal/temporal.result.ts": {
           "role": "temporal-support",
           "kind": "owner"
@@ -3674,8 +3719,8 @@
           "kind": "owner"
         },
         "src/temporal/range-calendar.ts": {
-          "role": "temporal-facade",
-          "kind": "facade"
+          "role": "temporal-calendar",
+          "kind": "owner"
         },
         "src/temporal/time-field.ts": {
           "role": "temporal-field",
@@ -3825,7 +3870,7 @@
           ]
         },
         "temporal-input": {
-          "reason": "Shared date and period keyboard translation below every Temporal controller.",
+          "reason": "Rules that every Temporal host shares: a required text and the keys that step a time.",
           "allows": [
             "foundation",
             "temporal-input"
@@ -3836,6 +3881,7 @@
           "allows": [
             "foundation",
             "text-input",
+            "temporal-input",
             "temporal-result",
             "temporal-fields"
           ]
@@ -3844,6 +3890,7 @@
           "reason": "Calendar host owns its controller over domain state and lower reference/result support.",
           "allows": [
             "foundation",
+            "temporal-input",
             "temporal-reference",
             "temporal-result",
             "temporal-calendar"
@@ -3853,6 +3900,7 @@
           "reason": "Picker profiles compose existing granular hosts and lower input/reference/result support.",
           "allows": [
             "foundation",
+            "temporal-calendar",
             "temporal-input",
             "temporal-reference",
             "temporal-result",
@@ -4037,7 +4085,10 @@
           "role": "overlay-menu",
           "kind": "owner"
         },
-        "src/temporal/internal/temporal.input.ts": {
+        "src/temporal/internal/calendar-control.ts": { "role": "temporal-calendar", "kind": "owner" },
+        "src/temporal/internal/segment-field.ts": { "role": "temporal-fields", "kind": "owner" },
+        "src/temporal/internal/time-step.ts": { "role": "temporal-input", "kind": "owner" },
+        "src/temporal/internal/required-rule.ts": {
           "role": "temporal-input",
           "kind": "owner"
         },
@@ -4049,7 +4100,7 @@
           "role": "temporal-result",
           "kind": "owner"
         },
-        "src/text/number-input.ts": { "role": "text-input", "kind": "owner" },
+        "src/text/value-input.ts": { "role": "text-input", "kind": "owner" },
         "src/text/text.input.ts": {
           "role": "text-input",
           "kind": "owner"
@@ -4283,7 +4334,8 @@
         "form-control": {
           "reason": "Optional Form participation, capability constants and its single provide/inject authority; independent of Form state and root.",
           "allows": [
-            "form-control"
+            "form-control",
+            "foundation"
           ]
         },
         "form-context": {
@@ -4377,7 +4429,6 @@
           "allows": [
             "control-connection",
             "controls",
-            "native-field",
             "form-api",
             "form-contracts",
             "form-control",
@@ -4390,14 +4441,6 @@
             "overlay-menu",
             "overlay-popup",
             "input-decimal"
-          ]
-        },
-        "native-field": {
-          "reason": "Shared native field lifecycle and Form participation below number and Temporal field profiles.",
-          "allows": [
-            "native-field",
-            "foundation",
-            "form-control"
           ]
         },
         "form-file-input": {
@@ -4440,6 +4483,8 @@
         "temporal-picker": {
           "reason": "Shared Vue picker context, connection lifecycle and parts over selected capabilities and existing host foundations.",
           "allows": [
+            "control-connection",
+            "temporal-fields",
             "temporal-picker",
             "temporal-capability",
             "temporal-provider",
@@ -4451,7 +4496,7 @@
         },
         "temporal-time-picker": {
           "reason": "Time choice composition borrows native TimeField, popup part and Listbox owners rather than another calendar or text runtime.",
-          "allows": ["temporal-time-picker", "temporal-fields", "temporal-presentation", "temporal-provider", "native-field", "overlay-popup", "controls", "form-context", "form-control", "foundation"]
+          "allows": ["temporal-time-picker", "temporal-fields", "temporal-presentation", "temporal-provider", "control-connection", "overlay-popup", "controls", "form-context", "form-control", "foundation"]
         },
         "temporal-time-choices": {
           "reason": "Inline date-time choices compose the shared picker context and reusable time columns with a Form boundary.",
@@ -4467,12 +4512,12 @@
           ]
         },
         "temporal-fields": {
-          "reason": "Temporal field components use existing native-field, scheduling and Form participation owners.",
+          "reason": "Temporal field components use the shared control connection, scheduling and Form participation owners.",
           "allows": [
             "temporal-fields",
             "temporal-provider",
             "temporal-presentation",
-            "native-field",
+            "control-connection",
             "foundation",
             "form-control"
           ]
@@ -5005,14 +5050,6 @@
           "role": "temporal-capabilities",
           "kind": "owner"
         },
-        "src/input/native-field.ts": {
-          "role": "native-field",
-          "kind": "owner"
-        },
-        "src/input/native-range-field.ts": {
-          "role": "native-field",
-          "kind": "owner"
-        },
         "src/input/native-text-state.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -5286,10 +5323,12 @@
           "role": "temporal-provider",
           "kind": "owner"
         },
-        "src/temporal/internal/time-presentation.ts": {
-          "role": "temporal-presentation",
-          "kind": "owner"
-        },
+        "src/temporal/internal/editing-format.ts": { "role": "temporal-presentation", "kind": "owner" },
+        "src/temporal/internal/segment-field.ts": { "role": "temporal-fields", "kind": "owner" },
+        "src/temporal/internal/range-field.ts": { "role": "temporal-fields", "kind": "owner" },
+        "src/temporal/internal/picker-inputs.ts": { "role": "temporal-capability", "kind": "owner" },
+        "src/temporal/capabilities/week-calendar.capability.ts": { "role": "temporal-capabilities", "kind": "owner" },
+        "src/temporal/capabilities/week-range-calendar.capability.ts": { "role": "temporal-capabilities", "kind": "owner" },
         "src/temporal/date-time-range-field.ts": {
           "role": "temporal-fields",
           "kind": "owner"
@@ -5396,6 +5435,7 @@
         },
         "src/form/file-input.ts": { "role": "form-file-input", "kind": "owner" },
         "src/form/file-upload.ts": { "role": "form-file-upload", "kind": "owner" },
+        "src/form/file-upload/adapter.ts": { "role": "form-file-upload", "kind": "owner" },
         "src/form/file-upload/group.ts": { "role": "form-file-upload", "kind": "owner" },
         "src/form/native.ts": {
           "role": "form-native",
@@ -5736,6 +5776,7 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-bar.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart-data-builder.ts": {
           "role": "components",
           "kind": "owner"

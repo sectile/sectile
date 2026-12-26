@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "3087faa1028b50901a1ca581141f1f5f536c00748d24aaaa74204beb9980508a",
+    "publicSignatureFingerprint": "33d03d7ac42e4c6a86c7ad00de4ba60f8aaf36efc2e69290205cff661793b63c",
     "subpaths": [
       ".",
       "./accordion",
@@ -52,6 +52,7 @@
       "./navigation-menu",
       "./number-field",
       "./number-field-format",
+      "./owned-controller",
       "./package.json",
       "./page-source",
       "./pagination",
@@ -619,6 +620,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "The five direct text operations are gone, a text controller keeps the text of a field with its owner, and two error codes that nothing gives any more are removed."
+    "reason": "./owned-controller is a public subpath of its own with the parts that a value control of another package builds its controller from. A number field and a quantity field can preview an event. ./text gains settleTextState, writeTextState, valueFieldIntent and TextDraftTracker."
   }
 }

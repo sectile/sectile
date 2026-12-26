@@ -35,7 +35,7 @@
       "types": "dist/values.d.ts"
     }
   ],
-  "fingerprint": "266fb0e7aa4ec9f3a290a5dbe6477b31c25154a87e6fa77c57e320660141fc12",
+  "fingerprint": "33f2a54cae9e80e98f2b2a5b4cb61053e8b5daf06b39ef5236be53629b7cdab7",
   "files": [
     {
       "path": "dist/error.d.ts",
@@ -67,11 +67,11 @@
     },
     {
       "path": "dist/internal/state/state.contracts.d.ts",
-      "sha256": "f2fc03bd4a0aec3d1f7fd5aa91e8da80b41f5bb5d1ec7f4fdccd46fbb3792874"
+      "sha256": "e6db1a8fc8ee6ec75a8cf3dfc01b5be69e86ebdd22f148b62176864815ecadb7"
     },
     {
       "path": "dist/internal/state/state.query.d.ts",
-      "sha256": "71f62a706fde28f562eccfdc4bcfb3beffd182fa965ffc931ddf7f06ec719361"
+      "sha256": "00d3c85d240bb3467129c54de38ed5a000c47dfef3ef557725cdd6fb3a9beb96"
     },
     {
       "path": "dist/internal/state/storage/delta.d.ts",

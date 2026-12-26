@@ -63,9 +63,9 @@
       "id": "WI-047:vue-form-projections",
       "change": "signature-changed",
       "before": { "subpath": "./form" },
-      "symbols": ["FormRootSlotProps", "FormRoot default slot", "FormSummary default slot", "FormReset default slot", "FormSubmit default slot", "FormSubmitSlotProps.submissionStatus", "FormFieldSlotProps", "FormIssueInput", "FormSubmitResult", "FormSubmitErrorMapper", "FormMessage.forcePresent", "FormSummary.forcePresent"],
+      "symbols": ["FormRootSlotProps", "FormRoot default slot", "FormSummary default slot", "FormReset default slot", "FormSubmit default slot", "FormSubmitSlotProps.submissionStatus", "FormFieldSlotProps", "FormIssueInput", "FormSubmitResult", "FormSubmitErrorMapper", "FormMessage.forcePresent", "FormSummary.forcePresent", "changes of a model by its owner"],
       "replacement": { "package": "@sectile/vue", "subpath": "./form" },
-      "removalReason": "Use explicit selectors for arbitrary projections, validation and submission lifecycle snapshots, submission.failure for save failures, relatedPaths/relatedIssues for multi-field issues, and the expanded FormSummary slot projections."
+      "removalReason": "Use explicit selectors for arbitrary projections, validation and submission lifecycle snapshots, submission.failure for save failures, relatedPaths/relatedIssues for multi-field issues, and the expanded FormSummary slot projections. A form sees a model that its owner changes: the field becomes dirty and its old issue goes. A reset or reinitialize waits for the models before it takes them as the new start. An inline validate or schema no longer starts the checks anew at every update."
     },
     {
       "id": "WI-025:root-aggregate-removal-closure",

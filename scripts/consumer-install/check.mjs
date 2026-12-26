@@ -43,14 +43,18 @@ const absoluteCategoryCeilings = Object.freeze({
   // (`./params`, 3,177 bytes) bring them to 156,815 bytes.
   // Reading an answer by Core's rule for pages, and settling its counts, brings them to 163,754 bytes
   // (docs/engineering/package-boundary.md).
-  tabular: { declarations: 164_500, sourceMaps: 260_000 },
+  // The text of a cell beside its value and the rows that a source removed bring them to 166,613 bytes
+  // (docs/engineering/package-boundary.md).
+  tabular: { declarations: 168_000, sourceMaps: 260_000 },
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   // The list of months and the weeks of one month bring them to 73,169 bytes (docs/engineering/package-boundary.md).
-  temporal: { declarations: 76_500, sourceMaps: 220_000 },
+  // The controllers of fields, calendars and pickers, whose contracts DOM and Terminal declared before, bring them to
+  // 147,034 bytes (docs/engineering/package-boundary.md).
+  temporal: { declarations: 149_000, sourceMaps: 220_000 },
   // The incremental preserve-lanes masonry splice (`spliceMasonryLanes` and its packed lane assignments) brings the
-  // declarations to 59,750 bytes.
-  virtual: { declarations: 60_000, sourceMaps: 175_000 },
+  // declarations to 59,750 bytes, and the targets beside pinned tracks to 61,176 (docs/engineering/package-boundary.md).
+  virtual: { declarations: 62_000, sourceMaps: 175_000 },
 })
 
 const payloadCategories = Object.freeze(['runtimeJS', 'declarations', 'sourceMaps'])

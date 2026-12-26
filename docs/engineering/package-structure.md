@@ -182,24 +182,29 @@ temporal/
   year-range-picker.ts
   internal/
     temporal.result.ts
-    date-picker-cell.ts
-    period-picker.ts
     reference-date.ts
+    input-kinds.ts        # what an input of a date or a time says about itself
+    segment-input.ts      # one input over the controller of a field
+    range-field.ts        # two inputs over the controller of a range
+    calendar-grid.ts      # the cells, keys and focus of every calendar
+    picker-popup.ts       # the popup around a grid
+    picker-fields.ts      # the inputs of a picker
+    picker-controller.ts  # what a page knows of a picker beside its rules
+    date-pickers.ts       # the pickers of one date or a range of dates
 ```
 
-The internal Temporal support layer contains only DOM-specific controller/result
-adaptation, date-cell projection, browser reference-date capture and period-key
-translation. It does not own portable date arithmetic, selection, availability
-or navigation; those remain in `@sectile/temporal`. Field adapters depend on
-shared DOM text/input primitives, while picker adapters compose the existing
-layer and positioning owners rather than cloning them.
+The controllers of fields, calendars and pickers belong to `@sectile/temporal`:
+its state, its keys by meaning and what each cell is. The internal layer of the
+DOM translates the events of a browser into them, writes attributes, moves the
+focus and captures the date of the browser. Every calendar, with or without a
+popup, is one grid class, and every input of a date or a time one connection
+over the shared text input of `text/field-input.ts`. The kinds of period differ
+in Temporal alone, so the DOM has no second adapter for months and years.
 
-Event listener identities, controlled-state synchronization, visibility,
-position connections, layer bindings and disconnect cleanup remain with their
-existing connections. The regrouping changes physical module targets and
-allowed dependency directions only. It does not create a new listener registry,
-observer, timer, cache or runtime dependency, and the DOM root remains isolated
-from the optional Temporal runtime unless a Temporal subpath is imported.
+A grid keeps the elements of its cells in one weak map, writes only the cells
+that a step changes, and lets go of its listeners in `disconnect`. The DOM root
+remains isolated from the optional Temporal runtime unless a Temporal subpath is
+imported, and a calendar without a popup brings no overlay code.
 
 ## DOM Form ownership
 
@@ -784,26 +789,39 @@ src/
     date-time-range-picker.ts
     time-picker.ts
     range-calendar.ts   # existing high-level aliases
-    period/
-      period.navigation.ts
-      month-picker.ts
-      month-range-picker.ts
-      year-picker.ts
-      year-range-picker.ts
+    period/             # week, month and year pickers and their ranges
   internal/
+    field-format.ts     # digits, spaces and layouts that the formats share
+    field-transition.ts # one field with parts: typing, steps, commit and cancel
+    field-controller.ts
+    range-field.ts      # two fields whose values have an order
+    range-field-controller.ts
+    calendar-policies.ts
+    calendar-search.ts  # the next day, week, month or year that can be chosen
+    calendar-transition.ts
+    calendar-cells.ts   # what a cell of a grid shows
+    calendar-keys.ts
+    picker-fields.ts    # the texts of a picker
+    picker-transition.ts
+    range-picker-transition.ts
+    picker-controller.ts
+    date-picker-controller.ts
     foundation.ts       # result construction
     machine.ts          # existing Core machine-update adapter
 ```
 
-Value owners do not import field state, calendar or picker assemblies. Calendar
-uses date values directly, so it no longer depends on date-field input editing.
+Value owners do not import field state, calendar or picker assemblies. The rules
+of a calendar, `calendar-transition.ts` and what it uses, know only values. A
+calendar control is the picker without a popup and without a text, so the public
+`calendar.ts` makes its controller of the parts that the pickers are made of. It
+imports no picker of a public subpath.
 Fields retain text state, segments, policies and commit/cancel behavior. Each
 field subpath explicitly re-exports only the value APIs that it already exposed;
 for example, the time-range constructors remain exposed by `/time-range-field`,
 not added to `/time-field`. Date-time values compose the lower date/time owners.
 
-Period navigation is shared by month/year adapters without depending on those
-adapters. The range-calendar export is a facade over date-range picker and
+Weeks, months and years are units of one calendar and not calendars of their own;
+the modules of `period/` name the unit and the types. The range-calendar export is a facade over date-range picker and
 calendar operations, not a lower owner that calendar must import. Pickers reuse
 existing field policy types where needed, rather than cloning them. Type-only
 and runtime dependencies remain distinguished by the role gate.
@@ -857,23 +875,22 @@ temporal/
   internal/
     temporal.result.ts # Core controller/facade adaptation for Temporal errors
     reference-date.ts  # construction-time platform date capture
-    temporal.input.ts  # date and period keyboard event translation
+    required-rule.ts   # the option `required` beside the policies
+    time-step.ts       # the keys that step the time of a picker
+    segment-field.ts   # every field with one text or two
+    calendar-control.ts # every calendar and picker
 ```
 
-Field controllers consume the shared Terminal text-input owner. Calendar and
-picker controllers use the existing Temporal domain state and lower result,
-reference-date and keyboard support. Date-range and date-time pickers import
-keyboard translation directly from `internal/input.ts`. The public DatePicker
-entrypoint re-exports the same `toDatePickerEvent`; its controller keeps the
-existing direct `keyEvent` call. Month/year profiles retain their granular
-controller composition, and RangeCalendar retains its DateRangePicker alias.
+The controllers belong to `@sectile/temporal`. A field is one class over the
+shared Terminal value input, a calendar and a picker one class that translates
+keys through `toCalendarKey`, and each public module names its controller, its
+types and its options. A key with Alt or Control, and one that a control does not
+use, is left to the application.
 
-Role rules distinguish fields, calendar and pickers from the three lower
-support owners. Lower support cannot import a controller through either a type
-or runtime edge. Each controller retains its state, controlled-shape checks and
-callback order. Date capture, domain parsing/navigation/grid construction and
-text segmentation keep their existing ownership and bounds. Module relocation
-adds no controller wrapper, runtime module, cache, timer or stream resource.
+Role rules distinguish fields, calendar and pickers from the lower support
+owners. Lower support cannot import a control through either a type or runtime
+edge. State, the checks of controlled values and the order of callbacks belong to
+the controllers of Temporal, which take them from Core.
 
 ## Terminal control support
 
@@ -967,11 +984,11 @@ from peer capabilities or Vue picker components. Public profiles compose their
 selected capability with the shared picker runtime. The reference-date provider
 remains below that runtime and retains its single context key.
 
-Shared native-field, scheduling, presence, host-provider and Form participation
-support stays outside the Temporal family. The migration preserves the existing
-picker context, mounted element map, pending value token, connection lifecycle,
-field refs and provider capture. Module bodies and purity annotations are
-unchanged; only local module references and physical export targets move.
+Shared control connection, scheduling, presence, host-provider and Form
+participation support stays outside the Temporal family. `internal/segment-field.ts`
+and `internal/range-field.ts` make every field from its DOM controller,
+`internal/editing-format.ts` holds the format that a locale gives a text, and
+`internal/picker-inputs.ts` names the inputs of a picker for its capability.
 
 ## Vue Tabular ownership
 
@@ -1046,14 +1063,14 @@ presence without depending on another profile.
 ```text
 overlay/  popup.ts, dialog.ts, alert-dialog.ts, drawer.ts, popover.ts, tooltip.ts
 presence/ presence.ts, conditional-presence.ts
-input/    native-field.ts, native-input.ts, decimal-input.ts
+input/    native-input.ts, native-text-state.ts, decimal-input.ts
 ```
 
 Presence is shared by overlays, ordinary controls and Form/Temporal components.
 The lower bridge owns one DOM presence connection and its reactive lifecycle;
 conditional presence owns its existing keyed element and exit-retention scope.
-The native field factory keeps Form participation and controlled-value handling
-under one owner. Input style and decimal normalization remain independent,
+Every field joins the form and keeps a controlled value through the shared
+control connection of `internal/composite-control.ts`. Input style and decimal normalization remain independent,
 stateless lower helpers. The dependency gate distinguishes these responsibilities
 and rejects imports from lower owners back into public component composition.
 

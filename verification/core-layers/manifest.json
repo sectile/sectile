@@ -61,6 +61,7 @@
     "./selection": { "source": "src/selection.ts" },
     "./interaction": { "source": "src/interaction.ts" },
     "./adapter-runtime": { "source": "src/adapter-runtime.ts" },
+    "./owned-controller": { "source": "src/owned-controller.ts" },
     "./collection-window": { "source": "src/collection-window.ts" },
     "./layer-stack": { "source": "src/layer-stack.ts" },
     "./reorder": { "source": "src/reorder.ts" },

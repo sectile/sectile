@@ -21,6 +21,7 @@
       "runtimeExports": [
         "applyCalendarEvent",
         "calendarID",
+        "createCalendarController",
         "createCalendarMonth",
         "createCalendarMonthList",
         "createCalendarMonthWeeks",
@@ -62,15 +63,13 @@
         "addDateYears",
         "applyDateFieldEvent",
         "compareDateValues",
+        "createDateFieldController",
         "createDateFieldFormat",
         "createDateFieldState",
         "createDateRange",
         "createDateValue",
         "dateDayOfWeek",
-        "dateFieldMaximum",
-        "dateFieldNumericSegment",
         "dateRangeContains",
-        "dateSegmentAt",
         "daysInMonth",
         "differenceInDateDays",
         "formatDateFieldValue",
@@ -79,7 +78,6 @@
         "parseDateFieldValue",
         "parseDateValue",
         "parseLenientDateFieldValue",
-        "reformatDateFieldState",
         "tryCreateDateFieldFormat",
         "tryCreateDateFieldState",
         "tryCreateDateRange",
@@ -98,6 +96,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDatePickerEvent",
+        "createDatePickerController",
         "createDatePickerState",
         "tryCreateDatePickerState"
       ],
@@ -114,8 +113,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDateRangeFieldEvent",
+        "createDateRangeFieldController",
         "createDateRangeFieldState",
-        "reformatDateRangeFieldState",
         "tryCreateDateRangeFieldState"
       ],
       "typeBearing": true,
@@ -131,6 +130,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDateRangePickerEvent",
+        "createDateRangePickerController",
         "createDateRangePickerState",
         "tryCreateDateRangePickerState"
       ],
@@ -149,20 +149,17 @@
         "addDateTimeMilliseconds",
         "applyDateTimeFieldEvent",
         "compareDateTimeValues",
+        "createDateTimeFieldController",
         "createDateTimeFieldFormat",
         "createDateTimeFieldState",
         "createDateTimeRange",
         "createDateTimeValue",
-        "dateTimeFieldMaximum",
-        "dateTimeFieldNumericSegment",
-        "dateTimeSegmentAt",
         "formatDateTimeFieldValue",
         "formatDateTimeRange",
         "formatDateTimeValue",
         "parseDateTimeFieldValue",
         "parseDateTimeValue",
         "parseLenientDateTimeFieldValue",
-        "reformatDateTimeFieldState",
         "tryCreateDateTimeFieldFormat",
         "tryCreateDateTimeFieldState",
         "tryCreateDateTimeRange",
@@ -181,9 +178,11 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDateTimePickerEvent",
+        "createDateTimePickerController",
         "createDateTimePickerState",
         "dateTimeCalendarPolicies",
         "dateTimeChoiceInterval",
+        "dateTimePickerTimeInterval",
         "tryCreateDateTimePickerState"
       ],
       "typeBearing": true,
@@ -200,8 +199,8 @@
       "runtimeExports": [
         "applyDateTimeRangeFieldEvent",
         "createDateTimeRange",
+        "createDateTimeRangeFieldController",
         "createDateTimeRangeFieldState",
-        "reformatDateTimeRangeFieldState",
         "tryCreateDateTimeRange",
         "tryCreateDateTimeRangeFieldState"
       ],
@@ -218,7 +217,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyDateTimeRangePickerEvent",
+        "createDateTimeRangePickerController",
         "createDateTimeRangePickerState",
+        "dateTimeRangePickerTimeInterval",
         "tryCreateDateTimeRangePickerState"
       ],
       "typeBearing": true,
@@ -234,6 +235,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyMonthPickerEvent",
+        "createMonthCalendarController",
+        "createMonthPickerController",
         "createMonthPickerState",
         "createMonthPickerValue",
         "createMonthPickerYear",
@@ -255,6 +258,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyMonthRangePickerEvent",
+        "createMonthRangeCalendarController",
+        "createMonthRangePickerController",
         "createMonthRangePickerState",
         "createMonthRangePickerYear",
         "tryCreateMonthRangePickerState",
@@ -281,6 +286,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyRangeCalendarEvent",
+        "createRangeCalendarController",
         "createRangeCalendarMonth",
         "createRangeCalendarState",
         "tryCreateRangeCalendarMonth",
@@ -301,6 +307,7 @@
         "addTimeMilliseconds",
         "applyTimeFieldEvent",
         "compareTimeValues",
+        "createTimeFieldController",
         "createTimeFieldFormat",
         "createTimeFieldState",
         "createTimeValue",
@@ -309,10 +316,6 @@
         "parseLenientTimeFieldValue",
         "parseTimeFieldValue",
         "parseTimeValue",
-        "reformatTimeFieldState",
-        "timeFieldMaximum",
-        "timeFieldNumericSegment",
-        "timeSegmentAt",
         "tryCreateTimeFieldFormat",
         "tryCreateTimeFieldState",
         "tryCreateTimeValue"
@@ -349,8 +352,8 @@
       "runtimeExports": [
         "applyTimeRangeFieldEvent",
         "createTimeRange",
+        "createTimeRangeFieldController",
         "createTimeRangeFieldState",
-        "reformatTimeRangeFieldState",
         "tryCreateTimeRange",
         "tryCreateTimeRangeFieldState"
       ],
@@ -367,6 +370,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyWeekPickerEvent",
+        "createWeekCalendarController",
+        "createWeekPickerController",
         "createWeekPickerState",
         "createWeekPickerValue",
         "tryCreateWeekPickerState",
@@ -385,6 +390,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyWeekRangePickerEvent",
+        "createWeekRangeCalendarController",
+        "createWeekRangePickerController",
         "createWeekRangePickerState",
         "tryCreateWeekRangePickerState"
       ],
@@ -402,6 +409,8 @@
       "runtimeExports": [
         "MAX_YEAR_PICKER_PAGE_SIZE",
         "applyYearPickerEvent",
+        "createYearCalendarController",
+        "createYearPickerController",
         "createYearPickerPage",
         "createYearPickerPageList",
         "createYearPickerState",
@@ -424,6 +433,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyYearRangePickerEvent",
+        "createYearRangeCalendarController",
+        "createYearRangePickerController",
         "createYearRangePickerPage",
         "createYearRangePickerState",
         "tryCreateYearRangePickerPage",

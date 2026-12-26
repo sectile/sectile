@@ -29,7 +29,7 @@
     {
       "id": "calendar.period-navigation",
       "inherits": "linear-v1",
-      "source": "packages/temporal/src/pickers/period/period.navigation.ts",
+      "source": "packages/temporal/src/internal/calendar-search.ts",
       "benchmarkIDs": ["ISSUE-038:period-navigation-work"],
       "specificationCeiling": "O(sScan)",
       "contract": {
@@ -43,7 +43,7 @@
         "benchmarkIDs": ["ISSUE-038:period-navigation-work"],
         "deterministicWork": ["An all-unavailable three-candidate scan invokes the predicate exactly three times and preserves the original state on rejection."],
         "resourceRationale": "Navigation keeps one candidate date at a time and emits one final highlight update; it materializes no grid or field projection.",
-        "proof": "Temporal computes period-grid strides and scans only canonical first-day or January-1 dates under the explicit scan policy; hosts translate key vocabulary.",
+        "proof": "One search serves days, weeks, months and years. It counts the periods of a unit as positions in a row, looks at each position between its ends at most once and nearest first, and stops at maxScan; hosts translate key vocabulary.",
         "adversarialWitness": "The production month picker with an always-unavailable predicate and maxScan 3 makes exactly three predicate calls and returns calendar-scan-exhausted without modifying the original state.",
         "fullScan": { "allowed": true, "rationale": "Eligibility scans stop at maxScan or the finite civil-date domain; no calendar cell projection is materialized." }
       }
@@ -72,7 +72,7 @@
     {
       "id": "calendar.transition",
       "inherits": "linear-v1",
-      "source": "packages/temporal/src/calendar.ts",
+      "source": "packages/temporal/src/internal/calendar-transition.ts",
       "benchmarkIDs": [
         "VAL-005:calendar-transition-work"
       ],
@@ -86,7 +86,7 @@
         "evidence": ["packages/temporal/tests/algebra/date-laws.test.mjs"],
         "deterministicWork": ["TMP-07 counts exactly maxScan unavailable predicate calls in both directions at ceilings 1, 3, 16, 42, 366, 1000 and 10000; early success stops after three candidates."],
         "resourceRationale": "The reducer retains a single candidate and emits a constant-sized update; visible grid projections are separate operations.",
-        "proof": "applyCalendarEvent validates fixed-size state/policies, performs the requested date arithmetic, then findEligible advances one candidate per iteration up to maxScan or a civil boundary. findEligibleInMonth additionally bounds its search to the requested month. Neither path materializes a week/month/year grid.",
+        "proof": "applyCalendarUnitEvent validates fixed-size state and policies, performs the requested date arithmetic, then findCalendarDate examines one candidate per iteration up to maxScan or the ends of the search. A visit of a month or a year ends its search at that month or year. No path materializes a week, month or year grid.",
         "adversarialWitness": "An all-unavailable policy at year 5000 reaches each requested ceiling without crossing a civil boundary, returns calendar-scan-exhausted and preserves the input state.",
         "fullScan": { "allowed": true, "rationale": "Availability scanning is explicitly bounded by maxScan and the supported date domain, independently of rendered-cell cardinality." }
       }

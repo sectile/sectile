@@ -2802,6 +2802,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./owned-controller:createConfiguredController",
+      "package": "core",
+      "subpath": "./owned-controller",
+      "exportName": "createConfiguredController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./owned-controller:createOwnedController",
+      "package": "core",
+      "subpath": "./owned-controller",
+      "exportName": "createOwnedController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./owned-controller:createOwnedSearch",
+      "package": "core",
+      "subpath": "./owned-controller",
+      "exportName": "createOwnedSearch",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./page-source:EMPTY_PAGE_TRAIL",
       "package": "core",
       "subpath": "./page-source",
@@ -3927,6 +3954,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./text:TextDraftTracker",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "TextDraftTracker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./text:applyTextEvent",
       "package": "core",
       "subpath": "./text",
@@ -4035,6 +4071,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./text:settleTextState",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "settleTextState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./text:slicePlainText",
       "package": "core",
       "subpath": "./text",
@@ -4057,6 +4102,24 @@
       "package": "core",
       "subpath": "./text",
       "exportName": "tryCreateTextSnapshot",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./text:valueFieldIntent",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "valueFieldIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./text:writeTextState",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "writeTextState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5241,6 +5304,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./layout:chartTickPrecision",
+      "package": "chart",
+      "subpath": "./layout",
+      "exportName": "chartTickPrecision",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./layout:createChartPlotLayout",
       "package": "chart",
       "subpath": "./layout",
@@ -5722,6 +5794,15 @@
       "package": "chart",
       "subpath": "./view",
       "exportName": "advanceChartCategoricalGesture",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./view:chartAxisRegion",
+      "package": "chart",
+      "subpath": "./view",
+      "exportName": "chartAxisRegion",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8697,10 +8778,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/calendar:connectCalendar",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "connectCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/calendar:createCalendar",
       "package": "dom",
       "subpath": "./temporal/calendar",
       "exportName": "createCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/calendar:createCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "createCalendarController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8733,28 +8832,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./temporal/calendar:getCalendarGridKey",
-      "package": "dom",
-      "subpath": "./temporal/calendar",
-      "exportName": "getCalendarGridKey",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./temporal/calendar:toCalendarEvent",
-      "package": "dom",
-      "subpath": "./temporal/calendar",
-      "exportName": "toCalendarEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./temporal/calendar:tryCreateCalendar",
       "package": "dom",
       "subpath": "./temporal/calendar",
       "exportName": "tryCreateCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-field:connectDateField",
+      "package": "dom",
+      "subpath": "./temporal/date-field",
+      "exportName": "connectDateField",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8769,10 +8859,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-field:createDateFieldController",
+      "package": "dom",
+      "subpath": "./temporal/date-field",
+      "exportName": "createDateFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-field:formatDateValue",
       "package": "dom",
       "subpath": "./temporal/date-field",
       "exportName": "formatDateValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-field:getDateFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/date-field",
+      "exportName": "getDateFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8814,6 +8922,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-picker:connectDatePicker",
+      "package": "dom",
+      "subpath": "./temporal/date-picker",
+      "exportName": "connectDatePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-picker:createCalendarMonth",
       "package": "dom",
       "subpath": "./temporal/date-picker",
@@ -8850,6 +8967,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-picker:createDatePickerController",
+      "package": "dom",
+      "subpath": "./temporal/date-picker",
+      "exportName": "createDatePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-picker:isCalendarValueAvailable",
       "package": "dom",
       "subpath": "./temporal/date-picker",
@@ -8868,10 +8994,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-range-field:connectDateRangeField",
+      "package": "dom",
+      "subpath": "./temporal/date-range-field",
+      "exportName": "connectDateRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-range-field:createDateRangeField",
       "package": "dom",
       "subpath": "./temporal/date-range-field",
       "exportName": "createDateRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-range-field:createDateRangeFieldController",
+      "package": "dom",
+      "subpath": "./temporal/date-range-field",
+      "exportName": "createDateRangeFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-range-field:getDateRangeFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/date-range-field",
+      "exportName": "getDateRangeFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8895,10 +9048,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-range-picker:connectDateRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "connectDateRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-range-picker:createDateRangePicker",
       "package": "dom",
       "subpath": "./temporal/date-range-picker",
       "exportName": "createDateRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-range-picker:createDateRangePickerController",
+      "package": "dom",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "createDateRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8913,10 +9084,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-time-field:connectDateTimeField",
+      "package": "dom",
+      "subpath": "./temporal/date-time-field",
+      "exportName": "connectDateTimeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-time-field:createDateTimeField",
       "package": "dom",
       "subpath": "./temporal/date-time-field",
       "exportName": "createDateTimeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-field:createDateTimeFieldController",
+      "package": "dom",
+      "subpath": "./temporal/date-time-field",
+      "exportName": "createDateTimeFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8940,6 +9129,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-time-field:getDateTimeFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/date-time-field",
+      "exportName": "getDateTimeFieldInputAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-time-field:getDateTimeFieldPlaceholder",
       "package": "dom",
       "subpath": "./temporal/date-time-field",
@@ -8958,10 +9156,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-time-picker:connectDateTimePicker",
+      "package": "dom",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "connectDateTimePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-time-picker:createDateTimePicker",
       "package": "dom",
       "subpath": "./temporal/date-time-picker",
       "exportName": "createDateTimePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-picker:createDateTimePickerController",
+      "package": "dom",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "createDateTimePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8976,10 +9192,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-time-range-field:connectDateTimeRangeField",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-field",
+      "exportName": "connectDateTimeRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-time-range-field:createDateTimeRangeField",
       "package": "dom",
       "subpath": "./temporal/date-time-range-field",
       "exportName": "createDateTimeRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-range-field:createDateTimeRangeFieldController",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-field",
+      "exportName": "createDateTimeRangeFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-range-field:getDateTimeRangeFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-field",
+      "exportName": "getDateTimeRangeFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9003,10 +9246,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/date-time-range-picker:connectDateTimeRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "connectDateTimeRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-range-picker:connectDateTimeRangePickerDisplay",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "connectDateTimeRangePickerDisplay",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/date-time-range-picker:createDateTimeRangePicker",
       "package": "dom",
       "subpath": "./temporal/date-time-range-picker",
       "exportName": "createDateTimeRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/date-time-range-picker:createDateTimeRangePickerController",
+      "package": "dom",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "createDateTimeRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9039,10 +9309,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/month-picker:connectMonthPicker",
+      "package": "dom",
+      "subpath": "./temporal/month-picker",
+      "exportName": "connectMonthPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/month-picker:createMonthCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/month-picker",
+      "exportName": "createMonthCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/month-picker:createMonthPicker",
       "package": "dom",
       "subpath": "./temporal/month-picker",
       "exportName": "createMonthPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/month-picker:createMonthPickerController",
+      "package": "dom",
+      "subpath": "./temporal/month-picker",
+      "exportName": "createMonthPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9066,10 +9363,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/month-range-picker:connectMonthRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "connectMonthRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/month-range-picker:createMonthRangeCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "createMonthRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/month-range-picker:createMonthRangePicker",
       "package": "dom",
       "subpath": "./temporal/month-range-picker",
       "exportName": "createMonthRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/month-range-picker:createMonthRangePickerController",
+      "package": "dom",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "createMonthRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9093,10 +9417,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/range-calendar:connectRangeCalendar",
+      "package": "dom",
+      "subpath": "./temporal/range-calendar",
+      "exportName": "connectRangeCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/range-calendar:createRangeCalendar",
       "package": "dom",
       "subpath": "./temporal/range-calendar",
       "exportName": "createRangeCalendar",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/range-calendar:createRangeCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/range-calendar",
+      "exportName": "createRangeCalendarController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9111,6 +9453,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/time-field:connectTimeField",
+      "package": "dom",
+      "subpath": "./temporal/time-field",
+      "exportName": "connectTimeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/time-field:createTimeField",
       "package": "dom",
       "subpath": "./temporal/time-field",
@@ -9120,10 +9471,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/time-field:createTimeFieldController",
+      "package": "dom",
+      "subpath": "./temporal/time-field",
+      "exportName": "createTimeFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/time-field:formatTimeValue",
       "package": "dom",
       "subpath": "./temporal/time-field",
       "exportName": "formatTimeValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/time-field:getTimeFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/time-field",
+      "exportName": "getTimeFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9165,10 +9534,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/time-range-field:connectTimeRangeField",
+      "package": "dom",
+      "subpath": "./temporal/time-range-field",
+      "exportName": "connectTimeRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/time-range-field:createTimeRangeField",
       "package": "dom",
       "subpath": "./temporal/time-range-field",
       "exportName": "createTimeRangeField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/time-range-field:createTimeRangeFieldController",
+      "package": "dom",
+      "subpath": "./temporal/time-range-field",
+      "exportName": "createTimeRangeFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/time-range-field:getTimeRangeFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./temporal/time-range-field",
+      "exportName": "getTimeRangeFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9192,10 +9588,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/week-picker:connectWeekPicker",
+      "package": "dom",
+      "subpath": "./temporal/week-picker",
+      "exportName": "connectWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-picker:createWeekCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/week-picker",
+      "exportName": "createWeekCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/week-picker:createWeekPicker",
       "package": "dom",
       "subpath": "./temporal/week-picker",
       "exportName": "createWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-picker:createWeekPickerController",
+      "package": "dom",
+      "subpath": "./temporal/week-picker",
+      "exportName": "createWeekPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9210,10 +9633,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/week-range-picker:connectWeekRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "connectWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-range-picker:createWeekRangeCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "createWeekRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/week-range-picker:createWeekRangePicker",
       "package": "dom",
       "subpath": "./temporal/week-range-picker",
       "exportName": "createWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-range-picker:createWeekRangePickerController",
+      "package": "dom",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "createWeekRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9228,10 +9678,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/year-picker:connectYearPicker",
+      "package": "dom",
+      "subpath": "./temporal/year-picker",
+      "exportName": "connectYearPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/year-picker:createYearCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/year-picker",
+      "exportName": "createYearCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/year-picker:createYearPicker",
       "package": "dom",
       "subpath": "./temporal/year-picker",
       "exportName": "createYearPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/year-picker:createYearPickerController",
+      "package": "dom",
+      "subpath": "./temporal/year-picker",
+      "exportName": "createYearPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9246,10 +9723,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/year-range-picker:connectYearRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "connectYearRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/year-range-picker:createYearRangeCalendarController",
+      "package": "dom",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "createYearRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/year-range-picker:createYearRangePicker",
       "package": "dom",
       "subpath": "./temporal/year-range-picker",
       "exportName": "createYearRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/year-range-picker:createYearRangePickerController",
+      "package": "dom",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "createYearRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9322,6 +9826,15 @@
       "package": "dom",
       "subpath": "./text",
       "exportName": "observeTextInk",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./text:prepareInputs",
+      "package": "dom",
+      "subpath": "./text",
+      "exportName": "prepareInputs",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12279,6 +12792,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:getTabularCellValue",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularCellValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:getTabularGroupStatuses",
       "package": "tabular",
       "subpath": "./model",
@@ -12319,6 +12841,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "getTabularPinOffsets",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularRowKey",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularRowKey",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12792,6 +13323,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./calendar:createCalendarController",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./calendar:createCalendarMonth",
       "package": "temporal",
       "subpath": "./calendar",
@@ -13035,6 +13575,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-field:createDateFieldController",
+      "package": "temporal",
+      "subpath": "./date-field",
+      "exportName": "createDateFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-field:createDateFieldFormat",
       "package": "temporal",
       "subpath": "./date-field",
@@ -13080,37 +13629,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-field:dateFieldMaximum",
-      "package": "temporal",
-      "subpath": "./date-field",
-      "exportName": "dateFieldMaximum",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./date-field:dateFieldNumericSegment",
-      "package": "temporal",
-      "subpath": "./date-field",
-      "exportName": "dateFieldNumericSegment",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "temporal:./date-field:dateRangeContains",
       "package": "temporal",
       "subpath": "./date-field",
       "exportName": "dateRangeContains",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./date-field:dateSegmentAt",
-      "package": "temporal",
-      "subpath": "./date-field",
-      "exportName": "dateSegmentAt",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13188,15 +13710,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-field:reformatDateFieldState",
-      "package": "temporal",
-      "subpath": "./date-field",
-      "exportName": "reformatDateFieldState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "temporal:./date-field:tryCreateDateFieldFormat",
       "package": "temporal",
       "subpath": "./date-field",
@@ -13242,6 +13755,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-picker:createDatePickerController",
+      "package": "temporal",
+      "subpath": "./date-picker",
+      "exportName": "createDatePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-picker:createDatePickerState",
       "package": "temporal",
       "subpath": "./date-picker",
@@ -13269,19 +13791,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-range-field:createDateRangeFieldState",
+      "key": "temporal:./date-range-field:createDateRangeFieldController",
       "package": "temporal",
       "subpath": "./date-range-field",
-      "exportName": "createDateRangeFieldState",
+      "exportName": "createDateRangeFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-range-field:reformatDateRangeFieldState",
+      "key": "temporal:./date-range-field:createDateRangeFieldState",
       "package": "temporal",
       "subpath": "./date-range-field",
-      "exportName": "reformatDateRangeFieldState",
+      "exportName": "createDateRangeFieldState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13300,6 +13822,15 @@
       "package": "temporal",
       "subpath": "./date-range-picker",
       "exportName": "applyDateRangePickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./date-range-picker:createDateRangePickerController",
+      "package": "temporal",
+      "subpath": "./date-range-picker",
+      "exportName": "createDateRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13350,6 +13881,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-time-field:createDateTimeFieldController",
+      "package": "temporal",
+      "subpath": "./date-time-field",
+      "exportName": "createDateTimeFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-time-field:createDateTimeFieldFormat",
       "package": "temporal",
       "subpath": "./date-time-field",
@@ -13381,33 +13921,6 @@
       "package": "temporal",
       "subpath": "./date-time-field",
       "exportName": "createDateTimeValue",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./date-time-field:dateTimeFieldMaximum",
-      "package": "temporal",
-      "subpath": "./date-time-field",
-      "exportName": "dateTimeFieldMaximum",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./date-time-field:dateTimeFieldNumericSegment",
-      "package": "temporal",
-      "subpath": "./date-time-field",
-      "exportName": "dateTimeFieldNumericSegment",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./date-time-field:dateTimeSegmentAt",
-      "package": "temporal",
-      "subpath": "./date-time-field",
-      "exportName": "dateTimeSegmentAt",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13467,15 +13980,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-time-field:reformatDateTimeFieldState",
-      "package": "temporal",
-      "subpath": "./date-time-field",
-      "exportName": "reformatDateTimeFieldState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "temporal:./date-time-field:tryCreateDateTimeFieldFormat",
       "package": "temporal",
       "subpath": "./date-time-field",
@@ -13521,6 +14025,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-time-picker:createDateTimePickerController",
+      "package": "temporal",
+      "subpath": "./date-time-picker",
+      "exportName": "createDateTimePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-time-picker:createDateTimePickerState",
       "package": "temporal",
       "subpath": "./date-time-picker",
@@ -13543,6 +14056,15 @@
       "package": "temporal",
       "subpath": "./date-time-picker",
       "exportName": "dateTimeChoiceInterval",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./date-time-picker:dateTimePickerTimeInterval",
+      "package": "temporal",
+      "subpath": "./date-time-picker",
+      "exportName": "dateTimePickerTimeInterval",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13575,19 +14097,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-time-range-field:createDateTimeRangeFieldState",
+      "key": "temporal:./date-time-range-field:createDateTimeRangeFieldController",
       "package": "temporal",
       "subpath": "./date-time-range-field",
-      "exportName": "createDateTimeRangeFieldState",
+      "exportName": "createDateTimeRangeFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./date-time-range-field:reformatDateTimeRangeFieldState",
+      "key": "temporal:./date-time-range-field:createDateTimeRangeFieldState",
       "package": "temporal",
       "subpath": "./date-time-range-field",
-      "exportName": "reformatDateTimeRangeFieldState",
+      "exportName": "createDateTimeRangeFieldState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13620,10 +14142,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-time-range-picker:createDateTimeRangePickerController",
+      "package": "temporal",
+      "subpath": "./date-time-range-picker",
+      "exportName": "createDateTimeRangePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-time-range-picker:createDateTimeRangePickerState",
       "package": "temporal",
       "subpath": "./date-time-range-picker",
       "exportName": "createDateTimeRangePickerState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./date-time-range-picker:dateTimeRangePickerTimeInterval",
+      "package": "temporal",
+      "subpath": "./date-time-range-picker",
+      "exportName": "dateTimeRangePickerTimeInterval",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13642,6 +14182,24 @@
       "package": "temporal",
       "subpath": "./month-picker",
       "exportName": "applyMonthPickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./month-picker:createMonthCalendarController",
+      "package": "temporal",
+      "subpath": "./month-picker",
+      "exportName": "createMonthCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./month-picker:createMonthPickerController",
+      "package": "temporal",
+      "subpath": "./month-picker",
+      "exportName": "createMonthPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13719,6 +14277,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./month-range-picker:createMonthRangeCalendarController",
+      "package": "temporal",
+      "subpath": "./month-range-picker",
+      "exportName": "createMonthRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./month-range-picker:createMonthRangePickerController",
+      "package": "temporal",
+      "subpath": "./month-range-picker",
+      "exportName": "createMonthRangePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./month-range-picker:createMonthRangePickerState",
       "package": "temporal",
       "subpath": "./month-range-picker",
@@ -13761,6 +14337,15 @@
       "exportName": "applyRangeCalendarEvent",
       "kind": "function",
       "aliasOf": "temporal:./date-range-picker:applyDateRangePickerEvent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./range-calendar:createRangeCalendarController",
+      "package": "temporal",
+      "subpath": "./range-calendar",
+      "exportName": "createRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -13822,6 +14407,15 @@
       "package": "temporal",
       "subpath": "./time-field",
       "exportName": "compareTimeValues",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./time-field:createTimeFieldController",
+      "package": "temporal",
+      "subpath": "./time-field",
+      "exportName": "createTimeFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13894,42 +14488,6 @@
       "package": "temporal",
       "subpath": "./time-field",
       "exportName": "parseTimeValue",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./time-field:reformatTimeFieldState",
-      "package": "temporal",
-      "subpath": "./time-field",
-      "exportName": "reformatTimeFieldState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./time-field:timeFieldMaximum",
-      "package": "temporal",
-      "subpath": "./time-field",
-      "exportName": "timeFieldMaximum",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./time-field:timeFieldNumericSegment",
-      "package": "temporal",
-      "subpath": "./time-field",
-      "exportName": "timeFieldNumericSegment",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "temporal:./time-field:timeSegmentAt",
-      "package": "temporal",
-      "subpath": "./time-field",
-      "exportName": "timeSegmentAt",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14025,19 +14583,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./time-range-field:createTimeRangeFieldState",
+      "key": "temporal:./time-range-field:createTimeRangeFieldController",
       "package": "temporal",
       "subpath": "./time-range-field",
-      "exportName": "createTimeRangeFieldState",
+      "exportName": "createTimeRangeFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "temporal:./time-range-field:reformatTimeRangeFieldState",
+      "key": "temporal:./time-range-field:createTimeRangeFieldState",
       "package": "temporal",
       "subpath": "./time-range-field",
-      "exportName": "reformatTimeRangeFieldState",
+      "exportName": "createTimeRangeFieldState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14065,6 +14623,24 @@
       "package": "temporal",
       "subpath": "./week-picker",
       "exportName": "applyWeekPickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:createWeekCalendarController",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "createWeekCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:createWeekPickerController",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "createWeekPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14115,6 +14691,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./week-range-picker:createWeekRangeCalendarController",
+      "package": "temporal",
+      "subpath": "./week-range-picker",
+      "exportName": "createWeekRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-range-picker:createWeekRangePickerController",
+      "package": "temporal",
+      "subpath": "./week-range-picker",
+      "exportName": "createWeekRangePickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./week-range-picker:createWeekRangePickerState",
       "package": "temporal",
       "subpath": "./week-range-picker",
@@ -14146,6 +14740,24 @@
       "package": "temporal",
       "subpath": "./year-picker",
       "exportName": "applyYearPickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./year-picker:createYearCalendarController",
+      "package": "temporal",
+      "subpath": "./year-picker",
+      "exportName": "createYearCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./year-picker:createYearPickerController",
+      "package": "temporal",
+      "subpath": "./year-picker",
+      "exportName": "createYearPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14227,6 +14839,24 @@
       "package": "temporal",
       "subpath": "./year-range-picker",
       "exportName": "applyYearRangePickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./year-range-picker:createYearRangeCalendarController",
+      "package": "temporal",
+      "subpath": "./year-range-picker",
+      "exportName": "createYearRangeCalendarController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./year-range-picker:createYearRangePickerController",
+      "package": "temporal",
+      "subpath": "./year-range-picker",
+      "exportName": "createYearRangePickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14349,10 +14979,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./calendar:toCalendarEvent",
+      "key": "terminal:./calendar:toCalendarKey",
       "package": "terminal",
       "subpath": "./calendar",
-      "exportName": "toCalendarEvent",
+      "exportName": "toCalendarKey",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14551,15 +15181,6 @@
       "package": "terminal",
       "subpath": "./date-picker",
       "exportName": "createDatePicker",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./date-picker:toDatePickerEvent",
-      "package": "terminal",
-      "subpath": "./date-picker",
-      "exportName": "toDatePickerEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14979,15 +15600,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./month-picker:toMonthPickerEvent",
-      "package": "terminal",
-      "subpath": "./month-picker",
-      "exportName": "toMonthPickerEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:./month-picker:tryCreateMonthPicker",
       "package": "terminal",
       "subpath": "./month-picker",
@@ -15227,7 +15839,7 @@
       "subpath": "./range-calendar",
       "exportName": "createRangeCalendar",
       "kind": "function",
-      "aliasOf": "terminal:./date-range-picker:createDateRangePicker",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -15236,7 +15848,7 @@
       "subpath": "./range-calendar",
       "exportName": "tryCreateRangeCalendar",
       "kind": "function",
-      "aliasOf": "terminal:./date-range-picker:tryCreateDateRangePicker",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -15816,15 +16428,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./year-picker:toYearPickerEvent",
-      "package": "terminal",
-      "subpath": "./year-picker",
-      "exportName": "toYearPickerEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:./year-picker:tryCreateYearPicker",
       "package": "terminal",
       "subpath": "./year-picker",
@@ -16289,7 +16892,7 @@
       "subpath": ".",
       "exportName": "createRangeCalendar",
       "kind": "function",
-      "aliasOf": "terminal:./date-range-picker:createDateRangePicker",
+      "aliasOf": "terminal:./range-calendar:createRangeCalendar",
       "inherits": "public-callable-v1"
     },
     {
@@ -16536,12 +17139,12 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:.:toCalendarEvent",
+      "key": "terminal:.:toCalendarKey",
       "package": "terminal",
       "subpath": ".",
-      "exportName": "toCalendarEvent",
+      "exportName": "toCalendarKey",
       "kind": "function",
-      "aliasOf": "terminal:./calendar:toCalendarEvent",
+      "aliasOf": "terminal:./calendar:toCalendarKey",
       "inherits": "public-callable-v1"
     },
     {
@@ -16560,15 +17163,6 @@
       "exportName": "toComboboxEvent",
       "kind": "function",
       "aliasOf": "terminal:./combobox:toComboboxEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toDatePickerEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toDatePickerEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./date-picker:toDatePickerEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -16596,15 +17190,6 @@
       "exportName": "toListboxEvent",
       "kind": "function",
       "aliasOf": "terminal:./listbox:toListboxEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toMonthPickerEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toMonthPickerEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./month-picker:toMonthPickerEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -16686,15 +17271,6 @@
       "exportName": "toTreeViewEvent",
       "kind": "function",
       "aliasOf": "terminal:./tree-view:toTreeViewEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toYearPickerEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toYearPickerEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./year-picker:toYearPickerEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -17072,7 +17648,7 @@
       "subpath": ".",
       "exportName": "tryCreateRangeCalendar",
       "kind": "function",
-      "aliasOf": "terminal:./date-range-picker:tryCreateDateRangePicker",
+      "aliasOf": "terminal:./range-calendar:tryCreateRangeCalendar",
       "inherits": "public-callable-v1"
     },
     {
@@ -17535,19 +18111,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "virtual:./layout:pointDelta",
+      "key": "virtual:./layout:placedIn",
       "package": "virtual",
       "subpath": "./layout",
-      "exportName": "pointDelta",
+      "exportName": "placedIn",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "virtual:./layout:rectanglesIntersect",
+      "key": "virtual:./layout:pointDelta",
       "package": "virtual",
       "subpath": "./layout",
-      "exportName": "rectanglesIntersect",
+      "exportName": "pointDelta",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -38583,7 +39159,7 @@
       "package": "dom",
       "surface": "hot",
       "id": "temporal.day-focus-entry",
-      "source": "packages/dom/src/temporal/internal/date-picker-cell.ts",
+      "source": "packages/dom/src/temporal/internal/calendar-grid.ts",
       "benchmarkIDs": [
         "ISSUE-138:dom-temporal-day-focus-entry"
       ],
@@ -41607,7 +42183,7 @@
       "package": "temporal",
       "surface": "hot",
       "id": "calendar.period-navigation",
-      "source": "packages/temporal/src/pickers/period/period.navigation.ts",
+      "source": "packages/temporal/src/internal/calendar-search.ts",
       "benchmarkIDs": [
         "ISSUE-038:period-navigation-work"
       ],
@@ -41652,7 +42228,7 @@
           "An all-unavailable three-candidate scan invokes the predicate exactly three times and preserves the original state on rejection."
         ],
         "resourceRationale": "Navigation keeps one candidate date at a time and emits one final highlight update; it materializes no grid or field projection.",
-        "proof": "Temporal computes period-grid strides and scans only canonical first-day or January-1 dates under the explicit scan policy; hosts translate key vocabulary.",
+        "proof": "One search serves days, weeks, months and years. It counts the periods of a unit as positions in a row, looks at each position between its ends at most once and nearest first, and stops at maxScan; hosts translate key vocabulary.",
         "adversarialWitness": "The production month picker with an always-unavailable predicate and maxScan 3 makes exactly three predicate calls and returns calendar-scan-exhausted without modifying the original state.",
         "evidence": [
           "packages/temporal/tests/composites/date-picker.test.mjs",
@@ -41730,7 +42306,7 @@
       "package": "temporal",
       "surface": "hot",
       "id": "calendar.transition",
-      "source": "packages/temporal/src/calendar.ts",
+      "source": "packages/temporal/src/internal/calendar-transition.ts",
       "benchmarkIDs": [
         "VAL-005:calendar-transition-work"
       ],
@@ -41775,7 +42351,7 @@
           "TMP-07 counts exactly maxScan unavailable predicate calls in both directions at ceilings 1, 3, 16, 42, 366, 1000 and 10000; early success stops after three candidates."
         ],
         "resourceRationale": "The reducer retains a single candidate and emits a constant-sized update; visible grid projections are separate operations.",
-        "proof": "applyCalendarEvent validates fixed-size state/policies, performs the requested date arithmetic, then findEligible advances one candidate per iteration up to maxScan or a civil boundary. findEligibleInMonth additionally bounds its search to the requested month. Neither path materializes a week/month/year grid.",
+        "proof": "applyCalendarUnitEvent validates fixed-size state and policies, performs the requested date arithmetic, then findCalendarDate examines one candidate per iteration up to maxScan or the ends of the search. A visit of a month or a year ends its search at that month or year. No path materializes a week, month or year grid.",
         "adversarialWitness": "An all-unavailable policy at year 5000 reaches each requested ceiling without crossing a civil boundary, returns calendar-scan-exhausted and preserves the input state.",
         "evidence": [
           "packages/temporal/tests/algebra/date-laws.test.mjs"

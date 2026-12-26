@@ -448,7 +448,7 @@ async function listRange(page, url) {
   await list.evaluate((element) => { element.scrollTop += 500 })
   await page.waitForTimeout(100)
   await press('October 6, 2026')
-  assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('booking')))), { 'stay.start': '08/31/2026', 'stay.end': '10/06/2026' })
+  assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('booking')))), { 'stay.start': '2026-08-31', 'stay.end': '2026-10-06' })
 }
 
 /** A sheet that becomes a popover and back keeps the month being read. */

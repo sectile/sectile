@@ -83,14 +83,12 @@
         "createYearPicker",
         "createYearRangePicker",
         "toAccordionEvent",
-        "toCalendarEvent",
+        "toCalendarKey",
         "toComboboxEffect",
         "toComboboxEvent",
-        "toDatePickerEvent",
         "toDisclosureEvent",
         "toListboxEffect",
         "toListboxEvent",
-        "toMonthPickerEvent",
         "toRadioGroupEvent",
         "toTabsEffect",
         "toTabsEvent",
@@ -100,7 +98,6 @@
         "toTreeGridEvent",
         "toTreeViewEffect",
         "toTreeViewEvent",
-        "toYearPickerEvent",
         "tryCreateAccordion",
         "tryCreateAlertDialog",
         "tryCreateCalendar",
@@ -228,7 +225,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createCalendar",
-        "toCalendarEvent",
+        "toCalendarKey",
         "tryCreateCalendar"
       ],
       "typeBearing": true,
@@ -368,7 +365,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createDatePicker",
-        "toDatePickerEvent",
         "tryCreateDatePicker"
       ],
       "typeBearing": true,
@@ -690,7 +686,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createMonthPicker",
-        "toMonthPickerEvent",
         "tryCreateMonthPicker"
       ],
       "typeBearing": true,
@@ -1247,7 +1242,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createYearPicker",
-        "toYearPickerEvent",
         "tryCreateYearPicker"
       ],
       "typeBearing": true,
