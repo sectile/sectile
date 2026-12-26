@@ -29,6 +29,15 @@ test('terminal layer scope owns topmost dismissal and descendant close order', (
   assert.equal(scope.state.layers.length, 0)
 })
 
+test('each terminal layer that closes with another one hears why it closed itself', () => {
+  const closed = [], scope = createLayerStack()
+  const open = (layer) => scope.open({ layer, close: (reason) => closed.push([layer.id, reason]) })
+  open({ id: 'dialog', mode: 'modal', dismissOnInteractOutside: true })
+  open({ id: 'tooltip', parentID: 'dialog', mode: 'tooltip', dismissOnInteractOutside: false })
+  assert.equal(scope.dismissTop('interact-outside'), true)
+  assert.deepEqual(closed, [['tooltip', 'ancestor-closed'], ['dialog', 'interact-outside']])
+})
+
 for (const [label, firstError] of [
   ['Error', new Error('deepest close failed')],
   ['undefined', undefined],

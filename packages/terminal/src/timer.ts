@@ -48,14 +48,16 @@ export function tryCreateTimer(options: TimerOptions = {}): Result<FacadeConnect
   return createFacadeConnection(options, (connected: TimerOptions): Result<TimerConnection> => {
     const controller = createTimerController(connected)
     return controller.ok
-      ? { ok: true, value: new TerminalTimer({ ...connected, controller: controller.value }, toTimerEvent) }
+      ? { ok: true, value: new TerminalTimer({ ...connected, controller: controller.value }, (input, state) =>
+          toTimerEvent(input, state.running || state.valueMs !== (connected.startMs ?? 0))) }
       : controller
   })
 }
 
-function toTimerEvent({ key, altKey, ctrlKey }: TerminalKeyboardInput): TimerEvent | null {
+/** An Escape in a timer that has not begun is left to what is around it. */
+function toTimerEvent({ key, altKey, ctrlKey }: TerminalKeyboardInput, begun: boolean): TimerEvent | null {
   if (altKey === true || ctrlKey === true) return null
-  return key === 'space' ? 'toggle' : key === 'r' ? 'restart' : key === 'escape' ? 'reset' : null
+  return key === 'space' ? 'toggle' : key === 'r' ? 'restart' : key === 'escape' && begun ? 'reset' : null
 }
 
 class TerminalTimer extends TerminalControl<TimerEvent, TimerState, TimerCommand, TimerController> implements TimerConnection {

@@ -76,8 +76,9 @@ for (const { name, create, change, value, field } of [
         assert.equal(updates, 1)
         assert.equal(proposals, 1)
         assert.equal(control.update(false).ok, true)
-        assert.deepEqual(snapshots.at(-1), [revision + 1, false])
-        assert.equal(updates, 2)
+        // A value that the control has already makes no new revision.
+        assert.deepEqual(snapshots.at(-1), synchronize ? [3, false] : [1, false])
+        assert.equal(updates, synchronize ? 2 : 1)
         control.destroy()
       }
     }

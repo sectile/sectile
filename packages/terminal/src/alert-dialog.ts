@@ -1,22 +1,25 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import { applyAlertDialogEvent, tryCreateAlertDialogState, type AlertDialogCommand, type AlertDialogEvent, type AlertDialogState } from '@sectile/core/alert-dialog'
-import { createTerminalPopup, type TerminalPopupConnection } from './overlay/popup-control.js'
-export interface AlertDialogOptions { readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly onOpenChange?: (open: boolean) => void; readonly onInitialFocus?: () => void; readonly onFocusRestore?: () => void; readonly onAnnounce?: () => void; readonly onUpdate?: () => void }
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import {
+  createAlertDialogController, type AlertDialogControllerOptions, type AlertDialogEvent, type AlertDialogState,
+} from '@sectile/core/alert-dialog'
+import { unwrap } from '@sectile/core/result'
+import { connectValueControl, popupKeys, type TerminalUpdateOptions, type TerminalValueConnection } from './scalar/value-control.js'
+
+export interface AlertDialogOptions extends AlertDialogControllerOptions, TerminalUpdateOptions {}
 
 export type AlertDialogOpenChangeHandler = NonNullable<AlertDialogOptions['onOpenChange']>
 export type AlertDialogInitialFocusHandler = NonNullable<AlertDialogOptions['onInitialFocus']>
 export type AlertDialogFocusRestoreHandler = NonNullable<AlertDialogOptions['onFocusRestore']>
 export type AlertDialogAnnounceHandler = NonNullable<AlertDialogOptions['onAnnounce']>
 export type AlertDialogUpdateHandler = NonNullable<AlertDialogOptions['onUpdate']>
-export type AlertDialogConnection = TerminalPopupConnection<AlertDialogState, AlertDialogEvent>
-export function createAlertDialog(o: AlertDialogOptions = {}): FacadeConnection<AlertDialogConnection> {
-  return unwrap(tryCreateAlertDialog(o))
+export type AlertDialogConnection = TerminalValueConnection<AlertDialogState, AlertDialogEvent, boolean>
+
+export function createAlertDialog(options: AlertDialogOptions = {}): FacadeConnection<AlertDialogConnection> {
+  return unwrap(tryCreateAlertDialog(options))
 }
 
-export function tryCreateAlertDialog(o: AlertDialogOptions = {}): Result<FacadeConnection<AlertDialogConnection>> {
-  return createFacadeConnection(o, (o) => tryCreateAlertDialogConnection(o))
+export function tryCreateAlertDialog(options: AlertDialogOptions = {}): Result<FacadeConnection<AlertDialogConnection>> {
+  return createFacadeConnection(options, (options) =>
+    connectValueControl(createAlertDialogController(options, popupKeys), options))
 }
-
-function tryCreateAlertDialogConnection(o: AlertDialogOptions = {}): Result<AlertDialogConnection> { return createTerminalPopup<AlertDialogState, AlertDialogEvent, AlertDialogCommand>({ controlled: o.open !== undefined, initial: tryCreateAlertDialogState(o.open ?? o.defaultOpen ?? false), reducer: applyAlertDialogEvent, create: tryCreateAlertDialogState, read: (s) => s.open, close: 'close', interaction: o, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : c.type === 'request-focus-restore' ? o.onFocusRestore?.() : o.onAnnounce?.(), onUpdate: o.onUpdate }) }

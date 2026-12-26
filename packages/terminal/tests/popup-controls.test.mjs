@@ -1,4 +1,39 @@
-import assert from'node:assert/strict';import test from'node:test';import{unwrap}from'@sectile/core/result';import{createDialog}from'../.verification-dist/dialog.js';import{createDrawer}from'../.verification-dist/drawer.js';import{createPopover}from'../.verification-dist/popover.js';import{createAlertDialog}from'../.verification-dist/alert-dialog.js';import{createTooltip}from'../.verification-dist/tooltip.js';test('terminal popup facades own escape and command delivery',()=>{let restored=0;const d=createDialog({defaultOpen:true,onFocusRestore:()=>restored++});d.handleKeyboardInput({key:'escape'});assert.equal(restored,1);const p=createPopover({defaultOpen:true});p.handleKeyboardInput({key:'escape'});assert.equal(p.getSnapshot().state.open,false);let announced=0;const a=createAlertDialog({onAnnounce:()=>announced++});a.handleEvent('open');assert.equal(announced,1);const t=createTooltip();t.handleEvent('open');t.handleKeyboardInput({key:'escape'});assert.equal(t.getSnapshot().state.open,false)});test('terminal drawer preserves its side through open reconciliation',()=>{const drawer=createDrawer({defaultOpen:true,side:'left'});assert.equal(drawer.getSnapshot().state.side,'left');drawer.handleEvent({type:'set-side',side:'right'});drawer.handleKeyboardInput({key:'escape'});assert.deepEqual(drawer.getSnapshot().state,{open:false,side:'right'})})
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createAlertDialog } from '../.verification-dist/alert-dialog.js'
+import { createDialog } from '../.verification-dist/dialog.js'
+import { createDisclosure } from '../.verification-dist/disclosure.js'
+import { createDrawer } from '../.verification-dist/drawer.js'
+import { createPopover } from '../.verification-dist/popover.js'
+import { createTooltip } from '../.verification-dist/tooltip.js'
+
+test('a terminal drawer keeps its side when it closes, and takes another one while it is disabled', () => {
+  const drawer = createDrawer({ defaultOpen: true, side: 'left', disabled: true })
+  assert.equal(drawer.state.side, 'left')
+  assert.equal(drawer.send({ type: 'set-side', side: 'right' }), true)
+  assert.equal(drawer.handleKeyboardInput({ key: 'escape' }), true, 'what is open can always be closed')
+  assert.deepEqual(drawer.state, { open: false, side: 'right' })
+  assert.equal(drawer.send('open'), false)
+})
+
+test('a terminal disclosure that is disabled or read-only stays as it is', () => {
+  for (const policy of [{ disabled: true }, { readOnly: true }]) {
+    const disclosure = createDisclosure({ defaultOpen: true, ...policy })
+    assert.equal(disclosure.handleKeyboardInput({ key: 'space' }), false)
+    assert.equal(disclosure.send('close'), false)
+    assert.equal(disclosure.state.open, true)
+  }
+})
+
+test('a terminal popup that closes for a reason gives the focus back only when nobody chose another place', () => {
+  const restored = []
+  for (const reason of [undefined, 'escape', 'focus-leave', 'ancestor-closed']) {
+    const dialog = createDialog({ defaultOpen: true, onFocusRestore: () => restored.push(reason) })
+    dialog.send(reason === undefined ? 'close' : { type: 'set-open', open: false, reason })
+    assert.equal(dialog.state.open, false)
+  }
+  assert.deepEqual(restored, [undefined, 'escape'])
+})
 
 for (const { name, create, opening, closing } of [
   { name: 'Popover', create: createPopover, opening: ['focus'], closing: ['restore'] },
@@ -10,7 +45,7 @@ for (const { name, create, opening, closing } of [
   test(`terminal ${name} drains committed commands and observers before the callback errors escape in order`, () => {
     for (const open of [true, false]) {
       const commands = open ? opening : closing
-      for (const firstPhase of [...commands, 'change']) {
+      for (const firstPhase of ['change', ...commands]) {
         for (const failure of [new Error('first callback failed'), undefined, null]) {
           const trace = [], thrown = []
           const fail = (error) => { thrown.push(error); throw error }
@@ -44,7 +79,7 @@ for (const { name, create, opening, closing } of [
           )
           assert.ok(Object.is(thrown[0], failure))
           assert.equal(control.state.open, open)
-          assert.deepEqual(trace, [...commands, 'change', `observer:1:${open}`, 'later:1', 'update'])
+          assert.deepEqual(trace, ['change', ...commands, `observer:1:${open}`, 'later:1', 'update'])
           control.destroy()
         }
       }
@@ -73,19 +108,20 @@ for (const { name, create, opening, closing } of [
         else assert.equal(control.send('open'), true)
         const revision = synchronize ? 2 : 1
         assert.deepEqual(snapshots, [[revision, synchronize]])
-        assert.deepEqual(effects, opening)
+        assert.deepEqual(effects, synchronize ? opening : [], 'a popup that its owner keeps closed takes no focus')
         assert.equal(updates, 1)
         assert.equal(control.state.open, synchronize)
         assert.equal(control.update(false).ok, true)
-        assert.deepEqual(snapshots.at(-1), [revision + 1, false])
-        assert.equal(updates, 2)
+        // A value that the control has already makes no new revision.
+        assert.deepEqual(snapshots.at(-1), synchronize ? [3, false] : [1, false])
+        assert.equal(updates, synchronize ? 2 : 1)
         control.destroy()
       }
     }
   })
 
   test(`terminal ${name} leaves rejected transitions unpublished`, () => {
-    for (const policy of [{}, { disabled: true }, { readOnly: true }]) {
+    for (const policy of [{}, { disabled: true }]) {
       const trace = []
       const control = create({
         ...policy,
@@ -98,7 +134,7 @@ for (const { name, create, opening, closing } of [
       const initial = control.getSnapshot()
       assert.equal(control.send('invalid'), false)
       assert.equal(control.handleKeyboardInput({ key: 'tab' }), false)
-      if (policy.disabled || policy.readOnly) assert.equal(control.send('open'), false)
+      if (policy.disabled) assert.equal(control.send('open'), false)
       assert.equal(control.update(true).ok, false)
       assert.equal(control.getSnapshot(), initial)
       assert.deepEqual(trace, [])
