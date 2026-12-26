@@ -57,6 +57,8 @@ Read `dirty` and `touched` from a `FormField` slot when UI depends on one answer
 
 `dirty` compares the control's current value with its baseline and clears when the value returns to that baseline. `touched` records interaction separately. Native and Sectile controls follow the same rule when they participate through `FormField`.
 
+It does not matter who changed the value: one that the application writes through `v-model` or a prop makes the field `dirty` as well. A component of your own that keeps the value of a plain `<input>` to itself should register it with [`useNativeInputFormControl()`](./custom-controls.md#one-native-input-or-textarea). Otherwise Form notices a value set inside that component only at the next input event or submission.
+
 ## Nested field names
 
 Use a segment array when the submitted value should have an object or array shape.

@@ -24,7 +24,7 @@ Tabular의 정렬, 필터, 페이지 변경은 현재 DOM 행을 재배열하는
 | `query.filters` | `filter[status]=active&q=mina` |
 | page access | `page=3&pageSize=25` |
 | window access | `offset=200&limit=80` |
-| `expansion.expandedGroupIDs` | `expanded=commerce,platform` |
+| `expansion` | `expanded=commerce,platform` |
 | source/query revision | cache key 또는 If-Match 계열 header |
 
 comparator와 predicate 문자열의 실제 의미는 source와 서버가 공유하는 응용 프로그램 계약입니다. Tabular가 임의의 locale 비교나 검색 문법을 강제하지 않습니다.
@@ -51,30 +51,22 @@ parameter 이름은 `param`으로 정하지 않으면 열의 ID입니다. 목록
 
 ## response envelope 만들기
 
-서버 결과를 바로 controller에 넣지 말고 요청 정보를 다시 포함한 view response로 만듭니다.
+서버 결과를 바로 controller에 넣지 말고 요청 정보를 다시 포함한 view response로 만듭니다. `createTabularViewResponse`가 요청 정보를 옮겨 적고, 행에 없는 column은 빈 셀로 채웁니다.
 
 ```ts
-return {
-  protocolVersion: request.protocolVersion,
-  requestID: request.requestID,
-  sourceGeneration: request.sourceGeneration,
-  queryRevision: request.queryRevision,
-  expansionRevision: request.expansionRevision,
-  viewRevision: payload.viewRevision,
-  access: request.access,
-  matchingLeafCount: { kind: 'known', value: payload.total },
-  visibleRowCount: { kind: 'known', value: payload.rows.length },
+import { createTabularViewResponse } from '@sectile/tabular/source'
+
+return createTabularViewResponse(request, {
+  columns,
   rows: payload.rows,
-  columnSchema: {
-    revision: request.columnSchemaRevision,
-    columns: payload.columns,
-    headers: payload.headers ?? [],
-  },
-  removedRowIDs: [],
-}
+  // 이 페이지의 행 수가 아니라 모든 페이지의 행 수입니다.
+  total: payload.total,
+})
 ```
 
-이 envelope 덕분에 응답 순서가 뒤바뀌거나 다른 profile/schema의 데이터가 와도 부분적으로 섞이지 않고 원자적으로 거부됩니다.
+이 envelope 덕분에 응답 순서가 뒤바뀌거나 다른 profile/schema의 데이터가 와도 부분적으로 섞이지 않고 원자적으로 거부됩니다. 만들어진 응답에서 `visibleRowCount`는 모든 페이지의 행 수이고 `matchingLeafCount`는 조건에 맞는 record 수입니다. 두 값은 group을 표시할 때만 다르므로, group을 다루는 source는 `total` 대신 두 값을 따로 적습니다. 받은 행의 개수를 `visibleRowCount`로 적으면 표가 언제나 한 페이지로 끝납니다.
+
+`removedRowIDs`에는 사라진 행을 적습니다. 표는 그 행을 선택, commit, 펼친 detail에서 지웁니다. 모든 행을 가진 source는 대신 응답에 `hasRow(rowID)`를 함께 줄 수 있습니다. 앞의 source에 있던 행이 새 source에 없으면 사라진 행으로 봅니다. client source가 이렇게 동작합니다.
 
 ## loading, empty, error, retry
 
@@ -116,13 +108,13 @@ Page는 번호가 있는 화면과 전체 개수가 필요한 목록에 적합�
 
 source가 전체 행 수를 몰라도 됩니다. `visibleRowCount: { kind: 'unknown' }`과 함께 `pageInfo`에 `hasNextPage`, 그리고 다음에 받고 싶은 `nextCursor`와 `previousCursor`를 담아 응답합니다. 이때 `getTabularPageNavigation(snapshot)`(Vue controller의 `pagination`)은 `total`을 `null`로 두고 지금까지 알게 된 페이지를 `firstPage`부터 `pageCount`까지 알려 줍니다. 그중 마지막이 목록의 끝이면 `ended`가 참입니다. 전체 개수를 알 때도 모를 때도 pager에 이 값을 그대로 넘깁니다.
 
-응답에 없는 내용은 같은 query의 앞선 응답에서 이어받습니다. 그래서 전체 개수를 첫 페이지에서만 알려 줘도 됩니다. 앞선 응답과 어긋나면 새 응답을 따릅니다. 앞의 페이지가 모두 꽉 차 있었다면 목록의 끝에서 전체 개수도 알게 됩니다. 응답한 페이지 안에서 전체 개수가 끝나는데 행 수가 맞지 않으면 실제로 온 행을 따릅니다. 서버가 개수를 세는 시점과 행을 읽는 시점이 다르기 때문입니다. 스스로 어긋나는 응답은 거부합니다. 요청보다 많은 행을 보내거나, 전체 개수로는 뒤에 행이 더 있는데 페이지를 다 채우지 않거나, 다음 페이지가 있다면서 그 cursor를 빠뜨린 경우입니다.
+응답에 없는 내용은 같은 query의 앞선 응답에서 이어받습니다. 그래서 전체 개수를 첫 페이지에서만 알려 줘도 됩니다. 앞선 응답과 어긋나면 새 응답을 따릅니다. 앞의 페이지가 모두 꽉 차 있었다면 목록의 끝에서 전체 개수도 알게 됩니다. 응답한 페이지 안에서 전체 개수가 끝나는데 행 수가 맞지 않으면 실제로 온 행을 따릅니다. 서버가 개수를 세는 시점과 행을 읽는 시점이 다르기 때문입니다. 스스로 어긋나는 응답은 거부합니다. 요청보다 많은 행을 보내거나, 전체 개수로는 뒤에 행이 더 있는데 페이지를 다 채우지 않거나, 다음 페이지가 있다면서 그 cursor를 빠뜨린 경우입니다. cursor로 받은 페이지는 꽉 차지 않아도 되고 전체 개수도 응답에 적힌 대로 받아들입니다. 앞 페이지에서 행이 늘거나 줄면 뒤의 행이 밀리므로, 다음 페이지가 있는지는 다음 cursor로만 판단합니다.
 
 페이지 request에는 `access.cursor`가 들어 있습니다. 1페이지와 cursor를 쓰지 않는 source에서는 `null`입니다. 응답에 cursor가 한 번이라도 있었으면 Tabular는 그 페이지의 cursor를 받은 경우에만 요청하고, 그렇지 않으면 `cursor-unavailable`로 실패합니다. cursor는 최대 `limits.maxRetainedCursors`(64)개를 보관하며 현재 페이지에서 먼 것부터 버립니다.
 
 `set-page` event는 페이지를 옮기고, `set-items-per-page`는 페이지당 행 수를 바꾸면서 보고 있던 첫 행이 든 페이지에 머무릅니다. cursor로 이동하는 source는 1페이지부터 다시 시작합니다. 보고 있던 페이지가 없어졌다는 응답을 받으면, 전체 개수를 알 때는 마지막 페이지로, 모를 때는 한 페이지 앞으로 간 뒤 그것도 없으면 1페이지로 옮깁니다. 기다리던 페이지를 취소하면 화면에 있는 페이지로 돌아갑니다.
 
-조건에 맞는 모든 행을 내보낼 때는 표가 읽는 방식 그대로 source를 읽습니다. page 접근에서는 앞 페이지의 cursor를 넘기며 한 페이지씩, window 접근에서는 window 단위로 요청합니다. 한 번에 `chunkSize`행씩 요청하므로 source는 자기만의 크기가 아니라 요청에 적힌 페이지 크기로 응답해야 합니다. window의 전체 개수는 행을 새로 읽기 전까지 이어집니다. 다시 불러오거나 펼침 상태가 바뀌면 응답이 다시 알려 줄 때까지 모르는 상태가 됩니다.
+조건에 맞는 모든 행을 내보낼 때는 표가 읽는 방식 그대로 source를 읽습니다. page 접근에서는 앞 페이지의 cursor를 넘기며 한 페이지씩, window 접근에서는 window 단위로 요청합니다. 한 번에 `chunkSize`행씩 요청하므로 source는 자기만의 크기가 아니라 요청에 적힌 페이지 크기로 응답해야 합니다. source가 알려 준 전체 개수보다 적은 행을 받으면 내보내기는 `interchange-failed`로 실패합니다. window의 전체 개수는 행을 새로 읽기 전까지 이어집니다. 다시 불러오거나 펼침 상태가 바뀌면 응답이 다시 알려 줄 때까지 모르는 상태가 됩니다.
 
 가상화는 source가 아닙니다. 필요한 경우 소비자가 설치한 `@sectile/virtual`이 승인된 visible row의 배치만 맡습니다. 자세한 경계는 [선택적 가상화](./virtual.md)를 참고하세요.
 

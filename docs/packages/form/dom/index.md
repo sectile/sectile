@@ -93,7 +93,7 @@ const unsubscribe = form.subscribe(({ state }) => {
 
 `dirty` means that at least one participant's current value differs from its baseline. It returns to `false` when every value returns to that baseline. `touched` records interaction separately and may stay `true` even when `dirty` is `false`.
 
-Lifecycle metadata is grouped as `state.validation` (`generation`, `status`, `trigger`, and `intent`) and `state.submission` (`generation`, `status`, `count`, and `failure`). A submission `failure` reports a failed save without making the fields invalid. Server `issues` remain the validation channel for rejected values.
+Lifecycle metadata is grouped as `state.validation` (`generation`, `status`, `trigger`, and `intent`) and `state.submission` (`generation`, `status`, `count`, and `failure`). A submission `failure` reports a failed save without making the fields invalid. Server `issues` remain the validation channel for rejected values. `state.revalidation` names the intent of the last failed check while its corrections are still being checked, and is `null` otherwise.
 
 A validation callback issue may include `relatedPaths` in addition to its primary `path`. A managed-submission server issue uses the participant IDs `fieldID` and `relatedFieldIds`. In either case, the issue appears once in the summary while all matched participants become invalid. Changing the value of a primary or related participant clears a server issue; changing an unrelated participant does not.
 
@@ -171,6 +171,8 @@ form.reinitialize({
   },
 })
 ```
+
+When the application renders its values later than it calls `reinitialize()`, pass `onReinitialize` to `createForm()`. Form calls it after it took the baseline; once the values are in place, `refreshParticipant(id, 'baseline')` takes the value of one participant again.
 
 Use `reset()` when controls should return to their defaults. Use `reinitialize()` when the current values should stay on screen and count as saved. The `FormConnection` type in `@sectile/dom/form` lists the preservation options and related state.
 

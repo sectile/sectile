@@ -17,6 +17,8 @@ DOM-dependent sizes such as wrapped text, image ratios, and expanded content bec
 
 `generation` identifies the layout that produced a measurement. State accepts measurements whose generation matches the current layout.
 
+A measured size stays with its ID until the element is measured again, also when the value behind the ID or the size policy changes. `createAxisMeasurementResolver()` says nothing about an element without extent, such as a row inside a hidden panel, so a list that is hidden and shown again keeps its sizes. An owner that sets another state keeps the sizes the observer has already told and the layout has not read yet.
+
 ## Anchor and `scrollDelta`
 
 The anchor contains a stable ID and its relative viewport position. If a row before the viewport changes size or a new item is inserted, Sectile compares that ID's old and new coordinates. The difference becomes `scrollDelta`, which the DOM connection applies to the actual scroll position.

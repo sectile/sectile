@@ -114,7 +114,11 @@ const validate = (values: Record<string, unknown>) => ({
 </FormRoot>
 ```
 
-`validateOn` controls the first interactive check. `revalidateOn` controls when a field that already has an error is checked again. Submission always performs the complete validation pass.
+`validateOn` controls the first interactive check. `revalidateOn` controls when a corrected form is checked again after a failed check, until it is valid, submitted, reset, or reinitialized. Submission always performs the complete validation pass.
+
+A value that the application changes, for instance through `v-model`, is checked like one a person typed.
+
+`validate` and `schema` may be written inline. Each check uses the function of the latest render, and a render alone neither clears the messages nor ends a running submission. Adding or removing either one starts the checks anew.
 
 ## One issue related to several fields
 

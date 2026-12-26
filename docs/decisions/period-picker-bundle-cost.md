@@ -1,5 +1,7 @@
 # Period picker consumer cost
 
+> Superseded in part on 2026-12-26. Temporal now has one search, one transition and one controller for calendars of days, weeks, months and years, and the DOM hosts read them. The private period kernel and the period host adapters that this decision kept out of the date pickers no longer exist, so a date picker carries no second set of rules and nothing of a period picker's own entry. The closure guard names those entries instead. The measurements below describe the packages of 2026-09-08; the recorded consumer baseline holds the present ones.
+
 Accepted on 2026-09-08 for issues #38/#41 after the user delegated resolution of the measured functionality/closure tradeoff. This decision covers the eight DOM/Vue month/year scalar/range named consumers and both existing bundlers. It does not authorize changes to unrelated budgets or to the comparison formula.
 
 ## Implementation and consumer impact

@@ -28,7 +28,7 @@ const definition = {
 } satisfies ChartDefinition<(typeof revenue)[number]>
 ```
 
-`field`에는 각 데이터 객체의 속성 이름을 적습니다. 선 레이어는 자신이 쓸 두 축을 ID로 가리킵니다. 시간 축에는 유효한 `Date`나 밀리초 단위의 유한한 숫자를 전달하세요. 날짜 문자열은 앱에서 먼저 변환해야 시간대 처리 방식을 분명하게 유지할 수 있습니다.
+`field`에는 각 데이터 객체의 속성 이름을 적습니다. 선 레이어는 자신이 쓸 두 축을 ID로 가리킵니다. 시간 축에는 유효한 `Date`나, `Date`가 담을 수 있는 범위의 밀리초 숫자를 전달하세요. 날짜 문자열은 앱에서 먼저 변환해야 시간대 처리 방식을 분명하게 유지할 수 있습니다.
 
 ## 각 데이터에 안정적인 ID 붙이기
 
@@ -49,6 +49,8 @@ Y 값이 명시적으로 `null`인 곳에서 선을 끊으려면 `missing: 'brea
 다음 X 위치까지 앞선 값을 유지하려면 `interpolation: 'step-after'`를 지정하세요. Vue에서는 `interpolation="step-after"`를 쓸 수 있습니다. 결측 구간에서 선을 끊는 옵션과 함께 사용할 수 있으며, 보이는 계단선이 대표 항목 한도를 넘으면 투영 오류가 반환됩니다.
 
 연속 또는 시간 X축과 선형 Y축 사이의 범위는 `band` 레이어로 표시합니다. 각 관측값에 `lower`와 `upper`를 지정하며, 한쪽 값이 `null`인 곳에서 밴드가 끊어집니다. Vue에서는 `ChartBand`로 선언하고, 선택한 관측값의 상한과 하한은 `getChartDatumInfo`로 읽을 수 있습니다.
+
+로그 축의 눈금은 10의 거듭제곱입니다. 보이는 범위에 거듭제곱이 둘도 없으면 각 거듭제곱의 2배와 5배도 눈금으로 쓰고, 더 좁은 범위에서는 딱 떨어지는 값을 씁니다. 이런 축에 놓인 히트맵 셀은 축에 그려지는 거리의 가운데에서 만납니다.
 
 미리 계산한 다섯 수치로 상자수염 그림을 그리려면 `box` 레이어나 Vue의 `ChartBoxPlot`을 쓰세요. 각 행의 `summary`는 `[lowerWhisker, q1, median, q3, upperWhisker]` 순서입니다. 상자, 중앙값, 수염은 같은 ID를 쓰고, 이상치는 같은 축에 별도 ID로 산점도를 추가해 표시합니다.
 
@@ -126,6 +128,10 @@ revenue.value = response.points
 Vue에서는 큰 데이터 배열을 `shallowRef`에 두는 편이 알맞습니다. 레이어가 여러 개라면 데이터가 바뀌지 않은 레이어의 배열은 같은 참조로 유지하세요.
 
 Vue를 쓰지 않는다면 레이어의 데이터를 바꾼 뒤 `controller.replaceDefinition(nextDefinition)`을 호출합니다. 이 메서드는 결과 객체를 반환하므로 새 데이터가 잘못됐을 때 기존 차트를 그대로 유지할 수 있습니다.
+
+앱이 선택, 커서, 표시 범위도 관리한다면 지금 값을 데이터와 함께 전달하세요. 예를 들어 `controller.replaceDefinition(nextDefinition, { controlled: { selection, view } })`처럼 씁니다. 사라진 데이터를 가리키는 값은 남아 있는 것만 남기므로 데이터 갱신을 막지 않습니다. 범주 축은 범주가 모두 사라졌다가 나중에 다시 생겨도 됩니다.
+
+`createChartController`나 `createChartDefinition`에 지정한 한도는 차트에 남습니다. `replaceChartDefinition`도 같은 한도를 씁니다.
 
 `ChartModel`과 `ChartPatch`는 데이터 원본이 이미 차트용 증분 작업을 만드는 경우를 위한 고급 API입니다. 대부분의 앱은 축 범위까지 다시 계산해 주는 정의 방식을 쓰면 됩니다.
 

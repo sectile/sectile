@@ -14,6 +14,7 @@ The adapters in `@sectile/tabular/virtual` lay out the entries of a projection, 
 - A grid is that row layout plus one horizontal Linear layout over its columns (start, center and end in projection order). A cell sits where its row and its column meet, so memory follows the loaded entries plus the columns. It does not follow the number of cells, and there is no cell ceiling to raise.
 - A detail row is an ordinary variable-extent row keyed `detail:${parentRowID}`. It scrolls with its parent, is measured like any row, and is not a separate layer.
 - An unloaded or evicted range of a window is one entry keyed `gap:${start}:${count}`, as tall as the rows it stands for (an open range of unknown total counts a fixed number of rows). Appending a block replaces the gap with its rows, and the scroll position of the rows below follows their keys.
+- A row is keyed by its ID. A row whose ID itself starts with `detail:`, `gap:` or `row:` is keyed `row:${rowID}`, so it cannot be taken for one of the entries above. `getTabularVirtualRowKey(entry)` gives the key of an entry, and the locators take row IDs.
 - Merged cells are one region over their tracks and there are no covered cells to render. A merged cell reaching into the window keeps its owner row rendered, and its block size is the sum of the extents of the rows and details it covers.
 - Pinned start and end columns are never windowed. They stay sticky inside the scrollport, and only the center columns are windowed, with the room left out standing in as a margin.
 
@@ -93,7 +94,7 @@ adapter.locateCell({ rowID: 'user-42', columnID: 'name' })
 
 - `adapter.state.rows` and `adapter.state.columns` with `adapter.rowStrategy` and `adapter.columnStrategy` are the two layouts a Virtual host consumes. A table adapter exposes `state` and `strategy` for its single row layout. The cross extent of each layout is unbounded, because each layout plans only its own axis.
 - `reconcile*VirtualAdapter` carries measured extents across a projection change by key and returns the mutations to apply.
-- `planTabularVirtualWindow` turns the two plans into the rows to render (plan rows, retained rows and merged-cell owners) and the room around the center columns. `planTabularVirtualAccess` aligns that plan to window blocks, and `measureTabularVirtualSpan` gives a merged cell its block extent.
+- `planTabularVirtualWindow` turns the two plans and the `layouts` they came from into the rows to render (plan rows, retained rows and merged-cell owners) and the room around the center columns. A retained row brings only itself; between a merged cell's owner and the row it reaches, a table also renders the rows in between. `planTabularVirtualAccess` aligns that plan to window blocks, and `measureTabularVirtualSpan` gives a merged cell its block extent.
 - `locateCell` finds a covered cell at its owner and answers null when the row or column is not projected.
 
 ## Cost

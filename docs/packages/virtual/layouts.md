@@ -13,6 +13,8 @@ Use a track grid when rows and columns are both independently large. Scrolling i
 
 A track grid manages row heights and column widths separately. Spanning regions can occupy multiple tracks in the same coordinate system. In Vue, connect `trackGridLayoutStrategy` to `VirtualizerRoot`.
 
+The partitioned track grid in `@sectile/virtual/partitioned-track-grid-layout` adds tracks pinned to the start and the end of each axis. A pinned track follows the viewport the way a sticky element does and stays within the grid, so the end tracks of a grid shorter than its viewport lie directly after the last center track. The anchor is a cell between the pinned tracks, and a scroll target is placed beside them and not beneath them. `replace-row-tracks` and `replace-column-tracks` keep what was measured for a track that remains and take an exact extent when the new track carries one.
+
 For a product-card grid that only flows vertically, `VirtualGrid` is the smaller API. Give it a responsive `lanePolicy`, for example `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`, to derive lane geometry from the effective surface width.
 
 ## Masonry

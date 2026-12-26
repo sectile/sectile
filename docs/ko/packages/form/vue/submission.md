@@ -159,7 +159,7 @@ const resetControlledValues = () => { enabled.value = true }
 </template>
 ```
 
-Reset 처리가 끝나면 그 결과값이 새로운 변경 기준이 됩니다.
+Reset 처리가 끝나고 그 안에서 애플리케이션이 바꾼 값까지 렌더링되면 그 결과값이 새로운 변경 기준이 됩니다. `reinitialize()`를 호출하면서 함께 바꾼 값도 마찬가지입니다.
 
 ## reset과 reinitialize 선택하기
 

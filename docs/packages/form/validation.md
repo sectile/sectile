@@ -24,4 +24,6 @@ An issue may target one primary field and additional related fields. It appears 
 
 Changing a field clears server issues related to that value; unrelated input does not. `validateOn` and `revalidateOn` decide when interactive checks run, while submission always performs the complete validation pass.
 
+After a check fails, every correction is checked again at the moments `revalidateOn` names, until the form is valid, submitted, reset, or reinitialized. Such a check is not a submission: it raises no submission count, keeps server issues of unchanged fields, and never moves the focus. Leaving a field without changing it keeps the results and any check that is still running.
+
 For template code and message composition, see [Vue validation and errors](./vue/validation.md). For an existing HTML form, configure validation through [DOM forms](./dom/index.md) and the `@sectile/dom/form` type declarations.

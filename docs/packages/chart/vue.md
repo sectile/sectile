@@ -126,6 +126,8 @@ The default slot exposes current `state`, `projection`, and `definition` values 
 
 For a controlled request, Vue publishes the latest committed snapshot first, then runs the generic command callback, then publishes the owner proposal. `ChartRoot` publishes that proposal through the matching `update:*` event. `useChart()` writes the controlled ref in the same post-command phase and then runs its state-specific `on*Change` callback. Command callbacks therefore observe the previously accepted controlled value, while state-specific change callbacks observe the proposed owner value. Controlled ownership is fixed for the component lifetime; remount to change a prop between controlled and uncontrolled ownership. A callback error does not skip the remaining matching publication phases, and imperative composables rethrow the first synchronous callback error after publication completes.
 
+When new data or a new value of the owner is refused, the chart keeps what it showed and `onError` receives the reason, both on `ChartRoot` and in the options of `useChart()`. Without `onError` the error goes to Vue's error handler.
+
 `ChartRoot` also routes DOM projection failures to its existing `onError` prop. An initial projection failure prevents the DOM connection from becoming usable. If a later projection fails, the last successful projection remains rendered until a future refresh succeeds. A `dom.onProjectionError` callback, when supplied, runs at the DOM boundary before the same failure is passed to `ChartRoot.onError`.
 
 Use `ChartProvider` or `createChartComponents(controller)` only when one controller must be shared across several chart roots or component subtrees.

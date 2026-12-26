@@ -76,9 +76,21 @@ if (hit?.kind === 'datum') {
 
 For a normal mark, the result contains the record ID. A summary cell represents several records, so it returns a count, source-value bounds, and reduction instead of inventing one ID. Show that distinction in the tooltip.
 
-Hits are ordered from nearest to farthest; a later layer wins a distance tie. One query returns at most 256 hits.
+Hits are ordered from nearest to farthest; a later layer wins a distance tie, and within a layer of marks that cover each other, such as bubbles, the one painted last does. One query returns at most 256 hits.
+
+In a chart that mixes marks, a dot or a density cell is found first when the pointer is within 8 pixels of it. Otherwise the area of a bar, a slice, or a cell answers, then the nearest observation of a line. A line and a bar of an ordinary bar layer answer for the whole column they stand for, whatever `radius` you pass. A slice whose value is zero is never found.
+
+For a tooltip that follows a column, call `queryChartColumn(projection.value, { x, y, previousLayerIndex })`. It picks the observation of a line nearest in X and then the series nearest to the pointer, including an observation between two gaps.
 
 Sectile prepares its lookup structure on the first query. If the first hover must respond with no setup delay, call `prepareChartProjectionQueries(projection.value)` after a successful projection.
+
+## Leave room around bars
+
+A bar fills its category slot. Set `body` on a bar layer when the bars should be narrower: `ratio` is the share of the slot, `maximum` a width in CSS pixels, and `gap` the space between neighbouring grouped bars. The projected rectangles, the picture, and the hit area all follow it. In Vue, pass `:body="{ ratio: 0.8, maximum: 32 }"` to `ChartBar`.
+
+## Write axis texts that differ
+
+`chartTickPrecision(axis, ticks)` from `@sectile/chart/layout` says how much of a value the text of an axis has to show so that no two neighbouring ticks read the same. For numbers it returns the decimals and the step between the ticks; for moments, whether the day belongs to the text and the finest part of the clock that differs. Format the ticks with your own `Intl` formatter from there.
 
 ## Draw reference lines and bands
 

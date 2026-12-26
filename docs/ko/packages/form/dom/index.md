@@ -93,7 +93,7 @@ const unsubscribe = form.subscribe(({ state }) => {
 
 `dirty`는 하나 이상의 participant 값이 기준값과 다르다는 뜻입니다. 모든 값을 원래대로 돌리면 다시 `false`가 됩니다. `touched`는 조작 여부를 따로 기록하므로 `dirty`가 `false`여도 `true`로 남을 수 있습니다.
 
-생명주기 메타데이터는 `state.validation`(`generation`, `status`, `trigger`, `intent`)과 `state.submission`(`generation`, `status`, `count`, `failure`)으로 묶여 있습니다. 제출 `failure`는 저장 실패를 나타내지만 필드를 무효로 만들지 않습니다. 서버가 값을 거부했다면 validation 채널인 `issues`를 사용합니다.
+생명주기 메타데이터는 `state.validation`(`generation`, `status`, `trigger`, `intent`)과 `state.submission`(`generation`, `status`, `count`, `failure`)으로 묶여 있습니다. 제출 `failure`는 저장 실패를 나타내지만 필드를 무효로 만들지 않습니다. 서버가 값을 거부했다면 validation 채널인 `issues`를 사용합니다. `state.revalidation`은 검증에 실패한 뒤 고친 내용을 다시 검사하는 동안 실패한 검사의 의도를 나타내며, 그 밖에는 `null`입니다.
 
 검증 callback 이슈 하나는 주 `path`와 함께 `relatedPaths`를 가질 수 있습니다. 관리형 제출의 서버 이슈는 participant ID인 `fieldID`와 `relatedFieldIds`를 사용합니다. 두 경우 모두 summary에는 한 번만 나타나지만 일치하는 participant는 모두 무효가 됩니다. 주 participant나 관련 participant의 값이 바뀌면 서버 이슈가 해제되고, 무관한 participant 변경에는 남아 있습니다.
 
@@ -171,6 +171,8 @@ form.reinitialize({
   },
 })
 ```
+
+`reinitialize()`를 호출한 뒤에야 애플리케이션이 값을 렌더링한다면 `createForm()`에 `onReinitialize`를 전달하세요. Form은 기준값을 기록한 뒤 이 함수를 호출합니다. 값이 화면에 반영되면 `refreshParticipant(id, 'baseline')`으로 해당 participant의 기준값을 다시 기록합니다.
 
 컨트롤을 기본값으로 되돌리려면 `reset()`, 화면의 현재 값을 유지한 채 저장된 상태로 확정하려면 `reinitialize()`를 사용하세요. 유지 옵션과 관련 상태는 `@sectile/dom/form`의 `FormConnection` 타입에서 확인할 수 있습니다.
 

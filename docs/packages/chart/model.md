@@ -28,7 +28,7 @@ const definition = {
 } satisfies ChartDefinition<(typeof revenue)[number]>
 ```
 
-The `field` values refer to properties on each record. The line layer then names the two axes it uses. For a temporal axis, pass a valid `Date` or a finite epoch-millisecond number. Parse date strings in your application so its time-zone rules stay explicit.
+The `field` values refer to properties on each record. The line layer then names the two axes it uses. For a temporal axis, pass a valid `Date` or an epoch-millisecond number a `Date` can hold. Parse date strings in your application so its time-zone rules stay explicit.
 
 ## Give each record a stable ID
 
@@ -111,6 +111,8 @@ Use `interpolation: 'step-after'` to hold each value until the following X posit
 
 Use a `band` layer to show a range along a continuous or temporal X axis and a linear Y axis. Each knot supplies `lower` and `upper` values. A `null` bound breaks the band. `ChartBand` is the Vue declaration, and `getChartDatumInfo` exposes the bounds of the original knot returned by a hit.
 
+The ticks of a logarithmic axis are powers of ten. Where fewer than two of them lie in the visible range, the axis also shows 2 and 5 times each power, and closer still round values. Cells of a heatmap on such an axis meet halfway as the axis draws them.
+
 Use a `box` layer or Vue `ChartBoxPlot` to display precomputed five-number summaries. Supply `[lowerWhisker, q1, median, q3, upperWhisker]` as each record's `summary`. The box, median and whiskers share one ID. For outliers, add a scatter layer on the same axes with separate IDs.
 
 Set `size` on an exact scatter layer or `ChartScatter` to draw bubbles. Pass `getValue` and optionally `maximumRadius` (24 CSS pixels by default) and `domainMaximum`. Radius grows with the square root of the normalized value, so bubble area tracks size. Values above the domain maximum saturate, and zero values produce no visible circle.
@@ -126,6 +128,10 @@ revenue.value = response.points
 In Vue, keep large record collections in a `shallowRef`. If a chart has several layers, preserve the array reference for layers whose data did not change.
 
 Outside Vue, call `controller.replaceDefinition(nextDefinition)` after replacing a layer's data. The method returns a result so the application can keep the previous chart when the new data is invalid.
+
+When the application also holds a selection, a cursor, or a view, pass its present values with the data: `controller.replaceDefinition(nextDefinition, { controlled: { selection, view } })`. Values that name a removed record are reduced to what is left instead of holding back the data. A categorical axis may lose all its categories and get them back later.
+
+The limits given to `createChartController` or `createChartDefinition` stay with the chart. `replaceChartDefinition` keeps them.
 
 `ChartModel` and `ChartPatch` are advanced APIs for systems that already produce incremental chart operations. Most applications should use definitions so Sectile can recalculate axes when values change.
 

@@ -24,7 +24,7 @@ Your server API can use any names, but transform query and access explicitly so 
 | `query.filters` | `filter[status]=active&q=mina` |
 | page access | `page=3&pageSize=25`, plus `cursor=<token>` for cursor sources |
 | window access | `offset=200&limit=80` |
-| `expansion.expandedGroupIDs` | `expanded=commerce,platform` |
+| `expansion` | `expanded=commerce,platform` |
 | source/query revision | cache key or If-Match-style header |
 
 The source and server define comparator and predicate semantics. Tabular does not impose a locale comparator or search language.
@@ -51,30 +51,22 @@ A parameter takes the id of its column unless `param` names it. A list repeats i
 
 ## Build a response envelope
 
-Wrap server data with the request identity before synchronizing it.
+Wrap server data with the request identity before synchronizing it. `createTabularViewResponse` echoes that identity and gives each column that a row leaves out an empty cell.
 
 ```ts
-return {
-  protocolVersion: request.protocolVersion,
-  requestID: request.requestID,
-  sourceGeneration: request.sourceGeneration,
-  queryRevision: request.queryRevision,
-  expansionRevision: request.expansionRevision,
-  viewRevision: payload.viewRevision,
-  access: request.access,
-  matchingLeafCount: { kind: 'known', value: payload.total },
-  visibleRowCount: { kind: 'known', value: payload.rows.length },
+import { createTabularViewResponse } from '@sectile/tabular/source'
+
+return createTabularViewResponse(request, {
+  columns,
   rows: payload.rows,
-  columnSchema: {
-    revision: request.columnSchemaRevision,
-    columns: payload.columns,
-    headers: payload.headers ?? [],
-  },
-  removedRowIDs: [],
-}
+  // The rows on all pages, not the rows of this one.
+  total: payload.total,
+})
 ```
 
-This envelope prevents out-of-order responses or mismatched profile/schema data from being partially merged.
+This envelope prevents out-of-order responses or mismatched profile/schema data from being partially merged. In the response that it makes, `visibleRowCount` counts the rows of every page and `matchingLeafCount` the records that match; they differ only while groups are shown, so a grouped source names both in place of `total`. A `visibleRowCount` of the rows that came would make every table one page long.
+
+`removedRowIDs` names rows that are gone, and the table lets go of them in its selection, commits, and open details. A source that has all of its rows at hand can give `hasRow(rowID)` with the response instead: a row that the source before held and this one does not counts as removed. The client source does so.
 
 ## Loading, empty, error, and retry
 
@@ -116,13 +108,13 @@ Page access suits numbered navigation. Window access suits infinite scrolling or
 
 A source does not have to know how many rows exist. Answer `visibleRowCount: { kind: 'unknown' }` and add `pageInfo` to the response: `hasNextPage`, and the `nextCursor` and `previousCursor` the source wants to be called with. The controller then does not treat the missing total as a synchronization failure, `aria-rowcount` is `-1`, and `getTabularPageNavigation(snapshot)` (the `pagination` ref of the Vue controllers) reports `total` as `null` with the pages that are known so far: `firstPage` to `pageCount`, and `ended` once the last of them is the last page. A pager takes these values as they are, for a known and for an unknown total.
 
-What an answer leaves out still holds from an earlier one of the same query, so a total that comes with the first page only counts the pages after it. An answer that contradicts what an earlier one told is right. The end of the list tells the total when every page before it was full. Where a total ends on the very page that is answered, the rows that came decide, because a server counts at another moment than it reads. An answer that contradicts itself is refused: more rows than were asked for, a page that is not full although its own total goes on after it, or cursors that do not name the page that follows.
+What an answer leaves out still holds from an earlier one of the same query, so a total that comes with the first page only counts the pages after it. An answer that contradicts what an earlier one told is right. The end of the list tells the total when every page before it was full. Where a total ends on the very page that is answered, the rows that came decide, because a server counts at another moment than it reads. An answer that contradicts itself is refused: more rows than were asked for, a page that is not full although its own total goes on after it, or cursors that do not name the page that follows. A page that came by a cursor need not be full, and its total is taken as it is told: rows that arrive or leave on the pages before move the ones after, so only the next cursor tells whether a page follows.
 
 A page request carries `access.cursor`. It is `null` for page 1 and for sources that never return cursors. Once a response carried cursors, Tabular asks for a page only with a cursor it was given for that page; a jump to any other page fails with `cursor-unavailable` instead of guessing. At most `limits.maxRetainedCursors` (64) cursors are kept; the farthest pages are dropped first. Cursors are bound to the source generation, query revision and page size, so a new query starts again from page 1.
 
 The event `set-page` goes to a page and `set-items-per-page` changes the page size, which keeps the first row of the page in view; a source that pages by cursor starts over at page 1. When an answer shows that the page is not there any more, Tabular goes to the last page of a known total, or one page back and then to page 1 without one. Canceling a page that is awaited goes back to the page that is shown.
 
-An export of all matching rows reads the source the way the table does: page by page for page access, each page with the cursor of the one before, and by windows for window access. It asks for `chunkSize` rows at a time, so a source has to answer the page size of the request and not one of its own.
+An export of all matching rows reads the source the way the table does: page by page for page access, each page with the cursor of the one before, and by windows for window access. It asks for `chunkSize` rows at a time, so a source has to answer the page size of the request and not one of its own. An export that got fewer rows than the total that the source told fails with `interchange-failed`.
 
 ### Appending windows
 

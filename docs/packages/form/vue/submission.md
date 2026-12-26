@@ -159,7 +159,7 @@ const resetControlledValues = () => { enabled.value = true }
 </template>
 ```
 
-After the reset callbacks finish, the resulting values become the dirty baseline.
+After the reset callbacks finish and the application has rendered the values it set in them, the resulting values become the dirty baseline. The same applies to values set together with a call of `reinitialize()`.
 
 ## Reset or reinitialize?
 

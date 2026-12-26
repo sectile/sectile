@@ -105,7 +105,7 @@ const panel = useTemplateRef<HTMLElement>('panel')
 </style>
 ```
 
-The accepted target forms are `'root'`, `'document'`, `HTMLElement`, `Document`, and `null`. Explicit `null` means no physical target is connected; it does not fall back to root mode. Omitting the prop keeps the default `'root'` behavior.
+The accepted target forms are `'root'`, `'document'`, `HTMLElement`, `Document`, and `null`. Explicit `null` means no physical target is connected; it does not fall back to root mode. Changed items are still laid out and rendered for the last viewport, or for `initialViewport` before the first connection. Omitting the prop keeps the default `'root'` behavior.
 
 ## Declarative components
 
@@ -117,6 +117,8 @@ The accepted target forms are `'root'`, `'document'`, `HTMLElement`, `Document`,
 | `VirtualSpatial` | Application-positioned canvas | `getRect`, `getZIndex`, `sizeOwnership` |
 
 Grid and Masonry accept either a fixed lane policy such as `{ kind: 'fixed', count: 4, gap: 12 }` or a responsive policy such as `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`. Their responsive geometry comes from the projected surface-local viewport, so vertical page movement alone does not repack lanes. Spatial rectangles also remain surface-local when the page or external scrollport moves.
+
+`getID` receives the item alone, because an ID names the item and not its place. `getRect` and `getZIndex` also receive the index, and are asked again for every later item when an insertion or a removal moves the indexes.
 
 All four high-level components use `items`, `getID`, the same `scrollport` target vocabulary, and the named `header`, `item`, `empty`, and `footer` slots. Their exposed contract is shared: `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, and `flush()`. `scrollToID()` delegates physical scrolling to the selected host; applications do not translate page coordinates themselves.
 

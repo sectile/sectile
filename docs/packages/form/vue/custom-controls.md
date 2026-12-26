@@ -85,7 +85,7 @@ provideFormControlOwner()
 
 `provideFormControlOwner()` prevents nested buttons or Sectile controls from registering as separate answers for the same `FormField`.
 
-`getValue()` supplies the snapshot used for `dirty`. Return a stable primitive or an immutable value that represents the whole answer. If the control needs domain-specific equality, provide `isValueEqual()` as well:
+`getValue()` supplies the snapshot used for `dirty`. Form reads it after an event of the control and after each update of the component that called the composable, so a value the application changes counts as well. Return a stable primitive or an immutable value that represents the whole answer: a new object each time looks like a change each time. If the control needs domain-specific equality, provide `isValueEqual()` as well:
 
 ```ts
 const participation = useCompositeFormControl({

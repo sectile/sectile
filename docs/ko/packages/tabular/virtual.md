@@ -14,6 +14,7 @@ pnpm add @sectile/vue @sectile/tabular @sectile/virtual vue
 - 그리드는 그 행 layout에 열(projection 순서의 start, center, end)을 가로 Linear layout으로 더한 것입니다. 셀은 행과 열이 만나는 자리에 놓이므로 메모리는 셀 수가 아니라 불러온 entry와 열 수를 따릅니다. 올려야 할 셀 상한도 없습니다.
 - detail 행은 `detail:${parentRowID}` key를 가진 일반적인 가변 높이 행입니다. 부모 행과 함께 스크롤되고 다른 행처럼 측정되며 별도의 layer가 아닙니다.
 - window에서 아직 불러오지 않았거나 비운 구간은 `gap:${start}:${count}` key를 가진 entry 하나이고, 높이는 그 구간이 대신하는 행의 합입니다. 전체 개수를 모르는 열린 구간은 정해진 개수의 행으로 계산합니다. 블록이 이어 붙으면 gap이 실제 행으로 바뀌고, 아래 행의 스크롤 위치는 key를 따라갑니다.
+- 행의 key는 행 ID입니다. ID가 `detail:`, `gap:`, `row:`로 시작하는 행의 key는 `row:${rowID}`이므로 위의 entry와 섞이지 않습니다. entry의 key는 `getTabularVirtualRowKey(entry)`로 얻고, locator에는 행 ID를 전달합니다.
 - 병합한 셀은 트랙 위의 영역 하나이며, 가려진 셀은 렌더링하지 않습니다. 병합한 셀이 window 안으로 이어지면 그 시작 행도 계속 렌더링하고, 블록 높이는 가린 행과 detail의 높이를 합한 값입니다.
 - 시작과 끝에 고정한 열은 window에서 제외하지 않습니다. 스크롤 영역 안에서 sticky로 남고 가운데 열만 windowing하며, 렌더링하지 않은 열의 자리는 margin이 대신합니다.
 
@@ -93,7 +94,7 @@ adapter.locateCell({ rowID: 'user-42', columnID: 'name' })
 
 - `adapter.state.rows`, `adapter.state.columns`와 `adapter.rowStrategy`, `adapter.columnStrategy`가 Virtual host가 쓰는 두 layout입니다. 표 adapter는 행 layout 하나를 `state`와 `strategy`로 제공합니다. 각 layout은 자기 축만 계획하므로 반대 축의 크기에는 상한이 없습니다.
 - `reconcile*VirtualAdapter`는 projection이 바뀔 때 측정한 extent를 key로 이어 주고, 적용할 mutation을 반환합니다.
-- `planTabularVirtualWindow`는 두 계획을 렌더링할 행(계획에 든 행, 유지하는 행, 병합 셀의 시작 행)과 가운데 열 주변의 여백으로 바꿉니다. `planTabularVirtualAccess`는 그 계획을 window 블록에 맞추고, `measureTabularVirtualSpan`은 병합 셀의 block 크기를 계산합니다.
+- `planTabularVirtualWindow`는 두 계획과 그 계획이 나온 `layouts`를 받아 렌더링할 행(계획에 든 행, 유지하는 행, 병합 셀의 시작 행)과 가운데 열 주변의 여백으로 바꿉니다. 유지하는 행은 그 행만 렌더링합니다. 표에서는 병합 셀의 시작 행과 그 셀이 닿는 행 사이의 행도 함께 렌더링합니다. `planTabularVirtualAccess`는 그 계획을 window 블록에 맞추고, `measureTabularVirtualSpan`은 병합 셀의 block 크기를 계산합니다.
 - `locateCell`은 가려진 셀을 그 셀을 덮는 병합 셀의 위치로 찾고, 행이나 열이 projection에 없으면 null을 반환합니다.
 
 ## 비용

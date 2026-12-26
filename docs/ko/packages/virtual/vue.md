@@ -103,7 +103,7 @@ const panel = useTemplateRef<HTMLElement>('panel')
 </style>
 ```
 
-지원하는 대상은 `'root'`, `'document'`, `HTMLElement`, `Document`, `null`입니다. 명시적인 `null`은 물리 scrollport가 연결되지 않은 상태를 뜻하며 root 모드로 되돌아가지 않습니다. prop을 생략하면 기본값인 `'root'`를 사용합니다.
+지원하는 대상은 `'root'`, `'document'`, `HTMLElement`, `Document`, `null`입니다. 명시적인 `null`은 물리 scrollport가 연결되지 않은 상태를 뜻하며 root 모드로 되돌아가지 않습니다. 이때도 바뀐 항목은 마지막 viewport를 기준으로, 한 번도 연결한 적이 없으면 `initialViewport`를 기준으로 배치하고 렌더링합니다. prop을 생략하면 기본값인 `'root'`를 사용합니다.
 
 ## 선언형 컴포넌트
 
@@ -115,6 +115,8 @@ const panel = useTemplateRef<HTMLElement>('panel')
 | `VirtualSpatial` | 앱이 좌표를 정하는 캔버스 | `getRect`, `getZIndex`, `sizeOwnership` |
 
 Grid와 Masonry의 lane은 `{ kind: 'fixed', count: 4, gap: 12 }`처럼 개수를 고정하거나 `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`처럼 surface 너비에 맞춰 정할 수 있습니다. 반응형 배치는 투영된 surface-local viewport를 기준으로 하므로 페이지가 세로로 이동하기만 해서는 lane을 다시 배치하지 않습니다. Spatial의 사각형 좌표도 페이지나 외부 scrollport가 움직여도 surface-local 좌표로 남습니다.
+
+ID는 자리가 아니라 항목의 이름이므로 `getID`에는 항목만 전달합니다. `getRect`와 `getZIndex`에는 index도 전달하며, 항목을 넣거나 빼서 index가 달라지면 그 뒤의 모든 항목에 대해 다시 호출합니다.
 
 네 상위 컴포넌트는 모두 `items`, `getID`, 같은 `scrollport` 대상 형식과 `header`, `item`, `empty`, `footer` 슬롯을 사용합니다. 노출 계약도 `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, `flush()`로 통일되어 있습니다. `scrollToID()`의 실제 스크롤은 선택한 호스트가 처리하므로 애플리케이션에서 페이지 좌표로 다시 변환하지 않습니다.
 

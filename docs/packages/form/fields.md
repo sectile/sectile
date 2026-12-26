@@ -22,6 +22,8 @@ See [Vue fields and controls](./vue/fields.md) for template examples. See [DOM f
 
 Wrapping a control does not replace `v-model`, a native input value, or your application store. Form compares the current value with its baseline to derive `dirty`. `touched` records interaction separately, so it may stay `true` after the value returns to its baseline.
 
+A value counts as changed whoever changed it: a person, or the application that owns it. The Vue components notice both. In a DOM form, call `refreshParticipant()` after the application writes to a control.
+
 Named native controls still participate in browser `FormData` even when Form does not track their metadata. Register a field when it also needs Form issues, dirty tracking, or invalid-focus recovery.
 
 ## Field paths and groups

@@ -85,7 +85,7 @@ provideFormControlOwner()
 
 `provideFormControlOwner()`는 하위 버튼이나 Sectile 컨트롤이 같은 `FormField`의 별도 답으로 등록되지 않게 합니다.
 
-`getValue()`는 `dirty`를 계산할 때 비교할 값을 제공합니다. 컨트롤의 답 전체를 나타내는 원시값이나 변경 불가능한 값을 반환하세요. 별도의 비교 규칙이 필요하다면 `isValueEqual()`도 전달합니다.
+`getValue()`는 `dirty`를 계산할 때 비교할 값을 제공합니다. Form은 컨트롤에서 이벤트가 일어난 뒤, 그리고 composable을 호출한 컴포넌트가 업데이트된 뒤에 이 값을 읽습니다. 애플리케이션이 바꾼 값도 이때 반영됩니다. 컨트롤의 답 전체를 나타내는 원시값이나 변경 불가능한 값을 반환하세요. 호출할 때마다 새 객체를 만들면 매번 값이 바뀐 것으로 봅니다. 별도의 비교 규칙이 필요하다면 `isValueEqual()`도 전달합니다.
 
 ```ts
 const participation = useCompositeFormControl({
