@@ -203,9 +203,13 @@ generation; omitting the token cannot bypass stale-response protection. A null t
 the replacement answers no request: the pending one stays open and the revision may stay.
 
 `layer-stack` gives every trigger-owned popup one deterministic ownership order.
-Nested layers form a contiguous parent chain, only the top layer handles dismissal, and an
-ancestor close propagates through descendants in reverse stack order. DOM popup controls
-share one manager per document; terminal applications use an explicit stack per scope.
+A layer opens above its parent, which is open already; several layers may share one parent.
+A dismissal closes the topmost visible layer or nothing. It passes only a tooltip that does
+not take it, since a tooltip describes something below it. The topmost visible modal leaves
+input to itself and to the layers opened from it. An ancestor close propagates through
+descendants in reverse stack order. A layer that moves to another parent keeps its place in
+the order of opening. DOM popup controls share one manager per document; terminal
+applications use an explicit stack per scope.
 
 `reorder` separates host hit-testing from semantic placement. Sequence moves use stable
 identities and preserve the exact identity permutation. Tree moves additionally validate

@@ -87,6 +87,6 @@ For a domain of `n` items, `s` selected identities, and `d` disabled identities,
 
 ## Disabled and readonly
 
-Disabled components leave the interaction sequence and reject user mutation. Readonly components remain available for focus and reading while rejecting value changes. Closing is always allowed: a choice popup or a date picker that is open while its control becomes disabled still closes with Escape, with a press outside, or from code, and does not open again. Host packages project those distinctions through their native conventions.
+Disabled components leave the interaction sequence and reject user mutation. Readonly components remain available for focus and reading while rejecting value changes. Closing an overlay is always allowed: a dialog, a menu, a choice popup or a date picker that is open while its control becomes disabled still closes with Escape, with a press outside, or from code, and does not open again. Host packages project those distinctions through their native conventions.
 
 A disabled item keeps the value it holds. A person can neither choose nor drop it, and clearing several values leaves it chosen. Name disabled items in the `disabledItems` of the control, so that the arrow keys pass over them as well.

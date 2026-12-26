@@ -116,6 +116,8 @@ const release = useControlledOverlay({
 
 `closeOnFocusLeave`는 모달이 아닐 때만 동작합니다. 다른 창으로 전환한 것은 포커스가 나간 것으로 보지 않습니다.
 
+Escape와 바깥 누르기는 맨 위 오버레이 하나만 닫습니다. 툴팁이 열려 있어도 바깥을 누르면 그 아래 오버레이가 반응합니다. 열려 있는 동안 비활성화된 오버레이는 원래 제공하던 방법으로 모두 닫을 수 있으며, 다시 열리지는 않습니다.
+
 ## 시트로 표시하기
 
 Popover, Dialog, Select, Cascade Select, Menu Button, Context Menu, 날짜와 시간 선택기는 화면 아래쪽 시트로 바꿀 수 있습니다. 열려 있는 동안 바꿔도 포커스, 입력한 내용, 스크롤 위치, 안에서 연 오버레이가 그대로 유지됩니다.

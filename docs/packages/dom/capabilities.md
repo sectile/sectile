@@ -212,6 +212,9 @@ triggerConnection.connect()
   connected. `disconnect()` drops what is pending, and `connect()` starts again.
 - Clicks and keys on the trigger of a popover stay with the caller until the
   popover is connected.
+- `createPopupTriggerGroup` gives many triggers one popup. Its `syncTiming()`
+  replaces the delays and `hover` while the popup stays as it is; what the call
+  leaves out returns to its default.
 
 A popup that a program opens may find that its anchor is hidden, disabled or
 inert. `isAnchorAvailable(anchor)`, from `@sectile/dom/popover`, tells whether a

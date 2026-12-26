@@ -8,9 +8,9 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 498 | 23 | 93 |
+| core | 507 | 19 | 93 |
 | chart | 97 | 0 | 16 |
-| dom | 660 | 193 | 64 |
+| dom | 652 | 189 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |
@@ -66,7 +66,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:index-span.set-algebra | trusted | `O(a + bSpan)` worst-case | `O(1)` | `O(rSpan)` | `O(rSpan)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:index-span.transform | trusted | `O(a)` worst-case | `O(1)` | `O(rSpan)` | `O(rSpan)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:layer-stack.configure | trusted | `O(n)` worst-case | `O(1)` | `O(n)` | `O(n)` | allowed | packages/core/tests/runtime/layer-stack.test.mjs |
-| core:layer-stack.ignored-dismissal | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/core/tests/runtime/layer-stack.test.mjs |
+| core:layer-stack.ignored-dismissal | trusted | `O(n)` worst-case | `O(n)` | `O(1)` | `O(n)` | allowed | packages/core/tests/runtime/layer-stack.test.mjs |
 | core:layer-stack.presentation-lifetime | trusted | `O(n + c)` worst-case | `O(n + c)` | `O(n + c)` | `O(n)` | allowed | packages/core/tests/runtime/layer-stack.test.mjs |
 | core:layer-stack.reject-oversize | external | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/core/tests/runtime/layer-stack.test.mjs |
 | core:layer-stack.reparent | trusted | `O(n)` expected | `O(n)` | `O(n)` | `O(n)` | allowed | packages/core/tests/runtime/layer-stack.test.mjs |

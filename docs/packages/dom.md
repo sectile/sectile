@@ -187,7 +187,7 @@ These packages continue to own their renderer-neutral domain behavior. The DOM i
 
 ## Use lower-level APIs only when the lifecycle requires them
 
-Direct factories are the usual starting point. When state and element lifecycles must be separated, many component subpaths also expose lower-level controllers and attribute helpers. For example, `createCheckboxController()` can own checkbox state without an element, and `getCheckboxAttributes()` can project a snapshot into application-managed DOM.
+Direct factories are the usual starting point. When state and element lifecycles must be separated, a controller keeps the state without an element, and attribute helpers turn that state into attributes. For example, `createCheckboxController()` from `@sectile/core/checkbox` can own checkbox state, and `getCheckboxAttributes()` from `@sectile/dom/checkbox` can project a snapshot into application-managed DOM.
 
 This level is useful for delegated event systems, custom renderers, or application infrastructure that cannot let one direct connection own an element. The package's `exports` map is the canonical index of public package entry points; use the relevant component subpath when you need its lower-level public types and helpers.
 

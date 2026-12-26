@@ -187,7 +187,7 @@ function disposeNewsletterControls() {
 
 ## 수명 주기를 분리해야 할 때 하위 API 사용하기
 
-대부분은 직접 생성 함수로 시작하면 됩니다. 상태와 요소의 수명 주기를 분리해야 하는 컴포넌트는 하위 컨트롤러와 속성 도우미도 공개합니다. 예를 들어 `createCheckboxController()`는 요소 없이 체크박스 상태를 관리하고, `getCheckboxAttributes()`는 현재 상태를 애플리케이션이 관리하는 DOM에 반영할 속성으로 바꿉니다.
+대부분은 직접 생성 함수로 시작하면 됩니다. 상태와 요소의 수명 주기를 분리해야 한다면 컨트롤러가 요소 없이 상태를 관리하고, 속성 도우미가 그 상태를 속성으로 바꿉니다. 예를 들어 `@sectile/core/checkbox`의 `createCheckboxController()`는 체크박스 상태를 관리하고, `@sectile/dom/checkbox`의 `getCheckboxAttributes()`는 현재 상태를 애플리케이션이 관리하는 DOM에 반영할 속성으로 바꿉니다.
 
 이 방식은 이벤트 위임 시스템이나 사용자 정의 렌더링 계층처럼 하나의 직접 연결 객체가 요소를 소유하기 어려운 경우에 적합합니다. 공개 패키지 경로의 기준 목록은 패키지의 `exports` 항목이며, 세부 타입과 도우미는 필요한 컴포넌트 경로에서 찾을 수 있습니다.
 

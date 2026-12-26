@@ -40,7 +40,7 @@ function handleInput(input: TerminalKeyboardInput) {
 }
 ```
 
-`handleKeyboardInput()`은 해당 컴포넌트가 처리하지 않는 키를 받으면 `false`를 반환합니다. 그러면 애플리케이션이 그 입력을 다른 화면이나 명령으로 넘길 수 있습니다. 위 체크박스는 <kbd>Space</kbd>와 <kbd>Enter</kbd>를 처리하고 다른 키는 주변 터미널 UI에 남겨 둡니다.
+`handleKeyboardInput()`은 해당 컴포넌트가 처리하지 않는 키를 받으면 `false`를 반환합니다. 그러면 애플리케이션이 그 입력을 다른 화면이나 명령으로 넘길 수 있습니다. 위 체크박스는 <kbd>Space</kbd>와 <kbd>Enter</kbd>를 처리하고 다른 키는 주변 터미널 UI에 남겨 둡니다. 눌러도 바뀌는 것이 없는 키도 마찬가지입니다. 닫혀 있는 대화상자는 <kbd>Esc</kbd>에 `false`를 반환하므로 주변 화면이 그 키를 쓸 수 있습니다.
 
 연결 객체에서는 공통으로 `state`, `subscribe()`, `update()`, `destroy()`를 사용할 수 있습니다. 터미널 입력이나 더 복잡한 조작이 필요한 컴포넌트는 여기에 전용 메서드를 추가합니다.
 

@@ -40,7 +40,7 @@ function handleInput(input: TerminalKeyboardInput) {
 }
 ```
 
-`handleKeyboardInput()` returns `false` when the key is outside the component's interaction domain. The application can then route that input elsewhere. For this Checkbox, <kbd>Space</kbd> and <kbd>Enter</kbd> toggle the value; unrelated keys remain available to the surrounding terminal UI.
+`handleKeyboardInput()` returns `false` when the key is outside the component's interaction domain. The application can then route that input elsewhere. For this Checkbox, <kbd>Space</kbd> and <kbd>Enter</kbd> toggle the value; unrelated keys remain available to the surrounding terminal UI. The same holds for a key that would change nothing: a closed dialog returns `false` for <kbd>Esc</kbd>, so the screen around it can use the key.
 
 A connection also exposes `state`, `subscribe()`, `update()`, and `destroy()` through the common Sectile facade. Component-specific methods handle terminal input and richer operations where needed.
 

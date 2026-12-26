@@ -116,6 +116,8 @@ The reasons are `escape`, `interact-outside`, `focus-leave`, `close-button`, `tr
 
 `closeOnFocusLeave` acts only while the overlay is not modal. Switching to another window does not count as leaving.
 
+Escape and a press outside close the topmost overlay only. An open tooltip does not hold back a press outside: the overlay below it answers. An overlay that is disabled while it is open can still be closed in every way it offers, and does not open again.
+
 ## Show an overlay as a sheet
 
 Popover, Dialog, Select, Cascade Select, Menu Button, Context Menu and the date and time pickers can become a sheet at the bottom of the screen, also while they are open. Focus, typed text, scroll position and open child overlays stay.
