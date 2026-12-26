@@ -15,7 +15,7 @@ import {
   type TreeSelectSearchRequest,
   type TreeSelectSlots,
 } from '@sectile/vue/tree-select'
-import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from 'vue'
+import { computed, getCurrentInstance, h, useSlots, useTemplateRef } from 'vue'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
@@ -133,7 +133,7 @@ function rootAttrs(attrs: Record<string, unknown>) {
     'aria-errormessage': _errorMessage, 'aria-invalid': _invalid, ...root } = attrs
   return root
 }
-const localOpen = ref(props.defaultOpen ?? false)
+const popup = useControlValue(() => props.open, props.defaultOpen ?? false, open => emit('update:open', open))
 
 provideClearable({
   enabled: () => props.clearable,
@@ -144,18 +144,14 @@ provideClearable({
   clear() {
     if (selection.value.value.length) selection.set([])
     if (search.value.value !== '') search.set('')
-    if (props.open ?? localOpen.value) updateOpen(false)
+    if (popup.value.value) popup.set(false)
   },
   reset() {
     selection.reset()
     search.reset()
+    popup.reset()
   },
 })
-
-function updateOpen(open: boolean) {
-  if (props.open === undefined) localOpen.value = open
-  emit('update:open', open)
-}
 
 function getInteractiveInput(event: Event) {
   const input = event.target
@@ -172,10 +168,9 @@ function openFromInput(event: MouseEvent) {
   const input = getInteractiveInput(event)
   if (!input) return
 
-  const open = props.open ?? localOpen.value
-  if (!open) {
+  if (!popup.value.value) {
     const inputMethod = event.detail > 0 ? 'pointer' : 'keyboard'
-    if (requestOpenChange(details => emit('openChangeRequest', details), true, { inputMethod, event, trigger: input })) updateOpen(true)
+    if (requestOpenChange(details => emit('openChangeRequest', details), true, { inputMethod, event, trigger: input })) popup.set(true)
     return
   }
 
@@ -189,7 +184,7 @@ function openFromInput(event: MouseEvent) {
 const tree = useTemplateRef<TreeSelectExpose<ID>>('tree')
 
 const treeHandlers = defineComponentHandlers(TreeSelectRoot, {
-  'update:open': updateOpen, search: (request: TreeSelectSearchRequest) => emit('search', request),
+  'update:open': popup.set, search: (request: TreeSelectSearchRequest) => emit('search', request),
   openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
 
@@ -226,7 +221,7 @@ defineExpose({
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"
     :query="search.value.value"
-    :open="props.open ?? localOpen"
+    :open="popup.value.value"
     @update:model-value="selection.set"
     @update:expanded-values="emit('update:expandedValues', $event)"
     @update:highlighted-value="emit('update:highlightedValue', $event)"
