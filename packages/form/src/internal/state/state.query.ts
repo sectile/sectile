@@ -122,7 +122,7 @@ export function getFormFieldIDsByIssueSource<ID extends StableID>(
   const privateState = states.get(state)
   if (privateState === undefined) {
     return Object.freeze(state.fields
-      .filter((field) => field.issues.some((issue) => issue.source === source))
+      .filter((field) => [...field.issues, ...field.relatedIssues].some((issue) => issue.source === source))
       .map((field) => field.id))
   }
   const fields = privateState.fields as FieldStore<ID>

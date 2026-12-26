@@ -7,16 +7,11 @@ import type { StableID } from '@sectile/core'
 export const emptyIssues = Object.freeze([]) as readonly Issue<StableID>[]
 
 export interface IssueStore<ID extends StableID> {
-  /**
-   * Whether `allValues` lists field issues in field order before global issues,
-   * and every field's related issues and source-owner set follow that order.
-   * Field-order operations may then repair the projection incrementally.
-   */
-  readonly canonical: boolean
   readonly outputNodes: number
   readonly values: readonly Issue<ID>[]
   readonly byID: ReadonlyMap<StableID, Issue<ID>>
   readonly bySource: ReadonlyMap<IssueSource, readonly Issue<ID>[]>
+  /** The issues of the fields in field order, then those of no field. Related issues and source owners follow that order. */
   readonly allValues: readonly Issue<ID>[]
   readonly allByID: DeltaIndex<StableID, Issue<ID>>
   readonly allBySource: ReadonlyMap<IssueSource, readonly Issue<ID>[]>
@@ -28,7 +23,6 @@ export function createIssueStore<ID extends StableID>(
   issues: readonly Issue<ID>[],
   fields: FieldStore<ID>,
   inputAllIssues?: readonly Issue<ID>[],
-  canonical: boolean = inputAllIssues === undefined,
 ): IssueStore<ID> {
   const values = Object.freeze([...issues])
   const byID = new Map<StableID, Issue<ID>>()
@@ -93,7 +87,6 @@ export function createIssueStore<ID extends StableID>(
     serverIssueIDsByField.set(id, Object.freeze(issueIDs))
   }
   return Object.freeze({
-    canonical,
     outputNodes: issueOutputNodes(allValues),
     values,
     byID,
@@ -159,8 +152,6 @@ export function removeIssues<ID extends StableID>(
     else relatedIssueIDsByField.set(id, remaining)
   }
   return Object.freeze({
-    // Removal preserves the relative order of every remaining issue.
-    canonical: previous.canonical,
     outputNodes,
     values,
     byID,

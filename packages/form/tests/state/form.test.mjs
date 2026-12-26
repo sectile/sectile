@@ -55,8 +55,7 @@ test('a configuration issue revokes a submit request and remains through reset a
   assert.equal(apply(state, { type: 'submit-started', generation: state.submission.generation }).submission.status, 'submitting')
 })
 
-// FRM-05
-test('array-backed paths use bounded slots without invoking custom iterators', () => {
+test('FRM-05: array-backed paths use bounded slots without invoking custom iterators', () => {
   const path = ['root', 'leaf']
   let iterations = 0
   path[Symbol.iterator] = function* () {
@@ -77,8 +76,7 @@ test('array-backed paths use bounded slots without invoking custom iterators', (
   }
 })
 
-// FRM-04
-test('failure messages are captured once within construction and transition Results', () => {
+test('FRM-04: failure messages are captured once within construction and transition Results', () => {
   for (const mode of ['construction', 'transition']) {
     let reads = 0
     const failure = { get message() { reads += 1; return reads === 1 ? ' first ' : null } }
@@ -101,8 +99,7 @@ test('failure messages are captured once within construction and transition Resu
   }
 })
 
-// FRM-10
-test('form field paths normalize dot, bracket, and explicit segment syntax', () => {
+test('FRM-10: form field paths normalize dot, bracket, and explicit segment syntax', () => {
   assert.deepEqual(createFormFieldPath('profile.name'), ['profile', 'name'])
   assert.deepEqual(createFormFieldPath('addresses[0].city'), ['addresses', 0, 'city'])
   assert.deepEqual(createFormFieldPath('profile[email]'), ['profile', 'email'])
@@ -121,6 +118,14 @@ test('form field paths normalize dot, bracket, and explicit segment syntax', () 
   )
   for (const path of [['profile', 'name'], ['addresses', 0, 'city'], ['items', 12]]) {
     assert.deepEqual(createFormFieldPath(encodeFormFieldPath(path)), path)
+  }
+  // A segment that the text of a path cannot hold would come back as another path.
+  for (const segment of ['a.b', 'a[0]', 'a]', '[', '.', '']) {
+    for (const path of [[segment], ['items', segment], ['items', 0, segment]]) {
+      const refused = tryCreateFormFieldPath(path)
+      assert.equal(refused.ok, false, JSON.stringify(path))
+      assert.equal(refused.error.code, 'form-field-path-segment-invalid')
+    }
   }
 })
 
@@ -449,8 +454,7 @@ test('form registry preserves order and derives aggregate field state', () => {
   assert.deepEqual(state.fields.map((field) => field.id), ['email'])
 })
 
-// FRM-11
-test('invalid submit focuses the first invalid field and announces its issues', () => {
+test('FRM-11: invalid submit focuses the first invalid field and announces its issues', () => {
   const state = createFormState({
     fields: [
       { id: 'email', valid: false, issues: [requiredIssue] },
@@ -624,8 +628,7 @@ test('valid submit has an explicit request, pending, success, and failure lifecy
   assert.equal(state.issues.length, 0)
 })
 
-// FRM-08
-test('issue replacement preserves other sources and unregistered server issues', () => {
+test('FRM-08: issue replacement preserves other sources and unregistered server issues', () => {
   let state = createFormState({
     fields: [{ id: 'email', valid: false, issues: [requiredIssue] }],
     issues: [{ id: 'form-policy', message: 'Review the form.', source: 'form' }],
@@ -885,6 +888,53 @@ test('registration and reorder project issues in field order and keep unaffected
   assert.equal(state.fields[0], getFormField(state, 'pending'))
 })
 
+test('a declared list holds its values in an array, whatever their number', () => {
+  const build = (count, lists = ['tags', ['rows', 0, 'colors']]) => createFormValues([
+    { path: 'name', value: 'n' },
+    ...Array.from({ length: count }, (_, index) => ({ path: 'tags', value: `t${index}` })),
+    ...Array.from({ length: count }, (_, index) => ({ path: 'rows[0].colors', value: `c${index}` })),
+  ], undefined, lists)
+  for (const count of [0, 1, 2]) {
+    const values = build(count)
+    assert.deepEqual([[...values.tags], [...values.rows[0].colors]], [['t0', 't1'].slice(0, count), ['c0', 'c1'].slice(0, count)])
+    assert.equal(Object.isFrozen(values.tags), true)
+  }
+  assert.equal(build(1, []).tags, 't0')
+  assert.deepEqual([...build(1, ['tags', ['tags']]).tags], ['t0'], 'a path named twice is one list')
+  for (const [entries, lists, code] of [
+    [[{ path: 'a.b', value: 1 }], ['a'], 'form-value-path-collision'],
+    [[], ['a.b', 'a'], 'form-value-path-collision'],
+    [[], 'a', 'form-value-entry-invalid'],
+    [[], [['a', -1]], 'form-field-path-index-invalid'],
+  ]) assert.equal(tryCreateFormValues(entries, undefined, lists).error?.code, code, JSON.stringify(lists))
+  assert.equal(tryCreateFormValues([], { maxEntries: 1 }, ['a', 'b']).error.code, 'form-entry-ceiling-exceeded')
+})
+
+test('the ordered issues follow the fields, however they were reported', () => {
+  let state = createFormState({ fields: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })
+  const step = (event) => {
+    const result = applyFormEvent(state, event)
+    assert.equal(result.ok, true, JSON.stringify(result))
+    state = result.value.state
+    const again = createFormState({ fields: state.fields, issues: state.issues })
+    assert.deepEqual(state.allIssues, again.allIssues, event.type)
+    for (const { id } of state.fields) assert.deepEqual(getFormField(state, id).relatedIssues, getFormField(again, id).relatedIssues)
+    return state.allIssues.map(({ id }) => id)
+  }
+  const field = (id, ...ids) => ({ type: 'replace-field-issues', id, source: 'field', issues: ids.map((issue) => ({ id: issue, source: 'field', message: issue })) })
+  assert.deepEqual(step(field('b', 'b1', 'b2')), ['b1', 'b2'])
+  assert.deepEqual(step(field('a', 'a1')), ['a1', 'b1', 'b2'])
+  assert.deepEqual(step({ type: 'replace-issues', source: 'validate', issues: [
+    { id: 'whole', source: 'validate', message: 'whole', relatedFieldIds: ['c'] },
+    { id: 'c1', source: 'validate', message: 'c1', fieldID: 'c' },
+    { id: 'a2', source: 'validate', message: 'a2', fieldID: 'a', relatedFieldIds: ['c'] },
+    { id: 'elsewhere', source: 'validate', message: 'elsewhere', fieldID: 'z' },
+  ] }), ['a1', 'a2', 'b1', 'b2', 'c1', 'whole', 'elsewhere'])
+  assert.deepEqual(step({ type: 'upsert-field-issue', id: 'a', issue: { id: 'a3', source: 'field', message: 'a3' } }), ['a1', 'a2', 'a3', 'b1', 'b2', 'c1', 'whole', 'elsewhere'])
+  assert.deepEqual(step({ type: 'unregister-field', id: 'b' }), ['a1', 'a2', 'a3', 'c1', 'whole', 'elsewhere'])
+  assert.deepEqual(step({ type: 'register-field', field: { id: 'b' } }), ['a1', 'a2', 'a3', 'c1', 'whole', 'elsewhere'])
+})
+
 test('value construction validates its limits once rather than once per path', () => {
   const entries = Array.from({ length: 200 }, (_, index) => ({
     path: index < 100 ? `rows[${index >> 2}].cell${index % 4}` : 'tags',
@@ -968,8 +1018,7 @@ test('deep path ownership hashes disjoint tokens rather than repeated full prefi
   assert.equal(getFormFieldIDByPath(external, ['root', 'child']), 'after')
 })
 
-// FRM-09
-test('multi-field server issues stay canonical and clear when a related value changes', () => {
+test('FRM-09: multi-field server issues stay canonical and clear when a related value changes', () => {
   const issue = {
     id: 'lookup-mismatch',
     message: 'Check the order number and email.',
@@ -1412,8 +1461,7 @@ test('FRM-03: unknown form events reject atomically without resetting state', ()
   }
 })
 
-// FRM-07
-test('reinitialize establishes a clean baseline without resetting participant values', () => {
+test('FRM-07: reinitialize establishes a clean baseline without resetting participant values', () => {
   const state = createFormState({
     validation: { generation: 1, status: 'invalid', trigger: 'submit', intent: 'submission' },
     submission: { generation: 1, status: 'failed', count: 2, failure: null },
@@ -1470,6 +1518,50 @@ test('reinitialize can preserve independent metadata groups while dirty always c
   assert.equal(result.submission.status, 'failed')
   assert.equal(result.submission.count, 1)
   assert.deepEqual(result.fields[0].issues.map((issue) => issue.id), ['native', 'server'])
+})
+
+test('a kept validation without its submission asks for no submission and drops what the server refused', () => {
+  const preserve = { type: 'reinitialize', options: { preserve: { validation: true } } }
+  const step = (state, event) => {
+    const result = applyFormEvent(state, event)
+    assert.equal(result.ok, true)
+    return result.value.state
+  }
+  let state = createFormState({ fields: [{ id: 'email' }] })
+  state = step(state, { type: 'validation-started', trigger: 'submit', intent: 'submission' })
+  const { generation } = state.validation
+  state = step(state, { type: 'validation-completed', trigger: 'submit', intent: 'submission', generation })
+  assert.equal(isFormSubmissionRequested(state, generation), true)
+  state = step(state, { type: 'submit-started', generation })
+
+  const saved = step(step(state, { type: 'submit-succeeded', generation }), preserve)
+  assert.equal(saved.validation.status, 'valid')
+  assert.equal(isFormSubmissionRequested(saved, generation), false)
+  assert.equal(applyFormEvent(saved, { type: 'submit-started', generation }).ok, false)
+
+  const refused = createFormState({
+    validation: { generation: 1, status: 'invalid', trigger: 'submit', intent: 'submission' },
+    submission: { generation: 1, status: 'failed', count: 1, failure: null },
+    fields: [{ id: 'email', issues: [{ id: 'taken', fieldID: 'email', message: 'Taken.', source: 'server' }] }],
+  })
+  assert.equal(refused.revalidation, 'submission')
+  const kept = step(refused, preserve)
+  assert.equal(kept.valid, true)
+  assert.equal(kept.validation.status, 'valid')
+  assert.equal(kept.revalidation, null)
+})
+
+test('an equal registration changes nothing where another issue points to the field', () => {
+  const issue = { id: 'range', fieldID: 'from', relatedFieldIds: ['to'], message: 'Reversed.', source: 'validate' }
+  const state = createFormState({
+    validation: { generation: 1, status: 'invalid', trigger: 'submit', intent: 'submission' },
+    fields: [{ id: 'from', issues: [issue] }, { id: 'to', touched: true }],
+  })
+  assert.equal(applyFormEvent(state, { type: 'register-field', field: { id: 'to', touched: true } }).value.state, state)
+  assert.notEqual(applyFormEvent(state, { type: 'register-field', field: { id: 'to' } }).value.state, state)
+  // A copy answers as the state that it was copied from.
+  assert.deepEqual(getFormFieldIDsByIssueSource(state, 'validate'), ['from', 'to'])
+  assert.deepEqual(getFormFieldIDsByIssueSource({ ...state }, 'validate'), ['from', 'to'])
 })
 
 test('constructors reject duplicate fields and malformed issue ownership', () => {
@@ -1614,4 +1706,16 @@ test('FRM-01, FRM-02: form generations reject stale validation and submission re
   })
   assert.equal(staleSubmission.ok, false)
   assert.equal(staleSubmission.error.code, 'form-submission-generation-stale')
+
+  const { generation } = state.submission
+  const pending = applyFormEvent(state, { type: 'submit-started', generation }).value.state
+  for (const event of [
+    { type: 'submit-succeeded', generation: firstSubmissionGeneration },
+    { type: 'submit-failed', generation: firstSubmissionGeneration, failure: { message: 'Late.' } },
+  ]) {
+    const late = applyFormEvent(pending, event)
+    assert.equal(late.ok, false, event.type)
+    assert.equal(late.error.code, 'form-submission-generation-stale')
+  }
+  assert.equal(applyFormEvent(pending, { type: 'submit-succeeded', generation }).value.state.submission.status, 'succeeded')
 })

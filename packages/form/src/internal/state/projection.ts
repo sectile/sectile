@@ -70,43 +70,44 @@ export function deriveWithIncrementalIssueProjection<ID extends StableID>(
   state: State<ID>,
   directReplacements: ReadonlyMap<ID, Field<ID>>,
   globalIssues: readonly Issue<ID>[],
-  allIssues: readonly Issue<ID>[],
+  issuesInEachField: Issue<ID>[],
   affectedFieldIDs: ReadonlySet<ID>,
 ): State<ID> {
   const fields = replaceStoredFields(fieldStoreOf(state), directReplacements)
+  // The issues of one field come in its order already; only the fields are out of place.
+  const slotOf = (issue: Issue<ID>): number => (
+    (issue.fieldID === undefined ? undefined : fields.indexByID.get(issue.fieldID)) ?? fields.slots
+  )
+  const allIssues = issuesInEachField.sort((left, right) => slotOf(left) - slotOf(right))
   const issues = createIssueStore(globalIssues, fields, allIssues)
   return deriveState(state, {}, replaceStoredFields(fields, relatedReplacements(fields, issues, affectedFieldIDs)), issues)
 }
 
 /**
  * Appends a new field that neither owns, adopts, nor is related to an issue.
- * The canonical issue projection is then unchanged and shared. Returns null
- * when the projection must be rebuilt: its issue order is not canonical, or
- * the field takes part in an issue.
+ * The issue projection is then unchanged and shared. Returns null when it must
+ * be rebuilt because the field takes part in an issue.
  */
 export function deriveWithAppendedField<ID extends StableID>(
   state: State<ID>,
   field: Field<ID>,
 ): State<ID> | null {
-  const issues = issueStoreOf(state)
-  if (field.issues.length > 0 || (!issues.canonical && issues.allValues.length > 0)) return null
-  for (const issue of issues.allValues) {
+  if (field.issues.length > 0) return null
+  for (const issue of issueStoreOf(state).allValues) {
     if (issue.fieldID === field.id || issue.relatedFieldIds?.includes(field.id) === true) return null
   }
   return deriveState(state, {}, appendStoredField(fieldStoreOf(state), field))
 }
 
 /**
- * Removes a registered field from a canonical projection. Removing its issues
- * keeps the relative order of every remaining issue, so only fields related to
- * those issues change. Returns null when the issue order is not canonical.
+ * Removes a registered field. Removing its issues keeps the relative order of
+ * every remaining issue, so only fields related to those issues change.
  */
 export function deriveWithoutField<ID extends StableID>(
   state: State<ID>,
   field: Field<ID>,
-): State<ID> | null {
+): State<ID> {
   const issueStore = issueStoreOf(state)
-  if (!issueStore.canonical && issueStore.allValues.length > 0) return null
   const fields = removeStoredField(fieldStoreOf(state), field)
   if (
     field.issues.length === 0
@@ -147,7 +148,7 @@ export function deriveWithFieldOrder<ID extends StableID>(
     for (const issue of field.issues) allIssues.push(issue)
   }
   for (const issue of issueStore.values) allIssues.push(issue)
-  const issues = createIssueStore(issueStore.values, fieldStoreOf(state), Object.freeze(allIssues), true)
+  const issues = createIssueStore(issueStore.values, fieldStoreOf(state), allIssues)
   const fields = ordered.map((field) => {
     const relatedIDs = issues.relatedIssueIDsByField.get(field.id)
     if (relatedIDs === undefined && field.relatedIssues.length === 0) return field

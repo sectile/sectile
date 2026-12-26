@@ -12,6 +12,7 @@ import { createIssueStore, emptyIssues, removeIssues } from './storage/issues.js
 import { deriveState, fieldStoreOf, issueStoreOf, states } from './storage/snapshot.js'
 import type { StableID } from '@sectile/core'
 import { tryNormalizeStableIDs, validateStableID } from '@sectile/core/identity'
+import { asTransitionRejection } from '@sectile/core/result'
 import { createMachineUpdate, type MachineUpdate } from '@sectile/core/revision'
 
 type CoreUpdate<ID extends StableID> = MachineUpdate<State<ID>, Command<ID>>
@@ -171,7 +172,9 @@ function registerField<ID extends StableID>(
   if (!normalized.ok) return transitionError(normalized)
   const ownership = validateFieldIssueOwnership(state, normalized.value, fieldInput.id)
   if (!ownership.ok) return ownership
-  if (current !== undefined && sameField(current, normalized.value)) return update(state)
+  if (current !== undefined && sameField(current, fieldWithIssues(normalized.value, normalized.value.issues, current.relatedIssues))) {
+    return update(state)
+  }
   if (current === undefined) {
     const appended = deriveWithAppendedField(state, normalized.value)
     if (appended !== null) return invalidateValidation(afterIssueMutation(state, appended))
@@ -206,12 +209,7 @@ function unregisterField<ID extends StableID>(
       'The Form field to unregister does not exist.',
     )
   }
-  const next = deriveWithoutField(state, field) ?? deriveWithIssueProjection(
-    state,
-    materializeFields(store).filter((candidate) => candidate !== field),
-    state.issues,
-  )
-  return invalidateValidation(afterIssueMutation(state, next))
+  return invalidateValidation(afterIssueMutation(state, deriveWithoutField(state, field)))
 }
 
 function setFieldMeta<ID extends StableID>(
@@ -360,15 +358,11 @@ function replaceOneField<ID extends StableID>(
   const current = getStoredField(fieldStoreOf(state), id)!
   const affected = collectIssueFieldIDs([...current.issues, ...field.issues])
   affected.add(id)
-  const allIssues = Object.freeze([
-    ...state.allIssues.filter((issue) => issue.fieldID !== id),
-    ...field.issues,
-  ])
   const next = deriveWithIncrementalIssueProjection(
     state,
     new Map([[id, field]]),
     state.issues,
-    allIssues,
+    [...state.allIssues.filter((issue) => issue.fieldID !== id), ...field.issues],
     affected,
   )
   return update(afterIssueMutation(state, next))
@@ -480,15 +474,11 @@ function replaceIssuesCaptured<ID extends StableID>(
     ...normalized.value,
   ])
   for (const id of affected) relationAffected.add(id)
-  const allIssues = Object.freeze([
-    ...issueStore.allValues.filter((issue) => issue.source !== source),
-    ...normalized.value,
-  ])
   const next = deriveWithIncrementalIssueProjection(
     state,
     replacements,
     globalIssues,
-    allIssues,
+    [...issueStore.allValues.filter((issue) => issue.source !== source), ...normalized.value],
     relationAffected,
   )
   return update(afterIssueMutation(state, next))
@@ -779,6 +769,23 @@ function reset<ID extends StableID>(state: State<ID>): Result<Update<ID>> {
   )
 }
 
+/**
+ * A settled run that a new start keeps. What only the server refused is refused no longer, and without the submission it
+ * belonged to, the run asks for none.
+ */
+function keptValidation<ID extends StableID>(
+  validation: State<ID>['validation'],
+  valid: boolean,
+  submissionKept: boolean,
+): State<ID>['validation'] {
+  if (validation.status !== 'valid' && validation.status !== 'invalid') return validation
+  const status = valid ? 'valid' : validation.status
+  const intent = submissionKept ? validation.intent : 'interaction'
+  return status === validation.status && intent === validation.intent
+    ? validation
+    : createValidationState(validation.generation, status, validation.trigger, intent)
+}
+
 function reinitialize<ID extends StableID>(
   state: State<ID>,
   options: ReinitializeOptions = {},
@@ -801,11 +808,12 @@ function reinitialize<ID extends StableID>(
   })
   const globalIssues = Object.freeze(state.issues.filter(keepIssue))
   const projectedFields = createFieldStore(projectRelatedIssues(fields, globalIssues))
+  const valid = globalIssues.length === 0 && projectedFields.invalidCount === 0
   return update(deriveState(state, {
     validation: preserveValidation
-      ? state.validation
+      ? keptValidation(state.validation, valid, preserveSubmission)
       : createValidationState(state.validation.generation, 'idle', null, null),
-    revalidation: preserveValidation ? state.revalidation : null,
+    revalidation: preserveValidation && !(valid && state.validation.status === 'invalid') ? state.revalidation : null,
     submission: preserveSubmission
       ? state.submission
       : createSubmissionState(state.submission.generation, 'idle', 0, null),
@@ -819,8 +827,7 @@ function reserveIssueReplacement<ID extends StableID>(state: State<ID>, input: r
   const configurationNodes = current.issues.bySource.get('configuration')?.length ?? 0
   const retained = current.fields.size + current.issues.outputNodes - configurationNodes - removedNodes + addedFields
   if (input.length > current.maxOutputNodes - retained) return exceeded('form-output-node-ceiling-exceeded', retained + input.length, current.maxOutputNodes)
-  const result = reserveIssueRelations(input, retained + input.length, current.maxOutputNodes)
-  return !result.ok && result.error.class !== 'resource-rejection' ? transitionError(result) : result
+  return asTransitionRejection(reserveIssueRelations(input, retained + input.length, current.maxOutputNodes))
 }
 
 function withoutIssueSource<ID extends StableID>(
@@ -938,9 +945,7 @@ function invalidFieldOrder(): Result<never> {
   )
 }
 
-function transitionError<T>(result: Result<T>): Result<never> {
-  if (result.ok) {
-    return fail('internal-invariant', 'form-result-unexpected', 'Expected a failed result.')
-  }
-  return fail('transition-rejection', result.error.code, result.error.message)
+/** What a transition answers to an input that a check refused. */
+function transitionError(result: Extract<Result<unknown>, { readonly ok: false }>): Result<never> {
+  return asTransitionRejection<never, FormErrorCode>(result)
 }

@@ -27,7 +27,6 @@ export type FormErrorCode =
   | 'form-issue-source-mismatch'
   | 'form-relative-path-empty'
   | 'form-relative-path-invalid'
-  | 'form-result-unexpected'
   | 'form-submission-generation-exhausted'
   | 'form-submission-generation-invalid'
   | 'form-submission-generation-stale'
