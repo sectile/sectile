@@ -3,8 +3,8 @@
 Chart owns renderer-neutral chart models, scales, view transforms, interaction
 state, packed projections, profile-specific reduction, and incremental repair.
 
-- Reuse Core identity, sequence, range, selection, index-span, geometry,
-  revision, and result primitives.
+- Reuse Core identity, sequence, range, selection, geometry, revision, and
+  result primitives.
 - Keep browser input, measurement, rendering, accessibility, and resource
   lifecycle in DOM.
 - Keep Vue reactivity, components, SSR, and hydration in Vue.

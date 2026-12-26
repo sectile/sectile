@@ -37,7 +37,7 @@ import {
 } from './model.store.js'
 import type { StableID } from '@sectile/core'
 import { validateStableID } from '@sectile/core/identity'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { applySequencePatch, createSequence, tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 
 class ImmutableChartModel<ID extends StableID> implements ChartModelState<ID> {
@@ -187,7 +187,7 @@ export function tryReplaceChartModel<ID extends StableID>(
     return chartFail('resource-rejection', 'chart-generation-exhausted', 'Chart generation is exhausted.')
   }
   const next = normalizeChartModel(input, state.limits, state.generation + 1, state)
-  if (!next.ok) return next
+  if (!next.ok) return asTransitionRejection(next)
   return sameModel(state, next.value) ? chartOK(state) : next
 }
 
@@ -204,6 +204,10 @@ export function tryReplaceChartLayer<ID extends StableID>(
   layer: ChartLayer<ID>,
   expectedGeneration?: number,
 ): ChartResult<ChartModelState<ID>> {
+  return asTransitionRejection(replaceLayer(state, layer, expectedGeneration))
+}
+
+function replaceLayer<ID extends StableID>(state: ChartModelState<ID>, layer: ChartLayer<ID>, expectedGeneration: number | undefined): ChartResult<ChartModelState<ID>> {
   const refused = refusedModel(state, expectedGeneration)
   if (refused !== null) return refused
   if (state.generation === Number.MAX_SAFE_INTEGER) {
@@ -277,6 +281,10 @@ export function tryApplyChartPatch<ID extends StableID>(
   state: ChartModelState<ID>,
   patch: ChartPatch<ID>,
 ): ChartResult<ChartModelState<ID>> {
+  return asTransitionRejection(patchModel(state, patch))
+}
+
+function patchModel<ID extends StableID>(state: ChartModelState<ID>, patch: ChartPatch<ID>): ChartResult<ChartModelState<ID>> {
   if (patch === null || typeof patch !== 'object') {
     return chartFail('construction', 'chart-patch-invalid', 'Chart patch operations must be an array.')
   }

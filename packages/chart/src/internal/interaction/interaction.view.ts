@@ -12,7 +12,7 @@ import type { ChartResult } from '../../result.js'
 import type { ChartAxisLayout, ResolvedChartAxis } from '../layout/layout.contracts.js'
 import { chartFail, chartOK } from '../chart.result.js'
 import type { StableID } from '@sectile/core'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import {
   normalizeTrailingView, sameAxisBase, sameWindow, trailingSpan, viewSpanLimits, windowBounds, windowEnd, windowStart, withinSpanLimits,
 } from './view-contract.js'
@@ -146,6 +146,10 @@ export function reduceChartViewAction<ID extends StableID>(
   state: ChartViewState<ID>,
   action: ChartViewAction<ID>,
 ): ChartResult<ChartViewTransition<ID>> {
+  return asTransitionRejection(applyViewAction(state, action))
+}
+
+function applyViewAction<ID extends StableID>(state: ChartViewState<ID>, action: ChartViewAction<ID>): ChartResult<ChartViewTransition<ID>> {
   if (state === null || typeof state !== 'object' || !Array.isArray(state.axes)
     || action === null || typeof action !== 'object') return invalidView('Chart view action and state must be objects.')
   const lookup = stateIndex(state)
@@ -179,10 +183,16 @@ interface AxisViewPhase<ID extends StableID> {
   readonly changed: boolean
 }
 
+interface ViewActionsResult<ID extends StableID> { readonly state: ChartViewState<ID>; readonly phases: readonly AxisViewPhase<ID>[] }
+
 export function reduceChartViewActions<ID extends StableID>(
   state: ChartViewState<ID>,
   actions: readonly ChartViewAction<ID>[],
-): ChartResult<{ readonly state: ChartViewState<ID>; readonly phases: readonly AxisViewPhase<ID>[] }> {
+): ChartResult<ViewActionsResult<ID>> {
+  return asTransitionRejection(applyViewActions(state, actions))
+}
+
+function applyViewActions<ID extends StableID>(state: ChartViewState<ID>, actions: readonly ChartViewAction<ID>[]): ChartResult<ViewActionsResult<ID>> {
   if (!Array.isArray(actions) || actions.length === 0 || actions.length > MAXIMUM_CHART_AXES) return invalidView('Chart view action batch is empty or exceeds the axis limit.')
   const { index } = stateIndex(state)
   const seen = new Set<number>()

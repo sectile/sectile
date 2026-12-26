@@ -11,7 +11,7 @@ import {
 } from './interaction.view.js'
 import { sameChartView, sameViewIDs, windowEnd, windowStart } from './view-contract.js'
 import type { StableID } from '@sectile/core'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 
 export type ChartSelection<ID extends StableID = StableID> =
   | { readonly type: 'points'; readonly ids: readonly ID[] }
@@ -157,6 +157,15 @@ export function reduceChartEvent<ID extends StableID>(
   state: ChartState<ID>,
   event: ChartEvent<ID>,
   controlled: ChartControlFlags = {},
+): ChartResult<ChartTransition<ID>> {
+  return asTransitionRejection(reduceChecked(model, state, event, controlled))
+}
+
+function reduceChecked<ID extends StableID>(
+  model: ChartModelState<ID>,
+  state: ChartState<ID>,
+  event: ChartEvent<ID>,
+  controlled: ChartControlFlags,
 ): ChartResult<ChartTransition<ID>> {
   if (state.generation !== model.generation) return invalidInteraction('Chart state generation must match its model generation.')
   if (event === null || typeof event !== 'object' || typeof event.type !== 'string') return invalidInteraction('Chart event is invalid.')
