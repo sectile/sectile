@@ -75,7 +75,8 @@ orders.request('open')
   `getPaginationView` takes. It reads nothing before the first `load()`, unless
   `initial` holds the first page: until then a move only says where the list
   begins. An answer that contradicts itself, such as one with more items than
-  were asked for, fails and is not worth a retry.
+  were asked for, fails and is not worth a retry. `setQuery` and `replaceSource`
+  take the page size with the query, so the list is read once for both.
 - `startAsyncWork` runs one piece of work. Its outcome is a value and never
   rejects.
 - `disconnect()` aborts what is awaited. A source owns at most one

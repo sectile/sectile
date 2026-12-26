@@ -75,6 +75,7 @@ const { content, pagination } = usePagedSource({
   ones are here. A page that turns out to be gone is left for one that exists.
 - `cancel()` goes back to the page that is shown. After it held back another
   `query`, the next move or `reload()` reads that query from page 1.
+- A source, a `query` and an `itemsPerPage` that change together are read once.
 - `reload()` of both reads anew, also while an earlier read is awaited. A failure
   leaves the items that were read last.
 
