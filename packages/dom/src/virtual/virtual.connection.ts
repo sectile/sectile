@@ -247,10 +247,9 @@ class DOMVirtualizer<
       && this.#dirty === 0
     ) return { ok: true, value: this.#plan }
     this.#cancelScheduled()
-    if (!Object.is(state, this.#state)) this.#pendingEntries.clear()
     const prepared = this.#prepareFrame(this.#viewportInsets)
     if (!prepared.ok) return prepared
-    return this.#finishFrame(
+    const finished = this.#finishFrame(
       prepared.value,
       state,
       !Object.is(state, this.#state),
@@ -259,6 +258,9 @@ class DOMVirtualizer<
       this.#viewportInsets,
       { forceQuery: true, replaceTarget: !Object.is(state, this.#state) },
     )
+    // Sizes observed before the owner's state are still those of the elements, and the observer does not tell them again.
+    if (this.#pendingEntries.size > 0) this.#schedule()
+    return finished
   }
 
   public setOverscan(

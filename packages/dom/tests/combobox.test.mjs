@@ -451,6 +451,17 @@ test('clearing takes the value, the text and what is being composed', async () =
   connection.disconnect(); assert.equal(connection.handleEvent('clear'), false)
 })
 
+test('a combobox whose input goes away while a text is composed can still take an option', () => {
+  const input = new FakeTextElement(), controller = unwrap(createComboboxController({ items: items(), defaultOpen: true }))
+  const connection = connectCombobox({ controller, input, inline: true })
+  input.emit('compositionstart', { data: '' }); write(input, 'be', 'insertCompositionText')
+  connection.disconnect()
+  assert.deepEqual([controller.getSnapshot().state.text.composition, controller.getSnapshot().state.text.snapshot.text], [null, 'be'])
+  assert.equal(controller.handleEvent({ type: 'accept', id: 'a' }).ok, true)
+  assert.equal(controller.getSnapshot().state.value, 'a')
+  for (const listeners of input.listeners.values()) assert.equal(listeners.size, 0)
+})
+
 test('a typed text stays in the input until its owner answers, whatever else changes', () => {
   const input = new FakeTextElement(), asked = []
   const connection = createCombobox({ input, items: items(), inputState: createTextEditingState('', selection(0)),

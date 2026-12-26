@@ -407,7 +407,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   }
   readonly #handleKeyDown = (event: KeyboardEvent): void => {
     if (this.#navigation.handleKeyDown(event)) return
-    if (this.#accessibilityLimit === 0) return
+    if (this.#accessibilityLimit === 0 || event.ctrlKey || event.metaKey || event.altKey) return
     const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 'next'
       : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'previous'
         : event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : null

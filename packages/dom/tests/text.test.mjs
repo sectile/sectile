@@ -641,28 +641,32 @@ test('same-task composition handoff stops if commit synchronously disconnects th
   assert.equal(element.listeners.get('compositionstart')?.size ?? 0, 0)
 })
 
-test('disconnect invalidates a pending IME commit and releases native listeners', async () => {
-  const element = new FakeTextElement()
-  const transitions = []
-  const connection = createText({
-    element,
-    onTransition: ({ event }) => transitions.push(event.type),
-  })
+test('disconnect ends a composition at once, tells nothing later and releases native listeners', async () => {
+  for (const ended of [false, true]) for (const again of [false, true]) {
+    const element = new FakeTextElement(), transitions = []
+    const { value: controller } = createTextController()
+    const connection = connectText({
+      element, controller,
+      onTransition: ({ event }) => {
+        transitions.push(event.type)
+        if (again && event.type === 'composition-commit') connection.disconnect()
+      },
+    })
+    element.emit('compositionstart', { data: '' })
+    element.value = '한'
+    element.selectionStart = 1
+    element.selectionEnd = 1
+    element.emit('input', { inputType: 'insertCompositionText' })
+    if (ended) element.emit('compositionend', { data: '한' })
+    connection.disconnect()
+    const { state } = controller.getSnapshot()
+    await Promise.resolve()
 
-  element.emit('compositionstart', { data: '' })
-  element.value = '한'
-  element.selectionStart = 1
-  element.selectionEnd = 1
-  element.emit('input', { inputType: 'insertCompositionText' })
-  element.emit('compositionend', { data: '한' })
-  connection.disconnect()
-  await Promise.resolve()
-
-  assert.deepEqual(transitions, ['composition-start', 'composition-update'])
-  assert.equal(element.listeners.get('input')?.size ?? 0, 0)
-  assert.equal(element.listeners.get('search')?.size ?? 0, 0)
-  assert.equal(element.listeners.get('compositionstart')?.size ?? 0, 0)
-  assert.equal(element.listeners.get('compositionend')?.size ?? 0, 0)
+    assert.deepEqual(transitions, ['composition-start', 'composition-update', 'composition-commit'])
+    assert.deepEqual([state.snapshot.text, state.composition], ['한', null], 'an owner can give the text another value now')
+    assert.equal(controller.getSnapshot().state, state)
+    for (const listeners of element.listeners.values()) assert.equal(listeners.size, 0)
+  }
 })
 
 test('paused native text releases observation and resumes the last observed IME proposal through its controller', async () => {

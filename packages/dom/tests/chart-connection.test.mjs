@@ -1474,6 +1474,27 @@ test('pointer navigation reports consumed input transitions and owns opposing vi
   assert.equal(connection.getPointerNavigation(), null)
 })
 
+test('keys held with Ctrl, Alt or the command key stay with the browser', (t) => {
+  const value = navigableFixture()
+  const connection = createDOMChart({
+    root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    navigation: { axes: ['x'], keyboard: true, controlAlternative: 'external' },
+  })
+  t.after(() => connection.disconnect())
+  const before = value.controller.getSnapshot().state
+  for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+    for (const key of ['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+      const event = new value.window.KeyboardEvent('keydown', { key, [modifier]: true, cancelable: true })
+      value.root.dispatchEvent(event)
+      assert.equal(event.defaultPrevented, false, `${modifier} ${key}`)
+    }
+  }
+  assert.equal(value.controller.getSnapshot().state, before)
+  const plain = new value.window.KeyboardEvent('keydown', { key: '+', cancelable: true })
+  value.root.dispatchEvent(plain)
+  assert.equal(plain.defaultPrevented, true)
+})
+
 test('region drag modes translate pixels into axis-domain zoom or selection without leaking a click', () => {
   for (const mode of ['zoom-region', 'select']) {
     const value = navigableFixture()
@@ -1504,6 +1525,70 @@ test('region drag modes translate pixels into axis-domain zoom or selection with
     if (mode === 'zoom-region') assert.deepEqual(value.controller.getSnapshot().state.view.axes[0].visible, { kind: 'continuous', minimum: 30, maximum: 70 })
     else assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'axis-interval', axisID: 'x', start: 30, end: 70 })
     connection.disconnect()
+  }
+})
+
+test('a region dragged past the plot commits the range that was shown', () => {
+  const rows = (values) => values.map((x, index) => ({ id: index, x, y: index }))
+  const cases = [
+    { scale: 'linear', data: rows([0, 50, 100]), whole: { kind: 'continuous', minimum: 0, maximum: 100 } },
+    { scale: 'categorical', data: rows(['a', 'b', 'c', 'd', 'e']), whole: { kind: 'categorical', start: 0, end: 5 } },
+  ]
+  for (const { scale, data } of cases) for (const mode of ['zoom-region', 'select']) for (const end of [0.9, 1.05, 1.6, -0.3]) {
+    const value = fixture()
+    value.canvas.setPointerCapture = () => {}
+    const controller = createChartController({ definition: {
+      coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale }, { id: 'y', orientation: 'y', scale: 'linear' }] },
+      layers: [{ id: 'series', kind: scale === 'linear' ? 'line' : 'bar', data, xAxis: 'x', yAxis: 'y' }],
+    }, viewCapabilities: [{ axisID: 'x' }] })
+    const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer,
+      navigation: { axes: ['x'], drag: mode, controlAlternative: 'external' } })
+    const { plot } = connection.getProjection().layout
+    const at = (share) => plot.x + plot.width * share
+    const pointer = (type, share) => value.canvas.dispatchEvent(new value.window.PointerEvent(type,
+      { pointerId: 1, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: at(share), clientY: plot.y + 5 }))
+    pointer('pointerdown', 0.5)
+    pointer('pointermove', end)
+    const { region } = connection.getPointerNavigation()
+    pointer('pointerup', end)
+    const { state } = controller.getSnapshot()
+    const { visible } = state.view.axes[0]
+    const range = mode === 'select' ? [state.selection.start, state.selection.end]
+      : visible.kind === 'categorical' ? [visible.start, visible.end] : [visible.minimum, visible.maximum]
+    const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${scale} ${mode} ${end}: ${range}`)
+    const expected = scale === 'categorical' ? (end < 0 ? [0, 3] : [2, 5]) : end < 0 ? [0, 50] : [50, Math.min(100, end * 100)]
+    near(range[0], expected[0])
+    near(range[1], expected[1])
+    const size = scale === 'categorical' ? 5 : 100
+    near((region.x - plot.x) / plot.width * size, expected[0])
+    near((region.x + region.width - plot.x) / plot.width * size, expected[1])
+    connection.disconnect(); controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort()
+  }
+})
+
+test('the ticks of a temporal axis never read the same', () => {
+  const start = Date.UTC(2026, 11, 25, 9)
+  const cases = [
+    [400, /^\d\d:\d\d:\d\d\.\d{3}$/u],
+    [30_000, /^\d\d:\d\d:\d\d$/u],
+    [600_000, /^\d\d:\d\d$/u],
+    [36 * 3_600_000, /^12-2\d \d\d:\d\d$/u],
+    [60 * 86_400_000, /^202\d-\d\d-\d\d$/u],
+  ]
+  for (const [span, pattern] of cases) {
+    const value = fixture()
+    const controller = createChartController({ definition: {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: 'x', orientation: 'x', scale: 'temporal', ticks: 6 }, { id: 'y', orientation: 'y', scale: 'linear' },
+      ] },
+      layers: [{ id: 'series', kind: 'line', data: [{ id: 1, x: start, y: 0 }, { id: 2, x: start + span, y: 1 }], xAxis: 'x', yAxis: 'y' }],
+    } })
+    const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
+    const count = connection.getProjection().layout.axes[0].ticks.length
+    const labels = [...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].slice(0, count).map((node) => node.textContent)
+    assert.ok(labels.length > 1 && labels.every((label) => pattern.test(label)), labels.join(' | '))
+    assert.equal(new Set(labels).size, labels.length, labels.join(' | '))
+    connection.disconnect(); controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort()
   }
 })
 

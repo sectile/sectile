@@ -1,5 +1,6 @@
 import type { StableID } from '@sectile/core'
 import { findDelegatedIdentity } from '../identity/delegated-event.js'
+import { writeTabIndex } from '../interaction/interaction.attributes.js'
 import { focusedElementOf } from '../internal/focus-loss.js'
 
 /** Where Tab stops: at the root, at the current item, or at each item. */
@@ -73,9 +74,9 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     this.#updateFallback(id)
     const nextEntry = this.#entryElement()
     // A host that writes the attributes of the item again may have written its tabindex as well.
-    if (this.#mode === 'each') setTabIndex(element, available ? 0 : -1)
-    else if (element !== previousEntry && element !== nextEntry) setTabIndex(element, -1)
-    else if (previousEntry === nextEntry) setTabIndex(element, 0)
+    if (this.#mode === 'each') writeTabIndex(element, available ? 0 : -1)
+    else if (element !== previousEntry && element !== nextEntry) writeTabIndex(element, -1)
+    else if (previousEntry === nextEntry) writeTabIndex(element, 0)
     this.#projectEntry(previousEntry, nextEntry)
     if (replaced !== null && !this.#owners.has(replaced)) this.#restore(replaced)
   }
@@ -224,9 +225,4 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     if (previousEntry !== null) previousEntry.tabIndex = -1
     if (nextEntry !== null) nextEntry.tabIndex = 0
   }
-}
-
-/** An element without the attribute says -1 as well, so the attribute is asked and not the property. */
-function setTabIndex(element: HTMLElement, value: 0 | -1): void {
-  if (element.getAttribute?.('tabindex') !== String(value)) element.tabIndex = value
 }

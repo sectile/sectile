@@ -16,9 +16,6 @@ void monthHost
 void yearState
 void yearHost
 
-const calendarSeed: Pick<import('@sectile/dom/temporal/calendar').CalendarOptions, 'defaultState'> = { defaultState: calendarLifetime.getSnapshot().state }
-void calendarSeed
-
 // Every period subpath accepts its own public cell value through its factory result.
 import { createMonthPicker, type MonthPickerCellValue } from '@sectile/dom/temporal/month-picker'
 import { createYearPicker, type YearPickerCellValue } from '@sectile/dom/temporal/year-picker'
@@ -42,14 +39,9 @@ createMonthPicker(monthOptions).handleEvent({ type: 'navigate-period', unit: 'mo
 createYearPicker(yearOptions).handleEvent({ type: 'navigate-period', unit: 'year', direction: 'next' })
 createMonthRangePicker(monthRangeOptions).handleEvent({ type: 'navigate-period', unit: 'month', direction: 'next' })
 createYearRangePicker(yearRangeOptions).handleEvent({ type: 'navigate-period', unit: 'year', direction: 'next' })
-declare const dateFieldLifetime: import('@sectile/dom/temporal/date-field').DateFieldConnection
-declare const timeFieldLifetime: import('@sectile/dom/temporal/time-field').TimeFieldConnection
-declare const dateTimeFieldLifetime: import('@sectile/dom/temporal/date-time-field').DateTimeFieldConnection
-for (const field of [dateFieldLifetime, timeFieldLifetime, dateTimeFieldLifetime]) {
-  const active: boolean = field.getActive(); void active; field.suspend(); field.resume()
-}
+
+// Every popup of a picker is a layer that a renderer can retire and bring back.
 declare const datePickerLifetime: import('@sectile/dom/temporal/date-picker').DatePickerConnection
-const dateSeed: Pick<import('@sectile/dom/temporal/date-picker').DatePickerOptions, 'defaultState'> = { defaultState: datePickerLifetime.getSnapshot().state }; void dateSeed
 declare const monthPickerLifetime: import('@sectile/dom/temporal/month-picker').MonthPickerConnection
 declare const yearPickerLifetime: import('@sectile/dom/temporal/year-picker').YearPickerConnection
 declare const dateRangeLifetime: import('@sectile/dom/temporal/date-range-picker').DateRangePickerConnection
@@ -57,23 +49,47 @@ declare const monthRangeLifetime: import('@sectile/dom/temporal/month-range-pick
 declare const yearRangeLifetime: import('@sectile/dom/temporal/year-range-picker').YearRangePickerConnection
 declare const dateTimeLifetime: import('@sectile/dom/temporal/date-time-picker').DateTimePickerConnection
 declare const dateTimeRangeLifetime: import('@sectile/dom/temporal/date-time-range-picker').DateTimeRangePickerConnection
-declare const calendarLifetime: import('@sectile/dom/temporal/calendar').CalendarConnection
-const calendarActive: boolean = calendarLifetime.getActive()
-calendarLifetime.suspend(); calendarLifetime.resume(); void calendarActive
 for (const picker of [datePickerLifetime, monthPickerLifetime, yearPickerLifetime, dateRangeLifetime, monthRangeLifetime, yearRangeLifetime, dateTimeLifetime, dateTimeRangeLifetime]) {
   const active: boolean = picker.getActive(), order: number | null = picker.getLayerOrder()
   picker.suspend(); picker.resume(); picker.syncLayerParent(null); picker.subscribeLayerPresentation(() => {})
   void [active, order]
 }
-const rangeSeed: Pick<import('@sectile/dom/temporal/date-range-picker').DateRangePickerOptions, 'defaultState'> = { defaultState: dateRangeLifetime.getSnapshot().state }
-const monthSeed: Pick<MonthPickerOptions, 'defaultState'> = { defaultState: monthPickerLifetime.getSnapshot().state }
-const yearSeed: Pick<YearPickerOptions, 'defaultState'> = { defaultState: yearPickerLifetime.getSnapshot().state }
-const monthRangeSeed: Pick<MonthRangePickerOptions, 'defaultState'> = { defaultState: monthRangeLifetime.getSnapshot().state }
-const yearRangeSeed: Pick<YearRangePickerOptions, 'defaultState'> = { defaultState: yearRangeLifetime.getSnapshot().state }
-const timedSeed: Pick<import('@sectile/dom/temporal/date-time-picker').DateTimePickerOptions, 'defaultState'> = { defaultState: dateTimeLifetime.getSnapshot().state }
-const timedRangeSeed: Pick<import('@sectile/dom/temporal/date-time-range-picker').DateTimeRangePickerOptions, 'defaultState'> = { defaultState: dateTimeRangeLifetime.getSnapshot().state }
-void [rangeSeed, monthSeed, yearSeed, monthRangeSeed, yearRangeSeed, timedSeed, timedRangeSeed]
-const dateFields: Pick<import('@sectile/dom/temporal/date-picker').DatePickerOptions, 'defaultFieldStates'> = { defaultFieldStates: datePickerLifetime.getFieldStates() }
-const timedFields: Pick<import('@sectile/dom/temporal/date-time-picker').DateTimePickerOptions, 'defaultFieldStates'> = { defaultFieldStates: dateTimeLifetime.getFieldStates() }
-const timedRangeFields: Pick<import('@sectile/dom/temporal/date-time-range-picker').DateTimeRangePickerOptions, 'defaultFieldStates'> = { defaultFieldStates: dateTimeRangeLifetime.getFieldStates() }
-void [dateFields, timedFields, timedRangeFields]
+
+// A controller made apart is connected to a popup, to the grid of a page and to the inputs of its fields.
+import { connectCalendar, createCalendarController, getCalendarCellAttributes, getCalendarGridAttributes } from '@sectile/dom/temporal/calendar'
+import { connectDateField } from '@sectile/dom/temporal/date-field'
+import { connectTimeField } from '@sectile/dom/temporal/time-field'
+import { connectDateTimePicker, createDateTimePickerController, type DateTimePickerController } from '@sectile/dom/temporal/date-time-picker'
+import { connectDateTimeRangePickerDisplay, type DateTimeRangePickerController } from '@sectile/dom/temporal/date-time-range-picker'
+import { connectMonthPicker, createMonthCalendarController, createMonthPickerController } from '@sectile/dom/temporal/month-picker'
+
+declare const input: HTMLInputElement
+declare const dateTime: DateTimePickerController
+declare const dateTimeRange: DateTimeRangePickerController
+const popup = { root: element, trigger: element, grid: element }
+const created = createDateTimePickerController({ policies: { time: { required: true } }, label: 'Delivery' })
+if (created.ok) {
+  const connection = connectDateTimePicker({ ...popup, controller: created.value })
+  connection.configure({ readOnly: true }, { value: null })
+  connection.handleEvent({ type: 'select-date', value: month }, { event: undefined, inputMethod: 'pointer', reason: undefined, trigger: element })
+  // @ts-expect-error A picker of days and times picks the day with an event of its own.
+  connection.handleEvent({ type: 'select', value: month })
+}
+connectDateField({ controller: dateTime.fields.date, input }).handleEvent('commit')
+connectTimeField({ controller: dateTime.fields.time, input, readOnly: true })
+// @ts-expect-error The time of a picker is no date.
+connectDateField({ controller: dateTime.fields.time, input })
+connectDateTimeRangePickerDisplay({ controller: dateTimeRange, endpoint: 'start', input }).disconnect()
+// @ts-expect-error A popup needs the element that opens it.
+connectDateTimePicker({ root: element, grid: element, controller: dateTime })
+
+const days = createCalendarController({ required: true }), months = createMonthCalendarController({}), monthPicker = createMonthPickerController({})
+if (days.ok) {
+  connectCalendar({ controller: days.value, grid: element }).handleEvent('next-month')
+  const attributes: Readonly<Record<string, string | number | undefined>> = { ...getCalendarGridAttributes(days.value), ...getCalendarCellAttributes(days.value, month) }
+  void attributes
+  // @ts-expect-error A calendar of a page has no popup.
+  connectMonthPicker({ ...popup, controller: days.value })
+}
+if (months.ok) connectCalendar({ controller: months.value, grid: element }).setCellAttributes(element, monthCell)
+if (monthPicker.ok) connectMonthPicker({ ...popup, controller: monthPicker.value }).setCellAttributes(element, monthCell)

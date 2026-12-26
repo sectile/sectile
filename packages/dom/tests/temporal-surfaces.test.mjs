@@ -11,6 +11,7 @@ globalThis.document = document
 const load = name => import(`../.verification-dist/temporal/${name}.js`)
 const { createCalendar } = await load('calendar')
 const { createDatePicker } = await load('date-picker')
+const { createRangeCalendar } = await load('range-calendar')
 const { createDateRangePicker } = await load('date-range-picker')
 const { createDateTimeRangePicker } = await load('date-time-range-picker')
 const { createDateRangeField } = await load('date-range-field')
@@ -31,10 +32,10 @@ const cell = (picker, grid, value) => { const node = element('button', grid); pi
 const highlighted = picker => formatDateValue(picker.getSnapshot().state.calendar?.highlighted ?? picker.getSnapshot().state.highlighted)
 const withPicker = (picker, run) => { try { run(picker) } finally { picker.disconnect(); document.body.replaceChildren() } }
 
-test('an inline date or week picker answers the keyboard without a trigger', () => {
-  for (const create of [createDatePicker, createWeekPicker, createDateRangePicker]) {
-    const { root, grid } = host()
-    withPicker(create({ root, grid, inline: true, defaultHighlightedValue: date(2026, 8, 12) }), picker => {
+test('a calendar that is part of its page answers the keyboard', () => {
+  for (const create of [createCalendar, createRangeCalendar]) {
+    const { grid } = host()
+    withPicker(create({ grid, defaultHighlightedValue: date(2026, 8, 12) }), picker => {
       assert.equal(press(grid, 'ArrowRight').defaultPrevented, true, create.name)
       assert.equal(highlighted(picker), '2026-08-13', create.name)
     })
@@ -44,7 +45,7 @@ test('an inline date or week picker answers the keyboard without a trigger', () 
 test('Left and Right follow the writing direction of the grid', () => {
   const calendarRoot = element()
   calendarRoot.style.direction = 'rtl'
-  withPicker(createCalendar({ root: calendarRoot, defaultHighlightedValue: date(2026, 8, 12) }), calendar => {
+  withPicker(createCalendar({ grid: calendarRoot, defaultHighlightedValue: date(2026, 8, 12) }), calendar => {
     press(calendarRoot, 'ArrowLeft')
     assert.equal(highlighted(calendar), '2026-08-13')
     press(calendarRoot, 'ArrowRight')
@@ -142,7 +143,7 @@ test('a calendar whose policies throw leaves no listener behind', () => {
   const add = root.addEventListener.bind(root), remove = root.removeEventListener.bind(root)
   root.addEventListener = (type, listener, options) => { live.add(listener); add(type, listener, options) }
   root.removeEventListener = (type, listener, options) => { live.delete(listener); remove(type, listener, options) }
-  assert.throws(() => createCalendar({ root, referenceDate: date(2026, 1, 1), policies: { unavailable: () => { throw new Error('policy failed') } } }))
+  assert.throws(() => createCalendar({ grid: root, referenceDate: date(2026, 1, 1), policies: { unavailable: () => { throw new Error('policy failed') } } }))
   assert.equal(live.size, 0)
   root.remove()
 })

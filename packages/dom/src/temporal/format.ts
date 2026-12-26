@@ -118,7 +118,7 @@ export function tryCreateTemporalFormatter(options: TemporalFormatterOptions): T
     dateFieldFormat(): TemporalFormatResult<DateFieldFormat> {
       if (fieldFormat !== undefined) return okResult(fieldFormat)
       try {
-        const parts = editParts(initial.formatToParts(0), false)
+        const parts = editParts(editableParts(initial, 0), false)
         if (!parts) return reject('dom.temporal-format-unavailable', 'Date field parts are unsupported')
         const admitted = tryCreateDateFieldFormat({ order: [order[0]!, order[1]!, order[2]!], literals: parts.literals as unknown as NonNullable<DateFieldFormatOptions['literals']>, digits: digitsFor(initial) })
         if (!admitted.ok) return reject('dom.temporal-format-unavailable', 'Date field pattern is unsupported')
@@ -131,7 +131,7 @@ export function tryCreateTemporalFormatter(options: TemporalFormatterOptions): T
       const cached = timeFormats[precision]; if (cached !== undefined) return okResult(cached)
       try {
         const source = formatter(`time-${precision}`)
-        const admitted = admitTime(source, precision, hour => source.formatToParts(Date.UTC(2000, 0, 1, hour, 24, 38, 125))); if (!admitted.ok) return admitted
+        const admitted = admitTime(source, precision, hour => editableParts(source, Date.UTC(2000, 0, 1, hour, 24, 38, 125))); if (!admitted.ok) return admitted
         timeFormats[precision] = admitted.value; return okResult(admitted.value)
       } catch { return reject('dom.temporal-format-unavailable', 'Time field numbering or parts are unavailable') }
     },
@@ -140,13 +140,13 @@ export function tryCreateTemporalFormatter(options: TemporalFormatterOptions): T
       const cached = dateTimeFormats[precision]; if (cached !== undefined) return okResult(cached)
       try {
         const source = formatter(`dateTime-${precision}`)
-        const groups = dateTimeGroups(source.formatToParts(Date.UTC(2000, 0, 1, 15, 24, 38, 125)))
+        const groups = dateTimeGroups(editableParts(source, Date.UTC(2000, 0, 1, 15, 24, 38, 125)))
         const day = groups === undefined ? undefined : editParts(groups.date, false)
         if (!groups || !day) return reject('dom.temporal-format-unavailable', 'Date-time field groups are unsupported')
         const dateFormat = tryCreateDateFieldFormat({ order: day.order as unknown as DateFieldFormatOptions['order'], literals: day.literals as unknown as NonNullable<DateFieldFormatOptions['literals']>, digits: digitsFor(source) })
         if (!dateFormat.ok) return reject('dom.temporal-format-unavailable', 'Date-time date pattern is unsupported')
         const timeFormat = admitTime(source, precision, hour => {
-          const observed = dateTimeGroups(source.formatToParts(Date.UTC(2000, 0, 1, hour, 24, 38, 125))), dateParts = observed === undefined ? undefined : editParts(observed.date, false)
+          const observed = dateTimeGroups(editableParts(source, Date.UTC(2000, 0, 1, hour, 24, 38, 125))), dateParts = observed === undefined ? undefined : editParts(observed.date, false)
           return observed && dateParts && observed.order[0] === groups.order[0] && observed.separator === groups.separator && sameParts(dateParts, day) ? observed.time : undefined
         })
         if (!timeFormat.ok) return timeFormat
@@ -175,15 +175,17 @@ export function tryCreateTemporalFormatter(options: TemporalFormatterOptions): T
   } satisfies TemporalFormatter))
 }
 /**
- * Intl part projection only; portable field validation/parsing remain Temporal-owned.
- * `formatToParts` keeps the no-break spaces of locale data (before AM/PM in en-US) that `format`
- * already replaces and a keyboard cannot type, so every space separator in edit literals becomes
- * the ordinary space.
+ * The parts of a text that a person edits. Locale data has no-break and thin spaces, before AM/PM in en-US or inside a
+ * day period, that a keyboard cannot type. Each of them becomes the ordinary space.
  */
+function editableParts(source: Intl.DateTimeFormat, instant: number): readonly Intl.DateTimeFormatPart[] {
+  return source.formatToParts(instant).map(part => ({ ...part, value: part.value.replace(/\p{Zs}/gu, ' ') }))
+}
+/** Intl part projection only; portable field validation/parsing remain Temporal-owned. */
 function editParts(parts: readonly Intl.DateTimeFormatPart[], time: boolean): { order: string[]; literals: string[] } | undefined {
   const order: string[] = [], literals = ['']
   for (const part of parts) {
-    if (part.type === 'literal') literals[literals.length - 1] += part.value.replace(/\p{Zs}/gu, ' ')
+    if (part.type === 'literal') literals[literals.length - 1] += part.value
     else if (time ? part.type === 'hour' || part.type === 'minute' || part.type === 'second' || part.type === 'fractionalSecond' || part.type === 'dayPeriod'
       : part.type === 'year' || part.type === 'month' || part.type === 'day') { order.push(part.type === 'fractionalSecond' ? 'millisecond' : part.type); literals.push('') }
     else return undefined

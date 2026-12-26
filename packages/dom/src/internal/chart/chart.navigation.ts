@@ -1,6 +1,8 @@
 import type { Result, StableID } from '@sectile/core'
 import type { ChartController } from '@sectile/chart/controller'
-import { advanceChartCategoricalGesture, chartAxisView, type ChartCategoricalGestureRange, type ChartViewAction } from '@sectile/chart/view'
+import {
+  advanceChartCategoricalGesture, chartAxisRegion, chartAxisView, type ChartAxisRegion, type ChartCategoricalGestureRange, type ChartViewAction,
+} from '@sectile/chart/view'
 import type { ChartCategoricalViewWindow } from '@sectile/chart/contract'
 import type { ChartAxisLayout } from '@sectile/chart/layout'
 import type { ChartProjection } from '@sectile/chart/projection'
@@ -130,7 +132,8 @@ export class ChartNavigationAdapter<ID extends StableID> {
   }
 
   public handleKeyDown(event: KeyboardEvent): boolean {
-    if (!this.#active || !this.#navigation.keyboard) return false
+    // With Ctrl, Alt or the command key these keys zoom the page or go back in its history.
+    if (!this.#active || !this.#navigation.keyboard || event.ctrlKey || event.metaKey || event.altKey) return false
     const axes = this.#axes(this.#getProjection())
     if (axes.length === 0) return false
     const available = this.#unownedAxes(axes)
@@ -341,49 +344,30 @@ export class ChartNavigationAdapter<ID extends StableID> {
     }
     if (gesture.mode === 'zoom-region') {
       this.#dispatchGestureAxes(gesture.axes, (axis) => {
-        const start = axis.geometryScale.invert(axis.axis.orientation === 'x' ? gesture.start.x : gesture.start.y)
-        const finish = axis.geometryScale.invert(axis.axis.orientation === 'x' ? end.x : end.y)
-        if (typeof start !== 'number' || typeof finish !== 'number') return null
-        const minimum = Math.min(start, finish)
-        const maximum = Math.max(start, finish)
-        return {
-          type: 'set-axis-view', axisID: axis.axis.id,
-          visible: axis.axis.domain.kind === 'categorical'
-            ? { kind: 'categorical', start: Math.floor(minimum), end: Math.ceil(maximum) }
-            : { kind: 'continuous', minimum, maximum },
-          phase: 'end',
-        }
+        const visible = draggedRegion(axis, gesture.start, end).window
+        return visible === null ? null : { type: 'set-axis-view', axisID: axis.axis.id, visible, phase: 'end' }
       })
       return
     }
-    const x = gesture.axes.find((axis) => axis.axis.orientation === 'x')
-    const y = gesture.axes.find((axis) => axis.axis.orientation === 'y')
-    if (x !== undefined && y !== undefined) {
-      const x1 = x.geometryScale.invert(gesture.start.x); const x2 = x.geometryScale.invert(end.x)
-      const y1 = y.geometryScale.invert(gesture.start.y); const y2 = y.geometryScale.invert(end.y)
-      if ([x1, x2, y1, y2].every((value) => typeof value === 'number')) this.#controller.dispatch({
-        type: 'set-selection', selection: {
-          type: 'domain-region', xAxisID: x.axis.id, xStart: Math.min(x1 as number, x2 as number), xEnd: Math.max(x1 as number, x2 as number),
-          yAxisID: y.axis.id, yStart: Math.min(y1 as number, y2 as number), yEnd: Math.max(y1 as number, y2 as number),
-        },
-      })
-    } else {
-      const axis = x ?? y
-      if (axis === undefined) return
-      const first = axis.geometryScale.invert(axis.axis.orientation === 'x' ? gesture.start.x : gesture.start.y)
-      const second = axis.geometryScale.invert(axis.axis.orientation === 'x' ? end.x : end.y)
-      if (typeof first === 'number' && typeof second === 'number') {
-        const start = Math.min(first, second)
-        const end = Math.max(first, second)
-        this.#controller.dispatch({
-          type: 'set-selection', selection: {
-            type: 'axis-interval', axisID: axis.axis.id,
-            start: axis.axis.domain.kind === 'categorical' ? Math.floor(start) : start,
-            end: axis.axis.domain.kind === 'categorical' ? Math.ceil(end) : end,
-          },
-        })
-      }
+    const bounds = (axis: ChartAxisLayout<ID> | undefined): readonly [ID, number, number] | null => {
+      const window = axis === undefined ? null : draggedRegion(axis, gesture.start, end).window
+      return axis === undefined || window === null ? null
+        : [axis.axis.id, ...(window.kind === 'categorical' ? [window.start, window.end] as const : [window.minimum, window.maximum] as const)]
     }
+    const xAxis = gesture.axes.find((axis) => axis.axis.orientation === 'x')
+    const yAxis = gesture.axes.find((axis) => axis.axis.orientation === 'y')
+    const x = bounds(xAxis)
+    const y = bounds(yAxis)
+    if (xAxis !== undefined && yAxis !== undefined) {
+      if (x !== null && y !== null) this.#controller.dispatch({
+        type: 'set-selection', selection: { type: 'domain-region', xAxisID: x[0], xStart: x[1], xEnd: x[2], yAxisID: y[0], yStart: y[1], yEnd: y[2] },
+      })
+      return
+    }
+    const interval = x ?? y
+    if (interval !== null) this.#controller.dispatch({
+      type: 'set-selection', selection: { type: 'axis-interval', axisID: interval[0], start: interval[1], end: interval[2] },
+    })
   }
 
   #endGesture(settled: boolean): void {
@@ -421,17 +405,11 @@ export class ChartNavigationAdapter<ID extends StableID> {
   #region(gesture: ActiveGesture<ID>): DOMChartPointerRegion | undefined {
     const plot = this.#getProjection()?.layout?.plot
     if (plot === undefined) return undefined
-    const horizontal = gesture.axes.some((axis) => axis.axis.orientation === 'x')
-    const vertical = gesture.axes.some((axis) => axis.axis.orientation === 'y')
-    const right = plot.x + plot.width
-    const bottom = plot.y + plot.height
-    const left = horizontal ? clamp(Math.min(gesture.start.x, gesture.last.x), plot.x, right) : plot.x
-    const top = vertical ? clamp(Math.min(gesture.start.y, gesture.last.y), plot.y, bottom) : plot.y
-    return Object.freeze({
-      x: left, y: top,
-      width: horizontal ? clamp(Math.max(gesture.start.x, gesture.last.x), plot.x, right) - left : plot.width,
-      height: vertical ? clamp(Math.max(gesture.start.y, gesture.last.y), plot.y, bottom) - top : plot.height,
-    })
+    const x = gesture.axes.find((axis) => axis.axis.orientation === 'x')
+    const y = gesture.axes.find((axis) => axis.axis.orientation === 'y')
+    const across = x === undefined ? { start: plot.x, end: plot.x + plot.width } : draggedRegion(x, gesture.start, gesture.last)
+    const along = y === undefined ? { start: plot.y, end: plot.y + plot.height } : draggedRegion(y, gesture.start, gesture.last)
+    return Object.freeze({ x: across.start, y: along.start, width: across.end - across.start, height: along.end - along.start })
   }
 
   #unownedAxes(axes: readonly ChartAxisLayout<ID>[]): readonly ChartAxisLayout<ID>[] {
@@ -571,6 +549,11 @@ function sameNavigation<ID extends StableID>(a: NormalizedDOMChartNavigation<ID>
       && a.axes.every((axis, index) => axis === b.axes?.[index])))
 }
 
+/** The part of an axis a drag covers; the region that is shown and the one that is committed both come from here. */
+function draggedRegion<ID extends StableID>(axis: ChartAxisLayout<ID>, start: PointerPosition, end: PointerPosition): ChartAxisRegion {
+  return axis.axis.orientation === 'x' ? chartAxisRegion(axis, start.x, end.x) : chartAxisRegion(axis, start.y, end.y)
+}
+
 function axisDelta(axis: ChartAxisLayout, delta: PointerPosition): number {
   return axis.axis.orientation === 'x' ? delta.x : delta.y
 }
@@ -600,10 +583,6 @@ function matchesModifier(event: WheelEvent, modifier: NormalizedDOMChartNavigati
 function wheelPixels(event: WheelEvent, viewport: { readonly width: number; readonly height: number }): PointerPosition {
   const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(viewport.width, viewport.height) : 1
   return { x: event.deltaX * multiplier, y: event.deltaY * multiplier }
-}
-
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.max(minimum, Math.min(maximum, value))
 }
 
 function distance(left: PointerPosition, right: PointerPosition): number {

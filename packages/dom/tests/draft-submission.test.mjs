@@ -108,8 +108,7 @@ test('a submission waits for the owner of a controlled value and takes its answe
       if (keeps) assert.deepEqual(received, [], `${name}: the owner refused the value`)
       else assert.deepEqual(received, [sent], name)
       form.requestSubmit()
-      // A range field proposes one end at a time, so the refused range leaves the other end to be proposed again.
-      assert.equal(received.length, !keeps ? 2 : name === 'dateRange' ? 0 : 1, `${name}: the next submission sends what the field shows`)
+      assert.equal(received.length, keeps ? 1 : 2, `${name}: the next submission sends what the field shows`)
       field.disconnect()
     }
   }

@@ -1,6 +1,6 @@
 import type { StableID } from '@sectile/core'
 import type { ChartState } from '@sectile/chart/interaction'
-import type { ChartAxisLayout, ChartPlotLayout } from '@sectile/chart/layout'
+import { chartTickPrecision, type ChartAxisLayout, type ChartPlotLayout, type ChartTickPrecision } from '@sectile/chart/layout'
 import { getChartDataBatch, type ChartProjection, type ChartRadialGuideLayout } from '@sectile/chart/projection'
 import type { DOMChartOverlayOptions } from './chart.contracts.js'
 
@@ -8,7 +8,6 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const MAXIMUM_OVERLAY_TICKS = 512
 const MAXIMUM_LEGEND_ITEMS = 64
 const MAXIMUM_INTERACTION_MARKS = 512
-const MAXIMUM_AXIS_FRACTION_DIGITS = 12
 const FALLBACK_AXIS_SIGNIFICANT_DIGITS = 6
 
 interface OverlayPlacement {
@@ -473,7 +472,7 @@ function appendAxis(
       horizontal ? plot.x + plot.width : edge, plot.y + plot.height, 'axis-baseline'))
   }
   const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS)
-  const fractionDigits = name === 'axes' ? axisFractionDigits(axis, ticks) : null
+  const precision = name === 'axes' ? chartTickPrecision(axis, ticks) : null
   for (let tickIndex = 0; tickIndex < ticks.length; tickIndex += 1) {
     const tick = ticks[tickIndex]
     if (tick === undefined) continue
@@ -490,7 +489,7 @@ function appendAxis(
       horizontal ? plot.y + plot.height + 4 : position,
       'axis-tick',
     ))
-    const value = svgText(document, formatAxisTickValue(axis, tick.value, fractionDigits), 'axis-value')
+    const value = svgText(document, formatAxisTickValue(axis, tick.value, precision), 'axis-value')
     value.setAttribute('x', String(horizontal ? position : edge + direction * 8))
     value.setAttribute('y', String(horizontal ? plot.y + plot.height + 16 : position + 4))
     value.setAttribute('text-anchor', horizontal
@@ -516,33 +515,17 @@ function appendAxis(
   fragment.append(label)
 }
 
-function formatAxisTickValue(axis: ChartAxisLayout, value: number | string, fractionDigits: number | null): string {
-  if (typeof value !== 'number') return String(value)
-  if (axis.axis.scale === 'temporal') return new Date(value).toISOString().slice(0, 10)
-  if (axis.axis.scale === 'categorical') return String(value)
-  return fractionDigits === null
-    ? String(Number(value.toPrecision(FALLBACK_AXIS_SIGNIFICANT_DIGITS)))
-    : String(Number(value.toFixed(fractionDigits)))
-}
-
-function axisFractionDigits(
-  axis: ChartAxisLayout,
-  ticks: readonly { readonly value: number | string }[],
-): number | null {
-  if (axis.axis.scale === 'temporal' || axis.axis.scale === 'categorical') return null
-  let previous: number | undefined
-  let minimumStep = Number.POSITIVE_INFINITY
-  for (const tick of ticks) {
-    if (typeof tick.value !== 'number') continue
-    if (previous !== undefined) {
-      const step = Math.abs(tick.value - previous)
-      if (step > 0 && step < minimumStep) minimumStep = step
-    }
-    previous = tick.value
+function formatAxisTickValue(axis: ChartAxisLayout, value: number | string, precision: ChartTickPrecision | null): string {
+  if (typeof value !== 'number' || axis.axis.scale === 'categorical') return String(value)
+  if (precision?.kind === 'temporal') {
+    const [date = '', time = ''] = new Date(value).toISOString().split('T')
+    if (precision.clock === null) return date
+    const clock = time.slice(0, precision.clock === 'minute' ? 5 : precision.clock === 'second' ? 8 : 12)
+    return precision.date ? `${date.slice(-5)} ${clock}` : clock
   }
-  if (!Number.isFinite(minimumStep)) return null
-  const fractionDigits = Math.max(0, 1 - Math.floor(Math.log10(minimumStep)))
-  return fractionDigits <= MAXIMUM_AXIS_FRACTION_DIGITS ? fractionDigits : null
+  return precision === null
+    ? String(Number(value.toPrecision(FALLBACK_AXIS_SIGNIFICANT_DIGITS)))
+    : String(Number(value.toFixed(precision.fractionDigits)))
 }
 
 type LegendItem = readonly [label: string, color: string]

@@ -7,10 +7,14 @@ import { createCombobox } from '../.verification-dist/combobox.js'
 import { createMenuButton } from '../.verification-dist/menu-button.js'
 import { createPopover } from '../.verification-dist/popover.js'
 import { createTreeSelect } from '../.verification-dist/tree-select.js'
-import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
-import { createDateRangePicker } from '../.verification-dist/temporal/date-range-picker.js'
-import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
-import { createDateTimeRangePicker } from '../.verification-dist/temporal/date-time-range-picker.js'
+import { connectDateField } from '../.verification-dist/temporal/date-field.js'
+import { connectDatePicker, createDatePicker, createDatePickerController } from '../.verification-dist/temporal/date-picker.js'
+import { connectDateRangeField } from '../.verification-dist/temporal/date-range-field.js'
+import { connectDateRangePicker, createDateRangePicker, createDateRangePickerController } from '../.verification-dist/temporal/date-range-picker.js'
+import { connectDateTimePicker, createDateTimePicker, createDateTimePickerController } from '../.verification-dist/temporal/date-time-picker.js'
+import {
+  connectDateTimeRangePicker, createDateTimeRangePicker, createDateTimeRangePickerController,
+} from '../.verification-dist/temporal/date-time-range-picker.js'
 import { createTimePickerPopup } from '../.verification-dist/temporal/time-picker.js'
 
 const settle = async () => { for (let turn = 0; turn < 4; turn++) await new Promise((resolve) => setTimeout(resolve, 0)) }
@@ -429,7 +433,7 @@ async function eachPicker(options, scenario) {
   for (const [name, create] of Object.entries(pickers)) {
     const view = fixture(), log = []
     globalThis.Element = view.window.Element
-    const connection = create(view, typeof options === 'function' ? options(log) : options)
+    const connection = create(view, typeof options === 'function' ? options(log, view) : options)
     try { await scenario({ name, connection, log, ...view, view }) }
     finally { connection.disconnect(); view.window.close(); globalThis.Element = Element }
   }
@@ -599,10 +603,8 @@ test('a picker told not to close on Escape stays open for it, and the grid does 
 })
 
 test('a picker focuses its grid once it is placed, against the start of its field', async () => {
-  await eachPicker({}, async ({ name, connection, trigger, a, surface, input, place, click, flush, document }) => {
+  await eachPicker((_log, { input }) => ({ anchor: input }), async ({ name, connection, trigger, a, surface, input, place, click, flush, document }) => {
     place(trigger, 200, 100, 200, 20); place(input, 100, 100, 200, 20); place(surface, 0, 0, 40, 20)
-    connection.setPopup(null)
-    connection.setPopup({ root: surface, trigger, grid: document.getElementById('list'), anchor: input })
     trigger.focus(); click(trigger); await settle()
     assert.equal(document.activeElement, trigger, `${name}: not placed yet`)
     flush(); await settle(); flush()
@@ -614,16 +616,24 @@ test('a picker focuses its grid once it is placed, against the start of its fiel
   })
 })
 
-test('the calendar comes and goes without touching the field text or the open state', async () => {
-  await eachPicker({ position: false, defaultOpen: true }, async ({ name, connection, input, surface, trigger, list, window }) => {
+test('the calendar comes and goes without touching the field text or the open state', () => {
+  for (const [create, connect, connectText] of [
+    [createDatePickerController, connectDatePicker, ({ date: controller }, input) => connectDateField({ controller, input })],
+    [createDateRangePickerController, connectDateRangePicker, ({ range: controller }, startInput) => connectDateRangeField({ controller, startInput })],
+    [createDateTimePickerController, connectDateTimePicker, ({ date: controller }, input) => connectDateField({ controller, input })],
+    [createDateTimeRangePickerController, connectDateTimeRangePicker, ({ startDate: controller }, input) => connectDateField({ controller, input })],
+  ]) {
+    const { input, surface: root, trigger, list: grid, window } = fixture(), { value: controller } = create({ referenceDate: day(1), defaultOpen: true })
+    const field = connectText(controller.fields, input), first = connect({ controller, root, trigger, grid, position: false })
     input.focus(); input.dispatchEvent(new window.Event('compositionstart'))
     input.value = '20'; input.setSelectionRange(2, 2)
     input.dispatchEvent(new window.InputEvent('input', { inputType: 'insertCompositionText', bubbles: true }))
-    connection.setPopup(null)
-    assert.deepEqual([pickerOpen(connection), connection.getLayerOrder(), input.value], [true, null, '20'], name)
-    connection.setPopup({ root: surface, trigger, grid: list }, { position: false, closeOnEscape: false })
-    assert.deepEqual([connection.getLayerOrder() === null, surface.hidden, input.value], [false, false, '20'], name)
-  })
+    first.disconnect()
+    assert.deepEqual([pickerOpen(controller), first.getLayerOrder(), input.value, field.isComposing ?? true], [true, null, '20', true], create.name)
+    const second = connect({ controller, root, trigger, grid, position: false, closeOnEscape: false })
+    try { assert.deepEqual([second.getLayerOrder() === null, root.hidden, input.value], [false, false, '20'], create.name) }
+    finally { second.disconnect(); field.disconnect(); window.close() }
+  }
 })
 
 test('a portal move keeps the focused date', async () => {

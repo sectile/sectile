@@ -38,6 +38,11 @@ export function writeAttributes(element: HTMLElement, attributes: Readonly<Recor
   }
 }
 
+/** An element without the attribute says -1 as well, so the attribute is asked and not the property. */
+export function writeTabIndex(element: HTMLElement, value: 0 | -1): void {
+  if (element.getAttribute?.('tabindex') !== String(value)) element.tabIndex = value
+}
+
 /** Update generated names while leaving authored label sources in place. */
 export function projectAccessibleLabel(
   element: HTMLElement,

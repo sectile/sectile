@@ -30,6 +30,14 @@ export interface PointerDrag {
   readonly part?: unknown
 }
 
+/** Connects what a control needs. A connection that fails to start leaves nothing behind. */
+export function startConnection(connect: () => void, disconnect: () => void): void {
+  try { connect() } catch (error) {
+    try { disconnect() } catch { /* The first failure is the one to tell. */ }
+    throw error
+  }
+}
+
 let count = 0
 let replacement: Replacement | undefined
 

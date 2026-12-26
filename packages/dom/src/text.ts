@@ -22,7 +22,7 @@ import type { TextElement } from './text/text.contracts.js'
 
 export type { TextControlledValues, TextControllerOptions, TextEvent, TextValueChangeDetails } from '@sectile/core/text'
 export type { TextElement } from './text/text.contracts.js'
-export type { DraftPreparation, DraftReadiness } from './text/draft-submission.js'
+export { prepareInputs, type DraftPreparation, type DraftReadiness } from './text/draft-submission.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
 export {
   composeSchemeURL,
@@ -219,8 +219,12 @@ class DOMTextConnection implements TextConnection {
 
   public disconnect(): void {
     if (!this.#active) return
-    this.#active = false
     attemptAll((attempt) => {
+      // Nobody hears of the end of a composition once the element is left, and an owner's text waits for it.
+      attempt(() => { this.#binding.endComposition() })
+      // The owner may have disconnected the text on hearing of it.
+      if (!this.#active) return
+      this.#active = false
       attempt(() => { this.#view.disconnect() })
       attempt(() => { this.#binding.disconnect() })
     })

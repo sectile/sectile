@@ -1,4 +1,4 @@
-import type { Result } from '@sectile/core'
+import type { CoreErrorCode, Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createNumberFieldController as createCoreNumberFieldController,
@@ -15,15 +15,8 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { unsupportedKey, type KeyboardInput } from './interaction/keyboard.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
 import { draftDetails, type FormControlIssueDetails } from './text/draft-validity.js'
-import {
-  DOMNumberInput,
-  getNumberInputAttributes,
-  readInputText,
-  readSubmittedText,
-  toNumberInputEvent,
-  type NumberInputConnection,
-  type NumberInputOptions,
-} from './text/number-input.js'
+import { readSubmittedText, toFieldKeyEvent, type FieldInputConnection, type FieldInputOptions, type FieldPageOptions } from './text/field-input.js'
+import { DOMNumberInput, getNumberInputAttributes, readInputText } from './text/number-input.js'
 
 export type { NumberFieldControlledValues, NumberFieldState, NumberFieldValueChangeDetails } from '@sectile/core/number-field'
 
@@ -52,22 +45,22 @@ export interface NumberFieldController
  * With a `format` in its policies the input shows a settled value in it, and the text to edit while it has the focus.
  * Its form reads a plain decimal, whatever the input shows.
  */
-export type NumberFieldConnectionOptions = NumberInputOptions<NumberFieldController>
-export type NumberFieldOptions = NumberFieldControllerOptions & Omit<NumberFieldConnectionOptions, 'controller'>
+export type NumberFieldConnectionOptions = FieldInputOptions<NumberFieldController>
+export type NumberFieldOptions = NumberFieldControllerOptions & FieldPageOptions
 
 export type NumberFieldValueChangeHandler = NonNullable<NumberFieldOptions['onValueChange']>
 export type NumberFieldInputStateChangeHandler = NonNullable<NumberFieldOptions['onInputStateChange']>
 export type NumberFieldUpdateHandler = NonNullable<NumberFieldOptions['onUpdate']>
 
 export interface NumberFieldConnection
-  extends NumberInputConnection<NumberFieldState, NumberFieldEvent, NumberFieldConfiguration, NumberFieldControlledValues> {
+  extends FieldInputConnection<NumberFieldState, NumberFieldEvent, NumberFieldConfiguration, NumberFieldControlledValues, CoreErrorCode> {
   getValue(): string | null
 }
 
 export function createNumberFieldController(options: NumberFieldControllerOptions): Result<NumberFieldController> {
   const page: PageConfiguration<NumberFieldConfiguration> = { current: options }
   const created = createCoreNumberFieldController<KeyboardInput, NumberFieldCommand>({ ...options, policies: policiesOf(options) }, {
-    toEvent: toNumberInputEvent,
+    toEvent: toFieldKeyEvent,
     toEffect: (command) => command,
     unsupported: unsupportedKey,
   })
@@ -98,9 +91,9 @@ export function createNumberField(options: NumberFieldOptions): FacadeConnection
 }
 
 export function tryCreateNumberField(options: NumberFieldOptions): Result<FacadeConnection<NumberFieldConnection>> {
-  return createFacadeConnection(options, (connected: NumberFieldOptions): Result<NumberFieldConnection> => {
-    const controller = createNumberFieldController(connected)
-    return controller.ok ? { ok: true, value: connectNumberField({ ...connected, controller: controller.value }) } : controller
+  return createFacadeConnection(options, ({ input, message, onUpdate, ...rules }: NumberFieldOptions): Result<NumberFieldConnection> => {
+    const controller = createNumberFieldController(rules)
+    return controller.ok ? { ok: true, value: connectNumberField({ controller: controller.value, input, message, onUpdate }) } : controller
   })
 }
 
@@ -108,17 +101,15 @@ function policiesOf({ policies = {}, required }: NumberFieldConfiguration): NonN
   return required === undefined ? policies : { ...policies, required }
 }
 
-class DOMNumberField
-  extends DOMNumberInput<NumberFieldConfiguration, NumberFieldState, NumberFieldEvent, NumberFieldControlledValues, NumberFieldController>
-  implements NumberFieldConnection {
+class DOMNumberField extends DOMNumberInput<NumberFieldController, NumberFieldEvent> implements NumberFieldConnection {
   public constructor(options: NumberFieldConnectionOptions) {
     super(options)
-    this.refresh()
+    this.connect()
   }
 
   public getValue(): string | null { return this.getSnapshot().state.value }
 
-  protected hold(): string { return this.getValue() ?? '' }
+  public hold(): string { return this.getValue() ?? '' }
   protected attributes(): Readonly<Record<string, string | undefined>> { return getNumberFieldInputAttributes(this.controller) }
 
   protected describe(): FormControlIssueDetails {
@@ -126,7 +117,7 @@ class DOMNumberField
     return draftDetails(policies, (bound) => policies?.format?.format(bound) ?? bound)
   }
 
-  protected project(): void {
+  protected override project(): void {
     const { policies, required = policies?.required } = this.controller.configuration
     this.input.required = required ?? false
   }

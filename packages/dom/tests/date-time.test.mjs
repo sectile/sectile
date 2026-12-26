@@ -4,23 +4,33 @@ import { createDateRange, createDateValue, formatDateValue } from '@sectile/temp
 import { createTimeValue, formatTimeValue } from '@sectile/temporal/time-field'
 import { createTimeRange } from '@sectile/temporal/time-range-field'
 import { createDateTimeRange, createDateTimeValue, formatDateTimeRange, formatDateTimeValue } from '@sectile/temporal/date-time-field'
-import { createDateField } from '../.verification-dist/temporal/date-field.js'
+import { connectDateField, createDateField, createDateFieldController } from '../.verification-dist/temporal/date-field.js'
 import { createTemporalFormatter } from '../.verification-dist/temporal/format.js'
-import { createDateRangeField } from '../.verification-dist/temporal/date-range-field.js'
-import { createDateTimeField, getDateTimeFieldPlaceholder } from '../.verification-dist/temporal/date-time-field.js'
-import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
-import { createMonthPicker } from '../.verification-dist/temporal/month-picker.js'
-import { createYearPicker } from '../.verification-dist/temporal/year-picker.js'
-import { createDateRangePicker } from '../.verification-dist/temporal/date-range-picker.js'
+import { connectDateRangeField, createDateRangeField, createDateRangeFieldController } from '../.verification-dist/temporal/date-range-field.js'
+import {
+  connectDateTimeField, createDateTimeField, createDateTimeFieldController, getDateTimeFieldPlaceholder,
+} from '../.verification-dist/temporal/date-time-field.js'
+import { connectDatePicker, createDatePicker, createDatePickerController } from '../.verification-dist/temporal/date-picker.js'
+import { connectWeekPicker, createWeekPickerController } from '../.verification-dist/temporal/week-picker.js'
+import { connectWeekRangePicker, createWeekRangePickerController } from '../.verification-dist/temporal/week-range-picker.js'
+import { connectMonthPicker, createMonthPicker, createMonthPickerController } from '../.verification-dist/temporal/month-picker.js'
+import { connectYearPicker, createYearPicker, createYearPickerController } from '../.verification-dist/temporal/year-picker.js'
+import { connectDateRangePicker, createDateRangePicker, createDateRangePickerController } from '../.verification-dist/temporal/date-range-picker.js'
 import { createRangeCalendar } from '../.verification-dist/temporal/range-calendar.js'
-import { createMonthRangePicker } from '../.verification-dist/temporal/month-range-picker.js'
-import { createYearRangePicker } from '../.verification-dist/temporal/year-range-picker.js'
-import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
-import { createDateTimeRangePicker } from '../.verification-dist/temporal/date-time-range-picker.js'
-import { createTimeField, getTimeFieldPlaceholder } from '../.verification-dist/temporal/time-field.js'
-import { createTimeRangeField } from '../.verification-dist/temporal/time-range-field.js'
-import { createDateTimeRangeField, tryCreateDateTimeRangeField } from '../.verification-dist/temporal/date-time-range-field.js'
+import { connectMonthRangePicker, createMonthRangePicker, createMonthRangePickerController } from '../.verification-dist/temporal/month-range-picker.js'
+import { connectYearRangePicker, createYearRangePicker, createYearRangePickerController } from '../.verification-dist/temporal/year-range-picker.js'
+import { connectDateTimePicker, createDateTimePicker, createDateTimePickerController } from '../.verification-dist/temporal/date-time-picker.js'
+import {
+  connectDateTimeRangePicker, createDateTimeRangePicker, createDateTimeRangePickerController,
+} from '../.verification-dist/temporal/date-time-range-picker.js'
+import { connectTimeField, createTimeField, createTimeFieldController, getTimeFieldPlaceholder } from '../.verification-dist/temporal/time-field.js'
+import { connectTimeRangeField, createTimeRangeField, createTimeRangeFieldController } from '../.verification-dist/temporal/time-range-field.js'
+import {
+  connectDateTimeRangeField, createDateTimeRangeField, createDateTimeRangeFieldController, tryCreateDateTimeRangeField,
+} from '../.verification-dist/temporal/date-time-range-field.js'
 
+/** The elements of the popup of a picker. */
+const popup = () => ({ root: new FakeElement(), grid: new FakeElement(), trigger: new FakeElement(), position: false })
 const dateTimeAt = (day, hour, minute = 0) => createDateTimeValue(createDateValue(2026, 10, day), createTimeValue(hour, minute))
 const liveRangeListeners = (...inputs) => inputs.reduce((count, input) => count + [...input.listeners.values()].reduce((sum, values) => sum + values.size, 0), 0)
 
@@ -47,7 +57,9 @@ test('temporal fields claim Escape only while an endpoint has a draft', () => {
       assert.equal(escape(startInput), false)
       replaceInput(endInput, '1')
       assert.equal(endInput.value, '1')
-      assert.equal(escape(startInput), true)
+      assert.equal(escape(startInput), false, 'the draft of the other end is not this one\'s')
+      assert.equal(endInput.value, '1')
+      assert.equal(escape(endInput), true)
       assert.equal(endInput.value, '')
       assert.equal(escape(endInput), false)
     } finally { field.destroy() }
@@ -59,7 +71,7 @@ test('date-range submission handles blank drafts with the accepted value and req
     const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput()
     Object.assign(startInput, { form, name: 'start' })
     Object.assign(endInput, { form, name: 'end' })
-    const picker = createDateRangePicker({ startInput, endInput, policies: { required } })
+    const picker = createDateRangePicker({ ...popup(), startInput, endInput, policies: { required } })
     try {
       replaceInput(startInput, ' ')
       replaceInput(endInput, '  ')
@@ -113,7 +125,9 @@ test('a controlled range shows the value its owner keeps for a committed endpoin
   for (const create of [createDateRangeField, createDateRangePicker]) {
     const startInput = new FakeInput(), endInput = new FakeInput(), proposals = []
     let answer = () => {}
-    const field = create({ startInput, endInput, value: held, onValueChange: (value) => { proposals.push(value); answer() } })
+    const field = create({
+      ...(create === createDateRangePicker && popup()), startInput, endInput, value: held, onValueChange: (value) => { proposals.push(value); answer() },
+    })
     const texts = () => [startInput.value, endInput.value]
     const commit = (text) => { replaceInput(startInput, text); startInput.emit('keydown', keyboard('Enter')) }
     try {
@@ -140,7 +154,7 @@ test('a form reads a date range picker draft as Enter does', () => {
   const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput()
   Object.assign(startInput, { form, name: 'start' })
   Object.assign(endInput, { form, name: 'end' })
-  const picker = createDateRangePicker({ startInput, endInput, defaultValue: createDateRange(createDateValue(2026, 8, 22), createDateValue(2026, 8, 25)) })
+  const picker = createDateRangePicker({ ...popup(), startInput, endInput, defaultValue: createDateRange(createDateValue(2026, 8, 22), createDateValue(2026, 8, 25)) })
   const submit = () => submitForm(form)
   try {
     replaceInput(startInput, '2026-9-3')
@@ -202,22 +216,22 @@ test('DOM date-time range fields propose chronological values and adopt controll
   assert.equal(liveRangeListeners(startInput, endInput), 0)
 })
 
-test('DOM date-time range reconstruction retains formats, drafts and active IME across controlled adoption', () => {
+test('a date-time range field keeps its drafts while its inputs come and go, and a composition while its owner answers', () => {
   const format = createTemporalFormatter({ locale: 'en-US', timeZone: 'UTC' }).dateTimeFieldFormat('minute').value
   const startInput = new FakeInput(), endInput = new FakeInput()
   const initial = { start: dateTimeAt(14, 9, 30), end: dateTimeAt(15, 17, 45) }
-  let field = createDateTimeRangeField({ startInput, endInput, defaultValue: initial, format })
+  const { value: controller } = createDateTimeRangeFieldController({ value: initial, format })
+  let field = connectDateTimeRangeField({ controller, startInput, endInput })
   try {
-    assert.equal(startInput.inputMode, 'text')
+    assert.equal(startInput.getAttribute('inputmode'), 'text')
     const committedStart = startInput.value, committedEnd = endInput.value
     replaceInput(endInput, '10/')
     field.handleEvent({ type: 'focus', endpoint: 'end' })
-    const restored = field.getSnapshot().state
     field.disconnect()
-    field = createDateTimeRangeField({ startInput, endInput, defaultState: restored, value: initial })
+    endInput.value = 'unobserved'
+    field = connectDateTimeRangeField({ controller, startInput, endInput })
     assert.equal(endInput.value, '10/')
     assert.equal(field.getSnapshot().state.active, 'end')
-    assert.equal(field.getSnapshot().state.end.format, format)
     field.handleEvent('cancel')
     assert.deepEqual([startInput.value, endInput.value], [committedStart, committedEnd])
     startInput.setSelectionRange(0, startInput.value.length)
@@ -240,7 +254,9 @@ test('shared native range connection bounds listeners, rejects retired callbacks
     const startInput = new FakeInput(), endInput = new FakeInput()
     let updates = 0
     const field = createDateTimeRangeField({ startInput, endInput, onUpdate: () => { updates++ } })
-    assert.equal(liveRangeListeners(startInput, endInput), 20)
+    const attached = liveRangeListeners(startInput, endInput)
+    field.refresh()
+    assert.equal(liveRangeListeners(startInput, endInput), attached, 'showing the state again attaches nothing')
     const stale = [...startInput.listeners.get('focus'), ...startInput.listeners.get('keydown')]
     field.disconnect(); field.disconnect()
     assert.equal(liveRangeListeners(startInput, endInput), 0)
@@ -263,180 +279,146 @@ test('shared native range connection bounds listeners, rejects retired callbacks
   assert.equal(liveRangeListeners(invalidStart, invalidEnd), 0)
 })
 
-test('native picker reconstruction admits its retained state and completes an unfinished range', () => {
-  for (const [create, timed] of [[createDatePicker, false], [createMonthPicker, false], [createYearPicker, false],
-    [createDateRangePicker, false], [createRangeCalendar, false], [createMonthRangePicker, false], [createYearRangePicker, false],
-    [createDateTimePicker, true], [createDateTimeRangePicker, true]]) {
-    const options = () => ({ root: new FakeElement(), grid: new FakeElement(), trigger: new FakeElement(), position: false, referenceDate: createDateValue(2026, 8, 1), defaultOpen: true })
-    let picker = create(options())
+test('a picker keeps its calendar and an unfinished range while its popup comes and goes', () => {
+  for (const [create, connect, timed] of [
+    [createDatePickerController, connectDatePicker], [createMonthPickerController, connectMonthPicker], [createYearPickerController, connectYearPicker],
+    [createWeekPickerController, connectWeekPicker], [createWeekRangePickerController, connectWeekRangePicker],
+    [createDateRangePickerController, connectDateRangePicker], [createMonthRangePickerController, connectMonthRangePicker],
+    [createYearRangePickerController, connectYearRangePicker],
+    [createDateTimePickerController, connectDateTimePicker, true], [createDateTimeRangePickerController, connectDateTimeRangePicker, true],
+  ]) {
+    const { value: controller } = create({ referenceDate: createDateValue(2026, 8, 1), defaultOpen: true })
+    const pick = (value) => picker.handleEvent({ type: timed ? 'select-date' : 'select', value })
+    let picker = connect({ ...popup(), controller })
+    assert.equal(pick(createDateValue(2026, 8, 1)), true, connect.name)
+    assert.equal(picker.handleEvent({ type: 'set-view-mode', value: 'year' }), true, connect.name)
+    const { state } = picker.getSnapshot()
+    picker.disconnect()
+    const elements = popup()
+    picker = connect({ ...elements, controller })
     try {
-      assert.equal(picker.handleEvent({ type: timed ? 'select-date' : 'select', value: createDateValue(2026, 8, 1) }), true)
-      assert.equal(picker.handleEvent({ type: 'set-view-mode', value: 'year' }), true)
-      const state = picker.getSnapshot().state; picker.disconnect()
-      picker = create({ ...options(), defaultState: state, defaultOpen: (state.calendar ?? state).open })
-      assert.deepEqual(picker.getSnapshot().state, state)
+      assert.equal(picker.getSnapshot().state, state, connect.name)
+      const open = (state.calendar ?? state).open
+      assert.equal(elements.root.hidden, !open, connect.name)
       if ('anchor' in state) {
-        assert.notEqual(state.anchor, null)
-        assert.equal(picker.handleEvent({ type: timed ? 'select-date' : 'select', value: createDateValue(2027, 9, 1) }), true)
-        assert.equal(picker.getSnapshot().state.anchor, null); assert.notEqual(picker.getSnapshot().state.value, null)
+        assert.notEqual(state.anchor, null, connect.name)
+        assert.equal(pick(createDateValue(2027, 9, 1)), true, connect.name)
+        assert.equal(picker.getSnapshot().state.anchor, null, connect.name)
+        assert.notEqual(picker.getSnapshot().state.value, null, connect.name)
       }
     } finally { picker.disconnect() }
   }
 })
 
-test('editable picker reconstruction transfers recorded field drafts and settles detached IME through Core', () => {
-  for (const [create, roles] of [[createDatePicker, ['input']],
-    [createDateTimePicker, ['dateTime', 'date', 'time']], [createDateTimeRangePicker, ['startDate', 'endDate', 'startTime', 'endTime']]]) {
-    const inputs = Object.fromEntries(roles.map(role => [role, new FakeInput()]))
-    const options = { root: new FakeElement(), grid: new FakeElement(), trigger: new FakeElement(), position: false,
-      ...Object.fromEntries(roles.map(role => [role === 'input' ? role : `${role}Input`, inputs[role]])) }
-    let picker = create(options)
+test('the fields of a picker keep their drafts while the popup and the inputs come and go', () => {
+  for (const [create, connect, parts] of [
+    [createDatePickerController, connectDatePicker, [['date', connectDateField]]],
+    [createDateTimePickerController, connectDateTimePicker, [['dateTime', connectDateTimeField], ['date', connectDateField], ['time', connectTimeField]]],
+    [createDateTimeRangePickerController, connectDateTimeRangePicker, [
+      ['startDate', connectDateField], ['endDate', connectDateField], ['startTime', connectTimeField], ['endTime', connectTimeField],
+    ]],
+  ]) {
+    const { value: controller } = create({ referenceDate: createDateValue(2026, 8, 1) })
+    const draftOf = (name) => name === 'dateTime' ? '2026-08-18T10:' : name.toLowerCase().includes('time') ? '10:' : '2026-08-'
+    const inputs = parts.map(() => new FakeInput())
+    const start = () => [
+      connect({ ...popup(), controller }),
+      ...parts.map(([name, connectField], index) => connectField({ controller: controller.fields[name], input: inputs[index] })),
+    ]
+    let connections = start()
+    parts.forEach(([name], index) => {
+      const input = inputs[index]
+      input.setSelectionRange(0, input.value.length); input.emit('compositionstart')
+      compositionInput(input, draftOf(name), draftOf(name).length)
+    })
+    const { state } = controller.getSnapshot()
+    for (const connection of connections) connection.disconnect()
+    for (const input of inputs) { replaceInput(input, 'unobserved'); assert.equal(liveRangeListeners(input), 0) }
+    connections = start()
     try {
-      const state = picker.getSnapshot().state
-      const drafts = Object.fromEntries(roles.map(role => [role, role === 'dateTime' ? '2026-08-18T10:' : role.toLowerCase().includes('time') ? '10:' : '2026-08-']))
-      for (const role of roles) { const input = inputs[role]; input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, drafts[role], drafts[role].length) }
-      picker.suspend(); for (const input of Object.values(inputs)) replaceInput(input, 'unobserved')
-      const fieldStates = picker.getFieldStates()
-      for (const role of roles) { assert.equal(fieldStates[role].inputState.composition, null); assert.equal(fieldStates[role].inputState.snapshot.text, drafts[role]) }
-      picker.disconnect(); picker = create({ ...options, defaultState: state, defaultFieldStates: fieldStates })
-      for (const role of roles) { assert.equal(inputs[role].value, drafts[role]); assert.equal(inputs[role].selectionStart, drafts[role].length) }
-      assert.deepEqual(picker.getSnapshot().state, state)
-      picker.disconnect()
-      const currentDate = createDateValue(2027, 9, 1), currentTime = createDateTimeValue(currentDate, createTimeValue(11, 45))
-      const current = create === createDatePicker ? currentDate : create === createDateTimePicker ? currentTime : createDateTimeRange(currentTime, currentTime)
-      picker = create({ ...options, defaultState: state, defaultFieldStates: fieldStates, value: current })
-      assert.deepEqual(picker.getSnapshot().state.value, current)
-      for (const role of roles) assert.equal(inputs[role].value, drafts[role])
-      picker.disconnect()
-      assert.throws(() => create({ ...options, defaultFieldStates: { ...fieldStates, [roles[0]]: { ...fieldStates[roles[0]], inputState: {} } } }))
-      for (const input of Object.values(inputs)) assert.equal([...input.listeners.values()].reduce((sum, listeners) => sum + listeners.size, 0), 0)
-    } finally { picker.disconnect() }
+      assert.equal(controller.getSnapshot().state, state)
+      parts.forEach(([name], index) => {
+        assert.equal(inputs[index].value, draftOf(name), name)
+        const { composition, snapshot } = controller.fields[name].getSnapshot().state.inputState
+        assert.deepEqual([composition, snapshot.text], [null, draftOf(name)], name)
+      })
+    } finally { for (const connection of connections) connection.disconnect() }
   }
 })
 
-test('civil scalar fields suspend native observation and retain IME drafts through the shared text owner', async () => {
-  for (const [create, text] of [[createDateField, '2026-08-18'], [createTimeField, '09:30'], [createDateTimeField, '2026-08-18T09:30']]) {
-    const input = new FakeInput(), field = create({ input, label: 'Civil input' })
-    const listenerCount = () => [...input.listeners.values()].reduce((total, listeners) => total + listeners.size, 0)
+test('a scalar field hears nothing of an input that it has left, and goes on with its draft at the next one', async () => {
+  for (const [create, connect, text] of [
+    [createDateFieldController, connectDateField, '2026-08-18'], [createTimeFieldController, connectTimeField, '09:30'],
+    [createDateTimeFieldController, connectDateTimeField, '2026-08-18T09:30'],
+  ]) {
+    const input = new FakeInput(), { value: controller } = create({ label: 'Civil input' })
+    let field = connect({ controller, input })
+    const attached = liveRangeListeners(input)
     try {
-      assert.equal(listenerCount(), 9)
       for (let cycle = 0; cycle < 3; cycle++) {
         const snapshot = field.getSnapshot(), staleKey = [...input.listeners.get('keydown')][0]
-        field.suspend(); field.suspend(); assert.equal(listenerCount(), 0); assert.equal(field.getActive(), false)
+        field.disconnect(); field.disconnect(); assert.equal(liveRangeListeners(input), 0)
         replaceInput(input, 'unobserved'); input.emit('blur'); staleKey({ type: 'keydown', ...keyboard('ArrowUp') })
-        assert.equal(field.getSnapshot(), snapshot)
-        field.resume(); field.resume(); assert.equal(field.getActive(), true); assert.equal(listenerCount(), 9)
+        assert.equal(controller.getSnapshot(), snapshot)
+        field = connect({ controller, input }); assert.equal(liveRangeListeners(input), attached)
         assert.equal(input.value, field.getText())
       }
       input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, text, text.length)
-      field.suspend(); const composing = field.getSnapshot()
+      field.disconnect(); const left = controller.getSnapshot()
       input.emit('compositionend'); replaceInput(input, 'unobserved'); await Promise.resolve()
-      assert.equal(field.getSnapshot(), composing); field.resume()
+      assert.equal(controller.getSnapshot(), left)
+      field = connect({ controller, input })
       assert.equal(field.getSnapshot().state.inputState.composition, null); assert.equal(field.getText(), text); assert.equal(input.value, text)
       input.emit('keydown', keyboard('Enter')); assert.notEqual(field.getValue(), null)
-      field.suspend(); const setAttribute = input.setAttribute, failure = new Error('Field projection failed')
-      input.setAttribute = () => { throw failure }
-      assert.throws(() => field.resume(), error => error === failure); assert.equal(field.getActive(), false); assert.equal(listenerCount(), 0)
-      input.setAttribute = setAttribute; field.resume(); assert.equal(listenerCount(), 9)
-      field.disconnect(); field.disconnect(); field.resume(); assert.equal(field.getActive(), false); assert.equal(listenerCount(), 0)
-      const terminal = field.getSnapshot(); replaceInput(input, 'unobserved'); input.emit('blur'); assert.equal(field.getSnapshot(), terminal)
+      field.disconnect(); const failure = new Error('Field projection failed')
+      input.getAttribute = () => { throw failure }
+      assert.throws(() => connect({ controller, input }), error => error === failure); assert.equal(liveRangeListeners(input), 0)
+      delete input.getAttribute; field = connect({ controller, input }); assert.equal(liveRangeListeners(input), attached)
     } finally { field.disconnect() }
   }
 })
 
-test('date picker suspends its editable field, rejects stale focus and drains projection failures', async () => {
-  const root = new FakeElement(), grid = new FakeElement(), trigger = new FakeElement(), input = new FakeInput()
-  let focuses = 0, failUpdate = false; const failure = new Error('Picker projection failed')
-  grid.querySelector = () => ({ focus: () => { focuses++ } })
-  const picker = createDatePicker({ root, grid, trigger, input, position: false, defaultOpen: true,
-    referenceDate: createDateValue(2026, 1, 1), onUpdate: () => { if (failUpdate) throw failure } })
-  const listeners = () => [grid, trigger, input].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
-  try {
-    assert.equal(listeners(), 13)
-    picker.handleEvent('next-month'); const snapshot = picker.getSnapshot()
-    picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0, 'previous activation focus cannot replay')
-    for (let cycle = 0; cycle < 3; cycle++) {
-      picker.suspend(); picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-      replaceInput(input, 'unobserved'); trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight'))
-      picker.refresh(); assert.equal(picker.getSnapshot(), snapshot); assert.equal(root.hidden, true)
-      picker.resume(); picker.resume(); assert.equal(listeners(), 13); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
-    }
-    input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, '2026-03-18', 10)
-    picker.suspend(); replaceInput(input, 'unobserved'); picker.resume(); assert.equal(input.value, '2026-03-18')
-    input.emit('keydown', keyboard('Enter')); assert.equal(formatDateValue(picker.getSnapshot().state.value), '2026-03-18')
-    failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
-    assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-    failUpdate = false; picker.resume(); assert.equal(listeners(), 13)
-    failUpdate = true; assert.throws(() => picker.disconnect(), error => error === failure)
-    picker.resume(); picker.refresh(); assert.equal(picker.getActive(), false); assert.equal(listeners(), 0)
-  } finally { failUpdate = false; picker.disconnect() }
-})
-
-test('date range picker retains its incomplete endpoint anchor while native observation suspends', async () => {
-  const root = new FakeElement(), grid = new FakeElement(), trigger = new FakeElement()
-  let focuses = 0, failUpdate = false; const failure = new Error('Range projection failed')
-  grid.querySelector = () => ({ focus: () => { focuses++ } })
-  const picker = createDateRangePicker({ root, grid, trigger, position: false, defaultOpen: true,
-    referenceDate: createDateValue(2026, 1, 1), onUpdate: () => { if (failUpdate) throw failure } })
-  const listeners = () => [grid, trigger].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
-  try {
-    picker.handleEvent({ type: 'select', value: createDateValue(2026, 3, 18) })
-    picker.handleEvent('next-day'); const snapshot = picker.getSnapshot(); assert.notEqual(snapshot.state.anchor, null)
-    picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0)
-    for (let cycle = 0; cycle < 3; cycle++) {
-      picker.suspend(); picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-      trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight')); picker.refresh(); assert.equal(picker.getSnapshot(), snapshot)
-      picker.resume(); picker.resume(); assert.equal(listeners(), 4); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
-    }
-    picker.handleEvent({ type: 'select', value: createDateValue(2026, 3, 20) })
-    assert.equal(formatDateValue(picker.getSnapshot().state.value.start), '2026-03-18')
-    assert.equal(formatDateValue(picker.getSnapshot().state.value.end), '2026-03-20')
-    failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
-    assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0)
-    failUpdate = false; picker.resume(); assert.equal(listeners(), 4)
-    failUpdate = true; assert.throws(() => picker.disconnect(), error => error === failure)
-    picker.resume(); picker.refresh(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-  } finally { failUpdate = false; picker.disconnect() }
-})
-
-test('compound date-time pickers suspend every field and roll back partial native resumption', async () => {
-  for (const create of [createDateTimePicker, createDateTimeRangePicker]) {
-    const range = create === createDateTimeRangePicker
-    const names = range ? ['startDateInput', 'endDateInput', 'startTimeInput', 'endTimeInput'] : ['dateTimeInput', 'dateInput', 'timeInput']
-    const fields = Object.fromEntries(names.map(name => [name, new FakeInput()]))
-    const root = new FakeElement(), grid = new FakeElement(), trigger = new FakeElement()
-    const start = createDateTimeValue(createDateValue(2026, 8, 18), createTimeValue(9, 30))
-    const end = createDateTimeValue(createDateValue(2026, 8, 20), createTimeValue(10, 30))
-    let focuses = 0, failUpdate = false; const failure = new Error('Compound projection failed')
+test('a retired popup layer hears nothing, keeps the picker as it is and does not catch up on an old focus', async () => {
+  for (const [create, connect] of [
+    [createDatePickerController, connectDatePicker], [createDateRangePickerController, connectDateRangePicker],
+    [createDateTimePickerController, connectDateTimePicker], [createDateTimeRangePickerController, connectDateTimeRangePicker],
+  ]) {
+    const elements = popup(), { root, grid, trigger } = elements
+    let focuses = 0, failUpdate = false; const failure = new Error('Picker projection failed')
     grid.querySelector = () => ({ focus: () => { focuses++ } })
-    const picker = create({ root, grid, trigger, ...fields, position: false, defaultOpen: true,
-      defaultValue: range ? createDateTimeRange(start, end) : start,
-      onUpdate: () => { if (failUpdate) throw failure } })
-    const inputs = Object.values(fields), peak = 4 + 9 * inputs.length
-    const listeners = () => [grid, trigger, ...inputs].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
+    grid.tabIndex = -1
+    const { value: controller } = create({ defaultOpen: true, referenceDate: createDateValue(2026, 1, 1) })
+    const picker = connect({ ...elements, controller, onUpdate: () => { if (failUpdate) throw failure } })
+    const attached = liveRangeListeners(grid, trigger)
     try {
-      assert.equal(listeners(), peak); picker.handleEvent('next-day'); const snapshot = picker.getSnapshot()
-      picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0)
+      grid.emit('keydown', keyboard('ArrowRight')); const snapshot = picker.getSnapshot()
+      picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0, 'a focus that was asked for before does not come back')
       for (let cycle = 0; cycle < 3; cycle++) {
-        picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-        for (const input of inputs) { replaceInput(input, 'unobserved'); input.emit('blur') }
-        grid.emit('keydown', keyboard('ArrowRight')); trigger.emit('click'); picker.refresh(); assert.equal(picker.getSnapshot(), snapshot)
-        picker.resume(); assert.equal(listeners(), peak); assert.equal(picker.getActive(), true)
+        picker.suspend(); picker.suspend(); assert.equal(liveRangeListeners(grid, trigger), 0); assert.equal(picker.getActive(), false)
+        trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight')); picker.refresh()
+        assert.equal(picker.getSnapshot(), snapshot); assert.equal(root.hidden, true)
+        picker.resume(); picker.resume(); assert.equal(liveRangeListeners(grid, trigger), attached); assert.equal(picker.getActive(), true)
+        assert.equal(root.hidden, false)
       }
-      const drafts = inputs.map(input => input.value.includes('-') ? input.value.replace('18', '19') : '10:45')
-      inputs.forEach((input, index) => { input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, drafts[index], drafts[index].length) })
-      picker.suspend(); inputs.forEach(input => replaceInput(input, 'unobserved')); picker.resume()
-      assert.deepEqual(inputs.map(input => input.value), drafts); assert.equal(picker.getSnapshot(), snapshot)
-      picker.suspend(); const last = inputs.at(-1), type = last.type
-      Object.defineProperty(last, 'type', { configurable: true, get: () => type, set: () => { throw failure } })
-      assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-      Object.defineProperty(last, 'type', { configurable: true, writable: true, value: type })
-      picker.resume(); assert.equal(listeners(), peak)
-      failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
-      assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0)
-      failUpdate = false; picker.resume(); failUpdate = true
-      assert.throws(() => picker.disconnect(), error => error === failure); picker.resume(); picker.refresh(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
+      failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(liveRangeListeners(grid, trigger), 0)
+      assert.throws(() => picker.resume(), error => error === failure)
+      failUpdate = false; picker.suspend(); picker.resume(); assert.equal(liveRangeListeners(grid, trigger), attached)
+      picker.disconnect(); picker.resume(); picker.refresh(); assert.equal(liveRangeListeners(grid, trigger), 0)
+      assert.equal(picker.getActive(), false); assert.equal(picker.handleEvent('next-day'), false)
     } finally { failUpdate = false; picker.disconnect() }
+  }
+})
+
+test('a picker that cannot connect one of its inputs leaves nothing attached to any of its elements', () => {
+  for (const [create, names] of [
+    [createDatePicker, ['input']], [createDateRangePicker, ['startInput', 'endInput']],
+    [createDateTimePicker, ['dateTimeInput', 'dateInput', 'timeInput']],
+    [createDateTimeRangePicker, ['startDateTimeInput', 'startDateInput', 'endDateInput', 'startTimeInput', 'endTimeInput']],
+  ]) {
+    const elements = popup(), inputs = Object.fromEntries(names.map(name => [name, new FakeInput()])), failure = new Error('No projection')
+    Object.values(inputs).at(-1).setAttribute = () => { throw failure }
+    assert.throws(() => create({ ...elements, ...inputs, defaultOpen: true }), error => error === failure, create.name)
+    assert.equal(liveRangeListeners(elements.grid, elements.trigger, ...Object.values(inputs)), 0, create.name)
   }
 })
 
@@ -460,7 +442,6 @@ test('locale date fields preserve format through stepping, controlled draft sync
     assert.equal(field.syncControlledValues({ value: createDateValue(2026, 10, 15) }).ok, true)
     assert.equal(input.value, '15/10/2026'); assert.deepEqual([input.selectionStart, input.selectionEnd], [0, 2])
     input.emit('keydown', keyboard('ArrowUp'))
-    assert.equal(field.getSnapshot().state.format, projected.value)
     replaceInput(input, '16/10/')
     assert.equal(field.syncControlledValues({ value: createDateValue(2026, 11, 20) }).ok, true)
     assert.equal(input.value, '16/10/'); assert.equal(formatDateValue(field.getValue()), '2026-11-20')
@@ -484,7 +465,7 @@ test('non-native locale stepping uses logical segments while native date retains
     assert.equal(input.value, '10/15/2026'); assert.equal(formatDateValue(field.getValue()), '2026-10-15')
     assert.deepEqual([input.selectionStart, input.selectionEnd], [3, 5])
     assert.equal(nativeInput.type, 'date'); assert.equal(nativeInput.value, '2026-10-14')
-    assert.equal(native.getSnapshot().state.format, undefined); assert.equal(nativeInput.placeholder, '')
+    assert.equal(nativeInput.placeholder, '')
   } finally { field.disconnect(); native.disconnect() }
 })
 
@@ -524,9 +505,9 @@ test('locale half-day input exposes editable period while native input remains I
     assert.equal(input.inputMode, 'text')
     input.setSelectionRange(input.value.length - 2, input.value.length)
     input.emit('keydown', keyboard('ArrowUp'))
-    assert.equal(field.getValue().hour, 3); assert.equal(field.getSnapshot().state.format, format)
+    assert.equal(field.getValue().hour, 3); assert.equal(input.value, `03:24${format.literals[2]}AM`)
     assert.equal(nativeInput.type, 'time'); assert.equal(nativeInput.value, '15:24')
-    assert.equal(native.getSnapshot().state.format, undefined); assert.equal(nativeInput.placeholder, '')
+    assert.equal(nativeInput.placeholder, '')
   } finally { field.disconnect(); native.disconnect() }
   assert.equal([...input.listeners.values(), ...nativeInput.listeners.values()].reduce((total, set) => total + set.size, 0), 0)
 })
@@ -537,14 +518,14 @@ test('localized date range bindings retain both formats through controlled draft
   const field = createDateRangeField({ startInput, endInput, value: createDateRange(createDateValue(2026, 10, 14), createDateValue(2026, 11, 1)), format })
   try {
     assert.equal(startInput.value, '14/10/2026'); assert.equal(endInput.value, '01/11/2026'); assert.equal(endInput.placeholder, 'DD/MM/YYYY')
-    replaceInput(endInput, '01/11/'); startInput.setSelectionRange(0, 2)
+    replaceInput(endInput, '01/11/'); startInput.emit('focus'); startInput.setSelectionRange(0, 2)
     field.syncControlledValues({ value: createDateRange(createDateValue(2026, 10, 15), createDateValue(2026, 11, 2)) })
     assert.equal(startInput.value, '15/10/2026'); assert.deepEqual([startInput.selectionStart, startInput.selectionEnd], [0, 2]); assert.equal(endInput.value, '01/11/')
-    field.handleEvent('cancel'); assert.equal(endInput.value, '02/11/2026'); assert.equal(field.getSnapshot().state.end.format, format)
+    field.handleEvent('cancel'); assert.equal(endInput.value, '02/11/2026')
     endInput.setSelectionRange(3, 5); endInput.emit('compositionstart', { data: '' }); compositionInput(endInput, '02/구/2026', 4)
     const composing = field.getSnapshot().state.end.inputState
     field.syncControlledValues({ value: createDateRange(createDateValue(2026, 10, 16), createDateValue(2026, 12, 2)) })
-    assert.deepEqual(field.getSnapshot().state.end.inputState, composing); assert.equal(field.getSnapshot().state.start.format, format)
+    assert.deepEqual(field.getSnapshot().state.end.inputState, composing); assert.equal(startInput.value, '16/10/2026')
   } finally { field.disconnect() }
   assert.equal([...startInput.listeners.values(), ...endInput.listeners.values()].reduce((total, set) => total + set.size, 0), 0)
 })
@@ -569,7 +550,7 @@ test('locale date-time input preserves controlled selection, draft, IME and prec
     input.setSelectionRange(12, 14); input.emit('compositionstart', { data: '' }); compositionInput(input, '15/11/2026, 구:30', 13)
     const composing = field.getSnapshot().state.inputState
     assert.equal(field.syncControlledValues({ value: createDateTimeValue(createDateValue(2026, 12, 15), createTimeValue(18, 30)) }).ok, true)
-    assert.deepEqual(field.getSnapshot().state.inputState, composing); assert.equal(field.getSnapshot().state.format, format)
+    assert.deepEqual(field.getSnapshot().state.inputState, composing)
   } finally { field.disconnect() }
   assert.equal([...input.listeners.values()].reduce((total, set) => total + set.size, 0), 0)
 })
@@ -584,9 +565,9 @@ test('locale date-time placeholder composes owners while native mode retains ISO
     assert.equal(input.placeholder, getDateTimeFieldPlaceholder(format)); assert.match(input.placeholder, /AM\/PM/u)
     input.setSelectionRange(input.value.length - 2, input.value.length); input.emit('keydown', keyboard('ArrowUp'))
     assert.equal(field.getValue().time.hour, 3); assert.deepEqual(field.getValue().date, value.date)
-    assert.equal(field.getSnapshot().state.format, format)
+    assert.match(input.value, /AM$/u)
     assert.equal(nativeInput.type, 'datetime-local'); assert.equal(nativeInput.value, '2026-10-14T15:24')
-    assert.equal(nativeInput.placeholder, ''); assert.equal(native.getSnapshot().state.format, undefined)
+    assert.equal(nativeInput.placeholder, '')
   } finally { field.disconnect(); native.disconnect() }
   assert.equal([...input.listeners.values(), ...nativeInput.listeners.values()].reduce((total, set) => total + set.size, 0), 0)
 })
@@ -598,7 +579,7 @@ test('locale time ranges retain controlled drafts and reject precision without p
   try {
     assert.equal(startInput.value, `09:30${format.literals[2]}AM`); assert.equal(endInput.value, `05:45${format.literals[2]}PM`)
     assert.equal(startInput.inputMode, 'text'); assert.equal(endInput.placeholder, getTimeFieldPlaceholder(format))
-    replaceInput(endInput, '05:'); startInput.setSelectionRange(0, 2)
+    replaceInput(endInput, '05:'); startInput.emit('focus'); startInput.setSelectionRange(0, 2)
     assert.equal(field.syncControlledValues({ value: createTimeRange(createTimeValue(10, 30), createTimeValue(18, 45)) }).ok, true)
     assert.equal(startInput.value, `10:30${format.literals[2]}AM`); assert.deepEqual([startInput.selectionStart, startInput.selectionEnd], [0, 2])
     assert.equal(endInput.value, '05:'); field.handleEvent('cancel'); assert.equal(endInput.value, `06:45${format.literals[2]}PM`)
@@ -609,65 +590,40 @@ test('locale time ranges retain controlled drafts and reject precision without p
     endInput.setSelectionRange(0, 2); endInput.emit('compositionstart', { data: '' }); compositionInput(endInput, '구:45', 1)
     const composing = field.getSnapshot().state.end.inputState
     assert.equal(field.syncControlledValues({ value: createTimeRange(createTimeValue(11, 0), createTimeValue(19, 0)) }).ok, true)
-    assert.deepEqual(field.getSnapshot().state.end.inputState, composing); assert.equal(field.getSnapshot().state.start.format, format)
+    assert.deepEqual(field.getSnapshot().state.end.inputState, composing); assert.equal(startInput.value, `11:00${format.literals[2]}AM`)
   } finally { field.disconnect() }
   assert.equal([...startInput.listeners.values(), ...endInput.listeners.values()].reduce((total, set) => total + set.size, 0), 0)
 })
 
-test('restored localized partial time range survives input-state sync and preserves controlled priority', () => {
-  const format = createTemporalFormatter({ locale: 'en-GB', timeZone: 'UTC' }).timeFieldFormat().value
-  const startInput = new FakeInput(), endInput = new FakeInput()
-  let field = createTimeRangeField({ startInput, endInput, format })
-  try {
-    field.handleEvent({ type: 'field', endpoint: 'start', event: { type: 'set-value', value: createTimeValue(9, 30) } })
-    field.handleEvent({ type: 'focus', endpoint: 'end' })
-    const state = field.getSnapshot().state; field.disconnect()
-    field = createTimeRangeField({ startInput, endInput, defaultState: state })
-    assert.equal(field.syncControlledValues({}).ok, true); field.handleEvent('cancel')
-    assert.deepEqual([startInput.value, endInput.value], ['09:30', '']); assert.equal(field.getSnapshot().state.active, 'end')
-    assert.equal(field.getSnapshot().state.start.format, format); assert.equal(field.getSnapshot().state.end.format, format)
-    field.disconnect()
-    field = createTimeRangeField({ startInput, endInput, defaultState: state, value: createTimeRange(createTimeValue(10, 0), createTimeValue(18, 0)) })
-    field.handleEvent('cancel'); assert.deepEqual([startInput.value, endInput.value], ['10:00', '18:00'])
-  } finally { field.disconnect() }
-})
-
-test('date range reconstruction restores partial endpoint values and formats while controlled values take priority', () => {
-  const format = createTemporalFormatter({ locale: 'en-GB', timeZone: 'UTC' }).dateFieldFormat().value
-  const startInput = new FakeInput(), endInput = new FakeInput()
-  let field = createDateRangeField({ startInput, endInput, format })
-  try {
-    field.handleEvent({ type: 'field', endpoint: 'start', event: { type: 'set-value', value: createDateValue(2026, 10, 14) } })
-    field.handleEvent({ type: 'focus', endpoint: 'end' })
-    const state = field.getSnapshot().state; field.disconnect()
-    field = createDateRangeField({ startInput, endInput, defaultState: state })
-    field.handleEvent('cancel')
-    assert.deepEqual([startInput.value, endInput.value], ['14/10/2026', ''])
-    assert.equal(field.getSnapshot().state.active, 'end')
-    assert.equal(field.getSnapshot().state.start.format, format)
-    field.disconnect()
-    field = createDateRangeField({ startInput, endInput, defaultState: state,
-      value: createDateRange(createDateValue(2026, 11, 1), createDateValue(2026, 11, 2)) })
-    field.handleEvent('cancel')
-    assert.deepEqual([startInput.value, endInput.value], ['01/11/2026', '02/11/2026'])
-  } finally { field.disconnect() }
-  assert.equal([...startInput.listeners.values(), ...endInput.listeners.values()].reduce((total, listeners) => total + listeners.size, 0), 0)
-})
-
-test('time range reconstruction restores partial endpoint values while controlled values take priority', () => {
-  const startInput = new FakeInput(), endInput = new FakeInput()
-  let field = createTimeRangeField({ startInput, endInput })
-  try {
-    field.handleEvent({ type: 'field', endpoint: 'start', event: { type: 'set-value', value: createTimeValue(9, 30) } })
-    field.handleEvent({ type: 'focus', endpoint: 'end' })
-    const state = field.getSnapshot().state; field.disconnect()
-    field = createTimeRangeField({ startInput, endInput, defaultState: state })
-    field.handleEvent('cancel'); assert.deepEqual([startInput.value, endInput.value], ['09:30', ''])
-    assert.equal(field.getSnapshot().state.active, 'end'); field.disconnect()
-    field = createTimeRangeField({ startInput, endInput, defaultState: state, value: createTimeRange(createTimeValue(10, 30), createTimeValue(18, 30)) })
-    field.handleEvent('cancel'); assert.deepEqual([startInput.value, endInput.value], ['10:30', '18:30'])
-  } finally { field.disconnect() }
-  assert.equal([...startInput.listeners.values(), ...endInput.listeners.values()].reduce((total, listeners) => total + listeners.size, 0), 0)
+test('a range field keeps a lone end and its format while its inputs come and go, and the value of its owner replaces it', () => {
+  const formatter = createTemporalFormatter({ locale: 'en-GB', timeZone: 'UTC' })
+  for (const { create, connect, lone, own, later, format } of [
+    {
+      create: createDateRangeFieldController, connect: connectDateRangeField, format: formatter.dateFieldFormat().value,
+      lone: [createDateValue(2026, 10, 14), '14/10/2026'],
+      own: createDateRange(createDateValue(2026, 11, 1), createDateValue(2026, 11, 2)), later: ['01/11/2026', '02/11/2026'],
+    },
+    {
+      create: createTimeRangeFieldController, connect: connectTimeRangeField, format: formatter.timeFieldFormat().value,
+      lone: [createTimeValue(9, 30), '09:30'],
+      own: createTimeRange(createTimeValue(10, 0), createTimeValue(18, 0)), later: ['10:00', '18:00'],
+    },
+  ]) {
+    const startInput = new FakeInput(), endInput = new FakeInput(), { value: controller } = create({ value: null, format })
+    let field = connect({ controller, startInput, endInput })
+    try {
+      field.handleEvent({ type: 'field', endpoint: 'start', event: { type: 'set-value', value: lone[0] } })
+      field.handleEvent({ type: 'focus', endpoint: 'end' })
+      field.disconnect()
+      replaceInput(startInput, 'unobserved')
+      field = connect({ controller, startInput, endInput })
+      assert.equal(field.syncControlledValues({ value: null }).ok, true); field.handleEvent('cancel')
+      assert.deepEqual([startInput.value, endInput.value], [lone[1], '']); assert.equal(field.getSnapshot().state.active, 'end')
+      assert.equal(field.syncControlledValues({ value: own }).ok, true)
+      assert.deepEqual([startInput.value, endInput.value], later)
+    } finally { field.disconnect() }
+    assert.equal(liveRangeListeners(startInput, endInput), 0)
+  }
 })
 
 test('controlled DOM civil fields rebase clean inputs and preserve active selections', () => {
@@ -729,40 +685,29 @@ test('controlled DOM civil fields preserve active drafts during external value s
   assert.equal(formatDateValue(field.getValue()), '2026-09-18')
 })
 
-test('controlled DOM range fields rebase clean endpoints and preserve selected segments', () => {
-  const startDateInput = new FakeInput()
-  const endDateInput = new FakeInput()
-  const dateField = createDateRangeField({
-    startInput: startDateInput,
-    endInput: endDateInput,
-    value: createDateRange(createDateValue(2026, 8, 18), createDateValue(2026, 8, 21)),
-  })
-  startDateInput.setSelectionRange(5, 7)
-  endDateInput.setSelectionRange(8, 10)
-  dateField.syncControlledValues({
-    value: createDateRange(createDateValue(2026, 9, 18), createDateValue(2026, 9, 22)),
-  })
-  assert.equal(startDateInput.value, '2026-09-18')
-  assert.equal(endDateInput.value, '2026-09-22')
-  assert.deepEqual([startDateInput.selectionStart, startDateInput.selectionEnd], [5, 7])
-  assert.deepEqual([endDateInput.selectionStart, endDateInput.selectionEnd], [8, 10])
-
-  const startTimeInput = new FakeInput()
-  const endTimeInput = new FakeInput()
-  const timeField = createTimeRangeField({
-    startInput: startTimeInput,
-    endInput: endTimeInput,
-    value: createTimeRange(createTimeValue(9, 30), createTimeValue(17, 45)),
-  })
-  startTimeInput.setSelectionRange(0, 2)
-  endTimeInput.setSelectionRange(3, 5)
-  timeField.syncControlledValues({
-    value: createTimeRange(createTimeValue(10, 30), createTimeValue(17, 50)),
-  })
-  assert.equal(startTimeInput.value, '10:30')
-  assert.equal(endTimeInput.value, '17:50')
-  assert.deepEqual([startTimeInput.selectionStart, startTimeInput.selectionEnd], [0, 2])
-  assert.deepEqual([endTimeInput.selectionStart, endTimeInput.selectionEnd], [3, 5])
+test('controlled range fields show the new value of their owner and keep the selected segment of the end in use', () => {
+  const dates = (month, startDay, endDay) => createDateRange(createDateValue(2026, month, startDay), createDateValue(2026, month, endDay))
+  const times = (hour, endMinute) => createTimeRange(createTimeValue(hour, 30), createTimeValue(17, endMinute))
+  for (const { create, first, second, third, texts, selections } of [
+    {
+      create: createDateRangeField, first: dates(8, 18, 21), second: dates(9, 18, 22), third: dates(10, 19, 23),
+      texts: [['2026-09-18', '2026-09-22'], ['2026-10-19', '2026-10-23']], selections: [[5, 7], [8, 10]],
+    },
+    {
+      create: createTimeRangeField, first: times(9, 45), second: times(10, 50), third: times(11, 55),
+      texts: [['10:30', '17:50'], ['11:30', '17:55']], selections: [[0, 2], [3, 5]],
+    },
+  ]) {
+    const startInput = new FakeInput(), endInput = new FakeInput(), field = create({ startInput, endInput, value: first })
+    try {
+      for (const [index, [input, value]] of [[startInput, second], [endInput, third]].entries()) {
+        input.emit('focus'); input.setSelectionRange(...selections[index])
+        assert.equal(field.syncControlledValues({ value }).ok, true)
+        assert.deepEqual([startInput.value, endInput.value], texts[index])
+        assert.deepEqual([input.selectionStart, input.selectionEnd], selections[index])
+      }
+    } finally { field.disconnect() }
+  }
 })
 
 test('controlled DOM civil field sync does not disturb active composition metadata', () => {
@@ -932,15 +877,11 @@ test('ISSUE-138: day-picker families keep a keyboard entry when controlled highl
 })
 
 test('range calendar is an inline grid surface without popup semantics', () => {
-  const root = new FakeElement(), grid = new FakeElement(), trigger = new FakeElement()
-  const calendar = createRangeCalendar({ root, grid, trigger, referenceDate: createDateValue(2026, 10, 3) })
+  const grid = new FakeElement()
+  const calendar = createRangeCalendar({ grid, referenceDate: createDateValue(2026, 10, 3) })
   try {
-    assert.equal(root.getAttribute('role'), null)
-    assert.equal(root.getAttribute('aria-modal'), null)
-    assert.equal(root.hidden, false)
-    assert.equal(trigger.getAttribute('aria-haspopup'), null)
-    assert.equal(calendar.getLayerOrder(), null)
     assert.equal(grid.getAttribute('role'), 'grid')
+    assert.equal(grid.getAttribute('aria-multiselectable'), 'true')
     assert.equal(grid.tabIndex, -1)
     let prevented = false
     grid.emit('keydown', { ...keyboard('Escape'), preventDefault: () => { prevented = true } })
@@ -967,7 +908,6 @@ test('DOM period cell values project canonical availability and period keyboard 
       const cell = new FakeElement()
       picker.setCellAttributes(cell, value)
       assert.equal(cell.attributes.get('aria-disabled'), 'true')
-      assert.equal(cell.dataset.datePickerId, unit === 'month' ? '2026-09-01' : '2026-01-01')
       grid.emit('keydown', keyboard('ArrowRight'))
       const state = picker.getSnapshot().state
       assert.deepEqual((range ? state.calendar : state).highlighted, unit === 'month' ? createDateValue(2026, 10, 1) : createDateValue(2027, 1, 1))
@@ -1090,10 +1030,10 @@ test('DOM date picker projects unavailable dates as disabled cells', () => {
 
   assert.equal(unavailable.disabled, true)
   assert.equal(unavailable.attributes.get('aria-disabled'), 'true')
-  assert.equal(unavailable.dataset.unavailable, '')
+  assert.equal(unavailable.getAttribute('data-unavailable'), '')
   assert.equal(available.disabled, false)
   assert.equal(available.attributes.get('aria-disabled'), 'false')
-  assert.equal('unavailable' in available.dataset, false)
+  assert.equal(available.getAttribute('data-unavailable'), null)
 })
 
 test('DOM date picker can keep an inline calendar open while value remains uncontrolled', () => {
@@ -1246,7 +1186,7 @@ test('date-time picker rolls back child values rejected by parent policies', () 
   dateInput.emit('keydown', keyboard('ArrowUp'))
   assert.equal(dateInput.value, '2026-08-18')
   assert.deepEqual([dateInput.selectionStart, dateInput.selectionEnd], [5, 7])
-  assert.equal(dateInput.attributes.get('aria-invalid'), 'true')
+  assert.equal(dateInput.attributes.get('aria-invalid'), 'false', 'the value that stays is a good one')
   assert.equal(formatDateTimeValue(picker.getSnapshot().state.value), formatDateTimeValue(initial))
 })
 
@@ -1314,7 +1254,7 @@ test('date-time range picker rolls back inverted split endpoint proposals', () =
   startDateInput.emit('keydown', keyboard('ArrowUp'))
   assert.equal(startDateInput.value, '2026-08-18')
   assert.deepEqual([startDateInput.selectionStart, startDateInput.selectionEnd], [5, 7])
-  assert.equal(startDateInput.attributes.get('aria-invalid'), 'true')
+  assert.equal(startDateInput.attributes.get('aria-invalid'), 'false', 'the value that stays is a good one')
   assert.equal(formatDateTimeRange(picker.getSnapshot().state.value), formatDateTimeRange(value))
 })
 
@@ -1534,10 +1474,13 @@ class FakeElement {
   removeAttribute(name) { this.attributes.delete(name) }
   contains() { return false }
   querySelector() { return null }
+  querySelectorAll() { return [] }
   focus() {}
 }
 class FakeInput extends FakeElement {
-  value = ''; type = ''; inputMode = ''; placeholder = ''; readOnly = false; required = false; validationMessage = ''; selectionStart = 0; selectionEnd = 0; selectionDirection = 'none'
+  get inputMode() { return this.getAttribute('inputmode') ?? '' }
+  get placeholder() { return this.getAttribute('placeholder') ?? '' }
+  value = ''; type = ''; readOnly = false; required = false; validationMessage = ''; selectionStart = 0; selectionEnd = 0; selectionDirection = 'none'
   setCustomValidity(message) { this.validationMessage = message }
   setSelectionRange(start, end, direction = 'none') { this.selectionStart = start > end ? end : start; this.selectionEnd = end; this.selectionDirection = direction }
 }

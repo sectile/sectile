@@ -1,44 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Window } from 'happy-dom'
-import { createForm } from '../.verification-dist/form/form.js'
 import { createDateField } from '../.verification-dist/temporal/date-field.js'
 import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
+import { task, type, withForm } from './support/with-form.mjs'
 
 const say = (issue, details) => `ko:${issue}:${JSON.stringify(details)}`
-const task = () => new Promise(resolve => { setTimeout(resolve) })
-
-/** Runs with a form of named inputs, and with the globals the Form reads. */
-async function withForm(names, run) {
-  const window = new Window({ url: 'https://sectile.dev/forms' }), { document } = window, previous = {}
-  for (const name of ['FormData', 'HTMLElement', 'Node']) { previous[name] = globalThis[name]; globalThis[name] = window[name] }
-  const root = document.createElement('form')
-  const inputs = names.map(name => { const input = document.createElement('input'); input.name = name; root.append(input); return input })
-  document.body.append(root)
-  const calls = { validate: 0, schema: 0, submitted: [] }
-  const schema = { '~standard': { version: 1, vendor: 'test', validate: value => { calls.schema += 1; return { value } } } }
-  const connections = []
-  const create = (participants, options = {}) => {
-    const form = createForm({
-      form: root, participants, schema, validate: () => { calls.validate += 1; return {} },
-      onSubmit: ({ formData }) => { calls.submitted.push(Object.fromEntries(formData)) }, ...options,
-    })
-    connections.push(form)
-    return form
-  }
-  try { await run({ window, document, root, inputs, calls, create, connections }) }
-  finally {
-    for (const connection of connections.reverse()) connection.destroy()
-    Object.assign(globalThis, previous)
-    window.close()
-  }
-}
 const nativeIssues = form => form.state.allIssues.filter(issue => issue.source === 'native').map(({ fieldID, message }) => [fieldID, message])
-const type = (window, input, text) => {
-  input.value = text
-  input.setSelectionRange(text.length, text.length)
-  input.dispatchEvent(new window.InputEvent('input', { inputType: 'insertText', bubbles: true }))
-}
 
 test('a control that refuses its value stops the submission with an issue of its field', () => withForm(['phone', 'email'], ({ document, root, inputs: [phone, email], calls, create }) => {
   let answer = false
@@ -155,18 +122,12 @@ test('a Form waits for the owner of a controlled field, and names an owner that 
   const surface = document.createElement('div'), trigger = document.createElement('button'), grid = document.createElement('div')
   surface.append(grid); root.append(trigger, surface)
   const at = (date, hour) => ({ date: { year: 2026, month: 2, day: date }, time: { hour, minute: 0, second: 0, millisecond: 0 } })
-  let keeps = false, picker
-  // Its owner answers with a new picker, so the second field that is settled belongs to that one.
-  const connect = (value, typed) => createDateTimePicker({
-    root: surface, trigger, grid, position: false, dateInput: day, timeInput: hour, value, ...(typed === undefined ? {} : { defaultFieldStates: typed }),
-    onValueChange: next => {
-      queueMicrotask(() => {
-        const { time } = picker.getFieldStates()
-        picker.disconnect(); picker = connect(keeps ? value : next, { time })
-      })
-    },
+  let keeps = false
+  const picker = createDateTimePicker({
+    root: surface, trigger, grid, position: false, dateInput: day, timeInput: hour, value: at(1, 9),
+    onValueChange: next => { queueMicrotask(() => { picker.syncControlledValues({ value: keeps ? picker.getSnapshot().state.value : next }) }) },
   })
-  picker = connect(at(1, 9)); connections.push({ destroy: () => picker.disconnect() })
+  connections.push({ destroy: () => picker.disconnect() })
   const form = create([{ id: 'day', element: day, submissionElements: [day, hour], messages: say, prepareSubmission: () => picker.prepareSubmission() }])
   root.noValidate = true
   type(window, day, '2026-02-03'); type(window, hour, '10:00'); root.requestSubmit()

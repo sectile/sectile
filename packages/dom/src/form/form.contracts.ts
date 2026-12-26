@@ -203,6 +203,8 @@ export interface FormOptions<
   readonly onSubmit?: FormSubmitHandler<ID, Output>
   readonly mapSubmitError?: FormSubmitErrorMapper<ID>
   readonly onReset?: FormResetHandler
+  /** Called after the present values became the new baseline, so a host that renders later can take its values again. */
+  readonly onReinitialize?: () => void
   readonly onAnnounceSummary?: FormAnnounceSummaryHandler<ID>
   readonly onStateChange?: FormStateChangeHandler<ID>
   readonly onUpdate?: FormUpdateHandler

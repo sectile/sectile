@@ -2,10 +2,12 @@
  * The open state of a choice popup between its family and the overlay host: what is asked before it changes, why it
  * closed, and which layer methods the connection offers.
  */
-import type { StableID } from '@sectile/core'
+import type { CoreErrorCode, StableID } from '@sectile/core'
 import { attemptAll } from '@sectile/core/adapter-runtime'
+import type { PreviewedController } from '@sectile/core/owned-controller'
 import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
+import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
 import { stableIDToken } from '../identity.js'
 import { isTriggerDisabled } from '../interaction/interaction.attributes.js'
 import { printableKey, takesKey } from '../interaction/keyboard.js'
@@ -132,6 +134,43 @@ export interface ChoiceSurfaceLink {
   getActive(): boolean
   /** Checks layer capacity before the state that needs the layer is accepted. */
   admit(open: boolean): Result<void>
+}
+
+/** What a controller made apart from its connection does with an event that can change the open state. */
+interface ChoiceController<State, Event, Effect, Code extends string> extends PreviewedController<State, Event, Code> {
+  getSnapshot(): RevisionSnapshot<State>
+  handleEvent(event: Event, expectedRevision?: number): RevisionResult<State, Effect, CoreErrorCode | Code>
+}
+
+/**
+ * Sends an event to a controller made apart from its connection, and asks first when it would change the open state. A
+ * change that is refused is dropped, or applied with the open state held when the rest of it stands.
+ */
+export function sendChoiceEvent<State, Event, Effect, Code extends string = CoreErrorCode>(
+  link: ChoiceControllerLink,
+  controller: ChoiceController<State, Event, Effect, Code>,
+  event: Event,
+  { expectedRevision, keepsRefused, readOpen }: {
+    readonly expectedRevision: number | undefined
+    readonly keepsRefused: boolean
+    readonly readOpen: (state: State) => boolean
+  },
+): RevisionResult<State, Effect, CoreErrorCode | Code> {
+  const preview = controller.preview(event), { state, revision } = controller.getSnapshot(), current = readOpen(state)
+  const open = preview.ok && (expectedRevision === undefined || expectedRevision === revision) ? readOpen(preview.value) : current
+  if (open === current) return controller.handleEvent(event, expectedRevision)
+  let result: RevisionResult<State, Effect, CoreErrorCode | Code> | undefined
+  link.popup.change({
+    revision: () => controller.getSnapshot().revision,
+    getActive: () => link.surface?.getActive() === true,
+  }, open, {
+    cause: undefined,
+    apply: () => { result = controller.handleEvent(event, expectedRevision); return result.ok },
+    keepsRefused,
+  })
+  return result ?? rejectRevisionInput(controller.getSnapshot(), {
+    class: 'transition-rejection', code: 'interaction-disabled', message: 'The change of the open state was refused.',
+  })
 }
 
 export class ChoiceOpenState {

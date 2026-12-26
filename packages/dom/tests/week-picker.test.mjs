@@ -13,6 +13,7 @@ class FakeElement {
   removeAttribute(name) { this.attributes.delete(name) }
   contains() { return false }
   querySelector() { return null }
+  querySelectorAll() { return [] }
   focus() {}
 }
 const host = () => ({ root: new FakeElement(), grid: new FakeElement(), trigger: new FakeElement() })

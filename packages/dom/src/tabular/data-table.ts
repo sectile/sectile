@@ -87,7 +87,7 @@ import {
   NO_TABLE_SPAN,
   tableCellSpanAttributes,
 } from './projection.js'
-import { canMoveTabularColumn, getTabularCellCommit, getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
+import { canMoveTabularColumn, getTabularCellCommit, getTabularCellDisplayState, getTabularCellValue, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -929,7 +929,6 @@ class DOMDataTable implements DataTableConnection {
     let composing = false
     // What the control held when focus entered it, which Escape gives back only when the table shows no value for the cell.
     let entered: TabularWireValue = readEditorDraft(element)
-    let committed: TabularWireValue | undefined
     let rejected = false
     const update = (): void => {
       const failed = getTabularCellDisplayState(this.getSnapshot(), options.cell) === 'save-failed'
@@ -941,10 +940,9 @@ class DOMDataTable implements DataTableConnection {
       const value = readEditorValue(element, options)
       rejected = !value.ok
       if (!value.ok) { update(); return false }
-      // The same value twice in a row, as Enter followed by a blur, is one commit.
-      if (committed === value.value) return false
+      // Tabular asks for nothing when the cell holds or waits for this value, as after Enter followed by a blur, and
+      // asks again after a commit that failed.
       const accepted = this.handleEvent({ type: 'commit-values', changes: [{ cell: options.cell, value: value.value }] })
-      if (accepted) committed = value.value
       update()
       return accepted
     }
@@ -955,26 +953,22 @@ class DOMDataTable implements DataTableConnection {
       if (pending !== null && pending.status === 'pending') return pending.value
       const projection = this.getProjection()
       const row = projectedTableRows(projection.rows, projection.rowOffset).get(options.cell.rowID)?.[0]
-      return row?.kind === 'leaf' ? (row.cells as Readonly<Record<string, TabularWireValue>>)[options.cell.columnID] ?? null : undefined
+      return row?.kind === 'leaf' ? getTabularCellValue(row.cells, options.cell.columnID) : undefined
     }
     const revert = (): void => {
       const held = projected()
       writeEditorDraft(element, held === undefined ? entered : held)
       rejected = false
-      committed = undefined
       update()
     }
-    const focus = (): void => {
-      entered = readEditorDraft(element)
-      committed = undefined
-    }
+    const focus = (): void => { entered = readEditorDraft(element) }
     const keydown = (event: KeyboardEvent): void => {
       if (event.isComposing || composing) return
       if (event.key === 'Escape') { revert(); return }
       if (event.key !== 'Enter' || (element.tagName === 'TEXTAREA' && event.shiftKey)) return
       if (commit()) event.preventDefault()
     }
-    const input = (): void => { rejected = false; committed = undefined; update() }
+    const input = (): void => { rejected = false; update() }
     const change = (): void => { if (editorCommitOn(element, options) === 'change') commit() }
     const blur = (event: FocusEvent): void => {
       const next = event.relatedTarget as Node | null
@@ -1012,7 +1006,7 @@ class DOMDataTable implements DataTableConnection {
     })
   }
 
-  /** Commits what the bound control of `cell` holds, as Enter does; false when its value is invalid or already committed. */
+  /** Commits what the bound control of `cell` holds, as Enter does; false when its value is invalid or refused. */
   public commitEditor(cell: TabularCellAddress): boolean {
     return this.#scope.active && this.#editors.get(cellKey(cell))?.commit() === true
   }

@@ -415,6 +415,9 @@ test('DOM DataTable editor: change commits a changed value once, Escape reverts 
   connection.failValueCommit(1, { error: 'no' })
   assert.equal(input.getAttribute('aria-invalid'), 'true')
   input.focus()
+  input.dispatchEvent(key(window, { key: 'Enter' }))
+  assert.deepEqual([requests(commands).length, input.hasAttribute('aria-invalid')], [2, false], 'Enter sends the same value again')
+  connection.failValueCommit(2, { error: 'no' })
   input.value = 'Typing'
   input.dispatchEvent(key(window, { key: 'Escape' }))
   assert.equal(input.value, 'Alpha', 'Escape gives back the projected value, which the failed commit did not change')

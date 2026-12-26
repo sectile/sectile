@@ -1151,6 +1151,30 @@ test('target scrolling converts surface coordinates and clamps only at the physi
   connection.disconnect()
 })
 
+test('a state of the owner keeps the sizes that were observed and not read yet', () => {
+  const measured = []
+  const fixture = createFixture({
+    placementIDs: ['kept', 'gone'],
+    tryMeasure: (state, input) => {
+      measured.push(...input.measurements)
+      return mutation(state)
+    },
+  })
+  const connection = createVirtualizer({ ...fixture.options, measure: ({ entry }) => entry.measurement })
+  const kept = new FakeElement()
+  const gone = new FakeElement()
+  connection.registerItem(kept, 'kept')
+  const unregister = connection.registerItem(gone, 'gone')
+  fixture.itemObserver().emit([{ target: kept, measurement: 'kept-size' }, { target: gone, measurement: 'gone-size' }])
+
+  assert.equal(connection.setState(Object.freeze({ generation: 1 })).ok, true)
+  unregister()
+  assert.equal(fixture.pendingFrames(), 1, 'the observer tells a size once, so it is still to be read')
+  fixture.runFrame()
+  assert.deepEqual(measured, ['kept-size'])
+  connection.disconnect()
+})
+
 test('recycled item registrations discard stale entries and stale disposers', () => {
   let measurementCalls = 0
   const fixture = createFixture({
@@ -1320,6 +1344,10 @@ test('axis measurement and surface style use physical item and plan geometry', (
     }),
     { index: 3, extent: { kind: 'exact', value: 120 } },
   )
+  const hidden = new FakeElement({ width: 0, height: 0 })
+  for (const axis of ['vertical', 'horizontal']) {
+    assert.equal(createAxisMeasurementResolver(axis)({ element: hidden, entry, placement, state: {} }), null, 'a hidden item has no size to tell')
+  }
   assert.deepEqual(
     virtualSurfaceStyle(plan({ generation: 0 }, viewport(0))),
     { position: 'relative', width: '100px', height: '500px' },

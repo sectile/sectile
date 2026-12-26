@@ -1,323 +1,396 @@
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { permitsInteraction } from '@sectile/core/interaction'
+/** Two inputs that hold the start and the end of one range. */
+import { ControllerView } from '@sectile/core/adapter-runtime'
+import type { InteractionState, InteractionStateInput } from '@sectile/core/interaction'
+import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import type { TextEditingState, TextEvent } from '@sectile/core/text'
-import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
-import { ConnectionListeners } from '../../internal/connection-listeners.js'
-import { TemporalFieldBinding } from './field-binding.js'
-import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js'
-import { bindDraftSubmission, type DraftPreparation, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
-import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
-import { FieldTextSettlement, nativeFieldSelectionEvent } from '../../text/controlled-input.js'
-import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
-import { optionalInputState, rangeFormats } from './range-field-options.js'
+import type { TemporalErrorCode } from '@sectile/temporal'
+import type { DateFieldGranularity } from '@sectile/temporal/date-field'
+import { unsupportedKey, type KeyboardInput } from '../../interaction/keyboard.js'
+import { startConnection } from '../../internal/connection-listeners.js'
+import { withPageConfiguration, type PageConfiguration, type PageConfigured } from '../../internal/page-configuration.js'
+import { settleDraftOnBlur } from '../../text/draft-settlement.js'
+import type { DraftPreparation, DraftSettlement, SubmittedDraft } from '../../text/draft-submission.js'
+import { draftIssue, type DraftMessageOptions } from '../../text/draft-validity.js'
+import { publishFieldStep, type FieldInputOptions } from '../../text/field-input.js'
+import type { InputKind } from './input-kinds.js'
+import {
+  DOMSegmentInput,
+  getSegmentInputAttributes,
+  readSegmentText,
+  rulesOf,
+  toSegmentKeyEvent,
+  type SegmentEvent,
+  type SegmentInputConfiguration,
+  type SegmentInputController,
+  type SegmentState,
+  type SegmentTextReader,
+} from './segment-input.js'
+import type { DOMTemporalResult } from './temporal.result.js'
 
-type Endpoint = 'start' | 'end'
-interface RangeValue<Value> { readonly start: Value; readonly end: Value }
-interface EndpointState<Value, Format> {
-  readonly value: Value | null
-  readonly inputState: TextEditingState
-  readonly format?: Format
-}
-interface RangeState<Value, Range, Format> {
-  readonly value: Range | null
-  readonly start: EndpointState<Value, Format>
-  readonly end: EndpointState<Value, Format>
-  readonly active: Endpoint
-}
-type FieldEvent<Value> = 'increment-segment' | 'decrement-segment' | 'commit' | 'cancel'
-  | { readonly type: 'text'; readonly event: TextEvent }
-  | { readonly type: 'set-value'; readonly value: Value | null }
-type RangeEvent<Value> = 'cancel'
-  | { readonly type: 'focus'; readonly endpoint: Endpoint }
-  | { readonly type: 'field'; readonly endpoint: Endpoint; readonly event: FieldEvent<Value> }
-type RangeCommand<Range> = { readonly type: 'range-committed'; readonly value: Range | null }
-  | { readonly type: 'input-state-changed'; readonly endpoint: Endpoint; readonly value: TextEditingState }
-  | { readonly type: 'focus-endpoint'; readonly endpoint: Endpoint }
-interface StateInput<Value, Range, Format> {
-  readonly value?: Range | null
-  readonly startValue?: Value | null
-  readonly endValue?: Value | null
-  readonly startInputState?: TextEditingState
-  readonly endInputState?: TextEditingState
-  readonly startFormat?: Format
-  readonly endFormat?: Format
-  readonly active?: Endpoint
-}
-interface ControlledValues<Range> {
-  readonly value?: Range | null
-  readonly startInputState?: TextEditingState
-  readonly endInputState?: TextEditingState
-}
-interface FieldPolicies<Value> { readonly required?: boolean; readonly min?: Value; readonly max?: Value }
-interface FieldOptions<Range, State, Format, Policies> extends ControlledValues<Range>, DraftMessageOptions {
-  readonly startInput: HTMLInputElement
-  readonly endInput: HTMLInputElement
-  readonly defaultValue?: Range | null
-  readonly defaultState?: State
-  readonly format?: Format
-  readonly defaultStartInputState?: TextEditingState
-  readonly defaultEndInputState?: TextEditingState
-  readonly policies?: Policies
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
+export type RangeEndpoint = 'start' | 'end'
+
+/** What the page knows of a range field beside its rules. */
+export interface RangeFieldPageConfiguration {
+  /** Takes the place of `required` in the policies. */
   readonly required?: boolean
   readonly startLabel?: string
   readonly endLabel?: string
-  readonly onValueChange?: (value: Range | null) => void
-  readonly onStartInputStateChange?: (value: TextEditingState) => void
-  readonly onEndInputStateChange?: (value: TextEditingState) => void
+}
+
+interface RangeInputConfiguration<Value, Format> extends InteractionStateInput, RangeFieldPageConfiguration {
+  readonly format?: Format
+  readonly granularity?: DateFieldGranularity
+  readonly policies?: { readonly min?: Value; readonly max?: Value; readonly required?: boolean }
+}
+
+interface RangeInputState<Value> {
+  readonly value: { readonly start: Value; readonly end: Value } | null
+  readonly start: SegmentState<Value>
+  readonly end: SegmentState<Value>
+  readonly active: RangeEndpoint
+}
+
+type RangeInputEvent<Value> =
+  | { readonly type: 'field'; readonly endpoint: RangeEndpoint; readonly event: SegmentEvent<Value> | { readonly type: 'text'; readonly event: TextEvent } }
+  | { readonly type: 'focus'; readonly endpoint: RangeEndpoint }
+  | 'commit'
+  | 'cancel'
+
+interface RangeInputCommand { readonly type: 'focus-endpoint'; readonly endpoint: RangeEndpoint }
+
+/** The control behind the two inputs. */
+export interface RangeInputController<Value, Format> {
+  readonly configuration: RangeInputConfiguration<Value, Format>
+  readonly fields: Readonly<Record<RangeEndpoint, SegmentTextReader<Value>>>
+  configure(configuration: object, values?: object): DOMTemporalResult<unknown>
+  follow(listener: () => void): () => void
+  getInteraction(): InteractionState
+  getSnapshot(): RevisionSnapshot<RangeInputState<Value>>
+  getSubmittedText(endpoint: RangeEndpoint): string
+  handleEvent(event: RangeInputEvent<Value>): RevisionResult<unknown, RangeInputCommand, TemporalErrorCode>
+  preview(event: RangeInputEvent<Value>): DOMTemporalResult<unknown>
+  syncControlledValues(values: object): DOMTemporalResult<unknown>
+}
+
+export interface RangeInputOptions<Controller> extends DraftMessageOptions {
+  readonly controller: Controller
+  /** An end without an input is chosen in another way, as in the calendar of a picker. */
+  readonly startInput?: HTMLInputElement | undefined
+  readonly endInput?: HTMLInputElement | undefined
+  /** Lets a person only read an input, while the range can still change in another way, as in the calendar of a picker. */
+  readonly startReadOnly?: boolean
+  readonly endReadOnly?: boolean
+  readonly onUpdate?: (() => void) | undefined
+}
+
+/** What a range field is given besides its rules and its values. It has an input for each end. */
+export interface RangeFieldPageOptions extends DraftMessageOptions {
+  readonly startInput: HTMLInputElement
+  readonly endInput: HTMLInputElement
   readonly onUpdate?: () => void
 }
-export interface RangeFieldAdapter<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>> {
-  readonly initial: (input: StateInput<Value, Range, Format>) => DOMTemporalResult<State>
-  readonly reduce: (state: State, event: RangeEvent<Value>, options: FieldOptions<Range, State, Format, Policies>) => DOMTemporalResult<{ readonly state: State; readonly commands: readonly RangeCommand<Range>[] }>
-  readonly format: (value: Value, format?: Format) => string
-  readonly maximum: (format?: Format) => number
-  readonly segment: (text: string, offset: number, format?: Format, key?: string) => readonly [number, number] | null
-  /** The value that text pasted over a whole endpoint commits, from `pastedFieldValue`. */
-  readonly pasted?: ((text: string, format?: Format) => Value | undefined) | undefined
-  readonly placeholder: (format?: Format) => string
-  readonly inputMode: (format?: Format) => 'numeric' | 'text'
-  readonly controlledShapeMessage: string
+
+/** What the owner of a range field can hand over. */
+export interface RangeInputValues<Value> {
+  readonly value?: { readonly start: Value; readonly end: Value } | null
+  readonly startInputState?: TextEditingState
+  readonly endInputState?: TextEditingState
+  /** The ends of a range that is not complete. */
+  readonly startValue?: Value | null
+  readonly endValue?: Value | null
 }
-interface Connection<Value, Range, State> {
+
+export interface RangeInputConnection<Value, State, Event, Configuration> {
   getSnapshot(): RevisionSnapshot<State>
-  getValue(): Range | null
-  syncControlledValues(values: ControlledValues<Range>): DOMTemporalResult<RevisionSnapshot<State>>
-  handleEvent(event: RangeEvent<Value>): boolean
+  getValue(): { readonly start: Value; readonly end: Value } | null
+  /** What a form reads for an end now: its value in ISO 8601, or a text that stands for none as it is. */
+  getSubmittedText(endpoint: RangeEndpoint): string
+  syncControlledValues(values: RangeInputValues<Value>): DOMTemporalResult<RevisionSnapshot<State>>
+  /** Puts other rules and names in the place of the old ones. A typed text stays while it can be edited. */
+  configure(configuration: Configuration, values?: RangeInputValues<Value>): DOMTemporalResult<RevisionSnapshot<State>>
+  handleEvent(event: Event): boolean
+  /** Commits typed texts and waits while the owner of a controlled range answers. False: the field refused a text, or one end is empty. */
   prepareSubmission(): DraftPreparation
+  /** Focuses the end that a person was in last. */
+  focusCurrent(options?: FocusOptions): void
+  /** Shows the state again after something else wrote to an input. */
   refresh(): void
   disconnect(): void
 }
-interface ControlledShape { readonly value: boolean; readonly start: boolean; readonly end: boolean }
 
-/** Shared native effects only. Each adapter supplies its canonical Temporal reducer. */
-export function constructRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>>(
-  adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>,
-  options: FieldOptions<Range, State, Format, Policies>,
-): DOMTemporalResult<Connection<Value, Range, State>> {
-  const controlled = { value: options.value !== undefined, start: options.startInputState !== undefined, end: options.endInputState !== undefined }
-  const restored = options.defaultState
-  const runtime = createDOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>, RangeCommand<Range>>({
-    initial: adapter.initial({
-      value: options.value !== undefined ? options.value : options.defaultValue ?? null,
-      ...(restored === undefined || controlled.value ? {} : { startValue: restored.start.value, endValue: restored.end.value }),
-      ...optionalInputState('startInputState', options.startInputState ?? options.defaultStartInputState ?? restored?.start.inputState),
-      ...optionalInputState('endInputState', options.endInputState ?? options.defaultEndInputState ?? restored?.end.inputState),
-      ...(restored === undefined ? {} : { active: restored.active }),
-      ...rangeFormats(options.format, restored),
-    }),
-    reducer: (state, event) => adapter.reduce(state, event, options),
-    reconcile: (previous, proposed) => {
-      const accepted = controlled.value && (previous.value !== null || proposed.value !== null) ? previous : proposed
-      return adapter.initial({
-        startValue: accepted.start.value,
-        endValue: accepted.end.value,
-        startInputState: controlled.start ? previous.start.inputState : proposed.start.inputState,
-        endInputState: controlled.end ? previous.end.inputState : proposed.end.inputState,
-        active: proposed.active, ...rangeFormats(options.format, previous),
-      })
+const ENDPOINTS = ['start', 'end'] as const
+
+/** Adds what a page knows of a range field to the field, and what a form reads of it. */
+export function createPageRangeField<
+  Value, Format, Options extends Configuration, Configuration extends RangeInputConfiguration<Value, Format>, Values,
+  State extends RangeInputState<Value>, Portable extends PortableRangeField<Value, Configuration, Values, State>,
+>(
+  kind: InputKind<Value, Format>,
+  options: Options & Configuration,
+  create: (options: Options, host: {
+    readonly toEvent: (input: KeyboardInput, state: { readonly active: RangeEndpoint }) => { readonly type: 'field'; readonly endpoint: RangeEndpoint; readonly event: 'increment-segment' | 'decrement-segment' | 'commit' | 'cancel' } | null
+    readonly toEffect: (command: RangeInputCommand) => RangeInputCommand
+    readonly unsupported: typeof unsupportedKey
+  }) => DOMTemporalResult<Portable & PortableRangeField<Value, Configuration, Values, State>>,
+): DOMTemporalResult<
+  Omit<Portable, 'configure'> & PageConfigured<Configuration, Values, RevisionSnapshot<State>, TemporalErrorCode>
+  & { getSubmittedText(endpoint: RangeEndpoint): string }
+> {
+  const page: PageConfiguration<Configuration> = { current: options }
+  const created = create(rulesOf(options), {
+    toEvent: (input, { active: endpoint }) => {
+      const event = toSegmentKeyEvent(input)
+      return event === null ? null : { type: 'field', endpoint, event }
     },
-    notify: [
-      (previous, proposed) => { if (previous.start.inputState !== proposed.start.inputState) options.onStartInputStateChange?.(proposed.start.inputState) },
-      (previous, proposed) => { if (previous.end.inputState !== proposed.end.inputState) options.onEndInputStateChange?.(proposed.end.inputState) },
-    ],
-    toEffect: command => command, interaction: options,
-    interactionIntent: event => typeof event === 'object' && event.type === 'focus' ? 'navigate' : 'mutate',
+    toEffect: (command) => command,
+    unsupported: unsupportedKey,
   })
-  return runtime.ok ? { ok: true, value: new DOMRangeField(adapter, options, runtime.value, controlled) } : runtime
+  if (!created.ok) return created
+  const { value: controller } = created
+  return { ok: true, value: withPageConfiguration({
+    ...controller,
+    configure: (next: Configuration, values?: Values) => controller.configure(rulesOf(next), values),
+    getSubmittedText: (endpoint: RangeEndpoint) => readEndText(kind, controller, page.current)(endpoint),
+  }, page) }
 }
 
-class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>> implements Connection<Value, Range, State> {
-  readonly #adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>
-  readonly #options: FieldOptions<Range, State, Format, Policies>
-  readonly #runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>
-  readonly #controlled: ControlledShape
-  readonly #editable: boolean
-  readonly #settlements: Readonly<Record<Endpoint, FieldTextSettlement>>
-  readonly #bindings: Partial<Record<Endpoint, TemporalFieldBinding>> = {}
-  readonly #keydown: Record<Endpoint, (event: Event) => void>
-  readonly #blur: Record<Endpoint, () => void>
-  readonly #focus: Record<Endpoint, () => void>
-  readonly #validity: Readonly<Record<Endpoint, DraftValidity>>
-  readonly #submitted: SubmittedDraft = {
-    inputs: () => [this.#options.startInput, this.#options.endInput], settle: () => this.#settle(),
-    committedText: () => (['start', 'end'] as const).map(endpoint => this.#committedText(endpoint)).join('/'),
+/** A range field without a screen, as Temporal has it. */
+interface PortableRangeField<Value, Configuration, Values, State> {
+  readonly fields: Readonly<Record<RangeEndpoint, SegmentTextReader<Value>>>
+  configure(configuration: Configuration, values?: Values): DOMTemporalResult<RevisionSnapshot<State>>
+  getSnapshot(): RevisionSnapshot<State>
+}
+
+/** How a form reads the ends of a range field. */
+export function readEndText<Value, Format>(
+  kind: InputKind<Value, Format>,
+  controller: { readonly fields: Readonly<Record<RangeEndpoint, SegmentTextReader<Value>>>; getSnapshot(): RevisionSnapshot<RangeInputState<Value>> },
+  configuration: { readonly granularity?: DateFieldGranularity },
+): (endpoint: RangeEndpoint) => string {
+  return (endpoint) => readSegmentText(kind, {
+    readDraft: controller.fields[endpoint].readDraft,
+    getSnapshot: () => endSnapshot(controller.getSnapshot(), endpoint),
+  }, configuration)
+}
+
+/** What the input of an end says beside its text. States that do not apply are left out. */
+export function getRangeInputAttributes<Value, Format>(
+  kind: InputKind<Value, Format>,
+  controller: { getInteraction(): InteractionState; readonly configuration: RangeInputConfiguration<Value, Format> },
+  endpoint: RangeEndpoint,
+): Readonly<Record<string, string | undefined>> {
+  return getSegmentInputAttributes(kind, {
+    getInteraction: controller.getInteraction, configuration: endConfiguration<Value, Format>(controller.configuration, endpoint),
+  })
+}
+
+function endSnapshot<Value>({ revision, state }: RevisionSnapshot<RangeInputState<Value>>, endpoint: RangeEndpoint): RevisionSnapshot<SegmentState<Value>> {
+  return { revision, state: state[endpoint] }
+}
+
+function endConfiguration<Value, Format>(
+  { startLabel, endLabel, ...configuration }: RangeInputConfiguration<Value, Format>, endpoint: RangeEndpoint,
+): SegmentInputConfiguration<Value, Format> {
+  const label = endpoint === 'start' ? startLabel : endLabel
+  return label === undefined ? configuration : { ...configuration, label }
+}
+
+/** One end, as the control of a field with one value. */
+function controllerOfEnd<Value, Format>(controller: RangeInputController<Value, Format>, endpoint: RangeEndpoint): SegmentInputController<Value, Format> {
+  return {
+    ...controller.fields[endpoint],
+    get configuration() { return endConfiguration<Value, Format>(controller.configuration, endpoint) },
+    configure: controller.configure,
+    follow: controller.follow,
+    getInteraction: controller.getInteraction,
+    getSnapshot: () => endSnapshot(controller.getSnapshot(), endpoint),
+    getSubmittedText: () => controller.getSubmittedText(endpoint),
+    handleEvent: (event) => controller.handleEvent({ type: 'field', endpoint, event }),
+    preview: (event) => controller.preview({ type: 'field', endpoint, event }),
+    syncControlledValues: controller.syncControlledValues,
   }
-  readonly #startSubmission = bindDraftSubmission(this.#submitted)
-  readonly #endSubmission = bindDraftSubmission(this.#submitted)
-  readonly #listeners = new ConnectionListeners()
+}
+
+/** What an end needs of the range that it belongs to. */
+interface RangeOfEnd {
+  readonly submitted: SubmittedDraft
+  other(): Pick<RangeEnd<unknown, unknown>, 'hasDraft' | 'input'> | undefined
+  /** A person has come to this end. */
+  enter(): void
+  /** Runs an event of both ends. */
+  handleEvent(event: 'commit' | 'cancel'): boolean
+}
+
+class RangeEnd<Value, Format> extends DOMSegmentInput<Value, Format, SegmentInputController<Value, Format>> {
+  readonly #range: RangeOfEnd
+  /** The text was refused only because it lies on the wrong side of the other end. */
+  #reversed = false
+
+  public constructor(kind: InputKind<Value, Format>, options: FieldInputOptions<SegmentInputController<Value, Format>>, view: ControllerView, range: RangeOfEnd) {
+    super(kind, options, view)
+    this.#range = range
+    this.listeners.add(options.input, 'focus', () => { range.enter() })
+    this.connect()
+  }
+
+  public override report(result: Parameters<DOMSegmentInput<Value, Format, SegmentInputController<Value, Format>>['report']>[0]): void {
+    this.#reversed = result?.ok === false && draftIssue(result.error?.code ?? '') === 'reversed'
+    super.report(result)
+  }
+
+  /** Two typed texts are taken together. */
+  protected override commit(): boolean {
+    return this.#range.other()?.hasDraft() === true ? this.#range.handleEvent('commit') : super.commit()
+  }
+
+  protected override leave({ relatedTarget }: FocusEvent): void {
+    const other = this.#range.other()
+    if (relatedTarget !== other?.input) {
+      if (this.hasDraft() || other?.hasDraft() === true) settleDraftOnBlur(() => this.commit(), () => this.#range.handleEvent('cancel'))
+    // Whoever types a later range starts with its start, which lies behind the old end until the new one is typed too.
+    } else if (this.hasDraft() && !this.commit() && !this.#reversed) this.handleEvent('cancel')
+  }
+
+  /** Both inputs lead to one submission. Each keeps its own copy, because the two can belong to different forms. */
+  protected override submits(): SubmittedDraft { return { ...this.#range.submitted } }
+}
+
+export class DOMRangeField<Value, Format, Controller extends RangeInputController<Value, Format>> {
+  readonly #kind: InputKind<Value, Format>
+  readonly #controller: Controller
+  readonly #view: ControllerView
+  readonly #ends: Partial<Record<RangeEndpoint, RangeEnd<Value, Format>>> = {}
+  /** The ends that have an input. */
+  readonly #shown: RangeEnd<Value, Format>[] = []
   #active = true
 
-  constructor(adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>, options: FieldOptions<Range, State, Format, Policies>,
-    runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>, controlled: ControlledShape) {
-    this.#adapter = adapter; this.#options = options; this.#runtime = runtime; this.#controlled = controlled
-    this.#settlements = { start: new FieldTextSettlement(options.startInput), end: new FieldTextSettlement(options.endInput) }
-    const validity = (endpoint: Endpoint): DraftValidity => new DraftValidity(this.#input(endpoint), options, () => {
-      const { format } = this.getSnapshot().state[endpoint]
-      return draftDetails<Value>(options.policies, value => adapter.format(value, format), adapter.placeholder(format))
-    })
-    this.#validity = { start: validity('start'), end: validity('end') }
-    this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
-    this.#keydown = { start: event => this.#key('start', event), end: event => this.#key('end', event) }
-    this.#blur = { start: () => this.#commitOrCancel('start'), end: () => this.#commitOrCancel('end') }
-    this.#focus = { start: () => { this.handleEvent({ type: 'focus', endpoint: 'start' }) }, end: () => { this.handleEvent({ type: 'focus', endpoint: 'end' }) } }
-    try {
-      for (const endpoint of ['start', 'end'] as const) {
-        const input = this.#input(endpoint)
-        this.#bindings[endpoint] = new TemporalFieldBinding({
-          element: input, getState: () => this.getSnapshot().state[endpoint].inputState,
-          dispatch: event => this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event } }),
-          keydown: this.#keydown[endpoint], blur: this.#blur[endpoint],
-          ...(this.#editable ? { segments: {
-            maximum: () => adapter.maximum(this.getSnapshot().state[endpoint].format),
-            at: (text, offset, key) => adapter.segment(text, offset, this.getSnapshot().state[endpoint].format, key),
-          }, ...(adapter.pasted === undefined ? {} : { paste: (text: string) => this.#paste(endpoint, text) }) } : {}),
-        })
-        this.#listeners.add(input, 'focus', this.#focus[endpoint])
-      }
-      this.refresh()
-    } catch (error) { this.disconnect(); throw error }
-  }
-  getSnapshot(): RevisionSnapshot<State> { return this.#runtime.getSnapshot() }
-  getValue(): Range | null { return this.getSnapshot().state.value }
-  syncControlledValues(values: ControlledValues<Range>): DOMTemporalResult<RevisionSnapshot<State>> {
-    if (this.#controlled.value !== (values.value !== undefined) || this.#controlled.start !== (values.startInputState !== undefined) || this.#controlled.end !== (values.endInputState !== undefined)) {
-      return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: this.#adapter.controlledShapeMessage } }
+  public constructor(kind: InputKind<Value, Format>, {
+    controller, startInput, endInput, startReadOnly = false, endReadOnly = false, message, onUpdate,
+  }: RangeInputOptions<Controller>) {
+    this.#kind = kind
+    this.#controller = controller
+    this.#view = new ControllerView(controller, () => { this.refresh() }, onUpdate)
+    const inputs = [startInput, endInput].filter((input) => input !== undefined)
+    const submitted: SubmittedDraft = {
+      inputs: () => inputs,
+      settle: () => this.#settle(),
+      committedText: () => ENDPOINTS.map((endpoint) => this.#hold(endpoint)).join('/'),
     }
-    const current = this.getSnapshot().state
-    const value = this.#controlled.value ? values.value : current.value
-    const syncValue = this.#controlled.value && (value != null || current.value !== null)
-    const formats = rangeFormats(this.#options.format, current)
-    // Admit endpoints before formatting; an incomplete uncontrolled range still owns its lone value.
-    const admitted = this.#adapter.initial({
-      startValue: syncValue ? value?.start ?? null : current.start.value,
-      endValue: syncValue ? value?.end ?? null : current.end.value,
-      ...optionalInputState('startInputState', this.#controlled.start ? values.startInputState : current.start.inputState),
-      ...optionalInputState('endInputState', this.#controlled.end ? values.endInputState : current.end.inputState),
-      active: current.active, ...formats,
-    })
-    if (!admitted.ok) return admitted
-    const startValue = admitted.value.start.value, endValue = admitted.value.end.value
-    const startInputState = this.#controlled.start ? values.startInputState : this.#settlements.start.settle(
-      current.start.inputState, this.#display(current.start.value, current.start.format), this.#display(startValue, formats.startFormat))
-    const endInputState = this.#controlled.end ? values.endInputState : this.#settlements.end.settle(
-      current.end.inputState, this.#display(current.end.value, current.end.format), this.#display(endValue, formats.endFormat))
-    const result = this.#runtime.replace(this.#adapter.initial({
-      startValue, endValue, ...optionalInputState('startInputState', startInputState), ...optionalInputState('endInputState', endInputState),
-      active: current.active, ...formats,
-    }))
-    if (result.ok) { this.#settleReports(); this.refresh(); this.#options.onUpdate?.() }
-    return result
+    const connect = (endpoint: RangeEndpoint, input: HTMLInputElement | undefined, readOnly: boolean): void => {
+      if (input === undefined) return
+      const end = new RangeEnd(kind, { controller: controllerOfEnd(controller, endpoint), input, readOnly, message }, this.#view, {
+        submitted,
+        other: () => this.#ends[endpoint === 'start' ? 'end' : 'start'],
+        enter: () => { if (controller.getSnapshot().state.active !== endpoint) this.handleEvent({ type: 'focus', endpoint }) },
+        handleEvent: (event) => this.handleEvent(event),
+      })
+      this.#ends[endpoint] = end
+      this.#shown.push(end)
+    }
+    startConnection(() => {
+      connect('start', startInput, startReadOnly)
+      connect('end', endInput, endReadOnly)
+    }, () => { this.disconnect() })
   }
-  handleEvent(event: RangeEvent<Value>): boolean {
+
+  public getSnapshot(): ReturnType<Controller['getSnapshot']> { return this.#controller.getSnapshot() as ReturnType<Controller['getSnapshot']> }
+  public getValue(): RangeInputState<Value>['value'] { return this.#controller.getSnapshot().state.value }
+  public getSubmittedText(endpoint: RangeEndpoint): string { return this.#controller.getSubmittedText(endpoint) }
+
+  public syncControlledValues(values: RangeInputValues<Value>): ReturnType<Controller['syncControlledValues']> {
+    return this.#publish(() => this.#controller.syncControlledValues({ ...values, ...this.#current?.caret() })) as ReturnType<Controller['syncControlledValues']>
+  }
+
+  public configure(configuration: Controller['configuration'], values?: RangeInputValues<Value>): ReturnType<Controller['configure']> {
+    return this.#publish(() => {
+      const result = this.#controller.configure(configuration, { ...values, ...this.#current?.caret() })
+      if (result.ok) this.#reviewReports()
+      return result
+    }) as ReturnType<Controller['configure']>
+  }
+
+  public handleEvent(event: RangeInputEvent<Value>): boolean {
     if (!this.#active) return false
-    const result = this.#runtime.handle(event)
-    if (typeof event === 'object' && event.type === 'field') this.#validity[event.endpoint].report(result)
-    if (result.ok) {
-      this.#settleReports()
-      for (const command of result.commands) {
-        if (command.type === 'range-committed') {
-          for (const endpoint of ['start', 'end'] as const) {
-            const { inputState, format } = this.getSnapshot().state[endpoint], { text } = inputState.snapshot
-            // An endpoint that still holds a draft of its own is not part of the proposal.
-            this.#settlements[endpoint].propose(text === this.#display(command.value?.[endpoint] ?? null, format) ? text : null)
-          }
-          this.#options.onValueChange?.(command.value)
-        }
-        if (command.type === 'focus-endpoint') this.#input(command.endpoint).focus()
-      }
-      this.refresh(); this.#options.onUpdate?.()
-    }
+    const end = typeof event === 'object' && event?.type === 'field' ? this.#ends[event.endpoint] : undefined
+    if (end !== undefined) return end.handleEvent((event as { readonly event: SegmentEvent<Value> }).event)
+    const result = this.#publish(() => {
+      const outcome = this.#controller.handleEvent(event)
+      if (outcome.ok) { if (event === 'commit' || event === 'cancel') this.#withdrawReports() }
+      else if (event === 'commit') this.#shownFor(outcome.error.details?.['endpoint'] as RangeEndpoint | undefined)?.report(outcome)
+      return outcome
+    }, event === 'commit')
+    if (result.ok) for (const { endpoint } of result.commands) this.#ends[endpoint]?.focusCurrent()
     return result.ok
   }
-  /** Commits pending text; false keeps a form from sending text the range has not accepted, or one endpoint alone. */
-  prepareSubmission(): DraftPreparation { return this.#startSubmission.prepare() }
-  #settle(): DraftSettlement {
-    const { startInput, endInput } = this.#options
-    if (!this.#active || !this.#editable || !startInput.name && !endInput.name) return 'settled'
-    if (this.#bindings.start?.isComposing || this.#bindings.end?.isComposing) return 'refused'
-    const committed = this.#commitDrafts()
-    if (committed !== 'settled') return committed
-    const { start, end } = this.getSnapshot().state
-    if ((start.value === null) === (end.value === null)) return 'settled'
-    this.#validity[start.value === null ? 'start' : 'end'].report({ ok: false, error: { code: 'missing', message: 'Both ends of the range are required.' } })
-    return 'refused'
-  }
-  #commitDrafts(): DraftSettlement {
-    const drafts = (['start', 'end'] as const).filter(endpoint => this.#hasDraft(endpoint))
-    if (drafts.length === 0) return 'settled'
-    // Each end is checked against the other one, so of two new ends the later one can have to come first.
-    const committed = drafts.find(endpoint => this.handleEvent({ type: 'field', endpoint, event: 'commit' }))
-    if (committed === undefined) return 'refused'
-    if (committed !== drafts[0]) this.#validity[drafts[0]!].settle()
-    // An owner that has yet to answer leaves the text a draft, and the other end joins the range it answers with.
-    if (this.#hasDraft(committed)) return this.#controlled.value ? 'unanswered' : 'refused'
-    return this.#commitDrafts()
-  }
-  /** Withdraws the report of an endpoint without a draft, unless it stands empty beside the other one. */
-  #settleReports(): void {
-    const { state } = this.getSnapshot(), text = (endpoint: Endpoint): string => state[endpoint].inputState.snapshot.text
-    if ((text('start').trim() === '') !== (text('end').trim() === '')) return
-    // The inputs are written after this, so the state tells what they will show.
-    for (const endpoint of ['start', 'end'] as const) if (text(endpoint) === this.#committedText(endpoint)) this.#validity[endpoint].settle()
-  }
-  refresh(): void {
+
+  public prepareSubmission(): DraftPreparation { return this.#shown[0]?.prepareSubmission() ?? true }
+  public focusCurrent(options?: FocusOptions): void { this.#current?.focusCurrent(options) }
+
+  public refresh(): void {
     if (!this.#active) return
-    const state = this.getSnapshot().state
-    for (const endpoint of ['start', 'end'] as const) {
-      const input = this.#input(endpoint), format = state[endpoint].format
-      input.type = 'text'; input.inputMode = this.#adapter.inputMode(format)
-      const placeholder = this.#adapter.placeholder(format)
-      if (input.placeholder !== placeholder) input.placeholder = placeholder
-      input.required = this.#options.required ?? this.#options.policies?.required ?? false
-      setInteractionAttributes(input, this.#options, true, true)
-      const label = endpoint === 'start' ? this.#options.startLabel : this.#options.endLabel
-      if (label !== undefined) input.setAttribute('aria-label', label)
-      this.#bindings[endpoint]?.render()
-    }
-    if (!this.#editable) return
-    const start = this.#options.startInput.form, end = this.#options.endInput.form
-    this.#startSubmission(start)
-    this.#endSubmission(end === start ? null : end)
+    for (const end of this.#shown) end.refresh()
+    // One end alone is reported at the empty one, until it is filled or the other one is emptied too.
+    if (this.#isBlank('start') !== this.#isBlank('end')) return
+    for (const endpoint of ENDPOINTS) if (this.#controller.fields[endpoint].readDraft() === null) this.#ends[endpoint]?.withdrawReport()
   }
-  disconnect(): void {
+
+  public disconnect(): void {
     if (!this.#active) return
     this.#active = false
-    this.#startSubmission(); this.#endSubmission()
-    for (const endpoint of ['start', 'end'] as const) { this.#validity[endpoint].settle(); this.#bindings[endpoint]?.disconnect() }
-    this.#listeners.remove()
+    this.#view.disconnect()
+    for (const end of this.#shown) end.disconnect()
   }
-  #input(endpoint: Endpoint): HTMLInputElement { return endpoint === 'start' ? this.#options.startInput : this.#options.endInput }
-  #paste(endpoint: Endpoint, text: string): boolean {
-    const value = this.#adapter.pasted?.(text, this.getSnapshot().state[endpoint].format)
-    return value !== undefined && this.handleEvent({ type: 'field', endpoint, event: { type: 'set-value', value } })
+
+  /** The end that a person was in last. */
+  get #current(): RangeEnd<Value, Format> | undefined { return this.#shownFor() }
+
+  /** The input of an end, or the only one that there is. */
+  #shownFor(endpoint: RangeEndpoint = this.#controller.getSnapshot().state.active): RangeEnd<Value, Format> | undefined {
+    return this.#ends[endpoint] ?? this.#shown[0]
   }
-  #key(endpoint: Endpoint, native: Event): void {
-    const event = native as KeyboardEvent
-    if (event.defaultPrevented || !this.#active || !this.#editable || this.#bindings[endpoint]?.isComposing || event.isComposing) return
-    const semantic = event.key === 'ArrowUp' ? 'increment-segment' : event.key === 'ArrowDown' ? 'decrement-segment' : event.key === 'Enter' ? 'commit' : event.key === 'Escape' ? 'cancel' : null
-    if (semantic === null) return
-    if (semantic === 'cancel') {
-      cancelDraftOnEscape(event, this.#hasDraft('start') || this.#hasDraft('end'), () => this.handleEvent('cancel'))
-      return
+
+  #isBlank(endpoint: RangeEndpoint): boolean { return this.#controller.getSnapshot().state[endpoint].inputState.snapshot.text.trim() === '' }
+
+  /** What the control holds for an end, as a form reads it. */
+  #hold(endpoint: RangeEndpoint): string {
+    const { value } = this.#controller.getSnapshot().state[endpoint]
+    return value === null ? '' : this.#kind.write(value, undefined, this.#controller.configuration.granularity)
+  }
+
+  #withdrawReports(): void { for (const end of this.#shown) end.withdrawReport() }
+
+  /** Judges the reported texts by other rules. A text that stands for no value is reported at its own end. */
+  #reviewReports(): void {
+    if (!this.#shown.some(({ isReported }) => isReported)) return
+    const controller = this.#controller, refused = controller.preview('commit')
+    const { disabled, readOnly } = controller.getInteraction()
+    const alone = !disabled && !readOnly && this.#isBlank('start') !== this.#isBlank('end')
+    for (const endpoint of ENDPOINTS) {
+      const end = this.#ends[endpoint], draft = controller.fields[endpoint].readDraft()
+      // An end that is still missing is reported by a submission, and no rule fills it.
+      if (end?.isReported !== true || (alone && this.#isBlank(endpoint))) continue
+      end.reviewReport(draft?.ok === false ? draft
+        : !refused.ok && this.#shownFor(refused.error.details?.['endpoint'] as RangeEndpoint | undefined) === end ? refused : undefined)
     }
-    event.preventDefault()
-    this.handleEvent({ type: 'field', endpoint, event: { type: 'text', event: nativeFieldSelectionEvent(this.#input(endpoint)) } })
-    this.handleEvent({ type: 'field', endpoint, event: semantic })
   }
-  #commitOrCancel(endpoint: Endpoint): void {
-    if (this.#active && this.#editable && !this.#bindings[endpoint]?.isComposing && this.#hasDraft(endpoint)) {
-      settleDraftOnBlur(
-        () => this.handleEvent({ type: 'field', endpoint, event: 'commit' }),
-        () => this.handleEvent({ type: 'field', endpoint, event: 'cancel' }),
-      )
+
+  /** Commits what is typed for a submission. One end alone is no range. */
+  #settle(): DraftSettlement {
+    const { disabled, readOnly } = this.#controller.getInteraction()
+    if (disabled || readOnly || this.#shown.every(({ input }) => input.name === '')) return 'settled'
+    if (this.#shown.some(({ isComposing }) => isComposing)) return 'refused'
+    if (ENDPOINTS.some((endpoint) => this.#controller.fields[endpoint].readDraft() !== null)) {
+      const typed = ENDPOINTS.map((endpoint) => this.getSubmittedText(endpoint))
+      if (!this.handleEvent('commit')) return 'refused'
+      if (ENDPOINTS.some((endpoint, index) => this.#hold(endpoint) !== typed[index])) return 'unanswered'
     }
+    const empty = ENDPOINTS.filter((endpoint) => this.#hold(endpoint) === '')
+    if (empty.length !== 1) return 'settled'
+    this.#shownFor(empty[0])?.report({ ok: false, error: { code: 'missing', message: 'Both ends of the range are required.' } })
+    return 'refused'
   }
-  #hasDraft(endpoint: Endpoint): boolean { return this.#bindings[endpoint]?.hasDraft(this.#committedText(endpoint)) === true }
-  #committedText(endpoint: Endpoint): string {
-    const { value, format } = this.getSnapshot().state[endpoint]
-    return this.#display(value, format)
+
+  #publish<Outcome extends { readonly ok: boolean }>(step: () => Outcome, reported = false): Outcome {
+    return publishFieldStep(step, { view: this.#view, refresh: () => { this.refresh() }, reported })
   }
-  #display(value: Value | null, format?: Format): string { return value === null ? '' : this.#adapter.format(value, format) }
 }

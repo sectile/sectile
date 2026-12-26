@@ -1,66 +1,85 @@
-import { unwrap } from '@sectile/core/result'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import type { TextEditingState } from '@sectile/core/text'
-import { dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, parseDateFieldValue, parseLenientDateFieldValue, type DateFieldFormat, type DateFieldGranularity, type DateValue, type DateRange } from '@sectile/temporal/date-field'
-import { applyDateRangeFieldEvent, tryCreateDateRangeFieldState, type DateRangeFieldEvent, type DateRangeFieldPolicies, type DateRangeFieldState } from '@sectile/temporal/date-range-field'
-import { getDateFieldPlaceholder } from './date-field.js'
+import type { TemporalErrorCode } from '@sectile/temporal'
+import {
+  createDateRangeFieldController as createPortableDateRangeFieldController,
+  type DateRangeFieldCommand,
+  type DateRangeFieldConfiguration as PortableDateRangeFieldConfiguration,
+  type DateRangeFieldController as PortableDateRangeFieldController,
+  type DateRangeFieldControllerOptions as PortableDateRangeFieldControllerOptions,
+  type DateRangeFieldControlledValues,
+  type DateRangeFieldEndpoint,
+  type DateRangeFieldEvent,
+  type DateRangeFieldState,
+} from '@sectile/temporal/date-range-field'
+import type { DateValue } from '@sectile/temporal/date-field'
+import type { KeyboardInput } from '../interaction/keyboard.js'
+import type { PageConfigured } from '../internal/page-configuration.js'
+import { dateInput } from './internal/input-kinds.js'
+import {
+  createPageRangeField,
+  DOMRangeField,
+  getRangeInputAttributes,
+  type RangeFieldPageConfiguration,
+  type RangeFieldPageOptions,
+  type RangeInputConnection,
+  type RangeInputOptions,
+} from './internal/range-field.js'
 import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js'
-import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
-import { pastedFieldValue } from './internal/field-binding.js'
-import type { DraftMessageOptions } from '../text/draft-validity.js'
-import type { DraftPreparation } from '../text/draft-submission.js'
 
-export interface DateRangeFieldOptions extends DraftMessageOptions {
-  readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement
-  readonly policies?: DateRangeFieldPolicies; readonly value?: DateRange | null; readonly defaultValue?: DateRange | null
-  readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState
-  readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly startLabel?: string; readonly endLabel?: string
-  readonly format?: DateFieldFormat
-  readonly granularity?: DateFieldGranularity
-  readonly defaultState?: DateRangeFieldState
-  readonly onValueChange?: (value: DateRange | null) => void; readonly onStartInputStateChange?: (value: TextEditingState) => void; readonly onEndInputStateChange?: (value: TextEditingState) => void; readonly onUpdate?: () => void
+export { tryCreateDateRangeFieldState } from '@sectile/temporal/date-range-field'
+export type { DateRangeFieldControlledValues, DateRangeFieldPolicies, DateRangeFieldState } from '@sectile/temporal/date-range-field'
+
+/** What an application can change while the field is in use. What it leaves out takes its default. */
+export interface DateRangeFieldConfiguration extends PortableDateRangeFieldConfiguration, RangeFieldPageConfiguration {}
+
+export interface DateRangeFieldControllerOptions
+  extends DateRangeFieldConfiguration, Omit<PortableDateRangeFieldControllerOptions, keyof PortableDateRangeFieldConfiguration> {}
+
+export interface DateRangeFieldController
+  extends Omit<PortableDateRangeFieldController<KeyboardInput, DateRangeFieldCommand>, 'configure'>,
+  PageConfigured<DateRangeFieldConfiguration, DateRangeFieldControlledValues, RevisionSnapshot<DateRangeFieldState>, TemporalErrorCode> {
+  /** What a form reads for an end now: its date in ISO 8601, or a text that stands for none as it is. */
+  getSubmittedText(endpoint: DateRangeFieldEndpoint): string
 }
+
+export type DateRangeFieldConnectionOptions = RangeInputOptions<DateRangeFieldController>
+export type DateRangeFieldOptions = DateRangeFieldControllerOptions & RangeFieldPageOptions
 
 export type DateRangeFieldValueChangeHandler = NonNullable<DateRangeFieldOptions['onValueChange']>
 export type DateRangeFieldStartInputStateChangeHandler = NonNullable<DateRangeFieldOptions['onStartInputStateChange']>
 export type DateRangeFieldEndInputStateChangeHandler = NonNullable<DateRangeFieldOptions['onEndInputStateChange']>
 export type DateRangeFieldUpdateHandler = NonNullable<DateRangeFieldOptions['onUpdate']>
-export interface DateRangeFieldControlledValues { readonly value?: DateRange | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState }
-export interface DateRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateRangeFieldState>; getValue(): DateRange | null; syncControlledValues(values: DateRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangeFieldState>>; handleEvent(event: DateRangeFieldEvent): boolean; prepareSubmission(): DraftPreparation; refresh(): void; disconnect(): void }
+
+export type DateRangeFieldConnection =
+  RangeInputConnection<DateValue, DateRangeFieldState, DateRangeFieldEvent, DateRangeFieldConfiguration>
+
+export function createDateRangeFieldController(options: DateRangeFieldControllerOptions): DOMTemporalResult<DateRangeFieldController> {
+  return createPageRangeField(dateInput, options, createPortableDateRangeFieldController<KeyboardInput, DateRangeFieldCommand>)
+}
+
+/** The attributes that the date range field connection projects on the input of an end, for server rendering and hydration. */
+export function getDateRangeFieldInputAttributes(
+  controller: Pick<DateRangeFieldController, 'configuration' | 'getInteraction'>, endpoint: DateRangeFieldEndpoint,
+): Readonly<Record<string, string | undefined>> {
+  return getRangeInputAttributes(dateInput, controller, endpoint)
+}
+
+/** Connects a date range field to its two inputs. */
+export function connectDateRangeField(options: DateRangeFieldConnectionOptions): DateRangeFieldConnection {
+  return new DOMRangeField(dateInput, options)
+}
 
 export function createDateRangeField(options: DateRangeFieldOptions): FacadeConnection<DateRangeFieldConnection> {
   return unwrap(tryCreateDateRangeField(options))
 }
+
 export function tryCreateDateRangeField(options: DateRangeFieldOptions): DOMTemporalResult<FacadeConnection<DateRangeFieldConnection>> {
-  return createDOMTemporalFacadeConnection(options, construct)
+  return createDOMTemporalFacadeConnection(options, (
+    { startInput, endInput, message, onUpdate, ...rules }: DateRangeFieldOptions,
+  ): DOMTemporalResult<DateRangeFieldConnection> => {
+    const controller = createDateRangeFieldController(rules)
+    return controller.ok ? { ok: true, value: connectDateRangeField({ controller: controller.value, startInput, endInput, message, onUpdate }) } : controller
+  })
 }
-
-const adapter: RangeFieldAdapter<DateValue, DateRange, DateRangeFieldState, DateFieldFormat, DateRangeFieldPolicies> = {
-  initial: tryCreateDateRangeFieldState,
-  reduce: (state, event, options) => applyDateRangeFieldEvent(state, event, {
-    ...options.policies, ...(options.required === undefined ? {} : { required: options.required }),
-  }),
-  format: formatDateFieldValue,
-  maximum: dateFieldMaximum,
-  segment: dateFieldNumericSegment,
-  pasted: (text, format) => pastedFieldValue(text, format, parseDateFieldValue, parseLenientDateFieldValue),
-  placeholder: getDateFieldPlaceholder,
-  inputMode: () => 'numeric',
-  controlledShapeMessage: 'Controlled date range field values must preserve their construction-time shape.',
-}
-function construct(options: DateRangeFieldOptions): DOMTemporalResult<DateRangeFieldConnection> {
-  const granularity = options.granularity ?? options.defaultState?.start.granularity
-  return constructRangeField(granularity === undefined || granularity === 'day' ? adapter : {
-    ...adapter,
-    initial: input => tryCreateDateRangeFieldState({ ...input, granularity }),
-    format: (value, format) => formatDateFieldValue(value, format, granularity),
-    maximum: format => dateFieldMaximum(format, granularity),
-    segment: (text, offset, format, key) => dateFieldNumericSegment(text, offset, format, key, granularity),
-    placeholder: format => getDateFieldPlaceholder(format, granularity),
-    pasted: undefined,
-  }, options)
-}
-
-export { tryCreateDateRangeFieldState } from '@sectile/temporal/date-range-field'
-export type { DateRangeFieldPolicies, DateRangeFieldState } from '@sectile/temporal/date-range-field'

@@ -184,6 +184,7 @@ export function tryCreateForm<
   let submitHandler: FormSubmitHandler<ID, Output> | undefined = options.onSubmit
   let submitErrorMapper: FormSubmitErrorMapper<ID> | undefined = options.mapSubmitError
   let resetHandler: FormResetHandler | undefined = options.onReset
+  let reinitializeHandler = options.onReinitialize
   let announceSummaryHandler: FormAnnounceSummaryHandler<ID> | undefined = options.onAnnounceSummary
   let stateChangeHandler: FormStateChangeHandler<ID> | undefined = options.onStateChange
   let updateHandler: FormUpdateHandler | undefined = options.onUpdate
@@ -312,6 +313,7 @@ export function tryCreateForm<
     submitHandler = next.onSubmit
     submitErrorMapper = next.mapSubmitError
     resetHandler = next.onReset
+    reinitializeHandler = next.onReinitialize
     announceSummaryHandler = next.onAnnounceSummary
     stateChangeHandler = next.onStateChange
     updateHandler = next.onUpdate
@@ -401,7 +403,7 @@ export function tryCreateForm<
       ? event.source
       : event.type === 'field-value-changed'
         || event.type === 'submit-failed' || event.type === 'submit-succeeded'
-        || (event.type === 'validation-started' && event.intent === 'submission')
+        || (event.type === 'validation-started' && event.trigger === 'submit')
         ? 'server'
         : null
     if (source === null) return []
@@ -531,6 +533,7 @@ export function tryCreateForm<
       ? { ...reinitializeOptions, preserve: { ...reinitializeOptions.preserve, validation: false } }
       : reinitializeOptions
     transition({ type: 'reinitialize', options: transitionOptions }, true)
+    if (active) reinitializeHandler?.()
   }
   const focusInvalid = (startId: ID): boolean => {
     const invalid = state.fields.filter((candidate) => !candidate.valid)
@@ -582,7 +585,7 @@ export function tryCreateForm<
       }
       if (command.type === 'announce-summary') {
         announce(command.issueIds)
-        if (!focused && command.issueIds.length > 0 && summary !== undefined) {
+        if (!focused && command.takesFocus && command.issueIds.length > 0 && summary !== undefined) {
           recoveringFocus = true
           try {
             summary.focus()
@@ -779,6 +782,10 @@ export function tryCreateForm<
     refused?: ReadonlyMap<ID, FormControlIssue>,
     waited = false,
   ): void => {
+    // The controls have settled their values for this submission, so hearing of them later is no edit that retires it.
+    if (trigger === 'submit') for (const participant of [...participants.values()]) {
+      if (participant.active !== false && participants.get(participant.id) === participant) takeValue(participant)
+    }
     const retired = detachPendingValidationForTopologyChange()
     const sequence = validationSequence
     retired?.abort()
@@ -951,7 +958,7 @@ export function tryCreateForm<
       return
     }
     if (event.defaultPrevented) return
-    if (state.validation.status === 'validating' && state.validation.intent === 'submission') {
+    if (isSubmissionChecked()) {
       event.preventDefault()
       return
     }
@@ -973,19 +980,26 @@ export function tryCreateForm<
     }
     return undefined
   }
-  const invalidateAfterInteraction = (
+  const isSubmissionChecked = (): boolean => state.validation.status === 'validating' && state.validation.trigger === 'submit'
+  const validateAfterInteraction = (
     trigger: FormInteractionValidationTrigger,
     participant: FormParticipant<ID> | undefined,
-    previousIntent: FormValidationIntent | null = state.validation.status === 'invalid'
-      ? state.validation.intent
-      : null,
   ): void => {
-    if (previousIntent !== null && !revalidateOn.has(trigger)) return
-    const sequence = validationSequence + 1
-    transition({ type: 'validation-invalidated' }, true)
-    if (!active || sequence !== validationSequence) return
-    const intent = previousIntent ?? (validateOn.has(trigger) ? 'interaction' : null)
-    if (intent !== null) runValidation(trigger, intent, participant?.id ?? null)
+    const { revalidation } = state
+    if (!(revalidation === null ? validateOn : revalidateOn).has(trigger)) return
+    // The submission reads the same values. Only an edit retires it, and an edit has done so by now.
+    if (isSubmissionChecked()) return
+    runValidation(trigger, revalidation ?? 'interaction', participant?.id ?? null)
+  }
+  /** Take the present value of a control as the one the Form knows, and tell whether it is another. */
+  const takeValue = (participant: FormParticipant<ID>): boolean => {
+    const previous = participantValues.get(participant.id)
+    const current = readValue(participant)
+    if (valuesEqual(participant, current, previous)) return false
+    participantValues.set(participant.id, current)
+    updateParticipant(participant, { dirty: !valuesEqual(participant, current, participantBaselines.get(participant.id)) })
+    transition({ type: 'field-value-changed', id: participant.id }, true)
+    return true
   }
   const onValueInteraction = (event: Event): void => {
     if (!active || !observing) return
@@ -1000,20 +1014,8 @@ export function tryCreateForm<
   }
   const updateValue = (participant: FormParticipant<ID>, generation: number): void => {
     if (!active || !observing || participant.active === false || generation !== observationGeneration || participants.get(participant.id) !== participant) return
-    const previous = participantValues.get(participant.id)
-    const current = readValue(participant)
-    if (valuesEqual(participant, current, previous)) return
-    const previousIntent = state.validation.status === 'invalid'
-      ? state.validation.intent
-      : null
-    participantValues.set(participant.id, current)
-    const baseline = participantBaselines.get(participant.id)
-    updateParticipant(participant, {
-      dirty: !valuesEqual(participant, current, baseline),
-    })
-    const sequence = validationSequence
-    transition({ type: 'field-value-changed', id: participant.id })
-    if (sequence === validationSequence) invalidateAfterInteraction('input', participant, previousIntent)
+    const sequence = validationSequence + 1
+    if (takeValue(participant) && sequence === validationSequence) validateAfterInteraction('input', participant)
   }
   const onBlur = (event: Event): void => {
     if (!active || !observing) return
@@ -1029,7 +1031,7 @@ export function tryCreateForm<
         updateValue(participant, generation)
         updateParticipant(participant, { touched: true })
       }
-      invalidateAfterInteraction('blur', participant)
+      validateAfterInteraction('blur', participant)
     }, { once: true })
   }
   const onInvalid = (event: Event): void => {
@@ -1333,16 +1335,11 @@ export function tryCreateForm<
       }
       if (scope === 'all') order.reorder(readState, observing)
       if (!valueChanged) return true
-      const previousIntent = state.validation.status === 'invalid'
-        ? state.validation.intent
-        : null
-      const interaction = scope === 'value' && !preparingParticipants
-      const sequence = validationSequence + (interaction ? 0 : 1)
-      transition({ type: 'field-value-changed', id }, !interaction)
-      if (!preparingParticipants && sequence === validationSequence) {
-        if (interaction) invalidateAfterInteraction('input', participant, previousIntent)
-        else if (previousIntent !== null) runValidation('input', previousIntent, id)
-      }
+      const sequence = validationSequence + 1
+      transition({ type: 'field-value-changed', id }, true)
+      if (preparingParticipants || sequence !== validationSequence) return true
+      if (scope === 'value') validateAfterInteraction('input', participant)
+      else if (state.revalidation !== null) runValidation('input', state.revalidation, id)
       return true
     },
     getField: (id) => getFormField(state, id),

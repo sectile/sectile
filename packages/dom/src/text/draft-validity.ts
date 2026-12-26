@@ -54,6 +54,9 @@ export class DraftValidity {
     this.#input = input; this.#options = options; this.#details = details
   }
 
+  /** Whether a refused text is reported now. */
+  public get isRefused(): boolean { return this.#refused }
+
   /** Reports a refused text, or withdraws the report for an accepted one. */
   public report(result: DraftResult = accepted): void {
     const code = result.ok ? '' : result.error?.code ?? ''

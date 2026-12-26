@@ -157,10 +157,10 @@ export class DOMTextElementBinding implements EventListenerObject {
     // The selection of the state belongs to its own text.
     if (shown !== null || held !== text) return
     const selection = readNativeSelection(element), observed = this.#lastObservedSelection
-    // A state that repeats the last observed selection is older than another one on the element, whose event is still to
-    // come: Chromium announces the focus of `select()` before it selects.
+    // A state that repeats the last selection is older than another one on the element. Its event is still to come, as
+    // Chromium announces the focus of `select()` before it selects, or nobody waits for it.
     if (!replaced && selection !== null && observed !== null && sameSelection(snapshot.selection, observed)) return
-    if (this.#observeSelection) this.#lastObservedSelection = snapshot.selection
+    this.#lastObservedSelection = snapshot.selection
     if (selection === null || sameSelection(selection, snapshot.selection)) return
     this.#element.setSelectionRange(
       snapshot.selection.startCodeUnitOffset,

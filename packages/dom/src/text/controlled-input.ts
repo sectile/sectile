@@ -1,13 +1,4 @@
-import {
-  applyTextEvent,
-  remapTextSelection,
-  remapTextState,
-  tryCreateTextEditingState,
-  type TextEditingState,
-  type TextEvent,
-  type TextSelectionInput,
-} from '@sectile/core/text'
-import { unwrap } from '@sectile/core/result'
+import { remapTextSelection, tryCreateTextEditingState, type TextEditingState, type TextSelectionInput } from '@sectile/core/text'
 import type { TextElement } from './text.contracts.js'
 
 /**
@@ -31,28 +22,10 @@ function trimASCIIWhitespace(text: string): string {
   return text.slice(start, end)
 }
 
-/** A transferred field owns its recorded text, not the former native IME session. */
-export function detachedFieldState<State extends { readonly inputState: TextEditingState }>(state: State): State {
-  if (state.inputState.composition === null) return state
-  const inputState = unwrap(applyTextEvent(state.inputState, { type: 'composition-commit' })).state
-  return Object.freeze({ ...state, inputState })
-}
-
 interface SelectionElement {
   readonly selectionStart: number | null
   readonly selectionEnd: number | null
   readonly selectionDirection: 'forward' | 'backward' | 'none' | null
-}
-
-export function nativeFieldSelectionEvent(element: SelectionElement): TextEvent {
-  const start = element.selectionStart ?? 0
-  const end = element.selectionEnd ?? start
-  const backward = element.selectionDirection === 'backward'
-  const focus = backward ? end : start
-  return {
-    type: 'replace', startCodeUnitOffset: focus, endCodeUnitOffset: focus, text: '',
-    selection: { anchorCodeUnitOffset: focus, focusCodeUnitOffset: backward ? start : end },
-  }
 }
 
 /** Where the caret of an element is. Null for one that has none to tell, such as an email field. */
@@ -87,27 +60,4 @@ export function writeFieldText(element: HTMLInputElement, given: string): void {
     { anchorCodeUnitOffset: selectionStart, focusCodeUnitOffset: selectionEnd }, previous, text,
   )
   element.setSelectionRange(start, end, selectionDirection ?? 'none')
-}
-
-/**
- * Settles the text of a field on the value its owner holds. A text that is still being typed is a draft and stays. A
- * text the field has proposed as a value is none: the next value from the owner replaces it, also when the owner kept
- * the value it had.
- */
-export class FieldTextSettlement {
-  readonly #element: TextElement
-  #proposed: string | null = null
-
-  constructor(element: TextElement) { this.#element = element }
-
-  /** Call before the owner hears of the value that `text` stands for; null withdraws the proposal. */
-  propose(text: string | null): void { this.#proposed = text }
-
-  /** `previous` is the text of the value the field held, `next` that of the value its owner holds now. */
-  settle(inputState: TextEditingState, previous: string, next: string): TextEditingState {
-    const proposed = this.#proposed, { text } = inputState.snapshot
-    this.#proposed = null
-    const current = withNativeSelection(inputState, this.#element)
-    return current.composition !== null || text !== previous && text !== proposed ? current : remapTextState(current, next)
-  }
 }

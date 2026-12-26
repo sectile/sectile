@@ -1,4 +1,4 @@
-import type { Result } from '@sectile/core'
+import type { CoreErrorCode, Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createQuantityFieldController as createCoreQuantityFieldController,
@@ -20,15 +20,8 @@ import { projectAccessibleLabel, writeAttributes } from './interaction/interacti
 import { unsupportedKey, type KeyboardInput } from './interaction/keyboard.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
 import { draftDetails, type FormControlIssueDetails } from './text/draft-validity.js'
-import {
-  DOMNumberInput,
-  getNumberInputAttributes,
-  readInputText,
-  readSubmittedText,
-  toNumberInputEvent,
-  type NumberInputConnection,
-  type NumberInputOptions,
-} from './text/number-input.js'
+import { readSubmittedText, toFieldKeyEvent, type FieldInputConnection, type FieldInputOptions, type FieldPageOptions } from './text/field-input.js'
+import { DOMNumberInput, getNumberInputAttributes, readInputText } from './text/number-input.js'
 
 export type {
   QuantityFieldControlledValues,
@@ -88,13 +81,15 @@ export interface QuantityFieldController
  * With a `format` in its policies the input shows a settled number in it, and the text to edit while it has the focus.
  * Its form reads the amount in the canonical unit as a plain decimal, whatever the input shows.
  */
-export interface QuantityFieldConnectionOptions extends NumberInputOptions<QuantityFieldController> {
-  readonly unitSelect?: HTMLSelectElement
+export interface QuantityFieldConnectionOptions extends FieldInputOptions<QuantityFieldController>, UnitSelectOptions {}
+
+interface UnitSelectOptions {
+  readonly unitSelect?: HTMLSelectElement | undefined
   /** False when a rendering host owns the select's option nodes. Defaults to true. */
-  readonly manageUnitOptions?: boolean
+  readonly manageUnitOptions?: boolean | undefined
 }
 
-export type QuantityFieldOptions = QuantityFieldControllerOptions & Omit<QuantityFieldConnectionOptions, 'controller'>
+export type QuantityFieldOptions = QuantityFieldControllerOptions & FieldPageOptions & UnitSelectOptions
 
 export type QuantityFieldQuantityChangeHandler = NonNullable<QuantityFieldOptions['onQuantityChange']>
 export type QuantityFieldDisplayUnitChangeHandler = NonNullable<QuantityFieldOptions['onDisplayUnitChange']>
@@ -102,15 +97,17 @@ export type QuantityFieldInputStateChangeHandler = NonNullable<QuantityFieldOpti
 export type QuantityFieldUpdateHandler = NonNullable<QuantityFieldOptions['onUpdate']>
 
 export interface QuantityFieldConnection
-  extends NumberInputConnection<QuantityFieldState, QuantityFieldEvent, QuantityFieldConfiguration, QuantityFieldControlledValues> {
+  extends FieldInputConnection<QuantityFieldState, QuantityFieldEvent, QuantityFieldConfiguration, QuantityFieldControlledValues, CoreErrorCode> {
   getQuantity(): QuantityValue | null
   getDisplayUnit(): string
+  /** Whether the input reports a text the field refused. An issue somebody else shows there is no answer to this. */
+  isRefused(): boolean
 }
 
 export function createQuantityFieldController(options: QuantityFieldControllerOptions): Result<QuantityFieldController> {
   const page: PageConfiguration<QuantityFieldConfiguration> = { current: options }
   const created = createCoreQuantityFieldController<KeyboardInput, QuantityFieldCommand>(options, {
-    toEvent: toNumberInputEvent,
+    toEvent: toFieldKeyEvent,
     toEffect: (command) => command,
     unsupported: unsupportedKey,
   })
@@ -138,19 +135,19 @@ export function createQuantityField(options: QuantityFieldOptions): FacadeConnec
 }
 
 export function tryCreateQuantityField(options: QuantityFieldOptions): Result<FacadeConnection<QuantityFieldConnection>> {
-  return createFacadeConnection(options, (connected: QuantityFieldOptions): Result<QuantityFieldConnection> => {
-    const controller = createQuantityFieldController(connected)
-    return controller.ok ? { ok: true, value: connectQuantityField({ ...connected, controller: controller.value }) } : controller
+  return createFacadeConnection(options, (
+    { input, message, onUpdate, unitSelect, manageUnitOptions, ...rules }: QuantityFieldOptions,
+  ): Result<QuantityFieldConnection> => {
+    const controller = createQuantityFieldController(rules)
+    return controller.ok
+      ? { ok: true, value: connectQuantityField({ controller: controller.value, input, message, onUpdate, unitSelect, manageUnitOptions }) }
+      : controller
   })
 }
 
 const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
 
-class DOMQuantityField
-  extends DOMNumberInput<
-    QuantityFieldConfiguration, QuantityFieldState, QuantityFieldEvent, QuantityFieldControlledValues, QuantityFieldController
-  >
-  implements QuantityFieldConnection {
+class DOMQuantityField extends DOMNumberInput<QuantityFieldController, QuantityFieldEvent> implements QuantityFieldConnection {
   readonly #select: HTMLSelectElement | undefined
   readonly #ownsUnits: boolean
   /** What the options of the select were made for. */
@@ -167,13 +164,14 @@ class DOMQuantityField
       // A refused unit does not stay in the select.
       if (unitSelect !== undefined && !this.handleEvent({ type: 'set-display-unit', unit: unitSelect.value })) this.project()
     })
-    this.refresh()
+    this.connect()
   }
 
   public getQuantity(): QuantityValue | null { return this.getSnapshot().state.quantity }
   public getDisplayUnit(): string { return this.getSnapshot().state.displayUnit }
+  public isRefused(): boolean { return this.isReported }
 
-  protected hold(): string { return this.getQuantity()?.value ?? '' }
+  public hold(): string { return this.getQuantity()?.value ?? '' }
   protected attributes(): Readonly<Record<string, string | undefined>> { return getQuantityFieldInputAttributes(this.controller) }
 
   protected describe(): FormControlIssueDetails {
@@ -182,7 +180,7 @@ class DOMQuantityField
     return draftDetails(this.getDisplayUnit() === policies.canonicalUnit ? policies : undefined, (bound) => policies.format?.format(bound) ?? bound)
   }
 
-  protected project(): void {
+  protected override project(): void {
     const { label, policies } = this.controller.configuration, select = this.#select, unit = this.getDisplayUnit()
     // The form asks for an amount that the rules require, also before anybody typed one.
     if (policies.required === true) {

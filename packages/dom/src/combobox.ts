@@ -12,15 +12,15 @@ import {
   type ComboboxEvent,
   type ComboboxState,
 } from '@sectile/core/combobox'
-import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
+import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import type { TextEditingState, TextEvent } from '@sectile/core/text'
-import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl, type ChoiceControllerLink, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink } from './choice/choice-popup.js'
+import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl, sendChoiceEvent, type ChoiceControllerLink, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink } from './choice/choice-popup.js'
 import { findDelegatedIdentity } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
 import { setInteractionAttributes, writeAttributes } from './interaction/interaction.attributes.js'
 import { unsupportedKey, type KeyboardInput as PlainKeyboardInput } from './interaction/keyboard.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
-import { ConnectionListeners } from './internal/connection-listeners.js'
+import { ConnectionListeners, startConnection } from './internal/connection-listeners.js'
 import type { PopupEventCause, PopupOpenChangeDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 import { textCaretAnchor } from './text/caret.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
@@ -158,26 +158,14 @@ export function createComboboxController<ID extends StableID>(
 
   const handleEvent = (event: ComboboxEvent<ID>, expectedRevision?: number): ComboboxResult<ID> => {
     const chooses = event === 'accept' || (typeof event === 'object' && event.type === 'accept')
-    return cause.run(undefined, chooses ? 'select' : undefined, () => {
-      const preview = staysOpen(event, core.getSnapshot().state) ? undefined : core.preview(event)
-      const { state, revision } = core.getSnapshot()
-      const open = preview?.ok === true && (expectedRevision === undefined || expectedRevision === revision)
-        ? preview.value.popupOpen : state.popupOpen
-      if (open === state.popupOpen) return core.handleEvent(event, expectedRevision)
-      let result: ComboboxResult<ID> | undefined
-      popup.change({
-        revision: () => core.getSnapshot().revision,
-        getActive: () => link.surface?.getActive() === true,
-      }, open, {
-        cause: undefined,
-        apply: () => { result = core.handleEvent(event, expectedRevision); return result.ok },
+    return cause.run(undefined, chooses ? 'select' : undefined, () => staysOpen(event, core.getSnapshot().state)
+      ? core.handleEvent(event, expectedRevision)
+      : sendChoiceEvent(link, core, event, {
+        expectedRevision,
         // Typed text and an accepted value stand on their own.
         keepsRefused: chooses || typeof event === 'object',
-      })
-      return result ?? rejectRevisionInput(core.getSnapshot(), {
-        class: 'transition-rejection', code: 'interaction-disabled', message: 'The change of the open state was refused.',
-      })
-    })
+        readOpen: ({ popupOpen }) => popupOpen,
+      }))
   }
   const controller: ComboboxController<ID> = Object.freeze({
     ...core,
@@ -342,14 +330,11 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     link.popup.trigger = input
     link.surface = this.#surface
     this.#view = new ControllerView(controller, () => { this.#project() }, onUpdate)
-    this.#bindNative()
-    try {
+    startConnection(() => {
+      this.#bindNative()
       this.#attachPopup(popup)
       this.render()
-    } catch (error) {
-      try { this.disconnect() } catch { /* Preserve the construction failure. */ }
-      throw error
-    }
+    }, () => { this.disconnect() })
   }
 
   public syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void {
@@ -521,10 +506,14 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
 
   public disconnect(): void {
     if (this.#disconnected) return
-    this.#disconnected = true
-    this.#isInputComposing = undefined
-    if (this.#link.surface === this.#surface) { this.#link.surface = undefined; this.#link.popup.trigger = undefined }
     attemptAll((attempt) => {
+      // Nobody hears of the end of a composition once the input is left, and until then no option can be picked.
+      attempt(() => { this.#binding?.endComposition() })
+      // The owner may have disconnected the combobox on hearing of it.
+      if (this.#disconnected) return
+      this.#disconnected = true
+      this.#isInputComposing = undefined
+      if (this.#link.surface === this.#surface) { this.#link.surface = undefined; this.#link.popup.trigger = undefined }
       attempt(() => { this.#releasePopup() })
       attempt(() => { this.#suspendResources() })
       attempt(() => { this.#view.disconnect() })

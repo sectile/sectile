@@ -78,6 +78,29 @@ test('edit formats replace the no-break spaces of Intl parts with a typeable spa
   assert.deepEqual(value(parseDateTimeFieldValue(typed, dateTimeFormat)), { date, time: { ...time, second: 0, millisecond: 0 } })
 })
 
+test('the text of a field holds no space that a keyboard does not type, in any locale', () => {
+  const written = { date, time: { ...time, second: 0, millisecond: 0 } }, special = /(?! )\p{Zs}/u, met = new Set()
+  for (const locale of [
+    'ar', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en-AU', 'en-CA', 'en-US', 'es', 'es-MX', 'et', 'eu', 'fa', 'fi', 'fr', 'fr-CA', 'gl', 'gu', 'he', 'hi', 'hr', 'hu',
+    'id', 'is', 'it', 'ja', 'ka', 'kk', 'km', 'kn', 'ko', 'lt', 'lv', 'mk', 'ml', 'mn', 'mr', 'ms', 'my', 'nb', 'ne', 'nl', 'pl', 'pt', 'pt-PT', 'ro', 'ru', 'sk', 'sl',
+    'sq', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tr', 'uk', 'ur', 'uz', 'vi', 'zh', 'zh-TW',
+  ]) for (const cycle of ['h12', 'h23']) {
+    const f = formatter(`${locale}-u-hc-${cycle}`)
+    const intl = new Intl.DateTimeFormat(`${locale}-u-hc-${cycle}`, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    if (intl.formatToParts(0).some((part) => special.test(part.value))) met.add(locale)
+    for (const [result, write, parse, wanted] of [
+      [f.dateFieldFormat(), formatDateFieldValue, parseDateFieldValue, date],
+      [f.timeFieldFormat(), formatTimeFieldValue, parseTimeFieldValue, written.time],
+      [f.dateTimeFieldFormat(), formatDateTimeFieldValue, parseDateTimeFieldValue, written],
+    ]) {
+      const text = write(wanted, value(result))
+      assert.doesNotMatch(text, special, `${locale} ${cycle}: ${text}`)
+      assert.deepEqual(value(parse(text, result.value)), wanted, `${locale} ${cycle}: ${text}`)
+    }
+  }
+  assert.ok(met.size > 1, 'some of these locales have such a space')
+})
+
 test('calendar labels, time precision and early Gregorian years retain their values', () => {
   const f = formatter('en-GB')
   assert.equal(value(f.month({ year: 2026, month: 10 })), 'October 2026')
