@@ -100,6 +100,32 @@ export function focusIsNowhere(document: Document): boolean {
   return focused === null || focused === document.body || focused === document.documentElement
 }
 
+/** Knows whether the focus is in a control, also right after the application removed the element that had it. */
+export class FocusPresence {
+  readonly #root: HTMLElement
+  #held: Element | undefined
+
+  public constructor(root: HTMLElement) { this.#root = root }
+
+  /** Takes each `focusin` of the root. */
+  public enter(event: FocusEvent): void { this.#held = event.target as Element }
+
+  /** Takes each `focusout` of the root. */
+  public leave(event: FocusEvent): void {
+    if (!leavesRoot(this.#root, event)) return
+    if (event.relatedTarget !== null) { this.#held = undefined; return }
+    const from = event.target as Element
+    // Only a removed element is still connected here and gone a moment later.
+    queueMicrotask(() => { if (from.isConnected && !holdsFocus(this.#root)) this.#held = undefined })
+  }
+
+  public holds(): boolean {
+    const holds = holdsFocus(this.#root) || (this.#held?.isConnected === false && focusIsNowhere(this.#root.ownerDocument))
+    if (!holds) this.#held = undefined
+    return holds
+  }
+}
+
 /**
  * Focuses an element that takes no focus by itself, such as a cell or a region. It is focusable by script only, and
  * only while it holds the focus. The returned function puts it back early.

@@ -12,7 +12,7 @@ import {
 } from '../interaction/interaction.attributes.js'
 import { EDITED, endsEdit, ownsKey, printableKey, usesKey } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
-import { focusedElementOf, focusIsNowhere, holdsFocus, leavesRoot, watchFocusTurn } from '../internal/focus-loss.js'
+import { focusedElementOf, focusIsNowhere, FocusPresence, holdsFocus, leavesRoot, watchFocusTurn } from '../internal/focus-loss.js'
 import { availableFocusTarget } from '../overlay/focus.js'
 import { InvalidFields, showCells } from './cell-edit.js'
 import { DOMCompositeFocusEntry } from './focus-entry.js'
@@ -93,8 +93,7 @@ interface Live<
   configured: boolean
   /** Whether a direction was ever given. Until then the one that the author wrote on the root stands. */
   directed: boolean
-  /** The element inside the root that has the focus, or had it until it was removed. */
-  held: Element | undefined
+  readonly focus: FocusPresence
   /** Whether the application is sending the person to the control right now. */
   invited: boolean
 }
@@ -132,7 +131,7 @@ export class DOMCompositeHost<
       projected: state,
       configured: false,
       directed: false,
-      held: undefined,
+      focus: new FocusPresence(root),
       invited: false,
     }
     this.#projectRoot(this.#live)
@@ -293,10 +292,8 @@ export class DOMCompositeHost<
   ): Result<RevisionSnapshot<State>> {
     const live = this.#live
     if (live === undefined) return { ok: false, error: { class: 'resource-rejection', code: 'connection-destroyed', message: 'A disconnected control cannot be updated.' } }
-    const { root } = live.options
     // An application may remove the element of a row before it tells the control that the row is gone.
-    const focused = holdsFocus(root) || (live.held?.isConnected === false && focusIsNowhere(root.ownerDocument))
-    live.held = focused ? live.held : undefined
+    const focused = live.focus.holds()
     const { revision, state: before } = this.getSnapshot()
     return this.#view.run(() => {
       live.configured = configured
@@ -354,7 +351,7 @@ export class DOMCompositeHost<
     if (live === undefined) return
     const { entry, options: { root, start } } = live, { state } = this.getSnapshot()
     const target = event.target as Element
-    live.held = target
+    live.focus.enter(event)
     entry.setEdited(isEditing(state) && target !== root && target !== entry.elementFor(state.cursor.current)
       && entry.ownerOf(target) === state.cursor.current)
     if (target !== root) { this.#enter(target); return }
@@ -379,17 +376,15 @@ export class DOMCompositeHost<
     const live = this.#live
     if (live === undefined) return
     live.entry.setEdited(false)
-    if (!leavesRoot(live.options.root, event)) return
+    live.focus.leave(event)
     const { root, leave } = live.options, { state } = this.getSnapshot()
-    const from = event.target as Element, edited = isEditing(state) ? state.cursor.current : null
-    // Only a removed element is still connected here and gone a moment later.
-    if (event.relatedTarget !== null) live.held = undefined
+    if (leave === undefined || !isEditing(state) || !leavesRoot(root, event)) return
+    const from = event.target as Element, edited = state.cursor.current
     if (event.relatedTarget !== null && controlsNode(from, root, event.relatedTarget as Node)) return
     queueMicrotask(() => {
       if (this.#live === undefined || !from.isConnected || holdsFocus(root)) return
-      live.held = undefined
       const now = this.getSnapshot().state
-      if (leave !== undefined && edited !== null && isEditing(now) && now.cursor.current === edited) this.#dispatch(leave, NO_TURN)
+      if (isEditing(now) && now.cursor.current === edited) this.#dispatch(leave, NO_TURN)
     })
   }
 

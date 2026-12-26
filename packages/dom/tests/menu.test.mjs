@@ -68,12 +68,12 @@ test('submenu release restores a preexisting SSR control relationship', () => {
   try {
     menu.setItemAttributes(anchor, 'file'); menu.setSubmenuAttributes(panel, 'file')
     assert.equal(menu.getSubmenuID('file'), 'server-panel')
-    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'server-panel')
+    menu.releaseSubmenu(panel, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'server-panel')
     assert.equal(menu.getSubmenuID('file'), undefined)
     assert.equal(panel.id, 'server-panel')
     menu.setSubmenuAttributes(panel, 'file'); anchor.setAttribute('aria-controls', 'external-panel'); menu.refresh()
     assert.equal(anchor.getAttribute('aria-controls'), 'server-panel')
-    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'external-panel')
+    menu.releaseSubmenu(panel, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'external-panel')
   } finally { menu.disconnect() }
 })
 
@@ -409,7 +409,7 @@ test('DOM menu item registration performs constant projection work per flat item
     for (let index = 0; index < size; index += 1) menu.setItemAttributes(elements[index], items[index].id)
 
     const projectionWrites = elements.reduce((total, element) => total + element.projectionWrites, 0)
-    assert.equal(projectionWrites, size * 2, `size ${size}`)
+    assert.equal(projectionWrites, size, `size ${size}: the role, and nothing that is absent already`)
     menu.disconnect()
   }
 })
@@ -481,8 +481,10 @@ test('submenu ownership transfers restore old attributes and leave one live bran
         menu.setSubmenuAttributes(replacement, '0')
         assert.equal(shared.id, '')
         assert.equal(shared.getAttribute('hidden'), 'until-found')
-        menu.setSubmenuAttributes(undefined, '0')
-        menu.setSubmenuAttributes(undefined, '0')
+        menu.releaseSubmenu(shared, '0')
+        assert.equal(b.getAttribute('aria-controls'), replacement.id, 'a replaced submenu takes nothing with it')
+        menu.releaseSubmenu(replacement, '0')
+        menu.releaseSubmenu(replacement, '0')
         assert.equal(replacement.id, '')
         assert.equal(b.getAttribute('aria-controls'), null)
       }
@@ -494,7 +496,7 @@ test('submenu ownership transfers restore old attributes and leave one live bran
       assert.equal(replacement.hidden, true, 'sibling surface does not inherit another branch state')
       shared.id = 'consumer-id'; shared.setAttribute('id', 'consumer-id')
       a.setAttribute('aria-controls', 'consumer-control')
-      menu.setSubmenuAttributes(undefined, 0)
+      menu.releaseSubmenu(shared, 0)
       assert.equal(shared.id, 'consumer-id')
       assert.equal(a.getAttribute('aria-controls'), 'consumer-control')
     } finally { menu.destroy() }
@@ -523,7 +525,11 @@ test('DOM menu item replacement preserves one host owner and unregisters the pre
   root.emit('click', { target: replacement })
   assert.equal(menu.getSnapshot().state.cursor.current, 'b')
 
-  menu.setItemAttributes(undefined, 'b')
+  menu.handleEvent('first')
+  menu.releaseItem(shared, 'b')
+  root.emit('click', { target: replacement })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'b', 'a replaced element takes nothing with it')
+  menu.releaseItem(replacement, 'b')
   menu.handleEvent('first')
   root.emit('click', { target: replacement })
   assert.equal(menu.getSnapshot().state.cursor.current, 'a')
@@ -560,7 +566,7 @@ test('DOM menu transitions project only changed cursor hosts at 1k, 10k, and 100
       assert.deepEqual(tabWrites, [])
       root.emit('click', { target: elements.at(-1), composedPath: () => [elements.at(-1), root] })
       assert.deepEqual(invoked, [size - 1])
-      assert.deepEqual([...tabWrites], [[0, -1], [size - 1, 0], [size - 1, -1], [0, 0], [0, -1], [size - 1, 0]])
+      assert.deepEqual([...tabWrites], [[0, -1], [size - 1, 0]], 'an inline menu that stays open keeps its place')
       menu.refresh(null)
       assert.equal(elements.reduce((sum, element) => sum + element.projectionWrites, 0), 0)
       assert.equal(menu.state.cursor.current, size - 1, 'an inline leaf remains the visible focus owner after invocation')
@@ -641,7 +647,7 @@ test('DOM menu controlled publication and explicit host refresh preserve ownersh
     assert.equal(first.tabIndex, -1); assert.equal(second.tabIndex, 0)
     trace.length = 0
     menu.send('invoke')
-    assert.deepEqual(trace, ['change:false', 'update:null', 'invoke:second', 'update:null'])
+    assert.deepEqual(trace, ['change:false', 'invoke:second', 'update:null'], 'the choice is told in full, and the new state once')
     disabled = true
     second.setAttribute('role', 'presentation')
     menu.refresh()
@@ -722,7 +728,7 @@ test('DOM menu click routing uses exact live ownership through replacement and u
     assert.deepEqual(invoked, [0, '0'], 'a replaced host no longer owns its old ID')
     click(replacement)
     assert.deepEqual(invoked, [0, '0', '0'])
-    menu.setItemAttributes(undefined, '0')
+    menu.releaseItem(replacement, '0')
     click(replacement)
     click(null)
     assert.deepEqual(invoked, [0, '0', '0'])
@@ -1335,11 +1341,11 @@ test('menu unregister restores submenu visibility and generated ID ownership', (
   assert.equal(file.getAttribute('aria-controls'), generated)
   assert.equal(submenu.getAttribute('hidden'), '')
 
-  menu.setSubmenuAttributes(undefined, 'file')
+  menu.releaseSubmenu(submenu, 'file')
   assert.equal(file.getAttribute('aria-controls'), null)
   assert.equal(submenu.getAttribute('hidden'), 'until-found')
   assert.equal(submenu.id, '')
-  menu.setItemAttributes(undefined, 'file')
+  menu.releaseItem(file, 'file')
   menu.disconnect()
 })
 
@@ -1367,6 +1373,249 @@ test('navigation menu root arrows move between roots and carry an open panel', (
     assert.equal(menu.getSnapshot().state.cursor.current, 'docs')
     assert.deepEqual(menu.getSnapshot().state.openPath, ['docs'])
   } finally { menu.disconnect() }
+})
+
+/** Real elements for a tree of items, whose keys and clicks bubble as in a page. */
+function pageMenu(create, items, options = {}) {
+  const { window } = menuDOM(600, 400), page = window.document.body
+  const make = (tag = 'div') => window.document.createElement(tag)
+  const root = make(), trigger = make('button'), outside = make('button')
+  trigger.id = 'trigger'; outside.id = 'outside'
+  page.replaceChildren(trigger, root, outside)
+  const popup = create === createMenuButton || create === createContextMenu
+  const menu = create({ root, items, ...(popup ? { trigger, position: false } : {}), ...options })
+  const elements = {}, submenus = {}
+  const add = (id, parentID = null, element = make('button')) => {
+    const surface = parentID === null ? root : submenus[parentID] ??= make()
+    if (parentID !== null && !surface.isConnected) { root.append(surface); menu.setSubmenuAttributes(surface, parentID) }
+    element.id = id
+    surface.append(element)
+    elements[id] = element
+    menu.setItemAttributes(element, id)
+  }
+  for (const { id, parentID } of items) add(id, parentID ?? null)
+  const key = (target, name, init = {}) => {
+    const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const click = (target, detail = 1) => target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+  // A submenu takes the focus once it has its place.
+  const focused = async () => { await settlePosition(window); return window.document.activeElement.id }
+  return { window, menu, root, trigger, outside, elements, submenus, add, key, click, focused, close: () => { menu.disconnect(); window.close() } }
+}
+
+const FILES = [{ id: 'file' }, { id: 'open', parentID: 'file' }, { id: 'save', parentID: 'file' }, { id: 'edit' }, { id: 'help' }]
+const INLINE = [createMenu, createMenubar, createNavigationMenu]
+
+test('a menu takes other items in place, and a person whose item is gone goes to the one beside it', async () => {
+  for (const create of [...INLINE, createMenuButton]) {
+    const updates = [], { menu, root, trigger, elements, submenus, add, focused, close } = pageMenu(create, FILES, {
+      ...(create === createMenuButton ? { defaultOpen: true } : {}), onUpdate: () => updates.push(menu.getSnapshot().revision),
+    })
+    try {
+      menu.handleEvent('first'); menu.handleEvent('open-submenu')
+      assert.equal(await focused(), 'open', create.name)
+      updates.length = 0
+      assert.equal(menu.configure({ items: FILES.filter(({ id }) => id !== 'open'), label: 'Files', direction: 'rtl' }).ok, true)
+      assert.deepEqual([menu.getSnapshot().state.cursor.current, menu.getSnapshot().state.openPath], ['save', ['file']], create.name)
+      assert.equal(await focused(), 'save', create.name)
+      assert.equal(updates.length, 1, 'one change is told once')
+      assert.deepEqual([root.getAttribute('dir'), root.getAttribute('aria-label')], ['rtl', 'Files'])
+      menu.releaseItem(elements.open, 'open')
+
+      // The submenu goes, and with it the way in and what its item says about it.
+      assert.equal(menu.configure({ items: [{ id: 'edit' }, { id: 'file' }, { id: 'new' }] }).ok, true)
+      assert.deepEqual([menu.getSnapshot().state.cursor.current, menu.getSnapshot().state.openPath], ['file', []], create.name)
+      assert.equal(await focused(), 'file', create.name)
+      for (const name of ['aria-haspopup', 'aria-expanded', 'aria-controls']) assert.equal(elements.file.getAttribute(name), null, `${create.name}: ${name}`)
+      assert.equal(menu.getSubmenuID('file'), undefined)
+      assert.equal(submenus.file.getAttribute('data-placement'), null)
+      assert.equal(root.getAttribute('aria-label'), null)
+      menu.handleEvent('next')
+      assert.equal(await focused(), 'file', 'an item waits for its element')
+      add('new')
+      assert.equal(await focused(), 'new', create.name)
+
+      menu.configure({ items: FILES, disabled: true })
+      assert.equal(root.getAttribute('aria-disabled'), 'true')
+      if (create === createMenuButton) assert.equal(trigger.getAttribute('aria-disabled'), 'true')
+      menu.configure({ items: FILES })
+      assert.equal(root.getAttribute('aria-disabled'), null)
+      if (create === createMenuButton) assert.equal(trigger.getAttribute('aria-disabled'), null)
+      const { revision } = menu.getSnapshot()
+      assert.equal(menu.configure({ items: [{ id: 'twice' }, { id: 'twice' }] }).ok, false)
+      assert.equal(menu.configure({ items: FILES, model: createMenuModel(FILES) }).error.code, 'dom.menu-definition-ambiguous')
+      assert.equal(menu.getSnapshot().revision, revision, 'refused items change nothing')
+    } finally { close() }
+  }
+})
+
+test('other items do not take the focus from another control, also when the application removed the focused one first', async () => {
+  const { menu, elements, outside, focused, close } = pageMenu(createMenu, [{ id: 'one' }, { id: 'two' }, { id: 'three' }])
+  try {
+    menu.handleEvent('first')
+    outside.focus()
+    menu.configure({ items: [{ id: 'two' }, { id: 'three' }] })
+    assert.equal(menu.getSnapshot().state.cursor.current, 'two')
+    assert.equal(await focused(), 'outside')
+    menu.focusCurrent()
+    elements.two.remove()
+    menu.configure({ items: [{ id: 'three' }] })
+    assert.equal(await focused(), 'three', 'the person was in the menu')
+  } finally { close() }
+})
+
+test('the focus goes along when another element shows the same item', async () => {
+  const { window, menu, root, elements, outside, focused, close } = pageMenu(createMenu, [{ id: 'one' }, { id: 'two' }])
+  const other = id => Object.assign(window.document.createElement('button'), { id })
+  try {
+    menu.handleEvent('last')
+    const kept = other('kept'); root.append(kept)
+    menu.setItemAttributes(kept, 'two')
+    assert.equal(await focused(), 'kept', 'the old element is still there')
+    const next = other('next')
+    kept.remove(); menu.releaseItem(kept, 'two'); root.append(next)
+    menu.setItemAttributes(next, 'two')
+    assert.equal(await focused(), 'next', 'the old element went first')
+    menu.setItemAttributes(elements.one, 'one')
+    outside.focus()
+    next.remove(); root.append(elements.two)
+    menu.setItemAttributes(elements.two, 'two')
+    assert.equal(await focused(), 'outside', 'a person who left is not taken back')
+  } finally { close() }
+})
+
+test('the owner of a menu button passes its open state along with other items', async () => {
+  const { menu, trigger, root, focused, close } = pageMenu(createMenuButton, [{ id: 'one' }, { id: 'two' }], { open: false })
+  try {
+    trigger.focus()
+    assert.equal(menu.configure({ items: [{ id: 'one' }, { id: 'two' }] }).ok, false, 'an owned value cannot be left out')
+    menu.handleEvent({ type: 'open-popup', focus: 'last' })
+    assert.equal(menu.configure({ items: [{ id: 'one' }, { id: 'two' }] }, true).ok, true)
+    assert.equal(root.hidden, false)
+    assert.equal(await focused(), 'two', 'the answer starts where the person asked')
+    assert.equal(menu.configure({ items: [{ id: 'two' }] }, false).ok, true)
+    assert.equal(root.hidden, true)
+    assert.equal(await focused(), 'trigger')
+  } finally { close() }
+})
+
+test('a menu in the page never closes: leaving it leads back to its root item', async () => {
+  for (const create of INLINE) {
+    const { menu, elements, submenus, root, key, focused, close } = pageMenu(create, FILES, { onUpdate: () => { assert.equal(menu.getSnapshot().state.open, true) } })
+    try {
+      menu.handleEvent({ type: 'focus', id: 'file' }); menu.handleEvent('open-submenu')
+      assert.equal(await focused(), 'open')
+      assert.equal(key(elements.open, 'Tab'), false, 'Tab goes on in the page')
+      assert.deepEqual(menu.getSnapshot().state.openPath, [])
+      assert.equal(submenus.file.hidden, true)
+      assert.equal(document.activeElement.id, 'file', `${create.name}: the page goes on from the root item at once`)
+      const before = menu.getSnapshot().state
+      assert.equal(menu.handleEvent('close-popup'), true)
+      assert.equal(menu.getSnapshot().state, before)
+      assert.equal(root.hidden, false)
+    } finally { close() }
+  }
+})
+
+test('a control inside a menu keeps its keys, and a letter that finds nothing stays with the page', () => {
+  const { window, menu, root, elements, key, close } = pageMenu(createMenu, [{ id: 'one' }, { id: 'two' }], {
+    typeahead: { textValue: id => id },
+  })
+  try {
+    const field = window.document.createElement('input'), beside = window.document.createElement('button')
+    elements.two.append(field); root.append(beside)
+    menu.handleEvent('first')
+    for (const name of ['ArrowDown', 'Home', 'Enter', ' ', 't']) {
+      assert.equal(key(field, name), false, `field: ${name}`)
+      assert.equal(key(beside, name), false, `beside: ${name}`)
+    }
+    assert.equal(menu.getSnapshot().state.cursor.current, 'one')
+    assert.equal(key(elements.one, 'x'), false)
+    assert.equal(key(elements.one, 'F2'), false)
+    elements.two.focus()
+    assert.equal(key(elements.two, 'F2'), false)
+    assert.equal(menu.getSnapshot().state.cursor.current, 'one', 'a key without a meaning leads nowhere')
+    assert.equal(key(elements.two, 'Home'), true)
+    assert.equal(menu.getSnapshot().state.cursor.current, 'one')
+  } finally { close() }
+})
+
+test('a submenu that stands elsewhere in the page hears its keys and clicks once', () => {
+  for (const create of INLINE) {
+    const invoked = [], { window, menu, root, elements, submenus, key, click, close } = pageMenu(create, FILES, { onInvoke: id => invoked.push(id) })
+    try {
+      menu.handleEvent({ type: 'focus', id: 'file' }); menu.handleEvent('open-submenu')
+      window.document.body.append(submenus.file)
+      menu.focusCurrent()
+      assert.equal(key(elements.open, 'ArrowDown'), true, create.name)
+      assert.equal(menu.getSnapshot().state.cursor.current, 'save')
+      click(elements.save)
+      assert.deepEqual(invoked, ['save'])
+      menu.handleEvent({ type: 'focus', id: 'file' }); menu.handleEvent('open-submenu')
+      root.append(submenus.file)
+      assert.equal(key(elements.open, 'ArrowDown'), true)
+      assert.equal(menu.getSnapshot().state.cursor.current, 'save', 'one key is one step')
+      window.document.body.append(submenus.file)
+      menu.suspend()
+      assert.equal(key(elements.save, 'ArrowDown'), false)
+      menu.resume()
+      assert.equal(key(elements.save, 'ArrowDown'), true)
+      menu.releaseSubmenu(submenus.file, 'file')
+      assert.equal(key(elements.open, 'ArrowDown'), false, 'a released submenu says nothing')
+    } finally { close() }
+  }
+})
+
+test('a held key does not choose what it led to', async () => {
+  const invoked = [], { menu, elements, key, focused, close } = pageMenu(createMenu, FILES, { onInvoke: id => invoked.push(id) })
+  try {
+    menu.handleEvent('first')
+    key(elements.file, 'Enter')
+    assert.equal(await focused(), 'open')
+    assert.equal(key(elements.open, 'Enter', { repeat: true }), true)
+    assert.deepEqual(invoked, [])
+    key(elements.open, 'Enter')
+    assert.deepEqual(invoked, ['open'])
+  } finally { close() }
+})
+
+test('a click on an item that is not shown any more runs nothing', () => {
+  const invoked = [], { menu, elements, click, close } = pageMenu(createMenuButton, FILES, { defaultOpen: true, onInvoke: id => invoked.push(id) })
+  try {
+    menu.handleEvent({ type: 'focus', id: 'help' })
+    click(elements.save)
+    assert.deepEqual(invoked, [])
+    assert.equal(menu.getSnapshot().state.open, true)
+    assert.equal(menu.getSnapshot().state.cursor.current, 'help')
+  } finally { close() }
+})
+
+test('a disabled menu can still be left', () => {
+  const { menu, root, elements, key, close } = pageMenu(createMenuButton, FILES, { defaultOpen: true })
+  try {
+    menu.handleEvent('first')
+    menu.configure({ items: FILES, disabled: true })
+    assert.equal(key(elements.file, 'ArrowDown'), false)
+    assert.equal(menu.handleEvent('invoke'), false)
+    assert.equal(key(elements.file, 'Escape'), true)
+    assert.deepEqual([menu.getSnapshot().state.open, root.hidden], [false, true])
+  } finally { close() }
+})
+
+test('a menu gives its root and its trigger back as they were', () => {
+  const { window } = menuDOM(600, 400), root = window.document.createElement('div'), trigger = window.document.createElement('button')
+  window.document.body.replaceChildren(trigger, root)
+  root.setAttribute('dir', 'rtl'); root.setAttribute('aria-label', 'Mine'); trigger.setAttribute('aria-expanded', 'false')
+  const names = ['role', 'dir', 'aria-label', 'aria-disabled', 'tabindex', 'hidden', 'aria-haspopup', 'aria-expanded']
+  const read = () => [root, trigger].map(element => names.map(name => element.getAttribute(name)))
+  const before = read()
+  const menu = createMenuButton({ root, trigger, position: false, items: FILES, label: 'Theirs', defaultOpen: true })
+  assert.deepEqual([root.getAttribute('role'), root.getAttribute('aria-label'), trigger.getAttribute('aria-expanded')], ['menu', 'Mine', 'true'])
+  menu.disconnect()
+  assert.deepEqual(read(), before)
+  window.close()
 })
 
 function menuDOM(width, height, rects = {}) {

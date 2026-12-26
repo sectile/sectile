@@ -2,6 +2,7 @@
  * The popup side of the menu button and context menu: the shared anchored popup, plus hiding of submenus. Inline menus
  * do not import this module, so they carry no layer or placement code.
  */
+import type { ReadingDirection } from '../../interaction/keyboard.js'
 import type { AnchorVisibility } from '../position/anchor-measurement.js'
 import { acquireConcealment, type ConcealmentLease } from '../position/concealment.js'
 import { createAnchorFocus } from '../host/anchor-focus.js'
@@ -36,13 +37,16 @@ export interface MenuPopupBinding {
   readonly layer: AnchoredPopupLayer & PlacementSwitchable
 }
 
-export function createMenuPopup(options: AnchoredPopupOptions): MenuPopupBinding {
+/** `alignOf` is for a popup whose alignment follows the reading direction. */
+export function createMenuPopup(options: AnchoredPopupOptions, alignOf?: AlignOf): MenuPopupBinding {
   let popup: MenuPopup | undefined
   return {
-    create: (context) => popup = new MenuPopup(context, options),
+    create: (context) => popup = new MenuPopup(context, options, alignOf),
     layer: { ...anchoredPopupLayer(() => popup), ...switchablePlacement(() => popup) },
   }
 }
+
+type AlignOf = (direction: ReadingDirection | undefined) => NonNullable<AnchoredPopupOptions['align']>
 
 /**
  * A submenu only ever hides: closing belongs to the root menu. Focus the user can see keeps it shown, and focus a
@@ -99,12 +103,19 @@ function createSubmenuHiding(root: HTMLElement, { submenu, item, remeasure }: Su
 
 export class MenuPopup extends AnchoredPopupHost {
   readonly #surface: HTMLElement
-  readonly #keepsHiddenAnchor: boolean
+  readonly #options: AnchoredPopupOptions
+  readonly #alignOf: AlignOf | undefined
 
-  public constructor(context: AnchoredPopupContext, options: AnchoredPopupOptions) {
+  public constructor(context: AnchoredPopupContext, options: AnchoredPopupOptions, alignOf: AlignOf | undefined) {
     super(context, options)
     this.#surface = context.surface
-    this.#keepsHiddenAnchor = options.whenAnchorHidden === 'keep'
+    this.#options = options
+    this.#alignOf = alignOf
+  }
+
+  /** Takes another reading direction for the place of the popup. */
+  public turn(direction: ReadingDirection | undefined): void {
+    if (this.#alignOf !== undefined) this.syncPosition({ ...this.#options, align: this.#alignOf(direction) })
   }
 
   /**
@@ -117,6 +128,6 @@ export class MenuPopup extends AnchoredPopupHost {
 
   /** Hiding of one submenu with its parent item; undefined when the menu keeps hidden anchors. */
   public createSubmenuHiding(context: SubmenuHidingContext): SubmenuHiding | undefined {
-    return this.#keepsHiddenAnchor ? undefined : createSubmenuHiding(this.#surface, context)
+    return this.#options.whenAnchorHidden === 'keep' ? undefined : createSubmenuHiding(this.#surface, context)
   }
 }

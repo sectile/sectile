@@ -118,6 +118,17 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     if (binding !== undefined && binding.available !== available) this.bind(binding.element, id, { available })
   }
 
+  /** Asks again for every item, as after other items or rules, and looks only once for the tab stop. */
+  public update(read: (id: ID) => Required<CompositeFocusEntryBindingOptions>): void {
+    const previousEntry = this.#entryElement()
+    for (const [id, { element }] of this.#bindings) {
+      const { available, fallbackEligible } = read(id)
+      this.#bindings.set(id, { element, available, fallbackEligible, rank: fallbackEligible ? this.#rank?.(id) ?? null : null })
+    }
+    this.#repairFallback()
+    this.#projectEntry(previousEntry)
+  }
+
   public elementFor(id: ID): HTMLElement | undefined {
     return this.#bindings.get(id)?.element
   }

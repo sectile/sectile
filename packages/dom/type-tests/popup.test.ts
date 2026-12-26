@@ -67,6 +67,18 @@ const mixedMenuDefinition: MenuOptions<'file' | 'open'> = { root: menuElement, i
 // @ts-expect-error A model cannot widen an explicitly declared menu identity domain.
 const foreignMenuDefinition: MenuOptions<'file'> = { root: menuElement, model: preparedMenu }
 void [preparedMenuOptions, menuDefinitionError, missingMenuDefinition, mixedMenuDefinition, foreignMenuDefinition]
+import type { MenuConfiguration } from '@sectile/dom/menu'
+const menuRules: MenuConfiguration<'file' | 'open'> = { model: preparedMenu, disabledItems: ['open'], label: 'Files', direction: 'rtl', disabled: false }
+const configuredMenu: import('@sectile/core/result').Result<unknown, MenuConstructionErrorCode> = connectedMenu.configure(menuRules)
+// @ts-expect-error Other items stay in the declared identity domain.
+connectedMenu.configure({ items: [{ id: 'foreign' }] })
+// @ts-expect-error What an element belongs to is settled when the menu connects.
+connectedMenu.configure({ model: preparedMenu, root: menuElement })
+// @ts-expect-error A menu that is a part of the page is always open.
+const inlineOpen: MenuOptions<'file' | 'open'> = { root: menuElement, model: preparedMenu, open: true }
+// @ts-expect-error It has no owner of an open state to answer.
+connectedMenu.syncControlledValue(true)
+void [configuredMenu, inlineOpen]
 import type { AlertDialogConnection, AlertDialogOptions } from '@sectile/dom/alert-dialog'
 import type { DrawerConnection, DrawerOptions } from '@sectile/dom/drawer'
 import type { PopoverConnection, PopoverOptions } from '@sectile/dom/popover'
@@ -179,8 +191,10 @@ void [comboboxActive, comboboxOrder, comboboxPresentation, comboboxParent]
 // @ts-expect-error Resumption preserves the Combobox identifier domain.
 comboboxPopup.syncControlledValues({ value: 'unknown' })
 declare const menuPopup: import('@sectile/dom/menu-button').MenuButtonConnection<'file' | 'open'>
-menuPopup.suspend(); menuPopup.resume(); menuPopup.refresh('file')
-menuPopup.setItemAttributes(undefined, 'file'); menuPopup.setSubmenuAttributes(undefined, 'file')
+menuPopup.suspend(); menuPopup.resume(); menuPopup.refresh('file'); menuPopup.configure(menuRules, true); menuPopup.syncControlledValue(false)
+menuPopup.releaseItem(menuElement, 'file'); menuPopup.releaseSubmenu(menuElement, 'file')
+// @ts-expect-error An element is let go by itself, so that the one in its place stays.
+menuPopup.setItemAttributes(undefined, 'file')
 const menuActive: boolean = menuPopup.getActive(), menuOrder: number | null = menuPopup.getLayerOrder()
 const menuPresentation: import('@sectile/dom/dialog').DOMLayerPresentationSubscription = menuPopup.subscribeLayerPresentation(() => {})
 const menuParent: import('@sectile/core/result').Result<void, import('@sectile/dom/dialog').DOMLayerReparentErrorCode> = menuPopup.syncLayerParent(null)
