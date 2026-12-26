@@ -115,17 +115,33 @@ export function referenceUpdateTextComposition(
   state: TextEditingState,
   composingText: string,
   selection: TextSelectionInput,
+  range: Partial<Pick<TextComposition, 'startCodeUnitOffset' | 'endCodeUnitOffset'>> = {},
 ): TextEditingState {
   const current = state.composition
   if (current === null) throw new TypeError('composition inactive')
-  const text = referenceReplacePlainText(
-    current.baseline.text,
-    current.startCodeUnitOffset,
-    current.endCodeUnitOffset,
-    composingText,
-  )
-  const composition: TextComposition = Object.freeze({ ...current, composingText })
+  const start = range.startCodeUnitOffset ?? current.startCodeUnitOffset
+  const end = range.endCodeUnitOffset ?? current.endCodeUnitOffset
+  const text = referenceReplacePlainText(current.baseline.text, start, end, composingText)
+  const composition: TextComposition = Object.freeze({
+    baseline: current.baseline, startCodeUnitOffset: start, endCodeUnitOffset: end, composingText,
+  })
   return Object.freeze({ snapshot: referenceSnapshot(text, selection), composition })
+}
+
+/** What an input method settles on: the text as it was before, with the settled passage in it. */
+export function referenceSettleTextComposition(
+  state: TextEditingState,
+  settled: {
+    readonly startCodeUnitOffset: number
+    readonly endCodeUnitOffset: number
+    readonly text: string
+    readonly selection: TextSelectionInput
+  },
+): TextEditingState {
+  const before = state.composition === null ? state : referenceCancelTextComposition(state)
+  return referenceReplaceTextState(
+    before, settled.startCodeUnitOffset, settled.endCodeUnitOffset, settled.text, settled.selection,
+  )
 }
 
 export function referenceCommitTextComposition(state: TextEditingState): TextEditingState {

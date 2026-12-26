@@ -6,7 +6,7 @@ import {
   isCascadeListSelectable, reconcileCascadeListState, synchronizeCascadeListState, tryCreateCascadeListState,
 } from '../../.verification-dist/cascade-list.js'
 import { createTree } from '../../.verification-dist/structures/tree.js'
-import { unwrap } from '../support.mjs'
+import { powerset, unwrap } from '../support.mjs'
 
 const nodes = [
   { id: 'x', parentID: null }, { id: 'y', parentID: null }, { id: 'z', parentID: null },
@@ -40,6 +40,65 @@ function everyState(owner, policies) {
   }
   return [...seen.values()]
 }
+
+/** The rules of a cascade as sentences about plain lists of nodes. */
+function expected({ value, highlighted, path }, event, { usable, picks }) {
+  const above = (id) => { const { parentID } = nodes.find((node) => node.id === id); return parentID === null ? [] : [...above(parentID), parentID] }
+  const below = (parent) => nodes.filter(({ parentID }) => parentID === parent).map(({ id }) => id)
+  const beside = (id) => below(above(id).at(-1) ?? null)
+  const stay = { value, highlighted, path, commands: [] }
+  const go = (id, open) => ({ value, highlighted: id, path: open, commands: [{ type: 'focus', id }] })
+  // The column of an item that a person moves to stays open, and the columns of the items beside it close.
+  const move = (id) => id === undefined ? stay : go(id, [...above(id), id].every((branch, index) => path[index] === branch) ? [...above(id), id] : above(id))
+  const open = (id) => go(below(id).find(usable) ?? id, [...above(id), id])
+  const start = (from) => {
+    const columns = [null, ...path].reverse().map((branch) => below(branch).filter(usable))
+    return move([highlighted, value].find((id) => id !== null && usable(id)) ?? columns.find((column) => column.length > 0)?.at(from))
+  }
+  if (event === 'first' || event === 'last') {
+    const column = highlighted === null ? below(path.at(-1) ?? null) : beside(highlighted)
+    return move(column.filter(usable).at(event === 'first' ? 0 : -1))
+  }
+  if (highlighted === null && typeof event === 'string' && event !== 'select') return start(event === 'previous' ? -1 : 0)
+  if (event === 'next' || event === 'previous') {
+    const column = beside(highlighted), place = column.indexOf(highlighted)
+    return move(event === 'next' ? column.slice(place + 1).find(usable) : column.slice(0, place).findLast(usable))
+  }
+  if (event === 'left') {
+    if (path.includes(highlighted)) return go(highlighted, above(highlighted))
+    for (const branch of above(highlighted).reverse()) {
+      const column = beside(branch), place = column.indexOf(branch)
+      const target = usable(branch) ? branch : column.slice(place).find(usable) ?? column.slice(0, place).findLast(usable)
+      if (target !== undefined) return go(target, above(target))
+    }
+    return stay
+  }
+  const id = typeof event === 'object' ? event.id : highlighted
+  if (id === null) return 'no-cursor'
+  if (!usable(id)) return 'cascade-list-target-disabled'
+  if (event.type === 'focus') return move(id)
+  const leaf = below(id).length === 0
+  if (event === 'right') return leaf ? stay : open(id)
+  if (picks(id, leaf)) return { value: id, highlighted: id, path: above(id), commands: [{ type: 'select-value', id }] }
+  return leaf ? 'cascade-list-target-unselectable' : open(id)
+}
+
+test('every event in every state does what the sentences of the model say', () => {
+  let steps = 0
+  const columns = [['x', 'y', 'z'], ['x1', 'x2'], ['x1a', 'x1b'], ['x', 'y', 'z', 'x1', 'x2'], all]
+  for (const blocked of [...[...powerset(all)].filter((ids) => ids.length <= 2), ...columns]) {
+    for (const selectable of [undefined, (id) => id === 'x' || id === 'x1a']) {
+      const usable = (id) => !blocked.includes(id), policies = { eligible: usable, ...(selectable === undefined ? {} : { selectable }) }
+      for (const state of everyState(tree, policies)) for (const event of events) {
+        const result = applyCascadeListEvent(tree, state, event, policies)
+        const actual = result.ok ? { ...result.value.state, commands: result.value.commands } : result.error.code
+        assert.deepEqual(actual, expected(state, event, { usable, picks: selectable ?? ((_, leaf) => leaf) }), JSON.stringify({ blocked, state, event }))
+        steps += 1
+      }
+    }
+  }
+  assert.ok(steps > 100_000, `${steps} steps`)
+})
 
 test('the highlighted item is always in a column, and only a pick changes the value', () => {
   let steps = 0

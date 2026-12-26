@@ -55,7 +55,7 @@ try {
     import { createTree, type Tree } from '@sectile/core/tree';
     import { createSelectionState, type SelectionState } from '@sectile/core/selection';
     import { createListboxState, type ListboxState } from '@sectile/core/listbox';
-    import { createComboboxState, type ComboboxState } from '@sectile/core/combobox';
+    import { createComboboxItems, createComboboxState, type ComboboxState } from '@sectile/core/combobox';
     import { createSliderState, type SliderState } from '@sectile/core/slider';
     import { createTreeViewState, type TreeViewState } from '@sectile/core/tree-view';
     import { createTreeGridModel, createTreeGridModelFromRows, type TreeGridModel, type TreeGridRowInput } from '@sectile/core/tree-grid';
@@ -81,7 +81,7 @@ try {
     const f: RevisionSnapshot<string> = createRevisionSnapshot('state');
     const g: SliderState = createSliderState(b);
     const h: TreeViewState<string> = createTreeViewState(d);
-    const i: ComboboxState<string> = createComboboxState(a);
+    const i: ComboboxState<string> = createComboboxState(createComboboxItems([{ id: 'a', label: 'A' }]));
     const j: TextEditingState = createTextEditingState();
     const k: TreeGridModel<string, string> = createTreeGridModel(d, c, ['a']);
     const rows: readonly TreeGridRowInput<string, string>[] = [{ id: 'a', parentID: null, cells: ['a'] }];

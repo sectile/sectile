@@ -19,6 +19,7 @@ export {
   type TextComposition,
   type TextEditingState,
   type TextEvent,
+  type TextReplacement,
   type TextSelection,
   type TextSelectionDirection,
   type TextSelectionInput,

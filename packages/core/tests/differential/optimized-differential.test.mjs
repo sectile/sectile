@@ -17,6 +17,7 @@ import {
 } from '../../.verification-dist/internal/composites/listbox.composite.js'
 import {
   applyComboboxEvent,
+  createComboboxItems,
   createComboboxState,
 } from '../../.verification-dist/internal/composites/combobox.composite.js'
 import {
@@ -56,7 +57,7 @@ import {
   applyReferenceListboxEvent,
 } from '../../.verification-dist/internal/reference/composites/listbox.reference.js'
 import {
-  createReferenceComboboxState,
+  createReferenceCombobox,
   referenceApplyComboboxEvent,
 } from '../../.verification-dist/internal/reference/composites/combobox.reference.js'
 import {
@@ -543,19 +544,19 @@ function verifyTreeView(rng, iteration) {
 }
 
 function verifyCombobox(rng, iteration) {
-  const ids = Array.from({ length: rng.int(0, 40) }, (_, index) => `o${iteration}-${index}`)
-  const domain = createSequence(ids)
-  const labels = new Map(ids.map((id) => [id, randomText(rng, 6)]))
-  const text = createTextEditingState(randomText(rng, 3))
-  const input = { popupOpen: true, current: rng.pick([null, ...ids]) }
+  const list = Array.from({ length: rng.int(0, 40) }, (_, index) => ({ id: `o${iteration}-${index}`, label: randomText(rng, 6) }))
+  const ids = list.map(({ id }) => id), items = createComboboxItems(list)
+  const input = { text: createTextEditingState(randomText(rng, 3)), current: rng.pick([null, ...ids]), value: rng.pick([null, 'elsewhere', ...ids]) }
+  const blocked = new Set(ids.filter(() => rng.bool() && rng.bool()))
   const policies = {
-    matches: (label, query) => label.includes(query),
+    ...(rng.bool() ? { matches: (label, query) => label.includes(query) } : {}),
+    ...(rng.bool() ? { eligible: (id) => !blocked.has(id) } : {}),
     boundary: rng.bool() ? 'stop' : 'wrap',
   }
-  let optimized = createComboboxState(domain, text, input)
-  let reference = createReferenceComboboxState(domain, text, input)
+  let optimized = createComboboxState(items, { ...input, popupOpen: true }, policies)
+  let reference = createReferenceCombobox(list, { ...input, open: true }, policies)
   for (let step = 0; step < 10; step += 1) {
-    let event = rng.pick(['next', 'previous', 'close', 'accept'])
+    let event = rng.pick(['open', 'toggle', 'next', 'previous', 'close', 'accept', { type: 'accept', id: rng.pick(['elsewhere', ...ids]) }])
     if (rng.bool()) {
       const replacement = randomText(rng, 3)
       event = {
@@ -572,15 +573,15 @@ function verifyCombobox(rng, iteration) {
         },
       }
     }
-    const left = applyComboboxEvent(domain, labels, optimized, event, policies)
-    const right = referenceApplyComboboxEvent(domain, labels, reference, event, policies)
+    const left = applyComboboxEvent(items, optimized, event, policies)
+    const right = referenceApplyComboboxEvent(list, reference, event, policies)
     assert.deepEqual(
       comboboxResultObservation(left),
       referenceComboboxResultObservation(right),
     )
     if (left.ok && right.ok) {
       optimized = left.value.state
-      reference = right.value.state
+      reference = right.state
     }
   }
 }

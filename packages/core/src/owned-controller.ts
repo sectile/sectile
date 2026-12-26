@@ -37,7 +37,7 @@ export interface ControlHost<Input, Event, Command, Effect, State = unknown> {
 }
 
 /** One value of a control that its owner may hold. */
-export interface OwnedValue<State, Value> {
+export interface OwnedValue<State, Value, Event = unknown> {
   readonly controlled: boolean
   readonly read: (state: State) => Value
   /** Whether two values are the same. Defaults to `Object.is`. */
@@ -48,11 +48,21 @@ export interface OwnedValue<State, Value> {
    * the owner closes. The owner then hears of the other value.
    */
   readonly yields?: boolean
+  /**
+   * Whether another value that the owner changes can change this one, as the text of a field that names its value. The
+   * application then hears of it as well when the control keeps this value itself.
+   */
+  readonly follows?: boolean
+  /**
+   * Whether an event is a person writing this value. A field shows what is written before its owner has answered, so
+   * going back to the value that the owner holds is news as well as long as the answer is out.
+   */
+  readonly writes?: (event: Event) => boolean
 }
 
 /** Every value that an owner can hold, in the order in which the application hears of a change. */
-export type OwnedValues<State, Values extends object> = {
-  readonly [Name in keyof Values]-?: OwnedValue<State, Exclude<Values[Name], undefined>>
+export type OwnedValues<State, Values extends object, Event = unknown> = {
+  readonly [Name in keyof Values]-?: OwnedValue<State, Exclude<Values[Name], undefined>, Event>
 }
 
 /** How a control finds an item by the text that a person types. */
@@ -91,7 +101,7 @@ export function createOwnedSearch<ID extends StableID, State>(
 export interface OwnedMachine<State, Event, Command, Input, Values extends object> {
   readonly name: string
   readonly initial: Result<State>
-  readonly values: OwnedValues<State, Values>
+  readonly values: OwnedValues<State, Values, Event>
   readonly apply: (state: State, event: Event) => Result<MachineUpdate<State, Command>>
   /** Keeps the parts that the owner holds and takes the others from the proposal. */
   readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State>
@@ -169,21 +179,34 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
   if (!created.ok) return created
   let interaction = created.value
   const names = Object.keys(machine.values) as (keyof Values & string)[]
-  const owned = names.map((name) => ({ name, value: machine.values[name] as unknown as OwnedValue<State, unknown> }))
+  const owned = names.map((name) => ({ name, value: machine.values[name] as unknown as OwnedValue<State, unknown, Event> }))
   const controlled = Object.fromEntries(owned.map(({ name, value }) => [name, value.controlled])) as
     Readonly<Record<keyof Values & string, boolean>>
-  const same = (value: OwnedValue<State, unknown>, left: unknown, right: unknown): boolean =>
+  const same = (value: OwnedValue<State, unknown, Event>, left: unknown, right: unknown): boolean =>
     Object.is(left, right) || value.same?.(left, right) === true
   const { execute, report } = machine
   const { publishEffect, complete } = host
+  /** What the event that is being told has left in place. */
+  let settled: State
+  /** The written values that the owner was asked for and has not answered yet. */
+  const written = new Map<string, unknown>()
   const built = createSemanticController<State, Event, Command, Effect>({
     initial: machine.initial,
     reducer: machine.apply,
-    reconcile: machine.reconcile,
+    reconcile: (previous, proposed, event) => {
+      const kept = machine.reconcile(previous, proposed, event)
+      if (kept.ok) settled = kept.value
+      return kept
+    },
     fits: machine.fits,
-    notify: owned.map(({ value }) => (previous: State, proposed: State) => {
-      const before = value.read(previous), after = value.read(proposed)
-      if (!same(value, before, after)) value.notify(after, before)
+    // An owner is asked for what the event proposes. A value that the control keeps itself is told as it has become.
+    notify: owned.map(({ name, value }) => (previous: State, proposed: State, event: Event) => {
+      const held = value.read(previous), after = value.read(value.controlled ? proposed : settled)
+      const writes = value.controlled && value.writes?.(event) === true
+      const before = writes && written.has(name) ? written.get(name) : held
+      if (same(value, held, after) && same(value, before, after)) return
+      if (writes) written.set(name, after)
+      value.notify(after, before)
     }),
     toEffect: host.toEffect,
     execute, publishEffect, report, complete,
@@ -256,10 +279,11 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
       const update = runtime.compute(() => step(accepted.state))
       if (!update.ok) return update
       const { state, commands } = update.value
+      for (const name of names) if (controlled[name] && given[name] !== undefined) written.delete(name)
       const notices = owned.flatMap(({ name, value }) => {
-        if (!value.controlled || value.yields !== true) return []
-        const kept = value.read(state)
-        return same(value, given[name], kept) ? [] : [() => { value.notify(kept, given[name]) }]
+        if (value.controlled ? value.yields !== true : value.follows !== true || given[name] !== undefined) return []
+        const known = value.controlled ? given[name] : value.read(accepted.state), kept = value.read(state)
+        return same(value, known, kept) ? [] : [() => { value.notify(kept, known) }]
       })
       if (state === accepted.state && configuration === undefined && notices.length === 0) return { ok: true, value: accepted }
       const effects = Object.freeze(commands.map(host.toEffect))

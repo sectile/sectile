@@ -61,28 +61,27 @@ export function sameTextEditingState(
   )
 }
 
+/** A text that takes the place of a range. The selection counts in the text that results. */
+export interface TextReplacement {
+  readonly startCodeUnitOffset: number
+  readonly endCodeUnitOffset: number
+  readonly text: string
+  readonly selection: TextSelectionInput
+}
+
+/**
+ * What happens to a text. The ranges of a composition count in the text before it.
+ *
+ * `composition-update` without a range composes in the range before. A new one is for an input method that takes more
+ * than it started with, such as the word beside the caret. `composition-commit` can bring the text that the input method
+ * settled on. It then needs no composition in the state, whose owner may have taken none, and replaces the range.
+ */
 export type TextEvent =
   | { readonly type: 'select'; readonly selection: TextSelectionInput }
-  | {
-      readonly type: 'replace'
-      readonly startCodeUnitOffset: number
-      readonly endCodeUnitOffset: number
-      readonly text: string
-      readonly selection: TextSelectionInput
-    }
-  | {
-      readonly type: 'composition-start'
-      readonly startCodeUnitOffset: number
-      readonly endCodeUnitOffset: number
-      readonly text: string
-      readonly selection: TextSelectionInput
-    }
-  | {
-      readonly type: 'composition-update'
-      readonly text: string
-      readonly selection: TextSelectionInput
-    }
-  | { readonly type: 'composition-commit' }
+  | ({ readonly type: 'replace' } & TextReplacement)
+  | ({ readonly type: 'composition-start' } & TextReplacement)
+  | ({ readonly type: 'composition-update' } & Pick<TextReplacement, 'text' | 'selection'> & Partial<TextReplacement>)
+  | ({ readonly type: 'composition-commit' } & (TextReplacement | { readonly text?: undefined }))
   | { readonly type: 'composition-cancel' }
 
 export interface TextUpdate {
@@ -220,14 +219,10 @@ export function applyTextEvent(
       )
       break
     case 'composition-update':
-      next = updateTextComposition(
-        normalized.value,
-        event.text,
-        event.selection,
-      )
+      next = composeText(normalized.value, event)
       break
     case 'composition-commit':
-      next = commitTextComposition(normalized.value)
+      next = event.text === undefined ? commitTextComposition(normalized.value) : settleComposedText(normalized.value, event)
       break
     case 'composition-cancel':
       next = cancelTextComposition(normalized.value)
@@ -284,18 +279,7 @@ export function replaceTextState(
       'Stable replacement requires composition to be inactive.',
     )
   }
-  const replaced = replaceChecked(
-    state.snapshot.text,
-    startCodeUnitOffset,
-    endCodeUnitOffset,
-    replacement,
-    'transition-rejection',
-    canonicalTextStates.has(state),
-  )
-  if (!replaced.ok) return replaced
-  const snapshot = createSnapshot(replaced.value, selection, 'transition-rejection', true)
-  if (!snapshot.ok) return snapshot
-  return ok(sameSnapshot(state.snapshot, snapshot.value) ? state : stateFromSnapshot(snapshot.value))
+  return settleComposedText(state, { startCodeUnitOffset, endCodeUnitOffset, text: replacement, selection })
 }
 
 export function startTextComposition(
@@ -312,19 +296,13 @@ export function startTextComposition(
       'A text composition is already active.',
     )
   }
-  const projected = replaceChecked(
-    state.snapshot.text,
-    startCodeUnitOffset,
-    endCodeUnitOffset,
-    composingText,
-    'transition-rejection',
-    canonicalTextStates.has(state),
+  const { snapshot: baseline } = state
+  const snapshot = replaceIn(
+    baseline.text, { startCodeUnitOffset, endCodeUnitOffset, text: composingText, selection }, canonicalTextStates.has(state),
   )
-  if (!projected.ok) return projected
-  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true)
   if (!snapshot.ok) return snapshot
   const composition = freezeComposition({
-    baseline: state.snapshot,
+    baseline,
     startCodeUnitOffset,
     endCodeUnitOffset,
     composingText,
@@ -337,6 +315,13 @@ export function updateTextComposition(
   composingText: string,
   selection: TextSelectionInput,
 ): Result<TextEditingState> {
+  return composeText(state, { text: composingText, selection })
+}
+
+function composeText(
+  state: TextEditingState,
+  { text, selection, startCodeUnitOffset, endCodeUnitOffset }: Pick<TextReplacement, 'text' | 'selection'> & Partial<TextReplacement>,
+): Result<TextEditingState> {
   const current = state.composition
   if (current === null) {
     return fail(
@@ -345,19 +330,33 @@ export function updateTextComposition(
       'Text composition update requires an active composition.',
     )
   }
-  const projected = replaceChecked(
-    current.baseline.text,
-    current.startCodeUnitOffset,
-    current.endCodeUnitOffset,
-    composingText,
-    'transition-rejection',
-    canonicalTextStates.has(state),
-  )
-  if (!projected.ok) return projected
-  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true)
+  const range = {
+    startCodeUnitOffset: startCodeUnitOffset ?? current.startCodeUnitOffset,
+    endCodeUnitOffset: endCodeUnitOffset ?? current.endCodeUnitOffset,
+  }
+  const snapshot = replaceIn(current.baseline.text, { ...range, text, selection }, canonicalTextStates.has(state))
   if (!snapshot.ok) return snapshot
-  const composition = freezeComposition({ ...current, composingText })
+  const composition = freezeComposition({ baseline: current.baseline, ...range, composingText: text })
   return ok(textEditingState(snapshot.value, composition))
+}
+
+/** Puts a settled passage into the text before a composition, or into the text itself when none is active. */
+function settleComposedText(state: TextEditingState, settled: TextReplacement): Result<TextEditingState> {
+  const { text } = state.composition?.baseline ?? state.snapshot
+  const snapshot = replaceIn(text, settled, canonicalTextStates.has(state))
+  if (!snapshot.ok) return snapshot
+  return ok(state.composition === null && sameSnapshot(state.snapshot, snapshot.value) ? state : stateFromSnapshot(snapshot.value))
+}
+
+function replaceIn(
+  source: string,
+  { startCodeUnitOffset, endCodeUnitOffset, text, selection }: TextReplacement,
+  sourceIsCanonical: boolean,
+): Result<TextSnapshot> {
+  const replaced = replaceChecked(
+    source, startCodeUnitOffset, endCodeUnitOffset, text, 'transition-rejection', sourceIsCanonical,
+  )
+  return replaced.ok ? createSnapshot(replaced.value, selection, 'transition-rejection', true) : replaced
 }
 
 export function commitTextComposition(state: TextEditingState): Result<TextEditingState> {

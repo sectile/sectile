@@ -26,6 +26,7 @@ import {
   referenceCommitTextComposition,
   referenceFindTextQuery,
   referenceReplacePlainText,
+  referenceSettleTextComposition,
   referenceStartTextComposition,
   referenceTextCodeUnitBoundaries,
   referenceUpdateTextComposition,
@@ -354,6 +355,48 @@ test('public text events reduce replacement and composition as one atomic state 
 
   const cancelled = unwrap(applyTextEvent(started.state, { type: 'composition-cancel' }))
   assert.deepEqual(cancelled.state, replaced.state)
+})
+
+test('a composition can take another range, and its end can bring the text also to a state without one', () => {
+  const texts = ['', 'ab', 'a😀b'], passages = ['', '한', '😀']
+  let cases = 0
+  for (const text of texts) {
+    const boundaries = referenceTextCodeUnitBoundaries(text)
+    const ranges = boundaries.flatMap((start) => boundaries.filter((end) => end >= start).map((end) => ({ startCodeUnitOffset: start, endCodeUnitOffset: end })))
+    const resting = createTextEditingState(text, endSelection(text)), before = createReferenceTextEditingState(text, endSelection(text))
+    for (const first of ranges) for (const passage of passages) {
+      const begins = { ...first, text: 'x', selection: endSelection(referenceReplacePlainText(text, first.startCodeUnitOffset, first.endCodeUnitOffset, 'x')) }
+      const composing = unwrap(applyTextEvent(resting, { type: 'composition-start', ...begins })).state
+      const composed = referenceStartTextComposition(before, first.startCodeUnitOffset, first.endCodeUnitOffset, 'x', begins.selection)
+      for (const range of [{}, ...ranges]) {
+        const { startCodeUnitOffset = first.startCodeUnitOffset, endCodeUnitOffset = first.endCodeUnitOffset } = range
+        const result = referenceReplacePlainText(text, startCodeUnitOffset, endCodeUnitOffset, passage), selection = endSelection(result)
+        const updated = unwrap(applyTextEvent(composing, { type: 'composition-update', text: passage, selection, ...range })).state
+        assert.deepEqual(observe(updated), observe(referenceUpdateTextComposition(composed, passage, selection, range)))
+        assert.deepEqual(observe(unwrap(applyTextEvent(updated, { type: 'composition-cancel' })).state), observe(resting))
+        const settled = { startCodeUnitOffset, endCodeUnitOffset, text: passage, selection }
+        for (const [state, reference] of [[composing, composed], [updated, referenceUpdateTextComposition(composed, passage, selection, range)], [resting, before]]) {
+          const ended = unwrap(applyTextEvent(state, { type: 'composition-commit', ...settled })).state
+          assert.deepEqual([ended.snapshot.text, ended.composition], [result, null])
+          assert.deepEqual(observe(ended), observe(referenceSettleTextComposition(reference, settled)))
+          cases += 1
+        }
+      }
+    }
+  }
+  assert.equal(cases, 1_386)
+  // A settled text that is there already changes nothing, and one that does not fit is refused with the state kept.
+  const resting = createTextEditingState('ab', endSelection('ab'))
+  const same = { type: 'composition-commit', startCodeUnitOffset: 0, endCodeUnitOffset: 2, text: 'ab', selection: endSelection('ab') }
+  assert.equal(unwrap(applyTextEvent(resting, same)).state, resting)
+  const composing = unwrap(applyTextEvent(resting, { ...same, type: 'composition-start' })).state
+  for (const [patch, code] of [
+    [{ endCodeUnitOffset: 3 }, 'invalid-text-offset'], [{ startCodeUnitOffset: 2, endCodeUnitOffset: 1 }, 'invalid-text-range'],
+    [{ text: '\ud800' }, 'ill-formed-replacement'], [{ selection: endSelection('abc') }, 'invalid-text-offset'],
+  ]) for (const type of ['composition-update', 'composition-commit']) {
+    const refused = applyTextEvent(composing, { ...same, type, ...patch })
+    assert.deepEqual([refused.ok, refused.error.class, refused.error.code], [false, 'transition-rejection', code])
+  }
 })
 
 test('another text keeps the selection beside the same characters', () => {

@@ -23,8 +23,8 @@ import {
   applyLinearActionEvent,
 } from '../.verification-dist/internal/composites/linear-action.composite.js'
 import {
-  acceptComboboxCandidate,
   applyComboboxEvent,
+  createComboboxItems,
   createComboboxState,
 } from '../.verification-dist/internal/composites/combobox.composite.js'
 import {
@@ -76,9 +76,8 @@ import {
   applyReferenceLinearActionEvent,
 } from '../.verification-dist/internal/reference/composites/linear-action.reference.js'
 import {
-  createReferenceComboboxState,
+  createReferenceCombobox,
   referenceApplyComboboxEvent,
-  referenceAcceptCombobox,
 } from '../.verification-dist/internal/reference/composites/combobox.reference.js'
 import {
   createReferenceSliderState,
@@ -152,7 +151,7 @@ const counts = {
   linearAction: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
   slider: { models: 0, transitions: 0, changes: 0 },
   treeView: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
-  combobox: { models: 0, accepted: 0, rejected: 0, commands: 0 },
+  combobox: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
   revision: { cases: 0 },
 }
 
@@ -803,8 +802,8 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
     { length: comboboxRng.int(0, 40) },
     (_, index) => `o${iteration}-${index}`,
   )
-  const domain = createSequence(ids)
-  const labels = new Map(ids.map((id) => [id, randomText(comboboxRng, 6)]))
+  const list = ids.map((id) => ({ id, label: randomText(comboboxRng, 6) }))
+  const items = createComboboxItems(list)
   let text = createTextEditingState(randomText(comboboxRng, 6))
   if (comboboxRng.bool()) {
     const offset = text.snapshot.text.length
@@ -816,23 +815,38 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
       { anchorCodeUnitOffset: offset + 1, focusCodeUnitOffset: offset + 1 },
     ))
   }
-  const input = { popupOpen: true, current: comboboxRng.pick([null, ...ids]) }
-  const optimized = createComboboxState(domain, text, input)
-  const reference = createReferenceComboboxState(domain, text, input)
-  const target = comboboxRng.pick([...ids, `missing-${iteration}`])
-  const direct = comboboxRng.bool()
-  const left = direct
-    ? applyComboboxEvent(domain, labels, optimized, { type: 'accept', id: target })
-    : acceptComboboxCandidate(domain, labels, optimized)
-  const right = direct
-    ? referenceApplyComboboxEvent(domain, labels, reference, { type: 'accept', id: target })
-    : referenceAcceptCombobox(domain, labels, reference)
-  assert.deepEqual(comboboxResultObservation(left), referenceComboboxResultObservation(right))
-  if (left.ok && right.ok) {
-    counts.combobox.accepted += 1
-    counts.combobox.commands += left.value.commands.length
-  } else {
-    counts.combobox.rejected += 1
+  const input = { text, current: comboboxRng.pick([null, ...ids]), value: comboboxRng.pick([null, ...ids, `missing-${iteration}`]) }
+  let optimized = createComboboxState(items, { ...input, popupOpen: true })
+  let reference = createReferenceCombobox(list, { ...input, open: true })
+  const eligible = new Set(ids.filter(() => comboboxRng.int(0, 3) > 0))
+  const policies = {
+    eligible: (id) => eligible.has(id),
+    boundary: comboboxRng.pick(['stop', 'wrap']),
+    ...(comboboxRng.bool() ? { matches: (label, query) => label.includes(query.slice(0, 1)) } : {}),
+  }
+  for (let step = 0; step < 10; step += 1) {
+    const words = randomText(comboboxRng, 2)
+    const event = comboboxRng.pick([
+      'open', 'close', 'toggle', 'next', 'next', 'previous', 'previous', 'accept', 'clear',
+      { type: 'accept', id: comboboxRng.pick([...ids, `missing-${iteration}`]) },
+      { type: 'text', event: { type: 'composition-commit' } },
+      { type: 'text', event: {
+        type: 'replace', startCodeUnitOffset: 0, endCodeUnitOffset: optimized.text.snapshot.text.length, text: words,
+        selection: { anchorCodeUnitOffset: words.length, focusCodeUnitOffset: words.length },
+      } },
+    ])
+    const left = applyComboboxEvent(items, optimized, event, policies)
+    const right = referenceApplyComboboxEvent(list, reference, event, policies)
+    assert.deepEqual(comboboxResultObservation(left), referenceComboboxResultObservation(right))
+    counts.combobox.transitions += 1
+    if (left.ok && right.ok) {
+      optimized = left.value.state
+      reference = right.state
+      counts.combobox.accepted += 1
+      counts.combobox.commands += left.value.commands.length
+    } else {
+      counts.combobox.rejected += 1
+    }
   }
   counts.combobox.models += 1
 }

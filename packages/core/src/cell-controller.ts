@@ -61,6 +61,7 @@ export interface CellNotices<ID extends StableID> {
   readonly editMode: (value: CellEditMode, previousValue: CellEditMode) => void
 }
 
+/** A cursor and an edit that wait for the owner of one of them are told together, so the application knows of both. */
 export function cellOwnedValues<ID extends StableID, State extends CellState<ID>>(
   controlled: Required<CellControlledParts>,
   notices: CellNotices<ID>,
@@ -74,13 +75,13 @@ export function cellOwnedValues<ID extends StableID, State extends CellState<ID>
     highlightedValue: {
       controlled: controlled.current,
       yields: true,
-      read: (state) => state.cursor.current,
+      read: (state) => controlled.current ? state.cursor.current : (state.awaited ?? state.cursor).current,
       notify: notices.highlightedValue,
     },
     editMode: {
       controlled: controlled.editMode,
       yields: true,
-      read: (state) => state.editMode,
+      read: (state) => controlled.editMode ? state.editMode : (state.awaited ?? state).editMode,
       notify: notices.editMode,
     },
   }

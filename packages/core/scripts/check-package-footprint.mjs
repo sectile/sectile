@@ -30,8 +30,10 @@ import { join } from 'node:path'
 // its root items, brings it to 613,865 bytes. DOM, Terminal and Vue decided these and are 4,740 bytes smaller.
 // One controller for every popup, disclosure, checkbox, switch and toggle button, and the rule that names the layer which
 // a dismissal closes, bring it to 620,688 bytes. DOM, Terminal and Vue decided these and are 17,659 bytes smaller.
+// One controller for the combobox, which keeps its value and what is searched apart from its text, and compositions that
+// bring their range bring it to 630,822 bytes. DOM, Terminal and Vue decided these and are 15,185 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 623_000,
+  javascriptBytes: 634_000,
 })
 
 async function files(directory) {

@@ -343,6 +343,27 @@ test('a grid tells of each edit after its new values, also when a callback fails
   assert.deepEqual(parts(), ['highlight a', 'editing', 'start a', 'navigation', 'cancel a'], 'the start of an edit is told before its end')
 })
 
+test('an edit in another cell is told whole, also when the owner holds only one half of it', () => {
+  for (const shape of powerset(['highlightedValue', 'editMode'])) {
+    const trace = [], store = { highlightedValue: 'a', editMode: 'navigation' }
+    const given = () => Object.fromEntries(shape.map((field) => [field, store[field]]))
+    const grid = unwrap(createGridController({
+      ...CONTROLS.grid.items, defaultHighlightedValue: 'a', ...given(),
+      onHighlightedValueChange: (id) => { trace.push(id); store.highlightedValue = id },
+      onEditModeChange: (mode) => { trace.push(mode); store.editMode = mode },
+      onEditStart: (id) => trace.push(`start ${id}`), onEditCommit: (id) => trace.push(`commit ${id}`),
+    }, host()))
+    const step = (event) => {
+      unwrap(grid.handleEvent(event)); unwrap(grid.syncControlledValues(given()))
+      const { cursor, editMode } = grid.getSnapshot().state
+      assert.deepEqual([cursor.current, editMode], [store.highlightedValue, store.editMode], shape.join())
+      return trace.splice(0)
+    }
+    assert.deepEqual(step({ type: 'start-edit', id: 'b' }), ['b', 'editing', 'start b'], shape.join())
+    assert.deepEqual(step({ type: 'focus', id: 'c' }), ['c', 'navigation', 'commit b'], shape.join())
+  }
+})
+
 test('an edit of a control that became read-only is dropped when the person leaves, and Escape still ends it', () => {
   for (const [event, effect] of [['leave', 'cancel-edit:b'], ['cancel-edit', 'cancel-edit:b']]) {
     const effects = []

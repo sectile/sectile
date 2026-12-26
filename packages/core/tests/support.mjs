@@ -111,24 +111,22 @@ export function referenceTreeViewResultObservation(result) {
 
 export function comboboxResultObservation(result) {
   return result.ok
-    ? { ok: true, ...comboboxStateObservation(result.value.state), commands: result.value.commands }
-    : resultObservationError(result)
+    ? { ok: true, ...comboboxObservation(result.value.state), commands: result.value.commands }
+    : { ok: false, errorCode: result.error.code }
 }
 
 export function referenceComboboxResultObservation(result) {
   return result.ok
-    ? { ok: true, ...comboboxStateObservation(result.value.state), commands: result.value.commands }
-    : referenceResultObservationError(result)
+    ? { ok: true, ...referenceComboboxObservation(result.state), commands: result.commands }
+    : { ok: false, errorCode: result.errorCode }
 }
 
-export function comboboxStateObservation(state) {
-  return {
-    text: textObservation(state.text),
-    popupOpen: state.popupOpen,
-    current: state.cursor.current,
-    selected: state.selection.selected,
-    anchor: state.selection.anchor,
-  }
+export function comboboxObservation({ text, query, popupOpen, cursor, value }) {
+  return { text: textObservation(text), query, open: popupOpen, current: cursor.current, value }
+}
+
+export function referenceComboboxObservation({ text, query, open, current, value }) {
+  return { text: textObservation(text), query, open, current, value }
 }
 
 export function textObservation(state) {
