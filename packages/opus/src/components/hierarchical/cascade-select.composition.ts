@@ -103,11 +103,12 @@ export const CascadeSelectComposition = defineComponent({
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions['columnLabels']
       const labelFor = (attrs['textValue'] ?? attrs['text-value'] ?? idText) as typeof idText
       const nodes = attrs['nodes'] as CascadeOptions['nodes']
+      const sizeAttrs = props.size && controlRecipe({ size: props.size }).root
 
       if (props.inline) {
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
           omitComponentListeners(bindings, 'onUpdate:open', 'onOpenChangeRequest', 'onAfterClose')
-        return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
+        return h(CascadeListRoot as Component, { ...listBindings, ...sizeAttrs }, {
           default: (state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
               h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs['label'] ?? '')),
@@ -134,7 +135,7 @@ export const CascadeSelectComposition = defineComponent({
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
             ]),
           h(HostPortal, props.portal ? null : { disabled: true },
-            () => h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts))),
+            () => h(CascadePopup, { ...sizeAttrs }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts))),
         ]),
       })
     }

@@ -18,6 +18,12 @@
   axes and `--opus-inset-radius` for its corners, which is the frame radius minus
   `--opus-inset-distance`. Nested frames and selection lists follow the same
   relation.
+- `--opus-frame-padding` and `--opus-frame-border-width` are the theme's frame,
+  and only a theme sets them; `check:styles` reports a component that does. They
+  reach everything inside a panel, so a component whose frame differs states
+  `--opus-own-frame-padding`, `--opus-own-frame-border-width` or
+  `--opus-own-frame-radius` on that frame. Those three are not inherited, so a
+  control in a dialog or a popup looks like the same control in the page.
 - A control whose content changes lays out against the width its parent gives
   it. Compare the box dimensions before and after editing and before and after a
   step change, with short values, long values, and a narrow viewport.
@@ -45,10 +51,25 @@
   row of the control is as high as `--opus-control-size-height`, including the
   rows of a list drawn in place and both orientations of a group; a horizontal
   Stepper is taller because its label stands under the number. Padding that
-  would exceed the height gives way while the text is one line. A popup row
-  keeps `--opus-option-row-height` at every size. A control without a size
-  keeps its own height and text, and Checkbox, RadioGroup and PinInput take the
-  text of the page. `md`, the default of Checkbox and RadioGroup, does too.
+  would exceed the height gives way while the text is one line. A control
+  without a size keeps its own height and text, and Checkbox, RadioGroup and
+  PinInput take the text of the page. `md`, the default of Checkbox and
+  RadioGroup, does too.
+- The rows of a menu, a select, a combobox, a tree select and a cascade select
+  take the `size` of their control, in a popup, in a submenu and in place. The
+  list states the size and its rows inherit `--opus-option-row-height` and
+  `--opus-option-row-font`. A row is 2.75rem high without a size.
+- A popup is as high as `--opus-popup-max-height`, which is the room beside its
+  anchor. A menu uses all of it, because a person has to see every command. A
+  list of options stops at 18rem and scrolls.
+- A menu or a listbox that is part of the page is as wide as its content where
+  there is room, and its rows shorten their text only where there is none.
+- A scrollbar takes its room from the padding of the surface it scrolls. The
+  body of a Dialog, Drawer, Sheet or Popover has the same inset on both sides
+  and keeps its width when it starts to scroll. `useScrollGutter()` measures the
+  scrollbar of the platform into `--opus-scroll-gutter`, which is 0 for one that
+  lies over the content. The rows of a long select make room for the scrollbar
+  instead. A ScrollArea of an application keeps that room free at all times.
 - Interactions with the same role share an effect, duration, and easing.
   Disclosure, Accordion, TreeView, CheckboxTree, and TreeSelect use one height
   transition and its motion tokens to expand and collapse. Reversing direction

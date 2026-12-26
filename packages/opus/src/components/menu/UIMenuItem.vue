@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BranchIcon, CheckedIcon } from '../shared/icons'
+import { BranchIcon, CheckedIcon, IndeterminateIcon } from '../shared/icons'
 import type { MenuItemProps, MenuItemSlotProps } from '@sectile/vue/menu'
 import { useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
 import type { LinkDestination, LinkPrefetchProps } from '../shared/link-component'
@@ -58,6 +58,7 @@ defineSlots<{
     <span v-if="!asChild && state.checked !== undefined" class="opus-menu-item__check" aria-hidden="true">
       <template v-if="state.checked">
         <span v-if="radio" class="opus-menu-item__dot" />
+        <IndeterminateIcon v-else-if="state.checked === 'indeterminate'" />
         <CheckedIcon v-else />
       </template>
     </span>
@@ -68,7 +69,8 @@ defineSlots<{
     <template v-if="!asChild">
       <slot name="trailing" v-bind="state">
         <UISpinner v-if="action?.pending.value" aria-hidden="true" />
-        <span v-else-if="state.branch" class="opus-inset-icon opus-menu-item__chevron" aria-hidden="true">
+        <!-- Like the menu bar of a desktop, a menubar marks no item of its own: each of them opens a menu below it. -->
+        <span v-else-if="state.submenu === 'beside'" class="opus-inset-icon opus-menu-item__chevron" aria-hidden="true">
           <BranchIcon />
         </span>
       </slot>

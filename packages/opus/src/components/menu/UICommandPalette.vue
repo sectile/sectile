@@ -13,6 +13,7 @@ import { useShortcuts } from '../headless/keyboard-shortcuts'
 import UISpinner from '../progress/UISpinner.vue'
 import UITextField from '../text-input/UITextField.vue'
 import type { TextFieldExpose } from '../text-input/text-input.contracts'
+import { useScrollGutter } from '../scroll/scroll-gutter'
 import CommandPaletteFrame from './CommandPaletteFrame.vue'
 import { CommandPaletteLink } from './command-palette-link'
 import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from './command-palette'
@@ -82,6 +83,7 @@ const activeOption = ref<string>()
 const palette = useTemplateRef<HTMLElement>('palette')
 const search = useTemplateRef<Pick<TextFieldExpose, 'element' | 'focus'>>('search')
 const viewport = useTemplateRef<HTMLDivElement>('viewport')
+const gutter = useScrollGutter(() => dialog.value ? viewport.value : null)
 const inputElement = computed(() => {
   if (typeof HTMLInputElement === 'undefined') return
   const element = search.value?.element
@@ -194,7 +196,7 @@ function retrySearch(retry?: () => unknown) {
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
-      <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar">
+      <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar" :style="gutter">
         <div class="opus-command-palette__viewport-content" :data-empty="!options.length || undefined">
           <div :id="list" role="listbox" :aria-label="searchLabel" :aria-busy="pending" class="opus-command-palette__results">
             <div v-for="group in results" :key="group.id" v-show="group.items.length" class="opus-command-palette__group"
@@ -283,7 +285,11 @@ function retrySearch(retry?: () => unknown) {
   scroll-padding-block-start: calc(var(--opus-command-palette-label-height) + var(--opus-space-2xs));
 }
 
-.opus-command-palette--dialog > .opus-command-palette__viewport { min-block-size: 0; }
+.opus-command-palette--dialog > .opus-command-palette__viewport {
+  min-block-size: 0;
+  /* The scrollbar takes its room from the padding of the dialog, so the rows end where the search field does. */
+  margin-inline-end: calc(-1 * min(var(--opus-scroll-gutter), var(--opus-command-palette-dialog-padding, var(--opus-space-lg))));
+}
 
 .opus-command-palette__viewport-content {
   min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));

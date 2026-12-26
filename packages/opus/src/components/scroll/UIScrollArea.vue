@@ -3,6 +3,7 @@ import { computed, useId, useTemplateRef } from 'vue'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import UIScrollFade from './UIScrollFade.vue'
 import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from './scroll-area.controller'
+import { useScrollGutter } from './scroll-gutter'
 
 type ScrollAreaSlot = Pick<ScrollAreaController, 'scrollTo' | 'scrollBy' | 'scrollToEdge' | 'scrollToElement' | 'refresh'> & {
   viewportID: string
@@ -44,6 +45,7 @@ const id = useId()
 const viewport = useTemplateRef<HTMLDivElement>('viewport')
 const content = useTemplateRef<InstanceType<typeof UIScrollFade>>('content')
 const controller = useScrollArea(viewport, { content: () => content.value?.element })
+const gutter = useScrollGutter(() => viewport.value)
 const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller
 const slotState = computed(() => ({
   viewportID: props.viewportID ?? id, state: state.value, isScrolling: isScrolling.value,
@@ -66,7 +68,7 @@ defineExpose({ ...controller, controller })
 </script>
 
 <template>
-  <div v-bind="styles.root" :data-scrolling="isScrolling || undefined">
+  <div v-bind="styles.root" :style="gutter" :data-scrolling="isScrolling || undefined">
     <div class="opus-scroll-area__frame">
       <div v-if="$slots['header']" class="opus-scroll-area__header">
         <slot name="header" v-bind="slotState" />

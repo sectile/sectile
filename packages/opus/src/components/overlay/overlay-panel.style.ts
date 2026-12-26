@@ -9,7 +9,7 @@ export const overlayPanelRecipe = defineRecipe({
       sheet: { root: { ...roleAttributes('overlay-surface', 'root'), class: 'opus-sheet-panel' } },
     },
     surface: {
-      dialog: { root: { ...roleAttributes('overlay-surface', 'root'), class: 'opus-dialog-panel opus-inset-frame' } },
+      dialog: { root: { ...roleAttributes('overlay-surface', 'root'), class: 'opus-dialog-panel' } },
       alert: { root: { ...roleAttributes('overlay-surface', 'root'), class: 'opus-dialog-panel' } },
     },
     close: { visible: { root: { class: 'opus-dialog-panel--with-close' } } },

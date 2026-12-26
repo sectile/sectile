@@ -325,8 +325,13 @@ export function useOverlayLayoutMotion(
       painted = layout = undefined
       immediate = true
     }
+    // An owner that writes the same placement again has not moved the overlay to another one.
+    let placement = outer.dataset['placement']
     const observer = new window.MutationObserver(records => {
-      if (seenOpen && opened() && records.some(record => record.target === outer && record.attributeName === 'data-placement')) replace()
+      if (outer!.dataset['placement'] !== placement) {
+        placement = outer!.dataset['placement']
+        if (seenOpen && opened()) replace()
+      }
       if (outer !== inner && (tracksAnchor() || options.retargetOnStyleChange)
         && records.some(record => record.target === outer && record.attributeName === 'style')) {
         // A positioning engine can write after our frame callback and before paint.

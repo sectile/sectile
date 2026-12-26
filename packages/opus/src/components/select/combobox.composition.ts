@@ -41,7 +41,7 @@ export const ComboboxComposition = defineComponent({
     id: String, name: String, form: String, required: { type: Boolean, default: undefined },
     placeholder: String, emptyLabel: String,
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
-    size: { type: controlSizeProp, default: 'md' },
+    size: controlSizeProp,
     modelValue: String as PropType<ComboboxRootProps['modelValue']>,
     defaultValue: String as PropType<ComboboxRootProps['defaultValue']>,
     inputValue: String,
@@ -137,10 +137,10 @@ export const ComboboxComposition = defineComponent({
             },
           }
           return [
-            slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size }))
+            slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md' }))
               : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
             // An inline list is part of the content around it.
-            h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, null, () => [
+            h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, props.size ? sizeAttrs : null, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
                   const icon = icons.value.get(id)

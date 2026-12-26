@@ -4,7 +4,7 @@ import { useFieldClear } from './clearable'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { clearRecipe } from './clear.style'
 
-withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: ControlSize }>(), { active: true })
+withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: ControlSize | undefined }>(), { active: true })
 const enabled = useFieldClear()?.enabled
 </script>
 

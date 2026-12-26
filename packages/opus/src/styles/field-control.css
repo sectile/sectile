@@ -295,8 +295,10 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
     -webkit-touch-callout: none;
   }
 
+  /* The value takes the width that the buttons leave, so they stay at the ends of a wide control. */
   :where(.opus-numeric-value) {
     display: flex;
+    flex: 1 1 auto;
     align-items: stretch;
     min-inline-size: 0;
   }

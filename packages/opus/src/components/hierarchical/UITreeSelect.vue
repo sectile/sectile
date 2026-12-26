@@ -20,7 +20,7 @@ import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
-import type { ControlSize } from '../shared/control.style'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { hierarchicalMessages } from './hierarchical.messages'
@@ -237,7 +237,7 @@ defineExpose({
         :selected="state.value.length > 0"
       />
       <HostPortal :disabled="!props.portal">
-        <TreeSelectPopup>
+        <TreeSelectPopup v-bind="props.size && controlRecipe({ size: props.size }).root">
           <Rows v-if="state.getChildren(null).length" :state="state" />
           <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
             <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>

@@ -155,6 +155,7 @@ const virtual: Readonly<Record<string, string>> = {
 const reorder: Readonly<Record<string, string>> = {
   interaction: '현재 이동 조작의 원본, 포인터 위치, 배치 후보가 담긴 상태를 전달합니다.',
   'lift-class': '이동을 시작한 항목의 미리보기 요소에 적용할 CSS 클래스입니다.',
+  'lift-properties': '포인터를 따라가는 미리보기에서도 쓸 목록의 CSS 변수 이름입니다. 미리보기는 목록 바깥에 그려지므로 목록에 지정한 변수를 이어받지 않습니다.',
   'pointer-origin': '드래그 미리보기의 위치를 계산할 최초 포인터 좌표입니다.',
   '#lift': '이동 중인 항목의 식별자, 이름, 개수를 받아 미리보기를 렌더링합니다.',
   '#lift-handle': '이동 미리보기에 보일 손잡이 콘텐츠를 렌더링합니다.',

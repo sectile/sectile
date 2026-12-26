@@ -1,4 +1,4 @@
-import { MenuItem, type MenuItemSlotProps } from '@sectile/vue/menu'
+import { MenuItem, type MenuItemProps, type MenuItemSlotProps } from '@sectile/vue/menu'
 import { defineComponent, h, mergeProps, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { linkProps, useLinkRenderer } from '../shared/link-component'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -10,7 +10,7 @@ export const MenuItemLink = defineComponent({
     ...linkProps,
     value: { type: String, required: true },
     disabled: Boolean,
-    checked: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+    checked: { type: [Boolean, String] as PropType<MenuItemProps['checked']>, default: undefined },
     radio: Boolean,
     as: [String, Object, Function] as PropType<string | Component | undefined>,
     asChild: Boolean,

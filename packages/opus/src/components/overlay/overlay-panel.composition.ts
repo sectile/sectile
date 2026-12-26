@@ -1,14 +1,14 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type LayerCloseReason, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
-import { createPopoverHover, isAnchorAvailable, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, watchAnchorAvailability, type AnchorAvailabilityOptions, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
+import { createPopoverHover, isAnchorAvailable, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, watchAnchorAvailability, type AnchorAvailabilityOptions, type AnchorElement, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowReactive, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { controlFlag } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { useMessages } from '../shared/opus.messages'
-import { actionSourceElement } from '../headless/action-source'
+import { actionSourceElement, anchorElement } from '../headless/action-source'
 import UIAlertDialogContent from './UIAlertDialogContent.vue'
 import UIDialogContent from './UIDialogContent.vue'
 import UIDrawerContent from './UIDrawerContent.vue'
@@ -74,8 +74,9 @@ type ControlledPanelComponent<Props> = new (props: Props & PanelOptions & Overla
 
 type AttachedController = Pick<OverlayController<never, unknown>, 'open' | 'close' | typeof overlayRuntime>
 
-function focusCandidate(element: unknown, options?: AnchorAvailabilityOptions): HTMLElement | undefined {
-  return typeof HTMLElement !== 'undefined' && element instanceof HTMLElement && isAnchorAvailable(element, options) ? element : undefined
+function focusCandidate(candidate: unknown, options?: AnchorAvailabilityOptions): AnchorElement | undefined {
+  const element = anchorElement(candidate as Element | undefined)
+  return element && isAnchorAvailable(element, options) ? element : undefined
 }
 
 /** An open modal panel makes its own opener inert until it closes. */
@@ -150,10 +151,10 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
         return hover
       }
       let admitted = false
-      let beforeOpen: HTMLElement | undefined
-      let beforeExit: HTMLElement | undefined
+      let beforeOpen: AnchorElement | undefined
+      let beforeExit: AnchorElement | undefined
       let rootKey = 0
-      const preparationAnchor = shallowRef<HTMLElement>()
+      const preparationAnchor = shallowRef<AnchorElement>()
       // Coordinates need no element to measure.
       const positioning = () => parts.positioned && attrs['position'] !== false && (attrs['anchorRect'] ?? attrs['anchor-rect']) === undefined
       // The open panel itself makes its anchor inert when it is modal, which is no reason to close it.

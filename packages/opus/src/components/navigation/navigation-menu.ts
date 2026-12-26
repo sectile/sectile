@@ -3,6 +3,7 @@ import {
   NavigationMenuItem,
   NavigationMenuList,
   NavigationMenuRoot,
+  type NavigationMenuItemSlotProps,
   type NavigationMenuRootProps,
   type NavigationMenuRootSlotProps,
 } from '@sectile/vue/navigation-menu'
@@ -100,13 +101,13 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         ...(entry.noPrefetch === undefined ? {} : { noPrefetch: entry.noPrefetch }),
         as: link ? undefined : 'button',
         type: link ? undefined : 'button',
-      }, () => [
+      }, { default: ({ submenu }: NavigationMenuItemSlotProps) => [
         label ? label({ entry, open }) : !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
-        branch ? h(topLevel ? OpenIcon : BranchIcon, {
-          'data-opus-navigation-chevron': topLevel ? 'down' : 'right',
+        submenu === undefined ? undefined : h(submenu === 'below' ? OpenIcon : BranchIcon, {
+          'data-opus-navigation-chevron': submenu === 'below' ? 'down' : 'right',
           'aria-hidden': 'true',
-        }) : undefined,
-      ])
+        }),
+      ] })
     }
 
     return () => {

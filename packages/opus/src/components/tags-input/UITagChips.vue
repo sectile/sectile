@@ -18,6 +18,8 @@ const props = defineProps<{
   reorderable: boolean
   overflow: 'wrap' | 'scroll'
 }>()
+/** What the field states for its chips. */
+const chipProperties = ['--opus-tag-font', '--opus-tag-height', '--opus-tag-line-height', '--opus-tag-radius']
 const messages = useMessages('tagsInput', tagsInputMessages)
 const emit = defineEmits<{ reorder: [value: readonly string[]] }>()
 defineSlots<{ icon?(state: { tag: string }): unknown }>()
@@ -95,7 +97,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
         <span class="opus-tags-input__delete-visual"><RemoveIcon class="opus-tags-input__icon" /></span>
       </template>
     </UIReorderGroup>
-    <UIReorderFeedback :interaction="interaction" lift-class="opus-tags-input__chip">
+    <UIReorderFeedback :interaction="interaction" lift-class="opus-tags-input__chip" :lift-properties="chipProperties">
       <template #lift-handle><DragHandleIcon class="opus-tags-input__icon" /></template>
       <template #lift="{ id }">
         <span v-if="$slots['icon'] && textById.has(id)" class="opus-tags-input__tag-icon" aria-hidden="true">

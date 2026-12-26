@@ -200,6 +200,11 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at('motion-duration', `${parseValue.stringify(literal)} is a fixed length of motion. Take it from var(--opus-motion-standard) or var(--opus-motion-fast), for example calc(var(--opus-motion-standard) * 4), so that setting them to 0s stops it.`)
           }
         }
+        // Everything below an element inherits what it declares, so a token that one component changes for itself would
+        // change every other component in its content.
+        if (options.library && !appearanceClasses && tokens.has(prop) && !/^(?::root|\[data-opus-theme\])(?:,\s*(?::root|\[data-opus-theme\]))*$/.test(selector)) {
+          at('theme-token', `Only a theme sets ${prop}. Give the component a property of its own; a frame states its own with --opus-own-frame-*.`)
+        }
         const slots = ownership(selector)
         const owner = typeof options.roleOwner === 'function'
           ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])

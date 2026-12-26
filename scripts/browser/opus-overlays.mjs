@@ -837,10 +837,11 @@ function describe(page) {
       counts.set(name, index + 1)
       const box = element.getBoundingClientRect()
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
-      record[`${name}#${index}`] = {
-        onTop: hit !== null && element.contains(hit),
-        ...Object.fromEntries(properties.map(property => [property, style.getPropertyValue(property)])),
-      }
+      const look = Object.fromEntries(properties.map(property => [property, style.getPropertyValue(property)]))
+      // The room beside the anchor depends on the font of the machine, so the record says only that a popup takes all of it.
+      const room = Number.parseFloat(style.getPropertyValue('--sectile-position-available-height'))
+      if (Math.abs(Number.parseFloat(look['max-height']) - room) < 1) look['max-height'] = 'available'
+      record[`${name}#${index}`] = { onTop: hit !== null && element.contains(hit), ...look }
     }
     return record
   })

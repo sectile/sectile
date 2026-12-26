@@ -57,7 +57,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   boundary?: 'stop' | 'wrap'
   maxScan?: number
 }>(), {
-  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true, sheet: undefined,
+  open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true, sheet: undefined,
   avoidCollisions: undefined, flip: undefined, shift: undefined,
   closeOnEscape: true, closeOnInteractOutside: true, closeOnFocusLeave: true,
 })

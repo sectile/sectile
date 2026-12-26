@@ -140,6 +140,7 @@ function searchKey(event: KeyboardEvent) {
 
 :global(.opus-file-list-text-preview[data-part="content"] .opus-dialog__surface .opus-overlay-panel-sections__scroll .opus-scroll-area__content > .opus-overlay-panel-sections__body) {
   padding: var(--opus-space-md);
+  padding-inline-end: max(0px, calc(var(--opus-space-md) - var(--opus-scroll-gutter)));
 }
 
 .opus-file-list-text-preview__search {

@@ -7,6 +7,11 @@ import type { ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/
 const props = defineProps<{
   interaction: ReorderInteraction<ID>
   liftClass?: string
+  /**
+   * The custom properties of the list, such as `--row-accent`, that the copy under the pointer uses. The copy is drawn
+   * outside the list and inherits only the text styles of the item without them.
+   */
+  liftProperties?: readonly string[]
   pointerOrigin?: { x: number; y: number } | undefined
 }>()
 
@@ -21,6 +26,7 @@ const rootSelector = '[data-scope$="-reorder"][data-part="root"]'
 const itemSelector = '[data-scope$="-reorder"][data-part="item"]'
 const marker = useTemplateRef<HTMLElement>('marker')
 const lift = shallowRef<LiftItem & { style: CSSProperties }>()
+const surroundings = shallowRef<string>()
 const blocked = shallowRef<CSSProperties>()
 let marked = new Set<HTMLElement>()
 let source: HTMLElement | undefined
@@ -34,6 +40,27 @@ function bounds(rect: DOMRect, x = rect.left, y = rect.top): CSSProperties {
     width: `${rect.width}px`,
     height: `${rect.height}px`,
   }
+}
+
+const inherited = [
+  'color', 'direction', 'font-family', 'font-feature-settings', 'font-size', 'font-stretch', 'font-style',
+  'font-variant-caps', 'font-variant-numeric', 'font-variation-settings', 'font-weight', 'letter-spacing', 'text-align',
+  'text-transform', 'white-space', 'word-break', 'word-spacing',
+  '--opus-control-size-font', '--opus-control-size-height', '--opus-control-size-icon', '--opus-control-size-padding-block',
+  '--opus-control-size-padding-inline', '--opus-control-size-radius',
+]
+
+/**
+ * What the copy would inherit in the list it was picked up from. It is drawn outside that list, so the element around it
+ * states these values again and the copy inherits them there, below any style of its own.
+ */
+function surroundingsOf(style: CSSStyleDeclaration) {
+  // The computed height is a length, which smaller text in the item would inherit as it is. A factor follows each text.
+  const factor = Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize)
+  return [...inherited, ...props.liftProperties ?? []]
+    .map(name => [name, style.getPropertyValue(name)] as const)
+    .concat([['line-height', Number.isFinite(factor) ? String(factor) : style.lineHeight]])
+    .flatMap(([name, value]) => value ? [`${name}: ${value}`] : []).join('; ')
 }
 
 function syncFeedback() {
@@ -62,6 +89,8 @@ function syncFeedback() {
     const rect = active.getBoundingClientRect()
     const style = getComputedStyle(active)
     const origin = props.pointerOrigin ?? clientPoint
+    // The look of the item as it was picked up; from then on it is dimmed as the source.
+    if (!grab) surroundings.value = surroundingsOf(style)
     grab ??= { x: origin.x - rect.left, y: origin.y - rect.top }
     lift.value = {
       id: sourceID,
@@ -144,14 +173,16 @@ onBeforeUnmount(() => {
         <BlockedIcon />
       </div>
     </Transition>
-    <Transition name="opus-reorder-feedback">
-      <div v-if="lift" class="opus-reorder-lift" :class="liftClass" :style="lift.style" aria-hidden="true" inert>
-        <span v-if="$slots['lift-handle']" class="opus-reorder-handle-visual">
-          <slot name="lift-handle" :id="lift.id" :label="lift.label" :count="lift.count" />
-        </span>
-        <slot name="lift" :id="lift.id" :label="lift.label" :count="lift.count"><span>{{ lift.label }}</span></slot>
-        <span v-if="lift.count > 1" class="opus-reorder-lift-count">{{ lift.count }}</span>
-      </div>
-    </Transition>
+    <div v-if="surroundings" class="opus-reorder-lift-surroundings" :style="surroundings">
+      <Transition name="opus-reorder-feedback" appear>
+        <div v-if="lift" class="opus-reorder-lift" :class="liftClass" :style="lift.style" aria-hidden="true" inert>
+          <span v-if="$slots['lift-handle']" class="opus-reorder-handle-visual">
+            <slot name="lift-handle" :id="lift.id" :label="lift.label" :count="lift.count" />
+          </span>
+          <slot name="lift" :id="lift.id" :label="lift.label" :count="lift.count"><span>{{ lift.label }}</span></slot>
+          <span v-if="lift.count > 1" class="opus-reorder-lift-count">{{ lift.count }}</span>
+        </div>
+      </Transition>
+    </div>
   </HostPortal>
 </template>

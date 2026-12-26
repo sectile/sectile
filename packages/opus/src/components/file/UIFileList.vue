@@ -198,17 +198,17 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 }
 
 .opus-file-list__item {
-  --opus-frame-padding: var(--opus-space-sm);
-  --opus-frame-radius: var(--opus-radius-lg);
+  --opus-own-frame-padding: var(--opus-space-sm);
+  --opus-own-frame-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--opus-space-sm);
   min-inline-size: 0;
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-own-frame-padding);
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-frame-radius);
+  border-radius: var(--opus-own-frame-radius);
   background: var(--opus-color-surface);
 }
 
@@ -235,11 +235,10 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
   outline-offset: var(--opus-focus-ring-offset);
 }
 
-.opus-file-list__image {
-  --opus-control-radius: 0px;
-
+.opus-file-list__thumbnail > .opus-file-list__image {
   inline-size: 100%;
   block-size: 100%;
+  border-radius: 0;
 }
 
 .opus-file-list__image :deep(.opus-image__fallback) {

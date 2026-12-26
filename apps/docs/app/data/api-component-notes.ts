@@ -285,7 +285,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 도움말을 렌더링합니다.',
     'close-delay': '포인터가 트리거와 도움말을 벗어난 뒤 닫기까지 기다리는 시간입니다. 밀리초 단위로 지정하며 기본값은 `140`입니다.',
     text: '도움말에 표시할 텍스트를 지정합니다.',
-    '@anchor-positioned': '열려 있는 도움말에 새 배치 기준이 적용되면 해당 HTMLElement를 한 번 전달합니다.',
+    '@anchor-positioned': '열려 있는 도움말에 새 배치 기준이 적용되면 해당 요소를 한 번 전달합니다. SVG 도형일 수도 있으며 타입은 `AnchorElement`입니다.',
   },
   transfer: {
     controlled: '항목이 이동한 결과를 외부 상태에서 반영하는 제어 모드로 동작합니다.',

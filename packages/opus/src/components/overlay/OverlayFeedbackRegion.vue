@@ -70,16 +70,16 @@ watch(owner, (parent, _, onCleanup) => {
   })
 }, { flush: 'post' })
 
-function visible(element: HTMLElement | undefined): element is HTMLElement {
+function visible<Target extends Element>(element: Target | undefined): element is Target {
   return Boolean(element?.isConnected && element.getClientRects().length && !element.closest('[inert], [hidden]')
     && element.ownerDocument.defaultView?.getComputedStyle(element).visibility === 'visible')
 }
 
-function showsFeedback(element: HTMLElement | undefined) {
+function showsFeedback(element: Element | undefined) {
   if (!visible(element)) return false
   if (element.checkVisibility) return element.checkVisibility({ opacityProperty: true })
   const view = element.ownerDocument.defaultView
-  for (let target: HTMLElement | null = element; target; target = target.parentElement) {
+  for (let target: Element | null = element; target; target = target.parentElement) {
     if (view?.getComputedStyle(target).opacity === '0') return false
   }
   return true

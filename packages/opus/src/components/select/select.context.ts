@@ -16,7 +16,8 @@ export interface SelectContext {
     invalid?: AriaAttributes['aria-invalid']
     errorMessage?: string
   }>>
-  size: Readonly<Ref<ControlSize>>
+  /** Absent unless the application chose one, so that the options keep their own height. */
+  size: Readonly<Ref<ControlSize | undefined>>
   placeholder: Readonly<Ref<string>>
   readonly: Readonly<Ref<boolean>>
 }

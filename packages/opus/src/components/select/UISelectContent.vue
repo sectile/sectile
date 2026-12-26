@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { controlRecipe } from '../shared/control.style'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { SelectClose, SelectContent, SelectHandle, SelectOverlay, SelectViewport } from '@sectile/vue/select'
 import { useTemplateRef } from 'vue'
@@ -18,14 +19,14 @@ const selectContentRecipe = defineRecipe({
 defineSlots<{ 'option-leading'?(state: { option: SelectOption; selected: boolean; disabled: boolean }): unknown }>()
 
 // The template binds an option's own fields one by one: what the application added to it must not become attributes.
-const { options } = useSelectContext()
+const { options, size } = useSelectContext()
 const surface = useTemplateRef<HTMLDivElement>('surface')
 useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: () => !sheet, enabled: () => !sheet })
 </script>
 
 <template>
   <Backdrop v-if="sheet" />
-  <SelectContent v-bind="selectContentRecipe({ width }).root" data-opus-overlay-positioner>
+  <SelectContent v-bind="{ ...selectContentRecipe({ width }).root, ...(size && controlRecipe({ size }).root) }" data-opus-overlay-positioner>
     <SheetBar v-if="sheet" />
     <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="opus-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">

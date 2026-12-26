@@ -1,4 +1,5 @@
 export { useToast } from '@sectile/vue/toast'
+export type { AnchorElement } from '@sectile/vue/popover'
 export { useOverlay, type OverlayCloseOutcome, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from '../components/overlay/overlay.controller'
 export { useControlledOverlay, type ControlledOverlay, type ControlledOverlayOptions } from '../components/overlay/controlled-overlay'
 export { default as OverlayMotionSurface } from '../components/overlay/UIOverlayMotionSurface.vue'

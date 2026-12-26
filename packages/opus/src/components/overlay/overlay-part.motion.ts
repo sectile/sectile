@@ -31,8 +31,10 @@ function useClosing(panel: () => HTMLElement | undefined) {
 
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, wrap, sheet }: {
+  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, wrap, sheet, useBindings }: {
     frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: OverlayPanelLayout
+    /** What the root of the overlay states for the content, below the attributes of the application. */
+    useBindings?: () => () => Record<string, unknown> | undefined
     /** A part that stays mounted around the content, such as a popup menu's list. With `asChild` it adopts the child instead. */
     wrap?: Component
     /** What the part adds while its root is a sheet. */
@@ -43,6 +45,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const root = sheet && inject(overlaySheet, undefined)
+      const given = useBindings?.()
       const barred = () => sheet?.bar !== undefined && root?.presented === true
       const positioner = shallowRef<HTMLElement>()
       const display = shallowRef<HTMLElement>()
@@ -63,7 +66,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
 
       function surface() {
         // A closing panel keeps the attributes it was shown with: the click that dismisses it can also change them.
-        const styled = closing.value && shown ? shown : (shown = { ...attrs })
+        const styled = closing.value && shown ? shown : (shown = { ...given?.(), ...attrs })
         if (usesAsChild(attrs)) {
           if (!wrap) return h(part, styled, slots)
           const { asChild: _asChild, 'as-child': _asChildAttribute, ...bindings } = styled

@@ -310,7 +310,7 @@
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="surface"] {
   --opus-button-fill: var(--opus-color-surface);
-  --opus-control-size-radius: var(--opus-inset-radius);
+  --opus-control-size-radius: var(--opus-corner-radius);
 }
 
 [data-opus-button-context="row-picker"] [data-opus-style-role="button"][data-opus-style-slot="root"],
@@ -348,9 +348,9 @@
 
 :is(.opus-expandable-heading, .opus-disclosure[data-variant="outline"] > .opus-disclosure-trigger)[data-opus-style-role="button"][data-opus-style-slot="root"] {
   --opus-control-size-radius: calc(var(--opus-expandable-radius, var(--opus-radius-md)) - 1px);
-  --opus-focus-ring-offset: calc(-1 * var(--opus-focus-ring-width));
 
   inline-size: 100%;
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 :is(
@@ -389,14 +389,17 @@
   max-block-size: max(0px, calc(var(--opus-popup-max-height) - var(--opus-popup-padding) * 2 - 2px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* The inset is narrower than a scrollbar, and the options seldom change while the list is open. */
+  scrollbar-gutter: auto;
 }
 
 :where([data-opus-style-role="choice-row"][data-opus-style-slot="root"]) {
   color: var(--opus-color-text);
 }
 
+/* A row with a second line of text is that line higher than the others. */
 [data-opus-style-role="choice-row"][data-opus-style-slot="root"]:has([data-opus-style-role="choice-row"][data-opus-style-slot="description"]) {
-  min-block-size: 4rem;
+  min-block-size: calc(var(--opus-option-row-height) + 1.25rem);
 }
 
 [data-opus-style-role="choice-row"][data-opus-style-slot="copy"] {

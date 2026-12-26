@@ -10,9 +10,9 @@
 ) {
   --opus-popup-available-width: var(--sectile-position-available-width, calc(100vw - 1rem));
   --opus-popup-anchor-width: min(var(--sectile-position-anchor-width, 9rem), var(--opus-popup-available-width));
-  --opus-popup-max-height: min(18rem, var(--sectile-position-available-height, 70dvh));
+  --opus-popup-max-height: var(--sectile-position-available-height, 70dvh);
   --opus-popup-radius: var(--opus-radius-lg);
-  --opus-frame-radius: var(--opus-popup-radius);
+  --opus-own-frame-radius: var(--opus-popup-radius);
   --opus-popup-padding: var(--opus-frame-padding);
   --opus-popup-row-radius: max(0px, calc(var(--opus-popup-radius) - var(--opus-popup-padding) - var(--opus-frame-border-width)));
 
@@ -28,12 +28,35 @@
   font-family: var(--opus-font-sans);
 }
 
+/* Options can be many, so their list stays close to its field and scrolls. A menu shows all of its commands while there
+   is room for them. */
+:where(.opus-select-content,
+  :is([data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"]
+) {
+  --opus-popup-max-height: min(18rem, var(--sectile-position-available-height, 70dvh));
+}
+
+/* The list says how high its rows are and the rows inherit it, so its size reaches them in a popup and a submenu too. */
+:where(.opus-select-content,
+  :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
+  :is([data-scope="listbox"], [data-scope="cascade-list"], [data-scope="menu"], [data-scope="menubar"])[data-part="root"],
+  [data-scope="navigation-menu"][data-part="sub-content"]
+) {
+  --opus-option-row-height: 2.75rem;
+  --opus-option-row-font: var(--opus-font-size-body-sm);
+
+  &:where([data-opus-control-size]) {
+    --opus-option-row-height: var(--opus-control-size-height);
+    --opus-option-row-font: var(--opus-control-size-font);
+  }
+}
+
 :where([data-placement="anchored"]):has([data-part="sub-content"][data-state]:not([hidden])) {
   /* Positioned submenus extend beyond the list until their exit finishes. */
   overflow: visible;
 }
 
-:where([data-scope="context-menu"][data-part="content"], [data-scope="menu"]:is([data-part="root"], [data-part="sub-content"])) {
+:where([data-scope="context-menu"][data-part="content"], [data-scope="menu"][data-part="sub-content"]) {
   --opus-popup-min-width: min(12rem, var(--opus-popup-available-width));
 }
 
@@ -62,14 +85,12 @@
   gap: var(--opus-space-2xs);
 }
 
-:where([data-scope="listbox"][data-part="root"]) {
-  --opus-popup-min-width: min(12rem, var(--opus-popup-available-width));
-}
-
-/* A list drawn in place takes no more than its container gives it, unlike a popup, which is held to the viewport. */
+/* A list drawn in place has the width of its container available, unlike a popup, which is held to the viewport. */
 :where([data-scope="listbox"], [data-scope="menu"]):where([data-part="root"]) {
+  --opus-popup-available-width: 100%;
+  --opus-popup-min-width: min(12rem, var(--opus-popup-available-width));
+
   inline-size: var(--opus-popup-width, fit-content);
-  max-inline-size: min(100%, var(--opus-popup-max-width, 25rem));
 }
 
 :where(.opus-select-item,
@@ -94,7 +115,7 @@
   border-radius: var(--opus-popup-row-radius, var(--opus-control-radius));
   background: transparent;
   color: inherit;
-  font: 500 var(--opus-option-row-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  font: 500 var(--opus-option-row-font)/1.35 var(--opus-font-sans);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -171,7 +192,6 @@
   [data-scope="navigation-menu"][data-part="sub-content"] [data-scope="navigation-menu"][data-part="item"],
   :is([data-scope="cascade-list"], [data-scope="cascade-select"])[data-part="item"]
 ) {
-  --opus-option-row-height: 2.75rem;
   --opus-icon-frame-size: calc(var(--opus-option-row-height) - 2 * var(--opus-frame-padding));
   --opus-icon-frame-glyph: 1rem;
 
@@ -196,15 +216,6 @@
   > .opus-menu-item__chevron {
     color: var(--opus-color-text-muted);
   }
-}
-
-/* A row drawn in place takes the size of its control. A popup row keeps the height above at every size. */
-:where(
-  :is([data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"][data-opus-control-size] [data-part="item"],
-  [data-scope="menubar"][data-part="root"] > [data-part="item"][data-opus-control-size]
-) {
-  --opus-option-row-height: var(--opus-control-size-height);
-  --opus-option-row-font: var(--opus-control-size-font);
 }
 
 :where([data-scope="tree-select"][data-part="item"]) {
@@ -300,7 +311,7 @@
 }
 
 :where([data-scope="toggle-group"][data-part="root"]) {
-  --opus-frame-radius: var(--opus-segmented-radius);
+  --opus-own-frame-radius: var(--opus-segmented-radius);
   --opus-segmented-padding: var(--opus-frame-padding);
   position: relative;
   isolation: isolate;
@@ -627,12 +638,12 @@
 .opus-tabs__bar[data-variant="soft"] {
   /* The tray is a frame: the chips inside take its radius less its padding. */
   .opus-tabs__strip {
-    --opus-frame-radius: var(--opus-radius-md);
-    --opus-frame-padding: var(--opus-space-2xs);
-    --opus-frame-border-width: 0px;
+    --opus-own-frame-radius: var(--opus-radius-md);
+    --opus-own-frame-padding: var(--opus-space-2xs);
+    --opus-own-frame-border-width: 0px;
 
-    padding: var(--opus-frame-padding);
-    border-radius: var(--opus-frame-radius);
+    padding: var(--opus-own-frame-padding);
+    border-radius: var(--opus-own-frame-radius);
     background: var(--opus-color-surface-muted);
     box-shadow: none;
 

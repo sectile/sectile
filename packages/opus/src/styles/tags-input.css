@@ -1,5 +1,5 @@
 .opus-tags-input {
-  --opus-tag-inset: var(--opus-frame-padding);
+  --opus-tag-inset: var(--opus-own-frame-padding, var(--opus-frame-padding));
   --opus-tag-height: var(--opus-inset-size);
   --opus-tag-radius: var(--opus-inset-radius);
   position: relative;
@@ -13,7 +13,7 @@
 
   /* The smallest field leaves too little height for a tag inside the usual inset. */
   &[data-opus-control-size="xs"] {
-    --opus-frame-padding: var(--opus-space-2xs);
+    --opus-own-frame-padding: var(--opus-space-2xs);
     --opus-tag-font: var(--opus-control-size-font);
     --opus-tag-line-height: 1.2;
   }
@@ -77,8 +77,8 @@
 :where(.opus-tags-input [data-scope="tags-input"][data-part="item"]:not(.opus-tags-input__chip-content)) {
   --opus-icon-size: 1em;
   --opus-control-size-height: var(--opus-tag-height, 2.375rem);
-  --opus-frame-radius: var(--opus-tag-radius, var(--opus-radius-md));
-  --opus-frame-padding: var(--opus-space-2xs);
+  --opus-own-frame-radius: var(--opus-tag-radius, var(--opus-radius-md));
+  --opus-own-frame-padding: var(--opus-space-2xs);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -86,9 +86,9 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-own-frame-padding);
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-frame-radius);
+  border-radius: var(--opus-own-frame-radius);
   background: var(--opus-tags-input-chip-background, var(--opus-color-surface-active));
   font: 600 var(--opus-tag-font, var(--opus-font-size-body-sm))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
 }

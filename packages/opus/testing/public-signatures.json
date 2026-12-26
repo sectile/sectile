@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "62c60833bd2fb2c7b5d044aa3448ec7b234e6243d316d09fec5620f6bd57798c",
+  "fingerprint": "68d2dec753f3b810c2c8a938650bdac6056b9204b47cd53d723ea18a95087010",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -443,7 +443,7 @@
     },
     {
       "path": "dist/components/collection/collection-actions.d.ts",
-      "sha256": "d331ef4e9d9ad3da674eb2e931b8d0776052fc082efcb44493af14a409faa5c8"
+      "sha256": "1625d2b7996fcad0f72f5c8b47a4b92e7e033dce53fba5c59617cfdbb623c1d6"
     },
     {
       "path": "dist/components/collection/collection.components.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/components/headless/action-source.d.ts",
-      "sha256": "67e2a1176f27e668fb7580ed6420a05d911906ee115b4c59ce419fd2612d3a3f"
+      "sha256": "66a32d27ed91e885ca37d4951dc8da7ca1213404fa7cd990d6de52bf2787bfae"
     },
     {
       "path": "dist/components/headless/async-action.controller.d.ts",
@@ -635,7 +635,7 @@
     },
     {
       "path": "dist/components/headless/confirm.d.ts",
-      "sha256": "2fc5ed733865b48c17eddefcae57bb0719e02b788e37790f53fc002ee3b13d2b"
+      "sha256": "9bfd0638e146dcdc7344d7bc9a883a5bfb570034d56d4426503b47f6a92984c4"
     },
     {
       "path": "dist/components/headless/host-transition.contracts.d.ts",
@@ -647,7 +647,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "db15bdb53febb259f6336472c3f3dc03d4bd402d069eaf1665fc17e182d195c2"
+      "sha256": "68d0684a33039e4a402d4950ac511ccf2bcdbe2a124d6fdb523d452259767b8b"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -699,11 +699,11 @@
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
-      "sha256": "bc730be12cc515928a01af310fe69190760fe80c5d736518e0e94c6880e09d66"
+      "sha256": "26dfd29f2369fef6343dbd96dfe37b65c128c9873089b0296862502ba2ab70ef"
     },
     {
       "path": "dist/components/menu/UIMenuItem.vue.d.ts",
-      "sha256": "cf8dbdf21107de96e0241c6fbe3eb7b103e599802c2c3fbe9c7933aa2df93b47"
+      "sha256": "14c368029428520a46a1c3ce2b83c7550ecf39b29859f5a97c8370b766f0bdca"
     },
     {
       "path": "dist/components/menu/command-palette.d.ts",
@@ -711,11 +711,11 @@
     },
     {
       "path": "dist/components/menu/menu-item-link.d.ts",
-      "sha256": "24d667c297e94f9f9424556fc117add783ce50597a73daa57e33a21c01ee6037"
+      "sha256": "a038c8589a16457c21f6752264218e8dead1555b2167c9aeb1e86f524de8aa90"
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "74539bd1381667009cb23871e1a24dceeea65210f84c5f7e65fb2faa309c7ab1"
+      "sha256": "c26bc231f171ddd332ee469a9802a764907875f004eb9397d63cd501cbf80c68"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -827,7 +827,7 @@
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",
-      "sha256": "2fc4f8ed41a957f8b3af3ee6983bc86d7111a5d5fa420e09f2cc186329d0a450"
+      "sha256": "a1f9468febd18411cb56491d36bc7c2687ab15723e8e8c57e566c5a4f6590b29"
     },
     {
       "path": "dist/components/overlay/toast.composition.d.ts",
@@ -871,7 +871,7 @@
     },
     {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
-      "sha256": "df9eac1b6d21f8e147b8768c38dca913fae1669bc6d7296f5141ac7750f5c50e"
+      "sha256": "4f707cc079b4654856996e736c8d87cd5c99315f115dccef47a11ab885c7042c"
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
@@ -939,7 +939,7 @@
     },
     {
       "path": "dist/components/select/select.context.d.ts",
-      "sha256": "7eabdc0d8904d68cba2e163d098ebf210f3a516145d532b4a142087e073dede4"
+      "sha256": "b41c94a66ca09f6c2d15c9c008fde753a3f7a258b469500e6f43fb4500a56b8a"
     },
     {
       "path": "dist/components/select/select.messages.d.ts",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "dist/exports/overlay.d.ts",
-      "sha256": "68c4fdd5294a6841ad05b6ed8eab888addc5858ae175422ecb5dea39a1fcf724"
+      "sha256": "a87c7aeb990dd035b8428cecbd0f8a041ac462539e89aa4e28f6db68f6ceab19"
     },
     {
       "path": "dist/exports/progress.d.ts",

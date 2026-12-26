@@ -72,6 +72,16 @@ test('a transition or animation takes its length from the motion tokens', () => 
   assert.equal(checkStyleSource('.a { animation: spin 1.4s linear infinite; }', 'motion.css').length, 0)
 })
 
+test('only a theme sets a theme token, and a frame states its own geometry beside it', () => {
+  const source = `:root, [data-opus-theme] { --opus-motion-fast: 0ms !important; }
+  .panel { --opus-frame-padding: 8px; }
+  .panel { &[data-size="xs"] { --opus-control-radius: 0px; } }
+  .panel { --opus-own-frame-padding: 8px; --opus-panel-gutter: 8px; }`
+  const issues = checkStyleSource(source, 'frame.css', { library: true })
+  assert.deepEqual(issues.filter(issue => issue.rule === 'theme-token').map(({ line }) => line), [2, 3])
+  assert.equal(checkStyleSource('[data-opus-theme] { --opus-frame-padding: 8px; }', 'theme.css', { library: true }).length, 0)
+})
+
 test('a preferred width is written so that a grid track can shrink the element', () => {
   const issues = checkStyleSource(`.a { inline-size: 22rem; max-inline-size: 100%; }
   .b { inline-size: var(--opus-calendar-width, 20rem); max-inline-size: 100%; }

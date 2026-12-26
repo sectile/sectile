@@ -136,7 +136,7 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   inline-size: min(var(--opus-navigation-panel-width), var(--sectile-position-available-width, calc(100vw - 1.5rem)));
-  max-block-size: min(24rem, var(--sectile-position-available-height, 75dvh));
+  max-block-size: var(--opus-popup-max-height);
 }
 
 .opus-navigation-popover[data-wide] {
@@ -165,6 +165,8 @@
   list-style: none;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  /* The rail scrolls sideways only, so there is no scrollbar to reserve a place beside it for. */
+  scrollbar-gutter: auto;
 }
 
 .opus-navigation-rail__items > li {

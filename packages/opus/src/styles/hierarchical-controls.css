@@ -269,7 +269,7 @@
   min-inline-size: 0;
   min-block-size: var(--opus-option-row-height);
   padding: var(--opus-frame-padding) var(--opus-space-sm);
-  font-size: var(--opus-option-row-font, var(--opus-font-size-body-sm));
+  font-size: var(--opus-option-row-font);
   overflow-wrap: anywhere;
   cursor: pointer;
 }

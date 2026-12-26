@@ -19,9 +19,9 @@ export function verifyOpusLayout(browser, aliases) {
   return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
-    const { controls, containers, sized } = await first.evaluate(() => {
-      const { controls, containers, sized } = window.opusLayout
-      return { controls, containers, sized }
+    const { controls, containers, sized, panels } = await first.evaluate(() => {
+      const { controls, containers, sized, panels } = window.opusLayout
+      return { controls, containers, sized, panels }
     })
     await first.close()
     const problems = (await Promise.all([
@@ -29,10 +29,11 @@ export function verifyOpusLayout(browser, aliases) {
         ...await verifyWidths(page, controls), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
       ]),
       measure(browser, url, page => verifyHeights(page, sized)),
+      measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page)]),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
     assert.deepEqual(problems, [])
-    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
+    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, panels: panels.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
   })
 }
 
@@ -86,6 +87,40 @@ async function verifyContainers(page, names) {
     if (container.right - container.left > 238) problems.push(`${name} is ${container.right - container.left}px wide in 237px`)
     if (unit.right > container.right) problems.push(`the unit of a field in ${name} ends ${unit.right - container.right}px outside it`)
   }
+  return problems
+}
+
+/** The body of a panel has the same inset on both sides, and neither moves nor changes its width once it scrolls. */
+async function verifyPanels(page, names) {
+  const problems = []
+  for (const name of names) {
+    const [short, long] = await page.evaluate(panel => window.opusLayout.insets(panel), name)
+    if (short.scrolls || !long.scrolls) problems.push(`${name}: the body scrolls short ${short.scrolls}, long ${long.scrolls}`)
+    for (const { start, end } of [short, long]) if (!near(start, end)) problems.push(`the body of ${name} is ${start}px from its start and ${end}px from its end`)
+    if (short.width !== long.width) problems.push(`the body of ${name} is ${short.width}px wide and ${long.width}px once it scrolls`)
+  }
+  // A panel states its own geometry, which the controls in it do not take over.
+  const { page: expected, ...nested } = await page.evaluate(() => window.opusLayout.nested())
+  for (const [name, measured] of Object.entries(nested)) if (measured !== expected) problems.push(`controls in ${name} are ${measured}, and in the page ${expected}`)
+  return problems
+}
+
+/** A wide number control keeps its buttons at its ends, and a menu shows all of its commands where the options of a select scroll. */
+async function verifySurfaces(page) {
+  const problems = []
+  const { width, before, after } = await page.evaluate(() => window.opusLayout.stretched(320))
+  if (!near(width, 320) || !near(before, after)) problems.push(`a number control of ${width}px has ${before}px before its buttons and ${after}px after them`)
+  const menu = await page.evaluate(() => window.opusLayout.hidden('menu')), select = await page.evaluate(() => window.opusLayout.hidden('select'))
+  if (menu > 0) problems.push(`a menu hides ${menu}px of its commands`)
+  if (select <= 0) problems.push('the options of a select do not scroll')
+  // The arrow points at the button from the first frame on, and does not turn on its way.
+  for (const [side, turn] of Object.entries({ top: '180deg', right: '-90deg', bottom: '0deg', left: '90deg' })) {
+    const seen = new Set((await page.evaluate(value => window.opusLayout.arrow(value), side)).map(text => text.replace('none', '0deg')))
+    if (seen.size !== 1 || !seen.has(`${side} ${turn}`)) problems.push(`the arrow at the ${side} is ${[...seen].join(', ')}`)
+  }
+  // The panel of a menubar slides from one menu to the next.
+  const { before: from, after: positions } = await page.evaluate(() => window.opusLayout.switched()), to = positions.at(-1)
+  if (!(to > from + 40) || !positions.some(left => left > from + 4 && left < to - 4)) problems.push(`the panel of a menubar jumps from ${from} to ${to}: ${[...new Set(positions)].join(', ')}`)
   return problems
 }
 

@@ -35,6 +35,7 @@
 
 [data-opus-overlay-positioner] {
   --opus-overlay-frame-padding: var(--opus-popup-padding, var(--opus-space-md));
+  --opus-overlay-frame-inset: var(--opus-popup-padding, var(--opus-space-md));
   --opus-overlay-frame-border-width: var(--opus-frame-border-width, 1px);
   --opus-overlay-frame-radius: var(--opus-popup-radius, var(--opus-panel-radius));
 
@@ -65,6 +66,11 @@
   overflow: visible;
 }
 
+/* The scrollbar takes its room from the padding, so both sides of the body look the same and nothing moves once it scrolls. */
+.opus-overlay-part-frame--panel .opus-overlay-panel-sections__scroll {
+  margin-inline-end: calc(-1 * min(var(--opus-scroll-gutter), var(--opus-overlay-frame-inset)));
+}
+
 .opus-overlay-part-frame--panel .opus-overlay-panel-sections__header:not(:empty) + .opus-overlay-panel-sections__scroll:not(:has(.opus-overlay-panel-sections__body:empty)) {
   margin-block-start: var(--opus-space-sm);
 }
@@ -90,6 +96,7 @@
 
 [data-opus-overlay-positioner].opus-sheet-panel {
   --opus-overlay-frame-padding: var(--opus-space-xl);
+  --opus-overlay-frame-inset: var(--opus-space-xl);
 }
 
 [data-opus-overlay-positioner] > .opus-overlay-part-frame:has(> [data-part="arrow"], [data-part="sub-content"][data-state]:not([hidden])) {
@@ -256,6 +263,12 @@
   }
 }
 
+/* The controls in the corner of a panel stand one inset from its edges, and their corners follow the panel's. */
+:where(.opus-dialog-panel, .opus-sheet-bar) {
+  --opus-corner-inset: var(--opus-space-sm);
+  --opus-corner-radius: max(0px, calc(var(--opus-sheet-radius, var(--opus-panel-radius)) - var(--opus-corner-inset) - var(--opus-frame-border-width)));
+}
+
 /* A sheet has no anchor to point at. */
 [data-placement="edge"] [data-part="arrow"] { display: none; }
 
@@ -265,7 +278,7 @@
 
   padding-block: var(--opus-sheet-strip) env(safe-area-inset-bottom, 0px);
 
-  > .opus-dialog__close { inset-block-start: calc(var(--opus-sheet-strip) + var(--opus-frame-padding)); }
+  > .opus-dialog__close { inset-block-start: calc(var(--opus-sheet-strip) + var(--opus-corner-inset)); }
 
   > .opus-overlay-panel-sections > [data-part="handle"] {
     position: absolute;
@@ -278,13 +291,11 @@
 
 /* A list or a picker has no panel layout, so a bar above it holds the handle and the close control. */
 .opus-sheet-bar {
-  --opus-frame-padding: var(--opus-space-sm);
-
   display: grid;
   flex: none;
   align-items: center;
-  padding: var(--opus-frame-padding) calc(var(--opus-frame-padding) + env(safe-area-inset-right, 0px)) 0
-    calc(var(--opus-frame-padding) + env(safe-area-inset-left, 0px));
+  padding: var(--opus-corner-inset) calc(var(--opus-corner-inset) + env(safe-area-inset-right, 0px)) 0
+    calc(var(--opus-corner-inset) + env(safe-area-inset-left, 0px));
 
   > * { grid-area: 1 / 1; }
 
@@ -685,11 +696,11 @@
 /*
  * A square centred on the panel edge: its outer half draws a pointer with curved shoulders and a soft tip, first in
  * the border colour and then, one pixel inward, in the surface colour. The clip ends at the panel edge, so a pointer
- * that moves inward slides into the panel.
+ * that moves inward slides into the panel. The square itself turns to its side, at once: the arrow of a panel that
+ * changes sides comes out of another edge, and only its way in and out of the edge is a motion.
  */
 [data-scope="popover"][data-part="arrow"] {
   --opus-arrow-size: 1.125rem;
-  --opus-arrow-turn: 0deg;
   --opus-arrow-tuck: 0%;
   inline-size: var(--opus-arrow-size);
   block-size: var(--opus-arrow-size);
@@ -704,19 +715,19 @@
     background: var(--opus-color-border);
     /* The base reaches past the edge so the return overshoot leaves no gap. */
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 9C4 9 5 7 6.8 4.2Q9 .6 11.2 4.2C13 7 14 9 18 9V11H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    transform: rotate(var(--opus-arrow-turn)) translateY(var(--opus-arrow-tuck));
+    transform: translateY(var(--opus-arrow-tuck));
     /* Coming out springs past the edge; going in, below, keeps an even pace that the eye can follow. */
     transition: transform calc(var(--opus-motion-standard) * 1.8) cubic-bezier(0.34, 1.8, 0.64, 1);
   }
 
   &::after {
     background: var(--opus-color-surface);
-    transform: rotate(var(--opus-arrow-turn)) translateY(calc(var(--opus-arrow-tuck) + 1px));
+    transform: translateY(calc(var(--opus-arrow-tuck) + 1px));
   }
 
-  &[data-side="top"] { --opus-arrow-turn: 180deg; clip-path: inset(calc(50% - 1px) 0 0 0); }
-  &[data-side="right"] { --opus-arrow-turn: -90deg; clip-path: inset(0 calc(50% - 1px) 0 0); }
-  &[data-side="left"] { --opus-arrow-turn: 90deg; clip-path: inset(0 0 0 calc(50% - 1px)); }
+  &[data-side="top"] { rotate: 180deg; }
+  &[data-side="right"] { rotate: -90deg; }
+  &[data-side="left"] { rotate: 90deg; }
 
   /* An arrow that can no longer point at its anchor withdraws into the panel. */
   &[data-off-anchor="true"] { --opus-arrow-tuck: 55%; }

@@ -1,6 +1,6 @@
 // Lists that are dragged with a real pointer: rows that are also buttons, a row that keeps its place, and lists that scroll.
 import {
-  ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TreeReorder, TreeReorderItem,
+  ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TagsInput, TreeReorder, TreeReorderItem,
   createDataTableComponents, createTabularSource, useDataTable,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
@@ -49,6 +49,23 @@ function board() {
   ] })
 }
 
+/** Lists whose text, size or own property differs from the page. The copy under the pointer has to look the same. */
+function styled({ kind }) {
+  items = shallowRef(rows(3))
+  const lists = {
+    list: () => h(SequenceReorder, { items: items.value, label: 'List' }, { default: ({ interaction, getPreviewState }) => [
+      h(ReorderGroup, { as: 'ul', interaction, getPreviewState }, {
+        default: () => items.value.map(id => h(SequenceReorderItem, { key: id, value: id, as: 'li' }, () => h('span', { style: 'text-indent: var(--row-indent)' }, id))),
+        preview: ({ id }) => h('span', id),
+      }),
+      h(ReorderFeedback, { interaction, liftProperties: ['--row-indent'] }, { lift: ({ id }) => h('span', { style: 'text-indent: var(--row-indent)' }, id) }),
+    ] }),
+    tabs: () => h(Tabs, { items: items.value.map(value => ({ value, label: value })), defaultValue: 'r0', label: 'Tabs', size: 'xl', reorderable: true }),
+    tags: () => h(TagsInput, { modelValue: items.value, label: 'Tags', size: 'xs', reorderable: true }),
+  }
+  return () => h('div', { style: { 'font': '700 13px/1.4 serif', 'letterSpacing': '1px', 'color': 'rgb(200, 0, 0)', '--row-indent': '7px' } }, [lists[kind]()])
+}
+
 function tabs() {
   items = shallowRef(rows(20))
   return () => h('div', { style: { width: '320px' } }, [h(Tabs, {
@@ -83,7 +100,7 @@ window.opusReorder = {
     app?.unmount()
     clicks = []
     window.scrollTo(0, 0)
-    app = createApp({ setup: () => ({ list, board, tabs, table }[kind](options ?? {})) })
+    app = createApp({ setup: () => ({ list, board, styled, tabs, table }[kind](options ?? {})) })
     app.mount('#app')
     await nextTick()
   },

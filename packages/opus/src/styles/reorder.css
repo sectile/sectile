@@ -306,9 +306,10 @@
   transform: scale(1.02);
   border-color: var(--opus-color-accent);
   box-shadow: var(--opus-shadow-elevated);
-  font-family: var(--opus-font-sans);
-  line-height: var(--opus-line-height-body);
 }
+
+/* Only hands the text of the picked up item to its copy. */
+.opus-reorder-lift-surroundings { display: contents; }
 
 .opus-reorder-feedback-enter-active,
 .opus-reorder-feedback-leave-active {

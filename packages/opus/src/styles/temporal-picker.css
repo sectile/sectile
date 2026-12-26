@@ -276,7 +276,7 @@
 
   /* The columns sit one popup inset from its edges, so their corners follow the popup's. */
   .opus-time-picker-column {
-    --opus-frame-radius: max(0px, calc(var(--opus-overlay-frame-radius) - var(--opus-overlay-frame-padding) - var(--opus-overlay-frame-border-width)));
+    --opus-own-frame-radius: max(0px, calc(var(--opus-overlay-frame-radius) - var(--opus-overlay-frame-padding) - var(--opus-overlay-frame-border-width)));
   }
 }
 
@@ -429,7 +429,7 @@
 }
 
 .opus-time-picker-column {
-  --opus-frame-radius: var(--opus-radius-sm);
+  --opus-own-frame-radius: var(--opus-radius-sm);
   --opus-time-picker-list-height: min(10rem, 42dvh);
   --opus-time-picker-option-block-size: 2rem;
   /* The widest value an option shows, in the option font. */
@@ -441,7 +441,7 @@
   box-sizing: border-box;
   min-inline-size: 0;
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-frame-radius);
+  border-radius: var(--opus-own-frame-radius);
   padding: var(--opus-frame-padding);
   font-variant-numeric: tabular-nums;
 

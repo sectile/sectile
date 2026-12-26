@@ -1,27 +1,33 @@
-import { ContextMenuClose, ContextMenuContent, ContextMenuHandle, ContextMenuList, ContextMenuOverlay, ContextMenuRoot, ContextMenuTrigger, MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
+import { ContextMenuClose, ContextMenuContent, ContextMenuHandle, ContextMenuList, ContextMenuOverlay, ContextMenuRoot, ContextMenuTrigger, MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuItemProps, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import type { MenuButtonRootExpose } from '@sectile/vue/menu-button'
 import { HostPortal } from '@sectile/vue/host-provider'
-import { computed, defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
 import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
 import { useMessages } from '../shared/opus.messages'
 import { policyBindings, type DirectPolicyProps } from '../shared/policy-props'
+import { menuSizeKey, useMenuSize } from './menu.context'
 import { menuMessages } from './menu.messages'
 import UIMenuButtonTrigger from './UIMenuButtonTrigger.vue'
 import UIMenuItem from './UIMenuItem.vue'
 import UIMenuPanels from './UIMenuPanels.vue'
-import { actionElement, provideCollectionActions, type CollectionActions } from '../collection/collection-actions'
+import { anchorElement, provideCollectionActions, type CollectionActions } from '../collection/collection-actions'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { provideOverlaySheet } from '../overlay/overlay-sheet'
 import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 
+const sizeBindings = (size: ControlSize | undefined) => size && { ...controlRecipe({ size }).root }
+function useSizeBindings() {
+  const size = useMenuSize()
+  return () => sizeBindings(size())
+}
 export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, {
-  wrap: MenuButtonList, sheet: overlaySheetParts(MenuButtonOverlay, MenuButtonHandle, MenuButtonClose),
+  wrap: MenuButtonList, sheet: overlaySheetParts(MenuButtonOverlay, MenuButtonHandle, MenuButtonClose), useBindings: useSizeBindings,
 })
 export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, {
-  wrap: ContextMenuList, sheet: overlaySheetParts(ContextMenuOverlay, ContextMenuHandle, ContextMenuClose),
+  wrap: ContextMenuList, sheet: overlaySheetParts(ContextMenuOverlay, ContextMenuHandle, ContextMenuClose), useBindings: useSizeBindings,
 })
 export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
 
@@ -33,8 +39,11 @@ type Command = MenuRootProps['items'][number] & {
   readonly to?: LinkDestination
   readonly href?: string
   readonly separatorBefore?: boolean
-  /** A boolean makes the command checkable and is its state; change it on `invoke`. */
-  readonly checked?: boolean
+  /**
+   * Makes the command checkable and is its state; change it on `invoke`. `indeterminate` says that it is on for a part of
+   * what the command acts on.
+   */
+  readonly checked?: MenuItemProps['checked']
   /** The checkable command is one of a set in which one is checked. Separate the set with `separatorBefore`. */
   readonly radio?: boolean
 }
@@ -50,11 +59,13 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
     & DirectPolicyProps<MenuRootProps['policies'], typeof menuPolicyProps> & {
     items: readonly Command[]
     triggerLabel?: string
+    /** The size of the menu and its trigger. Without it the rows keep a height that is easy to touch. */
+    size?: ControlSize
     actions?: CollectionActions
     // The context menu comes first: its root has every member of the menu button's.
   } & (Root extends typeof ContextMenuRoot ? PopupMenuOptions
-    : Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize } & PopupMenuOptions
-    : Root extends typeof MenubarRoot ? { size?: ControlSize } : object)
+    : Root extends typeof MenuButtonRoot ? { triggerIcon?: Component } & PopupMenuOptions
+    : object)
   $slots: InstanceType<Root>['$slots'] & { trigger?: (state: MenuRootSlotProps) => VNodeChild }
 }
 
@@ -87,6 +98,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         defaultOpen: controlFlag(rawAttrs['defaultOpen'] ?? rawAttrs['default-open']),
       }) : undefined
       if (popup) {
+        provide(menuSizeKey, () => props.size)
         const requestClose: MenuButtonRootExpose['requestClose'] = (reason) => { popup.value?.requestClose(reason) }
         expose(root === ContextMenuRoot ? {
           requestClose, openAt: (opening) => popup.value?.openAt?.(opening) ?? false,
@@ -98,8 +110,9 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       const display = (id: string) => itemsByID.value.get(id)?.label ?? id
 
       return () => {
+        // The size belongs to the element that draws the rows: the root of a menu in the page, or the content of a popup.
         // The root's invoke event reaches the author unchanged; the item actions run alongside it.
-        const attrs = mergeProps(bindingsFor(), {
+        const attrs = mergeProps(bindingsFor(), popup ? {} : sizeBindings(props.size) ?? {}, {
           onInvoke: invoke, items: props.items, ...(popup === undefined ? {} : { ref: popup }),
         }, sheet?.bindings() ?? {})
         if (hasCustomControlContent(attrs, slots)) {
@@ -116,7 +129,6 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               checked: item.checked, radio: item.radio === true,
-              ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
               ...(parts.menubar && !item.to && !item.href ? { as: 'button' } : {}),
             }, () => [display(item.id), item.shortcut && h('kbd', item.shortcut)])]
             if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
@@ -141,10 +153,9 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             h(parts.trigger, {
               asChild: Boolean(slots['trigger']),
               ref: (instance: Element | ComponentPublicInstance | null) => actions.setTrigger(
-                actionElement(instance), parts.trigger === UIMenuButtonTrigger && !slots['trigger'],
+                anchorElement(instance), parts.trigger === UIMenuButtonTrigger && !slots['trigger'],
               ),
               ...(parts.trigger === UIMenuButtonTrigger && !slots['trigger'] ? { loading: actions.pending.value } : {}),
-              ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? messages.value.menu)),
             // A popup menu leaves its trigger's container, like a popover: a trigger in a clipped cell or scroller keeps its full menu.

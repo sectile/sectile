@@ -96,6 +96,11 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   padding-block-end: 0;
 }
 
+/* The scrollbar takes its room from the padding, so both sides of the body look the same and nothing moves once it scrolls. */
+.opus-dialog__surface .opus-overlay-panel-sections__body {
+  padding-inline-end: max(0px, calc(var(--opus-dialog-padding) - var(--opus-scroll-gutter)));
+}
+
 .opus-dialog__surface .opus-overlay-panel-sections__header:not(:empty) + .opus-overlay-panel-sections__scroll .opus-overlay-panel-sections__body {
   padding-block-start: var(--opus-space-md);
 }
@@ -105,13 +110,11 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 }
 
 .opus-dialog-panel--with-close {
-  --opus-frame-padding: var(--opus-space-sm);
-  --opus-frame-radius: var(--opus-panel-radius);
-  --opus-dialog-close-edge: calc(var(--opus-frame-padding) + var(--opus-control-height-sm));
+  --opus-dialog-close-edge: calc(var(--opus-corner-inset) + var(--opus-control-height-sm));
 }
 
 .opus-dialog__surface--movable {
-  --opus-dialog-move-inset: var(--opus-space-sm);
+  --opus-dialog-move-inset: var(--opus-corner-inset);
   --opus-dialog-title-end: calc(var(--opus-dialog-move-inset) + var(--opus-control-height-sm));
 }
 
@@ -122,7 +125,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 .opus-dialog__surface > .opus-dialog__move {
   position: absolute;
   z-index: 2;
-  inset-block-start: var(--opus-frame-padding, var(--opus-space-sm));
+  inset-block-start: var(--opus-corner-inset);
   inset-inline-end: var(--opus-dialog-move-inset);
   padding: 0;
 }
@@ -154,8 +157,8 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 .opus-dialog-panel .opus-dialog__close {
   position: absolute;
   z-index: 1;
-  inset-block-start: var(--opus-frame-padding);
-  inset-inline-end: var(--opus-frame-padding);
+  inset-block-start: var(--opus-corner-inset);
+  inset-inline-end: var(--opus-corner-inset);
 }
 
 .opus-dialog__footer {

@@ -7,7 +7,7 @@ export function verifyOpusReorder(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openReorder(browser, url)).close()
     // One after the other: the pages of a Firefox process share the pointer capture, so drags at the same time end each other's.
-    const scenarios = [press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs, scrollTable, scrollPage, scrollWheel, scrollHeading, scrollOff], problems = []
+    const scenarios = [lifted, press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs, scrollTable, scrollPage, scrollWheel, scrollHeading, scrollOff], problems = []
     const page = await openReorder(browser, url)
     page.on('pageerror', error => problems.push(error.message))
     for (const run of scenarios) await run(page).catch(error => problems.push(`${run.name}: ${error.message}`))
@@ -44,6 +44,24 @@ async function drag(page, locator, ...steps) {
   await page.mouse.down()
   for (const [dx, dy] of steps) await page.mouse.move(x + dx, y + dy, { steps: 3 })
   return [x, y]
+}
+
+/** The copy under the pointer is drawn outside the list and still has the text of the item, whatever the list states for it. */
+async function lifted(page) {
+  const handles = { list: '[data-scope$="-reorder"][data-part="item"]', tabs: '[role="tab"]', tags: '[data-scope$="-reorder"][data-part="handle"]' }
+  for (const [kind, handle] of Object.entries(handles)) {
+    await mount(page, 'styled', { kind })
+    await drag(page, page.locator(handle).first(), [12, 12], [20, 20])
+    await page.locator('.opus-reorder-lift').waitFor()
+    const [item, copy] = await page.evaluate(() => ['[data-scope$="-reorder"][data-part="item"]', '.opus-reorder-lift'].map((selector) => {
+      const words = document.createTreeWalker(document.querySelector(selector), NodeFilter.SHOW_TEXT)
+      while (words.nextNode() && !words.currentNode.data.trim());
+      const style = getComputedStyle(words.currentNode.parentElement)
+      return Object.fromEntries(['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'text-indent'].map(name => [name, style.getPropertyValue(name)]))
+    }))
+    await page.mouse.up()
+    assert.deepEqual(copy, item, kind)
+  }
 }
 
 /** A press that first moves across the list still drags with a mouse, and one that stays short is a click. */

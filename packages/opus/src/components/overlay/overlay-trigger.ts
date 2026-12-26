@@ -1,27 +1,28 @@
+import type { AnchorElement } from '@sectile/vue/popover'
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type Ref } from 'vue'
 import { actionFeedback, type ActionSource } from '../headless/action-binding'
-import { actionElement, createDOMActionSource } from '../headless/action-source'
+import { anchorElement, createDOMActionSource } from '../headless/action-source'
 import type { OverlayFeedback } from './overlay.controller'
 
 interface OverlayTriggerScope {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>
-  readonly anchor: Ref<HTMLElement | undefined>
+  readonly anchor: Ref<AnchorElement | undefined>
   /** The pointer left a trigger. */
   left(): void
-  currentTrigger(): HTMLElement | undefined
+  currentTrigger(): AnchorElement | undefined
   claimTrigger(): ActionSource | undefined
   defaultTrigger(): ActionSource | undefined
-  capture(source: ActionSource, target: HTMLElement): void
-  register(source: ActionSource, get: () => HTMLElement | undefined): void
+  capture(source: ActionSource, target: AnchorElement): void
+  register(source: ActionSource, get: () => AnchorElement | undefined): void
   unregister(source: ActionSource): void
 }
 
 const triggerScope: InjectionKey<OverlayTriggerScope> = Symbol('OverlayTriggerScope')
 
 export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedback'], left: () => void) {
-  let captured: { source: ActionSource; target: HTMLElement } | undefined
-  const candidates = new Map<ActionSource, () => HTMLElement | undefined>()
-  const anchor = shallowRef<HTMLElement>()
+  let captured: { source: ActionSource; target: AnchorElement } | undefined
+  const candidates = new Map<ActionSource, () => AnchorElement | undefined>()
+  const anchor = shallowRef<AnchorElement>()
   const count = shallowRef(0)
   const scope: OverlayTriggerScope = {
     feedback,
@@ -65,7 +66,7 @@ export function withOverlayTrigger(part: Component, feedbackCapable = false) {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const scope = inject(triggerScope, undefined)
-      let target: HTMLElement | undefined
+      let target: AnchorElement | undefined
       const source = createDOMActionSource({
         focusTarget: () => target,
         feedbackTarget: () => feedbackCapable || target?.hasAttribute('data-loading') ? target : undefined,
@@ -76,13 +77,13 @@ export function withOverlayTrigger(part: Component, feedbackCapable = false) {
       if (scope) provide(actionFeedback, feedback)
 
       function element(instance: Element | ComponentPublicInstance | null) {
-        target = actionElement(instance)
+        target = anchorElement(instance)
         if (target) scope?.register(source, () => target)
         else scope?.unregister(source)
       }
 
       function capture(element: EventTarget | null) {
-        const current = actionElement(element as Element | null)
+        const current = anchorElement(element as Element | null)
         if (!current) return
         target = current
         scope?.capture(source, current)
@@ -105,7 +106,7 @@ export function withOverlayAnchor(part: Component) {
     setup(_, { attrs, slots }) {
       const scope = inject(triggerScope, undefined)
       function element(instance: Element | ComponentPublicInstance | null) {
-        if (scope) scope.anchor.value = actionElement(instance)
+        if (scope) scope.anchor.value = anchorElement(instance)
       }
       return () => h(part, scope ? { ...attrs, ref: element } : attrs, slots)
     },

@@ -1,3 +1,4 @@
+import type { AnchorElement } from '@sectile/vue/popover'
 import {
   computed, inject, onScopeDispose, provide, watch, type InjectionKey,
 } from 'vue'
@@ -5,13 +6,13 @@ import type { ActionBinding, ActionSource } from '../headless/action-binding'
 import { createDOMActionSource } from '../headless/action-source'
 
 export type CollectionActions = Readonly<Record<string, ActionBinding>>
-export { actionElement } from '../headless/action-source'
+export { actionElement, anchorElement } from '../headless/action-source'
 type Item = { source: ActionSource; isLink: () => boolean }
 const key: InjectionKey<ReturnType<typeof provideCollectionActions>> = Symbol('CollectionActions')
 
 export function provideCollectionActions(getActions: () => CollectionActions | undefined, closes = false) {
   const items = new Map<string, Item>()
-  let trigger: HTMLElement | undefined
+  let trigger: AnchorElement | undefined
   let triggerDisplaysFeedback = false
   const pending = computed(() => Object.values(getActions() ?? {}).some(action => action.pending.value))
 
@@ -23,7 +24,7 @@ export function provideCollectionActions(getActions: () => CollectionActions | u
   const scope = {
     action,
     pending,
-    setTrigger(target: HTMLElement | undefined, displaysFeedback: boolean) {
+    setTrigger(target: AnchorElement | undefined, displaysFeedback: boolean) {
       trigger = target
       triggerDisplaysFeedback = displaysFeedback
     },

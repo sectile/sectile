@@ -1,8 +1,9 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
-  DisclosureTrigger, Feed, FileUpload, Listbox, Menubar, Meter, MultiThumbSlider, NumberField, Pagination, PinInput, QuantityField, Rating,
-  SearchField, Slider, Stepper, Tabs, TextField, TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, createDataGridComponents,
+  AlertDialog, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
+  Pagination, PinInput, Popover, QuantityField, Rating, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TextField,
+  TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
 import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
@@ -31,6 +32,8 @@ const preferred = {
   'disclosure': () => h(Disclosure, { variant: 'outline' }, () => h(DisclosureTrigger, null, () => label)),
   'feed': () => h(Feed, { label, items: ['a'] }),
   'file-upload': () => h(FileUpload, { label }),
+  'listbox': () => h(Listbox, { label, options: [{ value: 'a', label: 'A rather long document name.pdf' }] }),
+  'menu': () => h(Menu, { label, items: [{ id: 'a', label: 'A command with a rather long name', parentID: null }] }),
   'meter': () => h(Meter, { label, value: '3' }),
   'multi-thumb-slider': () => h(MultiThumbSlider, { label, thumbs: ['a', 'b'], min: '0', max: '9', step: '1', modelValue: ['1', '2'] }),
   'number-field': () => h(NumberField, { label, modelValue: '1' }),
@@ -52,13 +55,21 @@ const containers = {
   'workspace-inspector-section': content => h(WorkspaceInspectorSection, { title: label }, content),
 }
 
+/** An open popup, which stands outside the measured element. */
+const shown = { defaultOpen: true }
 /** One row of each control with a `size`: how to draw it, and what the row is. */
 const sized = {
   'cascade-select': [size => h(CascadeSelect, { ...size, inline: true, label, nodes }), '[data-part="item"]'],
+  'cascade-select-popup': [size => h(CascadeSelect, { ...size, ...shown, label, nodes }), '[data-part="item"]'],
   'checkbox-group': [size => h(CheckboxGroup, { ...size, label, options }), '[data-part="item"]'],
   'combobox': [size => h(Combobox, { ...size, label, options }), 'input'],
+  'combobox-popup': [size => h(Combobox, { ...size, ...shown, label, options }), '[role="option"]'],
   'listbox': [size => h(Listbox, { ...size, label, options }), '[data-part="item"]'],
-  'menubar': [size => h(Menubar, { ...size, label, items: nodes }), '[data-part="root"] > [data-part="item"]'],
+  'menu': [size => h(Menu, { ...size, label, items: nodes }), '[role="menuitem"]'],
+  'menu-button': [size => h(MenuButton, { ...size, ...shown, label, items: nodes }), '[role="menuitem"]'],
+  'select-popup': [size => h(Select, { ...size, ...shown, label, options }), '[role="option"]'],
+  'tree-select-popup': [size => h(TreeSelect, { ...size, ...shown, label, nodes }), '[role="treeitem"]'],
+  'menubar':[size => h(Menubar, { ...size, label, items: nodes }), '[data-part="root"] > [data-part="item"]'],
   'pin-input': [size => h(PinInput, { ...size, label, length: 2 }), 'input'],
   'quantity-field': [size => h(QuantityField, { ...size, ...metres }), '.opus-quantity-control'],
   'rating': [size => h(Rating, { ...size, label, options }), '.opus-rating__item'],
@@ -67,6 +78,12 @@ const sized = {
   'toggle-group': [size => h(ToggleGroup, { ...size, label, options }), '[data-part="root"]'],
   'transfer': [size => h(Transfer, { ...size, ...lists }), '[role="option"]'],
   'tree-view': [size => h(TreeView, { ...size, label, nodes }), '[role="treeitem"]'],
+}
+
+/** Surfaces whose body scrolls, open, with the content of an application in them. */
+const panel = (component, props) => body => h(component, { title: label, ...shown, ...props }, { body })
+const panels = {
+  'alert-dialog': panel(AlertDialog), 'dialog': panel(Dialog), 'drawer': panel(Drawer, { side: 'right' }), 'popover': panel(Popover), 'sheet': panel(Sheet),
 }
 
 const sizes = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
@@ -125,6 +142,15 @@ async function mount(render, style = '') {
   if (errors.length > 0) throw errors[0]
   return document.querySelector('#subject')
 }
+/** What an expression gives in every frame for a time, without the frames in which it gives nothing. */
+async function framesOf(duration, read) {
+  const seen = [], end = performance.now() + duration
+  while (performance.now() < end) {
+    await new Promise(requestAnimationFrame)
+    seen.push(read())
+  }
+  return seen.filter(value => value !== undefined && value !== null)
+}
 const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 const box = (element) => {
   const { left, right, top, bottom } = element.getBoundingClientRect()
@@ -135,6 +161,69 @@ window.opusLayout = {
   controls: Object.keys(preferred),
   containers: Object.keys(containers),
   sized: Object.keys(sized),
+  panels: Object.keys(panels),
+  /** How far the body of a panel stands from both sides of the surface, and its width, before and after it scrolls. */
+  async insets(name) {
+    const measured = []
+    for (const height of ['80px', '2000px']) {
+      await mount(() => panels[name](() => h('div', { id: 'block', style: { height } }, 'Body')))
+      await frames()
+      const block = document.querySelector('#block')
+      const { left, right } = box(block.closest('.opus-dialog__surface, .opus-overlay-part-frame'))
+      const inner = box(block)
+      const viewport = block.closest('.opus-scroll-area__viewport')
+      measured.push({ start: inner.left - left, end: right - inner.right, width: block.offsetWidth, scrolls: viewport.scrollHeight > viewport.clientHeight })
+    }
+    return measured
+  },
+  /** The height and the padding of controls in the page and in the body of each panel. */
+  async nested() {
+    const controls = () => [h(ToggleGroup, { size: 'xs', label, options }), h(TextField, { size: 'sm', label })]
+    const read = async (render) => {
+      await mount(render)
+      await frames()
+      return [...document.querySelectorAll('[data-scope="toggle-group"][data-part="root"], .opus-field-control')].map(control =>
+        `${control.offsetHeight}px with ${getComputedStyle(control).padding}`).join(', ')
+    }
+    const measured = { page: await read(() => h('div', controls())) }
+    for (const name of Object.keys(panels)) measured[name] = await read(() => panels[name](controls))
+    return measured
+  },
+  /** The room before the first and after the last button of a number control that is wider than its content. */
+  async stretched(width) {
+    const subject = await mount(() => h(SpinButton, { label, min: '0', max: '9', modelValue: '1', style: { width: `${width}px` } }))
+    const [root, first, last] = ['[data-part="root"]', '[data-part="decrement"]', '[data-part="increment"]'].map(part => box(subject.querySelector(part)))
+    return { width: root.right - root.left, before: first.left - root.left, after: root.right - last.right }
+  },
+  /** How the arrow of a popover stands in every frame while the popover opens at a side. */
+  async arrow(side) {
+    await mount(() => h('div', { style: 'position: fixed; inset: 50% auto auto 50%' }, [h(Popover, { side, triggerLabel: 'Open', title: label })]))
+    document.querySelector('#subject [data-part="trigger"]').click()
+    return framesOf(600, () => {
+      const arrow = document.querySelector('[data-part="arrow"][data-side]')
+      return arrow && `${arrow.dataset.side} ${getComputedStyle(arrow).rotate}`
+    })
+  },
+  /** Where the panel of a menubar stands in every frame while the next menu takes over. */
+  async switched() {
+    const items = ['File', 'Edit', 'View', 'Help'].flatMap(id => [{ id, label: id, parentID: null }, { id: `${id}-1`, label: `${id} something`, parentID: id }])
+    await mount(() => h(Menubar, { label, items }))
+    const press = index => document.querySelectorAll('[role="menubar"] > [role="menuitem"]')[index].click()
+    const left = () => document.querySelector('[data-part="sub-content"][data-state="open"] .opus-overlay-part-frame')?.getBoundingClientRect().left
+    press(0)
+    const before = (await framesOf(500, left)).at(-1)
+    press(3)
+    return { before, after: await framesOf(600, left) }
+  },
+  /** What a list of ten rows hides although the window has room for all of them. */
+  async hidden(name) {
+    const ids = Array.from({ length: 10 }, (_, index) => `r${index}`)
+    await mount(() => name === 'menu'
+      ? h(MenuButton, { ...shown, label, items: ids.map(id => ({ id, label: id, parentID: null })) })
+      : h(Select, { ...shown, label, options: ids.map(value => ({ value, label: value })) }))
+    await frames()
+    return Math.max(...[...document.querySelectorAll('.opus-overlay-part-frame, .opus-overlay-part-frame *')].map(element => element.scrollHeight - element.clientHeight))
+  },
   /** A container of 237 pixels, the width of a default inspector section, and the unit at the end of a field inside it. */
   async held(name) {
     const field = () => h(TextField, { label, size: 'xs', modelValue: '10' }, { trailing: () => h('span', { id: 'unit' }, 'mm') })
@@ -162,8 +251,9 @@ window.opusLayout = {
   /** The height of one row of a control at a size. */
   async height(name, size) {
     const [render, row] = sized[name]
-    const subject = await mount(() => render({ size }), 'inline-size: 700px')
-    return subject.querySelector(row).getBoundingClientRect().height
+    await mount(() => render({ size }), 'inline-size: 700px')
+    // An opening popup is drawn a little smaller, which its layout does not show.
+    return document.querySelector(row).offsetHeight
   },
   /** Every header and body cell of a table with groups and pinned columns, at both ends of its scroll. */
   async columns(kind, change, direction) {

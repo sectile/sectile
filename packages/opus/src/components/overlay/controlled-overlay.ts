@@ -1,4 +1,4 @@
-import { watchAnchorAvailability } from '@sectile/vue/popover'
+import { watchAnchorAvailability, type AnchorElement } from '@sectile/vue/popover'
 import { getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useActionBinding, type ActionSource } from '../headless/action-binding'
 import { overlayRuntime, useOverlay, type OverlayController, type OverlayPort } from './overlay.controller'
@@ -52,7 +52,7 @@ export function useControlledOverlay({ open, requestChange }: ControlledOverlayO
 
   /** A trigger appears, or can be used again, without telling Vue. One that is not rendered yet registers itself. */
   function whenAvailable(display: OverlayPort) {
-    const anchors = display.anchors().filter(anchor => anchor instanceof HTMLElement)
+    const anchors = display.anchors().filter(anchor => anchor instanceof Element) as AnchorElement[]
     return watchAnchorAvailability(anchors, () => { if (display.available()) follow() })
   }
 

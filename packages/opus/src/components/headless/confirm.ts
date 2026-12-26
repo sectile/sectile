@@ -1,9 +1,11 @@
+import type { AnchorElement } from '@sectile/vue/popover'
 import { inject, onScopeDispose, provide, readonly, ref, shallowReadonly, shallowRef, type InjectionKey } from 'vue'
+import { anchorElement } from './action-source'
 
 export interface ConfirmOptions {
   title: string
   description: string
-  trigger?: HTMLElement | null
+  trigger?: AnchorElement | null
 }
 
 export interface ConfirmActionOptions<Input> {
@@ -36,8 +38,7 @@ function createConfirmation() {
 
   function confirm(options: ConfirmOptions, owner: symbol) {
     if (pending || typeof document === 'undefined') return Promise.resolve(false)
-    const focused = document.activeElement
-    const trigger = options.trigger === undefined ? (focused instanceof HTMLElement ? focused : null) : options.trigger
+    const trigger = options.trigger === undefined ? anchorElement(document.activeElement) ?? null : options.trigger
     request.value = { ...options, trigger }
     return new Promise<boolean>(resolve => {
       pending = { owner, resolve }

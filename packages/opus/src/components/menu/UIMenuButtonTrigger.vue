@@ -5,10 +5,12 @@ import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 import UISpinner from '../progress/UISpinner.vue'
+import { useMenuSize } from './menu.context'
 
 defineOptions({ inheritAttrs: false })
-const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartProps & {
-  size?: ControlSize
+const { as, asChild, size, variant = 'outline' } = defineProps<MenuPartProps & {
+  /** The size of the button alone. Without it the button takes the size of its menu, or `md`. */
+  size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
   icon?: Component
   loading?: boolean
@@ -18,11 +20,12 @@ defineSlots<{
   leading?(): unknown
   trailing?(): unknown
 }>()
+const menuSize = useMenuSize()
 </script>
 
 <template>
   <MenuButtonTrigger
-    v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root, { 'aria-busy': loading || undefined })), ...(as === undefined ? {} : { as }) }"
+    v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size: size ?? menuSize() ?? 'md', appearance: variant }).root, { 'aria-busy': loading || undefined })), ...(as === undefined ? {} : { as }) }"
     v-slot="state"
     :as-child="asChild"
   >
