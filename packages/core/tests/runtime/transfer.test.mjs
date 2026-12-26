@@ -63,7 +63,7 @@ test('Transfer rejects complete stale, duplicate, disabled and over-capacity mov
   for (const [event,policies,code] of [
     [{type:'move',from:'source',ids:null},{},'invalid-transfer-event'],
     [{type:'move',from:'source',ids:['a','c']},{},'transfer-item-outside-source'],
-    [{type:'move',from:'source',ids:['a','a']},{},'reorder-tree-ids-duplicate'],
+    [{type:'move',from:'source',ids:['a','a']},{},'reorder-ids-duplicate'],
     [{type:'move',from:'source'},{eligible:id=>id!=='b'},'transfer-target-unavailable'],
     [{type:'move',from:'source'},{canMove:id=>id!=='a'},'transfer-target-unavailable'],
     [{type:'move',from:'source'},{capacity:{target:2}},'transfer-capacity-exceeded'],

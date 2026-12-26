@@ -14,27 +14,47 @@ export interface SequenceReorderState<ID extends StableID = StableID> {
   readonly ids: readonly ID[]
 }
 
+/** Every event moves items before one that stays. An item that moves itself stands for the next one that stays. */
 export type SequenceReorderEvent<ID extends StableID = StableID> =
   | { readonly type: 'move-before'; readonly id: ID; readonly targetID: ID }
   | { readonly type: 'move-after'; readonly id: ID; readonly targetID: ID }
   | { readonly type: 'move-to-start'; readonly id: ID }
   | { readonly type: 'move-to-end'; readonly id: ID }
+  /** Moves the items in the order given, as one change; `null` puts them at the end. */
   | { readonly type: 'move-items'; readonly ids: readonly ID[]; readonly beforeID: ID | null }
+
+export type SequenceReorderItemsMove<ID extends StableID = StableID> =
+  Extract<SequenceReorderEvent<ID>, { readonly type: 'move-items' }>
 
 export type SequenceReorderCommand<ID extends StableID = StableID> = {
   readonly type: 'sequence-order-changed'
+  /** The smallest range that changed. Items that stood together move together. */
   readonly patch: SequencePatch<ID>
 }
 
 export type SequenceReorderUpdate<ID extends StableID = StableID> =
   MachineUpdate<SequenceReorderState<ID>, SequenceReorderCommand<ID>>
 
-export interface TreeReorderState<ID extends StableID = StableID> {
-  readonly nodes: readonly TreeNodeInput<ID>[]
+/**
+ * One place along the items that stay, or the first or last of these places. `stay` keeps the place and names it by an
+ * item that stays, which tells a host where a move before one of its own items goes.
+ */
+export type ReorderStep = 'first' | 'previous' | 'stay' | 'next' | 'last'
+
+/**
+ * `Node` is the record of the caller. The state holds the very objects that it was given and never changes them: one
+ * that goes under another parent is replaced by a new record with all its fields and the new `parentID`. The tree is
+ * read once, so a caller that changes the `parentID` of a record itself hands the nodes in again.
+ */
+export interface TreeReorderState<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> {
+  readonly nodes: readonly Node[]
 }
 
 export interface TreeReorderConstraints {
-  /** Per-call depth bound (root0), not retained in state; omitted means unrestricted. */
+  /**
+   * The deepest level a node may have, where a root has 0. It is asked for on each call and not kept in the state.
+   * The ceilings of a tree hold as well: 1,024 levels and 100,000 nodes, also when this is omitted or larger.
+   */
   readonly maxDepth?: number
 }
 export interface TreeReorderMove<ID extends StableID = StableID> {
@@ -43,6 +63,7 @@ export interface TreeReorderMove<ID extends StableID = StableID> {
 export interface TreeReorderPolicies<ID extends StableID = StableID> extends TreeReorderConstraints {
   /** Roots may reorder, but cannot become children and children cannot become roots. */
   readonly preserveRoots?: boolean
+  /** Asked for every moved node, also when it stays under its parent. */
   readonly canMove?: (move: TreeReorderMove<ID>) => boolean
   /** Direct-child limit. Queried once only when destination membership increases. */
   readonly capacity?: (parentID: ID | null) => number | undefined
@@ -52,22 +73,50 @@ interface CapturedTreePolicies<ID extends StableID> {
   readonly canMove: TreeReorderPolicies<ID>['canMove']; readonly capacity: TreeReorderPolicies<ID>['capacity']
 }
 
+/**
+ * Every event moves nodes under `parentID`, before a child of it that stays, or to the end without `beforeID`.
+ * A child that moves itself stands for the next one that stays.
+ */
 export type TreeReorderEvent<ID extends StableID = StableID> =
   | { readonly type: 'move-node'; readonly id: ID; readonly parentID: ID | null; readonly beforeID?: ID | null }
   /** Moves disjoint subtree roots in supplied order, publishing one atomic update. */
   | { readonly type: 'move-nodes'; readonly ids: readonly ID[]; readonly parentID: ID | null; readonly beforeID?: ID | null }
 
-export type TreeReorderCommand<ID extends StableID = StableID> = {
+export type TreeReorderNodesMove<ID extends StableID = StableID> =
+  Extract<TreeReorderEvent<ID>, { readonly type: 'move-nodes' }>
+
+export type TreeReorderCommand<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> = {
   readonly type: 'tree-order-changed'
-  readonly nodes: readonly TreeNodeInput<ID>[]
+  readonly nodes: readonly Node[]
 }
 
-export type TreeReorderUpdate<ID extends StableID = StableID> =
-  MachineUpdate<TreeReorderState<ID>, TreeReorderCommand<ID>>
+export type TreeReorderUpdate<ID extends StableID = StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>> =
+  MachineUpdate<TreeReorderState<ID, Node>, TreeReorderCommand<ID, Node>>
+
+/**
+ * A step along the siblings, or between levels: `inward` to the end of the sibling before, `outward` to the place
+ * after the parent, `previous-parent` and `next-parent` to the end of the parent's neighbour.
+ */
+export type TreeReorderStep = ReorderStep | 'inward' | 'outward' | 'previous-parent' | 'next-parent'
+
+export interface TreeReorderStepRequest<ID extends StableID = StableID> {
+  readonly move: TreeReorderNodesMove<ID>
+  readonly step: TreeReorderStep
+}
+export interface TreeReorderStepResult<ID extends StableID = StableID> {
+  readonly move: TreeReorderNodesMove<ID>
+  /** False only when the policies refuse every place in the direction; `move` is then the nearest one. */
+  readonly allowed: boolean
+}
 
 interface TreeReorderOwner<ID extends StableID> {
   readonly tree: Tree<ID>
   readonly positions: ReadonlyMap<ID, number>
+}
+/** The moved items in the order asked for, and the one that they go before. */
+interface AdmittedMove<ID extends StableID> {
+  readonly moving: ReadonlySet<ID>
+  readonly beforeID: ID | null
 }
 
 const sequenceReorderOwners = new WeakMap<object, Sequence<StableID>>()
@@ -97,13 +146,11 @@ export function getSequenceReorderOrder<ID extends StableID>(
   return getSequenceReorderOrder(unwrap(tryCreateSequenceReorderState(state.ids)))
 }
 
-/** Borrow source order for a selected cohort; reject IDs outside the current domain. */
-export function getSequenceReorderCohort<ID extends StableID>(state: SequenceReorderState<ID>, ids: readonly NoInfer<ID>[]): readonly ID[] | null {
+/** The given items once each, in the order of the list. Items that are not in the list are left out. */
+export function getSequenceReorderCohort<ID extends StableID>(state: SequenceReorderState<ID>, ids: readonly NoInfer<ID>[]): readonly ID[] {
   const order = getSequenceReorderOrder(state)
-  if (ids.length > order.size) return null
-  const unique = [...new Set<ID>(ids)]
-  for (const id of unique) if (!order.contains(id)) return null
-  return Object.freeze(unique.sort((left, right) => order.indexOf(left)! - order.indexOf(right)!))
+  const present = [...new Set<ID>(ids)].filter(id => order.contains(id))
+  return Object.freeze(present.sort((left, right) => order.indexOf(left)! - order.indexOf(right)!))
 }
 
 export function applySequenceReorderEvent<ID extends StableID>(
@@ -116,84 +163,168 @@ export function applySequenceReorderEvent<ID extends StableID>(
     if (!valid.ok) return transitionFailure(valid)
     sequence = sequenceReorderOwners.get(valid.value) as Sequence<ID>
   }
-  const type = event.type
+  const type = event?.type
   if (type === 'move-items') return moveSequenceItems(state, sequence, event.ids, event.beforeID)
+  if (type !== 'move-before' && type !== 'move-after' && type !== 'move-to-start' && type !== 'move-to-end') return invalidEvent()
   const id = event.id
   const targetID = type === 'move-before' || type === 'move-after' ? event.targetID : null
-  const sourceIndex = sequence.indexOf(id)
-  if (sourceIndex === null) return missingID(id)
-  if (targetID !== null && id === targetID) return createMachineUpdate(state)
-  let destination: number
-  if (type === 'move-to-start') destination = 0
-  else if (type === 'move-to-end') destination = sequence.size - 1
-  else {
-    const targetIndex = sequence.indexOf(targetID as ID)
-    if (targetIndex === null) return missingID(targetID as ID)
-    const postRemovalTarget = targetIndex > sourceIndex ? targetIndex - 1 : targetIndex
-    destination = postRemovalTarget + (type === 'move-after' ? 1 : 0)
-  }
-  const patch = Object.freeze({
-    type: 'move' as const,
-    from: sourceIndex,
-    to: destination,
-    count: 1,
-  })
-  const nextSequence = applySequencePatch(sequence, patch)
-  if (nextSequence === sequence) return createMachineUpdate(state)
-  const next = sequenceReorderState(nextSequence)
-  return createMachineUpdate(next, [{
-    type: 'sequence-order-changed',
-    patch,
-  }])
+  if (!sequence.contains(id)) return missingID(id)
+  if (targetID !== null && !sequence.contains(targetID)) return missingID(targetID)
+  const beforeID = type === 'move-to-start' ? sequence.at(0)
+    : type === 'move-to-end' ? null
+      : type === 'move-before' || targetID === id ? targetID : sequence.at(sequence.indexOf(targetID!)! + 1)
+  return moveSequenceItems(state, sequence, [id], beforeID)
+}
+
+/**
+ * The move of the same items to the next place in a direction, or null where the list ends. `first`, `stay` and `last`
+ * always name a place. A move before one of its own items starts from where that item stands.
+ */
+export function stepSequenceReorder<ID extends StableID>(
+  state: SequenceReorderState<ID>,
+  move: SequenceReorderItemsMove<NoInfer<ID>>,
+  step: ReorderStep,
+): SequenceReorderItemsMove<ID> | null {
+  const order = getSequenceReorderOrder(state)
+  const { ids, beforeID } = move
+  const moving = admitSequenceMove(order, ids, beforeID)
+  if (!moving.ok || moving.value.size === 0) return null
+  const place = stepAmong(order, { moving: moving.value, beforeID }, step)
+  return place === null ? null : Object.freeze({ type: 'move-items' as const, ids, beforeID: place.beforeID })
 }
 
 function moveSequenceItems<ID extends StableID>(
   state: SequenceReorderState<ID>, sequence: Sequence<ID>, ids: readonly ID[], beforeID: ID | null,
 ): Result<SequenceReorderUpdate<ID>> {
-  if (!Array.isArray(ids) || ids.length > sequence.size) return fail('transition-rejection', 'invalid-boundary', 'Too many reordered items or invalid cohort.')
-  const moving = new Set<ID>()
-  for (const id of ids) {
-    if (!sequence.contains(id)) return missingID(id)
-    if (moving.has(id)) return fail('transition-rejection', 'invalid-boundary', 'Each moved item must occur once.')
-    moving.add(id)
+  const admitted = admitSequenceMove(sequence, ids, beforeID)
+  if (!admitted.ok) return admitted
+  const moving = admitted.value, count = moving.size
+  const [firstID] = moving
+  if (firstID === undefined) return createMachineUpdate(state)
+  const anchor = placeAmong(sequence, { moving, beforeID })
+  const from = sequence.indexOf(firstID)!
+  let together = true, offset = 0
+  for (const id of moving) if (sequence.at(from + offset++) !== id) { together = false; break }
+  let patch: SequencePatch<ID>
+  if (together) {
+    const to = anchor > from ? anchor - count : anchor
+    if (to === from) return createMachineUpdate(state)
+    patch = Object.freeze({ type: 'move' as const, from, to, count })
+  } else {
+    const order: ID[] = []
+    for (let index = 0; index <= sequence.size; index += 1) {
+      if (index === anchor) for (const id of moving) order.push(id)
+      const id = sequence.at(index)
+      if (id !== null && !moving.has(id)) order.push(id)
+    }
+    // Items that stood apart now stand together, so at least two places differ.
+    let start = 0, end = order.length
+    while (order[start] === sequence.at(start)) start += 1
+    while (order[end - 1] === sequence.at(end - 1)) end -= 1
+    patch = Object.freeze({ type: 'splice' as const, index: start, deleteCount: end - start, inserted: Object.freeze(order.slice(start, end)) })
   }
-  if (beforeID !== null) {
-    if (!sequence.contains(beforeID)) return missingID(beforeID)
-    if (moving.has(beforeID)) return fail('transition-rejection', 'invalid-boundary', 'The insertion anchor must not be a moved item.')
-  }
-  if (moving.size === 0) return createMachineUpdate(state)
-  const inserted: ID[] = []
-  for (const id of sequence.ids) {
-    if (id === beforeID) for (const moved of moving) inserted.push(moved)
-    if (!moving.has(id)) inserted.push(id)
-  }
-  if (beforeID === null) for (const moved of moving) inserted.push(moved)
-  if (inserted.every((id, index) => id === sequence.at(index))) return createMachineUpdate(state)
-  const patch = Object.freeze({ type: 'splice' as const, index: 0, deleteCount: sequence.size, inserted: Object.freeze(inserted) })
   const next = sequenceReorderState(applySequencePatch(sequence, patch))
   return createMachineUpdate(next, [{ type: 'sequence-order-changed', patch }])
 }
 
-export function createTreeReorderState<ID extends StableID>(
-  nodes: readonly TreeNodeInput<ID>[],
-  constraints?: TreeReorderConstraints,
-): TreeReorderState<ID> {
-  return unwrap(tryCreateTreeReorderState(nodes, constraints))
+function admitSequenceMove<ID extends StableID>(order: Sequence<ID>, ids: readonly ID[], beforeID: ID | null): Result<ReadonlySet<ID>> {
+  if (beforeID !== null && !order.contains(beforeID)) return missingID(beforeID)
+  return captureMovedIDs(ids, order.size, id => order.contains(id))
 }
 
-export function tryCreateTreeReorderState<ID extends StableID>(
-  nodes: readonly TreeNodeInput<ID>[],
+/** Reads each moved ID once, and refuses more of them than there are, unknown ones and repeated ones. */
+function captureMovedIDs<ID extends StableID>(ids: readonly ID[], size: number, has: (id: ID) => boolean): Result<ReadonlySet<ID>> {
+  if (!Array.isArray(ids)) return invalidEvent()
+  const count = ids.length
+  if (!Number.isSafeInteger(count) || count < 0) return invalidEvent()
+  if (count > size) return fail('transition-rejection', 'reorder-ids-duplicate', 'A move cannot contain more items than there are.', { count })
+  const moving = new Set<ID>()
+  for (let index = 0; index < count; index += 1) {
+    const id = ids[index]!
+    if (!has(id)) return missingID(id)
+    if (moving.has(id)) return fail('transition-rejection', 'reorder-ids-duplicate', 'Each moved item must occur once.', { id })
+    moving.add(id)
+  }
+  return ok(moving)
+}
+
+/** The nearest item from `index` in one direction that does not move. */
+function nearestStaying<ID extends StableID>(order: Sequence<ID>, index: number, direction: 1 | -1, moving: ReadonlySet<ID>): number {
+  let at = index
+  for (let id = order.at(at); id !== null && moving.has(id); id = order.at(at)) at += direction
+  return at
+}
+
+/** The index of the item that stays and comes after the place, or the size at the end. */
+function placeAmong<ID extends StableID>(order: Sequence<ID>, { moving, beforeID }: AdmittedMove<ID>): number {
+  return beforeID === null ? order.size : nearestStaying(order, order.indexOf(beforeID)!, 1, moving)
+}
+
+function stepAmong<ID extends StableID>(order: Sequence<ID>, move: AdmittedMove<ID>, step: ReorderStep): { readonly beforeID: ID | null } | null {
+  if (step === 'last') return { beforeID: null }
+  if (step === 'first') return { beforeID: order.at(nearestStaying(order, 0, 1, move.moving)) }
+  const place = placeAmong(order, move)
+  if (step === 'stay') return { beforeID: order.at(place) }
+  if (step === 'previous') {
+    const beforeID = order.at(nearestStaying(order, place - 1, -1, move.moving))
+    return beforeID === null ? null : { beforeID }
+  }
+  return step !== 'next' || place >= order.size ? null : { beforeID: order.at(nearestStaying(order, place + 1, 1, move.moving)) }
+}
+
+export function createTreeReorderState<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  nodes: readonly (Node & TreeNodeInput<ID>)[],
   constraints?: TreeReorderConstraints,
-): Result<TreeReorderState<ID>> {
-  if (constraints !== undefined && (constraints === null || typeof constraints !== 'object' || Array.isArray(constraints))) return fail('construction', 'invalid-boundary', 'Tree constraints require a record.')
+): TreeReorderState<ID, Node> {
+  return unwrap(tryCreateTreeReorderState<ID, Node>(nodes, constraints))
+}
+
+export function tryCreateTreeReorderState<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  nodes: readonly (Node & TreeNodeInput<ID>)[],
+  constraints?: TreeReorderConstraints,
+): Result<TreeReorderState<ID, Node>> {
+  return treeOf<ID, Node>(nodes, constraints)
+}
+
+/**
+ * Takes the nodes that the caller holds now. While every node keeps its place, the hierarchy stays the same object and
+ * only the records are taken over, so a host can tell that a move in progress still fits. The same records give the same
+ * state. O(n).
+ */
+export function synchronizeTreeReorderState<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  state: TreeReorderState<ID, Node>,
+  nodes: readonly (Node & TreeNodeInput<ID>)[],
+  constraints?: TreeReorderConstraints,
+): Result<TreeReorderState<ID, Node>> {
+  const owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
+  if (owner === undefined || nodes.length !== state.nodes.length) return tryCreateTreeReorderState<ID, Node>(nodes, constraints)
+  let same = true
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index]
+    if (node === undefined || owner.positions.get(node.id) !== index || owner.tree.parentOf(node.id) !== node.parentID) {
+      return tryCreateTreeReorderState<ID, Node>(nodes, constraints)
+    }
+    same &&= node === state.nodes[index]
+  }
+  const next = treeOf<ID, Node>(nodes, constraints, owner)
+  return next.ok && same ? ok(state) : next
+}
+
+/** `known` is what an earlier state with the same places worked out. */
+function treeOf<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  nodes: readonly Node[],
+  constraints: TreeReorderConstraints | undefined,
+  known?: TreeReorderOwner<ID>,
+): Result<TreeReorderState<ID, Node>> {
+  if (constraints !== undefined && (constraints === null || typeof constraints !== 'object' || Array.isArray(constraints))) return fail('construction', 'invalid-reorder-policy', 'Tree constraints require a record.')
   const maxDepth = constraints?.maxDepth
-  if (maxDepth !== undefined && (!Number.isSafeInteger(maxDepth) || maxDepth < 0)) return fail('construction', 'invalid-boundary', 'Maximum tree depth must be a nonnegative safe integer.')
-  const tree = tryCreateTree(nodes)
+  if (maxDepth !== undefined && (!Number.isSafeInteger(maxDepth) || maxDepth < 0)) return fail('construction', 'invalid-reorder-policy', 'Maximum tree depth must be a nonnegative safe integer.')
+  const tree = known === undefined ? tryCreateTree<ID>(nodes) : ok(known.tree)
   if (!tree.ok) return tree
   if (maxDepth !== undefined) for (const id of tree.value.preorder().ids) {
     if (tree.value.depthOf(id)! > maxDepth) return fail('construction', 'reorder-tree-depth-exceeded', 'Hierarchy exceeds maximum tree depth.', { id, maxDepth })
   }
-  return ok(treeReorderState(freezeNodes(nodes), tree.value))
+  return ok(treeReorderState<ID, Node>(Object.isFrozen(nodes) ? nodes : Object.freeze([...nodes]), tree.value, known?.positions))
 }
 
 /** Borrows the retained hierarchy; structural caller states are validated in O(n). */
@@ -202,7 +333,7 @@ export function getTreeReorderHierarchy<ID extends StableID>(
 ): Tree<ID> {
   const owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
   if (owner !== undefined) return owner.tree
-  return getTreeReorderHierarchy(unwrap(tryCreateTreeReorderState(state.nodes)))
+  return getTreeReorderHierarchy(unwrap(tryCreateTreeReorderState<ID>(state.nodes)))
 }
 
 /** Advisory admission only; commit rechecks policy. Borrows canonical indexes without building a next Tree. */
@@ -211,29 +342,18 @@ export function canMoveTreeReorderNode<ID extends StableID>(
   event: Extract<TreeReorderEvent<NoInfer<ID>>, { readonly type: 'move-node' }>,
   policies?: TreeReorderPolicies<NoInfer<ID>>,
 ): boolean {
-  let policy: CapturedTreePolicies<ID> | undefined
-  if (policies !== undefined) {
-    const captured = captureTreePolicies(policies); if (!captured.ok) return false
-    policy = captured.value
-  }
-  let owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
-  if (owner === undefined) {
-    const valid = tryCreateTreeReorderState(state.nodes); if (!valid.ok) return false
-    owner = treeReorderOwners.get(valid.value) as TreeReorderOwner<ID>
-  }
-  const { id, parentID, beforeID = null } = event
-  return checkTreeNodeMove(owner.tree, id, parentID, beforeID, policy).ok
+  const { id, parentID, beforeID } = event
+  return canMoveNodes(state, { type: 'move-nodes', ids: [id], parentID, beforeID: beforeID ?? null }, policies)
 }
 
-/** Normalize a selected cohort in preorder, excluding selected descendants of selected roots. */
-export function getTreeReorderCohort<ID extends StableID>(state: TreeReorderState<ID>, ids: readonly NoInfer<ID>[]): readonly ID[] | null {
-  const tree = getTreeReorderHierarchy(state)
-  if (ids.length > tree.size) return null
-  const intervals = sortedSubtreeIntervals(tree, ids)
-  if (intervals === null) return null
+/**
+ * The given nodes once each, in tree order, without those that a given ancestor takes along. Nodes that are not in the
+ * tree are left out.
+ */
+export function getTreeReorderCohort<ID extends StableID>(state: TreeReorderState<ID>, ids: readonly NoInfer<ID>[]): readonly ID[] {
   const roots: ID[] = []
   let end = 0
-  for (const entry of intervals) {
+  for (const entry of sortedSubtreeIntervals(getTreeReorderHierarchy(state), new Set<ID>(ids))) {
     if (entry.start < end) continue
     roots.push(entry.id)
     end = entry.endExclusive
@@ -244,209 +364,191 @@ export function getTreeReorderCohort<ID extends StableID>(state: TreeReorderStat
 /** Advisory batch admission with no next-tree construction. */
 export function canMoveTreeReorderNodes<ID extends StableID>(
   state: TreeReorderState<ID>,
-  event: Extract<TreeReorderEvent<NoInfer<ID>>, { readonly type: 'move-nodes' }>,
+  event: TreeReorderNodesMove<NoInfer<ID>>,
   policies?: TreeReorderPolicies<NoInfer<ID>>,
 ): boolean {
-  const captured = policies === undefined ? ok(undefined) : captureTreePolicies(policies)
-  if (!captured.ok) return false
+  return canMoveNodes(state, event, policies)
+}
+
+function canMoveNodes<ID extends StableID>(state: TreeReorderState<ID>, event: TreeReorderNodesMove<ID>, policies: TreeReorderPolicies<ID> | undefined): boolean {
+  const policy = captureTreePolicies(policies)
+  if (!policy.ok) return false
   const owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
   const tree = owner === undefined ? tryCreateTree(state.nodes) : ok(owner.tree)
-  return tree.ok && checkTreeNodesMove(tree.value, event.ids, event.parentID, event.beforeID ?? null, captured.value).ok
+  return tree.ok && admitTreeMove(tree.value, event, policy.value).ok
 }
 
-export function applyTreeReorderEvent<ID extends StableID>(
+/**
+ * The move of the same nodes to the next place in a direction that the policies allow, or null where there is no
+ * place. Each place is judged as a move from the state, not from the place before it. A step along the siblings and
+ * `inward` name one place; `outward`, `previous-parent` and `next-parent` pass over the ones that are refused.
+ * A move before one of its own nodes starts from where that node stands.
+ */
+export function stepTreeReorder<ID extends StableID>(
   state: TreeReorderState<ID>,
-  event: TreeReorderEvent<ID>,
+  { move, step }: TreeReorderStepRequest<NoInfer<ID>>,
   policies?: TreeReorderPolicies<NoInfer<ID>>,
-): Result<TreeReorderUpdate<ID>> {
-  let policy: CapturedTreePolicies<ID> | undefined
-  if (policies !== undefined) {
-    const captured = captureTreePolicies(policies); if (!captured.ok) return captured
-    policy = captured.value
+): TreeReorderStepResult<ID> | null {
+  const tree = getTreeReorderHierarchy(state), policy = captureTreePolicies(policies)
+  const { ids, parentID } = move
+  const start = admitTreeMove(tree, move)
+  if (!start.ok || start.value.moving.size === 0) return null
+  const { moving } = start.value
+  let refused: TreeReorderNodesMove<ID> | undefined
+  const judge = (parentID: ID | null, beforeID: ID | null): TreeReorderStepResult<ID> | undefined => {
+    const next: TreeReorderNodesMove<ID> = Object.freeze({ type: 'move-nodes', ids, parentID, beforeID })
+    if (policy.ok && admitTreeMove(tree, next, policy.value).ok) return Object.freeze({ move: next, allowed: true })
+    refused ??= next
+    return undefined
   }
-  let owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
-  let canonicalState = state
-  if (owner === undefined) {
-    const valid = tryCreateTreeReorderState(state.nodes)
-    if (!valid.ok) return transitionFailure(valid)
-    canonicalState = valid.value
-    owner = treeReorderOwners.get(canonicalState) as TreeReorderOwner<ID>
-  }
-  if (event.type === 'move-nodes') {
-    return moveTreeNodes(state, canonicalState, owner, event.ids, event.parentID, event.beforeID ?? null, policy)
-  }
-  const { tree, positions } = owner
-  const id = event.id
-  const parentID = event.parentID
-  const beforeID = event.beforeID ?? null
-  const allowed = checkTreeNodeMove(tree, id, parentID, beforeID, policy)
-  if (!allowed.ok) return allowed
-  if (beforeID === id) return createMachineUpdate(state)
-
-  const sourceIndex = positions.get(id)!
-  const nodes = [...canonicalState.nodes]
-  nodes.splice(sourceIndex, 1)
-  let destination: number
-  if (beforeID !== null) {
-    destination = postRemovalIndex(positions.get(beforeID)!, sourceIndex)
+  const siblings = childrenUnder(tree, parentID)
+  let found: TreeReorderStepResult<ID> | undefined
+  if (step === 'inward') {
+    const before = siblings.at(nearestStaying(siblings, placeAmong(siblings, start.value) - 1, -1, moving))
+    if (before !== null) found = judge(before, null)
+  } else if (step === 'outward') {
+    for (let parent = parentID; parent !== null && found === undefined; parent = tree.parentOf(parent)) {
+      const above = tree.parentOf(parent), order = childrenUnder(tree, above)
+      found = judge(above, order.at(nearestStaying(order, order.indexOf(parent)! + 1, 1, moving)))
+    }
+  } else if (step === 'previous-parent' || step === 'next-parent') {
+    if (parentID !== null) {
+      const order = childrenUnder(tree, tree.parentOf(parentID)), direction = step === 'next-parent' ? 1 : -1
+      for (let index = order.indexOf(parentID)! + direction; found === undefined; index += direction) {
+        index = nearestStaying(order, index, direction, moving)
+        const parent = order.at(index)
+        if (parent === null) break
+        found = judge(parent, null)
+      }
+    }
   } else {
-    const siblings = parentID === null ? tree.roots : tree.childrenOf(parentID)!
-    let lastSibling = siblings.at(siblings.size - 1)
-    if (lastSibling === id) lastSibling = siblings.at(siblings.size - 2)
-    if (lastSibling !== null) {
-      destination = postRemovalIndex(positions.get(lastSibling)!, sourceIndex) + 1
-    } else if (parentID === null) {
-      destination = nodes.length
-    } else {
-      destination = postRemovalIndex(positions.get(parentID)!, sourceIndex) + 1
-    }
+    const place = stepAmong(siblings, start.value, step)
+    if (place !== null) found = judge(parentID, place.beforeID)
   }
-  if (destination === sourceIndex && tree.parentOf(id) === parentID) {
-    return createMachineUpdate(state)
-  }
-  nodes.splice(destination, 0, Object.freeze({ id, parentID }))
-  Object.freeze(nodes)
-  const nextTree = tryCreateTree(nodes)
-  if (!nextTree.ok) return transitionFailure(nextTree)
-  const next = treeReorderState(nodes, nextTree.value)
-  return createMachineUpdate(next, [{ type: 'tree-order-changed', nodes: next.nodes }])
+  return found ?? (refused === undefined ? null : Object.freeze({ move: refused, allowed: false }))
 }
 
-function moveTreeNodes<ID extends StableID>(
-  original: TreeReorderState<ID>,
-  canonical: TreeReorderState<ID>,
-  owner: TreeReorderOwner<ID>,
-  ids: readonly ID[],
-  parentID: ID | null,
-  beforeID: ID | null,
-  policy?: CapturedTreePolicies<ID>,
-): Result<TreeReorderUpdate<ID>> {
+export function applyTreeReorderEvent<ID extends StableID, Node extends TreeNodeInput<ID> = TreeNodeInput<ID>>(
+  state: TreeReorderState<ID, Node>,
+  event: TreeReorderEvent<NoInfer<ID>>,
+  policies?: TreeReorderPolicies<NoInfer<ID>>,
+): Result<TreeReorderUpdate<ID, Node>> {
+  const policy = captureTreePolicies(policies)
+  if (!policy.ok) return policy
+  let owner = treeReorderOwners.get(state) as TreeReorderOwner<ID> | undefined
+  let nodes = state.nodes
+  if (owner === undefined) {
+    const valid = tryCreateTreeReorderState<ID, Node>(state.nodes as readonly (Node & TreeNodeInput<ID>)[])
+    if (!valid.ok) return transitionFailure(valid)
+    nodes = valid.value.nodes
+    owner = treeReorderOwners.get(valid.value) as TreeReorderOwner<ID>
+  }
+  const type = event?.type
+  if (type !== 'move-node' && type !== 'move-nodes') return invalidEvent()
+  const ids = type === 'move-nodes' ? event.ids : [event.id]
+  const { parentID, beforeID = null } = event
   const { tree, positions } = owner
-  const admitted = checkTreeNodesMove(tree, ids, parentID, beforeID, policy, true)
+  const admitted = admitTreeMove(tree, { ids, parentID, beforeID }, policy.value, type === 'move-nodes' ? tree.preorder().ids : undefined)
   if (!admitted.ok) return admitted
-  const moving = admitted.value
-  const count = moving.size
-  if (count === 0) return createMachineUpdate(original)
-  const roots: TreeNodeInput<ID>[] = []
-  for (const id of moving) {
-    const source = canonical.nodes[positions.get(id)!]!
-    roots.push(source.parentID === parentID ? source : Object.freeze({ id, parentID }))
-  }
-  const siblings = parentID === null ? tree.roots : tree.childrenOf(parentID)!
-  const first = siblings.indexOf(roots[0]!.id)
-  if (first !== null && roots.every((node, index) => node.parentID === parentID && siblings.at(first + index) === node.id)
-    && (beforeID === null ? first + count === siblings.size : siblings.at(first + count) === beforeID)) {
-    return createMachineUpdate(original)
-  }
+  const { moving, beforeID: anchor } = admitted.value
+  if (moving.size === 0) return createMachineUpdate(state)
+  const siblings = childrenUnder(tree, parentID)
+  let place = (anchor === null ? siblings.size : siblings.indexOf(anchor)!) - moving.size
+  let stays = place >= 0
+  for (const id of moving) if (stays) stays = siblings.at(place++) === id
+  if (stays) return createMachineUpdate(state)
+
   let boundary: number
-  if (beforeID !== null) boundary = positions.get(beforeID)!
+  if (anchor !== null) boundary = positions.get(anchor)!
   else {
-    let last: ID | null = null
-    for (let index = siblings.size - 1; index >= 0; index--) {
-      const id = siblings.at(index)!
-      if (!moving.has(id)) { last = id; break }
+    const last = siblings.at(nearestStaying(siblings, siblings.size - 1, -1, moving))
+    boundary = last !== null ? positions.get(last)! + 1 : parentID === null ? nodes.length : positions.get(parentID)! + 1
+  }
+  const next: Node[] = []
+  for (let index = 0; index <= nodes.length; index += 1) {
+    if (index === boundary) for (const id of moving) {
+      const source = nodes[positions.get(id)!]!
+      next.push(source.parentID === parentID ? source : { ...source, parentID })
     }
-    boundary = last !== null ? positions.get(last)! + 1 : parentID === null ? canonical.nodes.length : positions.get(parentID)! + 1
+    const node = nodes[index]
+    if (node !== undefined && !moving.has(node.id)) next.push(node)
   }
-  const nodes: TreeNodeInput<ID>[] = []
-  for (let index = 0; index <= canonical.nodes.length; index++) {
-    if (index === boundary) for (const root of roots) nodes.push(root)
-    const node = canonical.nodes[index]
-    if (node !== undefined && !moving.has(node.id)) nodes.push(node)
-  }
-  if (nodes.every((node, index) => node.id === canonical.nodes[index]!.id && node.parentID === canonical.nodes[index]!.parentID)) return createMachineUpdate(original)
-  Object.freeze(nodes)
-  const nextTree = tryCreateTree(nodes)
+  const nextTree = tryCreateTree<ID>(Object.freeze(next))
   if (!nextTree.ok) return transitionFailure(nextTree)
-  const next = treeReorderState(nodes, nextTree.value)
-  return createMachineUpdate(next, [{ type: 'tree-order-changed', nodes: next.nodes }])
+  return createMachineUpdate(treeReorderState<ID, Node>(next, nextTree.value), [{ type: 'tree-order-changed', nodes: next }])
 }
 
-function checkTreeNodesMove<ID extends StableID>(
-  tree: Tree<ID>, ids: readonly ID[], parentID: ID | null, beforeID: ID | null, policy?: CapturedTreePolicies<ID>,
-  materializesTree = false,
-): Result<ReadonlySet<ID>> {
-  if (!Array.isArray(ids)) return fail('transition-rejection', 'invalid-boundary', 'Moved roots require an array.')
-  const count = ids.length
-  if (!Number.isSafeInteger(count) || count < 0) return fail('transition-rejection', 'invalid-boundary', 'Moved roots require a safe array length.')
+/** `order` is the tree in preorder, for a caller that walks it anyway; without it only the moved subtrees are sorted. */
+function admitTreeMove<ID extends StableID>(
+  tree: Tree<ID>,
+  { ids, parentID, beforeID = null }: Omit<TreeReorderNodesMove<ID>, 'type'>,
+  policy?: CapturedTreePolicies<ID>,
+  order?: readonly ID[],
+): Result<AdmittedMove<ID>> {
   if (parentID !== null && !tree.has(parentID)) return missingID(parentID)
   if (beforeID !== null && (!tree.has(beforeID) || tree.parentOf(beforeID) !== parentID)) {
     return fail('transition-rejection', 'reorder-tree-sibling-invalid', 'beforeID must identify a sibling under the requested parent.', { beforeID, parentID })
   }
-  if (count > tree.size) {
-    return fail('transition-rejection', 'reorder-tree-ids-duplicate', 'A move cannot contain more roots than the current tree.', { count })
+  const captured = captureMovedIDs(ids, tree.size, id => tree.has(id))
+  if (!captured.ok) return captured
+  const moving = captured.value
+  if (parentID !== null) for (const id of moving) if (isWithinSubtree(tree, id, parentID)) {
+    return fail('transition-rejection', 'reorder-tree-cycle', 'A tree node cannot move below itself or one of its descendants.', { id, parentID })
   }
-  const moving = new Set<ID>()
-  for (let index = 0; index < count; index++) {
-    const id = ids[index]!
-    if (!tree.has(id)) return missingID(id)
-    if (moving.has(id)) return fail('transition-rejection', 'reorder-tree-ids-duplicate', 'Each moved root must occur once.', { id })
-    if (parentID !== null && isWithinSubtree(tree, id, parentID)) {
-      return fail('transition-rejection', 'reorder-tree-cycle', 'A tree node cannot move below itself or one of its descendants.', { id, parentID })
+  if (moving.size > 1) {
+    let selectedEnd = 0
+    for (const id of order ?? sortedSubtreeIntervals(tree, moving).map(interval => interval.id)) {
+      if (!moving.has(id)) continue
+      const interval = tree.subtreeIntervalOf(id)!
+      if (interval.start < selectedEnd) {
+        return fail('transition-rejection', 'reorder-tree-move-overlap', 'Moved roots must not contain one another.', { id })
+      }
+      selectedEnd = interval.endExclusive
     }
-    moving.add(id)
-  }
-  if (beforeID !== null && moving.has(beforeID)) {
-    return fail('transition-rejection', 'reorder-tree-sibling-invalid', 'The insertion anchor must not be a moved root.', { beforeID, parentID })
-  }
-  let selectedEnd = 0
-  const order = materializesTree ? tree.preorder().ids : sortedSubtreeIntervals(tree, moving)!.map(interval => interval.id)
-  for (const id of order) {
-    if (!moving.has(id)) continue
-    const interval = tree.subtreeIntervalOf(id)!
-    if (interval.start < selectedEnd) {
-      return fail('transition-rejection', 'reorder-tree-move-overlap', 'Moved roots must not contain one another.', { id })
-    }
-    selectedEnd = interval.endExclusive
   }
   if (policy !== undefined) {
-    const allowed = checkTreeMove(tree, moving, parentID, policy); if (!allowed.ok) return allowed
+    const allowed = checkTreePolicies(tree, { moving, parentID }, policy)
+    if (!allowed.ok) return allowed
   }
-  return ok(moving)
+  if (beforeID === null) return ok({ moving, beforeID })
+  const siblings = childrenUnder(tree, parentID)
+  return ok({ moving, beforeID: siblings.at(placeAmong(siblings, { moving, beforeID })) })
 }
 
+function childrenUnder<ID extends StableID>(tree: Tree<ID>, parentID: ID | null): Sequence<ID> {
+  return parentID === null ? tree.roots : tree.childrenOf(parentID)!
+}
+
+/** The subtrees of the given nodes in tree order. Nodes that are not in the tree are left out. */
 function sortedSubtreeIntervals<ID extends StableID>(tree: Tree<ID>, ids: Iterable<ID>) {
   const intervals: { readonly id: ID; readonly start: number; readonly endExclusive: number }[] = []
   for (const id of ids) {
     const interval = tree.subtreeIntervalOf(id)
-    if (interval === null) return null
-    intervals.push({ id, ...interval })
+    if (interval !== null) intervals.push({ id, ...interval })
   }
   return intervals.sort((left, right) => left.start - right.start)
 }
 
-function captureTreePolicies<ID extends StableID>(policies: TreeReorderPolicies<ID>): Result<CapturedTreePolicies<ID>> {
-  if (policies === null || typeof policies !== 'object' || Array.isArray(policies)) return fail('transition-rejection', 'invalid-boundary', 'Tree move policies require a record.')
+function captureTreePolicies<ID extends StableID>(policies: TreeReorderPolicies<ID> | undefined): Result<CapturedTreePolicies<ID> | undefined> {
+  if (policies === undefined) return ok(undefined)
+  if (policies === null || typeof policies !== 'object' || Array.isArray(policies)) return fail('transition-rejection', 'invalid-reorder-policy', 'Tree move policies require a record.')
   const { maxDepth, preserveRoots, canMove, capacity } = policies
   if ((maxDepth !== undefined && (!Number.isSafeInteger(maxDepth) || maxDepth < 0))
     || (preserveRoots !== undefined && typeof preserveRoots !== 'boolean')
     || (canMove !== undefined && typeof canMove !== 'function') || (capacity !== undefined && typeof capacity !== 'function')) {
-    return fail('transition-rejection', 'invalid-boundary', 'Invalid tree move depth, root preservation, permission or capacity policy.')
+    return fail('transition-rejection', 'invalid-reorder-policy', 'Invalid tree move depth, root preservation, permission or capacity policy.')
   }
   return ok({ maxDepth, preserveRoots: preserveRoots === true, canMove, capacity })
 }
 
-function checkTreeNodeMove<ID extends StableID>(tree: Tree<ID>, id: ID, parentID: ID | null, beforeID: ID | null,
-  policy: CapturedTreePolicies<ID> | undefined): Result<void> {
-  if (!tree.has(id)) return missingID(id)
-  if (parentID !== null && !tree.has(parentID)) return missingID(parentID)
-  if (parentID !== null && isWithinSubtree(tree, id, parentID)) {
-    return fail('transition-rejection', 'reorder-tree-cycle', 'A tree node cannot move below itself or one of its descendants.', { id, parentID })
-  }
-  if (beforeID === id) return ok(undefined)
-  if (beforeID !== null && (!tree.has(beforeID) || tree.parentOf(beforeID) !== parentID)) {
-    return fail('transition-rejection', 'reorder-tree-sibling-invalid', 'beforeID must identify a sibling under the requested parent.', { beforeID, parentID })
-  }
-  return policy === undefined ? ok(undefined) : checkTreeMove(tree, id, parentID, policy)
-}
-
 /** Preflight borrows canonical depth/child/subtree indexes; no next Tree is built on rejection. */
-function checkTreeMove<ID extends StableID>(tree: Tree<ID>, moved: ID | ReadonlySet<ID>, parentID: ID | null,
-  policy: CapturedTreePolicies<ID>): Result<void> {
+function checkTreePolicies<ID extends StableID>(
+  tree: Tree<ID>, { moving, parentID }: { readonly moving: ReadonlySet<ID>; readonly parentID: ID | null }, policy: CapturedTreePolicies<ID>,
+): Result<void> {
   const nextDepth = parentID === null ? 0 : tree.depthOf(parentID)! + 1
   let incoming = 0
-  const check = (id: ID): Result<void> | undefined => {
-    const previousParentID = tree.parentOf(id) ?? null
+  for (const id of moving) {
+    const previousParentID = tree.parentOf(id)
     if (policy.preserveRoots && (previousParentID === null) !== (parentID === null)) {
       return fail('transition-rejection', 'reorder-tree-move-rejected', 'Move would change root membership.', { id, previousParentID, parentID })
     }
@@ -461,15 +563,12 @@ function checkTreeMove<ID extends StableID>(tree: Tree<ID>, moved: ID | Readonly
       return fail('transition-rejection', 'reorder-tree-move-rejected', 'Move permission was refused.', { id, previousParentID, parentID })
     }
     if (previousParentID !== parentID) incoming++
-    return undefined
   }
-  if (typeof moved === 'object') { for (const id of moved) { const failure = check(id); if (failure) return failure } }
-  else { const failure = check(moved); if (failure) return failure }
   if (incoming > 0 && policy.capacity !== undefined) {
     const capacity = policy.capacity(parentID)
     if (capacity !== undefined) {
-      if (!Number.isSafeInteger(capacity) || capacity < 0) return fail('transition-rejection', 'invalid-boundary', 'Destination capacity must be a nonnegative safe integer.')
-      const size = parentID === null ? tree.roots.size : tree.childrenOf(parentID)!.size
+      if (!Number.isSafeInteger(capacity) || capacity < 0) return fail('transition-rejection', 'invalid-reorder-policy', 'Destination capacity must be a nonnegative safe integer.')
+      const { size } = childrenUnder(tree, parentID)
       if (size + incoming > capacity) return fail('transition-rejection', 'reorder-tree-capacity-exceeded', 'Move would exceed destination capacity.', { parentID, capacity, size, incoming })
     }
   }
@@ -484,20 +583,20 @@ function sequenceReorderState<ID extends StableID>(
   return state
 }
 
-function treeReorderState<ID extends StableID>(
-  nodes: readonly TreeNodeInput<ID>[],
+function treeReorderState<ID extends StableID, Node extends TreeNodeInput<ID>>(
+  nodes: readonly Node[],
   tree: Tree<ID>,
-): TreeReorderState<ID> {
-  const positions = new Map<ID, number>()
-  for (let index = 0; index < nodes.length; index += 1) {
-    positions.set(nodes[index]!.id, index)
-  }
+  positions: ReadonlyMap<ID, number> = positionsOf(nodes),
+): TreeReorderState<ID, Node> {
   const state = Object.freeze({ nodes })
-  treeReorderOwners.set(state, {
-    tree,
-    positions,
-  } as TreeReorderOwner<StableID>)
+  treeReorderOwners.set(state, { tree, positions } as TreeReorderOwner<StableID>)
   return state
+}
+
+function positionsOf<ID extends StableID>(nodes: readonly TreeNodeInput<ID>[]): ReadonlyMap<ID, number> {
+  const positions = new Map<ID, number>()
+  for (let index = 0; index < nodes.length; index += 1) positions.set(nodes[index]!.id, index)
+  return positions
 }
 
 function isWithinSubtree<ID extends StableID>(
@@ -511,10 +610,6 @@ function isWithinSubtree<ID extends StableID>(
     && candidateInterval.start < rootInterval.endExclusive
 }
 
-function postRemovalIndex(index: number, removedIndex: number): number {
-  return index > removedIndex ? index - 1 : index
-}
-
 function missingID<ID extends StableID>(id: ID): Result<never> {
   return fail(
     'transition-rejection',
@@ -524,10 +619,8 @@ function missingID<ID extends StableID>(id: ID): Result<never> {
   )
 }
 
-function freezeNodes<ID extends StableID>(
-  nodes: readonly TreeNodeInput<ID>[],
-): readonly TreeNodeInput<ID>[] {
-  return Object.freeze(nodes.map((node) => Object.freeze({ ...node })))
+function invalidEvent(): Result<never> {
+  return fail('transition-rejection', 'invalid-reorder-event', 'Reorder requires a known move of an array of items.')
 }
 
 function transitionFailure<T>(result: Result<T>): Result<never> {
