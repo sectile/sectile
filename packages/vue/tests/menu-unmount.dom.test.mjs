@@ -121,6 +121,7 @@ for (const [name, label, act, focus, inputMethod] of openings) for (const contro
       assert.equal(requests[1].inputMethod, inputMethod)
       assert.equal(requests[1].trigger, trigger)
       assert.equal(trigger.dataset.state, 'open')
+      assert.equal(trigger.getAttribute('aria-expanded'), 'true')
       assert.equal(document.activeElement, focus === 'trigger' ? trigger : view.probe(focus))
       if (label === 'right click') {
         assert.equal(view.part('content').style.left, '40px')
@@ -129,6 +130,7 @@ for (const [name, label, act, focus, inputMethod] of openings) for (const contro
 
       await view.key(view.probe('first'), 'Escape')
       assert.equal(view.part('content'), null)
+      assert.equal(trigger.getAttribute('aria-expanded'), 'false')
       assert.equal(document.activeElement, trigger)
       act(view)
       await settle()

@@ -1,6 +1,6 @@
 import {
   createPopupTriggerGroup, type PopoverHover, type PopupOpenChangeRequestHandler, type PopupTriggerGroup,
-  type PopupTriggerMethod, type PopupTriggerTarget,
+  type PopupTriggerMethod, type PopupTriggerTarget, type PopupTriggerTimingOptions,
 } from '@sectile/dom/popover'
 import { onScopeDispose, readonly, shallowRef, watch, type Ref } from 'vue'
 
@@ -52,35 +52,27 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
   const active = shallowRef<PopupTriggerTarget<Value>>()
   const method = shallowRef<PopupTriggerMethod>()
   const triggers = new Map<Value, { binding: PopupTriggerBinding; element?: HTMLElement; unbind?: () => void }>()
-  let contentElement: HTMLElement | undefined
-  let group: PopupTriggerGroup<Value> = connect()
-
-  function connect(): PopupTriggerGroup<Value> {
-    const { openDelay, closeDelay } = timing()
-    const resting = hover()
-    const next = createPopupTriggerGroup<Value>({
-      kind,
+  const presentTiming = (): PopupTriggerTimingOptions => {
+    const { openDelay, closeDelay } = timing(), resting = hover()
+    return {
       ...(openDelay === undefined ? {} : { openDelay }),
       ...(closeDelay === undefined ? {} : { closeDelay }),
       ...(resting === undefined ? {} : { hover: resting }),
-      ...(onOpenChangeRequest === undefined ? {} : { onOpenChangeRequest }),
-      onOpenChange(value, _target, requested) {
-        method.value = requested
-        open.value = value
-        active.value = next.getActive()
-      },
-    })
-    next.setContent(contentElement)
-    for (const [value, entry] of triggers) if (entry.element) entry.unbind = next.register(entry.element, value)
-    next.sync(open.value)
-    return next
+    }
   }
+  const group: PopupTriggerGroup<Value> = createPopupTriggerGroup<Value>({
+    kind,
+    ...presentTiming(),
+    ...(onOpenChangeRequest === undefined ? {} : { onOpenChangeRequest }),
+    onOpenChange(value, _target, requested) {
+      method.value = requested
+      open.value = value
+      active.value = group.getActive()
+    },
+  })
 
   watch(open, (value) => { group.sync(value) }, { flush: 'sync' })
-  watch(() => { const { openDelay, closeDelay } = timing(); return [openDelay, closeDelay, hover()] }, () => {
-    group.disconnect()
-    group = connect()
-  })
+  watch([() => timing().openDelay, () => timing().closeDelay, hover], () => { group.syncTiming(presentTiming()) })
   onScopeDispose(() => { group.disconnect() })
 
   return {
@@ -98,6 +90,8 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
             entry.unbind?.(); delete entry.unbind
             if (next === undefined) { delete entry.element; triggers.delete(value); active.value = group.getActive(); return }
             entry.element = next
+            // The owner may keep a binding while its element leaves and comes back.
+            if (!triggers.has(value)) triggers.set(value, entry)
             entry.unbind = group.register(next, value)
           },
           // Server and first render output; the values never change, so Vue does not patch over the group.
@@ -107,10 +101,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: Po
       triggers.set(value, entry)
       return entry.binding
     },
-    content(instance) {
-      contentElement = element(instance)
-      group.setContent(contentElement)
-    },
+    content(instance) { group.setContent(element(instance)) },
     close() {
       open.value = false
     },

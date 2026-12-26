@@ -3,19 +3,14 @@ import {
   defineComponent,
   h,
   mergeProps,
-  shallowRef,
-  watch,
   type PropType,
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import {
-  createToggleButtonController,
-  getToggleButtonAttributes,
-  type ToggleButtonController,
-} from '@sectile/dom/toggle-button'
+import { createToggleButtonController, type ToggleButtonEvent, type ToggleButtonState } from '@sectile/core/toggle-button'
+import { getToggleButtonAttributes } from '@sectile/dom/toggle-button'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useValueControl } from './internal/value-control.js'
 
 export interface ToggleButtonProps {
   readonly modelValue?: boolean
@@ -30,15 +25,6 @@ export interface ToggleButtonSlotProps {
   readonly pressed: boolean
   readonly disabled: boolean
   readonly: boolean
-}
-
-interface ToggleButtonControllerProps {
-  readonly disabled: boolean
-  readonly: boolean
-}
-
-interface ToggleButtonEmit {
-  (event: 'update:modelValue', value: boolean): void
 }
 
 export const ToggleButton = defineComponent({
@@ -59,42 +45,30 @@ export const ToggleButton = defineComponent({
     default: (props: ToggleButtonSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, emit, slots }) {
-    const controlled = useControlledStateInvariant('ToggleButton', 'modelValue', () => props.modelValue)
-    const controller = shallowRef(createController(
-      controlled,
-      controlled ? props.modelValue as boolean : props.defaultValue,
-      props,
-      emit,
-    ))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const refresh = (): void => { snapshot.value = controller.value.getSnapshot() }
-    const rebuild = (): void => {
-      const pressed = controlled ? props.modelValue as boolean : snapshot.value.state.pressed
-      controller.value = createController(controlled, pressed, props, emit)
-      refresh()
-    }
-
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const result = controller.value.syncControlledValue(value)
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
+    const { state, send } = useValueControl<ToggleButtonState, ToggleButtonEvent, boolean>({
+      name: ['ToggleButton', 'modelValue'],
+      read: () => props.modelValue,
+      initial: props.defaultValue,
+      flags: () => props,
+      create: (pressed, controlled, interaction) => createToggleButtonController({
+        ...(controlled ? { pressed } : { defaultPressed: pressed }),
+        ...interaction,
+        onPressedChange: (next) => { emit('update:modelValue', next) },
+      }),
     })
-    watch([() => props.disabled, () => props.readonly], rebuild)
 
     const slotProps = computed<ToggleButtonSlotProps>(() => Object.freeze({
-      pressed: snapshot.value.state.pressed,
+      pressed: state.value.pressed,
       disabled: props.disabled,
       readonly: props.readonly,
     }))
-    const attributes = computed(() => getToggleButtonAttributes(snapshot.value.state, {
+    const attributes = computed(() => getToggleButtonAttributes(state.value, {
       disabled: props.disabled,
       readOnly: props.readonly,
       native: true,
     }))
     const handleClick = (event: MouseEvent): void => {
-      if (event.defaultPrevented) return
-      if (controller.value.handleEvent('toggle')) refresh()
+      if (!event.defaultPrevented) send('toggle')
     }
 
     return (): VNodeChild => h(Primitive, mergeProps(
@@ -113,19 +87,3 @@ export const ToggleButton = defineComponent({
 })
 
 export type ToggleButtonValueChangeHandler = (value: boolean) => void
-
-function createController(
-  controlled: boolean,
-  pressed: boolean,
-  props: ToggleButtonControllerProps,
-  emit: ToggleButtonEmit,
-): ToggleButtonController {
-  const result = createToggleButtonController({
-    ...(controlled ? { pressed } : { defaultPressed: pressed }),
-    disabled: props.disabled,
-    readOnly: props.readonly,
-    onPressedChange: (next) => emit('update:modelValue', next),
-  })
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
-}

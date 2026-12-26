@@ -224,19 +224,47 @@ for (const family of families) {
   })
 
   test(`${family.scope}: a controlled root follows only its open prop`, async () => {
-    const open = ref(false)
-    const { events, listeners } = recorder()
-    const view = await mount(() => h(Root, { ...props, open: open.value, position: false, ...listeners }, {
-      default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: family.body })],
-    }))
-    family.open(view)
-    await settle()
-    assert.equal(expanded(view), 'false')
-    assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
-    open.value = true
-    await settle()
-    assert.equal(expanded(view), 'true')
-    view.dispose()
+    for (const unmountOnExit of [false, true]) {
+      const open = ref(false)
+      const { events, listeners } = recorder()
+      const view = await mount(() => h(Root, { ...props, open: open.value, unmountOnExit, position: false, ...listeners }, {
+        default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: family.body })],
+      }))
+      family.open(view)
+      await settle()
+      assert.equal(expanded(view), 'false')
+      assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
+      for (const next of [true, false, true]) {
+        open.value = next
+        await settle()
+        assert.equal(expanded(view), String(next))
+      }
+      view.dispose()
+    }
+  })
+
+  test(`${family.scope}: a popup that is disabled while it is open can still be closed, and does not open again`, async () => {
+    for (const way of ['escape', 'request']) {
+      const disabled = ref(false), root = ref()
+      const { events, listeners } = recorder()
+      const view = await mount(() => h(Root, { ...props, ref: root, defaultOpen: true, disabled: disabled.value, position: false, ...listeners }, {
+        default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: family.body })],
+      }))
+      disabled.value = true
+      await settle()
+      assert.equal(expanded(view), 'true')
+      if (way === 'request') root.value.requestClose()
+      else view.part('content').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await settle()
+      assert.equal(expanded(view), 'false', way)
+      assert.deepEqual(events, [`request:false:${way === 'escape' ? 'escape' : 'programmatic'}`, 'update:false', 'afterClose'])
+      events.length = 0
+      family.open(view)
+      await settle()
+      assert.equal(expanded(view), 'false')
+      assert.deepEqual(events, [])
+      view.dispose()
+    }
   })
 
   test(`${family.scope}: references name only mounted parts`, async () => {

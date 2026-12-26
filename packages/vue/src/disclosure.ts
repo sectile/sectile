@@ -5,22 +5,16 @@ import {
   inject,
   mergeProps,
   provide,
-  shallowRef,
-  watch,
   type ComputedRef,
   type PropType,
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import {
-  createDisclosureController,
-  getDisclosureContentAttributes,
-  getDisclosureTriggerAttributes,
-  type DisclosureController,
-} from '@sectile/dom/disclosure'
+import { createDisclosureController, type DisclosureEvent, type DisclosureState } from '@sectile/core/disclosure'
+import { getDisclosureContentAttributes, getDisclosureTriggerAttributes } from '@sectile/dom/disclosure'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostID } from './host-provider.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useValueControl } from './internal/value-control.js'
 import { triggerDisabledAttributes } from './internal/part-contract.js'
 import {
   conditionalPresenceProps,
@@ -67,15 +61,6 @@ interface DisclosureContext {
   open(): void
 }
 
-interface DisclosureControllerProps {
-  readonly disabled: boolean
-  readonly: boolean
-}
-
-interface DisclosureEmit {
-  (event: 'update:modelValue', value: boolean): void
-}
-
 const disclosureContextKey = Symbol('SectileDisclosure')
 
 export const DisclosureRoot = defineComponent({
@@ -97,43 +82,28 @@ export const DisclosureRoot = defineComponent({
     default: (props: DisclosureSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, emit, slots }) {
-    const controlled = useControlledStateInvariant('DisclosureRoot', 'modelValue', () => props.modelValue)
     const generatedId = useHostID()
     const contentID = props.contentID ?? `sectile-disclosure-${generatedId}`
-    const controller = shallowRef(createController(
-      controlled,
-      controlled ? props.modelValue as boolean : props.defaultValue,
-      props,
-      emit,
-    ))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const refresh = (): void => { snapshot.value = controller.value.getSnapshot() }
-    const rebuild = (): void => {
-      const open = controlled ? props.modelValue as boolean : snapshot.value.state.open
-      controller.value = createController(controlled, open, props, emit)
-      refresh()
-    }
-
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const result = controller.value.syncControlledValue(value)
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
+    const { state, send } = useValueControl<DisclosureState, DisclosureEvent, boolean>({
+      name: ['DisclosureRoot', 'modelValue'],
+      read: () => props.modelValue,
+      initial: props.defaultValue,
+      flags: () => props,
+      create: (open, controlled, interaction) => createDisclosureController({
+        ...(controlled ? { open } : { defaultOpen: open }),
+        ...interaction,
+        onOpenChange: (next) => { emit('update:modelValue', next) },
+      }),
     })
-    watch([() => props.disabled, () => props.readonly], rebuild)
 
     const slotProps = computed<DisclosureSlotProps>(() => Object.freeze({
-      open: snapshot.value.state.open,
+      open: state.value.open,
       disabled: props.disabled,
       readonly: props.readonly,
     }))
-    const toggle = (): void => {
-      if (controller.value.handleEvent('toggle')) refresh()
-    }
-    const open = (): void => {
-      if (controller.value.handleEvent('open')) refresh()
-    }
-    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentID, toggle, open })
+    provide<DisclosureContext>(disclosureContextKey, {
+      slotProps, contentID, toggle: () => { send('toggle') }, open: () => { send('open') },
+    })
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -231,20 +201,4 @@ function useDisclosureContext(part: string): DisclosureContext {
   const context = inject<DisclosureContext>(disclosureContextKey)
   if (context === undefined) throw new TypeError(`${part} must be used inside DisclosureRoot.`)
   return context
-}
-
-function createController(
-  controlled: boolean,
-  open: boolean,
-  props: DisclosureControllerProps,
-  emit: DisclosureEmit,
-): DisclosureController {
-  const result = createDisclosureController({
-    ...(controlled ? { open } : { defaultOpen: open }),
-    disabled: props.disabled,
-    readOnly: props.readonly,
-    onOpenChange: (next) => emit('update:modelValue', next),
-  })
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
 }

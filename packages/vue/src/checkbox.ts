@@ -6,19 +6,15 @@ import {
   mergeProps,
   provide,
   shallowRef,
-  watch,
   type ComputedRef,
   type PropType,
   type SlotsType,
   type VNodeChild,
 } from 'vue'
 import {
-  createCheckboxController,
-  getCheckboxAttributes,
-  getCheckboxInputAttributes,
-  type CheckboxController,
-  type CheckboxValue as DOMCheckboxValue,
-} from '@sectile/dom/checkbox'
+  createCheckboxController, type CheckboxEvent, type CheckboxState, type CheckboxValue as DOMCheckboxValue,
+} from '@sectile/core/checkbox'
+import { getCheckboxAttributes, getCheckboxInputAttributes } from '@sectile/dom/checkbox'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
@@ -28,7 +24,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useValueControl } from './internal/value-control.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -64,15 +60,6 @@ interface CheckboxContext {
   readonly partContract: PartContract
 }
 
-interface CheckboxControllerProps {
-  readonly disabled: boolean
-  readonly: boolean
-}
-
-interface CheckboxEmit {
-  (event: 'update:modelValue', value: CheckboxValue): void
-}
-
 const checkboxContextKey = Symbol('SectileCheckbox')
 
 export const CheckboxRoot = defineComponent({
@@ -101,26 +88,17 @@ export const CheckboxRoot = defineComponent({
     const flags = useFormControlFlags(props)
     const rootElement = shallowRef<HTMLElement | null>(null)
     const inputElement = shallowRef<HTMLInputElement | null>(null)
-    const controlled = useControlledStateInvariant('CheckboxRoot', 'modelValue', () => props.modelValue)
-    const initialValue = controlled ? props.modelValue as CheckboxValue : props.defaultValue
-    const controller = shallowRef(createController(
-      controlled,
-      controlled ? props.modelValue as CheckboxValue : props.defaultValue,
-      { ...props, ...flags.value },
-      emit,
-    ))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-
-    const refresh = (): void => {
-      snapshot.value = controller.value.getSnapshot()
-    }
-    const rebuild = (): void => {
-      const value = controlled
-        ? props.modelValue as CheckboxValue
-        : fromDOMValue(snapshot.value.state.checked)
-      controller.value = createController(controlled, value, { ...props, ...flags.value }, emit)
-      refresh()
-    }
+    const { state, send, reset } = useValueControl<CheckboxState, CheckboxEvent, DOMCheckboxValue>({
+      name: ['CheckboxRoot', 'modelValue'],
+      read: () => props.modelValue === undefined ? undefined : toDOMValue(props.modelValue),
+      initial: toDOMValue(props.defaultValue),
+      flags: () => flags.value,
+      create: (value, controlled, interaction) => createCheckboxController({
+        ...(controlled ? { value } : { defaultValue: value }),
+        ...interaction,
+        onValueChange: (next) => { emit('update:modelValue', fromDOMValue(next)) },
+      }),
+    })
     const submissionProps = useFormSubmissionProps({ element: inputElement, capabilities: hiddenInputSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
       root: rootElement,
@@ -129,44 +107,23 @@ export const CheckboxRoot = defineComponent({
         element: inputElement,
         capabilities: hiddenInputSubmissionCapabilities,
       }],
-      reset: () => {
-        queueMicrotask(() => {
-          controller.value = createController(
-            controlled,
-            controlled ? props.modelValue as CheckboxValue : initialValue,
-            { ...props, ...flags.value },
-            emit,
-          )
-          refresh()
-        })
-      },
+      reset,
     })
-
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const result = controller.value.syncControlledValue(toDOMValue(value))
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
-    })
-    watch(
-      [() => flags.value.disabled, () => flags.value.readonly],
-      rebuild,
-    )
 
     const slotProps = computed<CheckboxSlotProps>(() => Object.freeze({
-      checked: fromDOMValue(snapshot.value.state.checked),
-      isChecked: snapshot.value.state.checked === true,
-      isIndeterminate: snapshot.value.state.checked === 'mixed',
+      checked: fromDOMValue(state.value.checked),
+      isChecked: state.value.checked === true,
+      isIndeterminate: state.value.checked === 'mixed',
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
     }))
-    const attributes = computed(() => getCheckboxAttributes(snapshot.value.state, {
+    const attributes = computed(() => getCheckboxAttributes(state.value, {
       disabled: flags.value.disabled,
       readOnly: flags.value.readonly,
       required: flags.value.required,
       native: true,
     }))
-    const inputAttributes = computed(() => getCheckboxInputAttributes(snapshot.value.state, {
+    const inputAttributes = computed(() => getCheckboxInputAttributes(state.value, {
       ...(props.name === undefined ? {} : { name: props.name }),
       value: props.value,
       ...(props.form === undefined ? {} : { form: props.form }),
@@ -178,8 +135,7 @@ export const CheckboxRoot = defineComponent({
     provide<CheckboxContext>(checkboxContextKey, { slotProps, dataState, partContract: part })
 
     const handleClick = (event: MouseEvent): void => {
-      if (event.defaultPrevented) return
-      if (controller.value.handleEvent('toggle')) refresh()
+      if (!event.defaultPrevented) send('toggle')
     }
 
     return (): VNodeChild => {
@@ -261,24 +217,6 @@ export const CheckboxIndicator = defineComponent({
     }
   },
 })
-
-function createController(
-  controlled: boolean,
-  value: CheckboxValue,
-  props: CheckboxControllerProps,
-  emit: CheckboxEmit,
-): CheckboxController {
-  const result = createCheckboxController({
-    ...(controlled ? { value: toDOMValue(value) } : { defaultValue: toDOMValue(value) }),
-    disabled: props.disabled ?? false,
-    readOnly: props.readonly ?? false,
-    onValueChange: (next) => {
-      emit('update:modelValue', fromDOMValue(next))
-    },
-  })
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
-}
 
 function toDOMValue(value: CheckboxValue): DOMCheckboxValue {
   return value === 'indeterminate' ? 'mixed' : value

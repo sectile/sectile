@@ -110,6 +110,42 @@ test('one popover is shared by several triggers and anchors to the active one', 
   assert.equal(host.querySelector('#first'), null)
 })
 
+test('shared triggers keep the open popup through new timing, and a kept binding works for the next element', async () => {
+  const { createPopoverHover, usePopoverTriggers } = await import('../.verification-dist/overlay/popover.js')
+  const host = document.createElement('div'); document.body.append(host)
+  const delay = ref(0), show = ref(true)
+  let triggers
+  const app = createApp({ setup() {
+    triggers = usePopoverTriggers({ hover: () => delay.value === null ? undefined : createPopoverHover({ openDelay: delay.value, closeDelay: 0 }) })
+    // A template may read the binding of a row once and keep it.
+    const kept = triggers.trigger('row')
+    return () => show.value && h('button', { ...kept, id: 'row' })
+  } })
+  app.mount(host)
+  const settle = async () => { await new Promise(resolve => setTimeout(resolve, 5)); for (let turn = 0; turn < 8; turn++) await nextTick() }
+  const button = () => host.querySelector('#row'), read = () => [triggers.open.value, triggers.active.value?.value, button()?.getAttribute('aria-expanded')]
+  const pointer = async type => { button().dispatchEvent(new window.PointerEvent(type, { pointerType: 'mouse' })); await settle() }
+  try {
+    await settle()
+    button().click()
+    delay.value = 1; await settle()
+    assert.deepEqual(read(), [true, 'row', 'true'])
+    button().click(); await settle()
+    assert.deepEqual(read(), [false, 'row', 'false'])
+    show.value = false; await settle()
+    assert.deepEqual(read(), [false, undefined, undefined])
+    show.value = true; await settle()
+    assert.equal(triggers.trigger('row').ref, triggers.trigger('row').ref)
+    await pointer('pointerenter')
+    assert.deepEqual(read(), [true, 'row', 'true'])
+    await pointer('pointerleave')
+    assert.deepEqual(read(), [false, 'row', 'false'])
+    delay.value = null; await settle()
+    await pointer('pointerenter')
+    assert.equal(triggers.open.value, false)
+  } finally { app.unmount(); host.remove() }
+})
+
 test('a hover popover opens from a resting pointer without taking focus and closes after the pointer leaves', async () => {
   const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
   const { createPopoverHover } = await import('../.verification-dist/overlay/popover.js')

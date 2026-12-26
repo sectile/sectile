@@ -6,18 +6,13 @@ import {
   mergeProps,
   provide,
   shallowRef,
-  watch,
   type ComputedRef,
   type PropType,
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import {
-  createSwitchController,
-  getSwitchAttributes,
-  getSwitchInputAttributes,
-  type SwitchController,
-} from '@sectile/dom/switch'
+import { createSwitchController, type SwitchEvent, type SwitchState } from '@sectile/core/switch'
+import { getSwitchAttributes, getSwitchInputAttributes } from '@sectile/dom/switch'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
@@ -26,7 +21,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useValueControl } from './internal/value-control.js'
 
 export interface SwitchRootProps {
   readonly modelValue?: boolean
@@ -57,15 +52,6 @@ interface SwitchContext {
   readonly dataState: ComputedRef<string>
 }
 
-interface SwitchControllerProps {
-  readonly disabled: boolean
-  readonly: boolean
-}
-
-interface SwitchEmit {
-  (event: 'update:modelValue', value: boolean): void
-}
-
 const switchContextKey = Symbol('SectileSwitch')
 
 export const SwitchRoot = defineComponent({
@@ -94,6 +80,17 @@ export const SwitchRoot = defineComponent({
     const flags = useFormControlFlags(props)
     const rootElement = shallowRef<HTMLElement | null>(null)
     const inputElement = shallowRef<HTMLInputElement | null>(null)
+    const { state, send, reset } = useValueControl<SwitchState, SwitchEvent, boolean>({
+      name: ['SwitchRoot', 'modelValue'],
+      read: () => props.modelValue,
+      initial: props.defaultValue,
+      flags: () => flags.value,
+      create: (checked, controlled, interaction) => createSwitchController({
+        ...(controlled ? { checked } : { defaultChecked: checked }),
+        ...interaction,
+        onCheckedChange: (next) => { emit('update:modelValue', next) },
+      }),
+    })
     const submissionProps = useFormSubmissionProps({ element: inputElement, capabilities: hiddenInputSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
       root: rootElement,
@@ -102,48 +99,21 @@ export const SwitchRoot = defineComponent({
         element: inputElement,
         capabilities: hiddenInputSubmissionCapabilities,
       }],
-      reset: () => {
-        if (controlled) return
-        controller.value = createController(false, initialValue, { ...props, ...flags.value }, emit)
-        refresh()
-      },
+      reset,
     })
-    const controlled = useControlledStateInvariant('SwitchRoot', 'modelValue', () => props.modelValue)
-    const initialValue = controlled ? props.modelValue as boolean : props.defaultValue
-    const controller = shallowRef(createController(
-      controlled,
-      controlled ? props.modelValue as boolean : props.defaultValue,
-      { ...props, ...flags.value },
-      emit,
-    ))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const refresh = (): void => { snapshot.value = controller.value.getSnapshot() }
-    const rebuild = (): void => {
-      const checked = controlled ? props.modelValue as boolean : snapshot.value.state.checked
-      controller.value = createController(controlled, checked, { ...props, ...flags.value }, emit)
-      refresh()
-    }
-
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const result = controller.value.syncControlledValue(value)
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
-    })
-    watch([() => flags.value.disabled, () => flags.value.readonly], rebuild)
 
     const slotProps = computed<SwitchSlotProps>(() => Object.freeze({
-      checked: snapshot.value.state.checked,
+      checked: state.value.checked,
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
     }))
-    const attributes = computed(() => getSwitchAttributes(snapshot.value.state, {
+    const attributes = computed(() => getSwitchAttributes(state.value, {
       disabled: flags.value.disabled,
       readOnly: flags.value.readonly,
       required: flags.value.required,
       native: true,
     }))
-    const inputAttributes = computed(() => getSwitchInputAttributes(snapshot.value.state, {
+    const inputAttributes = computed(() => getSwitchInputAttributes(state.value, {
       ...(props.name === undefined ? {} : { name: props.name }),
       value: props.value,
       ...(props.form === undefined ? {} : { form: props.form }),
@@ -154,8 +124,7 @@ export const SwitchRoot = defineComponent({
     provide<SwitchContext>(switchContextKey, { slotProps, dataState })
 
     const handleClick = (event: MouseEvent): void => {
-      if (event.defaultPrevented) return
-      if (controller.value.handleEvent('toggle')) refresh()
+      if (!event.defaultPrevented) send('toggle')
     }
 
     return (): VNodeChild => {
@@ -218,19 +187,3 @@ export const SwitchThumb = defineComponent({
     })
   },
 })
-
-function createController(
-  controlled: boolean,
-  checked: boolean,
-  props: SwitchControllerProps,
-  emit: SwitchEmit,
-): SwitchController {
-  const result = createSwitchController({
-    ...(controlled ? { checked } : { defaultChecked: checked }),
-    disabled: props.disabled,
-    readOnly: props.readonly,
-    onCheckedChange: (next) => emit('update:modelValue', next),
-  })
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
-}
