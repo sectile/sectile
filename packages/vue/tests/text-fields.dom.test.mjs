@@ -241,6 +241,17 @@ test('tel field commits a canonical value, submits it through a hidden input and
   } finally { await unmount() }
 })
 
+test('a tel field leaves the text that is typed to the person, whatever its model does to the number', async () => {
+  const values = []
+  const { host, errors, unmount } = await mount(() => h(TelField, { modelModifiers: { trim: true, number: true, lazy: true }, 'onUpdate:modelValue': value => values.push(value) }))
+  try {
+    const input = host.querySelector('input[type="tel"]')
+    await type(input, '010 '); assert.equal(input.value, '010 ')
+    await type(input, '010 1234 5678'); await key(input, 'Enter')
+    assert.deepEqual([input.value, values.length, errors], ['01012345678', 1, []])
+  } finally { await unmount() }
+})
+
 test('a tel field outside its form is checked and settled by it', async () => {
   const sent = []
   const { host, errors, unmount } = await mount(() => [

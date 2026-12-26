@@ -136,6 +136,8 @@ const TelFieldImplementation = defineComponent({
         ref: field,
         type: 'tel',
         modelValue: text.value,
+        // They are meant for the canonical value. A number would take the zero in front from the text.
+        modelModifiers: undefined,
         disabled: flags.value.disabled,
         readonly: flags.value.readonly,
         required: flags.value.required,

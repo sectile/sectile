@@ -12,11 +12,11 @@ import { anchoredPopupProps } from './internal/position-options.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import { captureCollectionSlot, expect, keepIDs, sameIDs, useAccepted } from './internal/collection.js'
 import { givenValue, keepNodes, keepRules, useOwnedControl } from './internal/composite-control.js'
 import { createElementRegistry } from './internal/element-connection.js'
+import { ownedTextValue, type TextModelModifiers } from './internal/owned-text.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
 import { hiddenSelectSubmissionCapabilities, provideFormControlOwner, useCompositeFormControl, useFormControlFlags, useFormSubmissionProps } from './form/control.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -39,7 +39,7 @@ export interface TreeSelectRootProps<ID extends string = string> extends TreeVie
   readonly selectedLabel?: (selected: readonly NoInfer<ID>[]) => string | null
   readonly expandedValues?: readonly NoInfer<ID>[]; readonly defaultExpandedValues?: readonly NoInfer<ID>[]
   readonly highlightedValue?: NoInfer<ID> | null; readonly defaultHighlightedValue?: NoInfer<ID> | null
-  readonly query?: string; readonly defaultQuery?: string
+  readonly query?: string; readonly defaultQuery?: string; readonly queryModifiers?: Pick<TextModelModifiers, 'trim'>
   /**
    * The nodes that match the query, from an owner that finds them as the query changes. It is not asked by `search`. One
    * that has to wait for them uses `results`.
@@ -85,6 +85,8 @@ interface Context {
   readonly selectedLabel: ComputedRef<string | null>
   readonly display: ComputedRef<'selection' | 'query' | undefined>
   registerInput(element: unknown): void
+  /** A person is done with the text of the input. */
+  finishInput(): void
   elementID(id: string): string
 }
 function matchedIDs(results: NonNullable<TreeSelectControlledValues<string>['matches']>): readonly string[] {
@@ -104,6 +106,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     expandedValues: { type: Array as PropType<readonly string[]>, default: undefined }, defaultExpandedValues: { type: Array as PropType<readonly string[]>, default: () => empty },
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
     query: { type: String, default: undefined }, defaultQuery: { type: String, default: '' },
+    queryModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
     ...anchoredPopupProps, unmountOnExit: { type: Boolean, default: false },
     matches: { type: Array as PropType<readonly string[]>, default: undefined }, results: { type: Object as PropType<TreeSelectControlledValues<string>['results']>, default: undefined },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty }, policies: { type: Object as PropType<TreeSelectPolicies<string>>, default: undefined },
@@ -158,7 +161,13 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, props.disabledItems.filter((id) => tree.value.has(id))))
     const policies = computed<TreeSelectPolicies<string> | undefined>((previous) => keepRules(previous, props.policies))
     const matches = computed<readonly string[] | undefined>((previous) => props.matches === undefined ? undefined : keepIDs(previous, props.matches))
-    const initialQuery = props.defaultQuery, initialOpen = props.defaultOpen, controlledOpen = props.open !== undefined
+    const initialOpen = props.defaultOpen, controlledOpen = props.open !== undefined
+    const query = ownedTextValue<State, Configuration>({
+      name: ['TreeSelectRoot', 'query'], read: () => props.query, modifiers: () => props.queryModifiers,
+      element: () => input.value, initial: props.defaultQuery, kept: ({ request }) => request.query,
+      tell: (text) => { emit('update:query', text) }, awaitAnswer: () => { control.awaitAnswer() },
+    })
+    let givenQuery: string | undefined
     // The controller also serves SSR and outlives the connection of the input to it.
     const control = useOwnedControl<State, Configuration, Values, TreeSelectController<string>, TreeSelectConnection<string>>({
       configuration: computed<Configuration>(() => ({
@@ -169,11 +178,8 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         ...ownedTreeValues<State, Configuration>('TreeSelectRoot', props, {
           emit, current: (state) => state.view.cursor.current, single: () => props.selectionMode === 'single',
         }),
-        query: {
-          controlled: useControlledStateInvariant('TreeSelectRoot', 'query', () => props.query), source: computed(() => props.query),
-          take: ({ state }) => props.query ?? (state === null ? initialQuery : undefined),
-          hear: (query) => { emit('update:query', query) },
-        },
+        // The results are read after the query that they answer.
+        query: { ...query, take: (update) => givenQuery = query.take(update) },
         open: {
           controlled: controlledOpen, source: computed(() => props.open),
           take: ({ state }) => state === null ? props.open ?? initialOpen
@@ -183,7 +189,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         },
         // An answer to an older request came too late, and rows may come later than an answer that names them.
         results: givenValue(computed(() => props.results), ({ request, results }, { next, state }) =>
-          state === null || request !== state.request || (props.query ?? request.query) !== request.query ? undefined
+          state === null || request !== state.request || (givenQuery ?? request.query) !== request.query ? undefined
             : { request, results: matchedIDs(results).filter((id) => next.tree.has(id)) }),
         matches: givenValue(matches, (ids, { next }) => ids.filter((id) => next.tree.has(id))),
       },
@@ -222,6 +228,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     provide<Context>(key, { state, slot: () => slot.live, multiple: computed(() => accepted.value.selectionMode === 'multiple'), inputID, overlay: popup.context,
       elementID, controlProps: participation.controlProps, required, selectedLabel, display,
       registerInput: node => { const next = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; if (input.value !== next) { input.value = next; popup.replaceInput() } },
+      finishInput: query.finish,
     })
     const items = createElementRegistry(() => popup.connection(), (connection, element, id) => { connection.setItemAttributes(element, { id }) },
       (connection, element, id) => { connection.releaseItem(element, id) })
@@ -276,7 +283,7 @@ export const TreeSelectInput = /* @__PURE__ */ defineComponent({
     'aria-required': root.required.value ? 'true' : undefined,
     'aria-activedescendant': element.value ? element.value.getAttribute('aria-activedescendant') ?? undefined
       : root.overlay.active.value && root.state.value.open && !root.state.value.pending && root.state.value.highlightedValue !== null ? root.elementID(root.state.value.highlightedValue) : undefined,
-    ...(root.overlay.label.value === undefined ? {} : { 'aria-label': root.overlay.label.value }), disabled: root.state.value.disabled, readonly: root.state.value.readonly, 'data-scope': 'tree-select', 'data-part': 'input',
+    ...(root.overlay.label.value === undefined ? {} : { 'aria-label': root.overlay.label.value }), disabled: root.state.value.disabled, readonly: root.state.value.readonly, onChange: root.finishInput, 'data-scope': 'tree-select', 'data-part': 'input',
     ...(root.display.value === undefined ? {} : { 'data-display': root.display.value }),
   }), slots) },
 })

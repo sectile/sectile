@@ -4,6 +4,10 @@ import { SearchField, type SearchFieldExpose, type SearchFieldSearchDetails } fr
 import { EmailField } from '@sectile/vue/email-field'
 import { URLField } from '@sectile/vue/url-field'
 import { TelField, koreaTelPolicies, type TelFieldPolicies } from '@sectile/vue/tel-field'
+import { ComboboxRoot } from '@sectile/vue/combobox'
+import { TagsInputRoot } from '@sectile/vue/tags-input'
+import { TextField, type TextFieldModelModifiers } from '@sectile/vue/text'
+import { TreeSelectRoot } from '@sectile/vue/tree-select'
 import type { TelFieldPolicies as RootTelFieldPolicies } from '@sectile/vue'
 import type { TelFieldPolicies as CoreTelFieldPolicies } from '@sectile/core/tel-text'
 
@@ -32,6 +36,14 @@ type _noSearchType = Assert<Equal<'type' extends keyof Props<typeof SearchField>
 type _noEmailType = Assert<Equal<'type' extends keyof Props<typeof EmailField> ? true : false, false>>
 type _noUrlType = Assert<Equal<'type' extends keyof Props<typeof URLField> ? true : false, false>>
 type _noTelType = Assert<Equal<'type' extends keyof Props<typeof TelField> ? true : false, false>>
+
+// A template hands the modifiers of `v-model` over next to the text that they change.
+h(TextField, { modelValue: '', modelModifiers: { lazy: true, trim: true, number: true } satisfies TextFieldModelModifiers })
+h(ComboboxRoot, { label: 'City', items: [], inputValue: '', inputValueModifiers: { trim: true } })
+h(TagsInputRoot, { label: 'Tags', inputValue: '', inputValueModifiers: { trim: true } })
+h(TreeSelectRoot, { label: 'City', nodes: [], textValue: (id: string) => id, query: '', queryModifiers: { trim: true } })
+// @ts-expect-error a combobox searches for a text, so its model never becomes a number.
+h(ComboboxRoot, { label: 'City', items: [], inputValue: '', inputValueModifiers: { number: true } })
 
 // Search emits one details object per request.
 h(SearchField, { debounce: 200, onSearch: (details: SearchFieldSearchDetails) => { const reason: 'enter' | 'debounce' | 'clear' = details.reason; void reason } })

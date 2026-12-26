@@ -18,16 +18,19 @@ Object.assign(globalThis, {
   MutationObserver: browserWindow.MutationObserver,
 })
 
-const { createApp, createSSRApp, defineComponent, h, nextTick, ref, shallowRef, Suspense } = await import('vue')
+const { createApp, createSSRApp, defineComponent, h, KeepAlive, nextTick, ref, shallowRef, Suspense } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { NumberField } = await import('../.verification-dist/number-field.js')
 const { QuantityFieldRoot } = await import('../.verification-dist/quantity-field.js')
+const { SearchField } = await import('../.verification-dist/search-field.js')
 const { TextField } = await import('../.verification-dist/text.js')
 const { ComboboxInput, ComboboxRoot } = await import('../.verification-dist/combobox.js')
 const { TagsInputInput, TagsInputRoot } = await import('../.verification-dist/tags-input.js')
 const { TreeSelectInput, TreeSelectRoot } = await import('../.verification-dist/tree-select.js')
 
 const settleClear = async () => { for (let index = 0; index < 6; index++) await nextTick() }
+/** An element of another kind takes over in a task of its own, after the input method is done. */
+const afterTask = async () => { await new Promise(resolve => setTimeout(resolve, 5)); await settleClear() }
 function collectClearError(errors) { return error => errors.push(error) }
 function clearFixture(initial, accept = false) {
   const props = shallowRef(initial), updates = [], errors = [], host = document.createElement('div'); let instance
@@ -162,7 +165,7 @@ for (const composing of [false, true]) test(`TextField reconnects a replaced nat
     if (composing) {
       assert.equal(fixture.host.querySelector('input'), first); assert.equal(document.activeElement, first)
       first.dispatchEvent(compositionEvent('compositionend', '임시'))
-      await new Promise(resolve => setTimeout(resolve, 0)); await settleClear()
+      await afterTask()
     }
     const current = fixture.host.querySelector('textarea'), snapshot = fixture.instance.getTextSnapshot()
     assert.ok(current); assert.ok(snapshot); assert.equal(snapshot.text, composing ? '@임시d' : '@Ad')
@@ -456,6 +459,204 @@ for (const [name, render] of Object.entries(caretFields)) test(`${name} keeps th
     input.blur(); text.value = 'OTHER'; await drain()
     assert.equal(input.value, 'OTHER')
     assert.notEqual(document.activeElement, input)
+  } finally { app.unmount(); host.remove() }
+})
+
+const typeInto = (input, text, caret = text.length) => {
+  input.value = text; input.setSelectionRange(caret, caret)
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+}
+/** The same fields under `v-model.trim`, which Vue applies to what a component tells. */
+const trimmedFields = {
+  TextField: (text, change) => h(TextField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
+  SearchField: (text, change) => h(SearchField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
+  Combobox: (text, change) => h(ComboboxRoot, { label: 'Pick', items: [], position: false, inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }, () => h(ComboboxInput)),
+  TagsInput: (text, change) => h(TagsInputRoot, { label: 'Tags', inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }, () => h(TagsInputInput)),
+  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, query: text, queryModifiers: { trim: true }, 'onUpdate:query': change }, () => h(TreeSelectInput)),
+}
+for (const [name, render] of Object.entries(trimmedFields)) test(`${name} keeps the space between two words that its trimmed model does not have yet`, async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const text = ref(''), errors = [], app = createApp({ render: () => render(text.value, value => { text.value = value }) })
+  app.config.errorHandler = error => errors.push(error)
+  try {
+    app.mount(host); await settleClear()
+    const input = host.querySelector('input:not([type=hidden])'); input.focus()
+    for (const [typed, held] of [['new', 'new'], ['new ', 'new'], ['new  ', 'new'], ['new york', 'new york'], [' new york', 'new york'], ['  new york ', 'new york']]) {
+      typeInto(input, typed, typed.startsWith(' ') ? 1 : typed.length); await settleClear()
+      assert.deepEqual([input.value, text.value], [typed, held])
+    }
+    assert.equal(input.getAttributeNames().some(attribute => attribute.includes('modifiers')), false)
+    input.dispatchEvent(new Event('change', { bubbles: true })); await settleClear()
+    assert.deepEqual([input.value, text.value], ['new york', 'new york'], 'The text shows as the model has it once the person is done.')
+    typeInto(input, 'new york '); await settleClear(); assert.equal(input.value, 'new york ')
+    text.value = 'elsewhere'; await settleClear(); assert.equal(input.value, 'elsewhere')
+    text.value = 'new york'; await settleClear(); assert.equal(input.value, 'new york', 'What was typed before is over.')
+    input.blur(); typeInto(input, 'new york '); await settleClear(); assert.equal(input.value, 'new york')
+    assert.deepEqual(errors, [])
+  } finally { app.unmount(); host.remove() }
+})
+test('TagsInput keeps a typed space while its owner changes the tags', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const text = ref(''), tags = ref([]), app = createApp({ render: () => h(TagsInputRoot, {
+    label: 'Tags', modelValue: tags.value, inputValue: text.value, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': value => { text.value = value },
+  }, () => h(TagsInputInput)) })
+  try {
+    app.mount(host); await settleClear()
+    const input = host.querySelector('input:not([type=hidden])'); input.focus(); typeInto(input, 'new '); await settleClear()
+    tags.value = ['one']; await settleClear(); assert.deepEqual([input.value, text.value], ['new ', 'new'])
+  } finally { app.unmount(); host.remove() }
+})
+test('TextField shows the text of its owner where the modifier in use does not account for the difference', async () => {
+  for (const [modelModifiers, typed, answer] of [[{ trim: true }, '4.0', '4'], [{ number: true }, 'ab ', 'ab'], [{}, 'ab ', 'ab']]) {
+    const fixture = clearFixture({ modelValue: 'x', modelModifiers, 'onUpdate:modelValue': () => { fixture.props.value = { ...fixture.props.value, modelValue: answer } } })
+    try {
+      const input = fixture.host.querySelector('input'); input.focus(); typeInto(input, typed); await settleClear()
+      assert.equal(input.value, answer)
+    } finally { fixture.dispose() }
+  }
+})
+test('TextField keeps a number as it is typed until the person is done', async () => {
+  const value = shallowRef(''), fixture = clearFixture({ modelValue: '', modelModifiers: { number: true }, 'onUpdate:modelValue': next => { value.value = next } }, true)
+  try {
+    const input = fixture.host.querySelector('input'); input.focus()
+    for (const [typed, held] of [['-', '-'], ['-4', -4], ['-4.', -4], ['-4.0', -4], ['-4.05', -4.05], ['-4.050', -4.05]]) {
+      typeInto(input, typed); await settleClear(); assert.deepEqual([input.value, value.value], [typed, held])
+    }
+    input.dispatchEvent(new Event('change', { bubbles: true })); await settleClear(); assert.equal(input.value, '-4.05')
+    // An owner that keeps what it had refuses the text.
+    fixture.props.value = { modelValue: 7, modelModifiers: { number: true }, 'onUpdate:modelValue': () => { fixture.props.value = { ...fixture.props.value, modelValue: 7 } } }
+    await settleClear(); assert.equal(input.value, '7')
+  } finally { fixture.dispose() }
+})
+test('TextField shows the text of its owner when that refuses what a lazy field commits', async () => {
+  const fixture = clearFixture({ modelValue: 'Address', modelModifiers: { lazy: true } })
+  try {
+    const input = fixture.host.querySelector('input'); input.focus(); typeInto(input, 'Draft'); await settleClear()
+    assert.equal(input.value, 'Draft'); assert.deepEqual(fixture.updates, [])
+    input.dispatchEvent(new Event('change', { bubbles: true })); await settleClear()
+    assert.equal(input.value, 'Address'); assert.deepEqual(fixture.updates, ['Draft']); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField settles what is composed when the field is disabled, and tells of it once', async () => {
+  const fixture = clearFixture({ modelValue: '가' }, true)
+  try {
+    const input = fixture.host.querySelector('input'); input.focus(); input.setSelectionRange(1, 1)
+    input.dispatchEvent(compositionEvent('compositionstart', ''))
+    input.value = '가나'; input.setSelectionRange(2, 2); input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true, inputType: 'insertCompositionText' }))
+    assert.deepEqual(fixture.updates, [])
+    fixture.props.value = { ...fixture.props.value, disabled: true }; await settleClear()
+    assert.deepEqual([input.value, fixture.updates], ['가나', ['가나']])
+    fixture.props.value = { ...fixture.props.value, disabled: false }; await settleClear()
+    assert.equal(fixture.host.querySelector('input') === input, true); assert.equal(fixture.instance.getTextSnapshot().text, '가나')
+    typeInto(input, '가나다'); await settleClear(); assert.deepEqual([input.value, fixture.updates], ['가나다', ['가나', '가나다']]); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+for (const lazy of [false, true]) test(`TextField shows a text as its element holds it and tells nobody of the difference (${lazy})`, async () => {
+  const fixture = clearFixture({ modelValue: 'one\r\ntwo \ud83d', multiline: true, modelModifiers: { lazy } }, true)
+  try {
+    const input = fixture.host.querySelector('textarea'); assert.equal(input.value, 'one\ntwo \ufffd')
+    input.focus(); input.setSelectionRange(4, 4); input.dispatchEvent(new Event('select', { bubbles: true })); await settleClear()
+    assert.deepEqual([fixture.instance.getTextSnapshot()?.text, fixture.instance.getTextSnapshot()?.selection.focusCodeUnitOffset], ['one\ntwo \ufffd', 4])
+    input.dispatchEvent(new Event('change', { bubbles: true })); await settleClear(); assert.deepEqual(fixture.updates, [])
+    typeInto(input, 'one\nxtwo \ufffd', 5); await settleClear()
+    assert.deepEqual([input.value, input.selectionStart, fixture.updates], ['one\nxtwo \ufffd', 5, lazy ? [] : ['one\nxtwo \ufffd']]); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField does not take the element from an input method that goes on with the next syllable', async () => {
+  const fixture = clearFixture({ defaultValue: '' })
+  const compose = (text) => { const input = fixture.host.querySelector('input'); input.value = text; input.setSelectionRange(text.length, text.length); input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true, inputType: 'insertCompositionText' })) }
+  try {
+    const input = fixture.host.querySelector('input'); input.focus(); input.dispatchEvent(compositionEvent('compositionstart', '')); compose('한')
+    fixture.props.value = { defaultValue: '', multiline: true }; await settleClear()
+    input.dispatchEvent(compositionEvent('compositionend', '한')); await settleClear()
+    input.dispatchEvent(compositionEvent('compositionstart', '')); compose('한그'); await afterTask()
+    assert.equal(fixture.host.querySelector('input') === input, true)
+    compose('한글'); input.dispatchEvent(compositionEvent('compositionend', '글')); await afterTask()
+    const area = fixture.host.querySelector('textarea'); assert.equal(area.value, '한글'); assert.equal(document.activeElement === area, true)
+    assert.deepEqual(fixture.updates, ['한', '한글']); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField that is kept alive without being shown goes on with its draft', async () => {
+  const host = document.createElement('div'), shown = ref(true), value = ref('one'), updates = [], errors = []; let field
+  document.body.append(host)
+  const app = createApp({ render: () => h(KeepAlive, () => shown.value
+    ? h(TextField, { modelValue: value.value, modelModifiers: { lazy: true }, ref: current => { if (current) field = current }, 'onUpdate:modelValue': next => { updates.push(next); value.value = next } }) : null) })
+  app.config.errorHandler = error => errors.push(error); app.mount(host)
+  try {
+    const input = host.querySelector('input'); input.focus(); typeInto(input, 'one two'); await settleClear()
+    shown.value = false; await settleClear(); assert.equal(field.getTextSnapshot(), null); assert.equal(field.clear(), false)
+    shown.value = true; await settleClear(); assert.equal(host.querySelector('input').value, 'one two')
+    input.dispatchEvent(new Event('change', { bubbles: true })); await settleClear(); assert.deepEqual(updates, ['one two'])
+    shown.value = false; await settleClear(); value.value = 'three'; await settleClear(); shown.value = true; await settleClear()
+    assert.equal(host.querySelector('input').value, 'three'); assert.deepEqual(errors, [])
+    // The input method does not come back to an element that was taken away from it.
+    input.focus(); input.dispatchEvent(compositionEvent('compositionstart', '')); composeInto(input, 'three한')
+    shown.value = false; await settleClear(); shown.value = true; await settleClear()
+    assert.deepEqual([host.querySelector('input').value, field.getTextSnapshot()?.text], ['three한', 'three한']); assert.deepEqual(errors, [])
+  } finally { app.unmount(); host.remove() }
+})
+const composeInto = (input, text) => {
+  input.value = text; input.setSelectionRange(text.length, text.length)
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true, inputType: 'insertCompositionText' }))
+}
+const selectIn = (input, start, end, direction = 'none') => { input.setSelectionRange(start, end, direction); input.dispatchEvent(new Event('select', { bubbles: true })) }
+test('TextField counts an edit from the text that its owner gave last', async () => {
+  const fixture = clearFixture({ modelValue: 'one' })
+  try {
+    const input = fixture.host.querySelector('input'); input.focus()
+    fixture.props.value = { modelValue: 'two words' }; await settleClear(); selectIn(input, 3, 5)
+    typeInto(input, 'one'); await settleClear()
+    assert.deepEqual(fixture.updates, ['one'], 'The owner holds another text by now, so the first one is news to it.')
+    assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['two words', 3, 5])
+    fixture.props.value = { modelValue: 'two words', modelModifiers: { lazy: true } }; await settleClear(); selectIn(input, 1, 4, 'backward')
+    typeInto(input, 'draft'); await settleClear(); assert.equal(fixture.instance.clear(), true); await settleClear()
+    assert.deepEqual([input.value, input.selectionStart, input.selectionEnd, input.selectionDirection], ['two words', 1, 4, 'backward'])
+    assert.deepEqual([fixture.updates, fixture.errors], [['one', ''], []])
+  } finally { fixture.dispose() }
+})
+test('TextField returns to its caret in a text that the element holds in another way', async () => {
+  const fixture = clearFixture({ modelValue: 'one\r\ntwo', multiline: true })
+  try {
+    const input = fixture.host.querySelector('textarea'); input.focus(); selectIn(input, 4, 7)
+    typeInto(input, 'one\nx'); await settleClear()
+    assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['one\ntwo', 4, 7]); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField tells of a snapshot whenever the last one no longer holds', async () => {
+  const seen = [], fixture = clearFixture({ modelValue: 'one', onSnapshotChange: () => { seen.push(fixture.instance.getTextSnapshot()?.text) } }, true)
+  try {
+    const input = fixture.host.querySelector('input'); input.focus(); await settleClear()
+    const first = fixture.instance.getTextSnapshot(); assert.equal(first.text, 'one')
+    fixture.props.value = { ...fixture.props.value, modelValue: 'two' }; await settleClear()
+    assert.deepEqual([seen.at(-1), fixture.instance.getTextSnapshot().text], ['two', 'two'])
+    // The caret is told in the same task as the text, whose owner still has to answer.
+    selectIn(input, 0, 0); typeInto(input, 'two!'); assert.equal(fixture.instance.getTextSnapshot(), null)
+    await settleClear(); assert.equal(seen.at(-1), 'two!')
+    fixture.props.value = { ...fixture.props.value, modelModifiers: { lazy: true } }; await settleClear()
+    assert.equal(fixture.instance.clear(), true); await settleClear(); assert.equal(seen.at(-1), ''); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField lets an input method finish before it shows another text or another element', async () => {
+  const fixture = clearFixture({ modelValue: 'a' }, true)
+  try {
+    const input = fixture.host.querySelector('input'); input.focus(); selectIn(input, 1, 1)
+    input.dispatchEvent(compositionEvent('compositionstart', '')); composeInto(input, 'a한')
+    fixture.props.value = { modelValue: 'b', multiline: true }; await afterTask()
+    assert.equal(fixture.host.querySelector('input') === input, true); assert.equal(input.value, 'a한')
+    input.dispatchEvent(compositionEvent('compositionend', '한')); await afterTask()
+    assert.deepEqual([fixture.host.querySelector('textarea').value, fixture.updates], ['a한', ['a한']]); assert.deepEqual(fixture.errors, [])
+  } finally { fixture.dispose() }
+})
+test('TextField goes on with the text of its owner after a reset in the middle of a composition', async () => {
+  const host = document.createElement('div'), value = ref('one'), updates = []; let field; document.body.append(host)
+  const app = createApp({ render: () => h('form', {}, [h(TextField, { modelValue: value.value, ref: current => { if (current) field = current }, 'onUpdate:modelValue': next => { updates.push(next); value.value = next } })]) })
+  try {
+    app.mount(host); await settleClear()
+    const input = host.querySelector('input'); input.focus(); input.dispatchEvent(compositionEvent('compositionstart', '')); composeInto(input, 'one한')
+    value.value = 'two'; await settleClear(); assert.equal(input.value, 'one한')
+    host.querySelector('form').reset(); await afterTask()
+    assert.deepEqual([input.value, field.getTextSnapshot()?.text, updates], ['two', 'two', []])
+    typeInto(input, 'two!'); await settleClear(); assert.deepEqual([input.value, updates], ['two!', ['two!']])
   } finally { app.unmount(); host.remove() }
 })
 

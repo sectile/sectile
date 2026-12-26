@@ -12,6 +12,7 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { keepIDs } from './internal/collection.js'
 import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { ownedTextValue, type TextModelModifiers } from './internal/owned-text.js'
 import { renderNamedPart } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import {
@@ -27,6 +28,7 @@ export interface TagsInputRootProps {
   readonly modelValue?: readonly string[]
   readonly defaultValue?: readonly string[]
   readonly inputValue?: string
+  readonly inputValueModifiers?: Pick<TextModelModifiers, 'trim'>
   readonly defaultInputValue?: string
   readonly disabled?: boolean
   readonly?: boolean
@@ -54,6 +56,8 @@ interface RootContext {
   readonly current: ComputedRef<number | null>
   readonly tags: ElementRegistry
   readonly setInput: (node: unknown) => void
+  /** A person is done with the text of the input. */
+  readonly finishInput: () => void
   readonly clear: () => void
 }
 interface ItemContext { readonly state: ComputedRef<TagsInputItemSlotProps> }
@@ -70,6 +74,7 @@ export const TagsInputRoot = defineComponent({
     modelValue: { type: Array as PropType<readonly string[]>, default: undefined },
     defaultValue: { type: Array as PropType<readonly string[]>, default: () => [] },
     inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: '' },
+    inputValueModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
     label: { type: String, default: 'Tags' }, name: { type: String, default: undefined },
     removeLabel: { type: Function as PropType<TagsInputRemoveLabelResolver>, default: undefined },
@@ -90,7 +95,12 @@ export const TagsInputRoot = defineComponent({
     const flags = useFormControlFlags(props), direction = useHostDirection()
     const input = shallowRef<HTMLInputElement>()
     const policies = computed<TagsInputPolicies | undefined>((previous) => keepRules(previous, props.policies))
-    const { state: held, configuration, reset, connected } = useCompositeControl<
+    const inputValue = ownedTextValue<State, Configuration>({
+      name: ['TagsInputRoot', 'inputValue'], read: () => props.inputValue, modifiers: () => props.inputValueModifiers,
+      element: () => input.value, initial: props.defaultInputValue, kept: ({ draft }) => draft,
+      tell: (text) => { emit('update:inputValue', text) }, awaitAnswer: () => { awaitAnswer() },
+    })
+    const { state: held, configuration, awaitAnswer, reset, connected } = useCompositeControl<
       State, Configuration, TagsInputControlledValues, TagsInputController, TagsInputConnection
     >({
       configuration: computed<Configuration>(() => ({
@@ -104,10 +114,7 @@ export const TagsInputRoot = defineComponent({
           read: (previous) => props.modelValue === undefined ? undefined : keepIDs(previous, props.modelValue),
           tell: (value) => { emit('update:modelValue', value) },
         }),
-        inputValue: ownedValue<State, Configuration, string>({
-          name: ['TagsInputRoot', 'inputValue'], read: () => props.inputValue, initial: props.defaultInputValue,
-          tell: (value) => { emit('update:inputValue', value) },
-        }),
+        inputValue,
       },
       create: (options) => createTagsInputController({ ...options, onAnnounce: (change) => { emit('announce', change) } }),
       connect: (controller, root) => input.value === undefined ? undefined
@@ -140,6 +147,7 @@ export const TagsInputRoot = defineComponent({
       tags: connected.registry((connection, element, index) => { connection.setTagAttributes(element, Number(index)) },
         (connection, element) => { connection.releaseTag(element) }),
       setInput: (node) => { input.value = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined },
+      finishInput: inputValue.finish,
       clear: () => { connected.current()?.handleEvent('clear') },
     })
     expose(connected.handle)
@@ -219,7 +227,7 @@ export const TagsInputInput = defineComponent({
     const root = useRoot('TagsInputInput')
     const renderServerValue = typeof window === 'undefined'
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: root.setInput,
+      as: props.as, asChild: props.asChild, elementRef: root.setInput, onChange: root.finishInput,
       type: 'text',
       ...(renderServerValue ? { value: root.state.value.inputValue } : {}),
       ...(root.state.value.disabled ? { disabled: true } : {}),

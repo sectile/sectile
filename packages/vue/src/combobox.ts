@@ -13,7 +13,6 @@ import { createTextState, type TextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
-import { ownerTextState } from './input/native-text-state.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
@@ -21,6 +20,7 @@ import { captureCollectionSlot, keepIDs, projectActiveItem } from './internal/co
 import { keepRules, ownedValue, useOwnedControl } from './internal/composite-control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { createElementRegistry, useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { ownedText, type TextModelModifiers } from './internal/owned-text.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import {
   conditionalPresenceProps,
@@ -41,6 +41,7 @@ export interface ComboboxRootProps extends ChoicePopupRootProps {
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
   readonly inputValue?: string
+  readonly inputValueModifiers?: Pick<TextModelModifiers, 'trim'>
   /** Defaults to the label of the value. */
   readonly defaultInputValue?: string
   /** Candidates that show and cannot be chosen. */
@@ -92,6 +93,8 @@ interface Context {
   matchesItem(id: string): boolean
   registerInput(element?: HTMLInputElement | HTMLTextAreaElement, manageText?: boolean): void
   setInputComposing(composing: boolean): void
+  /** A person is done with the text of the input. */
+  finishInput(): void
   reset(): void
 }
 const key = Symbol('SectileComboboxRoot')
@@ -104,6 +107,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     items: { type: Array as PropType<readonly ComboboxItemDefinition<string>[]>, required: true },
     modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
     inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: undefined },
+    inputValueModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined },
     ...anchoredPopupProps,
@@ -138,6 +142,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     let unfilled = false
     /** The text that the owner was asked for, with a caret and a composition that the text of the owner does not tell. */
     let asked: TextState | undefined
+    const ownedInput = ownedText(() => props.inputValue, () => props.inputValueModifiers, () => input)
 
     const popup: EditableChoicePopup<ComboboxConnection<string>> = useEditableChoicePopup<ComboboxConnection<string>>({
       ...listPopupOperations,
@@ -197,10 +202,10 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
         inputState: {
           controlled: useControlledStateInvariant('ComboboxRoot', 'inputValue', () => props.inputValue), source: computed(() => props.inputValue),
           take: ({ next, state }) => {
-            const text = props.inputValue, latest = asked ?? state?.text
-            asked = undefined
             if (state === null) return createTextState(startingText(next))
-            return text === undefined ? undefined : ownerTextState(text, latest, input)
+            const latest = asked ?? state.text, text = ownedInput.show(latest.snapshot.text)
+            asked = undefined
+            return text === undefined ? undefined : createTextState(text, input, latest)
           },
           hear: (next) => {
             const { snapshot: { text }, composition } = next
@@ -272,6 +277,11 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
         else popup.rebuild()
       },
       setInputComposing: popup.setEditing,
+      finishInput: () => {
+        if (props.inputValueModifiers?.trim !== true) return
+        ownedInput.finish()
+        control.awaitAnswer()
+      },
     })
     watch([() => props.inline, () => props.anchorTo, () => props.autocomplete], popup.rebuild)
     watch(() => props.itemID, () => { popup.connection()?.render() }, { flush: 'post' })
@@ -341,7 +351,7 @@ export const ComboboxInput = /* @__PURE__ */ defineComponent({
       type: 'text', ...inputAttributes(root),
       ...(renderServerValue ? { value: root.state.value.inputValue } : {}),
       name: props.name, form: props.form, required: props.required,
-      disabled: root.state.value.disabled, readonly: root.state.value.readonly,
+      disabled: root.state.value.disabled, readonly: root.state.value.readonly, onChange: root.finishInput,
       onCompositionstart: () => { if (root.active.value) root.setInputComposing(true) },
       onCompositionend: () => { if (root.active.value) root.setInputComposing(false) },
       'data-scope': 'combobox', 'data-part': 'input',

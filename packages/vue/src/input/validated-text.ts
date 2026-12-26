@@ -1,6 +1,7 @@
 import {
   h,
   mergeProps,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   onUpdated,
@@ -121,11 +122,11 @@ export function useValidatedTextField(
       onIssueChange: emit.issue,
     })
   }
-  // A reset restores the native value after the text connection remounts, one microtask later.
   provideFormControlReset(() => {
     draft.value = null
     own.value = fixed ? props.defaultValue ?? '' : ''
-    queueMicrotask(() => queueMicrotask(() => validity?.refresh()))
+    // The text of the owner reaches the element with the next render.
+    void nextTick(() => validity?.refresh())
   })
   onMounted(connect)
   // The value, `required` and length attributes reach the element during this patch.

@@ -1,31 +1,25 @@
 import {
+  computed,
   defineComponent,
   getCurrentInstance,
   h,
   mergeProps,
   nextTick,
   onBeforeUnmount,
-  onBeforeUpdate,
-  onMounted,
-  onUpdated,
   shallowRef,
   watch,
   type PropType,
   type VNodeChild,
 } from 'vue'
-import {
-  connectText,
-  createTextController,
-  createTextState,
-  type TextConnection,
-  type TextController,
-  type TextState,
-} from '@sectile/dom/text'
-import { replaceConnection } from '@sectile/dom/connection'
+import { connectText, createTextController, createTextState, type TextEvent, type TextState } from '@sectile/dom/text'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
+import { expect } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
-import { captureNativeTextState, ownerTextState } from './input/native-text-state.js'
-import { cancelTextComposition, findTextQuery, type TextSnapshot, type TextQuery, type TextQueryOptions } from '@sectile/core/text'
+import { useConnectedElements, useKeptFocus } from './internal/element-connection.js'
+import { ownedText, type TextModelModifiers } from './internal/owned-text.js'
+import { useNextTickTask } from './internal/scheduled-task.js'
+import { captureNativeTextState } from './input/native-text-state.js'
+import { findTextQuery, type TextSnapshot, type TextQuery, type TextQueryOptions } from '@sectile/core/text'
 import { okResult, type Result } from '@sectile/core/result'
 
 export interface TextFieldProps {
@@ -43,10 +37,8 @@ export interface TextFieldProps {
   readonly autocomplete?: string
 }
 
-export interface TextFieldModelModifiers {
+export interface TextFieldModelModifiers extends TextModelModifiers {
   readonly lazy?: boolean
-  readonly number?: boolean
-  readonly trim?: boolean
 }
 
 export interface TextFieldExpose {
@@ -73,27 +65,20 @@ export type TextFieldEditRejection = 'unavailable' | 'disabled' | 'readonly' | '
 export type TextFieldEditResult =
   | { readonly status: 'accepted'; readonly snapshot: TextFieldSnapshot }
   | { readonly status: 'rejected'; readonly reason: TextFieldEditRejection }
-interface TextFieldActionPort {
-  request: (() => boolean) | null
-  read: (() => TextFieldSnapshot | null) | null
-  query: ((options: TextFieldQueryOptions) => Result<TextFieldQuery | null>) | null
-  replace: ((request: TextFieldReplacement) => Promise<TextFieldEditResult>) | null
-}
-interface TextEditOperation {
-  readonly restore: TextState | null
-  proposal: TextState | null
-  settlement: { readonly accepted: boolean; readonly connection: TextConnection; readonly revision: number } | null
-}
-interface TextFrame { readonly snapshot: TextFieldSnapshot; readonly connection: TextConnection; readonly revision: number }
-function rejectedTextEdit(reason: TextFieldEditRejection): TextFieldEditResult { return Object.freeze({ status: 'rejected', reason }) }
-// A held action must not retain the setup scope, props or native connection.
-function textFieldClear(port: TextFieldActionPort): () => boolean { return () => port.request?.() ?? false }
-function textFieldRead(port: TextFieldActionPort): () => TextFieldSnapshot | null { return () => port.read?.() ?? null }
-function textFieldQuery(port: TextFieldActionPort): (options: TextFieldQueryOptions) => Result<TextFieldQuery | null> {
-  return options => port.query?.(options) ?? okResult(null)
-}
-function textFieldReplace(port: TextFieldActionPort): (request: TextFieldReplacement) => Promise<TextFieldEditResult> {
-  return request => port.replace?.(request) ?? Promise.resolve(rejectedTextEdit('unavailable'))
+
+/** The actions of a field while it is there. */
+interface TextFieldPort { field: TextFieldExpose | null }
+
+function rejected(reason: TextFieldEditRejection): TextFieldEditResult { return Object.freeze({ status: 'rejected', reason }) }
+
+/** The actions that a page may keep for longer than the field, which they do not hold. */
+function textFieldActions(port: TextFieldPort): TextFieldExpose {
+  return {
+    clear: () => port.field?.clear() ?? false,
+    getTextSnapshot: () => port.field?.getTextSnapshot() ?? null,
+    getTextQuery: (options) => port.field?.getTextQuery(options) ?? okResult(null),
+    replaceText: (request) => port.field?.replaceText(request) ?? Promise.resolve(rejected('unavailable')),
+  }
 }
 
 const TextFieldImplementation = defineComponent({
@@ -121,322 +106,195 @@ const TextFieldImplementation = defineComponent({
     snapshotChange: (): boolean => true,
   },
   setup(props, { attrs, emit }) {
-    const flags = useFormControlFlags(props)
-    const instance = getCurrentInstance()!
-    const element = shallowRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
+    const flags = useFormControlFlags(props), instance = getCurrentInstance()!
     const controlled = useControlledStateInvariant('TextField', 'modelValue', () => props.modelValue)
     const initialValue = String(controlled ? props.modelValue : props.defaultValue)
-    const multiline = shallowRef(props.multiline)
-    let replacement: { readonly state: TextState; readonly focused: boolean } | null = null
-    const renderServerValue = typeof window === 'undefined'
-    let controller: TextController | null = null
-    let connection: TextConnection | null = null
-    let connectedElement: HTMLInputElement | HTMLTextAreaElement | null = null
-    let proposedState: TextState | null = null
-    let inputComposing = false
-    let reconnectPending = false
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-    let mounted = false
-    let snapshotNotificationPending = false
-    const clearPort: TextFieldActionPort = { request: null, read: null, query: null, replace: null }
-    let clearing: TextEditOperation | null = null
-    let frame: TextFrame | null = null
-    let synchronizedModelValue = props.modelValue // The owner value taken last. A lazy field lets one wait for the end of a composition.
-    // Preserve existing public instance props while adding revocable text actions.
-    Object.defineProperty(instance.proxy!, 'clear', { configurable: true, value: textFieldClear(clearPort) })
-    Object.defineProperty(instance.proxy!, 'getTextSnapshot', { configurable: true, value: textFieldRead(clearPort) })
-    Object.defineProperty(instance.proxy!, 'getTextQuery', { configurable: true, value: textFieldQuery(clearPort) })
-    Object.defineProperty(instance.proxy!, 'replaceText', { configurable: true, value: textFieldReplace(clearPort) })
+    const server = typeof window === 'undefined'
+    const element = shallowRef<HTMLInputElement | HTMLTextAreaElement>()
+    const interaction = () => ({ disabled: flags.value.disabled, readOnly: flags.value.readonly })
 
-    function notifySnapshotChange(): void {
-      if (!mounted || snapshotNotificationPending || !instance.vnode.props?.['onSnapshotChange']) return
-      snapshotNotificationPending = true
-      void nextTick(() => {
-        snapshotNotificationPending = false
-        if (mounted) emit('snapshotChange')
-      })
-    }
+    // The field keeps the text as a person edits it. Its owner is told of the text, and answers for what then stands
+    // there, so neither a slow answer nor the wait of a lazy model takes anything from an edit in between.
+    const controller = expect(createTextController({
+      ...interaction(), defaultValue: createTextState(initialValue), onValueChange: ({ value }) => { hear(value) },
+    }))
+    const state = shallowRef(controller.getSnapshot().state)
+    controller.follow(() => { state.value = controller.getSnapshot().state })
 
-    const createController = (state: TextState): TextController => {
-      const result = createTextController({
-        ...(controlled && !props.modelModifiers.lazy
-          ? { value: state }
-          : { defaultValue: state }),
-        disabled: flags.value.disabled,
-        readOnly: flags.value.readonly,
-        onValueChange: (change) => {
-          frame = null
-          if (clearing !== null && clearing.proposal === null) clearing.proposal = change.value
-          const wasComposing = proposedState !== null && proposedState.composition !== null
-          const selectionOnly = change.value.snapshot.text === change.previousValue.snapshot.text
-            && change.value.composition === change.previousValue.composition
-          proposedState = change.value
-          if (change.value.composition !== null) { notifySnapshotChange(); return }
-          if (selectionOnly) {
-            if (!props.modelModifiers.lazy) settleControlledProposal(change.value)
-            notifySnapshotChange()
-            return
-          }
-          if (props.modelModifiers.lazy) {
-            if (wasComposing && props.modelValue !== synchronizedModelValue) settleControlledProposal(change.value)
-            notifySnapshotChange()
-            return
-          }
-          emit('update:modelValue', change.value.snapshot.text)
-          settleControlledProposal(change.value, clearing?.restore ?? null)
-          notifySnapshotChange()
-        },
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      return result.value
-    }
-    const mountConnection = (state: TextState): void => replaceConnection(() => {
-      if (!mounted || element.value === null) return
+    /** The text that the owner knows, since it was told of it or holds it. */
+    let told = state.value.snapshot.text
+    /** What the owner agreed to last. The field returns to it, the caret included, when the owner refuses an edit. */
+    let agreed = state.value
+    /** Whether what the owner holds is still to be shown: it was told of a text, or gave one during a composition. */
+    let unanswered = false
+    const owned = ownedText(() => props.modelValue, () => props.modelModifiers, () => element.value)
+    let frame: TextFieldSnapshot | null = null
+    let edits = 0, replacing = false
+
+    const notification = useNextTickTask(() => { if (connected.current() !== undefined) emit('snapshotChange') })
+    const notify = (): void => {
       frame = null
-      synchronizedModelValue = props.modelValue
-      connection?.disconnect()
-      connection = null
-      connectedElement = element.value
-      controller = createController(state)
-      connection = connectText({
-        controller,
-        element: element.value,
-        disabled: flags.value.disabled,
-        readOnly: flags.value.readonly,
-      })
-      connection.render()
-      notifySnapshotChange()
+      if (instance.vnode.props?.['onSnapshotChange']) notification.schedule()
+    }
+    const answer = useNextTickTask(() => { take() })
+
+    const connected = useConnectedElements(() => element.value, (input) => {
+      // An input method does not go on in another element.
+      if (state.value.composition !== null) controller.handleEvent({ type: 'composition-commit' })
+      const { value: before } = state, known = told === before.snapshot.text
+      const connection = connectText({ controller, element: input })
+      // That the element holds a line break in its own way is no news for the owner.
+      if (known) told = state.value.snapshot.text
+      if (agreed === before) agreed = state.value
+      notify()
+      return connection
     })
-    const requestReconnect = (): void => {
-      if (inputComposing) {
-        reconnectPending = true
-        return
-      }
-      if (multiline.value !== props.multiline) {
-        if (!props.multiline && /[\r\n]/u.test(connectedElement?.value ?? '')) return
-        multiline.value = props.multiline; return
-      }
-      const state = proposedState
-        ?? controller?.getSnapshot().state
-        ?? createTextState(String(controlled ? props.modelValue : props.defaultValue))
-      mountConnection(state)
+    useKeptFocus(element, () => { element.value?.focus({ preventScroll: true }) })
+
+    /** Tells the owner of a text that it does not know yet. */
+    const tell = (): void => {
+      const { text } = state.value.snapshot
+      if (text === told) return
+      told = text
+      unanswered = controlled
+      emit('update:modelValue', text)
     }
-    const setInputComposing = (composing: boolean): void => {
-      inputComposing = composing
-      if (composing) frame = null
-      notifySnapshotChange()
-      if (composing || !reconnectPending || reconnectTimer !== null) return
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null
-        if (!mounted || inputComposing) return
-        reconnectPending = false
-        requestReconnect()
-      }, 0)
-    }
-    function synchronizeControlledState(state: TextState, proposal: TextState | null): void {
-      if (connection === null) return
-      frame = null
-      synchronizedModelValue = props.modelValue
-      if (props.modelModifiers.lazy) mountConnection(state)
-      else {
-        const result = connection.syncControlledValues({ value: state })
-        if (!result.ok) throw new TypeError(result.error.message)
+    /** Hears of every edit, also of where the caret is and of what an input method composes. */
+    function hear(next: TextState): void {
+      edits += 1
+      if (next.composition === null) {
+        if (next.snapshot.text === agreed.snapshot.text) agreed = next
+        if (props.modelModifiers.lazy !== true) tell()
+        if (unanswered) answer.schedule()
       }
-      if (clearing !== null && proposal !== null && clearing.proposal === proposal && connection !== null) {
-        clearing.settlement = { accepted: state === proposal, connection, revision: connection.getSnapshot().revision }
-      }
-      notifySnapshotChange()
+      notify()
     }
-    function settleControlledProposal(proposal: TextState, restore: TextState | null = null): void {
-      if (!controlled) return
-      void nextTick(() => {
-        if (connection === null || proposedState !== proposal || props.modelValue === undefined) return
-        proposedState = null
-        const text = String(props.modelValue)
-        const state = restore?.snapshot.text === text && proposal.snapshot.text !== text ? restore : ownerTextState(text, proposal, element.value)
-        synchronizeControlledState(state, proposal)
-      })
+    /** Shows what the owner holds. A text in composition stays until the input method is done with it. */
+    function take(): void {
+      answer.cancel()
+      if (!controlled || props.modelValue === undefined) return
+      const { value: current } = state, waited = unanswered
+      unanswered = current.composition !== null
+      if (unanswered) return
+      const held = createTextState(owned.show(current.snapshot.text), element.value, current)
+      const next = held !== current && held.snapshot.text === agreed.snapshot.text ? agreed : held
+      if (next !== current) expect(controller.configure(interaction(), { value: next }))
+      agreed = state.value
+      told = agreed.snapshot.text
+      if (waited || next !== current) notify()
     }
+    watch(() => props.modelValue, take)
+    watch([() => flags.value.disabled, () => flags.value.readonly], () => {
+      expect((connected.current() ?? controller).configure(interaction()))
+    })
+
+    const commit = (): void => {
+      owned.finish()
+      tell()
+      answer.schedule()
+    }
+    const edit = (event: TextEvent): boolean => {
+      if (connected.current()?.handleEvent(event) !== true) return false
+      tell()
+      if (unanswered) answer.schedule()
+      return true
+    }
+
+    // The element of another kind waits for an input method, which may begin the next syllable in the task in which one
+    // ends, and for a text that fits in one line.
+    const writing = shallowRef(false)
+    watch(() => state.value.composition !== null, (active, _before, onCleanup) => {
+      if (active) { writing.value = true; return }
+      const timer = setTimeout(() => { writing.value = false })
+      onCleanup(() => { clearTimeout(timer) })
+    }, { flush: 'sync' })
+    const multiline = computed<boolean>((shown = props.multiline) =>
+      props.multiline === shown || writing.value || !props.multiline && /[\r\n]/u.test(state.value.snapshot.text) ? shown : props.multiline)
+
     const participation = useNativeInputFormControl(element, {
       reset: () => {
-        queueMicrotask(() => {
-          if (!mounted) return
-          inputComposing = false
-          proposedState = null
-          reconnectPending = false
-          if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-          reconnectTimer = null
-          mountConnection(createTextState(controlled ? String(props.modelValue) : initialValue))
-        })
+        const text = controlled && props.modelValue !== undefined ? String(props.modelValue) : initialValue
+        expect(controller.configure(interaction(), { value: createTextState(text, element.value) }))
+        agreed = state.value
+        told = agreed.snapshot.text
+        unanswered = false
+        // The browser wrote to the element as well, and may have ended a composition in it.
+        connected.reconnect()
       },
     })
 
-    onMounted(() => {
-      mounted = true
-      mountConnection(createTextState(controlled ? String(props.modelValue) : initialValue))
-    })
-    onBeforeUpdate(() => {
-      const previous = connectedElement
-      if (!mounted || !previous || (previous.tagName === 'TEXTAREA') === multiline.value) return
-      replacement = { state: captureNativeTextState(previous, previous.value), focused: previous.ownerDocument.activeElement === previous }
-    })
-    onUpdated(() => {
-      if (!mounted || element.value === null || connectedElement === element.value) return
-      const preserved = replacement; replacement = null
-      let state = preserved?.state ?? proposedState ?? controller?.getSnapshot().state ?? createTextState(initialValue)
-      // Replacing the native editor ends its IME session, not a text commit.
-      if (state.composition !== null) {
-        const cancelled = cancelTextComposition(state)
-        if (!cancelled.ok) throw new TypeError(cancelled.error.message)
-        state = cancelled.value
-      }
-      inputComposing = false
-      reconnectPending = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      proposedState = null
-      mountConnection(state)
-      if (preserved?.focused && !flags.value.disabled) {
-        const focused = element.value.ownerDocument.activeElement
-        if (focused === null || focused === element.value.ownerDocument.body) element.value.focus({ preventScroll: true })
-      }
-    })
-    onBeforeUnmount(() => {
-      clearPort.request = null
-      clearPort.read = null
-      clearPort.query = null
-      clearPort.replace = null
-      frame = null
-      clearing = null
-      mounted = false
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-      reconnectTimer = null
-      reconnectPending = false
-      connection?.disconnect()
-      connection = null
-      connectedElement = null
-      controller = null
-      proposedState = null
-      replacement = null
-    })
-
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined || connection === null) return
-      // The field of a lazy model holds its own text, and a new one would end the composition in it.
-      if (props.modelModifiers.lazy && proposedState !== null && proposedState.composition !== null) return
-      const text = String(value)
-      const proposal = proposedState
-      const state = ownerTextState(text, proposal ?? connection.getSnapshot().state, element.value)
-      proposedState = null
-      synchronizeControlledState(state, proposal)
-    })
-    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.multiline], requestReconnect)
-
-    const commitLazyValue = (): void => {
-      if (!props.modelModifiers.lazy || controller === null) return
-      emit('update:modelValue', controller.getSnapshot().state.snapshot.text)
+    const read = (): TextFieldSnapshot | null => {
+      const input = element.value, { snapshot, composition } = state.value
+      if (connected.current() === undefined || input === undefined || composition !== null || unanswered || input.value !== snapshot.text) return null
+      const { startCodeUnitOffset: start, endCodeUnitOffset: end, direction } = snapshot.selection
+      if (input.selectionStart !== start || input.selectionEnd !== end
+        || start !== end && (input.selectionDirection === 'backward') !== (direction === 'backward')) return null
+      return frame ??= Object.freeze({ text: snapshot.text, selection: snapshot.selection }) as TextFieldSnapshot
     }
-
-    clearPort.request = (): boolean => {
-      let target = connection
-      const input = element.value
-      if (!mounted || !target || !input || clearing || flags.value.disabled || flags.value.readonly || inputComposing) return false
-      const state = proposedState ?? target.getSnapshot().state
-      if (state.composition !== null || state.snapshot.text.length === 0) return false
-      if (connectedElement !== input) {
-        mountConnection(state)
-        target = connection
-        if (!mounted || !target || connectedElement !== input) {
-          connection?.disconnect(); connection = null; connectedElement = null; controller = null
-          return false
-        }
-      }
-      const operation: TextEditOperation = { restore: controlled ? captureNativeTextState(input, state.snapshot.text) : null, proposal: null, settlement: null }
-      clearing = operation
-      try {
-        // The range counts in the text that the owner accepted, also while a typed one waits for the answer.
-        const accepted = target.handleEvent({ type: 'input', inputType: 'deleteByCut', text: '',
-          startCodeUnitOffset: 0, endCodeUnitOffset: target.getSnapshot().state.snapshot.text.length,
-          selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } })
-        if (accepted && mounted && connection === target && props.modelModifiers.lazy) {
-          const proposal = proposedState
-          commitLazyValue()
-          if (mounted && connection === target && proposal) settleControlledProposal(proposal, operation.restore)
-        }
-        return accepted
-      } finally { clearing = null }
-    }
-
-    clearPort.read = (): TextFieldSnapshot | null => {
-      const target = connection, input = element.value
-      if (!mounted || !target || !input || connectedElement !== input || inputComposing
-        || controlled && props.modelValue !== synchronizedModelValue) return null
-      const current = target.getSnapshot(), state = current.state
-      if (state.composition !== null || input.value !== state.snapshot.text) return null
-      const start = input.selectionStart, end = input.selectionEnd
-      if (start === null || end === null) return null
-      const backward = input.selectionDirection === 'backward', selection = state.snapshot.selection
-      if (selection.anchorCodeUnitOffset !== (backward ? end : start)
-        || selection.focusCodeUnitOffset !== (backward ? start : end)) return null
-      if (frame?.connection === target && frame.revision === current.revision) return frame.snapshot
-      const snapshot = Object.freeze({ text: state.snapshot.text, selection }) as TextFieldSnapshot
-      frame = { snapshot, connection: target, revision: current.revision }
-      return snapshot
-    }
-    clearPort.query = (options): Result<TextFieldQuery | null> => {
-      const snapshot = clearPort.read?.(), target = connection
-      if (!snapshot || !target) return okResult(null)
-      const query = findTextQuery(target.getSnapshot().state, options)
-      if (!query.ok) return query
-      if (query.value === null) return okResult(null)
-      return okResult(Object.freeze({ ...query.value, snapshot }))
-    }
-    clearPort.replace = async (request): Promise<TextFieldEditResult> => {
-      if (typeof request !== 'object' || request === null) return rejectedTextEdit('invalid')
-      const { snapshot, startCodeUnitOffset, endCodeUnitOffset, text } = request
-      if (typeof text !== 'string' || typeof startCodeUnitOffset !== 'number' || typeof endCodeUnitOffset !== 'number') return rejectedTextEdit('invalid')
-      const target = connection, input = element.value
-      if (!mounted || !target || !input || connectedElement !== input) return rejectedTextEdit('unavailable')
-      if (flags.value.disabled) return rejectedTextEdit('disabled')
-      if (flags.value.readonly) return rejectedTextEdit('readonly')
-      if (inputComposing || target.getSnapshot().state.composition !== null) return rejectedTextEdit('composing')
-      if (clearing !== null) return rejectedTextEdit('busy')
-      const issued = clearPort.read?.()
-      if (!issued || issued !== snapshot) return rejectedTextEdit('stale')
-      const operation: TextEditOperation = { restore: target.getSnapshot().state, proposal: null, settlement: null }
-      clearing = operation
-      try {
+    const port: TextFieldPort = { field: {
+      clear: () => {
+        const input = element.value, { snapshot: { text }, composition } = state.value
+        if (replacing || composition !== null || text.length === 0) return false
+        // The browser tells only later of a caret that a script moved.
+        if (input?.value === text && agreed.snapshot.text === text) agreed = captureNativeTextState(input, text)
+        return edit({
+          type: 'replace', startCodeUnitOffset: 0, endCodeUnitOffset: text.length, text: '',
+          selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 },
+        })
+      },
+      getTextSnapshot: read,
+      getTextQuery: (options) => {
+        const snapshot = read()
+        if (snapshot === null) return okResult(null)
+        const query = findTextQuery(state.value, options)
+        return !query.ok || query.value === null ? query as Result<null> : okResult(Object.freeze({ ...query.value, snapshot }))
+      },
+      replaceText: async (request) => {
+        if (typeof request !== 'object' || request === null) return rejected('invalid')
+        const { snapshot, startCodeUnitOffset, endCodeUnitOffset, text } = request
+        if (typeof text !== 'string' || typeof startCodeUnitOffset !== 'number' || typeof endCodeUnitOffset !== 'number') return rejected('invalid')
+        const connection = connected.current()
+        if (connection === undefined) return rejected('unavailable')
+        if (flags.value.disabled) return rejected('disabled')
+        if (flags.value.readonly) return rejected('readonly')
+        if (state.value.composition !== null) return rejected('composing')
+        if (replacing) return rejected('busy')
+        const issued = read()
+        if (issued === null || issued !== snapshot) return rejected('stale')
         const caret = startCodeUnitOffset + text.length
-        const dispatched = target.handleEvent({ type: 'input', inputType: 'insertReplacementText', text,
-          startCodeUnitOffset, endCodeUnitOffset, selection: { anchorCodeUnitOffset: caret, focusCodeUnitOffset: caret } })
-        if (!mounted || connection === null) return rejectedTextEdit('unavailable')
-        if (!dispatched) return rejectedTextEdit('invalid')
-        const proposal = operation.proposal
-        if (proposal !== null && props.modelModifiers.lazy) {
-          if (proposal.snapshot.text !== operation.restore?.snapshot.text) commitLazyValue()
-          if (mounted && connection === target && controlled) settleControlledProposal(proposal, operation.restore)
-        }
-        if (!mounted || connection === null) return rejectedTextEdit('unavailable')
-        if (connection !== target) return rejectedTextEdit('stale')
-        if (!controlled && proposal !== null && target.getSnapshot().state !== proposal) return rejectedTextEdit('stale')
-        if (proposal === null || !controlled) operation.settlement = { accepted: true, connection: target, revision: target.getSnapshot().revision }
-        await nextTick()
-        if (!mounted || connection === null) return rejectedTextEdit('unavailable')
-        const settled = operation.settlement
-        if (settled === null || settled.connection !== connection || settled.revision !== connection.getSnapshot().revision
-          || connectedElement !== input || flags.value.disabled || flags.value.readonly) return rejectedTextEdit('stale')
-        if (!settled.accepted) return rejectedTextEdit('refused')
-        const committed = clearPort.read?.()
-        return committed ? Object.freeze({ status: 'accepted', snapshot: committed }) : rejectedTextEdit('stale')
-      } finally { if (clearing === operation) clearing = null }
+        const replaced = issued.text.slice(0, startCodeUnitOffset) + text + issued.text.slice(endCodeUnitOffset)
+        replacing = true
+        try {
+          const heard = edit({
+            type: 'replace', startCodeUnitOffset, endCodeUnitOffset, text,
+            selection: { anchorCodeUnitOffset: caret, focusCodeUnitOffset: caret },
+          })
+          if (connected.current() === undefined) return rejected('unavailable')
+          if (!heard) return rejected('invalid')
+          if (state.value.snapshot.text !== replaced) return rejected('stale')
+          const count = edits
+          await nextTick()
+          if (connected.current() === undefined) return rejected('unavailable')
+          if (connected.current() !== connection || edits !== count || flags.value.disabled || flags.value.readonly) return rejected('stale')
+          const committed = read()
+          if (committed === null) return rejected('stale')
+          return committed.text === replaced ? Object.freeze({ status: 'accepted', snapshot: committed }) : rejected('refused')
+        } finally { replacing = false }
+      },
+    } }
+    onBeforeUnmount(() => { port.field = null })
+    // `expose` would hide the props, which a page may read on the instance.
+    for (const [name, value] of Object.entries(textFieldActions(port))) {
+      Object.defineProperty(instance.proxy!, name, { configurable: true, value })
     }
 
+    const setElement = (node: unknown): void => { element.value = (node ?? undefined) as typeof element.value }
     return (): VNodeChild => h(multiline.value ? 'textarea' : 'input', mergeProps(
       attrs,
       {
-        ref: element,
+        ref: setElement,
         ...(!multiline.value ? { type: props.type } : {}),
-        ...(renderServerValue ? { value: initialValue } : { defaultValue: initialValue }),
+        ...(server ? { value: initialValue } : { defaultValue: initialValue }),
         disabled: flags.value.disabled,
         readonly: flags.value.readonly,
         required: flags.value.required,
@@ -444,10 +302,7 @@ const TextFieldImplementation = defineComponent({
         form: props.form,
         placeholder: props.placeholder,
         autocomplete: props.autocomplete,
-        onCompositionstart: () => setInputComposing(true),
-        onCompositionend: () => setInputComposing(false),
-        onInput: multiline.value !== props.multiline ? requestReconnect : undefined,
-        onChange: commitLazyValue,
+        onChange: commit,
         'data-scope': 'text',
         'data-part': 'input',
         'data-disabled': flags.value.disabled ? '' : undefined,
