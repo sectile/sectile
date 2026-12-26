@@ -1,4 +1,3 @@
-/* Law evidence: COL-01 COL-02 COL-03 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {

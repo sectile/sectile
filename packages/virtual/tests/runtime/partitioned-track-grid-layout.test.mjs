@@ -1,4 +1,3 @@
-/* Law evidence: PTG-01 PTG-02 PTG-03 PTG-04 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -517,3 +516,27 @@ function intersects(left, right) {
   return left.x < right.x + right.width && right.x < left.x + left.width
     && left.y < right.y + right.height && right.y < left.y + left.height
 }
+
+test('the same tracks and regions leave a partitioned grid as it is', () => {
+  const state = fixture()
+  const { rows, columns, regions } = snapshotPartitionedTrackGridLayout(state)
+  for (const mutation of [
+    { type: 'replace-regions', regions: regions.map((region) => ({ ...region, rowSpan: 1 })) },
+    { type: 'replace-row-tracks', tracks: rows },
+    { type: 'replace-column-tracks', tracks: columns.map((track) => ({ ...track, extent: { ...track.extent } })) },
+  ]) {
+    assert.equal(applyPartitionedTrackGridMutation(state, mutation).state, state, mutation.type)
+    const key = mutation.regions === undefined ? 'tracks' : 'regions'
+    const fewer = applyPartitionedTrackGridMutation(state, key === 'regions' ? { ...mutation, regions: regions.slice(1) } : { ...mutation, tracks: mutation.tracks.map((track) => ({ ...track, extent: exact(7) })) }).state
+    assert.equal(fewer.generation, state.generation + 1, mutation.type)
+  }
+})
+
+test('a partitioned grid refuses what is no list of tracks or regions', () => {
+  const track = { id: 'a', partition: 'center', extent: exact(1) }
+  for (const value of [null, undefined, {}, [null]]) {
+    for (const lists of [[value, [track], []], [[track], value, []], [[track], [track], value]]) {
+      assert.equal(tryCreatePartitionedTrackGridLayout(...lists).error?.code, 'virtual-layout-domain-mismatch')
+    }
+  }
+})

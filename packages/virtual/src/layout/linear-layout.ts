@@ -4,12 +4,12 @@ import type { StableID } from '@sectile/core'
 import type { VirtualResult } from '../error.js'
 import { canRequestCollectionWindow, type CollectionWindowEvent, type CollectionWindowState } from '@sectile/core/collection-window'
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { invalidateExactExtents, tryCreateExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../indexes/extent-index.js'
 import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../foundation.js'
 import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan } from './track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, scrollTargetViewport, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
@@ -320,6 +320,10 @@ export function applyLinearMeasurements<ID extends StableID>(state: LinearLayout
 }
 
 export function tryApplyLinearMeasurements<ID extends StableID>(state: LinearLayoutState<ID>, batch: VirtualMeasurementBatch<LinearMeasurement, ID>): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
+  return asTransitionRejection(measureLinear(state, batch))
+}
+
+function measureLinear<ID extends StableID>(state: LinearLayoutState<ID>, batch: VirtualMeasurementBatch<LinearMeasurement, ID>): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
   const refused = measurementBatchFailure(batch, state.generation)
   if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
@@ -356,6 +360,10 @@ export function applyLinearPatch<ID extends StableID>(state: LinearLayoutState<I
 }
 
 export function tryApplyLinearPatch<ID extends StableID>(state: LinearLayoutState<ID>, input: LinearPatch<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
+  return asTransitionRejection(patchLinear(state, input, anchor))
+}
+
+function patchLinear<ID extends StableID>(state: LinearLayoutState<ID>, input: LinearPatch<ID>, anchor: VirtualAnchor<ID> | null): VirtualResult<VirtualLayoutMutation<LinearLayoutState<ID>>> {
   if (!isRecord(input) || !isSequencePatch(input.patch) || (input.insertedExtents !== undefined && !Array.isArray(input.insertedExtents))) {
     return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'A linear patch requires a sequence patch and a list of extents.', { input })
   }
@@ -388,9 +396,9 @@ export function linearScrollTarget<ID extends StableID>(state: LinearLayoutState
 }
 
 export function tryLinearScrollTarget<ID extends StableID>(state: LinearLayoutState<ID>, id: ID, viewport: VirtualRect, alignment: VirtualScrollAlignment = 'nearest'): VirtualResult<VirtualPoint> {
-  const normalized = normalizeQuery({ viewport })
-  if (!normalized.ok) return normalized
-  const canonicalViewport = normalized.value.viewport
+  const from = scrollTargetViewport(viewport, alignment)
+  if (!from.ok) return from
+  const canonicalViewport = from.value
   const index = state.domain.indexOf(id)
   const rect = index === null ? null : rectAt(state, index)
   if (rect === null) return fail('transition-rejection', 'virtual-layout-scroll-target-invalid', 'Scroll target must exist in the linear domain.', { id })

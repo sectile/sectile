@@ -1,4 +1,3 @@
-/* Law evidence: SPA-01 SPA-02 SPA-03 SPA-04 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSequence } from '@sectile/core/sequence'
@@ -640,4 +639,13 @@ test('SPA-03: sparse measurements path-copy bounded blocks and dense batches reb
   }).state
   assert.equal(readRepairDiagnostics(full)?.mode, 'rebuild')
   assert.deepEqual(full.items.toArray().map(({ rect }) => rect.width), fullMeasurements.map(({ rect }) => rect.width))
+})
+
+test('the same items leave a spatial layout as it is', () => {
+  const items = ['a', 'b'].map((id, index) => ({ id, rect: { x: index * 10, y: 0, width: 10, height: 10 } }))
+  const state = createSpatialLayout(items)
+  assert.equal(applySpatialMutation(state, { type: 'replace', items: items.map((item) => ({ ...item, zIndex: 0 })) }).state, state)
+  for (const changed of [[...items].reverse(), items.slice(1), items.map((item) => ({ ...item, zIndex: 1 }))]) {
+    assert.equal(applySpatialMutation(state, { type: 'replace', items: changed }).state.generation, state.generation + 1)
+  }
 })

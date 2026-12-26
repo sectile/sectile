@@ -3,7 +3,7 @@ import {
   validateStableID,
   type StableID,
 } from '@sectile/core/identity'
-import { unwrap, type SectileError } from '@sectile/core/result'
+import { asTransitionRejection, unwrap, type SectileError } from '@sectile/core/result'
 import {
   tryApplySequencePatch,
   tryCreateSequence,
@@ -243,10 +243,10 @@ export function tryReplaceVirtualCollection<
     maxItems: previous.domain.maxItems,
     maxIDCodeUnits: previous.domain.maxIDCodeUnits,
   })
-  if (!input.ok) return input
+  if (!input.ok) return asTransitionRejection(input)
   if (previous.items === items && previous.getID === resolver) return ok(settledProjection(previous, previousIdentity))
   const captured = captureCollectionSlots(items, input.value.size)
-  if (!captured.ok) return captured
+  if (!captured.ok) return asTransitionRejection(captured)
   items = captured.value
 
   if (previous.getID !== resolver) {
@@ -254,7 +254,7 @@ export function tryReplaceVirtualCollection<
       maxItems: previous.domain.maxItems,
       maxIDCodeUnits: previous.domain.maxIDCodeUnits,
     })
-    if (!prepared.ok) return prepared
+    if (!prepared.ok) return asTransitionRejection(prepared)
     const window = changedIdentityWindow(previous.domain, prepared.value.domain)
     const domain = window === null ? previous.domain : prepared.value.domain
     return ok(freezeProjection(
@@ -277,7 +277,7 @@ export function tryReplaceVirtualCollection<
         id,
         previous.domain.maxIDCodeUnits,
       )
-      if (!valid.ok) return valid
+      if (!valid.ok) return asTransitionRejection(valid)
       if (id !== previous.domain.at(index)) {
         sameDomain = false
         break

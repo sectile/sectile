@@ -1,4 +1,3 @@
-/* Law evidence: MRY-01 MRY-02 MRY-03 MRY-04 MRY-05 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSequence } from '@sectile/core/sequence'

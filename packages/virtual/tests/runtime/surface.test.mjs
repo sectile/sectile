@@ -1,4 +1,3 @@
-/* Law evidence: SUR-01 SUR-02 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSequence } from '@sectile/core/sequence'

@@ -1,4 +1,3 @@
-/* Law evidence: VRT-01 VRT-02 VRT-03 VRT-04 VRT-05 VRT-06 VRT-07 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCollectionWindowState } from '@sectile/core/collection-window'
@@ -775,7 +774,7 @@ test('VRT-02, VRT-04: input of another shape is refused with a typed error', () 
   const states = [
     [createLinearLayout(domain(1), extents, { crossExtent: 10 }), linearLayoutStrategyFor(), [{}, { patch: {} }, { patch: { type: 'splice', index: 0, deleteCount: 0 } }, { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: [] }, insertedExtents: 3 }]],
     [createMasonryLayout(domain(1), extents, { laneCount: 1, laneExtent: 10 }), masonryLayoutStrategy, [{ type: 'items' }, { type: 'items', patch: null }, { type: 'replace-extents' }]],
-    [createTrackGridLayout(extents, extents, [{ id: 'a', row: 0, column: 0 }]), trackGridLayoutStrategy, [{ type: 'replace-regions' }, { type: 'replace-regions', regions: [null] }, { type: 'splice-tracks', axis: 'row', index: 0, deleteCount: 0 }]],
+    [createTrackGridLayout(extents, extents, [{ id: 'a', row: 0, column: 0 }]), trackGridLayoutStrategy, [{ type: 'replace-regions' }, { type: 'replace-regions', regions: [null] }, { type: 'splice-tracks', axis: 'row', index: 0, deleteCount: 0 }, { type: 'splice-tracks', axis: 'rows', index: 0, deleteCount: 0, inserted: [] }]],
     [createDenseTrackGridLayout(extents, extents, ['a']), trackGridLayoutStrategy, [{ type: 'patch-dense-regions' }, { type: 'reconfigure-dense', rowPatch: { index: 0, deleteCount: 0 } }, { type: 'reconfigure-dense', regionPatch: 4 }]],
     [createPartitionedTrackGridLayout([{ id: 'r', partition: 'center', extent: exact(10) }], [{ id: 'c', partition: 'center', extent: exact(10) }], []), partitionedTrackGridLayoutStrategy, [{ type: 'replace-regions' }, { type: 'replace-row-tracks', tracks: [null] }]],
     [createSpatialLayout([{ id: 'a', rect: { x: 0, y: 0, width: 1, height: 1 } }]), spatialLayoutStrategy, [{ type: 'replace' }, { type: 'patch' }, { type: 'update', upsert: 1 }]],
@@ -790,6 +789,10 @@ test('VRT-02, VRT-04: input of another shape is refused with a typed error', () 
       const result = strategy.tryMeasure(state, batch)
       assert.equal(result.ok, false, `${strategy.kind} ${JSON.stringify(batch)}`)
       assert.equal(result.error.class, 'transition-rejection')
+    }
+    const viewport = { x: 0, y: 0, width: 5, height: 5 }
+    for (const alignment of [null, 'middle', 1]) {
+      assert.equal(strategy.tryScrollTarget(state, 'a', viewport, alignment).error?.code, 'virtual-layout-scroll-target-invalid', `${strategy.kind} ${alignment}`)
     }
   }
   const rect = { x: 0, y: 0, width: 2, height: 2 }

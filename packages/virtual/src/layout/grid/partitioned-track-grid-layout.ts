@@ -1,15 +1,16 @@
 import type { StableID } from '@sectile/core'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { tryCreateSequence } from '@sectile/core/sequence'
 import type { VirtualResult } from '../../error.js'
 import { tryCreateExtentIndex, type Extent, type ExtentIndex } from '../../indexes/extent-index.js'
 import { blockedTrackRepairBound, createBlockedVector, type BlockedVector, useBlockedTrackRepair } from '../../indexes/blocked-vector.js'
-import { fail, isRecord, measurementBatchFailure, noOp, ok } from '../../foundation.js'
+import { fail, holdsSame, isRecord, isRecordList, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import { recordRepairDiagnostics } from '../repair-diagnostics.js'
 import {
   alignedScrollOffset,
   anchorForPlan,
   normalizeQuery,
+  scrollTargetViewport,
   pointDelta,
   placedIn,
   ZERO_POINT,
@@ -28,7 +29,7 @@ import {
 } from '../layout.js'
 import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js'
 import { extentValue, trackRange } from '../track.js'
-import { trackGridPrefetchFits } from './region-index.js'
+import { sameGridRegion, trackGridPrefetchFits } from './region-index.js'
 import {
   trackGridRegionRect,
   tryApplyGridMeasurements,
@@ -217,6 +218,9 @@ export function tryCreatePartitionedTrackGridLayout<
   }
   if (!nonNegativeSafe(maxTracks) || !nonNegativeSafe(maxRegions)) {
     return fail('construction', 'invalid-max-items', 'Partitioned grid ceilings must be non-negative safe integers.', { maxTracks, maxRegions })
+  }
+  if (![rows, columns, regions].every(isRecordList)) {
+    return fail('construction', 'virtual-layout-domain-mismatch', 'A partitioned grid requires lists of tracks and regions.', { rows, columns, regions })
   }
   const normalizedRows = normalizeTracks(rows, maxTracks)
   if (!normalizedRows.ok) return normalizedRows
@@ -513,7 +517,7 @@ export function tryApplyPartitionedTrackGridMeasurements<
       repairBound,
     })
   }
-  if (!next.ok) return transitionResult(next)
+  if (!next.ok) return asTransitionRejection(next)
   const measurementRepair = x === undefined && y === undefined ? undefined
     : Object.freeze({ ...(x === undefined ? {} : { x: Object.freeze(x) }), ...(y === undefined ? {} : { y: Object.freeze(y) }) })
   return ok(Object.freeze({ state: next.value, scrollDelta: anchorDelta(before, baseAnchorRect(next.value, anchor)),
@@ -544,11 +548,12 @@ export function tryApplyPartitionedTrackGridMutation<
   const data = getInternals(state)
   if (!data.ok) return data
   const list: unknown = !isRecord(mutation) ? null : mutation.type === 'replace-regions' ? mutation.regions : mutation.tracks
-  if (!Array.isArray(list) || !list.every(isRecord)) {
+  if (!isRecordList(list)) {
     return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'A partitioned grid mutation requires a list of tracks or regions.', { mutation })
   }
   if (mutation.type === 'replace-regions') {
     const regions = freezeRegions(mutation.regions)
+    if (holdsSame({ size: state.regions.length, at: (index) => state.regions[index] }, regions, sameGridRegion)) return noOp(state)
     const generation = nextGeneration(state.generation)
     if (!generation.ok) return generation
     const before = baseAnchorRect(state, anchor)
@@ -559,7 +564,7 @@ export function tryApplyPartitionedTrackGridMutation<
       data.value.rowPartitions,
       data.value.columnPartitions,
     )
-    if (!numericRegions.ok) return transitionResult(numericRegions)
+    if (!numericRegions.ok) return asTransitionRejection(numericRegions)
     const grid = tryCreateTrackGridLayout(
       data.value.grid.rows,
       data.value.grid.columns,
@@ -570,7 +575,7 @@ export function tryApplyPartitionedTrackGridMutation<
         maxRegions: state.maxRegions,
       },
     )
-    if (!grid.ok) return transitionResult(grid)
+    if (!grid.ok) return asTransitionRejection(grid)
     const next = createRegionState(state, data.value, regions, grid.value, generation.value)
     return ok(Object.freeze({ state: next, scrollDelta: anchorDelta(before, baseAnchorRect(next, anchor)) }))
   }
@@ -579,15 +584,16 @@ export function tryApplyPartitionedTrackGridMutation<
   let columns = data.value.columns.view.toArray()
   if (mutation.type === 'replace-row-tracks') {
     const normalized = normalizeTracks(mutation.tracks, state.maxTracks)
-    if (!normalized.ok) return transitionResult(normalized)
+    if (!normalized.ok) return asTransitionRejection(normalized)
     rows = preserveExtents(normalized.value, data.value.rows.view)
   } else if (mutation.type === 'replace-column-tracks') {
     const normalized = normalizeTracks(mutation.tracks, state.maxTracks)
-    if (!normalized.ok) return transitionResult(normalized)
+    if (!normalized.ok) return asTransitionRejection(normalized)
     columns = preserveExtents(normalized.value, data.value.columns.view)
   } else {
     return fail('transition-rejection', 'virtual-layout-mutation-invalid', 'Partitioned grid mutation type is unsupported.', { mutation })
   }
+  if (holdsSame(state.rows, rows, sameTrack) && holdsSame(state.columns, columns, sameTrack)) return noOp(state)
   const generation = nextGeneration(state.generation)
   if (!generation.ok) return generation
   const before = baseAnchorRect(state, anchor)
@@ -601,7 +607,7 @@ export function tryApplyPartitionedTrackGridMutation<
     maxRegions: state.maxRegions,
     generation: generation.value,
   })
-  if (!next.ok) return transitionResult(next)
+  if (!next.ok) return asTransitionRejection(next)
   return ok(Object.freeze({ state: next.value, scrollDelta: anchorDelta(before, baseAnchorRect(next.value, anchor)) }))
 }
 
@@ -628,9 +634,9 @@ export function tryPartitionedTrackGridScrollTarget<
   viewport: VirtualRect,
   alignment: VirtualScrollAlignment = 'nearest',
 ): VirtualResult<VirtualPoint> {
-  const normalized = normalizeQuery({ viewport })
-  if (!normalized.ok) return normalized
-  const canonicalViewport = normalized.value.viewport
+  const from = scrollTargetViewport(viewport, alignment)
+  if (!from.ok) return from
+  const canonicalViewport = from.value
   const data = getInternals(state)
   if (!data.ok) return data
   const region = state.regions[data.value.regionIndex.get(id) ?? -1]
@@ -927,6 +933,10 @@ function preserveExtents<ID extends StableID>(next: readonly PartitionedTrack<ID
     : Object.freeze({ ...track, extent: measured.get(track.id) ?? track.extent })))
 }
 
+function sameTrack<ID extends StableID>(left: PartitionedTrack<ID>, right: PartitionedTrack<ID>): boolean {
+  return left.id === right.id && left.partition === right.partition && left.extent.kind === right.extent.kind && extentValue(left.extent) === extentValue(right.extent)
+}
+
 function baseAnchorRect<ID extends StableID>(state: PartitionedTrackGridLayoutState<ID>, anchor: VirtualAnchor<ID> | null | undefined): VirtualRect | null {
   if (anchor === null || anchor === undefined) return null
   const data = internals.get(state as PartitionedTrackGridLayoutState)
@@ -994,12 +1004,6 @@ function validSnapshotHeader(snapshot: PartitionedTrackGridLayoutSnapshot): bool
     && nonNegativeSafe(snapshot.maxRegions)
     && snapshot.maxRegions >= snapshot.regions.length
     && nonNegativeSafe(snapshot.generation)
-}
-
-function transitionResult<T>(result: VirtualResult<T>): VirtualResult<T> {
-  return result.ok || result.error.class !== 'construction'
-    ? result
-    : { ok: false, error: { ...result.error, class: 'transition-rejection' } }
 }
 
 function measurementFailure<T>(message: string, measurement: unknown): VirtualResult<T> {

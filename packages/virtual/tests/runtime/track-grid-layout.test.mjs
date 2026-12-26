@@ -1,7 +1,6 @@
-/* Law evidence: GRD-01 GRD-02 GRD-03 GRD-04 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js'
+import { createExtentIndex, createUniformExtentIndex, tryCreateExtentIndex } from '../../.verification-dist/indexes/extent-index.js'
 import { createRegionOverlapWork, findRegionOverlap } from '../../.verification-dist/layout/grid/region-overlap.js'
 import {
   applyGridMeasurements,
@@ -287,4 +286,24 @@ test('dense grid patches derive regions and visible placements from sequence ind
     [['z', 3], ['d', 4], ['e', 5]],
   )
   assert.deepEqual(trackGridRegionRect(changed, 'd'), { x: 30, y: 20, width: 30, height: 20 })
+})
+
+test('no tracks and the same regions leave a grid as it is', () => {
+  const regions = [{ id: 'a', row: 0, column: 0 }, { id: 'b', row: 1, column: 0, columnSpan: 2 }]
+  const state = createTrackGridLayout(createExtentIndex([exact(10), exact(10)]), createExtentIndex([exact(10), exact(10)]), regions)
+  for (const mutation of [
+    { type: 'replace-regions', regions: regions.map((region) => ({ ...region, rowSpan: 1 })) },
+    { type: 'splice-tracks', axis: 'row', index: 1, deleteCount: 0, inserted: [] },
+    { type: 'splice-tracks', axis: 'column', index: 0, deleteCount: 0, inserted: [] },
+  ]) assert.equal(applyTrackGridMutation(state, mutation).state, state)
+  assert.equal(applyTrackGridMutation(state, { type: 'replace-regions', regions: regions.map((region) => ({ ...region, columnSpan: 1 })) }).state.generation, state.generation + 1)
+  assert.equal(tryApplyTrackGridMutation(state, { type: 'splice-tracks', axis: 'row', index: 9, deleteCount: 0, inserted: [] }).ok, false)
+})
+
+test('a grid refuses what is no list of extents or regions', () => {
+  const tracks = createExtentIndex([exact(10)])
+  for (const value of [null, undefined, {}, [null]]) {
+    assert.equal(tryCreateTrackGridLayout(tracks, tracks, value).error?.code, 'virtual-layout-region-invalid')
+    assert.equal(tryCreateExtentIndex(value).error?.code, 'extent-invalid')
+  }
 })

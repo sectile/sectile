@@ -146,6 +146,15 @@ export function anchorForPlan<ID extends StableID>(viewport: VirtualRect, placem
   return anchor === null ? null : Object.freeze({ id: anchor.id, viewportOffset: Object.freeze({ x: anchor.rect.x - viewport.x, y: anchor.rect.y - viewport.y }) })
 }
 
+/** The viewport a scroll target is measured from, once the viewport and the alignment are known to be ones. */
+export function scrollTargetViewport(viewport: VirtualRect, alignment: VirtualScrollAlignment): VirtualResult<VirtualRect> {
+  if (alignment !== 'start' && alignment !== 'center' && alignment !== 'end' && alignment !== 'nearest') {
+    return { ok: false, error: { class: 'transition-rejection', code: 'virtual-layout-scroll-target-invalid', message: 'A scroll alignment is start, center, end or nearest.', details: { alignment } } }
+  }
+  const normalized = normalizeQuery({ viewport })
+  return normalized.ok ? { ok: true, value: normalized.value.viewport } : normalized
+}
+
 export function alignedScrollOffset(itemStart: number, itemExtent: number, viewportStart: number, viewportExtent: number, contentExtent: number, alignment: VirtualScrollAlignment): number {
   const itemEnd = itemStart + itemExtent
   const viewportEnd = viewportStart + viewportExtent

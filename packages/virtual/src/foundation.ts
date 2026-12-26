@@ -8,6 +8,16 @@ export function ok<T>(value: T): VirtualResult<T> {
   return okResult<T, VirtualErrorCode>(value)
 }
 
+/** Whether a value that a caller states as a list of objects is one. */
+export function isRecordList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(isRecord)
+}
+
+/** Whether a layout already holds these entries in this order. Cost: O(n), and one step where the first differs. */
+export function holdsSame<T>(held: { readonly size: number; readonly at: (index: number) => T | undefined }, given: readonly T[], same: (left: T, right: T) => boolean): boolean {
+  return held.size === given.length && given.every((entry, index) => same(held.at(index)!, entry))
+}
+
 export function noOp<State>(state: State): VirtualResult<VirtualLayoutMutation<State>> {
   return ok(Object.freeze({ state, scrollDelta: ZERO_POINT }))
 }

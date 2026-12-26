@@ -1,7 +1,7 @@
 import type { StableID } from '@sectile/core'
 import type { VirtualResult } from '../../error.js'
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js'
 import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js'
@@ -13,7 +13,7 @@ import {
 import { extentValue } from '../track.js'
 import type { LinearAxis, LinearFlow } from '../track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, scrollTargetViewport, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualMeasurementShrink, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
@@ -325,6 +325,10 @@ export function applyMasonryMeasurements<ID extends StableID>(state: MasonryLayo
 }
 
 export function tryApplyMasonryMeasurements<ID extends StableID>(state: MasonryLayoutState<ID>, batch: VirtualMeasurementBatch<MasonryMeasurement, ID>): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
+  return asTransitionRejection(measureMasonry(state, batch))
+}
+
+function measureMasonry<ID extends StableID>(state: MasonryLayoutState<ID>, batch: VirtualMeasurementBatch<MasonryMeasurement, ID>): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
   const refused = measurementBatchFailure(batch, state.generation)
   if (refused !== null) return refused
   const inputMeasurements = batch.measurements
@@ -372,6 +376,10 @@ export function applyMasonryMutation<ID extends StableID>(state: MasonryLayoutSt
 }
 
 export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
+  return asTransitionRejection(mutateMasonry(state, mutation, anchor))
+}
+
+function mutateMasonry<ID extends StableID>(state: MasonryLayoutState<ID>, mutation: MasonryMutation<ID>, anchor: VirtualAnchor<ID> | null): VirtualResult<VirtualLayoutMutation<MasonryLayoutState<ID>>> {
   if (!isRecord(mutation) || (mutation.type !== 'items' && mutation.type !== 'geometry'
     && mutation.type !== 'repack' && mutation.type !== 'replace-extents')
     || (mutation.type === 'items' && (!isSequencePatch(mutation.patch)
@@ -400,7 +408,7 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
     preserveAssignments = state.measurementPolicy === 'preserve-lanes'
   } else if (mutation.type === 'geometry') {
     const geometry = normalizeGeometry(mutation, state)
-    if (!geometry.ok) return { ok: false, error: { ...geometry.error, class: 'transition-rejection' } }
+    if (!geometry.ok) return geometry
     const value = geometry.value
     const extents = mutation.invalidateMeasurements ? invalidateExactExtents(state.extents) : state.extents
     const packingChanged = value.laneCount !== state.laneCount
@@ -470,9 +478,9 @@ export function masonryScrollTarget<ID extends StableID>(state: MasonryLayoutSta
 }
 
 export function tryMasonryScrollTarget<ID extends StableID>(state: MasonryLayoutState<ID>, id: ID, viewport: VirtualRect, alignment: VirtualScrollAlignment = 'nearest'): VirtualResult<VirtualPoint> {
-  const normalized = normalizeQuery({ viewport })
-  if (!normalized.ok) return normalized
-  const canonicalViewport = normalized.value.viewport
+  const from = scrollTargetViewport(viewport, alignment)
+  if (!from.ok) return from
+  const canonicalViewport = from.value
   const data = getInternals(state)
   if (!data.ok) return data
   const index = state.domain.indexOf(id)

@@ -1,6 +1,6 @@
 import type { StableID } from '@sectile/core'
 import type { VirtualErrorCode, VirtualResult } from '../../error.js'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import {
   tryApplySequencePatch,
   tryCreateSequence,
@@ -8,16 +8,16 @@ import {
   type SequencePatch,
 } from '@sectile/core/sequence'
 import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js'
-import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok } from '../../foundation.js'
+import { fail, holdsSame, isRecord, isRecordList, isSequencePatch, measurementBatchFailure, noOp, ok } from '../../foundation.js'
 import {
-  buildRegionTree, gridInternals as internals, queryRows, trackGridPrefetchFits,
+  buildRegionTree, gridInternals as internals, queryRows, sameGridRegion, trackGridPrefetchFits,
   type DenseGridInternals, type GridInternals, type GridRegion, type IndexedRegion,
 } from './region-index.js'
 import { findRegionOverlap } from './region-overlap.js'
 import { extentValue, isFiniteTrackContentExtent, trackContentExtent, trackRange, trackSpan, type TrackRange } from '../track.js'
 import type { LinearFlow } from '../track.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, scrollTargetViewport, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualMeasurementShrink, type VirtualRect, type VirtualScrollAlignment,
@@ -299,6 +299,10 @@ export function applyGridMeasurements<ID extends StableID>(state: TrackGridLayou
 }
 
 export function tryApplyGridMeasurements<ID extends StableID>(state: TrackGridLayoutState<ID>, batch: VirtualMeasurementBatch<GridTrackMeasurement, ID>): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
+  return asTransitionRejection(measureGrid(state, batch))
+}
+
+function measureGrid<ID extends StableID>(state: TrackGridLayoutState<ID>, batch: VirtualMeasurementBatch<GridTrackMeasurement, ID>): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
   const refused = measurementBatchFailure(batch, state.generation)
   if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
@@ -394,6 +398,10 @@ function denseGridMutationResult<ID extends StableID>(
 }
 
 export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridLayoutState<ID>, mutation: TrackGridMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
+  return asTransitionRejection(mutateGrid(state, mutation, anchor))
+}
+
+function mutateGrid<ID extends StableID>(state: TrackGridLayoutState<ID>, mutation: TrackGridMutation<ID>, anchor: VirtualAnchor<ID> | null): VirtualResult<VirtualLayoutMutation<TrackGridLayoutState<ID>>> {
   if (!isRecord(mutation) || (mutation.type !== 'replace-regions' && mutation.type !== 'patch-dense-regions' && mutation.type !== 'splice-tracks' && mutation.type !== 'reconfigure-dense')) return invalidGridMutation('Grid mutation type is unsupported.', { mutation })
   if (!readableGridMutation(mutation)) return invalidGridMutation('A grid mutation requires lists of regions, extents and identities.', { mutation })
   const before = anchorRect(state, anchor)
@@ -455,6 +463,7 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
     const target = mutation.axis === 'row' ? rows : columns
     const changed = target.splice(mutation.index, mutation.deleteCount, mutation.inserted)
     if (!changed.ok) return changed
+    if (mutation.deleteCount === 0 && mutation.inserted.length === 0) return noOp(state)
     if (mutation.axis === 'row') rows = changed.value
     else columns = changed.value
     if (
@@ -480,9 +489,8 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
     return denseGridMutationResult(state, dense.domain, rows, columns, before, anchor)
   }
   const validated = validateRegions(rows.size, columns.size, regions, state.maxRegions)
-  if (!validated.ok) return validated.error.class === 'construction'
-    ? { ok: false, error: { ...validated.error, class: 'transition-rejection' } }
-    : validated
+  if (!validated.ok) return validated
+  if (mutation.type === 'replace-regions' && holdsSame(state.regions, validated.value.map(({ value }) => value), sameGridRegion)) return noOp(state)
   const generation = nextGeneration(state.generation)
   if (!generation.ok) return generation
   const next = createState({ ...state, rows, columns, regions: regionArrayView(validated.value.map(({ value }) => value)), generation: generation.value }, validated.value)
@@ -490,9 +498,9 @@ export function tryApplyTrackGridMutation<ID extends StableID>(state: TrackGridL
 }
 
 function readableGridMutation<ID extends StableID>(mutation: TrackGridMutation<ID>): boolean {
-  if (mutation.type === 'replace-regions') return Array.isArray(mutation.regions) && mutation.regions.every(isRecord)
+  if (mutation.type === 'replace-regions') return isRecordList(mutation.regions)
   if (mutation.type === 'patch-dense-regions') return isSequencePatch(mutation.patch)
-  if (mutation.type === 'splice-tracks') return Array.isArray(mutation.inserted)
+  if (mutation.type === 'splice-tracks') return (mutation.axis === 'row' || mutation.axis === 'column') && Array.isArray(mutation.inserted)
   return [mutation.rowPatch, mutation.columnPatch].every((patch) => patch === undefined || (isRecord(patch) && Array.isArray(patch.inserted)))
     && (mutation.rowExtents === undefined || isRecord(mutation.rowExtents))
     && (mutation.regionPatch === undefined || isSequencePatch(mutation.regionPatch))
@@ -515,9 +523,9 @@ export function trackGridScrollTarget<ID extends StableID>(state: TrackGridLayou
 }
 
 export function tryTrackGridScrollTarget<ID extends StableID>(state: TrackGridLayoutState<ID>, id: ID, viewport: VirtualRect, alignment: VirtualScrollAlignment = 'nearest'): VirtualResult<VirtualPoint> {
-  const normalized = normalizeQuery({ viewport })
-  if (!normalized.ok) return normalized
-  const canonicalViewport = normalized.value.viewport
+  const from = scrollTargetViewport(viewport, alignment)
+  if (!from.ok) return from
+  const canonicalViewport = from.value
   const grid = getInternals(state)
   if (!grid.ok) return grid
   const denseIndex = grid.value.dense?.domain.indexOf(id) ?? null
@@ -677,6 +685,7 @@ function denseRegionRect<ID extends StableID>(
 }
 
 function validateRegions<ID extends StableID>(rowCount: number, columnCount: number, regions: readonly GridRegion<ID>[], maxRegions: number): VirtualResult<readonly IndexedRegion<ID>[]> {
+  if (!isRecordList(regions)) return fail('construction', 'virtual-layout-region-invalid', 'Grid regions must be a list of regions.', { regions })
   if (regions.length > maxRegions) return fail('resource-rejection', 'item-ceiling-exceeded', 'Grid regions exceed maxRegions.', { size: regions.length, maxRegions })
   const domain = tryCreateSequence(regions.map(({ id }) => id), { maxItems: Math.max(1, maxRegions) })
   if (!domain.ok) return domain

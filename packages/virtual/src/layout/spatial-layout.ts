@@ -6,13 +6,13 @@ import {
   type Sequence,
   type SequencePatch,
 } from '@sectile/core/sequence'
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { createRect, isFiniteRect } from '@sectile/core/geometry'
 import { blockedRepairBound, createBlockedVector, createOwnedBlockedVector, type BlockedVector, useBlockedRepair } from '../indexes/blocked-vector.js'
-import { fail, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok, preflightSequenceSplice } from '../foundation.js'
+import { fail, holdsSame, isRecord, isSequencePatch, measurementBatchFailure, noOp, ok, preflightSequenceSplice } from '../foundation.js'
 import { recordRepairDiagnostics } from './repair-diagnostics.js'
 import {
-  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, ZERO_POINT,
+  alignedScrollOffset, anchorForPlan, normalizeQuery, pointDelta, placedIn, scrollTargetViewport, ZERO_POINT,
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualRect, type VirtualScrollAlignment,
@@ -218,6 +218,10 @@ export function applySpatialMeasurements<ID extends StableID>(state: SpatialLayo
 }
 
 export function tryApplySpatialMeasurements<ID extends StableID>(state: SpatialLayoutState<ID>, batch: VirtualMeasurementBatch<SpatialMeasurement<ID>, ID>): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
+  return asTransitionRejection(measureSpatial(state, batch))
+}
+
+function measureSpatial<ID extends StableID>(state: SpatialLayoutState<ID>, batch: VirtualMeasurementBatch<SpatialMeasurement<ID>, ID>): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
   const refused = measurementBatchFailure(batch, state.generation)
   if (refused !== null) return refused
   if (batch.measurements.length === 0) return noOp(state)
@@ -255,9 +259,9 @@ function invalidSpatialMutation(message: string, details?: Readonly<Record<strin
 export function tryApplySpatialMutation<ID extends StableID>(state: SpatialLayoutState<ID>, mutation: SpatialMutation<ID>, anchor: VirtualAnchor<ID> | null = null): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
   if (!isRecord(mutation) || (mutation.type !== 'replace' && mutation.type !== 'update' && mutation.type !== 'patch')) return invalidSpatialMutation('Spatial mutation type is unsupported.', { mutation })
   if (!readableSpatialMutation(mutation)) return invalidSpatialMutation('A spatial mutation requires lists of items and identities.', { mutation })
-  if (mutation.type === 'patch') return tryApplySpatialPatch(state, mutation, anchor)
-  if (mutation.type === 'update') return tryApplySpatialUpdate(state, mutation, anchor)
-  return replaceSpatialItems(state, mutation.items, anchor)
+  return asTransitionRejection(mutation.type === 'patch' ? tryApplySpatialPatch(state, mutation, anchor)
+    : mutation.type === 'update' ? tryApplySpatialUpdate(state, mutation, anchor)
+      : replaceSpatialItems(state, mutation.items, anchor))
 }
 
 function readableSpatialMutation<ID extends StableID>(mutation: SpatialMutation<ID>): boolean {
@@ -272,9 +276,8 @@ function replaceSpatialItems<ID extends StableID>(
   anchor: VirtualAnchor<ID> | null,
 ): VirtualResult<VirtualLayoutMutation<SpatialLayoutState<ID>>> {
   const validated = validateItems(items, state.maxItems)
-  if (!validated.ok) return validated.error.class === 'construction'
-    ? { ok: false, error: { ...validated.error, class: 'transition-rejection' } }
-    : validated
+  if (!validated.ok) return validated
+  if (holdsSame(state.items, validated.value.items, sameSpatialItem)) return noOp(state)
   const before = anchorRect(state, anchor)
   const generation = nextGeneration(state.generation)
   if (!generation.ok) return generation
@@ -448,9 +451,9 @@ export function spatialScrollTarget<ID extends StableID>(state: SpatialLayoutSta
 }
 
 export function trySpatialScrollTarget<ID extends StableID>(state: SpatialLayoutState<ID>, id: ID, viewport: VirtualRect, alignment: VirtualScrollAlignment = 'nearest'): VirtualResult<VirtualPoint> {
-  const normalized = normalizeQuery({ viewport })
-  if (!normalized.ok) return normalized
-  const canonicalViewport = normalized.value.viewport
+  const from = scrollTargetViewport(viewport, alignment)
+  if (!from.ok) return from
+  const canonicalViewport = from.value
   const data = getInternals(state)
   if (!data.ok) return data
   const item = state.domain.contains(id) ? spatialItemByID(data.value, id) : undefined

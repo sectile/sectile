@@ -10,6 +10,12 @@ export interface GridRegion<ID extends StableID = StableID> {
   readonly columnSpan?: number
 }
 
+/** Whether two regions cover the same tracks, of a grid that names them by number or by ID. */
+export function sameGridRegion<Region extends Omit<GridRegion, 'row' | 'column'> & { readonly row: unknown; readonly column: unknown }>(left: Region, right: Region): boolean {
+  return left.id === right.id && left.row === right.row && left.column === right.column
+    && (left.rowSpan ?? 1) === (right.rowSpan ?? 1) && (left.columnSpan ?? 1) === (right.columnSpan ?? 1)
+}
+
 export interface IndexedRegion<ID extends StableID> {
   readonly value: GridRegion<ID>
   readonly index: number

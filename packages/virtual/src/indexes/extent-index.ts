@@ -82,6 +82,7 @@ export function tryCreateExtentIndex(
   const maxItems = options.maxItems ?? 1_000_000
   const ceilingError = validateMaxItems(maxItems)
   if (ceilingError !== null) return { ok: false, error: ceilingError }
+  if (!Array.isArray(extents)) return fail('construction', 'extent-invalid', 'Extents must be a list.', { extents })
   if (extents.length > maxItems) {
     return fail('resource-rejection', 'extent-index-ceiling-exceeded', 'Extent index exceeds maxItems.', {
       size: extents.length,
