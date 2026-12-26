@@ -71,6 +71,15 @@ test('the keys move the thumb that has the focus', (t) => {
   }
 })
 
+test('the application draws the new values also when its value callback fails', (t) => {
+  const failure = new Error('value callback failed')
+  let draw = () => {}
+  const { slider, elements, values } = onPage(t, [20, 60], { onValuesChange: () => { throw failure }, onUpdate: () => { draw() } })
+  draw = () => { for (const [id, element] of Object.entries(elements)) slider.setThumbAttributes(element, id) }
+  assert.throws(() => slider.handleEvent({ type: 'set-tick', id: 'a', tick: 30 }), error => error === failure)
+  assert.deepEqual([values(), elements.a.getAttribute('aria-valuenow'), elements.b.getAttribute('aria-valuemin')], [[30, 60], '30', '30'])
+})
+
 test('the focus follows an event that moves to another thumb, unless the application took it elsewhere', (t) => {
   const { elements: { a, b }, slider, document, current } = onPage(t, [20, 80])
   assert.equal(slider.handleEvent('next-thumb'), true)

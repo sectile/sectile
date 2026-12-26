@@ -70,6 +70,7 @@ async function mounted(control, options, run) {
   }
 }
 
+const shown = element => ['aria-checked', 'aria-selected', 'aria-pressed', 'aria-expanded'].map(name => element.getAttribute(name)).find(state => state !== null)
 const value = (control, id) => (control.single ? id : id === null ? [] : [id])
 const cursor = connection => connection.getSnapshot().state.cursor.current
 const chosen = connection => [...connection.getSnapshot().state.selection.selected]
@@ -96,6 +97,20 @@ for (const [name, control] of Object.entries(CONTROLS)) {
       assert.equal(press(target, 'Tab'), false)
       assert.equal(press(target, 'F6'), false)
       assert.equal(press(target, ' '), true)
+    })
+  })
+
+  test(`${name}: the application draws the new choice also when its value callback fails`, async () => {
+    const failure = new Error('value callback failed'), errors = []
+    let draw = () => {}
+    await mounted(control, { onValueChange: () => { throw failure }, onUpdate: () => { draw() } }, async ({ window, root, items, connection, press }) => {
+      draw = () => { for (const id of IDS) connection.setItemAttributes(items[id], control.item(id)) }
+      window.addEventListener('error', ({ error }) => { errors.push(error) })
+      items.b.focus()
+      items.b.click()
+      if (chosen(connection).length === 0) press(control.rootHoldsFocus ? root : items.b, 'Enter')
+      assert.deepEqual([chosen(connection), shown(items.b), shown(items.a)], [['b'], 'true', 'false'])
+      assert.deepEqual(errors, [failure])
     })
   })
 
