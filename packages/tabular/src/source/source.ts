@@ -1,6 +1,6 @@
-import { unwrap } from '@sectile/core/result'
-import { checkPageAnswer, countLeaves, deriveSafeTabularPageStart, hasNoClosedGroup, sameCount } from '../model/access.js'
-import { hasCellValue, parseCellPath, type CellPath } from '../model/cell-values.js'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
+import { checkPageAnswer, countLeaves, deriveSafeTabularPageStart, hasNoClosedGroup, leadingContextCount, sameCount } from '../model/access.js'
+import { hasCellValue, normalizeWireValue, parseCellPath, type CellPath } from '../model/cell-values.js'
 import { fail, nextRevision, ok, sameQueryValue, validateID } from '../foundation.js'
 import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, preparedViewOf, retainRemovedRowIDs, retainRowLookup } from './source.view.js'
 import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryResolveTabularLimits } from '../model/model.js'
@@ -482,10 +482,9 @@ export function synchronizeTabularView(
     matchingLeafCountInput = response.matchingLeafCount
     visibleRowCountInput = response.visibleRowCount
     rowsInput = response.rows
-    if (Array.isArray(rowsInput)) {
-      rowCount = rowsInput.length
-      if (!isNonNegativeSafeInteger(rowCount)) return fail('transition-rejection', 'response-envelope-mismatch', 'Response rows require a safe array length.')
-    } else rowCount = Infinity
+    if (!Array.isArray(rowsInput)) return fail('transition-rejection', 'response-envelope-mismatch', 'Response rows must be an array.')
+    rowCount = rowsInput.length
+    if (!isNonNegativeSafeInteger(rowCount)) return fail('transition-rejection', 'response-envelope-mismatch', 'Response rows require a safe array length.')
     removedRowIDsInput = response.removedRowIDs
     columnSchemaInput = response.columnSchema
     pageInfoInput = response.pageInfo
@@ -493,10 +492,10 @@ export function synchronizeTabularView(
     return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular response properties must be readable.')
   }
   const schema = validateColumnSchema(columnSchemaInput as TabularColumnSchema, limitsInput)
-  if (!schema.ok) return transitionFailure(schema)
+  if (!schema.ok) return asTransitionRejection(schema)
   const limits = schema.value.limits
   const requestInput = normalizeRequest(request, limits)
-  if (!requestInput.ok) return transitionFailure(requestInput)
+  if (!requestInput.ok) return asTransitionRejection(requestInput)
   request = requestInput.value
   const access = normalizeAccess(accessInput, limits)
   if (!access.ok) return access
@@ -550,7 +549,9 @@ export function synchronizeTabularView(
   )
   if (crossInvariant !== null) return crossInvariant
   const told = { visibleRowCount: visibleRowCount.value, matchingLeafCount: matchingLeafCount.value }
-  const counts = access.value.kind === 'page' ? checkPageAnswer(access.value, { rows: rows.value.rows, pageInfo: pageInfo.value, ...told }) : ok(told)
+  const counts = access.value.kind === 'page'
+    ? checkPageAnswer(access.value, { rows: rows.value.rows, pageInfo: pageInfo.value, ...told })
+    : ok(settleWindowCounts(access.value, rows.value.rows, told))
   if (!counts.ok) return counts
   const view = Object.freeze({
     requestID: requestID as number,
@@ -1328,9 +1329,9 @@ function normalizeRequest(request: TabularRequest, limits: TabularLimits): Tabul
       }
     }
     const query = tryCreateTabularQuery(captured.query, limits)
-    if (!query.ok) return transitionFailure(query)
-    if (!Array.isArray(captured.expansion) || captured.expansion.length > limits.maxRows) {
-      return fail('resource-rejection', 'row-ceiling-exceeded', 'Request expansion exceeds the row ceiling.')
+    if (!query.ok) return asTransitionRejection(query)
+    if (Array.isArray(captured.expansion) && captured.expansion.length > limits.maxSelectionIDs) {
+      return fail('resource-rejection', 'selection-id-ceiling-exceeded', 'Request expansion exceeds the configured selection identity ceiling.', { actual: captured.expansion.length, ceiling: limits.maxSelectionIDs })
     }
     const expansion = normalizeIDs(captured.expansion, 'groupID', limits)
     if (!expansion.ok) return expansion
@@ -1394,7 +1395,7 @@ function normalizeRows(
         return fail('transition-rejection', 'response-envelope-mismatch', 'contextOnly requires a group row.', { id })
       }
       const idError = validateID(id, kind === 'leaf' ? 'rowID' : 'groupID', limits)
-      if (idError !== null) return { ok: false, error: { ...idError, class: 'transition-rejection' } }
+      if (idError !== null) return asTransitionRejection({ ok: false, error: idError })
       if (indexes.has(id)) return fail('transition-rejection', 'duplicate-identity', 'Response row identities must be unique.', { id })
       indexes.set(id, result.length)
       let parentGroupID: string | null = null
@@ -1405,7 +1406,10 @@ function normalizeRows(
         parentGroupID = group.parentGroupID
         depth = group.depth
         expanded = group.expanded
-        if (!isNonNegativeSafeInteger(depth) || depth > limits.maxGroupDepth) {
+        if (!isNonNegativeSafeInteger(depth)) {
+          return fail('transition-rejection', 'response-envelope-mismatch', 'A response group requires a depth.', { id })
+        }
+        if (depth > limits.maxGroupDepth) {
           return fail('resource-rejection', 'group-depth-ceiling-exceeded', 'Response group depth exceeds the configured ceiling.')
         }
       }
@@ -1430,65 +1434,6 @@ function normalizeRows(
   return ok(Object.freeze({ rows: Object.freeze(result), indexes }))
 }
 
-function normalizeWireValue(value: unknown, limits: TabularLimits): TabularResult<TabularWireValue> {
-  // A scalar within the ceilings is its own normal form; only structured values need the traversal state.
-  if (limits.maxQueryValueNodes >= 1 && limits.maxQueryValueDepth >= 0) {
-    if (value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return ok(value)
-    if (typeof value === 'string' && value.length <= limits.maxQueryValueCodeUnits) return ok(value)
-  }
-  let nodes = 0
-  let codeUnits = 0
-  const stack = new WeakSet<object>()
-  const visit = (current: unknown, depth: number): TabularResult<TabularWireValue> => {
-    nodes += 1
-    if (nodes > limits.maxQueryValueNodes) return fail('resource-rejection', 'query-value-node-ceiling-exceeded', 'Wire value exceeds its node ceiling.')
-    if (depth > limits.maxQueryValueDepth) return fail('resource-rejection', 'query-value-depth-ceiling-exceeded', 'Wire value exceeds its depth ceiling.')
-    if (current === null || typeof current === 'boolean') return ok(current)
-    if (typeof current === 'number') return Number.isFinite(current) ? ok(current) : fail('construction', 'invalid-query-value', 'Wire numbers must be finite.')
-    if (typeof current === 'string') {
-      codeUnits += current.length
-      return codeUnits <= limits.maxQueryValueCodeUnits ? ok(current) : fail('resource-rejection', 'query-value-code-unit-ceiling-exceeded', 'Wire value exceeds its code-unit ceiling.')
-    }
-    if (typeof current !== 'object' || stack.has(current)) return fail('construction', 'invalid-query-value', 'Wire value is outside the JSON-like algebra.')
-    stack.add(current)
-    if (Array.isArray(current)) {
-      if (current.length > limits.maxQueryValueNodes - nodes) {
-        stack.delete(current)
-        return fail('resource-rejection', 'query-value-node-ceiling-exceeded', 'Wire value exceeds its node ceiling.')
-      }
-      const output: TabularWireValue[] = []
-      for (let index = 0; index < current.length; index += 1) {
-        const descriptor = Object.getOwnPropertyDescriptor(current, index)
-        if (descriptor === undefined) return fail('construction', 'invalid-query-value', 'Sparse wire arrays are invalid.')
-        if (!('value' in descriptor)) return fail('construction', 'invalid-query-value', 'Wire arrays cannot contain accessors.')
-        const item = visit(descriptor.value, depth + 1)
-        if (!item.ok) return item
-        output.push(item.value)
-      }
-      stack.delete(current)
-      return ok(Object.freeze(output))
-    }
-    const prototype = Object.getPrototypeOf(current)
-    if ((prototype !== Object.prototype && prototype !== null) || Object.getOwnPropertySymbols(current).length > 0) {
-      return fail('construction', 'invalid-query-value', 'Wire records require an ordinary prototype and string keys.')
-    }
-    const descriptors = Object.getOwnPropertyDescriptors(current)
-    const entries: [string, TabularWireValue][] = []
-    for (const key of Object.keys(descriptors).sort()) {
-      const descriptor = descriptors[key]
-      if (descriptor === undefined || !('value' in descriptor)) return fail('construction', 'invalid-query-value', 'Wire records cannot contain accessors.')
-      codeUnits += key.length
-      if (codeUnits > limits.maxQueryValueCodeUnits) return fail('resource-rejection', 'query-value-code-unit-ceiling-exceeded', 'Wire value exceeds its code-unit ceiling.')
-      const item = visit(descriptor.value, depth + 1)
-      if (!item.ok) return item
-      entries.push([key, item.value])
-    }
-    stack.delete(current)
-    return ok(Object.freeze(Object.fromEntries(entries)) as Readonly<Record<string, TabularWireValue>>)
-  }
-  return visit(value, 0)
-}
-
 function normalizeIDs(
   input: readonly string[],
   label: string,
@@ -1511,7 +1456,7 @@ function normalizeIDs(
     }
     const id = descriptor.value
     const error = validateID(id, label, limits)
-    if (error !== null) return { ok: false, error: { ...error, class: 'transition-rejection' } }
+    if (error !== null) return asTransitionRejection({ ok: false, error })
     if (ids.has(id)) return fail('transition-rejection', 'duplicate-identity', `${label} list must be unique.`, { id })
     ids.add(id)
     output.push(id)
@@ -1638,8 +1583,9 @@ function validateResponseCrossInvariants(
     if (row.kind === 'leaf') leafCount += 1
   }
   const observableLength = rows.length - contextCount
-  // The rows of a page decide about a count that was taken at another moment, as Core's rule for pages has it.
-  const counted = request.access.kind === 'window'
+  // The rows of a page decide about a count that was taken at another moment, as Core's rule for pages has it. So do
+  // those of a window that the count ends in.
+  const counted = request.access.kind === 'window' && !endsInWindow(visibleRowCount, start, capacity)
   if (matchingLeafCount.kind === 'known' && leafCount > matchingLeafCount.value && (counted || !sameCount(matchingLeafCount, visibleRowCount))) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Returned leaf rows exceed the matching leaf count.', {
       returnedLeafRows: leafCount,
@@ -1671,6 +1617,24 @@ function validateResponseCrossInvariants(
   return null
 }
 
+/** Whether a told count ends the rows inside a window, or right at its end. */
+function endsInWindow(count: TabularCount, start: number, capacity: number): boolean {
+  return count.kind === 'known' && count.value >= start && count.value <= start + capacity
+}
+
+/** The counts of a window. One that ends in the window was taken at another moment when its rows end elsewhere, and then they decide. */
+function settleWindowCounts(
+  { start, count }: Extract<TabularAccessRange, { readonly kind: 'window' }>,
+  rows: readonly TabularResolvedRow[],
+  told: { readonly visibleRowCount: TabularCount; readonly matchingLeafCount: TabularCount },
+): typeof told {
+  const { visibleRowCount, matchingLeafCount } = told
+  const end = start + rows.length - leadingContextCount(rows)
+  if (!endsInWindow(visibleRowCount, start, count) || (visibleRowCount as { readonly value: number }).value === end) return told
+  const settled = Object.freeze({ kind: 'known' as const, value: end })
+  return { visibleRowCount: settled, matchingLeafCount: sameCount(matchingLeafCount, visibleRowCount) ? settled : matchingLeafCount }
+}
+
 function sameAccess(left: TabularAccessRange, right: TabularRequestAccess): boolean {
   return left.kind === 'page'
     ? right.kind === 'page' && left.page === right.page && left.itemsPerPage === right.itemsPerPage && left.cursor === right.cursor
@@ -1691,11 +1655,6 @@ function policyFailure<T>(policy: string, error: unknown): TabularResult<T> {
     policy,
     message: error instanceof Error ? error.message : String(error),
   })
-}
-
-function transitionFailure<T>(result: TabularResult<T>): TabularResult<never> {
-  if (result.ok) throw new Error('Expected a failed result.')
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
 }
 
 export type {

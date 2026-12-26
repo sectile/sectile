@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
+import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
 import {
-  applyTabularEvent,
   createTabularModel,
   encodeTabularCellID,
-  reconcileTabularState,
   tryCreateTabularModel,
   tryCreateTabularState,
   tryDecodeTabularCellID,
@@ -119,6 +119,15 @@ test('TAB-MOD-03: column and header identities reject malformed, duplicate, and 
   const duplicate = tryCreateTabularModel({ columns: [{ id: 'a' }, { id: 'a' }] })
   assert.equal(duplicate.ok, false)
   assert.equal(duplicate.error.code, 'duplicate-identity')
+  // A row and a column are named by text only, because a cell's ID is made of both.
+  assert.equal(tryCreateTabularModel({ columns: [{ id: 1 }] }).error?.code, 'invalid-id')
+  assert.throws(() => encodeTabularCellID({ rowID: 12, columnID: 'a' }), (error) => error.code === 'invalid-id')
+  const leaf = (id, columnID) => ({ kind: 'column', id, columnID })
+  for (const [headers, code] of [
+    [[leaf('same', 'a'), leaf('same', 'b')], 'duplicate-identity'],
+    [[{ kind: 'group', id: 'g', children: [leaf('one', 'a'), leaf('two', 'a')] }, leaf('three', 'b')], 'duplicate-identity'],
+    [[leaf('one', 'a')], 'invalid-header-node'],
+  ]) assert.equal(tryCreateTabularModel({ columns: [{ id: 'a' }, { id: 'b' }], headers }).error?.code, code)
 
   const deepHeader = {
     kind: 'group', id: 'one', children: [{
@@ -184,29 +193,21 @@ test('TAB-MOD-08: cell ID decoding preflights the bounded raw representation', (
 
 test('TAB-MOD-05: controlled ownership is fixed and stale revisions reject atomically', () => {
   const query = Object.freeze({ sort: [], filters: [], groups: [], aggregates: [], pivots: [] })
-  const model = createTabularModel({
-    columns,
-    controlled: { query: true },
-    initialValues: { query },
-  })
-  const stateResult = tryCreateTabularState(model)
-  assert.equal(stateResult.ok, true)
-  const state = stateResult.value
+  for (const create of [createDataTable, createDataGrid]) {
+    const table = create({ columns, controlled: { query: true }, initialValues: { query } })
+    try {
+      const before = table.getSnapshot()
+      assert.equal(table.syncControlledValues({}).error?.code, 'invalid-controlled-shape')
+      assert.equal(table.syncControlledValues({ query, rowSelection: { kind: 'explicit-rows', rowIDs: [] } }).error?.code, 'invalid-controlled-shape')
+      assert.equal(table.getSnapshot(), before)
 
-  const missing = reconcileTabularState(model, state, {})
-  assert.equal(missing.ok, false)
-  assert.equal(missing.error.code, 'controlled-value-required')
-  assert.deepEqual(state.query, query)
-
-  const illegal = reconcileTabularState(model, state, { query, rowSelection: state.rowSelection })
-  assert.equal(illegal.ok, false)
-  assert.equal(illegal.error.code, 'uncontrolled-value-update')
-
-  const snapshot = Object.freeze({ revision: 2, state })
-  const stale = applyTabularEvent(model, snapshot, 1, { type: 'sync-controlled', values: { query } })
-  assert.equal(stale.ok, false)
-  assert.equal(stale.error.code, 'stale-revision')
-  assert.equal(stale.error.details.currentRevision, 2)
+      assert.equal(table.dispatch({ type: 'pin-column', columnID: 'name', region: 'start' }, before.revision).ok, true)
+      const after = table.getSnapshot(), stale = table.dispatch({ type: 'pin-column', columnID: 'name', region: 'end' }, before.revision)
+      assert.equal(stale.error?.code, 'stale-revision')
+      assert.equal(stale.error.details.currentRevision, after.revision)
+      assert.equal(table.getSnapshot(), after)
+    } finally { table.dispose() }
+  }
 })
 
 test('TAB-MOD-06: every state slice is canonical, bounded, and detached from caller containers', () => {

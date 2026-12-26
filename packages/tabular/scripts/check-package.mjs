@@ -72,7 +72,9 @@ for (const path of await files('dist')) {
 // Settling the counts of a page and a window from what several answers tell, the move back to the rows that are shown
 // after a cancel, and an export that reads its pages by the same rule bring it to 340,031 bytes. Cells that keep their
 // value beside its text, the lookup of removed rows, and the window that keeps a retained row alone bring it to 345,536.
-const javascriptByteCeiling = 347_000
+// A leading column, the partitions of the columns for every host, one row opened by its ID, late answers about a group,
+// events that change nothing, and the checks of lists that a source or an owner gives bring it to 357,316.
+const javascriptByteCeiling = 360_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

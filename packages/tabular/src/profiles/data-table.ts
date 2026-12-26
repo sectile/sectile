@@ -1,4 +1,4 @@
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import {
   canonicalizeTabularColumnState,
   moveTabularColumn,
@@ -19,12 +19,13 @@ import {
   sameCount,
   sameTabularAccess,
   settleWindowAccess,
+  settleWindowRequest,
   takeTabularAccess,
   type TabularPageReading,
 } from '../model/access.js'
-import { getTabularCellValue } from '../model/cell-values.js'
+import { getTabularCellValue, normalizeEditValue } from '../model/cell-values.js'
 import { mergeTabularWindowBlock, settleGroupedWindowTotal, windowBlocksAreCurrent } from '../model/window.js'
-import { canonicalizeTabularExpansion } from '../model/expansion.js'
+import { canonicalizeTabularExpansion, sameExpansion } from '../model/expansion.js'
 import {
   clearTabularCellStatus,
   EMPTY_CELL_STATUSES,
@@ -37,27 +38,26 @@ import {
   clearTabularCommit,
   EMPTY_COMMITS,
   failTabularCommit,
-  getTabularCellCommit,
-  isTabularEditValue as isEditValue,
+  getHeldCellValue,
   pendingCommitRequestIDs,
   pruneTabularCommits,
   requestTabularCommit,
   resolveTabularCommit,
-  sameTabularEditValue,
 } from '../model/commits.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
-import { asTransitionRejection, fail, nextRevision, ok, validateID, visibleRowIndexOf } from '../foundation.js'
+import { fail, nextRevision, ok, sameIDs, sameQueryValue, validateID, visibleRowIndexOf } from '../foundation.js'
 import {
   announceSettledLoad,
   EMPTY_DETAIL_EXPANSION,
   issueDataTableRequest,
   prepareControlledDataTableState,
   projectDataTableState,
+  putViewAside,
   replaceDetailExpansion,
   resetAccessForQuery,
   retainDataTableModel,
   nextQueryRevisions,
-  sameIDs,
+  stateFollowers,
   toggleColumnSort,
   windowKeeps,
 } from './table-state.js'
@@ -181,6 +181,8 @@ export type DataTableEvent =
   /** Changes the page size and keeps the first row of the page in view. A source that pages by cursor starts over at page 1. */
   | { readonly type: 'set-items-per-page'; readonly itemsPerPage: number }
   | { readonly type: 'set-expansion'; readonly expansion: readonly TabularGroupID[] }
+  /** Opens or closes one group. Without `open` it toggles what the row shows, which a pending or failed request has not changed. */
+  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open?: boolean }
   /** Replaces the leaf rows whose detail is open. It issues no request and advances no revision. */
   | { readonly type: 'set-detail-expansion'; readonly detailExpansion: readonly TabularRowID[] }
   /** Opens or closes the detail of one leaf row, or toggles it when `open` is omitted. A group row has none. */
@@ -325,6 +327,10 @@ class DataTableRuntime implements DataTableController {
   /** Tells the rows of the source that answered last, when that source holds all of its rows. */
   #hasRow: TabularRowLookup | undefined
   #disposed = false
+  /** How many of the values that a view is asked by still have to be told to their owners. */
+  #untold = 0
+  /** Whether an owner answered with such a value before all of them were told. */
+  #holdsView = false
 
   public constructor(options: DataTableOptions, model: TabularModel, snapshot: TabularSnapshot) {
     this.#options = options
@@ -349,7 +355,7 @@ class DataTableRuntime implements DataTableController {
     const { controlled } = this.#model
     const awaitsQuery = controlled.query && !sameTabularQuery(proposedState.query, before.query)
     const awaitsAccess = controlled.accessState && !sameTabularAccess(proposedState.accessState, before.accessState)
-    const awaitsExpansion = controlled.expansion && !sameIDs(proposedState.expansion, before.expansion)
+    const awaitsExpansion = controlled.expansion && !sameExpansion(proposedState.expansion, before.expansion)
     const committed = this.#keepControlled(before, proposedState)
     let committedState = committed
     let candidateCommands = proposed.value.commands
@@ -364,12 +370,16 @@ class DataTableRuntime implements DataTableController {
       } else {
         // The first page belongs to the proposed query, so a table that owns its page goes there when the query arrives.
         if (awaitsQuery && !controlled.accessState) proposedState = Object.freeze({ ...proposedState, accessState: before.accessState })
+        // Until the owner of the page answers, the rows shown and the request under way are those of the former query.
+        const requeried = !awaitsQuery && committed.queryRevision !== before.queryRevision
+        const { acceptedViewState } = before
         committedState = Object.freeze({
           ...committed,
           accessState: awaitsQuery || awaitsExpansion ? before.accessState : committed.accessState,
           requestRevision: before.requestRevision,
-          requestState: before.requestState,
-          acceptedViewState: before.acceptedViewState,
+          requestedQueryRevision: before.requestedQueryRevision,
+          requestState: requeried ? IDLE_REQUEST : before.requestState,
+          acceptedViewState: requeried ? putViewAside(acceptedViewState, null) : acceptedViewState,
           ...(awaitsQuery ? { queryRevision: before.queryRevision, matchRevision: before.matchRevision, rowSelection: before.rowSelection } : {}),
           ...(awaitsExpansion ? { expansionRevision: before.expansionRevision } : {}),
         })
@@ -379,6 +389,7 @@ class DataTableRuntime implements DataTableController {
     if (!state.ok) return state
     const snapshot = Object.freeze({ revision: proposed.value.snapshot.revision, state: state.value })
     this.#snapshot = snapshot
+    stateFollowers.get(this)?.(snapshot)
     const commands = Object.freeze(candidateCommands.filter((command) => (
       command.type !== 'request-view'
       || snapshot.state.requestState.pendingRequest?.requestID === command.request.requestID
@@ -388,9 +399,11 @@ class DataTableRuntime implements DataTableController {
     let hasError = false
     try { this.#emit(commands) }
     catch (error) { hasError = true; firstError = error }
-    try { this.#notifyControlled(before, proposedState, event) }
-    catch (error) {
-      if (!hasError) { hasError = true; firstError = error }
+    for (const tell of [() => this.#notifyControlled(before, proposedState, event), () => this.#askForHeldView()]) {
+      try { tell() }
+      catch (error) {
+        if (!hasError) { hasError = true; firstError = error }
+      }
     }
     if (hasError) throw firstError
     return ok(update)
@@ -437,7 +450,7 @@ class DataTableRuntime implements DataTableController {
       : ok(this.#snapshot.state.projectionGeneration)
     if (!projectionGeneration.ok) return projectionGeneration
     const { state: kept, remaining } = this.#withoutRemovedRows(normalized.value)
-    const chosen = { accessState: moved ? settledAccess : undefined, ...remaining }
+    const chosen = { accessState: moved ? settleWindowRequest(settledAccess) : undefined, ...remaining }
     const settled = announceSettledLoad(Object.freeze({
       ...kept,
       columnState: columnState.value,
@@ -448,12 +461,13 @@ class DataTableRuntime implements DataTableController {
       pageCursors: page?.value.pageCursors ?? this.#snapshot.state.pageCursors,
       projectionGeneration: projectionGeneration.value,
     }), false)
+    if (accessState.kind !== 'window') return this.#settle(settled, chosen)
+    const answered = { state: Object.freeze({ ...settled.state, accessState: settleWindowRequest(accessState) }), commands: settled.commands }
     // A window whose viewport still lacks blocks asks for the next one; nothing is delayed in between.
-    if (accessState.kind !== 'window' || (moved && this.#model.controlled.accessState)) return this.#settle(settled, chosen)
-    const chained = issueDataTableRequest(this.#model, settled.state)
-    return this.#settle(chained.ok && chained.value.commands.length > 0
+    const chained = moved && this.#model.controlled.accessState ? null : issueDataTableRequest(this.#model, settled.state)
+    return this.#settle(chained?.ok === true
       ? { state: chained.value.state, commands: [...settled.commands, ...chained.value.commands] }
-      : settled, chosen)
+      : answered, chosen)
   }
 
   /**
@@ -505,7 +519,9 @@ class DataTableRuntime implements DataTableController {
     const { state: kept, remaining } = this.#withoutRemovedRows(answered)
     const state = { ...kept, pageCursors }
     if (this.#model.controlled.accessState) {
-      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, { accessState, ...remaining })
+      // The owner decides the page alone. The count that the answer disproved is gone, whatever page that is.
+      const uncounted = { ...state, accessState: forgetTabularCount(state.accessState) }
+      return this.#settle({ state: Object.freeze({ ...uncounted, requestState: settledRequest(uncounted) }), commands: [] }, { accessState, ...remaining })
     }
     const requested = issueDataTableRequest(this.#model, Object.freeze({ ...state, accessState }))
     return requested.ok ? this.#settle(requested.value, { accessState, ...remaining }) : requested
@@ -522,6 +538,7 @@ class DataTableRuntime implements DataTableController {
     }
     const removed = removedRowIDsOf(view)
     const merged = mergeTabularWindowBlock(windowBlocksAreCurrent(state), view, removed, {
+      blockSize: this.#model.windowBlockSize,
       viewportStart: viewport?.start ?? 0,
       viewportSize: viewport?.size ?? 0,
       maxRetainedWindowRows: this.#model.limits.maxRetainedWindowRows,
@@ -537,6 +554,7 @@ class DataTableRuntime implements DataTableController {
     if (pending?.requestID !== requestID) return fail('transition-rejection', 'stale-request', 'Request ID does not identify the active request.')
     return this.#settle(announceSettledLoad(Object.freeze({
       ...state,
+      accessState: settleWindowRequest(state.accessState),
       requestState: Object.freeze({
         kind: 'failed' as const,
         pendingRequest: null,
@@ -550,11 +568,31 @@ class DataTableRuntime implements DataTableController {
 
   public syncControlledValues(values: TabularControlledValues): TabularResult<TabularSnapshot> {
     if (this.#disposed) return dataTableDisposed('synchronize controlled values')
-    const prepared = prepareControlledDataTableState(this.#model, this.#snapshot.state, values)
+    const former = this.#snapshot.state
+    const prepared = prepareControlledDataTableState(this.#model, former, values)
     if (!prepared.ok) return prepared
-    const replaced = this.#replaceState(prepared.value.state)
-    if (replaced.ok && prepared.value.commands.length > 0) this.#emit(prepared.value.commands)
-    return replaced
+    const { state, asks } = prepared.value
+    // The query and the page of one event reach their owners one after the other, and only both together say what to ask for.
+    const holds = asks !== null && this.#untold > 0
+    if (holds) this.#holdsView = true
+    const requested = asks === null || holds ? null : issueDataTableRequest(this.#model, state)
+    if (requested?.ok === false && asks === 'changed') return requested
+    const settled = requested?.ok === true ? requested.value
+      : { state: holds ? Object.freeze({ ...state, requestState: IDLE_REQUEST, acceptedViewState: putViewAside(state.acceptedViewState, null) }) : state, commands: [] }
+    // What follows from a value of the owner in the values of the table is news to the application.
+    return this.#settle(settled, {
+      accessState: this.#model.controlled.accessState || sameTabularAccess(former.accessState, state.accessState) ? undefined : state.accessState,
+      ...(this.#model.controlled.rowSelection ? {} : { rowSelection: state.rowSelection }),
+    })
+  }
+
+  /** Asks for the view that was held while the owners were told of an event, unless one is on its way. */
+  #askForHeldView(): void {
+    if (!this.#holdsView || this.#untold > 0 || this.#disposed) return
+    this.#holdsView = false
+    if (this.#snapshot.state.requestState.pendingRequest !== null) return
+    const requested = issueDataTableRequest(this.#model, this.#snapshot.state)
+    if (requested.ok) this.#settle(requested.value)
   }
 
   public requestView(): TabularResult<TabularSnapshot> {
@@ -568,10 +606,11 @@ class DataTableRuntime implements DataTableController {
     if (state.requestState.pendingRequest?.requestID !== requestID) return fail('transition-rejection', 'stale-request', 'Request ID does not identify the active request.')
     const shown = goBack ? getShownPageAccess(state) : null
     if (shown === null || this.#model.controlled.accessState) {
-      return this.#settle({ state: Object.freeze({ ...state, requestState: settledRequest(state) }), commands: [] }, { accessState: shown ?? undefined })
+      const abandoned = { ...state, accessState: settleWindowRequest(state.accessState), requestState: settledRequest(state) }
+      return this.#settle({ state: Object.freeze(abandoned), commands: [] }, { accessState: shown ?? undefined })
     }
-    // The rows on the screen are those of the page the table goes back to, so they are current again.
-    const accepted = state.acceptedViewState.kind === 'stale' ? Object.freeze({ kind: 'current' as const, view: state.acceptedViewState.view }) : state.acceptedViewState
+    // The rows on the screen are those of the page the table goes back to. They are as current as they were when it left.
+    const accepted = state.acceptedViewState.kind === 'stale' && state.acceptedViewState.moved ? Object.freeze({ kind: 'current' as const, view: state.acceptedViewState.view }) : state.acceptedViewState
     const restored = { ...state, accessState: shown, acceptedViewState: accepted }
     return this.#settle({ state: Object.freeze({ ...restored, requestState: settledRequest(restored) }), commands: [] }, { accessState: shown })
   }
@@ -628,8 +667,10 @@ class DataTableRuntime implements DataTableController {
     if (!revision.ok) return revision
     const prepared = reconcileGroupSelection(this.#snapshot.state, state)
     if (!prepared.ok) return prepared
-    this.#snapshot = Object.freeze({ revision: revision.value, state: prepared.value })
-    return ok(this.#snapshot)
+    const snapshot = Object.freeze({ revision: revision.value, state: prepared.value })
+    this.#snapshot = snapshot
+    stateFollowers.get(this)?.(snapshot)
+    return ok(snapshot)
   }
 
   /** The proposed state with the values that an owner holds. The count beside an access is not one of them. */
@@ -654,10 +695,13 @@ class DataTableRuntime implements DataTableController {
     }
     let firstError: unknown
     let hasError = false
-    for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const) {
-      if (proposed[key] === previous[key]) continue
-      if (key === 'accessState' && sameTabularAccess(proposed.accessState, previous.accessState)) continue
-      if (key === 'expansion' && sameIDs(proposed.expansion, previous.expansion)) continue
+    const changed = (['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const).filter((key) => proposed[key] !== previous[key]
+      && (key !== 'accessState' || !sameTabularAccess(proposed.accessState, previous.accessState))
+      && (key !== 'expansion' || !sameExpansion(proposed.expansion, previous.expansion)))
+    const asked = changed.filter((key) => (key === 'query' || key === 'accessState' || key === 'expansion') && this.#model.controlled[key])
+    this.#untold += asked.length
+    for (const key of changed) {
+      if (asked.includes(key)) this.#untold -= 1
       try { callbacks[key]?.(proposed[key] as never) }
       catch (error) {
         if (!hasError) { hasError = true; firstError = error }
@@ -772,12 +816,14 @@ function reduceSelectionEvent(model: TabularModel, state: TabularState, event: S
   let selected: boolean
   let anchor: TabularRowID | null = null
   if (event.type === 'set-visible-rows-selected') {
-    selected = event.selected === true
+    if (typeof event.selected !== 'boolean') return fail('transition-rejection', 'invalid-data-table-event', 'Selecting the visible rows needs a boolean selected state.')
+    selected = event.selected
     ids = ok(collectVisibleRowIDs(view, rules.isRowSelectable))
   } else {
     const indexes = view === null ? NO_ROW_INDEXES : visibleRowIndexOf(view).indexes
     const rows = view?.rows ?? NO_ROWS
     if (event.type === 'set-row-selection-range') {
+      if (typeof event.selected !== 'boolean') return fail('transition-rejection', 'invalid-data-table-event', 'A selected range needs a boolean selected state.')
       selected = event.selected
       anchor = event.anchorRowID
       ids = collectIndexedRangeIDs(rows, indexes, event.anchorRowID, event.rowID, selected, limits, rules.isRowSelectable, false)
@@ -861,9 +907,19 @@ function reduceDataTableEvent(
     return target.ok ? ok(Object.freeze({ state, commands: Object.freeze([{ type: 'request-bulk-selection' as const, target: target.value }]) })) : target
   }
   if (event.type === 'sync-group-membership-revision' || event.type === 'resolve-group-leaf-selection' || event.type === 'fail-group-leaf-selection') {
-    return withoutCommands(updateGroupSelection(state, event, model.limits))
+    const next = updateGroupSelection(state, event, model.limits)
+    return next.ok ? withoutCommands(next.value) : next
   }
   if (event.type === 'set-column-state') return applyColumnState(model, state, ok(event.columnState))
+  if ((event.type === 'set-column-visibility' || event.type === 'pin-column') && !state.columnState.order.includes(event.columnID)) {
+    return fail('transition-rejection', 'invalid-data-table-event', 'The column must exist in the Tabular model.', { columnID: event.columnID })
+  }
+  if (event.type === 'set-column-visibility' && typeof event.visible !== 'boolean') {
+    return fail('transition-rejection', 'invalid-data-table-event', 'A column is shown or hidden by a boolean.', { columnID: event.columnID })
+  }
+  if (event.type === 'pin-column' && event.region !== 'start' && event.region !== 'center' && event.region !== 'end') {
+    return fail('transition-rejection', 'invalid-data-table-event', 'A column is pinned to start, center or end.', { region: event.region })
+  }
   if (event.type === 'set-column-visibility') return applyColumnState(model, state, ok(setTabularColumnVisibility(state.columnState, event.columnID, event.visible)))
   if (event.type === 'pin-column') return applyColumnState(model, state, ok(pinTabularColumn(state.columnState, event.columnID, event.region)))
   if (event.type === 'move-column') {
@@ -877,7 +933,7 @@ function reduceDataTableEvent(
         ? fail('transition-rejection', 'invalid-column-move', applied.error.message, applied.error.details)
         : applied
     }
-    if (sameColumnProjection(applied.value.state.columnState, state.columnState)) return applied
+    if (applied.value.state === state) return applied
     const partitions = projectTabularColumnPartitions(applied.value.state.columnState)
     const visible = [...partitions.start, ...partitions.center, ...partitions.end]
     return ok(Object.freeze({
@@ -886,15 +942,21 @@ function reduceDataTableEvent(
     }))
   }
   if (event.type === 'set-access') {
-    const accessState = canonicalizeTabularAccessState(event.accessState)
-    return accessState.ok ? requestAfter(model, Object.freeze({ ...state, accessState: takeTabularAccess(state.accessState, accessState.value) })) : accessState
+    const accessState = canonicalizeTabularAccessState(event.accessState, model.limits)
+    if (!accessState.ok) return accessState
+    const asked = takeTabularAccess(state.accessState, accessState.value)
+    if (isAnswered(state) && sameTabularAccess(state.accessState, asked)) return withoutCommands(state)
+    return requestAfter(model, Object.freeze({ ...state, accessState: asked }))
   }
   if (event.type === 'set-page' || event.type === 'set-items-per-page') {
-    const accessState = applyPageEvent(state, event)
+    const accessState = applyPageEvent(state, event, model.limits)
     if (!accessState.ok) return accessState
     return accessState.value === state.accessState ? withoutCommands(state) : requestAfter(model, Object.freeze({ ...state, accessState: accessState.value }))
   }
-  if (event.type === 'set-query') return changeQuery(model, state, ok(event.query))
+  if (event.type === 'set-query') {
+    if (event.query === null || typeof event.query !== 'object') return fail('transition-rejection', 'invalid-data-table-event', 'set-query needs a query.')
+    return changeQuery(model, state, ok(event.query))
+  }
   if (event.type === 'toggle-column-sort') {
     const column = activeColumnSchema(model, state).columns.find((candidate) => candidate.id === event.columnID)
     if (column === undefined) {
@@ -917,15 +979,17 @@ function reduceDataTableEvent(
   if (QUERY_EVENT_REASONS.has(event.type)) {
     return changeQuery(model, state, applyTabularQueryEvent(state.query, event as DataTableQueryEvent, model.limits))
   }
-  if (event.type === 'set-expansion') {
-    const expansion = canonicalizeTabularExpansion(event.expansion, model.limits)
-    if (!expansion.ok) return expansion
-    // A pending request already asks for this expansion; a failed one is retried by asking again.
-    if (state.requestState.pendingRequest !== null && sameIDs(expansion.value, state.expansion)) return withoutCommands(state)
-    const expansionRevision = nextRevision(state.expansionRevision)
-    return expansionRevision.ok
-      ? requestAfter(model, Object.freeze({ ...state, expansion: expansion.value, expansionRevision: expansionRevision.value, accessState: forgetWindowCount(state.accessState) }))
-      : expansionRevision
+  if (event.type === 'set-expansion') return changeExpansion(model, state, event.expansion)
+  if (event.type === 'set-row-expanded') {
+    if (event.open !== undefined && typeof event.open !== 'boolean') return fail('transition-rejection', 'invalid-data-table-event', 'open must be a boolean when stated.', { rowID: event.rowID })
+    const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+    const row = view?.rows[visibleRowIndexOf(view).indexes.get(event.rowID) ?? -1]
+    if (row?.kind === 'leaf') return fail('transition-rejection', 'invalid-data-table-event', 'Only a group row can expand.', { rowID: event.rowID })
+    const requested = state.expansion.includes(event.rowID)
+    // A pending or failed request keeps the view, so a toggle goes by what the row shows and not by what was asked for.
+    const open = event.open ?? !(row?.kind === 'group' ? row.expanded : requested)
+    return changeExpansion(model, state, open === requested ? state.expansion
+      : open ? [...state.expansion, event.rowID] : state.expansion.filter((id) => id !== event.rowID))
   }
   if (event.type === 'set-detail-expansion') {
     const detailExpansion = canonicalizeTabularExpansion(event.detailExpansion, model.limits)
@@ -933,6 +997,9 @@ function reduceDataTableEvent(
   }
   if (event.type === 'set-row-detail-expanded') {
     const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+    if (event.open !== undefined && typeof event.open !== 'boolean') {
+      return fail('transition-rejection', 'invalid-data-table-event', 'open must be a boolean when stated.', { rowID: event.rowID })
+    }
     // A row that is not loaded may still hold a detail, which shows when it loads; a group row never does.
     if (view !== null && view.rows[visibleRowIndexOf(view).indexes.get(event.rowID) ?? -1]?.kind === 'group') {
       return fail('transition-rejection', 'invalid-data-table-event', 'Only a leaf row can have a detail.', { rowID: event.rowID })
@@ -946,7 +1013,7 @@ function reduceDataTableEvent(
   if (event.type === 'replace-source') {
     const sourceGeneration = nextRevision(state.sourceGeneration)
     if (!sourceGeneration.ok) return sourceGeneration
-    return withCancelledCommits(state, requestAfter(model, Object.freeze({
+    return withCancelledCommits(state, requestAfter(model, withPresentValues(state, {
       ...state,
       commits: EMPTY_COMMITS,
       commitCellCount: 0,
@@ -956,6 +1023,7 @@ function reduceDataTableEvent(
       detailExpansion: EMPTY_DETAIL_EXPANSION,
       expansionRevision: 0,
       acceptedViewState: Object.freeze({ kind: 'none' }),
+      columnSchemaRevision: 0,
       // The rows belong to the former source, and a cursor of it would lead nowhere in this one.
       accessState: resetAccessForQuery(state.accessState),
       pageCursors: EMPTY_PAGE_CURSORS,
@@ -970,7 +1038,7 @@ function reduceDataTableEvent(
     // commit, a request or a cell status from before the reset can never match a later one.
     const sourceGeneration = nextRevision(state.sourceGeneration)
     if (!sourceGeneration.ok) return sourceGeneration
-    return withCancelledCommits(state, requestAfter(model, Object.freeze({
+    return withCancelledCommits(state, requestAfter(model, withPresentValues(state, {
       ...initial.value,
       commitRevision: state.commitRevision,
       requestRevision: state.requestRevision,
@@ -980,6 +1048,17 @@ function reduceDataTableEvent(
   }
   if (event.type === 'request-view') return requestAfter(model, Object.freeze({ ...state, accessState: forgetWindowCount(state.accessState) }), { refresh: true })
   return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event type is not recognized.')
+}
+
+/** A state made anew with the present value wherever the two are equal, so only what changed is told. */
+function withPresentValues(present: TabularState, next: TabularState): TabularState {
+  return Object.freeze({
+    ...next,
+    query: sameTabularQuery(present.query, next.query) ? present.query : next.query,
+    rowSelection: sameRowSelection(present.rowSelection, next.rowSelection) ? present.rowSelection : next.rowSelection,
+    columnState: sameColumnProjection(present.columnState, next.columnState) ? present.columnState : next.columnState,
+    detailExpansion: sameIDs(present.detailExpansion, next.detailExpansion) ? present.detailExpansion : next.detailExpansion,
+  })
 }
 
 /** A replacement that drops commits tells the host which pending ones to stop working on. */
@@ -1014,15 +1093,15 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
   const indexes = view === null ? NO_ROW_INDEXES : visibleRowIndexOf(view).indexes
   const seen = new Map<TabularRowID, Set<TabularColumnID>>()
   const changes: TabularValueChange[] = []
-  const snapshot = { state }
   for (const input of inputs) {
     if (input === null || typeof input !== 'object') return fail('transition-rejection', 'invalid-data-table-event', 'A change must be an object.')
     const checked = checkEditCell(state, input.cell, model.limits)
     if (!checked.ok) return checked
     const { rowID, columnID } = input.cell
-    if (!isEditValue(input.value) || (input.baseValue !== undefined && !isEditValue(input.baseValue))) {
-      return fail('transition-rejection', 'invalid-edit-value', 'A committed value must be a Tabular wire value.', { cell: input.cell })
-    }
+    const value = normalizeEditValue(input.value, input.cell, model.limits)
+    if (!value.ok) return value
+    const base = input.baseValue === undefined ? null : normalizeEditValue(input.baseValue, input.cell, model.limits)
+    if (base !== null && !base.ok) return base
     const column = columns.get(columnID)
     if (column === undefined) return fail('transition-rejection', 'invalid-data-table-event', 'Committed column must exist in the Tabular model.', { columnID })
     if (column.capabilities?.includes('edit') !== true) {
@@ -1035,16 +1114,12 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
     if (columnsOfRow.has(columnID)) return fail('transition-rejection', 'invalid-data-table-event', 'A commit may change a cell once.', { cell: input.cell })
     columnsOfRow.add(columnID)
     const accepted = getTabularCellValue(row.cells, columnID)
-    // A value the cell already holds changes nothing, so it asks for nothing. A pending or saved
-    // commit of the cell is what it holds now, so reverting to the accepted value while one is
-    // retained is a change; a failed commit wrote nothing and leaves the accepted value in force.
-    const latest = getTabularCellCommit(snapshot, input.cell)
-    const held = latest !== null && latest.status !== 'failed' ? latest.value : accepted
-    if (sameTabularEditValue(input.value, held)) continue
+    // A value the cell already holds changes nothing, so it asks for nothing.
+    if (sameQueryValue(value.value, getHeldCellValue(state, input.cell, row))) continue
     changes.push(Object.freeze({
       cell: Object.freeze({ rowID, columnID }),
-      value: input.value,
-      baseValue: input.baseValue ?? accepted,
+      value: value.value,
+      baseValue: base === null ? accepted : base.value,
       mode: column.commit ?? 'pessimistic' as const,
     }))
   }
@@ -1067,10 +1142,8 @@ function applyColumnState(
   const schema = activeColumnSchema(model, state)
   const columnState = canonicalizeTabularColumnState(proposed.value, schema.columns, schema.headers)
   if (!columnState.ok) return columnState
-  const changed = !sameColumnProjection(state.columnState, columnState.value)
-  const projectionGeneration = changed
-    ? nextRevision(state.projectionGeneration)
-    : ok(state.projectionGeneration)
+  if (sameColumnProjection(state.columnState, columnState.value)) return withoutCommands(state)
+  const projectionGeneration = nextRevision(state.projectionGeneration)
   if (!projectionGeneration.ok) return projectionGeneration
   return ok(Object.freeze({
     state: Object.freeze({
@@ -1133,6 +1206,22 @@ function activeColumnSchema(model: TabularModel, state: TabularState): Pick<Tabu
     : state.acceptedViewState.view.columnSchema
 }
 
+function changeExpansion(model: TabularModel, state: TabularState, requested: readonly TabularGroupID[]): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
+  const expansion = canonicalizeTabularExpansion(requested, model.limits)
+  if (!expansion.ok) return expansion
+  // A failed or canceled request for this expansion is retried by asking again.
+  if (sameExpansion(expansion.value, state.expansion)) return isAnswered(state) ? withoutCommands(state) : requestAfter(model, state)
+  const expansionRevision = nextRevision(state.expansionRevision)
+  return expansionRevision.ok
+    ? requestAfter(model, Object.freeze({ ...state, expansion: expansion.value, expansionRevision: expansionRevision.value, accessState: forgetWindowCount(state.accessState) }))
+    : expansionRevision
+}
+
+/** Whether the rows shown, or those on their way, are what the state asks for. */
+function isAnswered({ requestState, acceptedViewState }: TabularState): boolean {
+  return requestState.pendingRequest !== null || acceptedViewState.kind === 'current'
+}
+
 /** An update that issues no command: a change a request does not follow, or none at all. */
 function withoutCommands(state: TabularState): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
   return ok(Object.freeze({ state, commands: Object.freeze([]) }))
@@ -1147,9 +1236,11 @@ function requestAfter(
   return requested.ok ? ok(Object.freeze({ state: requested.value.state, commands: requested.value.commands })) : requested
 }
 
+const IDLE_REQUEST: TabularState['requestState'] = Object.freeze({ kind: 'idle', pendingRequest: null })
+
 /** A table that waits for nothing: ready with rows that answer its state, and idle without them. */
 function settledRequest(state: Pick<TabularState, 'acceptedViewState'>): TabularState['requestState'] {
-  return Object.freeze({ kind: state.acceptedViewState.kind === 'current' ? 'ready' : 'idle', pendingRequest: null })
+  return state.acceptedViewState.kind === 'current' ? Object.freeze({ kind: 'ready', pendingRequest: null }) : IDLE_REQUEST
 }
 
 function withCounts(view: TabularView, counts: TabularPageReading['counts']): TabularView {

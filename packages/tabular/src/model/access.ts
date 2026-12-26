@@ -40,9 +40,18 @@ interface CursorScope {
 /** The known pages of this source, query and page size. Another query or size keeps only that the source pages by cursor. */
 function trailOf(cursors: TabularPageCursors, scope: CursorScope, itemsPerPage: number): PageTrail {
   if (cursors.sourceGeneration !== scope.sourceGeneration) return EMPTY_PAGE_TRAIL
-  return cursors.queryRevision === scope.queryRevision && cursors.itemsPerPage === itemsPerPage
+  const sameQuery = cursors.queryRevision === scope.queryRevision
+  if (sameQuery && cursors.itemsPerPage === itemsPerPage) return cursors
+  const { active, resized } = cursors
+  return { ...EMPTY_PAGE_TRAIL, active, pageCount: sameQuery && resized?.itemsPerPage === itemsPerPage ? resized.pageCount : 1 }
+}
+
+/** The known pages with the page that another page size led to. By cursor only the first page of that size is known. */
+export function keepLandingPage(cursors: TabularPageCursors, scope: CursorScope, { page, itemsPerPage }: { readonly page: number; readonly itemsPerPage: number }): TabularPageCursors {
+  return cursors.active || cursors.itemsPerPage === 0 || cursors.itemsPerPage === itemsPerPage || cursors.resized?.itemsPerPage === itemsPerPage
+    || cursors.sourceGeneration !== scope.sourceGeneration || cursors.queryRevision !== scope.queryRevision
     ? cursors
-    : { ...EMPTY_PAGE_TRAIL, active: cursors.active }
+    : Object.freeze({ ...cursors, resized: Object.freeze({ itemsPerPage, pageCount: page }) })
 }
 
 /**
@@ -120,7 +129,7 @@ export function readPageAnswer(
   const read = applyPageAnswer({
     page, itemsPerPage,
     total: sameRows && accessState.kind === 'page' ? accessState.visibleRowCount : null,
-    trail: sameRows ? trail : { ...trail, pageCount: 1, ended: false },
+    trail: sameRows ? trail : { ...trail, pageCount: 1, ended: false, emptyPage: null },
   }, pageAnswerOf(view), { maxCursors: limits.maxRetainedCursors })
   if (!read.ok) return fail('transition-rejection', 'response-envelope-mismatch', read.error.message, read.error.details)
   const { position, redirected } = read.value
@@ -171,8 +180,25 @@ export function pageAccessState(page: number, itemsPerPage: number, visibleRowCo
   })
 }
 
+const fullSizes = new WeakMap<WindowAccessState, number>()
+
+/** A window that shows `size` rows where there are enough of them. Core cuts a window to the rows there are, so the size is kept beside it. */
 function windowAccessState(window: WindowAccessState['window']): WindowAccessState {
-  return Object.freeze({ kind: 'window', window: Object.freeze(window) })
+  const { start, size, total } = window
+  const access: WindowAccessState = Object.freeze({ kind: 'window', window: Object.freeze({ ...window, size: total === null ? size : Math.min(size, total - start) }) })
+  if (access.window.size < size) fullSizes.set(access, size)
+  return access
+}
+
+function fullSizeOf(access: WindowAccessState): number {
+  return fullSizes.get(access) ?? access.window.size
+}
+
+/** The window without the request that Core added to it, once that request is answered, failed or needs no answer. */
+export function settleWindowRequest(access: TabularAccessState): TabularAccessState {
+  return access.kind === 'window' && access.window.pending !== null
+    ? windowAccessState({ ...access.window, size: fullSizeOf(access), pending: null })
+    : access
 }
 
 /** Whether two access states ask a source for the same rows. The count beside them is what the source told, not a wish. */
@@ -182,7 +208,7 @@ export function sameTabularAccess(left: TabularAccessState, right: TabularAccess
   if (right.kind === 'page') return false
   const former = left.window
   const next = right.window
-  return former.start === next.start && former.size === next.size
+  return former.start === next.start && fullSizeOf(left) === fullSizeOf(right)
     && former.revision === next.revision && former.requestGeneration === next.requestGeneration
     && former.pending?.direction === next.pending?.direction && former.pending?.anchor === next.pending?.anchor
 }
@@ -190,12 +216,13 @@ export function sameTabularAccess(left: TabularAccessState, right: TabularAccess
 /** The access without the count, which another query leaves unknown. */
 export function forgetTabularCount(access: TabularAccessState): TabularAccessState {
   if (access.kind === 'page') return access.visibleRowCount === null ? access : pageAccessState(access.page, access.itemsPerPage, null)
-  return access.window.total === null ? access : windowAccessState({ ...access.window, total: null })
+  return access.window.total === null ? access : windowAccessState({ ...access.window, size: fullSizeOf(access), total: null })
 }
 
 /**
  * Takes the rows an owner or an event asks for and keeps the count that the source told. Rows past that count are
- * asked for without it, because the source may have more by now.
+ * asked for without it, because the source may have more by now. A window that ends with the list may have been cut
+ * there, so it goes on showing as many rows as before. A request of Core that was answered is not asked again.
  */
 export function takeTabularAccess(current: TabularAccessState, given: TabularAccessState): TabularAccessState {
   if (given.kind === 'page') {
@@ -204,11 +231,15 @@ export function takeTabularAccess(current: TabularAccessState, given: TabularAcc
     return pageAccessState(page, itemsPerPage, total !== null && page <= Math.max(1, Math.ceil(total / itemsPerPage)) ? total : null)
   }
   const { window } = given
-  const total = (current.kind === 'window' ? current.window.total : null) ?? window.total
-  if (total === window.total) return given
-  return total === null || window.start > total || (window.start === total && window.size > 0 && total > 0)
-    ? windowAccessState({ ...window, total: null })
-    : windowAccessState({ ...window, size: Math.min(window.size, total - window.start), total })
+  const { start, size } = window
+  const held = current.kind === 'window' ? current.window : null
+  const total = held?.total ?? window.total
+  return windowAccessState({
+    ...window,
+    size: current.kind === 'window' && window.total !== null && start + size === window.total ? Math.max(size, fullSizeOf(current)) : size,
+    total: total === null || start > total || (start === total && size > 0 && total > 0) ? null : total,
+    pending: held !== null && held.pending === null && held.requestGeneration === window.requestGeneration ? null : window.pending,
+  })
 }
 
 /** The access without the count of a window, for rows that are read anew. The pages of a table decide it by their own rule. */
@@ -226,15 +257,13 @@ export function settleWindowAccess(
   { visibleRowCount }: Pick<TabularView, 'visibleRowCount'>,
 ): WindowAccessState {
   const { window } = access
-  const { start, size, total: former } = window
+  const { start } = window
+  const size = fullSizeOf(access)
   let next = start
-  let held = size
   const total = visibleRowCount.kind === 'known' ? visibleRowCount.value : null
-  if (total !== null) {
-    next = start >= total && total > 0 && size > 0 ? Math.max(0, total - size) : Math.min(start, total)
-    held = Math.min(size, total - next)
-  } else if (answer.access.kind === 'window' && answer.access.start > 0 && start >= answer.access.start && answer.rows.length === leadingContextCount(answer.rows)) next = 0
-  return next === start && held === size && total === former ? access : windowAccessState({ ...window, start: next, size: held, total })
+  if (total !== null) next = start >= total && total > 0 && size > 0 ? Math.max(0, total - size) : Math.min(start, total)
+  else if (answer.access.kind === 'window' && answer.access.start > 0 && start >= answer.access.start && answer.rows.length === leadingContextCount(answer.rows)) next = 0
+  return next === start && total === window.total ? access : windowAccessState({ ...window, start: next, size, total })
 }
 
 function pagePositionOf(state: Pick<TabularState, 'pageCursors' | 'sourceGeneration' | 'queryRevision'>, access: PageAccessState): PagePosition {
@@ -246,9 +275,11 @@ function pagePositionOf(state: Pick<TabularState, 'pageCursors' | 'sourceGenerat
 export function applyPageEvent(
   state: Pick<TabularState, 'accessState' | 'pageCursors' | 'sourceGeneration' | 'queryRevision'>,
   event: { readonly type: 'set-page'; readonly page: number } | { readonly type: 'set-items-per-page'; readonly itemsPerPage: number },
+  limits: Pick<TabularLimits, 'maxRows'>,
 ): TabularResult<TabularAccessState> {
   const { accessState } = state
   if (accessState.kind !== 'page') return fail('transition-rejection', 'invalid-data-table-event', 'A page event needs page access.')
+  if (event.type === 'set-items-per-page' && event.itemsPerPage > limits.maxRows) return pageTooLarge(event.itemsPerPage, limits.maxRows)
   const position = pagePositionOf(state, accessState)
   const moved = applyPageSourceEvent({ ...position, generation: 0, arrived: position }, event.type === 'set-page' ? { type: 'go-to-page', page: event.page } : event)
   if (!moved.ok) {
@@ -299,8 +330,14 @@ export function deriveSafeTabularPageStart(page: number, itemsPerPage: number): 
   return pageIndex * itemsPerPage
 }
 
+/** An answer may not hold more rows than the ceiling, so a larger page could never be filled. */
+function pageTooLarge(itemsPerPage: number, ceiling: number): TabularResult<never> {
+  return fail('resource-rejection', 'row-ceiling-exceeded', 'A page cannot hold more rows than one answer may.', { actual: itemsPerPage, ceiling })
+}
+
 export function canonicalizeTabularAccessState(
   state: TabularAccessState,
+  limits: Pick<TabularLimits, 'maxRows'>,
 ): TabularResult<TabularAccessState> {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) {
     return fail('construction', 'invalid-controlled-shape', 'Access state must be an object.')
@@ -327,6 +364,7 @@ export function canonicalizeTabularAccessState(
     if (deriveSafeTabularPageStart(page, itemsPerPage) === null) {
       return fail('construction', 'invalid-controlled-shape', 'Page access must have a safe derived start.')
     }
+    if (itemsPerPage > limits.maxRows) return pageTooLarge(itemsPerPage, limits.maxRows)
     if (visibleRowCount === null) {
       return currentPagination === null
         ? ok(Object.freeze({ kind, page, itemsPerPage, visibleRowCount, pagination: null }))

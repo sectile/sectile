@@ -48,13 +48,8 @@ export function sameQueryValue(left: unknown, right: unknown): boolean {
     Object.hasOwn(rightRecord, key) && sameQueryValue(leftRecord[key], rightRecord[key]))
 }
 
-/**
- * An event that fails a construction-time check is a rejected transition, not a failed construction:
- * the same code is reported as `transition-rejection`. Other classes, and successes, pass unchanged.
- */
-export function asTransitionRejection<T>(result: TabularResult<T>): TabularResult<T> {
-  if (result.ok || result.error.class !== 'construction') return result
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
+export function sameIDs(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
 export function nextRevision(value: number): TabularResult<number> {
@@ -69,9 +64,10 @@ export function validateID(
   label: string,
   limits: Pick<TabularLimits, 'maxIDCodeUnits'>,
 ): SectileError<TabularErrorCode> | null {
-  const error = validateStableID(value as string, limits.maxIDCodeUnits)
-  if (error === null) return null
-  if (error.code !== 'id-code-unit-ceiling-exceeded') {
+  // Core takes numbers as IDs too. A row and a column of a table are named by text only, which their cell ID is made of.
+  const error = validateStableID(value, limits.maxIDCodeUnits)
+  if (error === null && typeof value === 'string') return null
+  if (error?.code !== 'id-code-unit-ceiling-exceeded') {
     return Object.freeze({
       class: 'construction',
       code: 'invalid-id',

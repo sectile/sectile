@@ -279,6 +279,38 @@ test('IMPORT-01: the CSV import adapter reads a string, a sync and an async stre
   assert.equal(poisoned[0].__proto__, 'v')
 })
 
+test('a CSV export reads back into the columns it came from, whatever their labels', async () => {
+  const roundTrip = async (columns, rows) => {
+    const table = createDataTable({ columns })
+    const request = table.getSnapshot().state.requestState.pendingRequest
+    assert.equal(table.synchronizeView(createTabularViewResponse(request, { columns, rows: rows.map((cells, index) => ({ kind: 'leaf', id: `r${index}`, cells })), visibleRowCount: rows.length })).ok, true)
+    const { value: { text } } = await exportTabular(table, createTabularCSVExportAdapter())
+    table.dispose()
+    const read = []
+    const result = await importTabular(text, createTabularCSVImportAdapter({ columns }), { commit: (committed) => { read.push(...committed.map((row) => ({ ...row }))); return { accepted: committed.length, rejected: 0 } } })
+    assert.equal(result.ok, true)
+    assert.deepEqual([read, result.value.issueCount], [rows, 0], text)
+  }
+  await roundTrip([{ id: 'c0', label: '+/- change' }, { id: 'c1', label: '@handle' }], [{ c0: '1', c1: '=x' }])
+  await roundTrip([{ id: 'first', label: 'Name' }, { id: 'last', label: 'Name' }], [{ first: 'A', last: 'B' }])
+  await roundTrip([{ id: 'a', label: 'b' }, { id: 'b', label: 'a' }], [{ a: '1', b: '2' }])
+  await roundTrip([{ id: 'only', label: 'Only' }], [{ only: 'x' }, { only: '' }, { only: 'y' }, { only: '' }])
+
+  // A header that names a column twice leaves open which value is meant, so its records are reported.
+  for (const [text, options, repeated] of [
+    ['Name,Name\r\nA,B', { columns: [{ id: 'name', label: 'Name' }] }, 'name'],
+    ['name,Name\r\nA,B', { columns: [{ id: 'name', label: 'Name' }] }, 'name'],
+    ['Name,Name\r\nA,B', undefined, 'Name'],
+  ]) {
+    const twice = await importTabular(text, createTabularCSVImportAdapter(options), { commit: () => assert.fail('nothing to commit') })
+    assert.equal(twice.ok, true)
+    assert.deepEqual([twice.value.issues.map(({ code, columnID }) => [code, columnID]), twice.value.read], [[['duplicate-column', repeated]], 1])
+  }
+  const wider = []
+  await importTabular('Name,,\r\nA,,', createTabularCSVImportAdapter(), { commit: (rows) => { wider.push(rows[0].Name); return { accepted: 1, rejected: 0 } } })
+  assert.deepEqual(wider, ['A'], 'the empty columns of a wider sheet name nothing')
+})
+
 test('IMPORT-02: errors beyond maxErrors are counted but not kept, and valid rows still commit in chunks', async () => {
   const lines = ['id,qty']
   for (let index = 0; index < 5_000; index += 1) lines.push(index % 2 === 0 ? `${index},bad` : `${index},${index}`)

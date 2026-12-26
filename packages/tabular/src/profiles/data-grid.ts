@@ -53,14 +53,6 @@ export function tryCreateDataGrid(options: DataGridOptions): TabularResult<DataG
   return createGridProfileController('data-grid', options)
 }
 
-export function applyDataGridEvent(
-  controller: DataGridController,
-  event: DataGridEvent,
-  expectedRevision?: number,
-): TabularResult<DataGridUpdate> {
-  return controller.dispatch(event, expectedRevision)
-}
-
 export type {
   TabularCellAddress,
   TabularControlledValues,

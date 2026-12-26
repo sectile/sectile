@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTabularModel, projectTabularHeaders } from '../../.verification-dist/model/model.js'
 import {
+  canonicalizeTabularColumnState,
   createTabularColumnState,
   pinTabularColumn,
   projectTabularColumnPartitions,
@@ -55,7 +56,25 @@ test('TAB-COL-01: surviving columns preserve relative order across static and pi
   }
   const result = reconcileTabularColumns(before, state, next, limits)
   assert.equal(result.ok, true)
-  assert.deepEqual(result.value.order, ['b', 'a', 'pivot:y'])
+  assert.deepEqual(result.value.order, ['b', 'pivot:y', 'a'], 'a new column takes its place beside its neighbour in the schema')
+})
+
+test('a new column of a header group goes into its group, wherever the group is', () => {
+  const group = (...ids) => ({ kind: 'group', id: 'g', label: 'g', children: ids.map((id) => ({ kind: 'column', id: `${id}-header`, columnID: id })) })
+  const headersOf = (inside, outside) => [group(...inside), ...outside.map((id) => ({ kind: 'column', id: `${id}-header`, columnID: id }))]
+  const columnsOf = (...ids) => ids.map((id) => ({ id, headerNodeID: `${id}-header` }))
+  const state = { order: ['z', 'a', 'b'], hidden: [], pinnedStart: ['a', 'b'], pinnedEnd: [] }
+  const place = (inside, outside, held = state) => {
+    const columns = columnsOf(...inside, ...outside)
+    const result = reconcileTabularColumns(columnsOf('a', 'b', 'z'), held, columns, limits, headersOf(inside, outside))
+    assert.equal(result.ok, true, JSON.stringify(result))
+    return result.value
+  }
+  assert.deepEqual(place(['a', 'b', 'c'], ['z']), { order: ['z', 'a', 'b', 'c'], hidden: [], pinnedStart: ['a', 'b', 'c'], pinnedEnd: [] })
+  assert.deepEqual(place(['c', 'a', 'b'], ['z']).order, ['z', 'c', 'a', 'b'])
+  assert.deepEqual(place(['a', 'c', 'b'], ['y', 'z']).order, ['z', 'a', 'c', 'b', 'y'])
+  // A group whose columns are all new stands beside the columns around it.
+  assert.deepEqual(place(['c', 'd'], ['z'], { ...state, order: ['z', 'a', 'b'], pinnedStart: ['a', 'b'] }).order, ['c', 'd', 'z'])
 })
 
 test('TAB-COL-02: removed state disappears and inserted defaults apply deterministically', () => {
@@ -103,4 +122,6 @@ test('TAB-COL-05: duplicate dynamic columns and ceilings reject without partial 
   assert.equal(ceiling.ok, false)
   assert.equal(ceiling.error.code, 'column-ceiling-exceeded')
   assert.deepEqual(state.order, ['a'])
+  const both = canonicalizeTabularColumnState({ order: ['a'], hidden: [], pinnedStart: ['a'], pinnedEnd: ['a'] }, [{ id: 'a' }])
+  assert.equal(both.error?.code, 'invalid-controlled-shape')
 })

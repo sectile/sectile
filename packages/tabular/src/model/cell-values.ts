@@ -1,7 +1,76 @@
-import type { TabularColumnID, TabularWireValue } from '../tabular.contracts.js'
+import { fail, ok } from '../foundation.js'
+import type { TabularCellAddress, TabularColumnID, TabularLimits, TabularResult, TabularWireValue } from '../tabular.contracts.js'
 
 type CellRecord = Readonly<Record<string, TabularWireValue>>
 export type CellPath = readonly (string | number)[]
+type ValueLimits = Pick<TabularLimits, 'maxQueryValueNodes' | 'maxQueryValueDepth' | 'maxQueryValueCodeUnits'>
+
+/** The value of an edit as a table keeps it: a frozen copy, or a refusal when it is no wire value. Cost: O(parts of the value). */
+export function normalizeEditValue(value: unknown, cell: TabularCellAddress, limits: ValueLimits): TabularResult<TabularWireValue> {
+  const normalized = normalizeWireValue(value, limits)
+  return normalized.ok || normalized.error.class === 'resource-rejection' ? normalized
+    : fail('transition-rejection', 'invalid-edit-value', 'An edit value must be a Tabular wire value.', { cell, reason: normalized.error.message })
+}
+
+/** A frozen copy of a value that a source or an edit can carry: a finite number, a text, a boolean, null, or an array or record of them. */
+export function normalizeWireValue(value: unknown, limits: ValueLimits): TabularResult<TabularWireValue> {
+  // A scalar within the ceilings is its own normal form; only structured values need the traversal state.
+  if (limits.maxQueryValueNodes >= 1 && limits.maxQueryValueDepth >= 0) {
+    if (value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return ok(value)
+    if (typeof value === 'string' && value.length <= limits.maxQueryValueCodeUnits) return ok(value)
+  }
+  let nodes = 0
+  let codeUnits = 0
+  const stack = new WeakSet<object>()
+  const visit = (current: unknown, depth: number): TabularResult<TabularWireValue> => {
+    nodes += 1
+    if (nodes > limits.maxQueryValueNodes) return fail('resource-rejection', 'query-value-node-ceiling-exceeded', 'Wire value exceeds its node ceiling.')
+    if (depth > limits.maxQueryValueDepth) return fail('resource-rejection', 'query-value-depth-ceiling-exceeded', 'Wire value exceeds its depth ceiling.')
+    if (current === null || typeof current === 'boolean') return ok(current)
+    if (typeof current === 'number') return Number.isFinite(current) ? ok(current) : fail('construction', 'invalid-query-value', 'Wire numbers must be finite.')
+    if (typeof current === 'string') {
+      codeUnits += current.length
+      return codeUnits <= limits.maxQueryValueCodeUnits ? ok(current) : fail('resource-rejection', 'query-value-code-unit-ceiling-exceeded', 'Wire value exceeds its code-unit ceiling.')
+    }
+    if (typeof current !== 'object' || stack.has(current)) return fail('construction', 'invalid-query-value', 'Wire value is outside the JSON-like algebra.')
+    stack.add(current)
+    if (Array.isArray(current)) {
+      if (current.length > limits.maxQueryValueNodes - nodes) {
+        stack.delete(current)
+        return fail('resource-rejection', 'query-value-node-ceiling-exceeded', 'Wire value exceeds its node ceiling.')
+      }
+      const output: TabularWireValue[] = []
+      for (let index = 0; index < current.length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(current, index)
+        if (descriptor === undefined) return fail('construction', 'invalid-query-value', 'Sparse wire arrays are invalid.')
+        if (!('value' in descriptor)) return fail('construction', 'invalid-query-value', 'Wire arrays cannot contain accessors.')
+        const item = visit(descriptor.value, depth + 1)
+        if (!item.ok) return item
+        output.push(item.value)
+      }
+      stack.delete(current)
+      return ok(Object.freeze(output))
+    }
+    const prototype = Object.getPrototypeOf(current)
+    if ((prototype !== Object.prototype && prototype !== null) || Object.getOwnPropertySymbols(current).length > 0) {
+      return fail('construction', 'invalid-query-value', 'Wire records require an ordinary prototype and string keys.')
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(current)
+    const entries: [string, TabularWireValue][] = []
+    for (const key of Object.keys(descriptors).sort()) {
+      const descriptor = descriptors[key]
+      if (descriptor === undefined || !('value' in descriptor)) return fail('construction', 'invalid-query-value', 'Wire records cannot contain accessors.')
+      codeUnits += key.length
+      if (codeUnits > limits.maxQueryValueCodeUnits) return fail('resource-rejection', 'query-value-code-unit-ceiling-exceeded', 'Wire value exceeds its code-unit ceiling.')
+      const item = visit(descriptor.value, depth + 1)
+      if (!item.ok) return item
+      entries.push([key, item.value])
+    }
+    stack.delete(current)
+    return ok(Object.freeze(Object.fromEntries(entries)) as Readonly<Record<string, TabularWireValue>>)
+  }
+  return visit(value, 0)
+}
 
 const MAX_KNOWN_PATHS = 1_024
 const knownPaths = new Map<TabularColumnID, CellPath | null>()

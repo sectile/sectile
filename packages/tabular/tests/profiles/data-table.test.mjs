@@ -18,6 +18,27 @@ const source = createClientTabularSource({
   getValue: (record, columnID) => record[columnID],
 })
 
+test('a new source answers with the version of its own columns, whether that is higher or lower than the former one', () => {
+  const versioned = (revision) => createClientTabularSource({
+    records: [{ id: 'a', name: 'Alpha', score: 1 }], columnSchema: { revision, columns, headers: [] },
+    getRowID: (record) => record.id, getValue: (record, columnID) => record[columnID],
+  })
+  const table = createDataTable({ columns })
+  try {
+    const answer = (from) => {
+      const view = resolveClientTabularRequest(from, table.getSnapshot().state.requestState.pendingRequest)
+      assert.equal(view.ok, true, view.error?.message)
+      assert.equal(table.synchronizeView(view.value).ok, true)
+      return table.getSnapshot().state.columnSchemaRevision
+    }
+    assert.equal(answer(versioned(1)), 1)
+    for (const revision of [4, 2]) {
+      assert.equal(table.dispatch({ type: 'replace-source' }).ok, true)
+      assert.equal(answer(versioned(revision)), revision)
+    }
+  } finally { table.dispose() }
+})
+
 test('a source without a row that the former one held takes it out of the selection, the statuses and the open details', () => {
   const sourceOf = (ids) => createClientTabularSource({
     records: ids.map((id) => ({ id, name: id, score: 1 })),
@@ -191,7 +212,7 @@ test('remote group deltas keep outside selection and reject obsolete responses',
       assert.equal(getGroupSelectionState(table.getSnapshot(), 'g', firstAggregate).state, 'unavailable')
       const clear = request(2)
       assert.equal(clear.selected, false)
-      assert.equal(resolve(select, ['b']).ok, true)
+      assert.equal(resolve(select, ['b']).error?.code, 'stale-request')
       assert.equal(state().groupSelection.pending, clear)
       assert.equal(resolve(clear, ['a', 'b']).ok, true)
       assert.deepEqual(allMatching ? new Set(state().rowSelection.excludedRowIDs) : state().rowSelection.rowIDs,
@@ -200,9 +221,10 @@ test('remote group deltas keep outside selection and reject obsolete responses',
       assert.equal(membership(2).ok, true)
       assert.equal(membership(1).ok, true)
       assert.equal(state().groupSelection.membershipRevision, 2)
-      const before = state().rowSelection
-      assert.equal(resolve(stale, ['a', 'b']).ok, true)
-      assert.equal(state().rowSelection, before)
+      const before = state()
+      assert.equal(resolve(stale, ['a', 'b']).error?.code, 'stale-request')
+      assert.equal(table.dispatch({ type: 'fail-group-leaf-selection', requestID: stale.requestID, scope: stale.scope }).error?.code, 'stale-request')
+      assert.equal(state(), before)
     } finally { table.dispose() }
   }
 })
@@ -489,7 +511,7 @@ test('TAB-TBL-08: request-basis and projection counters stop at the safe-integer
   assert.equal(initial.ok, true)
   const eventCases = [
     ['queryRevision', { type: 'set-query', query }],
-    ['expansionRevision', { type: 'set-expansion', expansion: [] }],
+    ['expansionRevision', { type: 'set-expansion', expansion: ['team'] }],
     ['sourceGeneration', { type: 'replace-source' }],
     ['projectionGeneration', {
       type: 'set-column-state',
@@ -891,4 +913,26 @@ test('disposed DataTable rejects every mutation and attachment path atomically',
   }
   table.subscribeCommands(() => assert.fail('disposed observer attached'))()
   assert.doesNotThrow(() => table.getProjection())
+})
+
+test('a group row opens and closes by what it shows, and the order of the open groups says nothing', () => {
+  const group = (id, expanded) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded, cells: { name: id, score: 1 } })
+  const leaf = { kind: 'leaf', id: 'r', cells: { name: 'r', score: 1 } }
+  const told = [], table = createDataTable({ columns, onExpansionChange: (expansion) => { told.push(expansion) } })
+  const pending = () => table.getSnapshot().state.requestState.pendingRequest
+  const answer = (rows) => {
+    assert.equal(table.synchronizeView(createTabularViewResponse(pending(), { columns, rows, visibleRowCount: rows.length })).ok, true)
+  }
+  const press = (rowID, open) => table.dispatch({ type: 'set-row-expanded', rowID, ...(open === undefined ? {} : { open }) })
+  answer([group('a', false), group('b', false), leaf])
+  assert.equal(press('a').ok, true); assert.equal(press('b').ok, true)
+  const { requestID } = pending()
+  assert.deepEqual(press('a').value.commands, [], 'it is asked for already')
+  assert.equal(table.dispatch({ type: 'set-expansion', expansion: ['b', 'a'] }).value.commands.length, 0)
+  assert.equal(pending().requestID, requestID)
+  assert.deepEqual(told, [['a'], ['a', 'b']])
+  answer([group('a', true), group('b', true), leaf])
+  assert.equal(press('a').ok, true)
+  assert.deepEqual([pending().expansion, told.at(-1)], [['b'], ['b']])
+  for (const refused of [press('r'), press('b', 1), press(undefined)]) assert.equal(refused.error?.class, 'transition-rejection')
 })

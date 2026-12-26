@@ -132,6 +132,18 @@ test('TAB-SPN-06: a policy that throws or returns a non-count is reported and le
   assert.equal(spans.diagnostics.every((entry) => entry.code === 'invalid-span'), true)
 })
 
+test('an equality policy that throws ends its run of cells and is reported', () => {
+  const equality = { strict: (left, right) => { if (left === 'B') throw new Error('x'); return left === right } }
+  for (const create of [createDataTable, createDataGrid]) {
+    const table = loaded(create, { columns: [{ id: 'group', rowSpan: { kind: 'equal-adjacent', equality: 'strict' } }, { id: 'name' }], spanPolicies: { equality } })
+    const { spans } = table.getProjection()
+    assert.equal(getTabularCellSpan(spans, cell('r1', 'group')).rows, 2)
+    assert.equal(getTabularCellSpan(spans, cell('r3', 'group')), null)
+    assert.ok(spans.diagnosticCount > 0)
+    assert.equal(spans.diagnostics.every(({ code }) => code === 'invalid-span'), true)
+  }
+})
+
 test('TAB-SPN-07: a policy that is not a function is rejected and an unregistered name is reported', () => {
   assert.throws(() => createDataGrid({ columns, spanPolicies: { colSpan: { wide: 1 } } }), /must be a function/)
   const grid = loaded(createDataGrid, {})

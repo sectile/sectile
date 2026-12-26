@@ -169,7 +169,13 @@ function computeSpans(
           const next = rows[rowIndex + rowSpan]
           if (next === undefined || next.kind !== 'leaf') break
           const value = getTabularCellValue(next.cells, column.id)
-          if (value === null || !(column.rowSpan.equal ?? sameValue)(previous, value, column.id)) break
+          if (value === null) break
+          let equal: boolean
+          try { equal = (column.rowSpan.equal ?? sameValue)(previous, value, column.id) } catch {
+            report({ code: 'invalid-span', owner })
+            break
+          }
+          if (!equal) break
           let blocker: TabularCellSpan | undefined
           for (let offset = 0; offset < columnSpan && blocker === undefined; offset += 1) blocker = claimed(next.id, ordered[column.index + offset]!)
           if (blocker !== undefined) {

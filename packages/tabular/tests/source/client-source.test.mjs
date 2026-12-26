@@ -402,6 +402,10 @@ test('TAB-SRC-04: a page and a window may leave their totals unknown', () => {
     visibleRowCount: { kind: 'unknown' },
   })
   assert.equal(unknownWindow.ok, true)
+  // Without a length, too, an answer holds no more rows than the window asked for.
+  const more = resolveClientTabularRequest(source(), request({ access: { kind: 'window', start: 0, count: 3 } })).value
+  assert.equal(synchronizeTabularView(windowRequest, { ...unknownWindow.value, ...windowResponse.value, rows: more.rows,
+    matchingLeafCount: { kind: 'unknown' }, visibleRowCount: { kind: 'unknown' } }).error?.code, 'response-envelope-mismatch')
 })
 
 test('TAB-SRC-05: identity, policy, scan, and wire failures are typed and failure-atomic', () => {
@@ -770,7 +774,6 @@ test('TAB-SRC-11: response cross-invariants reject overlap, impossible counts, a
   const cases = [
     { ...resolved.value, removedRowIDs: ['r1'] },
     { ...resolved.value, matchingLeafCount: { kind: 'known', value: 3 } },
-    { ...resolved.value, visibleRowCount: { kind: 'known', value: 3 } },
     // A page that is not full although its own total goes on after it.
     { ...resolved.value, rows: resolved.value.rows.slice(0, 3), visibleRowCount: { kind: 'known', value: 9 }, matchingLeafCount: { kind: 'known', value: 9 } },
   ]
@@ -779,7 +782,24 @@ test('TAB-SRC-11: response cross-invariants reject overlap, impossible counts, a
     assert.equal(result.ok, false)
     assert.equal(result.error.code, 'response-envelope-mismatch')
   }
-  // The rows of a last page that is not full say where the table ends, whatever was counted a moment earlier.
+  const { rows } = resolved.value
+  const answers = [
+    [[rows[0], rows[0], rows[2], rows[3]], 'transition-rejection', 'duplicate-identity'],
+    // What is no list or no depth has the wrong shape. Only a real number above a ceiling is above it.
+    [null, 'transition-rejection', 'response-envelope-mismatch'],
+    ['four', 'transition-rejection', 'response-envelope-mismatch'],
+    [[{ kind: 'group', id: 'g', parentGroupID: null, depth: -1, expanded: false, cells: rows[0].cells }], 'transition-rejection', 'response-envelope-mismatch'],
+    [[{ kind: 'group', id: 'g', parentGroupID: null, depth: 9_999, expanded: false, cells: rows[0].cells }], 'resource-rejection', 'group-depth-ceiling-exceeded'],
+    [[{ ...rows[0], id: 'x'.repeat(2_000) }], 'resource-rejection', 'id-code-unit-ceiling-exceeded'],
+    [[{ ...rows[0], id: 1 }], 'transition-rejection', 'invalid-id'],
+  ]
+  for (const [index, [input, errorClass, code]] of answers.entries()) {
+    const { error } = synchronizeTabularView(active, { ...resolved.value, rows: input })
+    assert.deepEqual([error?.class, error?.code], [errorClass, code], `answer ${index}`)
+  }
+  // The rows of a last page say where the table ends, whatever was counted a moment earlier.
+  const full = synchronizeTabularView(active, { ...resolved.value, visibleRowCount: { kind: 'known', value: 3 } })
+  assert.equal(full.value.visibleRowCount.value, 4)
   const last = request()
   const short = resolveClientTabularRequest(source(), last).value
   for (const value of [3, 5]) {

@@ -1,11 +1,12 @@
 import { type DataTableController, type DataTableEvent, type DataTableOptions, type TabularAbandonOptions, tryCreateDataTable } from './data-table.js'
 import { synchronizeTabularView } from '../source/source.js'
 import { scanGridAxis } from '@sectile/core/grid'
-import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
-import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState, windowKeeps } from './table-state.js'
+import { fail, nextRevision, ok, sameQueryValue, visibleRowIndexOf } from '../foundation.js'
+import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState, stateFollowers, windowKeeps } from './table-state.js'
 import { createPreparedViewResponse } from '../source/source.view.js'
-import { getTabularCellValue } from '../model/cell-values.js'
-import { getTabularCellCommit, isTabularEditValue, sameTabularEditValue } from '../model/commits.js'
+import { getTabularCellValue, normalizeEditValue } from '../model/cell-values.js'
+import { getTabularCellCommit } from '../model/commits.js'
+import { tryResolveTabularLimits } from '../model/model.js'
 import type {
   TabularCellAddress,
   TabularColumnSchema,
@@ -87,7 +88,10 @@ export type GridEditState =
       readonly conflict: GridEditConflict | null
     }
 
-/** An edit as a host supplies it; everything after the cell takes the value a fresh edit would have. */
+/**
+ * An edit as a host supplies it. Everything after the cell takes the value that the grid's edit of this cell has, else
+ * the one a fresh edit would have, once the row is loaded.
+ */
 export type GridEditInput =
   | { readonly kind: 'navigation' }
   | {
@@ -224,8 +228,10 @@ export type GridInteractionEvent =
   /**
    * `count` repeats an `up` or `down` move as one jump of that many rows, clamped to the projected edge and
    * never wrapping, which is how a page key moves. It is a positive safe integer and needs the `stop` boundary.
+   * `extendRowSelection` takes the row selection along to the row that the move reaches, as `extend-row-selection`
+   * does from the row it left. A row that cannot be selected does not hold the move back.
    */
-  | { readonly type: 'move-cell'; readonly direction: GridDirection | GridEdgeDirection; readonly count?: number; readonly boundary?: 'stop' | 'wrap-axis' }
+  | { readonly type: 'move-cell'; readonly direction: GridDirection | GridEdgeDirection; readonly count?: number; readonly boundary?: 'stop' | 'wrap-axis'; readonly extendRowSelection?: boolean }
   /**
    * Starts editing the cell, or the cursor's cell. `replace` entry starts from `draft` (empty when absent) instead
    * of the cell's value. A cell whose commit is pending cannot be edited, and a saved or failed marker ends here.
@@ -238,7 +244,6 @@ export type GridInteractionEvent =
   /** Settles the edit with `value`: it leaves editing at once and issues the commit, which the source answers later. */
   | { readonly type: 'commit-edit'; readonly value: TabularWireValue }
   | { readonly type: 'cancel-edit'; readonly reason: GridEditCancelReason }
-  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open?: boolean }
   /** DataTreeGrid only: opens, closes (`open`) or toggles (omitted) the group row the cursor is on. */
   | { readonly type: 'set-cursor-row-expanded'; readonly open?: boolean }
   /**
@@ -252,17 +257,17 @@ export type GridInteractionEvent =
    */
   | { readonly type: 'extend-cell-range'; readonly direction: GridDirection | GridEdgeDirection; readonly count?: number }
 
-type DispatchedInteraction = Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' | 'set-cursor-row-expanded' }>
+type DispatchedInteraction = Exclude<GridInteractionEvent, { readonly type: 'set-cursor-row-expanded' }>
 
-/** What an interaction asks of the table state beside its own: a commit or the end of a saved marker. */
-type GridBaseEvent = Extract<DataTableEvent, { readonly type: 'commit-values' | 'clear-value-commit' }>
+/** What an interaction asks of the table state beside its own: a commit, the end of a saved marker or a longer row selection. */
+type GridBaseEvent = Extract<DataTableEvent, { readonly type: 'commit-values' | 'clear-value-commit' | 'extend-row-selection' }>
 
 interface GridInteractionResult {
   readonly cursor: GridCursorState
   readonly edit: GridEditState
   readonly cellRange: GridCellRange | null
   readonly commands: readonly GridEditCommand[]
-  readonly baseEvents: readonly GridBaseEvent[]
+  readonly baseEvent: GridBaseEvent | null
 }
 
 export type GridProfileEvent = DataTableEvent | GridInteractionEvent
@@ -357,6 +362,13 @@ interface NormalizedInteractionOptions {
   readonly edit: GridEditState | undefined
 }
 
+/** What a step of the grid tells: its commands, and the cursor and edit that the owners hear of. */
+interface GridStep {
+  readonly commands: readonly GridEditCommand[]
+  readonly cursor: GridCursorState
+  readonly edit: GridEditState
+}
+
 class GridProfileRuntime implements GridProfileController {
   readonly #kind: GridProfileKind
   readonly #options: GridProfileOptions
@@ -375,7 +387,10 @@ class GridProfileRuntime implements GridProfileController {
   #pendingDefaultEdit: GridEditState | undefined
   /** An edit of the grid on a cell that the owner of the cursor has not moved to yet. */
   #awaitedEdit: Extract<GridEditState, { readonly kind: 'editing' }> | null = null
-  #baseCommandSuppressionDepth = 0
+  /** The edit last proposed to its owner, with the commands that wait for the answer. */
+  #proposedEdit: { readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] } | null = null
+  /** What the step under way makes of the table's new state. */
+  #follow: ((tabular: TabularSnapshot) => void) | null = null
   #disposed = false
 
   public constructor(kind: GridProfileKind, options: GridProfileOptions, base: DataTableController, interaction: NormalizedInteractionOptions) {
@@ -391,9 +406,8 @@ class GridProfileRuntime implements GridProfileController {
     this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit, null)
     // A window that loads more blocks keeps the blocks of the cursor and edit rows, so the cursor stays where the person put it.
     windowKeeps.set(base, () => [this.#snapshot.cursor.current?.rowID ?? null, this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell.rowID : null])
-    this.#unsubscribeBase = base.subscribeCommands((command) => {
-      if (this.#baseCommandSuppressionDepth === 0) this.#emit(command)
-    })
+    stateFollowers.set(base, (tabular) => this.#followBase(tabular))
+    this.#unsubscribeBase = base.subscribeCommands((command) => this.#emitAll([command]))
   }
 
   public getSnapshot(): GridProfileState { return this.#snapshot }
@@ -420,86 +434,89 @@ class GridProfileRuntime implements GridProfileController {
     if (event === null || typeof event !== 'object') {
       return fail('transition-rejection', 'invalid-data-table-event', 'Grid event must be a recognized event object.')
     }
-    const operationBase = this.#snapshot
-    if (event.type === 'set-row-expanded') return this.#setRowExpanded(event.rowID, event.open)
+    const before = this.#snapshot
     if (event.type === 'set-cursor-row-expanded') {
       const rowID = this.#snapshot.cursor.current?.rowID
-      if (rowID === undefined) return profileFailure('Expanding a row requires a cursor.')
-      return this.#setRowExpanded(rowID, event.open)
+      return rowID === undefined ? profileFailure('Expanding a row requires a cursor.')
+        : this.dispatch({ type: 'set-row-expanded', rowID, ...(event.open === undefined ? {} : { open: event.open }) })
+    }
+    if (event.type === 'set-row-expanded') {
+      if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.')
+      if (this.#domainFor(this.#snapshot, this.#base.getProjection()).rowByID.get(event.rowID)?.row.kind !== 'group') {
+        return profileFailure('Tree-grid expansion requires a projected group row.')
+      }
     }
     if (isInteractionEvent(event)) return this.#dispatchInteraction(event)
 
     const previousBase = this.#base.getProjection()
     const previous = this.#domainFor(this.#snapshot, previousBase)
     if (contextRow(previous, event)) return profileFailure('Context-only rows cannot be selected.')
-    const changed = this.#withoutBaseEmission(() => this.#base.dispatch(event))
-    if (!changed.ok) return changed
-    let tabular = changed.value.snapshot
-    let proposedEdit = this.#snapshot.edit
-    if (event.type === 'fail-value-commit') {
-      // A failed commit on the cell the cursor still stands on puts the person back in the editor with the error.
-      const reentry = this.#reenterFailedEdit(tabular, event.requestID)
-      if (reentry?.kind === 'editing') {
-        const cleared = this.#withoutBaseEmission(() => this.#base.dispatch({ type: 'clear-value-commit', cell: reentry.cell }))
-        if (cleared.ok) {
-          tabular = cleared.value.snapshot
-          proposedEdit = reentry
+    const stepped = this.#step(() => this.#base.dispatch(event), (answered) => {
+      let tabular = answered
+      let proposedEdit = before.edit
+      if (event.type === 'fail-value-commit') {
+        // A failed commit on the cell the cursor still stands on puts the person back in the editor with the error.
+        const reentry = this.#reenterFailedEdit(tabular, event.requestID)
+        if (reentry?.kind === 'editing') {
+          const cleared = this.#base.dispatch({ type: 'clear-value-commit', cell: reentry.cell })
+          if (cleared.ok) {
+            tabular = cleared.value.snapshot
+            proposedEdit = reentry
+          }
         }
       }
-    }
-    const candidate = freezeState(this.#snapshot.revision, tabular, this.#snapshot.cursor, proposedEdit, this.#snapshot.cellRange)
-    const nextBase = this.#base.getProjection()
-    const nextDomain = this.#domainFor(candidate, nextBase)
-    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed')
-    const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
-    const commands = Object.freeze([...interaction.commands, ...changed.value.commands])
-    const cellRange = retainCellRange(operationBase.cellRange, previous, nextDomain, operationBase.tabular.state, tabular.state)
-    const operationSnapshot = freezeState(operationBase.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
-    if (this.#snapshot === operationBase) this.#snapshot = operationSnapshot
-    this.#publishInteraction(operationBase, reconciled.cursor, interaction.proposedEdit, cellRange, commands)
-    return ok(Object.freeze({ snapshot: operationSnapshot, commands }))
+      const candidate = freezeState(before.revision, tabular, before.cursor, proposedEdit, before.cellRange)
+      const nextDomain = this.#domainFor(candidate, this.#base.getProjection())
+      const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed')
+      const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
+      const cellRange = retainCellRange(before.cellRange, previous, nextDomain, before.tabular.state, tabular.state)
+      this.#snapshot = freezeState(before.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
+      return { commands: interaction.commands, cursor: reconciled.cursor, edit: interaction.proposedEdit }
+    })
+    if (!stepped.ok) return stepped
+    const { result, snapshot, commands } = stepped.value
+    return ok(Object.freeze({ snapshot, commands: Object.freeze([...commands, ...result.commands]) }))
   }
 
   public synchronizeView(response: TabularViewResponse): TabularResult<GridProfileState> {
     if (this.#disposed) return gridProfileDisposed('synchronize view responses')
-    const interactionBefore = this.#snapshot
-    const pending = this.#snapshot.tabular.state.requestState.pendingRequest
+    const before = this.#snapshot
+    const pending = before.tabular.state.requestState.pendingRequest
     if (pending === null) return fail('transition-rejection', 'stale-request', 'No request is pending for this response.')
-    const currentView = this.#snapshot.tabular.state.acceptedViewState.kind === 'none'
+    const currentView = before.tabular.state.acceptedViewState.kind === 'none'
       ? null
-      : this.#snapshot.tabular.state.acceptedViewState.view
+      : before.tabular.state.acceptedViewState.view
     const prepared = synchronizeTabularView(pending, response, currentView, this.#options.limits)
     if (!prepared.ok) return prepared
     const profile = validateProfileRows(this.#kind, prepared.value.rows)
     if (!profile.ok) return profile
-    const revision = nextGridProfileRevision(this.#snapshot.revision)
+    const revision = nextGridProfileRevision(before.revision)
     if (!revision.ok) return revision
-    const previousBase = this.#base.getProjection()
-    const previous = this.#domainFor(this.#snapshot, previousBase)
-    const synchronized = this.#base.synchronizeView(createPreparedViewResponse(pending, currentView, prepared.value))
-    if (!synchronized.ok) return synchronized
-    let cursor = this.#snapshot.cursor
-    let edit = this.#snapshot.edit
-    const nextBase = this.#base.getProjection()
-    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit, this.#snapshot.cellRange)
-    const nextDomain = this.#domainFor(provisional, nextBase)
-    if (nextDomain.cells.length > 0 && this.#pendingDefaultCursor !== undefined) {
-      cursor = this.#pendingDefaultCursor
-      this.#pendingDefaultCursor = undefined
-    }
-    if (nextDomain.cells.length > 0 && this.#pendingDefaultEdit !== undefined) {
-      edit = this.#pendingDefaultEdit
-      this.#pendingDefaultEdit = undefined
-    }
-    const candidate = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit, this.#snapshot.cellRange)
-    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, 'cell-removed')
-    // The one edited cell is compared with the source's value now, which is a lookup in the accepted view.
-    const conflicted = Object.freeze({ ...reconciled, edit: withEditConflict(reconciled.edit, synchronized.value.state) })
-    const interaction = this.#resolveInteraction(conflicted.cursor, conflicted.edit, conflicted.commands)
-    const cellRange = retainCellRange(interactionBefore.cellRange, previous, nextDomain, interactionBefore.tabular.state, synchronized.value.state)
-    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor, interaction.edit, cellRange)
-    this.#publishInteraction(interactionBefore, conflicted.cursor, interaction.proposedEdit, cellRange, interaction.commands)
-    return ok(this.#snapshot)
+    const previous = this.#domainFor(before, this.#base.getProjection())
+    const stepped = this.#step(() => this.#base.synchronizeView(createPreparedViewResponse(pending, currentView, prepared.value)), (tabular) => {
+      let { cursor } = before
+      let edit = fillEdit(before.edit, tabular.state)
+      const provisional = freezeState(before.revision, tabular, cursor, edit, before.cellRange)
+      this.#snapshot = provisional
+      const nextDomain = this.#domainFor(provisional, this.#base.getProjection())
+      if (nextDomain.cells.length > 0 && this.#pendingDefaultCursor !== undefined) {
+        cursor = this.#pendingDefaultCursor
+        this.#pendingDefaultCursor = undefined
+      }
+      if (nextDomain.cells.length > 0 && this.#pendingDefaultEdit !== undefined) {
+        edit = fillEdit(this.#pendingDefaultEdit, tabular.state)
+        this.#pendingDefaultEdit = undefined
+      }
+      const candidate = freezeState(before.revision, tabular, cursor, edit, before.cellRange)
+      const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, 'cell-removed')
+      // The one edited cell is compared with the source's value now, which is a lookup in the accepted view.
+      const interaction = this.#resolveInteraction(reconciled.cursor, withEditConflict(reconciled.edit, tabular.state), reconciled.commands)
+      const cellRange = retainCellRange(before.cellRange, previous, nextDomain, before.tabular.state, tabular.state)
+      this.#snapshot = freezeState(revision.value, tabular, interaction.cursor, interaction.edit, cellRange)
+      return { commands: interaction.commands, cursor: reconciled.cursor, edit: interaction.proposedEdit }
+    })
+    // A listener may have changed the grid in turn.
+    return stepped.ok ? ok(this.#snapshot) : stepped
   }
 
   public syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState> {
@@ -512,18 +529,19 @@ class GridProfileRuntime implements GridProfileController {
     const before = this.#snapshot
     const givenCursor = inputCursor === undefined ? ok(before.cursor) : normalizeCursor(inputCursor)
     if (!givenCursor.ok) return givenCursor
-    const givenEdit = inputEdit === undefined ? ok(before.edit) : normalizeEdit(inputEdit)
-    if (!givenEdit.ok) return givenEdit
+    const model = dataTableModelOf(this.#base)
+    const statedEdit = inputEdit === undefined ? ok(before.edit) : normalizeEdit(inputEdit, model.limits, before.edit)
+    if (!statedEdit.ok) return statedEdit
+    const givenEdit = fillEdit(statedEdit.value, before.tabular.state)
     const cursorMoved = !sameCursor(before.cursor, givenCursor.value)
-    const editMoved = !sameEdit(before.edit, givenEdit.value)
+    const editMoved = !sameEdit(before.edit, givenEdit)
     // An edit that the owner opens takes a cursor of the grid with it, and a cursor of the owner opens the edit that waited for it.
-    const cursor = editMoved && !this.#controlledCursor && givenEdit.value.kind === 'editing' ? freezeCursor(givenEdit.value.cell) : givenCursor.value
+    const cursor = editMoved && !this.#controlledCursor && givenEdit.kind === 'editing' ? freezeCursor(givenEdit.cell) : givenCursor.value
     const awaited = this.#awaitedEdit
-    const edit = cursorMoved && awaited !== null && sameTarget(cursor.current, awaited.cell) ? awaited : givenEdit.value
+    const edit = cursorMoved && awaited !== null && sameTarget(cursor.current, awaited.cell) ? awaited : givenEdit
     const previousBase = this.#base.getProjection()
     const previous = this.#domainFor(this.#snapshot, previousBase)
     const { cursor: _cursor, edit: _edit, ...tabularValues } = values
-    const model = dataTableModelOf(this.#base)
     const prepared = prepareControlledDataTableState(model, this.#snapshot.tabular.state, tabularValues)
     if (!prepared.ok) return prepared
     const revision = nextGridProfileRevision(this.#snapshot.revision)
@@ -551,7 +569,10 @@ class GridProfileRuntime implements GridProfileController {
       if (!valid.ok) return valid
     }
     const left = edit.kind === 'editing' && !sameTarget(cursor.current, edit.cell)
-    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, left ? 'focus-transfer' : 'cell-removed')
+    // A cursor on a row that is not loaded waits for its rows, which no value of an owner brings.
+    const reconciled = !left && cursor.current !== null && !nextDomain.rowByID.has(cursor.current.rowID)
+      ? { cursor, edit, commands: NO_EDIT_COMMANDS }
+      : reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, left ? 'focus-transfer' : 'cell-removed')
     const canonicalValues: TabularControlledValues = Object.freeze({
       ...(tabularValues.query === undefined ? {} : { query: prepared.value.state.query }),
       ...(tabularValues.rowSelection === undefined ? {} : { rowSelection: prepared.value.state.rowSelection }),
@@ -560,41 +581,21 @@ class GridProfileRuntime implements GridProfileController {
       ...(tabularValues.expansion === undefined ? {} : { expansion: prepared.value.state.expansion }),
       ...(tabularValues.detailExpansion === undefined ? {} : { detailExpansion: prepared.value.state.detailExpansion }),
     })
-    const previousRequestID = this.#snapshot.tabular.state.requestState.pendingRequest?.requestID ?? null
-    let synchronized: TabularResult<TabularSnapshot>
-    let publicationError: unknown
-    let publicationFailed = false
-    try {
-      synchronized = this.#withoutBaseEmission(() => this.#base.syncControlledValues(canonicalValues))
-    } catch (error) {
-      publicationFailed = true
-      publicationError = error
-      synchronized = ok(this.#base.getSnapshot())
-    }
-    if (!synchronized.ok) return synchronized
-    const nextCursor = this.#controlledCursor ? cursor : reconciled.cursor
-    const nextEdit = this.#controlledEdit ? edit : reconciled.edit
-    const cellRange = retainCellRange(this.#snapshot.cellRange, previous, nextDomain, this.#snapshot.tabular.state, synchronized.value.state)
-    this.#awaitedEdit = null
-    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor, nextEdit, cellRange)
-    const pending = synchronized.value.state.requestState.pendingRequest
-    const baseCommands: readonly GridProfileCommand[] = pending !== null && pending.requestID !== previousRequestID
-      ? Object.freeze([Object.freeze({ type: 'request-view' as const, request: pending })])
-      : Object.freeze([])
-    const editCommands: readonly GridEditCommand[] = this.#controlledEdit ? NO_EDIT_COMMANDS
-      : edit === awaited && nextEdit.kind === 'editing' ? [Object.freeze({ type: 'begin-edit' as const, cell: nextEdit.cell })]
-      : reconciled.commands
-    try {
-      // The owner knows what it changed itself, and is told what follows from it.
-      this.#publishInteraction(
-        before, cursorMoved ? before.cursor : reconciled.cursor, editMoved ? before.edit : reconciled.edit, cellRange,
-        Object.freeze([...editCommands, ...baseCommands]),
-      )
-    } catch (error) {
-      if (!publicationFailed) { publicationFailed = true; publicationError = error }
-    }
-    if (publicationFailed) throw publicationError
-    return ok(this.#snapshot)
+    const stepped = this.#step(() => this.#base.syncControlledValues(canonicalValues), (tabular) => {
+      const nextEdit = this.#controlledEdit ? edit : reconciled.edit
+      const cellRange = retainCellRange(before.cellRange, previous, nextDomain, before.tabular.state, tabular.state)
+      this.#awaitedEdit = null
+      this.#snapshot = freezeState(revision.value, tabular, this.#controlledCursor ? cursor : reconciled.cursor, nextEdit, cellRange)
+      return {
+        commands: this.#controlledEdit ? (editMoved ? this.#ownedEditCommands(before.edit, edit) : NO_EDIT_COMMANDS)
+          : edit === awaited && nextEdit.kind === 'editing' ? [Object.freeze({ type: 'begin-edit' as const, cell: nextEdit.cell })]
+          : reconciled.commands,
+        // The owner knows what it changed itself, and is told what follows from it.
+        cursor: cursorMoved ? before.cursor : reconciled.cursor,
+        edit: editMoved ? before.edit : reconciled.edit,
+      }
+    })
+    return stepped.ok ? ok(this.#snapshot) : stepped
   }
 
   public requestView(): TabularResult<GridProfileState> {
@@ -614,18 +615,14 @@ class GridProfileRuntime implements GridProfileController {
 
   /** A request outcome changes only Tabular state, so the grid keeps its cursor and edit. */
   #withRequestOutcome(apply: (base: DataTableController) => TabularResult<TabularSnapshot>): TabularResult<GridProfileState> {
-    const revision = nextGridProfileRevision(this.#snapshot.revision)
+    const { revision: current, cursor, edit, cellRange } = this.#snapshot
+    const revision = nextGridProfileRevision(current)
     if (!revision.ok) return revision
-    const outcome = apply(this.#base)
-    if (!outcome.ok) return outcome
-    this.#snapshot = freezeState(
-      revision.value,
-      outcome.value,
-      this.#snapshot.cursor,
-      this.#snapshot.edit,
-      this.#snapshot.cellRange,
-    )
-    return ok(this.#snapshot)
+    const stepped = this.#step(() => apply(this.#base), (tabular) => {
+      this.#snapshot = freezeState(revision.value, tabular, cursor, edit, cellRange)
+      return { commands: NO_EDIT_COMMANDS, cursor, edit }
+    })
+    return stepped.ok ? ok(this.#snapshot) : stepped
   }
 
   public subscribeCommands(listener: (command: GridProfileCommand) => void): () => void {
@@ -652,27 +649,27 @@ class GridProfileRuntime implements GridProfileController {
   }
 
   #dispatchInteraction(event: DispatchedInteraction): TabularResult<GridProfileUpdate> {
-    const interactionBefore = this.#snapshot
-    const base = this.#base.getProjection()
-    const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options, dataTableModelOf(this.#base).limits)
-    if (!result.ok) return result
-    // A commit or a cleared marker is a change of table state, which the base alone owns; the grid hands it over and
-    // keeps whatever it answers. The commit goes through even when the edit is controlled: only the edit slice waits.
-    let tabular = this.#snapshot.tabular
-    const baseCommands: GridProfileCommand[] = []
-    for (const baseEvent of result.value.baseEvents) {
-      const applied = this.#withoutBaseEmission(() => this.#base.dispatch(baseEvent))
-      if (!applied.ok) return applied
-      tabular = applied.value.snapshot
-      baseCommands.push(...applied.value.commands)
-    }
-    const interaction = this.#resolveInteraction(result.value.cursor, result.value.edit, result.value.commands)
-    const commands = baseCommands.length === 0 ? interaction.commands : Object.freeze([...interaction.commands, ...baseCommands])
-    // The range is not controlled, so it follows the event even while a controlled cursor waits for its host.
-    const cellRange = result.value.cellRange
-    this.#snapshot = freezeState(this.#snapshot.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
-    this.#publishInteraction(interactionBefore, result.value.cursor, interaction.proposedEdit, cellRange, commands)
-    return ok(Object.freeze({ snapshot: this.#snapshot, commands }))
+    const before = this.#snapshot
+    const reduced = reduceInteraction(this.#kind, before, this.#domainFor(before, this.#base.getProjection()), event, this.#options, dataTableModelOf(this.#base).limits)
+    if (!reduced.ok) return reduced
+    const { cursor, edit, cellRange, baseEvent } = reduced.value
+    // A change of table state is the base's alone; the grid hands it over and keeps whatever it answers. The commit goes
+    // through even when the edit is controlled, and the selection follows a move even when the cursor is: only what an
+    // owner holds waits. A row that cannot be selected leaves the move as it is.
+    const stepped = this.#step((): TabularResult<{ readonly commands: readonly GridProfileCommand[] }> => {
+      const answered = baseEvent === null ? null : this.#base.dispatch(baseEvent)
+      if (answered !== null && (answered.ok || baseEvent?.type !== 'extend-row-selection')) return answered
+      this.#followBase(before.tabular)
+      return ok({ commands: NO_EDIT_COMMANDS })
+    }, (tabular) => {
+      const interaction = this.#resolveInteraction(cursor, edit, reduced.value.commands)
+      // The range is not controlled, so it follows the event even while a controlled cursor waits for its host.
+      this.#snapshot = freezeState(before.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
+      return { commands: interaction.commands, cursor, edit: interaction.proposedEdit }
+    })
+    if (!stepped.ok) return stepped
+    const { result, snapshot, commands } = stepped.value
+    return ok(Object.freeze({ snapshot, commands: result.commands.length === 0 ? commands : Object.freeze([...commands, ...result.commands]) }))
   }
 
   /** The edit a failed commit puts the person back into: the cursor's own cell, still editable, whose newest commit failed. */
@@ -687,20 +684,6 @@ class GridProfileRuntime implements GridProfileController {
     const change = record.changes.find((candidate) => sameCell(candidate.cell, cursor))
     if (change === undefined || !editableCell(this.#kind, this.#domainFor(current, this.#base.getProjection()), cursor, this.#options)) return null
     return freezeEditing(cursor, { entry: 'preserve', baseValue: change.baseValue, draft: change.value, error: record.error ?? FAILED_COMMIT_ERROR })
-  }
-
-  /** A stated `open` is requested as given; an omitted one toggles what the accepted view shows, not what a pending or failed request asked. */
-  #setRowExpanded(rowID: TabularGroupID, open: boolean | undefined): TabularResult<GridProfileUpdate> {
-    if (open !== undefined && typeof open !== 'boolean') return profileFailure('open must be a boolean when stated.')
-    if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.')
-    const base = this.#base.getProjection()
-    const row = this.#domainFor(this.#snapshot, base).rowByID.get(rowID)?.row
-    if (row?.kind !== 'group') return profileFailure('Tree-grid expansion requires a projected group row.')
-    const current = this.#snapshot.tabular.state.expansion
-    const next = (open ?? !row.expanded)
-      ? current.includes(rowID) ? current : Object.freeze([...current, rowID])
-      : Object.freeze(current.filter((id) => id !== rowID))
-    return this.dispatch({ type: 'set-expansion', expansion: next })
   }
 
   #ready(expectedRevision: number): TabularResult<true> {
@@ -730,7 +713,40 @@ class GridProfileRuntime implements GridProfileController {
     return this.#domain
   }
 
-  #emit(command: GridProfileCommand): void { this.#emitAll([command]) }
+  #followBase(tabular: TabularSnapshot): void {
+    const follow = this.#follow
+    this.#follow = null
+    follow?.(tabular)
+  }
+
+  /**
+   * One step of the table and of the grid on it. `follow` stores what the grid makes of the table's new state before
+   * anyone hears of the step, so a callback that goes on with the grid finds both in step. Told are the grid's commands,
+   * then those of the table and the table's values, then the grid's own values. The first error of them is thrown at the end.
+   */
+  #step<Value>(
+    operation: () => TabularResult<Value>,
+    follow: (tabular: TabularSnapshot) => GridStep,
+  ): TabularResult<{ readonly result: Value; readonly snapshot: GridProfileState; readonly commands: readonly GridEditCommand[] }> {
+    const before = this.#snapshot
+    const errors: unknown[] = []
+    const attempt = (tell: () => void): void => { try { tell() } catch (error) { errors.push(error) } }
+    const followed: { step?: GridStep; snapshot?: GridProfileState } = {}
+    let result: TabularResult<Value> | null = null
+    this.#follow = (tabular) => {
+      const step = follow(tabular)
+      followed.step = step
+      followed.snapshot = this.#snapshot
+      attempt(() => this.#emitAll(step.commands))
+    }
+    attempt(() => { result = operation() })
+    this.#follow = null
+    const { step, snapshot } = followed
+    if (step !== undefined && snapshot !== undefined) attempt(() => this.#notifyInteraction(before, step.cursor, step.edit, snapshot.cellRange))
+    if (errors.length > 0) throw errors[0]
+    const answered = result! as TabularResult<Value>
+    return answered.ok ? ok({ result: answered.value, snapshot: snapshot!, commands: step!.commands }) : answered
+  }
 
   #emitAll(commands: readonly GridProfileCommand[]): void {
     const listeners = [...this.#listeners]
@@ -747,12 +763,6 @@ class GridProfileRuntime implements GridProfileController {
     if (failed) throw firstError
   }
 
-  #withoutBaseEmission<Value>(operation: () => Value): Value {
-    this.#baseCommandSuppressionDepth += 1
-    try { return operation() }
-    finally { this.#baseCommandSuppressionDepth -= 1 }
-  }
-
   /**
    * What the grid holds itself takes effect at once, and what its owner holds stays until the owner answers. An edit that
    * opens on another cell waits for the cursor there. `proposedEdit` is what the owner is told.
@@ -767,6 +777,7 @@ class GridProfileRuntime implements GridProfileController {
     if (waits) this.#awaitedEdit = edit
     else if (edit.kind === 'editing' || !sameCursor(held.cursor, cursor)) this.#awaitedEdit = null
     const nextEdit = this.#controlledEdit ? held.edit : waits ? freezeNavigation() : edit
+    if (this.#controlledEdit) this.#proposedEdit = sameEdit(held.edit, edit) ? null : { edit, commands }
     return Object.freeze({
       cursor: this.#controlledCursor ? held.cursor : cursor,
       edit: nextEdit,
@@ -774,6 +785,21 @@ class GridProfileRuntime implements GridProfileController {
       commands: this.#controlledEdit && !sameEdit(held.edit, edit) ? NO_EDIT_COMMANDS
         : waits ? commands.filter((command) => command.type !== 'begin-edit') : commands,
     })
+  }
+
+  /**
+   * The commands of an edit that its owner changed: those the grid proposed it with, which waited for the owner, and
+   * otherwise the end of the former edit and the start of the next.
+   */
+  #ownedEditCommands(previous: GridEditState, next: GridEditState): readonly GridEditCommand[] {
+    const proposed = this.#proposedEdit
+    this.#proposedEdit = null
+    if (proposed !== null && sameEdit(proposed.edit, next)) return proposed.commands
+    if (previous.kind === 'editing' && next.kind === 'editing' && sameCell(previous.cell, next.cell)) return NO_EDIT_COMMANDS
+    const commands: GridEditCommand[] = []
+    if (previous.kind === 'editing') commands.push(freezeCancel(previous.cell, 'application'))
+    if (next.kind === 'editing') commands.push(Object.freeze({ type: 'begin-edit', cell: next.cell }))
+    return Object.freeze(commands)
   }
 
   #notifyInteraction(previous: GridProfileState, cursor: GridCursorState, edit: GridEditState, cellRange: GridCellRange | null): void {
@@ -797,24 +823,6 @@ class GridProfileRuntime implements GridProfileController {
     }
     if (failed) throw firstError
   }
-
-  #publishInteraction(
-    previous: GridProfileState,
-    cursor: GridCursorState,
-    edit: GridEditState,
-    cellRange: GridCellRange | null,
-    commands: readonly GridProfileCommand[],
-  ): void {
-    let firstError: unknown
-    let failed = false
-    try { this.#emitAll(commands) }
-    catch (error) { failed = true; firstError = error }
-    try { this.#notifyInteraction(previous, cursor, edit, cellRange) }
-    catch (error) {
-      if (!failed) { failed = true; firstError = error }
-    }
-    if (failed) throw firstError
-  }
 }
 
 function reduceInteraction(
@@ -823,11 +831,11 @@ function reduceInteraction(
   domain: GridProfileDomain,
   event: DispatchedInteraction,
   options: GridProfileOptions,
-  limits: Pick<TabularLimits, 'maxRangeCells'>,
+  limits: TabularLimits,
 ): TabularResult<GridInteractionResult> {
   // A range survives only the events that state it: whatever else moves the cursor or starts an edit ends it.
-  const result = (cursor: GridCursorState, edit: GridEditState, commands: readonly GridEditCommand[] = NO_EDIT_COMMANDS, baseEvents: readonly GridBaseEvent[] = NO_BASE_EVENTS, cellRange: GridCellRange | null = null): TabularResult<GridInteractionResult> => (
-    ok(Object.freeze({ cursor, edit, cellRange, commands, baseEvents }))
+  const result = (cursor: GridCursorState, edit: GridEditState, commands: readonly GridEditCommand[] = NO_EDIT_COMMANDS, baseEvent: GridBaseEvent | null = null): TabularResult<GridInteractionResult> => (
+    ok(Object.freeze({ cursor, edit, cellRange: null, commands, baseEvent }))
   )
   if (event.type === 'set-cell-range' || event.type === 'extend-cell-range') {
     if (options.cellSelection !== true) return fail('transition-rejection', 'invalid-cell-range', 'Cell ranges need the cellSelection option.')
@@ -846,7 +854,7 @@ function reduceInteraction(
       edit: state.edit,
       cellRange: range.value,
       commands: NO_EDIT_COMMANDS,
-      baseEvents: NO_BASE_EVENTS,
+      baseEvent: null,
     }))
   }
   if (event.type === 'focus-cell') {
@@ -856,27 +864,30 @@ function reduceInteraction(
     if (owner === null || disabled(options, owner)) return invalidEditTarget(event.cell, 'Focus target must be an enabled projected cell.')
     const preferred = owner.columnID === event.cell.columnID ? null : event.cell.columnID
     if (state.edit.kind === 'editing' && sameCell(state.edit.cell, owner)) return result(freezeCursor(owner, preferred), state.edit)
-    const settled = settleEdit(state, event.settle)
+    const settled = settleEdit(state, event.settle, limits)
     if (!settled.ok) return settled
     // `keep` leaves the edit open and the cursor where it is: the person has not finished.
-    return settled.value.kept ? result(state.cursor, state.edit) : result(freezeCursor(owner, preferred), freezeNavigation(), settled.value.commands, settled.value.baseEvents)
+    return settled.value.kept ? result(state.cursor, state.edit) : result(freezeCursor(owner, preferred), freezeNavigation(), settled.value.commands, settled.value.baseEvent)
   }
   if (event.type === 'focus-detail') {
     if (!domain.detailIndexByParent.has(event.rowID)) return invalidEditTarget(null, 'Focus target must be the detail row of an open row.')
     const from = state.cursor.current
     const preferred = state.cursor.preferredColumnID ?? (from !== null && !isGridDetailCursor(from) ? from.columnID : null)
-    const settled = settleEdit(state, event.settle)
+    const settled = settleEdit(state, event.settle, limits)
     if (!settled.ok) return settled
     return settled.value.kept
       ? result(state.cursor, state.edit)
-      : result(freezeCursor(detailTarget(event.rowID), preferred), freezeNavigation(), settled.value.commands, settled.value.baseEvents)
+      : result(freezeCursor(detailTarget(event.rowID), preferred), freezeNavigation(), settled.value.commands, settled.value.baseEvent)
   }
   if (event.type === 'move-cell') {
     if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Navigation is suspended while editing.')
     const invalid = invalidCellMove(event)
     if (invalid !== null) return invalid
     const moved = moveCell(domain, state.cursor, event.direction, event.boundary ?? 'stop', options, event.count)
-    return result(moved, state.edit)
+    const from = state.cursor.current?.rowID
+    const rowID = moved.current?.rowID
+    const selects = event.extendRowSelection === true && from !== undefined && rowID !== undefined && from !== rowID
+    return result(moved, state.edit, NO_EDIT_COMMANDS, selects ? Object.freeze({ type: 'extend-row-selection' as const, rowID, from }) : null)
   }
   if (event.type === 'begin-edit') {
     const target = event.cell ?? state.cursor.current
@@ -888,45 +899,43 @@ function reduceInteraction(
     if (cell === null || !editableCell(kind, domain, cell, options)) return invalidEditTarget(cell, 'Editing requires an enabled editable leaf cell.')
     const entry = event.entry ?? 'preserve'
     if (entry !== 'preserve' && entry !== 'replace') return invalidEditTarget(cell, 'Edit entry must be preserve or replace.')
-    if (event.draft !== undefined && !isTabularEditValue(event.draft)) return invalidEditValue(cell)
+    const given = event.draft === undefined ? null : normalizeEditValue(event.draft, cell, limits)
+    if (given !== null && !given.ok) return given
     if (state.edit.kind === 'editing' && sameCell(state.edit.cell, cell)) {
       // Already editing here: a draft, as typing into a cell the editor has not taken focus in yet, replaces the text.
-      return result(freezeCursor(cell), event.draft === undefined ? state.edit : freezeEditing(cell, { ...state.edit, draft: event.draft }))
+      return result(freezeCursor(cell), given === null ? state.edit : freezeEditing(cell, { ...state.edit, draft: given.value }))
     }
     if (getTabularCellCommit(state.tabular, cell)?.status === 'pending') {
       return fail('transition-rejection', 'edit-commit-pending', 'A cell whose commit is pending cannot be edited.', { cell })
     }
     const baseValue = acceptedCellValue(state.tabular.state, cell)
-    const draft = event.draft !== undefined ? event.draft : entry === 'replace' ? '' : baseValue
-    const commands: GridEditCommand[] = []
-    const settled = state.edit.kind === 'editing' ? settleEdit(state, undefined) : null
-    if (settled !== null && !settled.ok) return settled
-    if (settled !== null) commands.push(...settled.value.commands)
+    const draft = given === null ? startingDraft(entry, baseValue) : given.value
+    const commands: GridEditCommand[] = state.edit.kind === 'editing' ? [freezeCancel(state.edit.cell, 'focus-transfer')] : []
     commands.push(Object.freeze({ type: 'begin-edit', cell: freezeCell(cell) }))
     // A saved or failed marker has said its piece once the person edits the cell again.
-    const baseEvents: GridBaseEvent[] = state.tabular.state.commitCellCount === 0 ? [] : [Object.freeze({ type: 'clear-value-commit' as const, cell: freezeCell(cell) })]
-    return result(freezeCursor(cell), freezeEditing(cell, { entry, baseValue, draft }), Object.freeze(commands), Object.freeze(baseEvents))
+    const baseEvent = state.tabular.state.commitCellCount === 0 ? null : Object.freeze({ type: 'clear-value-commit' as const, cell: freezeCell(cell) })
+    return result(freezeCursor(cell), freezeEditing(cell, { entry, baseValue, draft }), Object.freeze(commands), baseEvent)
   }
   if (state.edit.kind !== 'editing') return invalidEditTarget(state.cursor.current, 'Edit completion requires an active edit.')
   if (event.type === 'set-edit-draft') {
-    if (!isTabularEditValue(event.draft)) return invalidEditValue(state.edit.cell)
-    return state.edit.draft === event.draft && state.edit.error === null
+    const draft = normalizeEditValue(event.draft, state.edit.cell, limits)
+    if (!draft.ok) return draft
+    return sameQueryValue(state.edit.draft, draft.value) && state.edit.error === null
       ? result(state.cursor, state.edit)
-      : result(state.cursor, freezeEditing(state.edit.cell, { ...state.edit, draft: event.draft, error: null }))
+      : result(state.cursor, freezeEditing(state.edit.cell, { ...state.edit, draft: draft.value, error: null }))
   }
   if (event.type === 'set-edit-error') {
     const error = event.error ?? null
     return state.edit.error === error ? result(state.cursor, state.edit) : result(state.cursor, freezeEditing(state.edit.cell, { ...state.edit, error }))
   }
   if (event.type === 'commit-edit') {
-    const settled = settleEdit(state, { kind: 'commit', value: event.value })
-    return settled.ok ? result(state.cursor, freezeNavigation(), settled.value.commands, settled.value.baseEvents) : settled
+    const settled = settleEdit(state, { kind: 'commit', value: event.value }, limits)
+    return settled.ok ? result(state.cursor, freezeNavigation(), settled.value.commands, settled.value.baseEvent) : settled
   }
   return result(state.cursor, freezeNavigation(), Object.freeze([freezeCancel(state.edit.cell, event.reason)]))
 }
 
 const NO_EDIT_COMMANDS: readonly GridEditCommand[] = Object.freeze([])
-const NO_BASE_EVENTS: readonly GridBaseEvent[] = Object.freeze([])
 const FAILED_COMMIT_ERROR = Object.freeze({ code: 'commit-failed' })
 
 /**
@@ -936,42 +945,62 @@ const FAILED_COMMIT_ERROR = Object.freeze({ code: 'commit-failed' })
 function settleEdit(
   state: GridProfileState,
   settle: GridEditSettlement | undefined,
-): TabularResult<{ readonly kept: boolean; readonly commands: readonly GridEditCommand[]; readonly baseEvents: readonly GridBaseEvent[] }> {
+  limits: TabularLimits,
+): TabularResult<{ readonly kept: boolean; readonly commands: readonly GridEditCommand[]; readonly baseEvent: GridBaseEvent | null }> {
   const edit = state.edit
-  if (edit.kind !== 'editing') return ok(Object.freeze({ kept: false, commands: NO_EDIT_COMMANDS, baseEvents: NO_BASE_EVENTS }))
-  const kind = settle?.kind ?? 'cancel'
-  if (kind === 'keep') return ok(Object.freeze({ kept: true, commands: NO_EDIT_COMMANDS, baseEvents: NO_BASE_EVENTS }))
-  if (kind !== 'commit') {
-    return ok(Object.freeze({ kept: false, commands: Object.freeze([freezeCancel(edit.cell, 'focus-transfer')]), baseEvents: NO_BASE_EVENTS }))
+  if (edit.kind !== 'editing') return ok(Object.freeze({ kept: false, commands: NO_EDIT_COMMANDS, baseEvent: null }))
+  if (settle?.kind === 'keep') return ok(Object.freeze({ kept: true, commands: NO_EDIT_COMMANDS, baseEvent: null }))
+  if (settle === undefined || settle?.kind === 'cancel') {
+    return ok(Object.freeze({ kept: false, commands: Object.freeze([freezeCancel(edit.cell, 'focus-transfer')]), baseEvent: null }))
   }
-  const value = (settle as { readonly value: TabularWireValue }).value
-  if (!isTabularEditValue(value)) return invalidEditValue(edit.cell)
-  if (sameTabularEditValue(value, edit.baseValue)) {
-    return ok(Object.freeze({ kept: false, commands: Object.freeze([freezeCancel(edit.cell, 'application')]), baseEvents: NO_BASE_EVENTS }))
+  if (settle?.kind !== 'commit') return invalidEditTarget(edit.cell, 'An edit ends by commit, cancel or keep.')
+  const value = normalizeEditValue(settle.value, edit.cell, limits)
+  if (!value.ok) return value
+  if (sameQueryValue(value.value, edit.baseValue)) {
+    return ok(Object.freeze({ kept: false, commands: Object.freeze([freezeCancel(edit.cell, 'application')]), baseEvent: null }))
   }
-  const change = Object.freeze({ cell: freezeCell(edit.cell), value, baseValue: edit.baseValue })
-  return ok(Object.freeze({ kept: false, commands: NO_EDIT_COMMANDS, baseEvents: Object.freeze([Object.freeze({ type: 'commit-values' as const, changes: Object.freeze([change]) })]) }))
+  const change = Object.freeze({ cell: freezeCell(edit.cell), value: value.value, baseValue: edit.baseValue })
+  return ok(Object.freeze({ kept: false, commands: NO_EDIT_COMMANDS, baseEvent: Object.freeze({ type: 'commit-values' as const, changes: Object.freeze([change]) }) }))
+}
+
+/** The leaf row of a cell in the accepted view, or null when it is not loaded. Cost: one map read. */
+function acceptedRow(state: TabularSnapshot['state'], cell: TabularCellAddress): Extract<TabularRow, { readonly kind: 'leaf' }> | null {
+  if (state.acceptedViewState.kind === 'none') return null
+  const { view } = state.acceptedViewState
+  const row = view.rows[visibleRowIndexOf(view).indexes.get(cell.rowID) ?? -1]
+  return row?.kind === 'leaf' ? row : null
 }
 
 /** The accepted view's value of a cell, which an edit starts from and a source change is compared with; null when absent. */
 function acceptedCellValue(state: TabularSnapshot['state'], cell: TabularCellAddress): TabularWireValue {
-  const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
-  const row = view?.rows[visibleRowIndexOf(view!).indexes.get(cell.rowID) ?? -1]
-  return row?.kind === 'leaf' ? getTabularCellValue(row.cells, cell.columnID) : null
+  const row = acceptedRow(state, cell)
+  return row === null ? null : getTabularCellValue(row.cells, cell.columnID)
+}
+
+/** `replace` starts from what is typed, and `preserve` from the cell's value. */
+function startingDraft(entry: GridEditEntry, baseValue: TabularWireValue): TabularWireValue {
+  return entry === 'replace' ? '' : baseValue
+}
+
+/** The parts that a host left out of an edit on a cell whose value is not known yet. */
+const openParts = new WeakMap<GridEditState, { readonly baseValue: boolean; readonly draft: boolean }>()
+
+/** Gives an edit whose row is loaded now the parts that its host left out. */
+function fillEdit(edit: GridEditState, state: TabularSnapshot['state']): GridEditState {
+  const open = openParts.get(edit)
+  if (open === undefined || edit.kind !== 'editing' || acceptedRow(state, edit.cell) === null) return edit
+  const baseValue = open.baseValue ? acceptedCellValue(state, edit.cell) : edit.baseValue
+  return freezeEditing(edit.cell, { ...edit, baseValue, draft: open.draft ? startingDraft(edit.entry, baseValue) : edit.draft })
 }
 
 /** Sets or clears the conflict of the edit from the source's value now. Cost: one row lookup in the accepted view. */
 function withEditConflict(edit: GridEditState, state: TabularSnapshot['state']): GridEditState {
   if (edit.kind !== 'editing') return edit
   const sourceValue = acceptedCellValue(state, edit.cell)
-  const differs = !sameTabularEditValue(sourceValue, edit.baseValue)
+  const differs = !sameQueryValue(sourceValue, edit.baseValue)
   if (!differs) return edit.conflict === null ? edit : freezeEditing(edit.cell, { ...edit, conflict: null })
-  if (edit.conflict !== null && sameTabularEditValue(edit.conflict.sourceValue, sourceValue)) return edit
+  if (edit.conflict !== null && sameQueryValue(edit.conflict.sourceValue, sourceValue)) return edit
   return freezeEditing(edit.cell, { ...edit, conflict: Object.freeze({ sourceValue }) })
-}
-
-function invalidEditValue<T>(cell: TabularCellAddress): TabularResult<T> {
-  return fail('transition-rejection', 'invalid-edit-value', 'An edit value must be a Tabular wire value.', { cell })
 }
 
 function projectDomain(
@@ -1134,8 +1163,8 @@ function contextRow(domain: GridProfileDomain, event: GridProfileEvent): boolean
   if (event.type === 'toggle-row-selection') return context(event.rowID)
   if (event.type === 'set-row-selection-range') return context(event.anchorRowID) || context(event.rowID)
   return event.type === 'set-row-selection'
-    && event.selection.kind === 'explicit-rows'
-    && event.selection.rowIDs.some(context)
+    && event.selection?.kind === 'explicit-rows'
+    && Array.isArray(event.selection.rowIDs) && event.selection.rowIDs.some(context)
 }
 
 function reconcileInteractionState(
@@ -1235,7 +1264,6 @@ function moveCell(
   count?: number,
 ): GridCursorState {
   const current = cursor.current
-  if (boundary !== 'stop' && boundary !== 'wrap-axis') return cursor
   const rows = domain.rows
   const columns = domain.orderedColumns
   if (rows.length === 0 || columns.length === 0) return freezeCursor(null)
@@ -1305,10 +1333,12 @@ function moveCell(
 
 function detailTarget(rowID: TabularRowID): GridDetailCursor { return Object.freeze({ kind: 'detail', rowID }) }
 
-/** A move event the cursor cannot make: an unknown direction, or a page count that is not a positive safe integer. */
+/** A move event the cursor cannot make: an unknown direction or boundary, or a page count that is not a positive safe integer. */
 function invalidCellMove(event: Extract<GridInteractionEvent, { readonly type: 'move-cell' }>): TabularResult<never> | null {
-  const { direction, count, boundary } = event
+  const { direction, count, boundary, extendRowSelection } = event
   if (!MOVE_DIRECTIONS.has(direction)) return fail('transition-rejection', 'invalid-cell-move', 'Unknown cursor move direction.', { direction })
+  if (extendRowSelection !== undefined && typeof extendRowSelection !== 'boolean') return fail('transition-rejection', 'invalid-cell-move', 'extendRowSelection must be a boolean when stated.', { extendRowSelection })
+  if (boundary !== undefined && boundary !== 'stop' && boundary !== 'wrap-axis') return fail('transition-rejection', 'invalid-cell-move', 'A move stops at the edge or wraps its axis.', { boundary })
   if (count === undefined) return null
   if (direction !== 'up' && direction !== 'down') return fail('transition-rejection', 'invalid-cell-move', 'Only an up or down move takes a count.', { direction, count })
   if (!Number.isSafeInteger(count) || count < 1 || (boundary ?? 'stop') !== 'stop') {
@@ -1555,7 +1585,9 @@ function normalizeInteractionOptions(options: GridProfileOptions): TabularResult
   }
   const cursor = options.initialValues?.cursor === undefined ? ok(undefined) : normalizeCursor(options.initialValues.cursor)
   if (!cursor.ok) return cursor
-  const edit = options.initialValues?.edit === undefined ? ok(undefined) : normalizeEdit(options.initialValues.edit)
+  const limits = tryResolveTabularLimits(options.limits)
+  if (!limits.ok) return limits
+  const edit = options.initialValues?.edit === undefined ? ok(undefined) : normalizeEdit(options.initialValues.edit, limits.value, null)
   if (!edit.ok) return edit
   return ok(Object.freeze({ controlledCursor, controlledEdit, cursor: cursor.value, edit: edit.value }))
 }
@@ -1580,7 +1612,8 @@ function normalizeCursor(input: GridCursorInput): TabularResult<GridCursorState>
   return cell.ok ? ok(freezeCursor(cell.value, preferred)) : cell
 }
 
-function normalizeEdit(input: GridEditInput): TabularResult<GridEditState> {
+/** The edit that a host states. What it leaves out comes from the edit the grid holds on the same cell, else from the row once it is loaded. */
+function normalizeEdit(input: GridEditInput, limits: TabularLimits, held: GridEditState | null): TabularResult<GridEditState> {
   if (input === null || typeof input !== 'object') {
     return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.')
   }
@@ -1588,14 +1621,32 @@ function normalizeEdit(input: GridEditInput): TabularResult<GridEditState> {
   if (input.kind !== 'editing') return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.')
   const cell = normalizeCell(input.cell)
   if (!cell.ok) return cell
-  const entry = input.entry ?? 'preserve'
-  const { baseValue = null, conflict = null } = input
-  const draft = input.draft === undefined ? baseValue : input.draft
-  const conflictShape = conflict === null || (typeof conflict === 'object' && isTabularEditValue(conflict.sourceValue))
-  if ((entry !== 'preserve' && entry !== 'replace') || !isTabularEditValue(baseValue) || !isTabularEditValue(draft) || !conflictShape) {
+  const own = held?.kind === 'editing' && sameCell(held.cell, cell.value) ? held : null
+  const {
+    entry = own?.entry ?? 'preserve', baseValue = own?.baseValue, draft = own?.draft, error = own?.error, conflict = own?.conflict ?? null,
+  } = input
+  if ((entry !== 'preserve' && entry !== 'replace') || typeof conflict !== 'object') {
     return fail('construction', 'invalid-controlled-shape', 'Grid edit state must carry an entry and wire values.')
   }
-  return ok(freezeEditing(cell.value, { entry, baseValue, draft, error: input.error ?? null, conflict }))
+  const values: TabularWireValue[] = []
+  for (const value of [baseValue ?? null, draft ?? null, conflict?.sourceValue ?? null]) {
+    const normalized = normalizeEditValue(value, cell.value, limits)
+    if (!normalized.ok) return normalized.error.class === 'resource-rejection' ? normalized
+      : fail('construction', 'invalid-controlled-shape', 'Grid edit state must carry an entry and wire values.')
+    values.push(normalized.value)
+  }
+  const [base, text, sourceValue] = values as [TabularWireValue, TabularWireValue, TabularWireValue]
+  const edit = freezeEditing(cell.value, {
+    entry, baseValue: base, error, conflict: conflict === null ? null : Object.freeze({ sourceValue }),
+    draft: draft === undefined && baseValue !== undefined ? startingDraft(entry, base) : text,
+  })
+  const heldOpen = own === null ? undefined : openParts.get(own)
+  const open = {
+    baseValue: baseValue === undefined || (input.baseValue === undefined && heldOpen?.baseValue === true),
+    draft: (draft === undefined && baseValue === undefined) || (input.draft === undefined && heldOpen?.draft === true),
+  }
+  if (open.baseValue || open.draft) openParts.set(edit, open)
+  return ok(edit)
 }
 
 function normalizeCell(input: TabularCellAddress): TabularResult<TabularCellAddress> {
@@ -1607,6 +1658,7 @@ function normalizeCell(input: TabularCellAddress): TabularResult<TabularCellAddr
   return ok(freezeCell(input))
 }
 
+/** Refuses what the loaded rows disprove. A cursor or an edit on a row that is not loaded stands until its rows come. */
 function validateInteractionState(
   kind: GridProfileKind,
   domain: GridProfileDomain,
@@ -1615,14 +1667,15 @@ function validateInteractionState(
   options: GridProfileOptions,
 ): TabularResult<true> {
   const current = cursor.current
+  const loaded = current !== null && domain.rowByID.has(current.rowID)
   if (isGridDetailCursor(current)) {
-    if (!domain.detailIndexByParent.has(current.rowID)) return invalidEditTarget(null, 'Controlled cursor must identify the detail row of an open, loaded row.')
-  } else if (current !== null && (findCell(domain, current) === null || disabled(options, current))) {
-    return invalidEditTarget(current, 'Controlled cursor must identify an enabled projected cell, a detail row or null.')
+    if (loaded && !domain.detailIndexByParent.has(current.rowID)) return invalidEditTarget(null, 'Controlled cursor must identify the detail row of an open row.')
+  } else if (current !== null && ((loaded && findCell(domain, current) === null) || disabled(options, current))) {
+    return invalidEditTarget(current, 'Controlled cursor must identify an enabled cell, a detail row or null.')
   }
   if (edit.kind === 'editing'
-    && (current === null || isGridDetailCursor(current) || !sameCell(current, edit.cell) || !editableCell(kind, domain, edit.cell, options))) {
-    return invalidEditTarget(edit.cell, 'Controlled editing requires the same enabled editable projected cursor cell.')
+    && (current === null || isGridDetailCursor(current) || !sameCell(current, edit.cell) || (loaded && !editableCell(kind, domain, edit.cell, options)))) {
+    return invalidEditTarget(edit.cell, 'Controlled editing requires the enabled editable cell of the cursor.')
   }
   return ok(true)
 }
@@ -1665,9 +1718,9 @@ function sameTarget(left: GridCursorTarget | null, right: GridCursorTarget | nul
 function sameEdit(left: GridEditState, right: GridEditState): boolean {
   if (left === right) return true
   if (left.kind === 'navigation' || right.kind === 'navigation') return left.kind === right.kind
-  return sameCell(left.cell, right.cell) && left.entry === right.entry && left.baseValue === right.baseValue
-    && left.draft === right.draft && left.error === right.error && left.conflict?.sourceValue === right.conflict?.sourceValue
-    && (left.conflict === null) === (right.conflict === null)
+  return sameCell(left.cell, right.cell) && left.entry === right.entry && sameQueryValue(left.baseValue, right.baseValue)
+    && sameQueryValue(left.draft, right.draft) && left.error === right.error && sameQueryValue(left.conflict, right.conflict)
+    && openParts.has(left) === openParts.has(right)
 }
 function disabled(options: GridProfileOptions, cell: TabularCellAddress): boolean { return options.isCellDisabled?.(cell) === true }
 

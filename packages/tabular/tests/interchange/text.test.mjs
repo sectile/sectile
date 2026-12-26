@@ -62,6 +62,20 @@ test('TEXT-05: TSV and CSV writers quote only what needs it and round-trip throu
   assert.equal(serializeTabularCSVRecord([1, null, false]), '1,,false')
 })
 
+test('a column of one keeps its empty cells in tab-separated and comma-separated text', () => {
+  const values = ['', 'a', null, 'b\n']
+  for (let length = 1; length <= 4; length += 1) {
+    for (let code = 0; code < values.length ** length; code += 1) {
+      const matrix = Array.from({ length }, (_, row) => [values[Math.floor(code / values.length ** row) % values.length]])
+      const expected = matrix.map(([cell]) => [cell ?? ''])
+      const tsv = serializeTabularTSV(matrix)
+      if (tsv !== '') assert.deepEqual(value(parseTabularTSV(tsv)), expected, JSON.stringify(tsv))
+      const csv = matrix.map((record) => serializeTabularCSVRecord(record)).join('\r\n')
+      assert.deepEqual(value(parseTabularCSV(csv)), expected, JSON.stringify(csv))
+    }
+  }
+})
+
 test('TEXT-06: CSV neutralizes text a spreadsheet reads as a formula, including full-width signs, and leaves numbers', () => {
   for (const start of ['=', '+', '-', '@', '\t', '\r', '＝', '＋', '－', '＠']) {
     assert.equal(isTabularFormulaText(`${start}1`), true, JSON.stringify(start))
@@ -86,6 +100,21 @@ test('TEXT-06b: leading whitespace and control characters do not hide a formula,
   for (const text of [' hello', '  5-5', '　text', ' ', '']) assert.equal(isTabularFormulaText(text), false, JSON.stringify(text))
 })
 
+test('TEXT-06c: a text comes back as it was, also one that starts with a quote of its own', () => {
+  const parts = ["'", '=', '-', ' ', '\t', 'x', '"', ',']
+  const texts = [''], out = []
+  for (let length = 0; length < 4; length += 1) {
+    const longer = texts.filter((text) => text.length === length).flatMap((text) => parts.map((part) => text + part))
+    texts.push(...longer)
+  }
+  for (const text of texts) {
+    const safe = neutralizeTabularFormula(text)
+    if (restoreTabularFormula(safe) !== text || isTabularFormulaText(safe)) out.push(text)
+  }
+  assert.deepEqual(out, [])
+  assert.equal(serializeTabularCSVRecord(["'=1", "'quoted"]), '"\'\'=1",\'quoted')
+})
+
 test('TEXT-07: the HTML table writer escapes text and writes line breaks as br', () => {
   assert.equal(
     serializeTabularHTMLTable([['<b>&"x"</b>', 'a\nb', 3]], { header: ['Name', 'Note'] }),
@@ -105,6 +134,11 @@ test('TEXT-08: the HTML table reader tolerates wrappers, attributes, entities, c
     ['one\ntwo', 'spaced out', 'inner'],
     ['<x>AB z'],
   ])
+  // Only the attribute itself is a span, not one that ends with its name or a value that mentions it.
+  for (const [attributes, cells] of [
+    ['data-colspan="3"', 1], ['title="colspan=3"', 1], ['colspan', 1], ['colspan="x"', 1], ['colspan="0"', 1],
+    ["class=wide COLSPAN = '3'", 3], ['title="a b" colspan=3 rowspan=2', 3],
+  ]) assert.equal(value(parseTabularHTMLTable(`<table><tr><td ${attributes}>a</td></tr></table>`))[0].length, cells, attributes)
   assert.deepEqual(value(parseTabularHTMLTable('<p>no table</p>')), [])
   assert.deepEqual(value(parseTabularHTMLTable('<table><tr><td>a<td>b<tr><td>c')), [['a', 'b'], ['c']])
   assert.deepEqual(value(parseTabularHTMLTable('<TABLE><TR><TD>Up</TD></TR></TABLE><table><tr><td>second</td></tr></table>')), [['Up']])

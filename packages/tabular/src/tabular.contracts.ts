@@ -55,6 +55,11 @@ export interface TabularColumnDefinition {
   readonly commit?: TabularCommitMode
   readonly initialVisible?: boolean
   readonly initialPin?: TabularPinRegion
+  /**
+   * Keeps this column, such as the one that selects rows, before every other one. It is pinned to the start while another
+   * column is. No move or pin takes it from there. One column can lead, and it belongs to no header group.
+   */
+  readonly leading?: boolean
   readonly headerNodeID?: TabularHeaderNodeID
   /** First direction of the sort cycle. Defaults to 'ascending'. */
   readonly sortFirstDirection?: TabularSortDirection
@@ -612,6 +617,8 @@ export interface TabularPageCursors extends PageTrail {
   readonly queryRevision: number
   readonly expansionRevision: number
   readonly itemsPerPage: number
+  /** The page a new page size led to, up to which the pages of that size are known before the first answer with it. */
+  readonly resized?: { readonly itemsPerPage: number; readonly pageCount: number }
 }
 
 /**
@@ -808,7 +815,8 @@ export interface TabularResolver<
 
 export type TabularAcceptedViewState<Row extends TabularRow = TabularRow> =
   | { readonly kind: 'none' }
-  | { readonly kind: 'stale'; readonly view: TabularView<Row> }
+  /** `moved` tells rows that only another page put aside. They answer again when the table goes back to theirs. */
+  | { readonly kind: 'stale'; readonly view: TabularView<Row>; readonly moved: boolean }
   | { readonly kind: 'current'; readonly view: TabularView<Row> }
 
 export interface TabularState {
@@ -832,6 +840,8 @@ export interface TabularState {
   readonly expansionRevision: number
   readonly sourceGeneration: number
   readonly requestRevision: number
+  /** The query revision that was last asked for. It stays behind `queryRevision` while a new query waits for the owner of the page. */
+  readonly requestedQueryRevision: number
   readonly columnSchemaRevision: number
   readonly projectionGeneration: TabularProjectionGeneration
   readonly requestState: TabularRequestState
@@ -902,10 +912,6 @@ export interface TabularModel {
   readonly initialValues: TabularControlledValues
 }
 
-export type TabularEvent =
-  | { readonly type: 'reset' }
-  | { readonly type: 'sync-controlled'; readonly values: TabularControlledValues }
-
 export type TabularSelectionTarget =
   | TabularRowSelection
   | {
@@ -967,11 +973,6 @@ export type TabularCommand =
   /** A commit failed: `cell` is the first failed cell and `count` how many failed. */
   | { readonly type: 'announce-commit-failure'; readonly cell: TabularCellAddress; readonly count: number }
 
-export interface TabularUpdate {
-  readonly snapshot: TabularSnapshot
-  readonly commands: readonly TabularCommand[]
-}
-
 export type TabularLimitErrorCode =
   | 'id-code-unit-ceiling-exceeded'
   | 'row-ceiling-exceeded'
@@ -1014,7 +1015,6 @@ export type TabularErrorCode =
   | 'invalid-controlled-shape'
   | 'controlled-value-required'
   | 'controller-disposed'
-  | 'uncontrolled-value-update'
   | 'stale-revision'
   | 'revision-ceiling-reached'
   | 'profile-view-mismatch'

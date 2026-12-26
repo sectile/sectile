@@ -218,6 +218,39 @@ test('COMMIT-10: a revert to the accepted value is a change while a commit of th
   }
 })
 
+test('a saved commit speaks for the cell only until the source answers with a later value', () => {
+  const table = load()
+  const refresh = (name) => {
+    assert.equal(table.dispatch({ type: 'request-view' }).ok, true)
+    assert.equal(respond(table, [{ kind: 'leaf', id: 'r1', cells: { name, score: 1, note: 'n' } }]).ok, true)
+  }
+  const [{ requestID }] = commit(table, { cell: cell('r1'), value: 'two' }).value.commands
+  assert.equal(table.dispatch({ type: 'resolve-value-commit', requestID }).ok, true)
+  refresh('two')
+  refresh('three')
+  assert.deepEqual(commit(table, { cell: cell('r1'), value: 'two' }).value.commands.map(({ changes }) => changes[0].baseValue), ['three'])
+  // A stated base value is told as it is, an empty one included.
+  assert.deepEqual(commit(table, { cell: cell('r1'), value: 'four', baseValue: null }).value.commands.map(({ changes }) => changes[0].baseValue), [null])
+  table.dispose()
+})
+
+test('a committed value is a copy, and equal values of any shape ask for nothing', () => {
+  const table = load()
+  const tags = ['a']
+  assert.equal(commit(table, { cell: cell('r1'), value: { tags } }).value.commands.length, 1)
+  tags.push('b')
+  assert.deepEqual(getTabularCellCommit(snapshotOf(table), cell('r1')).value, { tags: ['a'] })
+  assert.equal(commit(table, { cell: cell('r1'), value: { tags: ['a'] } }).value.commands.length, 0)
+  assert.equal(commit(table, { cell: cell('r1'), value: { tags } }).value.commands.length, 1)
+  const cyclic = {}
+  cyclic.self = cyclic
+  for (const value of [cyclic, new Date(0), { at: Number.NaN }, { f: () => 1 }]) {
+    assert.equal(commit(table, { cell: cell('r1'), value }).error?.code, 'invalid-edit-value')
+    assert.equal(commit(table, { cell: cell('r1'), value: 'x', baseValue: value }).error?.code, 'invalid-edit-value')
+  }
+  table.dispose()
+})
+
 test('COMMIT-09: authoritative removal prunes commits and a replaced source clears them and cancels the pending', () => {
   const table = load()
   commit(table, { cell: cell('r1'), value: 'A' })
@@ -415,5 +448,26 @@ test('EDIT-08: controlled edits normalize a partial shape and report every keyst
   assert.equal(proposals.at(-1).draft, 'N')
   assert.equal(editOf(grid).draft, 'Name 1', 'the owner decides when the draft lands')
   assert.equal(grid.syncControlledValues({ edit: { kind: 'editing', cell: cell('r1'), entry: 'sideways' } }).error.code, 'invalid-controlled-shape')
+  grid.dispose()
+})
+
+test('EDIT-09: an owner that answers inside a callback finds the grid in the state that its other callbacks tell', () => {
+  const told = []
+  const grid = createDataGrid({
+    columns, controlled: { accessState: true }, initialValues: { accessState: { ...page(20), page: 2 } },
+    onAccessStateChange: (accessState) => { grid.syncControlledValues({ accessState }) },
+    onCursorChange: ({ current }) => told.push(['cursor', current, grid.getSnapshot().cursor.current]),
+    onEditStateChange: ({ kind }) => told.push(['edit', kind, editOf(grid).kind]),
+  })
+  respond(grid, leaves())
+  grid.dispatch({ type: 'focus-cell', cell: cell('r1') })
+  grid.dispatch({ type: 'begin-edit' })
+  told.length = 0
+  const ended = []
+  grid.subscribeCommands(({ type }) => { if (type === 'cancel-edit') ended.push(type) })
+  assert.equal(grid.dispatch({ type: 'replace-source' }).ok, true)
+  assert.deepEqual(told, [['cursor', null, null], ['edit', 'navigation', 'navigation']])
+  respond(grid, leaves())
+  assert.deepEqual([ended, editOf(grid).kind], [['cancel-edit'], 'navigation'])
   grid.dispose()
 })

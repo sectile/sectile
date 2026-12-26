@@ -57,14 +57,6 @@ export function tryCreateDataTreeGrid(options: DataTreeGridOptions): TabularResu
   return createGridProfileController('data-tree-grid', options)
 }
 
-export function applyDataTreeGridEvent(
-  controller: DataTreeGridController,
-  event: DataTreeGridEvent,
-  expectedRevision?: number,
-): TabularResult<DataTreeGridUpdate> {
-  return controller.dispatch(event, expectedRevision)
-}
-
 export type {
   TabularCellAddress,
   TabularControlledValues,

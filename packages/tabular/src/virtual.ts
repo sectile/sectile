@@ -12,6 +12,7 @@ import {
   type LinearLayoutState,
   type LinearPatch,
 } from '@sectile/virtual/linear-layout'
+import { sameIDs } from './foundation.js'
 import type { VirtualLayoutPlan, VirtualLayoutStrategy } from '@sectile/virtual/layout'
 import type { DataGridProjection } from './profiles/data-grid.js'
 import type { DataTableProjection } from './profiles/data-table.js'
@@ -586,10 +587,6 @@ function compatibleLinearState<ID extends string>(expected: LinearLayoutState<ID
     && expected.crossOffset === current.crossOffset
     && expected.crossExtent === current.crossExtent
     && sameIDs(expected.domain.ids, current.domain.ids)
-}
-
-function sameIDs(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
 function sequenceLocator<ID extends string>(sequence: { indexOf(id: ID): number | null }, id: ID): TabularVirtualLocator<ID> | null {

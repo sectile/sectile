@@ -205,6 +205,48 @@ test('canMoveTabularColumn judges every move target the way move-column does, be
   assert.equal(canMoveTabularColumn({ order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: [], pinnedEnd: [] }, { columnID: 'd', target: { before: 'b' } }), true)
 })
 
+test('a leading column stays before every other one, whatever moves, is pinned or comes', () => {
+  const columns = [{ id: 'a' }, { id: 'b', initialPin: 'start' }, { id: 'select', leading: true, initialPin: 'end' }, { id: 'c' }]
+  const table = createDataTable({ columns })
+  const shown = () => { const { start, center, end } = table.getProjection().columns; return [start, center, end].map((ids) => ids.join(' ')).join('|') }
+  const run = (event) => table.dispatch(event).ok
+  assert.equal(shown(), 'select b|a c|')
+  assert.equal(run({ type: 'pin-column', columnID: 'b', region: 'center' }), true)
+  assert.equal(shown(), '|select a b c|', 'nothing else is pinned')
+  assert.equal(run({ type: 'move-column', columnID: 'c', target: 'start' }), true)
+  assert.equal(shown(), '|select c a b|')
+  for (const target of ['previous', 'start', { before: 'select' }, { after: 'select' }]) {
+    run({ type: 'move-column', columnID: 'c', target })
+    assert.equal(shown(), '|select c a b|', JSON.stringify(target))
+  }
+  assert.equal(canMoveTabularColumn(table.getSnapshot().state.columnState, { columnID: 'c', target: 'previous' }), false)
+  for (const target of ['next', 'end', { after: 'b' }]) assert.equal(run({ type: 'move-column', columnID: 'select', target }), false)
+  for (const region of ['start', 'end']) {
+    run({ type: 'pin-column', columnID: 'select', region })
+    assert.equal(shown(), '|select c a b|')
+  }
+  assert.equal(run({ type: 'pin-column', columnID: 'a', region: 'start' }), true)
+  assert.equal(shown(), 'select a|c b|')
+  assert.equal(run({ type: 'set-column-visibility', columnID: 'a', visible: false }), true)
+  assert.equal(shown(), '|select c b|', 'a pinned column that does not show keeps no place beside it')
+  assert.equal(run({ type: 'set-column-state', columnState: { order: ['a', 'b', 'c', 'select'], hidden: [], pinnedStart: ['a'], pinnedEnd: ['select'] } }), true)
+  assert.equal(shown(), 'select a|b c|', 'a stored order from before the column led')
+})
+
+test('one column can lead, and it belongs to no header group', () => {
+  const refused = [
+    { columns: [{ id: 'a', leading: 'yes' }] },
+    { columns: [{ id: 'a', leading: true }, { id: 'b', leading: true }] },
+    { columns: [{ id: 'a', leading: true }], headers: [{ kind: 'group', id: 'g', children: [{ kind: 'column', id: 'h', columnID: 'a' }] }] },
+  ].map((options) => tryCreateTabularModel(options))
+  assert.deepEqual(refused.map((result) => [result.ok, result.error?.code]), [
+    [false, 'invalid-column-definition'], [false, 'invalid-column-definition'], [false, 'invalid-header-node'],
+  ])
+  assert.equal(tryCreateTabularModel({ columns: [{ id: 'a', leading: true }, { id: 'b' }], headers: [
+    { kind: 'column', id: 'a-h', columnID: 'a' }, { kind: 'group', id: 'g', children: [{ kind: 'column', id: 'b-h', columnID: 'b' }] },
+  ] }).ok, true)
+})
+
 test('column event rejections are transition rejections and a header-breaking move names the move code', () => {
   const table = grouped()
   const split = table.dispatch({ type: 'move-column', columnID: 'd', target: { before: 'b' } })
@@ -239,5 +281,13 @@ test('TAB-COL-14: a header group cannot straddle pin regions and must be pinned 
   assert.deepEqual(table.getProjection().columns.start, ['b', 'c'])
   assert.equal(table.dispatch({ type: 'pin-column', columnID: 'd', region: 'end' }).ok, true)
   assert.deepEqual(table.getProjection().columns.end, ['d'])
+  const before = table.getSnapshot()
+  for (const event of [
+    { type: 'pin-column', columnID: 'd', region: 'left' },
+    { type: 'pin-column', columnID: 'missing', region: 'start' },
+    { type: 'set-column-visibility', columnID: 'missing', visible: false },
+    { type: 'set-column-visibility', columnID: 'd', visible: 'no' },
+  ]) assert.equal(table.dispatch(event).error?.code, 'invalid-data-table-event', JSON.stringify(event))
+  assert.equal(table.getSnapshot(), before)
   assert.equal(createTabularModel({ columns: [{ id: 'x' }] }).columns.length, 1)
 })

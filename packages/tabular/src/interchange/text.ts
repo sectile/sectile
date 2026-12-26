@@ -29,6 +29,9 @@ const QuoteInQuoted = 3
 const AfterQuote = 4
 type State = typeof Start | typeof Plain | typeof Quoted | typeof QuoteInQuoted | typeof AfterQuote
 
+/** The record of a line with nothing on it. A line that is one empty quoted field gives a record of its own. */
+export const BLANK_LINE: readonly string[] = Object.freeze([''])
+
 /**
  * A tolerant RFC 4180 reader: a field may be quoted, a quote inside a quoted field doubles, a quoted field may
  * hold the delimiter and line breaks, and a record ends at LF, CR or CRLF. A quote inside an unquoted field is
@@ -52,8 +55,9 @@ export function createTabularDelimitedParser(delimiter: TabularDelimiter, maxCel
     if (cells > maxCells) exceeded = true
   }
   const endRecord = (out: (readonly string[])[]): void => {
+    const blank = record.length === 0 && field === '' && (state === Start || state === Plain)
     endField()
-    out.push(record)
+    out.push(blank ? BLANK_LINE : record)
     record = []
   }
 
@@ -160,8 +164,9 @@ function needsQuotes(text: string, delimiter: TabularDelimiter): boolean {
 }
 
 /**
- * Writes values as tab-separated text, records ended by LF. A field is quoted only when it has to be, so a
- * spreadsheet reads back the same cells. Values are not neutralized: pasted into a spreadsheet, a copied
+ * Writes values as tab-separated text, with LF between the records. A field is quoted only when it has to be, so a
+ * spreadsheet reads back the same cells: a last record that is one empty field would otherwise read as the line
+ * break of the record before it. Values are not neutralized: pasted into a spreadsheet, a copied
  * formula is the value the person copied. Cost: O(characters).
  */
 export function serializeTabularTSV(matrix: readonly (readonly TabularWireValue[])[]): string {
@@ -175,6 +180,8 @@ export function serializeTabularTSV(matrix: readonly (readonly TabularWireValue[
     }
     lines[row] = fields.join('\t')
   }
+  const last = matrix.length - 1
+  if (last > 0 && matrix[last]!.length === 1 && lines[last] === '') lines[last] = '""'
   return lines.join('\n')
 }
 
@@ -201,29 +208,37 @@ export function isTabularFormulaText(text: string): boolean {
   return formulaFrom(text, 0)
 }
 
-/** The text with a single quote in front when a spreadsheet could read it as a formula, which makes it text. */
+/** Whether formula-like text follows the single quotes that a text starts with. */
+function isQuotedFormula(text: string): boolean {
+  let start = 0
+  while (text.charCodeAt(start) === 39) start += 1
+  return start > 0 && formulaFrom(text, start)
+}
+
+/**
+ * The text with a single quote in front when a spreadsheet could read it as a formula, which makes it text. A text
+ * that has such a quote of its own gets one more, so that `restoreTabularFormula` gives back every text as it was.
+ */
 export function neutralizeTabularFormula(text: string): string {
-  return isTabularFormulaText(text) ? `'${text}` : text
+  return isTabularFormulaText(text) || isQuotedFormula(text) ? `'${text}` : text
 }
 
 /** The inverse of `neutralizeTabularFormula`: drops the single quote an export put in front of a formula-like text. */
 export function restoreTabularFormula(text: string): string {
-  return text.length > 1 && text.charCodeAt(0) === 39 && formulaFrom(text, 1) ? text.slice(1) : text
+  return isQuotedFormula(text) ? text.slice(1) : text
 }
 
-/** One CSV record as RFC 4180 writes it, without its line break. Neutralized text is always quoted. */
+/** One CSV record as RFC 4180 writes it, without its line break. Neutralized text is always quoted, and so is a record of one empty field, which would read as a blank line. */
 export function serializeTabularCSVRecord(values: readonly TabularWireValue[], details?: { readonly neutralize?: boolean }): string {
   const neutralize = details?.neutralize !== false
   const fields = new Array<string>(values.length)
   for (let column = 0; column < values.length; column += 1) {
     const value = values[column]
-    let text = formatTabularText(value)
-    let force = false
     // Only text can be read as a formula; a number the table holds is a number.
-    if (neutralize && typeof value === 'string' && isTabularFormulaText(text)) { text = `'${text}`; force = true }
-    fields[column] = force || needsQuotes(text, ',') ? quoted(text) : text
+    const text = formatTabularText(value), safe = neutralize && typeof value === 'string' ? neutralizeTabularFormula(text) : text
+    fields[column] = safe !== text || needsQuotes(safe, ',') ? quoted(safe) : safe
   }
-  return fields.join(',')
+  return fields.length === 1 && fields[0] === '' ? '""' : fields.join(',')
 }
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -284,6 +299,18 @@ function decodeEntities(text: string): string {
 const HTML_TOKEN = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'<])*)>|[^<]+|</gu
 const HTML_RAW_TEXT: ReadonlySet<string> = new Set(['script', 'style'])
 const MAX_COLUMN_SPAN = 1_000
+// One attribute after another, each with its value, so that a name or a value that only mentions `colspan` is passed over.
+const HTML_ATTRIBUTE = /([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?/gu
+
+function readColumnSpan(attributes: string): number {
+  if (!/colspan/iu.test(attributes)) return 1
+  for (const [, name, double, single, bare] of attributes.matchAll(HTML_ATTRIBUTE)) {
+    if (name!.toLowerCase() !== 'colspan') continue
+    const span = Number.parseInt(double ?? single ?? bare ?? '', 10)
+    return Number.isNaN(span) ? 1 : Math.min(MAX_COLUMN_SPAN, Math.max(1, span))
+  }
+  return 1
+}
 
 /**
  * Reads the first table of an HTML fragment or document, the way a browser or a spreadsheet puts it on the
@@ -364,8 +391,7 @@ export function parseTabularHTMLTable(html: string, details?: { readonly maxCell
       if (!closing) {
         row ??= []
         cell = ''
-        const colspan = /colspan\s*=\s*["']?(\d{1,4})/iu.exec(attributes ?? '')
-        span = colspan === null ? 1 : Math.min(MAX_COLUMN_SPAN, Math.max(1, Number.parseInt(colspan[1]!, 10)))
+        span = readColumnSpan(attributes ?? '')
       }
     } else if (name === 'br' && cell !== null) cell += '\n'
   }

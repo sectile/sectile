@@ -1,8 +1,15 @@
-import { fail, ok, validateID } from '../foundation.js'
+import { fail, ok, sameIDs, validateID } from '../foundation.js'
 import type { TabularGroupID, TabularLimits, TabularResult } from '../tabular.contracts.js'
 
 const expansionLimits = new WeakMap<object, Pick<TabularLimits, 'maxSelectionIDs' | 'maxIDCodeUnits'>>()
 type CanonicalExpansion = readonly TabularGroupID[]
+
+/** Whether two lists open the same groups. Their order says nothing. */
+export function sameExpansion(left: readonly TabularGroupID[], right: readonly TabularGroupID[]): boolean {
+  if (left.length !== right.length || sameIDs(left, right)) return left.length === right.length
+  const held = new Set(right)
+  return left.every((id) => held.has(id))
+}
 
 export function canonicalizeTabularExpansion(
   expansion: readonly TabularGroupID[],

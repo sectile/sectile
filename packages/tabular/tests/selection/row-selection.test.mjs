@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTabularModel } from '../../.verification-dist/model/model.js'
-import { createDataTable, getAllMatchingSelectionState } from '../../.verification-dist/profiles/data-table.js'
+import { createDataTable, getAllMatchingSelectionState, getVisibleRowsSelectionState, tryCreateDataTable } from '../../.verification-dist/profiles/data-table.js'
 import {
   createExplicitRowSelection,
   createGroupLeafSelectionTarget,
@@ -65,6 +65,45 @@ test('TAB-SEL-09: all-matching state distinguishes matching totals, visibility a
   const stale = bulkSnapshot(explicit(['a', 'b']), 2, undefined, true)
   assert.equal(stale.state.acceptedViewState.kind, 'stale')
   assert.equal(getAllMatchingSelectionState(stale), 'checked', 'retained stale view keeps its display contract')
+})
+
+test('exclusions of rows that left the list say nothing about the rows it has', () => {
+  const leaves = (...ids) => ids.map((id) => ({ kind: 'leaf', id, cells: { name: id } }))
+  const without = (...excludedRowIDs) => ({ kind: 'all-matching', sourceGeneration: 0, matchRevision: 0, excludedRowIDs })
+  assert.equal(getAllMatchingSelectionState(bulkSnapshot(without('a', 'b'), 2, leaves('c', 'd'))), 'checked')
+  assert.equal(getAllMatchingSelectionState(bulkSnapshot(without('a', 'b'), 3, leaves('c', 'd', 'e'))), 'checked')
+  assert.equal(getAllMatchingSelectionState(bulkSnapshot(without('a', 'c'), 2, leaves('c', 'd'))), 'indeterminate')
+  assert.equal(getAllMatchingSelectionState(bulkSnapshot(without('a', 'b'), 9, leaves('c', 'd'))), 'indeterminate', 'the rows elsewhere are not known')
+})
+
+test('a selection of an unknown kind is refused instead of taking every row', () => {
+  for (const selection of [null, undefined, 'all', {}, { kind: 'explicit', rowIDs: ['a'] }, { rowIDs: ['a'] }]) {
+    const table = createDataTable({ columns: [{ id: 'name' }] })
+    const before = table.getSnapshot()
+    assert.equal(table.dispatch({ type: 'set-row-selection', selection }).error?.code, 'invalid-controlled-shape')
+    assert.equal(table.getSnapshot(), before)
+    table.dispose()
+    if (selection !== undefined) assert.equal(tryCreateDataTable({ columns: [{ id: 'name' }], initialValues: { rowSelection: selection } }).error?.code, 'invalid-controlled-shape')
+  }
+  const table = createDataTable({ columns: [{ id: 'name' }] })
+  assert.equal(table.dispatch({ type: 'set-visible-rows-selected', selected: 'yes' }).error?.code, 'invalid-data-table-event')
+  table.dispose()
+})
+
+test('the state of the shown rows follows a selection rule that reads outside state', () => {
+  const locked = new Set(['b'])
+  const isRowSelectable = (rowID) => !locked.has(rowID)
+  const table = createDataTable({ columns: [{ id: 'name' }], isRowSelectable })
+  const request = table.getSnapshot().state.requestState.pendingRequest
+  const rows = ['a', 'b'].map((id) => ({ kind: 'leaf', id, cells: { name: id } }))
+  assert.equal(table.synchronizeView({ ...request, viewRevision: 1, rows, matchingLeafCount: { kind: 'known', value: 2 }, visibleRowCount: { kind: 'known', value: 2 },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [] }).ok, true)
+  assert.equal(table.dispatch({ type: 'toggle-row-selection', rowID: 'a' }).ok, true)
+  const shown = () => getVisibleRowsSelectionState(table.getSnapshot(), isRowSelectable)
+  assert.equal(shown(), 'checked')
+  locked.clear()
+  assert.equal(shown(), 'indeterminate')
+  table.dispose()
 })
 
 test('TAB-SEL-10: detached selection normalization does not multiply by visible rows', t => {

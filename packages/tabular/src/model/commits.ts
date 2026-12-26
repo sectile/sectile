@@ -1,5 +1,5 @@
-import { writeCellValue } from './cell-values.js'
-import { fail, nextRevision, ok } from '../foundation.js'
+import { getTabularCellValue, writeCellValue } from './cell-values.js'
+import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
 import type {
   TabularCellAddress,
   TabularCellCommit,
@@ -11,6 +11,7 @@ import type {
   TabularLimits,
   TabularProjectedRow,
   TabularResult,
+  TabularRow,
   TabularRowID,
   TabularSnapshot,
   TabularState,
@@ -25,23 +26,30 @@ export function withCommits(state: TabularState, commits: TabularCommits): Tabul
   return commits === state.commits ? state : Object.freeze({ ...state, commits, commitCellCount: commits.cellCount })
 }
 
-/** A value an edit can carry: a finite number, a string, a boolean, null, or an array or object of them. */
-export function isTabularEditValue(value: unknown): value is TabularWireValue {
-  return value === null || typeof value === 'string' || typeof value === 'boolean'
-    || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'object'
+/** The request that saved each cell of a row while this very row was shown. A later answer brings rows of its own. */
+const savedOver = new WeakMap<TabularRow, Map<TabularColumnID, number>>()
+
+/**
+ * What a cell holds now. A pending commit holds its value, and so does a saved one until the source answers with a row
+ * that it read since. A failed one wrote nothing. Cost: O(1).
+ */
+export function getHeldCellValue(state: TabularState, cell: TabularCellAddress, row: TabularRow): TabularWireValue {
+  const latest = getTabularCellCommit({ state }, cell)
+  const holds = latest !== null
+    && (latest.status === 'pending' || (latest.status === 'saved' && savedOver.get(row)?.get(cell.columnID) === latest.requestID))
+  return holds ? latest.value : getTabularCellValue(row.cells, cell.columnID)
 }
 
-/** Whether two wire values hold the same data: strict for primitives, structural for arrays and objects. */
-export function sameTabularEditValue(left: TabularWireValue, right: TabularWireValue): boolean {
-  if (left === right) return true
-  if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null) return false
-  if (Array.isArray(left) !== Array.isArray(right)) return false
-  const leftKeys = Object.keys(left)
-  if (leftKeys.length !== Object.keys(right).length) return false
-  for (const key of leftKeys) {
-    if (!sameTabularEditValue((left as Readonly<Record<string, TabularWireValue>>)[key]!, (right as Readonly<Record<string, TabularWireValue>>)[key]!)) return false
+function markSaved(state: TabularState, record: TabularCommitRecord): void {
+  if (state.acceptedViewState.kind === 'none') return
+  const { view } = state.acceptedViewState
+  const { indexes } = visibleRowIndexOf(view)
+  for (const { cell } of record.changes) {
+    const row = view.rows[indexes.get(cell.rowID) ?? -1]
+    if (row === undefined) continue
+    const saved = savedOver.get(row) ?? new Map<TabularColumnID, number>()
+    savedOver.set(row, saved.set(cell.columnID, record.requestID))
   }
-  return true
 }
 
 function statusOf(record: TabularCommitRecord, cell: TabularCellAddress): TabularCommitStatus {
@@ -204,6 +212,7 @@ export function resolveTabularCommit(state: TabularState, requestID: number): Ta
   const found = pendingRecord(state, requestID)
   if (!found.ok) return found
   const record = found.value
+  markSaved(state, record)
   const draft = new CommitDraft(state.commits)
   draft.pendingOptimistic -= record.optimisticCells
   if (record.liveCells === 0) draft.delete(record)
@@ -245,6 +254,8 @@ export function failTabularCommit(
       first = failed[0]!.cell
     }
   }
+  // The cells that did not fail were written; the status of the others keeps their mark from being read.
+  if (failedCells !== null) markSaved(state, record)
   const draft = new CommitDraft(state.commits)
   draft.pendingOptimistic -= record.optimisticCells
   if (record.liveCells === 0) draft.delete(record)

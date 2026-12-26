@@ -1,4 +1,4 @@
-import { unwrap } from '@sectile/core/result'
+import { asTransitionRejection, unwrap } from '@sectile/core/result'
 import { fail, ok, sameQueryValue, validateID } from '../foundation.js'
 import type {
   TabularAggregate,
@@ -112,12 +112,12 @@ export function applyTabularQueryEvent(
   limits: QueryLimits = DEFAULT_QUERY_LIMITS,
 ): TabularResult<TabularQuery> {
   const current = tryCreateTabularQuery(query, limits)
-  if (!current.ok) return transitionFailure(current)
+  if (!current.ok) return asTransitionRejection(current)
   if (event === null || typeof event !== 'object' || typeof event.type !== 'string') {
     return fail('transition-rejection', 'invalid-query-event', 'Tabular query event is invalid.')
   }
   switch (event.type) {
-    case 'reset': return tryCreateTabularQuery({}, limits)
+    case 'reset': return keepEqualQuery(current.value, canonicalQuery({ sort: [], filters: [], groups: [], aggregates: [], pivots: [] }, limits))
     case 'set-sort': return replaceQuerySlice(current.value, 'sort', normalizeSort(event.sort, limits), limits)
     case 'set-filters': return replaceQuerySlice(current.value, 'filters', normalizeFilters(event.filters, limits), limits)
     case 'set-filter': {
@@ -149,10 +149,10 @@ export function applyTabularQueryEvent(
     case 'set-groups': return replaceQuerySlice(current.value, 'groups', normalizeGroups(event.groups, limits), limits)
     case 'set-aggregates': {
       const aggregates = normalizeAggregates(event.aggregates, limits)
-      if (!aggregates.ok) return asTransition(aggregates)
+      if (!aggregates.ok) return asTransitionRejection(aggregates)
       const pivots = normalizePivots(current.value.pivots, aggregates.value, limits)
-      if (!pivots.ok) return asTransition(pivots)
-      return ok(canonicalQuery({ ...current.value, aggregates: aggregates.value, pivots: pivots.value }, limits))
+      if (!pivots.ok) return asTransitionRejection(pivots)
+      return keepEqualQuery(current.value, canonicalQuery({ ...current.value, aggregates: aggregates.value, pivots: pivots.value }, limits))
     }
     case 'set-pivots': return replaceQuerySlice(
       current.value,
@@ -171,8 +171,13 @@ function replaceQuerySlice<Key extends keyof TabularQuery>(
   limits: QueryLimits,
 ): TabularResult<TabularQuery> {
   return value.ok
-    ? ok(canonicalQuery({ ...query, [key]: value.value }, limits))
-    : asTransition(value)
+    ? keepEqualQuery(query, canonicalQuery({ ...query, [key]: value.value }, limits))
+    : asTransitionRejection(value)
+}
+
+/** An event that changes nothing leaves the query it was given. */
+function keepEqualQuery(query: TabularQuery, next: TabularQuery): TabularResult<TabularQuery> {
+  return ok(sameTabularQuery(query, next) ? query : next)
 }
 
 function canonicalQuery(query: TabularQuery, limits: QueryLimits): CanonicalQuery {
@@ -471,15 +476,6 @@ function requireArray<T>(value: readonly T[], label: string): TabularResult<true
 
 function ceiling<T>(code: Parameters<typeof fail<T>>[1], actual: number, limit: number): TabularResult<T> {
   return fail('resource-rejection', code, 'Query input exceeds its configured ceiling.', { actual, ceiling: limit })
-}
-
-function transitionFailure<T>(result: TabularResult<T>): TabularResult<never> {
-  if (result.ok) throw new Error('Expected a failed result.')
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
-}
-
-function asTransition<T>(result: TabularResult<T>): TabularResult<T> {
-  return result.ok ? result : transitionFailure(result)
 }
 
 export type {

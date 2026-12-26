@@ -2,6 +2,7 @@ import { applyPageAnswer, EMPTY_PAGE_TRAIL, getPageCursor, getPageRequest, getPa
 import { fail, ok } from '../foundation.js'
 import { pageAnswerOf } from '../model/access.js'
 import { getTabularCellValue } from '../model/cell-values.js'
+import { projectTabularColumnPartitions } from '../model/columns.js'
 import type {
   TabularAbortSignal,
   TabularCellAddress,
@@ -105,15 +106,8 @@ function isLeaf(row: { readonly kind: string }): row is TabularLeafRow {
 }
 
 function visibleColumnIDs(state: TabularState): readonly TabularColumnID[] {
-  const { order, hidden, pinnedStart, pinnedEnd } = state.columnState
-  const skipped = new Set(hidden)
-  const start = new Set(pinnedStart)
-  const end = new Set(pinnedEnd)
-  return [
-    ...order.filter((id) => !skipped.has(id) && start.has(id)),
-    ...order.filter((id) => !skipped.has(id) && !start.has(id) && !end.has(id)),
-    ...order.filter((id) => !skipped.has(id) && end.has(id)),
-  ]
+  const { start, center, end } = projectTabularColumnPartitions(state.columnState)
+  return [...start, ...center, ...end]
 }
 
 function resolveColumns(state: TabularState, view: TabularView, requested: readonly TabularColumnID[] | undefined): TabularResult<readonly TabularExportColumn[]> {
@@ -220,6 +214,11 @@ async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<Tab
       const read = applyPageAnswer(position, told)
       if (!read.ok) throw new ExportStop('interchange-failed', read.error.message, { page, ...read.error.details })
       const { redirected } = read.value
+      // An empty page past the end leads back and ends the export. A page with rows leads back when the source names
+      // cursors that the pages before it lacked, and those rows and all after them would be missing.
+      if (redirected && told.count > 0) {
+        throw new ExportStop('interchange-failed', 'The source named a cursor for the first time after page 1, so its pages cannot be read in order.', { page })
+      }
       const leaves = redirected ? [] : leavesOf(response.rows)
       if (leaves.length > 0) yield leaves
       if (!redirected) written += told.count

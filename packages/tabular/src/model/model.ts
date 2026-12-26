@@ -9,7 +9,9 @@ export {
   getTabularPinOffsets,
   moveTabularColumn,
   pinTabularColumn,
+  projectTabularColumnPartitions,
   projectTabularHeaders,
+  type TabularColumnPartitions,
   resolveTabularColumnExtents,
   resolveTabularPinnedExtents,
   setTabularColumnVisibility,
@@ -37,7 +39,6 @@ import type {
   TabularColumnState,
   TabularControlledOwnership,
   TabularControlledValues,
-  TabularEvent,
   TabularFilter,
   TabularGroupID,
   TabularHeaderNode,
@@ -54,7 +55,6 @@ import type {
   TabularSnapshot,
   TabularSpanPolicies,
   TabularState,
-  TabularUpdate,
 } from '../tabular.contracts.js'
 
 const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
@@ -197,7 +197,7 @@ export function tryCreateTabularState(
     accessState: Object.freeze({
       kind: 'page',
       page: 1,
-      itemsPerPage: 25,
+      itemsPerPage: Math.min(25, model.limits.maxRows),
       visibleRowCount: null,
       pagination: null,
     }),
@@ -222,6 +222,7 @@ export function tryCreateTabularState(
     expansionRevision: 0,
     sourceGeneration: 0,
     requestRevision: 0,
+    requestedQueryRevision: 0,
     columnSchemaRevision: 0,
     projectionGeneration: 0,
     requestState: Object.freeze({ kind: 'idle', pendingRequest: null }),
@@ -264,81 +265,6 @@ export function getTabularLoadStatus(snapshot: Pick<TabularSnapshot, 'state'>): 
   return snapshot.state.query.filters.some((filter) => filter.enabled !== false && !isBlankSearch(filter))
     ? 'empty-no-matches'
     : 'empty-no-data'
-}
-
-export function applyTabularEvent(
-  model: TabularModel,
-  snapshot: TabularSnapshot,
-  expectedRevision: number,
-  event: TabularEvent,
-): TabularResult<TabularUpdate> {
-  if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== snapshot.revision) {
-    return fail('transition-rejection', 'stale-revision', 'Expected revision does not match the Tabular snapshot.', {
-      expectedRevision,
-      currentRevision: snapshot.revision,
-    })
-  }
-  if (snapshot.revision === Number.MAX_SAFE_INTEGER) {
-    return fail('resource-rejection', 'revision-ceiling-reached', 'Tabular revision cannot advance further.')
-  }
-  const next = event.type === 'reset'
-    ? tryCreateTabularState(model, controlledSubset(model, snapshot.state))
-    : reconcileTabularState(model, snapshot.state, event.values)
-  if (!next.ok) return next
-  return ok(Object.freeze({
-    snapshot: Object.freeze({ revision: snapshot.revision + 1, state: next.value }),
-    commands: Object.freeze([]),
-  }))
-}
-
-export function reconcileTabularState(
-  model: TabularModel,
-  state: TabularState,
-  values: TabularControlledValues,
-): TabularResult<TabularState> {
-  for (const key of CONTROLLED_KEYS) {
-    const provided = values[key] !== undefined
-    if (provided !== model.controlled[key]) {
-      return fail('transition-rejection', provided ? 'uncontrolled-value-update' : 'controlled-value-required',
-        provided
-          ? `Uncontrolled ${key} cannot be synchronized externally.`
-          : `Controlled ${key} requires its external value.`, { key })
-    }
-  }
-  const query = model.controlled.query ? canonicalizeTabularStateQuery(model, values.query as TabularQuery, state) : ok(state.query)
-  if (!query.ok) return query
-  const rowSelection = model.controlled.rowSelection
-    ? canonicalizeRowSelection(values.rowSelection as TabularRowSelection, model.limits)
-    : ok(state.rowSelection)
-  if (!rowSelection.ok) return rowSelection
-  const heldSelection = checkSelectionMode(model.selection, rowSelection.value)
-  if (!heldSelection.ok) return heldSelection
-  const schema = state.acceptedViewState.kind === 'none' ? model : state.acceptedViewState.view.columnSchema
-  const columnState = model.controlled.columnState
-    ? canonicalizeTabularColumnState(values.columnState as TabularColumnState, schema.columns, schema.headers)
-    : ok(state.columnState)
-  if (!columnState.ok) return columnState
-  const accessState = model.controlled.accessState
-    ? canonicalizeTabularAccessState(values.accessState as TabularAccessState)
-    : ok(state.accessState)
-  if (!accessState.ok) return accessState
-  const expansion = model.controlled.expansion
-    ? canonicalizeTabularExpansion(values.expansion as readonly string[], model.limits)
-    : ok(state.expansion)
-  if (!expansion.ok) return expansion
-  const detailExpansion = model.controlled.detailExpansion
-    ? canonicalizeTabularExpansion(values.detailExpansion as readonly string[], model.limits)
-    : ok(state.detailExpansion)
-  if (!detailExpansion.ok) return detailExpansion
-  return ok(Object.freeze({
-    ...state,
-    query: query.value,
-    rowSelection: rowSelection.value,
-    columnState: columnState.value,
-    accessState: accessState.value,
-    expansion: expansion.value,
-    detailExpansion: detailExpansion.value,
-  }))
 }
 
 /**
@@ -483,6 +409,7 @@ function normalizeColumns(
   const ids = new Set<string>()
   const fallbackHeaderIDs = new Set<string>()
   const result: TabularColumnDefinition[] = []
+  let led = false
   for (const column of columns) {
     if (column === null || typeof column !== 'object') {
       return fail('construction', 'invalid-column-definition', 'Every column must be an object.')
@@ -499,7 +426,7 @@ function normalizeColumns(
       const sortComparator = column.sortComparator
       const groupPolicy = column.groupPolicy
       const commit = column.commit
-      const { size, minSize, maxSize, grow, autoSize, rowSpan, colSpan } = column
+      const { leading, size, minSize, maxSize, grow, autoSize, rowSpan, colSpan } = column
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
       if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id })
@@ -528,6 +455,10 @@ function normalizeColumns(
       if (initialPin !== undefined && !['start', 'center', 'end'].includes(initialPin)) {
         return fail('construction', 'invalid-column-definition', 'initialPin must be a logical pin region.', { id })
       }
+      if (leading !== undefined && typeof leading !== 'boolean' || leading === true && led) {
+        return fail('construction', 'invalid-column-definition', 'leading must be boolean, and only one column can lead.', { id })
+      }
+      led ||= leading === true
       if (sortFirstDirection !== undefined && sortFirstDirection !== 'ascending' && sortFirstDirection !== 'descending') {
         return fail('construction', 'invalid-column-definition', 'sortFirstDirection must be ascending or descending.', { id })
       }
@@ -584,6 +515,7 @@ function normalizeColumns(
         capabilities: Object.freeze([...capabilities]),
         ...(initialVisible === undefined ? {} : { initialVisible }),
         ...(initialPin === undefined ? {} : { initialPin }),
+        ...(leading === true ? { leading } : {}),
         ...(headerNodeID === undefined ? {} : { headerNodeID }),
         ...(sortFirstDirection === undefined ? {} : { sortFirstDirection }),
         ...(sortRemovable === undefined ? {} : { sortRemovable }),
@@ -648,6 +580,7 @@ function normalizeHeaders(
   if (!Array.isArray(headers)) return fail('construction', 'invalid-header-node', 'Headers must be an array.')
   const headerIDs = new Set<string>()
   const columnIDs = new Set(columns.map((column) => column.id))
+  const leading = columns.find((column) => column.leading === true)?.id
   const leafColumns = new Set<string>()
   const visit = (node: TabularHeaderNode, depth: number): TabularResult<TabularHeaderNode> => {
     if (depth > limits.maxGroupDepth) {
@@ -669,6 +602,9 @@ function normalizeHeaders(
         if (!columnIDs.has(columnID) || leafColumns.has(columnID)) {
           return fail('construction', leafColumns.has(columnID) ? 'duplicate-identity' : 'invalid-header-node',
             'Header leaves must reference one existing column exactly once.', { columnID })
+        }
+        if (columnID === leading && depth > 1) {
+          return fail('construction', 'invalid-header-node', 'The leading column belongs to no header group.', { columnID })
         }
         leafColumns.add(columnID)
         return ok(Object.freeze({ kind, id, columnID, ...(label === undefined ? {} : { label }) }))
@@ -748,7 +684,7 @@ function validateSlices(
   if (!heldSelection.ok) return fail('construction', heldSelection.error.code, heldSelection.error.message, heldSelection.error.details)
   const columnResult = canonicalizeTabularColumnState(columnState, model.columns, model.headers)
   if (!columnResult.ok) return columnResult
-  const canonicalAccess = canonicalizeTabularAccessState(accessState)
+  const canonicalAccess = canonicalizeTabularAccessState(accessState, model.limits)
   if (!canonicalAccess.ok) return canonicalAccess
   const canonicalExpansion = canonicalizeTabularExpansion(expansion, model.limits)
   if (!canonicalExpansion.ok) return canonicalExpansion
@@ -762,19 +698,6 @@ function validateSlices(
     expansion: canonicalExpansion.value,
     detailExpansion: canonicalDetails.value,
   }))
-}
-
-function controlledSubset(model: TabularModel, state: TabularState): TabularControlledValues {
-  const result: {
-    query?: TabularQuery
-    rowSelection?: TabularRowSelection
-    columnState?: TabularColumnState
-    accessState?: TabularAccessState
-    expansion?: readonly string[]
-    detailExpansion?: readonly string[]
-  } = {}
-  for (const key of CONTROLLED_KEYS) if (model.controlled[key]) result[key] = state[key] as never
-  return result
 }
 
 function ceiling<T>(code: Parameters<typeof fail<T>>[1], actual: number, limit: number): TabularResult<T> {
@@ -817,7 +740,6 @@ export type {
   TabularControlledValues,
   TabularError,
   TabularErrorCode,
-  TabularEvent,
   TabularGroupID,
   TabularGroupStatus,
   TabularHeaderNode,
@@ -856,7 +778,6 @@ export type {
   TabularSpanPolicies,
   TabularSpanProjection,
   TabularState,
-  TabularUpdate,
   TabularWindowBlock,
   TabularWireValue,
   TabularWireCells,

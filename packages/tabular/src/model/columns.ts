@@ -1,4 +1,4 @@
-import { fail, ok } from '../foundation.js'
+import { fail, ok, sameIDs } from '../foundation.js'
 import type {
   TabularColumnDefinition,
   TabularColumnID,
@@ -95,12 +95,31 @@ export function createTabularColumnState(
   columns: readonly TabularColumnDefinition[],
   headers: readonly TabularHeaderNode[] = Object.freeze([]),
 ): TabularColumnState {
-  return markColumnState({
-    order: Object.freeze(columns.map((column) => column.id)),
-    hidden: Object.freeze(columns.filter((column) => column.initialVisible === false).map((column) => column.id)),
-    pinnedStart: Object.freeze(columns.filter((column) => column.initialPin === 'start').map((column) => column.id)),
-    pinnedEnd: Object.freeze(columns.filter((column) => column.initialPin === 'end').map((column) => column.id)),
-  }, columns, headers)
+  return markColumnState(putLeadingFirst({
+    order: columns.map((column) => column.id),
+    hidden: columns.filter((column) => column.initialVisible === false).map((column) => column.id),
+    pinnedStart: columns.filter((column) => column.initialPin === 'start').map((column) => column.id),
+    pinnedEnd: columns.filter((column) => column.initialPin === 'end').map((column) => column.id),
+  }, columns), columns, headers)
+}
+
+/** The state with the leading column of the schema in its place, whatever the lists said about it. Cost: O(columns). */
+function putLeadingFirst(state: TabularColumnState, columns: readonly TabularColumnDefinition[]): TabularColumnState {
+  const id = columns.find((column) => column.leading === true)?.id
+  if (id === undefined) return state
+  const first = (ids: readonly TabularColumnID[]): TabularColumnID[] => [id, ...ids.filter((other) => other !== id)]
+  const pinned = state.pinnedStart.some((other) => other !== id && !state.hidden.includes(other))
+  return {
+    order: first(state.order),
+    hidden: state.hidden,
+    pinnedStart: pinned ? first(state.pinnedStart) : state.pinnedStart.filter((other) => other !== id),
+    pinnedEnd: state.pinnedEnd.filter((other) => other !== id),
+  }
+}
+
+/** The leading column of the schema that the state was canonicalized with. */
+function leadingColumnOf(state: TabularColumnState): TabularColumnID | undefined {
+  return columnDomains.get(state)?.columns.find((column) => column.leading === true)?.id
 }
 
 export function canonicalizeTabularColumnState(
@@ -128,12 +147,7 @@ export function canonicalizeTabularColumnState(
   if (state.pinnedStart.some((id) => pinnedEnd.has(id))) {
     return fail('construction', 'invalid-controlled-shape', 'A column cannot be pinned to both logical edges.')
   }
-  const normalized = markColumnState({
-    order: Object.freeze([...state.order]),
-    hidden: Object.freeze([...state.hidden]),
-    pinnedStart: Object.freeze([...state.pinnedStart]),
-    pinnedEnd: Object.freeze([...state.pinnedEnd]),
-  }, columns, headers)
+  const normalized = markColumnState(putLeadingFirst(state, columns), columns, headers)
   const topology = validateTabularHeaderProjection(normalized, headers)
   return topology.ok ? ok(normalized) : topology
 }
@@ -161,22 +175,93 @@ export function reconcileTabularColumns(
     || previousState.order.some((id) => !previousDomain.has(id))) {
     return fail('transition-rejection', 'invalid-controlled-shape', 'Previous column order is invalid for its schema.')
   }
-  const survivingOrder = previousState.order.filter((id) => nextByID.has(id))
-  const inserted = nextColumns.filter((column) => !previousDomain.has(column.id)).map((column) => column.id)
-  const order = Object.freeze([...survivingOrder, ...inserted])
-  const hidden = Object.freeze([
-    ...previousState.hidden.filter((id) => nextByID.has(id)),
-    ...nextColumns.filter((column) => !previousDomain.has(column.id) && column.initialVisible === false).map((column) => column.id),
-  ])
-  const pinnedStart = Object.freeze([
-    ...previousState.pinnedStart.filter((id) => nextByID.has(id)),
-    ...nextColumns.filter((column) => !previousDomain.has(column.id) && column.initialPin === 'start').map((column) => column.id),
-  ])
-  const pinnedEnd = Object.freeze([
-    ...previousState.pinnedEnd.filter((id) => nextByID.has(id)),
-    ...nextColumns.filter((column) => !previousDomain.has(column.id) && column.initialPin === 'end').map((column) => column.id),
-  ])
+  const order = previousState.order.filter((id) => nextByID.has(id))
+  const hidden = previousState.hidden.filter((id) => nextByID.has(id))
+  const pinnedStart = previousState.pinnedStart.filter((id) => nextByID.has(id))
+  const pinnedEnd = previousState.pinnedEnd.filter((id) => nextByID.has(id))
+  const inserted = nextColumns.filter((column) => !previousDomain.has(column.id))
+  const placement = inserted.length === 0 || order.length === 0 ? null : columnPlacement(nextColumns, nextHeaders)
+  for (const { id, initialVisible, initialPin } of inserted) {
+    const neighbour = placement === null ? null : placeColumn(order, hidden, id, placement)
+    if (neighbour === null) order.push(id)
+    if (initialVisible === false) hidden.push(id)
+    // A header group is pinned as a whole, so a column that joins one goes where the group is.
+    const pin = neighbour === null || neighbour.group === null ? initialPin
+      : pinnedStart.includes(neighbour.id) ? 'start' : pinnedEnd.includes(neighbour.id) ? 'end' : 'center'
+    if (pin === 'start') pinnedStart.push(id)
+    else if (pin === 'end') pinnedEnd.push(id)
+  }
   return canonicalizeTabularColumnState({ order, hidden, pinnedStart, pinnedEnd }, nextColumns, nextHeaders)
+}
+
+interface HeaderBranch {
+  readonly parent: HeaderBranch | null
+  readonly position: number
+  /** The columns of each child, in schema order. */
+  readonly children: readonly (readonly TabularColumnID[])[]
+}
+
+/** Where the schema puts each column: the branch of the header that holds it, and its place there. Cost: O(columns * header depth). */
+function columnPlacement(
+  columns: readonly TabularColumnDefinition[],
+  headers: readonly TabularHeaderNode[],
+): ReadonlyMap<TabularColumnID, { readonly branch: HeaderBranch; readonly position: number }> {
+  const places = new Map<TabularColumnID, { readonly branch: HeaderBranch; readonly position: number }>()
+  const leavesOf = (node: TabularHeaderNode): readonly TabularColumnID[] => node.kind === 'column' ? [node.columnID] : node.children.flatMap(leavesOf)
+  const visit = (nodes: readonly TabularHeaderNode[], parent: HeaderBranch | null, position: number): void => {
+    const branch: HeaderBranch = { parent, position, children: nodes.map(leavesOf) }
+    nodes.forEach((node, index) => {
+      if (node.kind === 'column') places.set(node.columnID, { branch, position: index })
+      else visit(node.children, branch, index)
+    })
+  }
+  visit(headers.length > 0 ? headers : columns.map(({ id }) => ({ kind: 'column', id, columnID: id })), null, 0)
+  return places
+}
+
+/**
+ * Puts a new column beside its nearest neighbour in the schema: after the one before it, else before the one after it,
+ * first within its own header group and then within the groups around it. The neighbour's group is null when the two
+ * only share the top level. Cost: O(columns).
+ */
+function placeColumn(
+  order: TabularColumnID[],
+  hidden: readonly TabularColumnID[],
+  columnID: TabularColumnID,
+  placement: ReturnType<typeof columnPlacement>,
+): { readonly id: TabularColumnID; readonly group: HeaderBranch | null } | null {
+  const place = placement.get(columnID)
+  let branch = place?.branch ?? null
+  let position = place?.position ?? 0
+  while (branch !== null) {
+    const group = branch.parent === null ? null : branch
+    for (let index = position - 1; index >= 0; index -= 1) {
+      const at = edgeOfColumns(order, hidden, branch.children[index]!, true)
+      if (at === -1) continue
+      order.splice(at + 1, 0, columnID)
+      return { id: order[at]!, group }
+    }
+    for (let index = position + 1; index < branch.children.length; index += 1) {
+      const at = edgeOfColumns(order, hidden, branch.children[index]!, false)
+      if (at === -1) continue
+      order.splice(at, 0, columnID)
+      return { id: order[at + 1]!, group }
+    }
+    position = branch.position
+    branch = branch.parent
+  }
+  return null
+}
+
+/** The first or last place that some columns take in the order. A hidden one counts only where none of them shows. */
+function edgeOfColumns(order: readonly TabularColumnID[], hidden: readonly TabularColumnID[], ids: readonly TabularColumnID[], last: boolean): number {
+  const shown = ids.length === 1 ? ids : ids.filter((id) => !hidden.includes(id))
+  let edge = -1
+  for (const id of shown.length === 0 ? ids : shown) {
+    const at = order.indexOf(id)
+    if (at !== -1 && (edge === -1 || (last ? at > edge : at < edge))) edge = at
+  }
+  return edge
 }
 
 function markColumnState(
@@ -184,7 +269,12 @@ function markColumnState(
   columns: readonly TabularColumnDefinition[],
   headers: readonly TabularHeaderNode[],
 ): CanonicalColumnState {
-  const result = Object.freeze({ ...state })
+  const result = Object.freeze({
+    order: Object.freeze([...state.order]),
+    hidden: Object.freeze([...state.hidden]),
+    pinnedStart: Object.freeze([...state.pinnedStart]),
+    pinnedEnd: Object.freeze([...state.pinnedEnd]),
+  })
   columnDomains.set(result, { columns, headers })
   return result
 }
@@ -269,6 +359,7 @@ export function pinTabularColumn(
   if (region === 'end') end.push(columnID)
   const pinnedStart = state.order.filter((id) => start.includes(id))
   const pinnedEnd = state.order.filter((id) => end.includes(id))
+  if (sameIDs(pinnedStart, state.pinnedStart) && sameIDs(pinnedEnd, state.pinnedEnd)) return state
   return Object.freeze({ ...state, pinnedStart: Object.freeze(pinnedStart), pinnedEnd: Object.freeze(pinnedEnd) })
 }
 
@@ -407,7 +498,8 @@ function pinRegionOf(state: TabularColumnState, columnID: TabularColumnID): Tabu
 /**
  * Moves one column within its own pin region. The target is a neighbour in that region, or its first or
  * last place; a target in another region, the column itself or an unknown column fails instead of being
- * clamped. The result keeps the identity of the state when nothing moves.
+ * clamped. The leading column neither moves nor is a place to move to. The result keeps the identity of the
+ * state when nothing moves.
  */
 export function moveTabularColumn(
   state: TabularColumnState,
@@ -417,8 +509,10 @@ export function moveTabularColumn(
   if (!state.order.includes(columnID)) {
     return fail('transition-rejection', 'invalid-column-move', 'The column to move is not in the column order.', { columnID })
   }
+  const leading = leadingColumnOf(state)
+  if (columnID === leading) return fail('transition-rejection', 'invalid-column-move', 'The leading column keeps its place.', { columnID })
   const region = pinRegionOf(state, columnID)
-  const members = state.order.filter((id) => id !== columnID && pinRegionOf(state, id) === region)
+  const members = state.order.filter((id) => id !== columnID && id !== leading && pinRegionOf(state, id) === region)
   let anchor: TabularColumnID | undefined
   let after = false
   if (target === 'start') anchor = members[0]
@@ -460,9 +554,10 @@ export function resolveTabularColumnMove(
   const parent = parents.get(columnID) ?? null
   const region = pinRegionOf(state, columnID)
   const hidden = new Set(state.hidden)
-  const siblings = state.order.filter((id) => !hidden.has(id) && pinRegionOf(state, id) === region && (parents.get(id) ?? null) === parent)
+  const leading = leadingColumnOf(state)
+  const siblings = state.order.filter((id) => id !== leading && !hidden.has(id) && pinRegionOf(state, id) === region && (parents.get(id) ?? null) === parent)
   const index = siblings.indexOf(columnID)
-  if (index === -1) return fail('transition-rejection', 'invalid-column-move', 'Only a visible column moves by position.', { columnID })
+  if (index === -1) return fail('transition-rejection', 'invalid-column-move', 'Only a visible column that does not lead moves by position.', { columnID })
   const anchor = target === 'start' ? siblings[0]! : target === 'end' ? siblings[siblings.length - 1]!
     : siblings[index + (target === 'next' ? 1 : -1)]
   if (anchor === undefined) return fail('transition-rejection', 'invalid-column-move', 'The column is already at that edge of its group.', { columnID, target })
@@ -483,6 +578,7 @@ export function canMoveTabularColumn(
   return moved.ok && validateTabularHeaderProjection(moved.value, headers).ok
 }
 
+/** The columns that show, as the start, the scrolling and the end region of the table. In this order they stand from start to end. */
 export function projectTabularColumnPartitions(state: TabularColumnState): TabularColumnPartitions {
   const retained = projectedColumnPartitions.get(state)
   if (retained !== undefined) return retained

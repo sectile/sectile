@@ -1,14 +1,16 @@
-import { canonicalizeTabularAccessState, cursorForPage, forgetTabularCount, forgetWindowCount, sameTabularAccess, takeTabularAccess } from '../model/access.js'
+import { canonicalizeTabularAccessState, cursorForPage, forgetTabularCount, forgetWindowCount, keepLandingPage, sameTabularAccess, settleWindowRequest, takeTabularAccess } from '../model/access.js'
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
-import { canonicalizeTabularExpansion } from '../model/expansion.js'
+import { canonicalizeTabularExpansion, sameExpansion } from '../model/expansion.js'
 import { overlayCommittedRows } from '../model/commits.js'
-import { asTransitionRejection, fail, nextRevision, ok } from '../foundation.js'
+import { asTransitionRejection } from '@sectile/core/result'
+import { fail, nextRevision, ok, sameIDs } from '../foundation.js'
 import { canonicalizeRowSelection, checkSelectionMode, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
 export { getTabularCellSpan, isTabularCellCovered } from '../model/model.js'
 import { sameTabularMatch, sameTabularQuery } from '../source/query.js'
 import { getTabularRowOffset, planTabularWindowRequest, projectTabularDetails } from '../model/window.js'
 import type {
+  TabularAcceptedViewState,
   TabularAccessRange,
   TabularAccessState,
   TabularCommand,
@@ -19,10 +21,12 @@ import type {
   TabularGroupID,
   TabularModel,
   TabularProjectedRow,
+  TabularRequest,
   TabularResult,
   TabularRowID,
   TabularRowSelection,
   TabularSelectionRules,
+  TabularSnapshot,
   TabularSort,
   TabularSpanProjection,
   TabularState,
@@ -37,6 +41,9 @@ export function retainDataTableModel(controller: object, model: TabularModel): v
 
 // A profile built on a table names the rows its window blocks keep loaded, as the grid's cursor and edit rows.
 export const windowKeeps: WeakMap<object, () => readonly (TabularRowID | null)[]> = new WeakMap()
+
+// A profile built on a table stores its own state beside each new state of the table, before anyone is told of either.
+export const stateFollowers: WeakMap<object, (snapshot: TabularSnapshot) => void> = new WeakMap()
 
 export function dataTableModelOf(controller: object): TabularModel {
   const model = models.get(controller)
@@ -132,12 +139,18 @@ export function resetAccessForQuery(state: TabularAccessState): TabularAccessSta
       })
 }
 
+/** What the values of an owner make of a table. `asks` tells whether they need another view, or only answer what a query waited for. */
+export interface ControlledDataTableState {
+  readonly state: TabularState
+  readonly asks: 'changed' | 'awaited' | null
+}
+
 /** Applies the externally owned values. A value that fails its construction-time check is a rejected transition here. */
 export function prepareControlledDataTableState(
   model: TabularModel,
   current: TabularState,
   values: TabularControlledValues,
-): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
+): TabularResult<ControlledDataTableState> {
   return asTransitionRejection(prepareControlledValues(model, current, values))
 }
 
@@ -145,7 +158,7 @@ function prepareControlledValues(
   model: TabularModel,
   current: TabularState,
   values: TabularControlledValues,
-): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
+): TabularResult<ControlledDataTableState> {
   for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const) {
     if ((values[key] !== undefined) !== model.controlled[key]) {
       return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled values must preserve construction-time ownership.', { key })
@@ -198,7 +211,7 @@ function prepareControlledValues(
     })
   }
   if (values.accessState !== undefined && values.accessState !== current.accessState) {
-    const accessState = canonicalizeTabularAccessState(values.accessState)
+    const accessState = canonicalizeTabularAccessState(values.accessState, model.limits)
     if (!accessState.ok) return accessState
     const asked = takeTabularAccess(next.accessState, accessState.value)
     if (!sameTabularAccess(asked, next.accessState)) {
@@ -209,7 +222,7 @@ function prepareControlledValues(
   if (values.expansion !== undefined && values.expansion !== current.expansion) {
     const expansion = canonicalizeTabularExpansion(values.expansion, model.limits)
     if (!expansion.ok) return expansion
-    if (!sameIDs(expansion.value, next.expansion)) {
+    if (!sameExpansion(expansion.value, next.expansion)) {
       const expansionRevision = nextRevision(next.expansionRevision)
       if (!expansionRevision.ok) return expansionRevision
       next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value, accessState: forgetWindowCount(next.accessState) })
@@ -224,14 +237,13 @@ function prepareControlledValues(
     if (!replaced.ok) return replaced
     next = replaced.value.state
   }
-  if (requestNeeded) return issueDataTableRequest(model, next)
   // A query of the table's own waits for the owner of its page. An owner that keeps the page has answered as well.
-  const { acceptedViewState, requestState } = next
-  if (requestState.kind === 'ready' && acceptedViewState.kind === 'current' && acceptedViewState.view.queryRevision !== next.queryRevision) {
-    const requested = issueDataTableRequest(model, next)
-    if (requested.ok) return requested
-  }
-  return ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
+  return ok({ state: next, asks: requestNeeded ? 'changed' : awaitsPageOwner(next) ? 'awaited' : null })
+}
+
+/** Whether a new query still waits for the owner of the page to say which page of it to show. */
+export function awaitsPageOwner(state: Pick<TabularState, 'queryRevision' | 'requestedQueryRevision'>): boolean {
+  return state.requestedQueryRevision !== state.queryRevision
 }
 
 /** The revisions a query change advances: always the query's, and the match's only when membership changed. */
@@ -300,15 +312,12 @@ export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' |
   })
 }
 
-export function sameIDs(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index])
-}
-
 /**
  * Plans and issues the request the access state calls for. A page asks for its cursor, and fails
  * with `cursor-unavailable` when its source pages by cursor and none is known. A window asks for the
  * next missing block, and for nothing when its viewport is retained; a request that only appends a
- * block keeps the accepted view current. `refresh` ignores retained blocks.
+ * block keeps the accepted view current, and a request of Core inside the window ends once every block
+ * it reaches is retained. `refresh` ignores retained blocks.
  */
 export function issueDataTableRequest(
   model: Pick<TabularModel, 'limits' | 'windowBlockSize'>,
@@ -333,7 +342,8 @@ export function issueDataTableRequest(
       const settled = state.requestState.kind === 'failed' && state.acceptedViewState.kind === 'current'
         ? Object.freeze({ ...state, requestState: Object.freeze({ kind: 'ready' as const, pendingRequest: null }) })
         : state
-      return ok(Object.freeze({ state: settled, commands: Object.freeze([]) }))
+      const accessState = settleWindowRequest(settled.accessState)
+      return ok(Object.freeze({ state: accessState === settled.accessState ? settled : Object.freeze({ ...settled, accessState }), commands: Object.freeze([]) }))
     }
     access = plan.value.access
     append = plan.value.append
@@ -351,11 +361,21 @@ export function issueDataTableRequest(
   })
   const next = Object.freeze({
     ...state,
+    pageCursors: access.kind === 'page' ? keepLandingPage(state.pageCursors, state, access) : state.pageCursors,
     requestRevision: request.requestID,
+    requestedQueryRevision: request.queryRevision,
     requestState: Object.freeze({ kind: 'pending' as const, pendingRequest: request }),
-    acceptedViewState: state.acceptedViewState.kind === 'current' && !append
-      ? Object.freeze({ kind: 'stale' as const, view: state.acceptedViewState.view })
-      : state.acceptedViewState,
+    acceptedViewState: append ? state.acceptedViewState : putViewAside(state.acceptedViewState, request),
   })
   return ok(Object.freeze({ state: next, commands: Object.freeze([{ type: 'request-view' as const, request }]) }))
+}
+
+/** The rows shown while another view is awaited. Only a request for another page of the same list says nothing against them. */
+export function putViewAside(accepted: TabularAcceptedViewState, request: TabularRequest | null): TabularAcceptedViewState {
+  if (accepted.kind === 'none') return accepted
+  const { view } = accepted
+  const moved = (accepted.kind === 'current' || accepted.moved) && request?.access.kind === 'page' && view.access.kind === 'page'
+    && (request.access.page !== view.access.page || request.access.itemsPerPage !== view.access.itemsPerPage)
+    && request.sourceGeneration === view.sourceGeneration && request.queryRevision === view.queryRevision && request.expansionRevision === view.expansionRevision
+  return accepted.kind === 'stale' && accepted.moved === moved ? accepted : Object.freeze({ kind: 'stale' as const, view, moved })
 }

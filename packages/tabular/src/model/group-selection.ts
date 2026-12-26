@@ -57,22 +57,24 @@ export function requestGroupSelection(
   ]) })
 }
 
-export function updateGroupSelection(state: TabularState, event: GroupSelectionEvent, limits: TabularLimits): TabularState {
+export function updateGroupSelection(state: TabularState, event: GroupSelectionEvent, limits: TabularLimits): TabularResult<TabularState> {
   const current = state.groupSelection
   if (event.type === 'sync-group-membership-revision') {
     if (event.sourceGeneration !== state.sourceGeneration || event.matchRevision !== state.matchRevision
       || !Number.isSafeInteger(event.membershipRevision) || event.membershipRevision < (current.membershipRevision ?? 0)
-      || event.membershipRevision === current.membershipRevision) return state
-    return Object.freeze({ ...state, groupSelection: Object.freeze({ ...current,
-      membershipRevision: event.membershipRevision, pending: null, error: null }) })
+      || event.membershipRevision === current.membershipRevision) return ok(state)
+    return ok(Object.freeze({ ...state, groupSelection: Object.freeze({ ...current,
+      membershipRevision: event.membershipRevision, pending: null, error: null }) }))
   }
   const pending = current.pending
-  if (pending === null || pending.requestID !== event.requestID || !isCurrentScope(state, pending.scope.groupID, event.scope)) return state
+  if (pending === null || pending.requestID !== event.requestID || !isCurrentScope(state, pending.scope.groupID, event.scope)) {
+    return fail('transition-rejection', 'stale-request', 'The answer belongs to a group selection that the table no longer waits for.', { requestID: event.requestID })
+  }
   const result = event.type === 'fail-group-leaf-selection'
     ? fail('transition-rejection', 'group-selection-failed', 'The group selection request did not complete.')
     : applyGroupDelta(state, pending, event.changedRowIDs, limits)
   const groupSelection = Object.freeze({ ...current, pending: null, error: result.ok ? null : result.error })
-  return Object.freeze({ ...state, rowSelection: result.ok ? result.value : state.rowSelection, groupSelection })
+  return ok(Object.freeze({ ...state, rowSelection: result.ok ? result.value : state.rowSelection, groupSelection }))
 }
 
 function invalidDelta(): TabularResult<never> {

@@ -312,7 +312,8 @@ test('controlled DataTreeGrid callback synchronization preserves the latest shar
   assert.equal(outer.ok, true)
   assert.deepEqual(controller.getSnapshot().tabular.state.query, next)
   assert.notEqual(controller.getSnapshot().tabular.state.query, next)
-  assert.equal(controller.getSnapshot().revision, 1)
+  assert.equal(outer.value.snapshot.revision, 1)
+  assert.equal(controller.getSnapshot().revision, 2)
   assert.equal(controller.getSnapshot().tabular.revision, 2)
   assert.equal(requests.length, 1)
   assert.equal(requests[0].requestID, controller.getSnapshot().tabular.state.requestState.pendingRequest.requestID)
@@ -327,7 +328,7 @@ test('TAB-TGR-05: controlled tree-grid owner synchronizes null cursor and naviga
   assert.equal(controller.synchronizeView(response(controller, rows)).ok, true)
   const cell = { rowID: 'r1', columnID: 'name' }
   assert.equal(controller.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell } }).ok, true)
-  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell, entry: 'preserve', baseValue: null, draft: null, error: null, conflict: null })
+  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell, entry: 'preserve', baseValue: 'Alpha', draft: 'Alpha', error: null, conflict: null })
   assert.equal(controller.syncControlledValues({ cursor: { current: null }, edit: { kind: 'navigation' } }).ok, true)
   assert.equal(controller.getSnapshot().cursor.current, null)
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })

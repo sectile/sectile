@@ -114,7 +114,7 @@ test('ISSUE-060: grid profile validation only inspects bounded canonical respons
   const controller = createDataGrid({ columns, limits: { maxRows: 1 } })
   const base = resolve(controller)
   let kindReads = 0
-  const rows = base.rows.slice(0, 2).map((row) => ({
+  const rows = [base.rows[0], { ...base.rows[0], id: 'r2' }].map((row) => ({
     get kind() { kindReads += 1; return row.kind },
     id: row.id,
     cells: row.cells,
@@ -126,7 +126,116 @@ test('ISSUE-060: grid profile validation only inspects bounded canonical respons
 
   const malformed = controller.synchronizeView({ ...base, rows: null })
   assert.equal(malformed.ok, false)
-  assert.equal(malformed.error.code, 'row-ceiling-exceeded')
+  assert.equal(malformed.error.code, 'response-envelope-mismatch')
+  assert.equal(controller.synchronizeView(base).ok, true, 'the first page of a table fits its own ceiling')
+})
+
+test('a grid that is changed from a callback of its own step keeps what the callback did', () => {
+  const access = (page) => ({ kind: 'page', page, itemsPerPage: 1, visibleRowCount: null, pagination: null })
+  const grid = createDataGrid({
+    columns,
+    controlled: { accessState: true },
+    initialValues: { accessState: access(5) },
+    onAccessStateChange: ({ page }) => { assert.equal(grid.syncControlledValues({ accessState: access(page) }).ok, true) },
+  })
+  // Page 5 of three rows: the owner answers the move to the last page inside the callback.
+  const request = grid.getSnapshot().tabular.state.requestState.pendingRequest
+  assert.equal(grid.synchronizeView(createTabularViewResponse(request, { columns, rows: [], visibleRowCount: 3 })).ok, true)
+  const { state } = grid.getSnapshot().tabular
+  assert.deepEqual([state.accessState.page, state.requestState.kind], [3, 'pending'])
+  assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+  assert.deepEqual(grid.getProjection().rows.map(({ rowID }) => rowID), ['r3'])
+
+  // A source that answers at once: the grid takes each answer while its own step is under way.
+  const direct = createDataGrid({ columns })
+  const rows = ['r1', 'r2', 'r3'].map((id) => ({ kind: 'leaf', id, cells: { name: id, score: 1 } }))
+  assert.equal(direct.attachRequestExecutor(({ request: asked }) => {
+    const response = createTabularViewResponse(asked, { columns, rows: rows.slice(0, asked.access.itemsPerPage), visibleRowCount: 3 })
+    assert.equal(direct.synchronizeView(response).ok, true)
+  }).ok, true)
+  assert.equal(direct.dispatch({ type: 'set-items-per-page', itemsPerPage: 2 }).ok, true)
+  assert.deepEqual([direct.getSnapshot().tabular.state.requestState.kind, direct.getProjection().rows.map(({ rowID }) => rowID)], ['ready', ['r1', 'r2']])
+})
+
+test('an owner may point the cursor at a row that is not loaded, and the next rows decide', () => {
+  const proposals = []
+  const grid = createDataGrid({
+    columns,
+    controlled: { cursor: true, rowSelection: true },
+    initialValues: { cursor: { current: { rowID: 'r2', columnID: 'name' } }, rowSelection: { kind: 'explicit-rows', rowIDs: [] } },
+    onCursorChange: ({ current }) => proposals.push(current),
+  })
+  const sync = (rowID, rowIDs) => grid.syncControlledValues({ cursor: { current: { rowID, columnID: 'name' } }, rowSelection: { kind: 'explicit-rows', rowIDs } })
+  assert.equal(sync('r2', ['r1']).ok, true)
+  assert.equal(sync('r9', ['r1']).ok, true)
+  assert.equal(sync('r9', ['r1', 'r3']).ok, true)
+  assert.deepEqual([grid.getSnapshot().tabular.state.rowSelection.rowIDs, proposals], [['r1', 'r3'], []])
+  assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+  assert.deepEqual([grid.getSnapshot().cursor.current.rowID, proposals], ['r9', [{ rowID: 'r1', columnID: 'name' }]])
+  assert.equal(sync('r1', ['r1']).ok, true)
+  assert.equal(sync('r1', ['r1']).ok, true)
+  assert.equal(proposals.length, 1)
+})
+
+test('an edit begun on an empty cell commits the empty value as its base', () => {
+  const grid = createDataGrid({ columns })
+  const answer = (name) => {
+    const request = grid.getSnapshot().tabular.state.requestState.pendingRequest
+    assert.equal(grid.synchronizeView(createTabularViewResponse(request, { columns, rows: [{ kind: 'leaf', id: 'r1', cells: { name, score: 1 } }], visibleRowCount: 1 })).ok, true)
+  }
+  answer(null)
+  const cell = { rowID: 'r1', columnID: 'name' }
+  assert.equal(grid.dispatch({ type: 'begin-edit', cell }).ok, true)
+  assert.equal(grid.requestView().ok, true)
+  answer('Another')
+  assert.deepEqual(grid.getSnapshot().edit.conflict, { sourceValue: 'Another' })
+  const committed = grid.dispatch({ type: 'commit-edit', value: 'Mine' })
+  assert.equal(committed.ok, true)
+  const [command] = committed.value.commands.filter(({ type }) => type === 'request-value-commit')
+  assert.deepEqual(command.changes.map(({ value, baseValue }) => [value, baseValue]), [['Mine', null]])
+})
+
+test('an edit that a host states takes the parts left out from the row, or from the edit it goes on with', () => {
+  const cell = { rowID: 'r1', columnID: 'name' }
+  const first = createDataGrid({ columns, initialValues: { cursor: { current: cell }, edit: { kind: 'editing', cell } } })
+  assert.equal(first.synchronizeView(resolve(first)).ok, true)
+  const parts = ({ entry, baseValue, draft, conflict }) => [entry, baseValue, draft, conflict]
+  assert.deepEqual(parts(first.getSnapshot().edit), ['preserve', 'Alpha', 'Alpha', null])
+
+  const told = []
+  const owned = createDataGrid({
+    columns,
+    controlled: { cursor: true, edit: true },
+    initialValues: { cursor: { current: cell }, edit: { kind: 'editing', cell, entry: 'replace' } },
+    onEditStateChange: (edit) => told.push(edit),
+  })
+  assert.equal(owned.synchronizeView(resolve(owned)).ok, true)
+  assert.deepEqual([parts(owned.getSnapshot().edit), told.map(parts)], [['replace', 'Alpha', '', null], [['replace', 'Alpha', '', null]]])
+  assert.equal(owned.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell, draft: 'typed' } }).ok, true)
+  assert.deepEqual(parts(owned.getSnapshot().edit), ['replace', 'Alpha', 'typed', null])
+  assert.equal(owned.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell } }).ok, true)
+  assert.deepEqual(parts(owned.getSnapshot().edit), ['replace', 'Alpha', 'typed', null])
+})
+
+test('an edit keeps a copy of a structured value and refuses what no source could carry', () => {
+  const grid = createDataGrid({ columns })
+  assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+  const cell = { rowID: 'r1', columnID: 'name' }
+  const draft = { tags: ['a'] }
+  assert.equal(grid.dispatch({ type: 'begin-edit', cell, draft }).ok, true)
+  draft.tags.push('b')
+  assert.deepEqual(grid.getSnapshot().edit.draft, { tags: ['a'] })
+  for (const value of [new Date(0), new Map(), () => {}, Symbol('x'), { at: new Date(0) }, Number.NaN]) {
+    assert.equal(grid.dispatch({ type: 'set-edit-draft', draft: value }).error?.code, 'invalid-edit-value')
+    assert.equal(grid.dispatch({ type: 'commit-edit', value }).error?.code, 'invalid-edit-value')
+    assert.equal(grid.dispatch({ type: 'commit-values', changes: [{ cell, value }] }).error?.code, 'invalid-edit-value')
+  }
+  for (const event of [
+    { type: 'focus-cell', cell: { rowID: 'r2', columnID: 'name' }, settle: { kind: 'save' } },
+    { type: 'focus-cell', cell: { rowID: 'r2', columnID: 'name' }, settle: null },
+  ]) assert.equal(grid.dispatch(event).error?.code, 'invalid-edit-target')
+  assert.equal(grid.dispatch({ type: 'cancel-edit', reason: 'escape' }).ok, true)
+  assert.equal(grid.dispatch({ type: 'move-cell', direction: 'down', boundary: 'wrap' }).error?.code, 'invalid-cell-move')
 })
 
 test('TAB-GRD-04: removed edit targets cancel before cursor recovery and source reset', () => {
@@ -249,7 +358,7 @@ test('ISSUE-059: failed controlled Grid synchronization leaves the shared base a
   const nextQuery = { ...currentQuery, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   const requestRejected = requestController.syncControlledValues({
     query: nextQuery,
-    cursor: { current: { rowID: 'missing', columnID: 'name' } },
+    cursor: { current: { rowID: 'r1', columnID: 'missing' } },
   })
   assert.equal(requestRejected.ok, false)
   assert.equal(requestRejected.error.code, 'invalid-edit-target')
@@ -342,7 +451,8 @@ test('controlled DataGrid callback synchronization preserves the latest shared-b
   assert.equal(outer.ok, true)
   assert.deepEqual(controller.getSnapshot().tabular.state.query, next)
   assert.notEqual(controller.getSnapshot().tabular.state.query, next)
-  assert.equal(controller.getSnapshot().revision, 1)
+  assert.equal(outer.value.snapshot.revision, 1)
+  assert.equal(controller.getSnapshot().revision, 2)
   assert.equal(controller.getSnapshot().tabular.revision, 2)
   assert.equal(requests.length, 1)
   assert.equal(requests[0].requestID, controller.getSnapshot().tabular.state.requestState.pendingRequest.requestID)
@@ -428,10 +538,53 @@ test('TAB-GRD-13: a cursor of the grid moves although the edit waits for its own
   assert.equal(grid.dispatch({ type: 'focus-cell', cell: target }).ok, true)
   assert.deepEqual([state(), take()], [['r2', 'editing'], ['cursor r2', 'navigation']])
   assert.equal(grid.syncControlledValues({ edit: { kind: 'navigation' } }).ok, true)
-  assert.deepEqual([state(), take()], [['r2', 'navigation'], []])
+  assert.deepEqual([state(), take()], [['r2', 'navigation'], ['cancel-edit']])
   assert.equal(grid.syncControlledValues({ edit: { kind: 'editing', cell: { rowID: 'r3', columnID: 'name' }, baseValue: 'Gamma' } }).ok, true)
-  assert.deepEqual([state(), take()], [['r3', 'editing'], ['cursor r3']])
+  assert.deepEqual([state(), take()], [['r3', 'editing'], ['begin-edit', 'cursor r3']])
   assert.equal(grid.syncControlledValues({ edit: { kind: 'editing', cell: { rowID: 'r3', columnID: 'score' }, baseValue: 3 } }).error.code, 'invalid-edit-target')
+})
+
+test('the commands of a controlled edit come once its owner answers, and say how the edit ended', () => {
+  const { grid, cell } = editingGrid({ edit: true })
+  const commands = []
+  grid.subscribeCommands((command) => commands.push([command.type, command.reason, command.cell?.rowID]))
+  const own = (edit) => { assert.equal(grid.syncControlledValues({ edit }).ok, true); return commands.splice(0) }
+  assert.equal(grid.dispatch({ type: 'cancel-edit', reason: 'escape' }).ok, true)
+  assert.deepEqual(commands, [])
+  assert.deepEqual(own({ kind: 'navigation' }), [['cancel-edit', 'escape', 'r1']])
+  assert.deepEqual(own({ kind: 'navigation' }), [])
+
+  assert.equal(grid.dispatch({ type: 'begin-edit' }).ok, true)
+  assert.deepEqual(own({ kind: 'editing', cell, baseValue: 'Alpha' }), [['begin-edit', undefined, 'r1']])
+  assert.deepEqual(own({ kind: 'editing', cell, baseValue: 'Alpha', draft: 'Alp' }), [], 'an edit that goes on neither ends nor begins')
+
+  // A commit is no cancel, and an owner that turns to another cell by itself ends the edit it left.
+  assert.equal(grid.dispatch({ type: 'commit-edit', value: 'Changed' }).ok, true)
+  assert.deepEqual(commands.splice(0).map(([type]) => type), ['request-value-commit'])
+  assert.deepEqual(own({ kind: 'navigation' }), [])
+  own({ kind: 'editing', cell: { rowID: 'r2', columnID: 'name' }, baseValue: 'Beta' })
+  assert.deepEqual(own({ kind: 'editing', cell: { rowID: 'r3', columnID: 'name' }, baseValue: 'Gamma' }), [['cancel-edit', 'application', 'r2'], ['begin-edit', undefined, 'r3']])
+})
+
+test('a move takes the row selection along in the same step, also for a cursor that waits for its owner', () => {
+  for (const controlled of [{}, { cursor: true }]) {
+    const grid = createDataGrid({ columns, controlled, ...(controlled.cursor ? { initialValues: { cursor: { current: null } } } : {}), isRowSelectable: (rowID) => rowID !== 'r3' })
+    assert.equal(grid.synchronizeView(resolve(grid)).ok, true)
+    const follow = (cursor) => { if (controlled.cursor) assert.equal(grid.syncControlledValues({ cursor: { current: cursor } }).ok, true) }
+    const at = (rowID) => ({ rowID, columnID: 'name' })
+    assert.equal(grid.dispatch({ type: 'focus-cell', cell: at('r1') }).ok, true)
+    follow(at('r1'))
+    const selected = () => grid.getSnapshot().tabular.state.rowSelection.rowIDs
+    assert.equal(grid.dispatch({ type: 'move-cell', direction: 'down', extendRowSelection: true }).ok, true)
+    assert.deepEqual(selected(), ['r1', 'r2'])
+    follow(at('r2'))
+    assert.equal(grid.dispatch({ type: 'move-cell', direction: 'down', extendRowSelection: true }).ok, true)
+    follow(at('r3'))
+    assert.deepEqual([grid.getSnapshot().cursor.current.rowID, selected()], ['r3', ['r1', 'r2']], 'a row that cannot be selected does not hold the move back')
+    assert.equal(grid.dispatch({ type: 'move-cell', direction: 'left', extendRowSelection: true }).ok, true)
+    assert.deepEqual(selected(), ['r1', 'r2'])
+    assert.equal(grid.dispatch({ type: 'move-cell', direction: 'up', extendRowSelection: 'yes' }).error?.code, 'invalid-cell-move')
+  }
 })
 
 test('TAB-GRD-14: columns that the owner hides take the cursor of the grid along and ask the owner of the cursor for another', () => {
@@ -656,4 +809,21 @@ test('DataTreeGrid keeps the block of its cursor row in a flat window too', () =
   serve()
   assert.ok(!blocks().includes(80))
   assert.ok(blocks().includes(20), 'the viewport block is loaded again')
+})
+
+test('an event without its payload is refused and leaves the grid as it is', () => {
+  const grid = createDataGrid({ columns })
+  resolve(grid)
+  const before = grid.getSnapshot()
+  for (const type of [
+    'focus-cell', 'set-row-selection', 'toggle-row-selection', 'set-row-selection-range', 'set-query', 'set-access', 'set-page', 'set-expansion',
+    'set-column-state', 'move-column', 'pin-column', 'set-sort', 'set-filter', 'commit-values', 'fail-value-commit', 'set-cell-status', 'clear-cell-status',
+    'request-cell-reload', 'clear-value-commit', 'set-cell-range', 'move-cell', 'resolve-group-leaf-selection',
+  ]) {
+    const refused = grid.dispatch({ type })
+    assert.equal(refused.error?.class, 'transition-rejection', type)
+    assert.equal(grid.getSnapshot(), before, type)
+  }
+  for (const event of [null, undefined, 1, 'focus-cell', {}]) assert.equal(grid.dispatch(event).error?.class, 'transition-rejection')
+  grid.dispose()
 })

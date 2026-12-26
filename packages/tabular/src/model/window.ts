@@ -16,18 +16,21 @@ import type {
 
 const projected = new WeakMap<TabularView, readonly TabularProjectedRow[]>()
 
-/** Whether a block at `start` holds at least `count` rows. A list that grew goes on past what was its last block. */
-function hasBlockAt(blocks: readonly TabularWindowBlock[], start: number, count: number): boolean {
+/**
+ * The first run of rows between `start` and `end` that no block holds, or null when the blocks hold them all. A source
+ * may answer with fewer rows than it was asked for, so what follows them is a run of its own. Cost: O(log B + blocks between).
+ */
+function missingRun(blocks: readonly TabularWindowBlock[], start: number, end: number): { readonly start: number; readonly count: number } | null {
   let low = 0
-  let high = blocks.length - 1
-  while (low <= high) {
+  let high = blocks.length
+  while (low < high) {
     const middle = (low + high) >>> 1
-    const found = blocks[middle]!.start
-    if (found === start) return blocks[middle]!.count >= count
-    if (found < start) low = middle + 1
-    else high = middle - 1
+    if (blocks[middle]!.start + blocks[middle]!.count <= start) low = middle + 1
+    else high = middle
   }
-  return false
+  let from = start
+  for (; low < blocks.length && blocks[low]!.start <= from; low += 1) from = blocks[low]!.start + blocks[low]!.count
+  return from >= end ? null : { start: from, count: Math.min(end, blocks[low]?.start ?? end) - from }
 }
 
 /** Whether the accepted view still describes the scope a request would ask in, so its blocks may be kept. */
@@ -66,12 +69,13 @@ function groupedWindowHolds(state: TabularState, start: number, size: number): b
  * The next window request. Grouped windows ask for exactly the viewport and replace the view, and
  * ask for nothing when the accepted view already covers it. Flat windows ask for one missing aligned
  * block at a time, the first missing block of the viewport (the last when the pending Core request
- * moves `before`), and ask for nothing when every block of the viewport is retained. Time: O(B log B)
- * over viewport blocks, no allocation beyond the request.
+ * moves `before`), and ask for nothing when every block of the viewport is retained. Of a block that
+ * came short, the rows that follow it are asked for. Time: O(B log B) over viewport blocks, no
+ * allocation beyond the request.
  */
 export function planTabularWindowRequest(
   state: TabularState,
-  details: { readonly blockSize: number; readonly refresh: boolean; readonly limits: Pick<TabularLimits, 'maxRetainedWindowRows'> },
+  details: { readonly blockSize: number; readonly refresh: boolean; readonly limits: Pick<TabularLimits, 'maxRetainedWindowRows' | 'maxRows'> },
 ): TabularResult<{ readonly access: TabularAccessRange; readonly append: boolean } | null> {
   const access = state.accessState
   if (access.kind !== 'window') return fail('transition-rejection', 'invalid-controlled-shape', 'Window planning requires window access.')
@@ -82,6 +86,9 @@ export function planTabularWindowRequest(
   }
   if (state.query.groups.length > 0) {
     if (!details.refresh && groupedWindowHolds(state, start, size)) return ok(null)
+    if (size > details.limits.maxRows) {
+      return fail('resource-rejection', 'row-ceiling-exceeded', 'The window viewport needs more rows than one answer may hold.', { actual: size, ceiling: details.limits.maxRows })
+    }
     return ok(Object.freeze({ access: Object.freeze({ kind: 'window' as const, start, count: size, ...extras }), append: false }))
   }
   const blockSize = details.blockSize
@@ -101,20 +108,13 @@ export function planTabularWindowRequest(
     })
   }
   const retained = current?.windowBlocks ?? []
-  const missing: number[] = []
-  // Without a total nothing tells how many rows a block lacks, so one that is there is not asked for again.
-  const rowsOf = (blockStart: number): number => knownTotal === null ? 0 : Math.min(blockSize, knownTotal - blockStart)
-  for (let block = first; block <= last; block += 1) {
-    if (!hasBlockAt(retained, block * blockSize, rowsOf(block * blockSize))) missing.push(block)
+  const backward = pending?.direction === 'before'
+  for (let step = 0; step <= last - first; step += 1) {
+    const blockStart = (backward ? last - step : first + step) * blockSize
+    const run = missingRun(retained, blockStart, Math.min(blockStart + blockSize, knownTotal ?? Number.MAX_SAFE_INTEGER))
+    if (run !== null) return ok(Object.freeze({ access: Object.freeze({ kind: 'window' as const, ...run, ...extras }), append: current !== null }))
   }
-  if (missing.length === 0 && current !== null) return ok(null)
-  const block = missing.length === 0 ? first : pending?.direction === 'before' ? missing[missing.length - 1]! : missing[0]!
-  const blockStart = block * blockSize
-  const count = knownTotal === null ? blockSize : Math.max(1, Math.min(blockSize, knownTotal - blockStart))
-  return ok(Object.freeze({
-    access: Object.freeze({ kind: 'window' as const, start: blockStart, count, ...extras }),
-    append: current !== null,
-  }))
+  return ok(null)
 }
 
 // A viewport of no rows still stands on the row at `start`: the planner asks for its block and the merge keeps it.
@@ -133,15 +133,16 @@ function blockDistance(block: TabularWindowBlock, viewportStart: number, viewpor
  * Merges one accepted window block into the retained blocks and evicts the blocks farthest from the
  * viewport while more than `maxRetainedWindowRows` rows remain, sparing blocks of `keep` rows (not
  * counted). `current` is the accepted view when the request appended, null when it replaced the view. A removed row that is retained, or a block
- * that repeats a retained row, drops every other block, because positions shifted; a row repeated
- * inside the incoming block stays a `duplicate-identity` rejection. Time and allocation: O(retained rows) per
+ * that repeats a retained row, drops every other block, because positions shifted. The rest of a block that came short
+ * is refused for it with `duplicate-identity`, as is a row repeated inside the incoming block: such a source does not
+ * count its rows by position, and asking again would not end. Time and allocation: O(retained rows) per
  * accepted block, bounded by `maxRetainedWindowRows`; eviction adds O(B) per evicted block.
  */
 export function mergeTabularWindowBlock(
   current: TabularView | null,
   incoming: TabularView,
   removedRowIDs: readonly TabularRowID[],
-  details: { readonly viewportStart: number; readonly viewportSize: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] | undefined },
+  details: { readonly blockSize: number; readonly viewportStart: number; readonly viewportSize: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] | undefined },
 ): TabularResult<{ readonly view: TabularView; readonly indexes: ReadonlyMap<TabularRowID, number> }> {
   const access = incoming.access
   if (access.kind !== 'window') return fail('transition-rejection', 'response-envelope-mismatch', 'Window merging requires window access.')
@@ -173,7 +174,13 @@ export function mergeTabularWindowBlock(
     for (const row of incoming.rows) incomingIDs.add(row.id)
     shifted: for (const entry of kept) {
       for (let index = 0; index < entry.block.count; index += 1) {
-        if (incomingIDs.has(current.rows[entry.offset + index]!.id)) { kept.length = 0; break shifted }
+        const { id } = current.rows[entry.offset + index]!
+        if (!incomingIDs.has(id)) continue
+        if (access.start % details.blockSize !== 0) {
+          return fail('transition-rejection', 'duplicate-identity', 'The rows after a short window block repeat a row before them. Reload the window.', { rowID: id })
+        }
+        kept.length = 0
+        break shifted
       }
     }
   }
@@ -341,16 +348,17 @@ export function getTabularRowOffset(view: TabularView): number {
 /**
  * The row total that a window without a count of its own tells, or null while none is known. A `former` total of the same
  * rows stands as long as the window agrees with it. Otherwise fewer rows than asked for, or the word that none follow,
- * mean that the data ended there. No rows at all mean that it ended there or earlier, which the row before the window
- * decides: `follows` tells whether it is held.
+ * mean that the data ended there. No rows at all mean that it ended there or earlier, whatever is said to follow them,
+ * and the row before the window decides which: `follows` tells whether it is held.
  */
 function settleWindowTotal(
   former: number | null,
   asked: { readonly start: number; readonly count: number },
   read: number,
-  { hasNext, follows }: { readonly hasNext: boolean | undefined; readonly follows: boolean },
+  { hasNext: told, follows }: { readonly hasNext: boolean | undefined; readonly follows: boolean },
 ): number | null {
   const end = asked.start + read
+  const hasNext = read === 0 ? undefined : told
   if (former !== null && read === Math.max(0, Math.min(asked.count, former - asked.start)) && (hasNext === undefined || hasNext === end < former)) return former
   const ended = hasNext === undefined ? read < asked.count : !hasNext
   return ended && (end === 0 || read > 0 || follows) ? end : null

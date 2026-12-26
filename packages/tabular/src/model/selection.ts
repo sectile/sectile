@@ -72,6 +72,9 @@ export function canonicalizeRowSelection(
   selection: TabularRowSelection,
   limits: TabularLimits,
 ): TabularResult<TabularRowSelection> {
+  if (selection === null || typeof selection !== 'object' || (selection.kind !== 'explicit-rows' && selection.kind !== 'all-matching')) {
+    return fail('construction', 'invalid-controlled-shape', 'Row selection must be explicit-rows or all-matching.')
+  }
   if (selection.kind === 'all-matching'
     && (!validGeneration(selection.sourceGeneration) || !validGeneration(selection.matchRevision))) {
     return fail('construction', 'invalid-controlled-shape', 'Selection bindings must be non-negative safe integers.')
@@ -111,9 +114,9 @@ export function sameRowSelection(left: TabularRowSelection, right: TabularRowSel
 }
 
 /**
- * All-matching control state for a normalized snapshot, including retained stale views.
- * Explicit selections require selected visible leaves; checked requires the complete
- * known matching result. All-matching selections use query-wide exclusions.
+ * All-matching control state for a normalized snapshot, including retained stale views. The rows are counted when the
+ * view holds every matching one. Otherwise only an all-matching selection without exclusions is known to be complete,
+ * and one with exclusions is mixed: an excluded row may have left the list, so their number tells nothing.
  */
 export function getAllMatchingSelectionState(snapshot: TabularSnapshot): TabularBulkSelectionState {
   const { acceptedViewState, rowSelection: selection, sourceGeneration, queryRevision, matchRevision } = snapshot.state
@@ -123,20 +126,21 @@ export function getAllMatchingSelectionState(snapshot: TabularSnapshot): Tabular
   const count = view?.matchingLeafCount
   const total = count?.kind === 'known' ? count.value : null
   if (total === 0) return 'unchecked'
-  if (selection.kind === 'all-matching') {
+  const complement = selection.kind === 'all-matching'
+  if (complement) {
     if (rowSelectionScopeError(selection, sourceGeneration, matchRevision) !== null) return 'unchecked'
     if (selection.excludedRowIDs.length === 0) return 'checked'
-    return total !== null && selection.excludedRowIDs.length >= total ? 'unchecked' : 'indeterminate'
   }
-  if (view === null) return 'unchecked'
+  if (view === null) return complement ? 'indeterminate' : 'unchecked'
   const expression = expressionOf(selection)
   let leaves = 0, selected = 0
   for (const row of view.rows) if (row.kind === 'leaf') {
     leaves += 1
     if (expression.contains(row.id)) selected += 1
   }
-  if (selected === 0) return 'unchecked'
-  return total !== null && leaves === total && selected === total ? 'checked' : 'indeterminate'
+  const whole = leaves === total
+  if (selected === 0 && (whole || !complement)) return 'unchecked'
+  return whole && selected === total ? 'checked' : 'indeterminate'
 }
 
 export function toggleExplicitRowSelection(
@@ -243,16 +247,13 @@ export function toggleRowSelectionInMode(
     : toggleExplicitRowSelection(selection, rowID, limits)
 }
 
-const visibleRowsStates = new WeakMap<TabularView, {
-  readonly selection: TabularRowSelection
-  readonly isRowSelectable: (rowID: TabularRowID) => boolean
-  readonly state: TabularBulkSelectionState
-}>()
+const visibleRowsStates = new WeakMap<TabularView, { readonly selection: TabularRowSelection; readonly state: TabularBulkSelectionState }>()
 
 /**
  * Bulk control state for the loaded rows, which is the current page or the loaded blocks of a window: checked when
- * every selectable row is selected, unchecked when none is. The result is kept per view, so a repeated read while
- * only the cursor moves costs one lookup.
+ * every selectable row is selected, unchecked when none is. Where every row is selectable the result is kept per view,
+ * so a repeated read while only the cursor moves costs one lookup. A predicate can read something that changed since,
+ * so it is asked again: O(rows).
  */
 export function getVisibleRowsSelectionState(
   snapshot: Pick<TabularSnapshot, 'state'>,
@@ -261,8 +262,9 @@ export function getVisibleRowsSelectionState(
   const { acceptedViewState, rowSelection } = snapshot.state
   if (acceptedViewState.kind === 'none') return 'unchecked'
   const view = acceptedViewState.view
-  const kept = visibleRowsStates.get(view)
-  if (kept !== undefined && kept.selection === rowSelection && kept.isRowSelectable === isRowSelectable) return kept.state
+  const keeps = isRowSelectable === SELECT_ANY
+  const kept = keeps ? visibleRowsStates.get(view) : undefined
+  if (kept?.selection === rowSelection) return kept.state
   const expression = expressionOf(rowSelection)
   let rows = 0, selected = 0
   for (const row of view.rows) if (row.kind === 'leaf' && isRowSelectable(row.id)) {
@@ -270,7 +272,7 @@ export function getVisibleRowsSelectionState(
     if (expression.contains(row.id)) selected += 1
   }
   const state = selected === 0 ? 'unchecked' : selected === rows ? 'checked' : 'indeterminate'
-  visibleRowsStates.set(view, { selection: rowSelection, isRowSelectable, state })
+  if (keeps) visibleRowsStates.set(view, { selection: rowSelection, state })
   return state
 }
 
