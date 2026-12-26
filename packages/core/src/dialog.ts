@@ -1,3 +1,37 @@
-import type{Result}from'./shared.js';import{applyPopupEvent,createPopupState,tryCreatePopupState,type PopupEvent,type PopupState}from'./internal/composites/popup.composite.js'
-export type DialogState=PopupState;export type DialogEvent=PopupEvent;export type DialogCommand={readonly type:'request-initial-focus'}|{readonly type:'request-focus-restore'};export interface DialogUpdate{readonly state:DialogState;readonly commands:readonly DialogCommand[]}
-export const createDialogState:typeof createPopupState=createPopupState;export const tryCreateDialogState:typeof tryCreatePopupState=tryCreatePopupState;export function applyDialogEvent(state:DialogState,event:DialogEvent):Result<DialogUpdate>{const r=applyPopupEvent(state,event);if(!r.ok)return r;return{ok:true,value:Object.freeze({state:r.value.state,commands:Object.freeze(r.value.commands.map(c=>({type:c.type==='popup-opened'?'request-initial-focus' as const:'request-focus-restore' as const})))})}}
+import { applyPopupEvent, tryCreatePopupState, type PopupEvent } from './internal/composites/popup.composite.js'
+import {
+  createPopupController, setOpen, type OpenController, type OpenHost, type PopupControllerOptions,
+} from './popup-controller.js'
+import { unwrap } from './result.js'
+import type { Result } from './shared.js'
+
+export interface DialogState { readonly open: boolean }
+export type DialogEvent = PopupEvent
+export type DialogCommand = { readonly type: 'request-initial-focus' } | { readonly type: 'request-focus-restore' }
+export interface DialogUpdate { readonly state: DialogState; readonly commands: readonly DialogCommand[] }
+
+export function createDialogState(open = false): DialogState {
+  return unwrap(tryCreateDialogState(open))
+}
+
+export function tryCreateDialogState(open = false): Result<DialogState> {
+  return tryCreatePopupState(open)
+}
+
+export function applyDialogEvent(state: DialogState, event: DialogEvent): Result<DialogUpdate> {
+  return applyPopupEvent(state, event)
+}
+
+export type DialogControllerOptions = PopupControllerOptions
+export type DialogHost<Input> = OpenHost<DialogState, DialogEvent, Input, DialogCommand>
+export type DialogController<Input> = OpenController<DialogState, DialogEvent, Input, DialogCommand>
+
+/** A dialog without a screen. It can be closed even while it is disabled. */
+export function createDialogController<Input>(
+  options: DialogControllerOptions,
+  host: DialogHost<Input>,
+): Result<DialogController<Input>> {
+  return createPopupController({
+    name: 'dialog', create: tryCreateDialogState, apply: applyDialogEvent, toEvent: setOpen,
+  }, options, host)
+}

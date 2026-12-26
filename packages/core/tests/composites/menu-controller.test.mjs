@@ -55,8 +55,12 @@ test('an owner that accepts everything gets the same menu as no owner', () => {
         const items = [model(), without('new'), without('recent', 'one', 'two'), without('undo')][next(4)]
         unwrap(free.configure({ model: items })); unwrap(owned.configure({ model: items }, { ...store }))
       } else {
-        const event = EVENTS[next(EVENTS.length)]
+        const event = EVENTS[next(EVENTS.length)], before = [owned.getSnapshot(), free.getSnapshot()]
+        const leads = [owned.preview(event), free.preview(event)]
+        assert.deepEqual([owned.getSnapshot(), free.getSnapshot()], before); assert.equal(owned.getSnapshot(), before[0])
         assert.equal(owned.handleEvent(event).ok, free.handleEvent(event).ok, JSON.stringify(event))
+        assert.deepEqual(leads.map(({ ok }) => ok), [free.getSnapshot() !== before[1], free.getSnapshot() !== before[1]], JSON.stringify(event))
+        for (const lead of leads) if (lead.ok) assert.deepEqual(lead.value, free.getSnapshot().state, JSON.stringify(event))
       }
       for (let answers = next(2) + 1; answers > 0; answers -= 1) unwrap(owned.syncControlledValues({ ...store }))
       const where = `seed ${seed} step ${step}`

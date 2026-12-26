@@ -28,8 +28,10 @@ import { join } from 'node:path'
 // their time bring it to 607,945 bytes. DOM, Terminal and Vue decided these and are 23,321 bytes smaller.
 // One controller for every menu, which keeps its place through other items and closes a menu of the page only down to
 // its root items, brings it to 613,865 bytes. DOM, Terminal and Vue decided these and are 4,740 bytes smaller.
+// One controller for every popup, disclosure, checkbox, switch and toggle button, and the rule that names the layer which
+// a dismissal closes, bring it to 620,688 bytes. DOM, Terminal and Vue decided these and are 17,659 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 616_000,
+  javascriptBytes: 623_000,
 })
 
 async function files(directory) {

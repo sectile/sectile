@@ -6,12 +6,14 @@ import {
   applyLayerPresentationEvent,
   createLayerPresentationState,
   createLayerStackState,
+  getDismissLayer,
   getInteractiveLayerIDs,
   getTopLayer,
   isLayerHidden,
   tryCreateLayerStackState,
   tryCreateLayerPresentationState,
 } from '../../.verification-dist/layer-stack.js'
+import { permutations } from '../support.mjs'
 
 test('retiring an active branch discards its retained paint atomically and preserves unrelated generations', () => {
   let state = createLayerPresentationState([{ id: 'parent' }, { id: 'child', parentID: 'parent' }, { id: 'exit' }, { id: 'other' }])
@@ -298,27 +300,124 @@ test('LAY-02, LAY-05: layer stack accepts sibling ancestry only to already-open 
   }).value.state
   assert.equal(getTopLayer(state).id, 'popover-b')
   assert.deepEqual(getInteractiveLayerIDs(state), ['dialog', 'popover-a', 'popover-b'])
-  assert.equal(applyLayerStackEvent(state, {
+  const orphan = applyLayerStackEvent(state, {
     type: 'open-layer', layer: { id: 'invalid', parentID: 'missing' },
-  }).ok, false)
+  })
+  assert.equal(orphan.error.class, 'transition-rejection'); assert.equal(orphan.error.code, 'layer-parent-missing')
   assert.equal(tryCreateLayerStackState([
     { id: 'future-child', parentID: 'future-parent' },
     { id: 'future-parent' },
-  ]).ok, false)
+  ]).error.code, 'layer-parent-missing')
+  const beside = applyLayerStackEvent(state, { type: 'open-layer', layer: { id: 'beside' } }).value
+  assert.deepEqual(beside.commands, [{ type: 'layer-opened', id: 'beside' }])
+  assert.equal(getTopLayer(beside.state).id, 'beside')
+  assert.deepEqual(getInteractiveLayerIDs(beside.state), ['dialog', 'popover-a', 'popover-b'], 'a modal keeps out what was not opened from it')
 })
 
-test('LAY-03: topmost dismissal respects each layer policy', () => {
-  const state = createLayerStackState([
+test('LAY-03: a dismissal reaches the topmost layer, through every tooltip that does not take it', () => {
+  const layers = [
     { id: 'dialog', mode: 'modal' },
     { id: 'tooltip', parentID: 'dialog', mode: 'tooltip' },
+  ]
+  const state = createLayerStackState(layers)
+  assert.equal(getDismissLayer(state, 'escape').id, 'dialog')
+  assert.deepEqual(applyLayerStackEvent(state, { type: 'dismiss-top', reason: 'escape' }).value.commands, [
+    { type: 'layer-closed', id: 'tooltip', reason: 'ancestor-closed' }, { type: 'layer-closed', id: 'dialog', reason: 'escape' },
   ])
-  const ignored = applyLayerStackEvent(state, { type: 'dismiss-top', reason: 'escape' }).value
-  assert.equal(ignored.state, state)
-  assert.deepEqual(ignored.commands, [])
   const outside = applyLayerStackEvent(state, {
     type: 'dismiss-top', reason: 'interact-outside',
   }).value
   assert.deepEqual(outside.state.layers.map((layer) => layer.id), ['dialog'])
+  assert.equal(getDismissLayer(outside.state, 'interact-outside'), null)
+  assert.equal(applyLayerStackEvent(outside.state, { type: 'dismiss-top', reason: 'interact-outside' }).value.state, outside.state)
+  const blocked = createLayerStackState([{ id: 'under' }, { id: 'over', dismissOnEscape: false }, { id: 'tooltip', mode: 'tooltip' }])
+  assert.equal(getDismissLayer(blocked, 'escape'), null, 'only a tooltip lets a dismissal through')
+  assert.equal(getDismissLayer(createLayerStackState(), 'escape'), null)
+})
+
+test('unknown events and reasons are refused and close nothing', () => {
+  const state = createLayerStackState([{ id: 'dialog' }]), presentation = createLayerPresentationState([{ id: 'dialog' }])
+  for (const event of [
+    'dismiss-top', {}, { type: 'dismiss' }, { type: 'dismiss-top' }, { type: 'dismiss-top', reason: 'top' }, { type: 'dismiss-top', reason: 'focus-leave' }, { type: 'constructor' },
+  ]) for (const refused of [applyLayerStackEvent(state, event), applyLayerPresentationEvent(presentation, event)]) {
+    assert.equal(refused.error?.class, 'transition-rejection', JSON.stringify(event)); assert.equal(refused.error.code, 'invalid-layer-event')
+  }
+})
+
+function random(seed) {
+  let state = seed
+  return (limit) => {
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0
+    return Math.floor((state / 2 ** 32) * limit)
+  }
+}
+
+test('LAY-03, LAY-05: dismissal and interaction agree with a plain walk of every kind of stack', () => {
+  let blocked = 0, passed = 0, modals = 0
+  for (let seed = 1; seed <= 3_000; seed += 1) {
+    const next = random(seed * 7919), layers = Array.from({ length: next(7) }, (_, id) => ({
+      id, parentID: id === 0 || next(3) === 0 ? null : next(id), mode: ['modal', 'non-modal', 'non-modal', 'tooltip', 'tooltip'][next(5)], hidden: next(5) === 0,
+      ...(next(2) === 0 ? {} : { dismissOnEscape: next(2) === 0, dismissOnInteractOutside: next(2) === 0 }),
+    }))
+    const state = createLayerStackState(layers), lineage = (id) => (id === null ? [] : [id, ...lineage(layers[id].parentID)])
+    const visible = state.layers.filter(({ id }) => lineage(id).every((one) => !layers[one].hidden)), label = `seed ${seed}`
+    assert.equal(getTopLayer(state), visible.at(-1) ?? null, label)
+    for (const [reason, takes] of [['escape', 'dismissOnEscape'], ['interact-outside', 'dismissOnInteractOutside']]) {
+      const reached = visible.findLast((layer) => layer[takes] || layer.mode !== 'tooltip'), expected = reached?.[takes] ? reached : null
+      assert.equal(getDismissLayer(state, reason), expected, label)
+      const update = applyLayerStackEvent(state, { type: 'dismiss-top', reason }).value
+      if (expected === null) assert.equal(update.state, state, label)
+      else assert.deepEqual(update.commands.at(-1), { type: 'layer-closed', id: expected.id, reason }, label)
+      if (expected === null) blocked += 1
+      else if (expected !== visible.at(-1)) passed += 1
+    }
+    const modal = visible.findLast(({ mode }) => mode === 'modal')
+    if (modal !== undefined && modal !== visible.at(-1)) modals += 1
+    assert.deepEqual(getInteractiveLayerIDs(state), visible.map(({ id }) => id).filter((id) => modal === undefined || lineage(id).includes(modal.id)), label)
+  }
+  assert.ok(blocked > 500 && passed > 200 && modals > 300, `${blocked} ${passed} ${modals}`)
+})
+
+test('layers that move under a later parent keep the order in which they were opened', () => {
+  const ids = (state) => state.layers.map(({ id }) => id)
+  for (const order of permutations(['one', 'two', 'three'])) {
+    let state = createLayerStackState([{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'dialog' }])
+    let paint = createLayerPresentationState([{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'dialog' }])
+    for (const id of order) {
+      state = applyLayerStackEvent(state, { type: 'reparent-layer', id, parentID: 'dialog' }).value.state
+      paint = applyLayerPresentationEvent(paint, { type: 'reparent-layer', id, parentID: 'dialog' }).value.state
+    }
+    assert.deepEqual(ids(state), ['dialog', 'one', 'two', 'three'], order.join())
+    assert.deepEqual(paint.presentations.map(({ id }) => id), ids(state), order.join())
+  }
+  // The numbers go on from the highest one, also for a layer that opens later or in a stack made from another.
+  const state = createLayerStackState([{ id: 'a', opened: 7 }, { id: 'b' }])
+  assert.deepEqual(state.layers.map(({ opened }) => opened), [7, 8])
+  const later = applyLayerStackEvent(applyLayerStackEvent(state, { type: 'close-layer', id: 'b' }).value.state, { type: 'open-layer', layer: { id: 'c' } }).value.state
+  assert.deepEqual(later.layers.map(({ opened }) => opened), [7, 8]); assert.deepEqual(createLayerStackState(later.layers), later)
+  for (const opened of [0, -1, 1.5, NaN, '1', Number.MAX_SAFE_INTEGER + 1]) assert.equal(tryCreateLayerStackState([{ id: 'a', opened }]).error.code, 'layer-opened-invalid')
+  assert.equal(tryCreateLayerStackState([{ id: 'a', opened: Number.MAX_SAFE_INTEGER }, { id: 'b' }]).error.code, 'layer-opened-invalid')
+})
+
+test('every move of a branch keeps parents below their children and leaves the other layers in their order', () => {
+  let moved = 0
+  for (let seed = 1; seed <= 1_500; seed += 1) {
+    const next = random(seed * 104729)
+    let state = createLayerStackState(Array.from({ length: 2 + next(6) }, (_, id) => ({ id, parentID: id === 0 || next(2) === 0 ? null : next(id) })))
+    for (let step = 0; step < 6; step += 1) {
+      const id = next(state.layers.length), parentID = next(4) === 0 ? null : next(state.layers.length), before = state.layers
+      const parentOf = new Map(before.map((layer) => [layer.id, layer.parentID])), within = (child) => child === id || (child !== null && within(parentOf.get(child) ?? null))
+      const update = applyLayerStackEvent(state, { type: 'reparent-layer', id, parentID })
+      assert.equal(update.ok, parentID === null || !within(parentID), `seed ${seed} step ${step}`)
+      if (!update.ok) continue
+      state = update.value.state; moved += state.layers === before ? 0 : 1
+      assert.equal(tryCreateLayerStackState(state.layers).ok, true)
+      const rest = (layers, inside) => layers.filter((layer) => within(layer.id) === inside).map((layer) => layer.id)
+      assert.deepEqual(rest(state.layers, false), rest(before, false)); assert.deepEqual(rest(state.layers, true), rest(before, true))
+      assert.deepEqual([...state.layers].map((layer) => [layer.id, layer.opened]).sort(), [...before].map((layer) => [layer.id, layer.opened]).sort())
+    }
+  }
+  assert.ok(moved > 3_000, `${moved} moves`)
 })
 
 test('LAY-04: closing an ancestor closes sibling branches in reverse z-order', () => {
@@ -416,10 +515,10 @@ test('LayerStack accepts the inclusive Sequence ceiling and validates supported 
   ]) assert.equal(tryCreateLayerStackState(input).ok, false)
 })
 
-test('canonical ignored dismissals do constant work across all LayerStack owner paths', () => {
+test('canonical ignored dismissals read a LayerStack once and do constant work afterwards on all owner paths', () => {
   const ignored = { type: 'dismiss-top', reason: 'escape' }
   for (const size of [16, 4_096, 100_000]) {
-    const base = createLayerStackState(Array.from({ length: size - 1 }, (_, id) => ({ id, mode: 'tooltip' })))
+    const base = createLayerStackState(Array.from({ length: size - 1 }, (_, id) => ({ id, mode: 'tooltip', parentID: id === 0 ? null : id - 1 })))
     const opened = applyLayerStackEvent(base, { type: 'open-layer', layer: { id: size, mode: 'tooltip' } }).value.state
     const closed = applyLayerStackEvent(opened, { type: 'close-layer', id: size }).value.state
     const dismissible = applyLayerStackEvent(base, { type: 'open-layer', layer: { id: size } }).value.state
@@ -428,7 +527,9 @@ test('canonical ignored dismissals do constant work across all LayerStack owner 
       const freeze = Object.freeze
       const map = Array.prototype.map
       const set = Map.prototype.set
-      let copies = 0; let fullMaps = 0; let indexWrites = 0
+      const has = Set.prototype.has
+      let copies = 0; let fullMaps = 0; let indexWrites = 0; let turn = 0; const parentReads = [0, 0, 0]
+      Set.prototype.has = function (...args) { parentReads[turn] += 1; return Reflect.apply(has, this, args) }
       Object.freeze = (value) => {
         if (value && Object.hasOwn(value, 'parentID') && Object.hasOwn(value, 'dismissOnEscape')) copies += 1
         return freeze(value)
@@ -437,13 +538,14 @@ test('canonical ignored dismissals do constant work across all LayerStack owner 
       Map.prototype.set = function (...args) { indexWrites += 1; return Reflect.apply(set, this, args) }
       try {
         for (let repeat = 0; repeat < 3; repeat += 1) {
+          turn = repeat
           const result = applyLayerStackEvent(state, ignored)
-          assert.equal(result.ok, true)
-          assert.equal(result.value.state, state)
-          assert.deepEqual(result.value.commands, [])
+          if (!result.ok || result.value.state !== state || result.value.commands.length > 0) throw new Error('The dismissal must change nothing.')
         }
-      } finally { Object.freeze = freeze; Array.prototype.map = map; Map.prototype.set = set }
-      assert.deepEqual({ copies, fullMaps, indexWrites }, { copies: 0, fullMaps: 0, indexWrites: 0 })
+      } finally { Object.freeze = freeze; Array.prototype.map = map; Map.prototype.set = set; Set.prototype.has = has }
+      assert.deepEqual({ copies, fullMaps, indexWrites, parentReads }, {
+        copies: 0, fullMaps: 0, indexWrites: 0, parentReads: [state.layers.filter(({ parentID }) => parentID !== null).length, 0, 0],
+      })
     }
   }
   const empty = createLayerStackState()

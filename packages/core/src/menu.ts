@@ -19,6 +19,7 @@ import {
   type ConfiguredController,
   type ControlHost,
   type OwnedSearch,
+  type PreviewedController,
   type SearchedController,
 } from './owned-controller.js'
 import { unwrap } from './result.js'
@@ -29,7 +30,6 @@ import type { TypeaheadOptions } from './typeahead.js'
 export {
   applyMenuEvent,
   createMenuState,
-  menuIntent,
   resolveMenuHorizontalArrow,
   tryCreateMenuState,
   type MenuCommand,
@@ -97,7 +97,7 @@ export interface MenuHost<ID extends StableID, Input>
  */
 export interface MenuController<ID extends StableID, Input>
   extends ConfiguredController<MenuConfiguration<ID>, MenuState<ID>, MenuEvent<ID>, Input, MenuCommand<ID>, MenuControlledValues>,
-    SearchedController<MenuEvent<ID>, Input> {
+    PreviewedController<MenuState<ID>, MenuEvent<ID>>, SearchedController<MenuEvent<ID>, Input> {
   readonly tree: Tree<ID>
   /** Whether the item itself does nothing, also in a menu that is not disabled. Null for an item that the menu does not have. */
   isDisabled(id: ID): boolean | null
@@ -158,6 +158,8 @@ export function createMenuController<ID extends StableID, Input>(
       return update
     },
     intent: menuIntent,
+    // A menu that is a part of the page has nothing to leave while no submenu is open.
+    refine: (event, { openPath }) => event === 'escape' && persistent && openPath.length === 0 ? null : event,
     execute: ({ type }: MenuCommand<ID>) => { if (type === 'restore-focus') typed?.end() },
     report: (command) => { if (command.type === 'invoke') options.onInvoke?.(command.id) },
     search: ({ search }) => typed = search,

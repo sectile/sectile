@@ -113,6 +113,7 @@ for (const machine of machines) {
         assert.equal(machine.see(opened.state).value, value)
         const column = machine.name === 'Select' ? ids : getCascadeSelectColumns(tree, opened.state)[0]
         assert.equal(machine.see(opened.state).current, value ?? column.at(edge))
+        assert.deepEqual(opened.commands, [{ type: 'focus', id: value ?? column.at(edge) }], `${value} ${event}`)
       }
     }
   })

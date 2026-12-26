@@ -2,9 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyReferenceMenuEvent } from '../../.verification-dist/internal/reference/composites/menu.reference.js'
-import {
-  applyMenuEvent, createMenuState, menuIntent, tryCreateMenuState,
-} from '../../.verification-dist/menu.js'
+import { menuIntent } from '../../.verification-dist/internal/composites/menu.composite.js'
+import { applyMenuEvent, createMenuState, tryCreateMenuState } from '../../.verification-dist/menu.js'
 import { applyMenubarEvent, createMenubarState } from '../../.verification-dist/menubar.js'
 import { applyNavigationMenuEvent, createNavigationMenuState } from '../../.verification-dist/navigation-menu.js'
 import { createTree } from '../../.verification-dist/structures/tree.js'

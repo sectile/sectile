@@ -97,7 +97,7 @@ export interface OwnedMachine<State, Event, Command, Input, Values extends objec
   readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State>
   /** Whether a command still fits a state in which the owner kept a part. One that does not is dropped. */
   readonly fits?: ((command: Command, state: State) => boolean) | undefined
-  readonly intent: (event: Event) => InteractionIntent
+  readonly intent: (event: Event, state: State) => InteractionIntent
   /** What the control itself does for a command, before the host and the application hear of it. */
   readonly execute?: ((command: Command) => void) | undefined
   /** Tells the application of a command, once it has heard of the new values and before the host is done. */
@@ -136,10 +136,18 @@ export interface SearchedController<Event, Input> {
   search(input: Input): Result<Event> | null
 }
 
+/** A control whose host asks somebody before it sends an event, such as whether a dialog may close. */
+export interface PreviewedController<State, Event> {
+  /** Where an event leads from the present state, which stays as it is. Fails where `handleEvent` refuses the event. */
+  preview(event: Event): Result<State>
+}
+
 export interface OwnedRuntime<State, Event, Command, Input, Effect, Values extends object>
-  extends OwnedController<State, Event, Input, Effect>, SearchedController<Event, Input> {
+  extends OwnedController<State, Event, Input, Effect>, PreviewedController<State, Event>, SearchedController<Event, Input> {
   /** Whether a person may use the control, and whether they may change something in it. */
   getInteraction(): InteractionState
+  /** Says anew whether a person may use the control. The state stays as it is. */
+  syncInteraction(input: InteractionStateInput): Result<InteractionState>
   /**
    * Takes the state that `values` lead to. Each value is given exactly when the owner holds it. A new configuration
    * comes with the values that belong to it, so items and values never have to arrive in a certain order. It may also
@@ -195,7 +203,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
   const eventOf = (key: Input, state: State): Result<Event> => {
     const named = host.toEvent(key, state)
     // A person can always get out of something, also of a control that was disabled meanwhile.
-    const leaves = named !== null && machine.intent(named) === 'configure'
+    const leaves = named !== null && machine.intent(named, state) === 'configure'
     const permitted = requireInteraction(interaction, leaves ? 'configure' : 'navigate')
     if (!permitted.ok) return permitted
     const found = searchFor(key, named, state)
@@ -214,7 +222,21 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
       return found.ok ? found.value : found
     },
     getInteraction: () => interaction,
+    syncInteraction: (next) => {
+      const taken = runtime.syncInteraction(next)
+      if (taken.ok) interaction = taken.value
+      return taken
+    },
     getSnapshot: runtime.getSnapshot,
+    preview: (event) => {
+      runtime.settle()
+      const { state } = runtime.getSnapshot()
+      return runtime.compute(() => {
+        const permitted = requireInteraction(interaction, machine.intent(event, state))
+        const update = permitted.ok ? machine.apply(state, event) : permitted
+        return update.ok ? { ok: true, value: update.value.state } : update
+      })
+    },
     handleEvent: runtime.handle,
     handleKeyboardInput: (key, expectedRevision) => {
       // A key means what it does in the state that the application already knows.
@@ -245,7 +267,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
         commit: () => {
           if (configuration === undefined) return
           interaction = next.value
-          runtime.syncInteraction(next.value)
+          runtime.syncInteraction(interaction)
           configuration.commit()
         },
         // An update that asks for nothing and that the owner knows all of has nothing to say.
@@ -306,7 +328,8 @@ export interface ConfiguredController<Configuration, State, Event, Input, Effect
 }
 
 export interface ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values extends object> {
-  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values> & SearchedController<Event, Input>
+  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values>
+    & PreviewedController<State, Event> & SearchedController<Event, Input>
   /** The items and rules that are in place now. */
   setup(): Setup
 }
@@ -335,13 +358,14 @@ export function createConfiguredController<
     search: () => machine.search?.(setup),
   }, configuration, host)
   if (!created.ok) return created
-  const { follow, getInteraction, getSnapshot, handleEvent, handleKeyboardInput, search, take } = created.value
+  const { follow, getInteraction, getSnapshot, handleEvent, handleKeyboardInput, preview, search, take } = created.value
   return { ok: true, value: {
     setup: () => setup,
     controller: {
       follow,
       getInteraction,
       getSnapshot,
+      preview,
       handleEvent,
       handleKeyboardInput,
       search,

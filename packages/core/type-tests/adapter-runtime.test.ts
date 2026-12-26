@@ -1,7 +1,4 @@
-import {
-  createControlledComponentController,
-  type ControlledComponentControllerOptions,
-} from '@sectile/core/adapter-runtime'
+import { createSemanticController, type SemanticControllerOptions } from '@sectile/core/adapter-runtime'
 import type { MenuEvent } from '@sectile/core/menu'
 import type { ComboboxPolicies } from '@sectile/core/combobox'
 const candidatePolicies: ComboboxPolicies<'a' | 'b'> = { eligible: id => id === 'b' }; void candidatePolicies
@@ -50,26 +47,22 @@ reorderOrder.indexOf('foreign')
 reorderHierarchy.parentOf('foreign')
 
 type Command = { readonly amount: number }
-type Options = ControlledComponentControllerOptions<number, number, Command, number>
+type Options = SemanticControllerOptions<number, number, Command, Command>
 
 const options: Options = {
-  controlled: false,
   initial: { ok: true, value: 0 },
   reducer: (state, amount) => ({ ok: true, value: { state: state + amount, commands: [{ amount }] } }),
-  create: (value) => ({ ok: true, value }),
-  read: (state) => state,
+  toEffect: (command) => command,
 }
 
-// The existing options remain valid when effects are returned to the caller.
-createControlledComponentController(options)
-const configurable = createControlledComponentController(options)
+const configurable = createSemanticController(options)
 if (configurable.ok) {
   const interaction: import('@sectile/core/result').Result<import('@sectile/core/interaction').InteractionState> = configurable.value.syncInteraction({ disabled: true })
   void interaction
   // @ts-expect-error Interaction configuration uses boolean flags.
   configurable.value.syncInteraction({ readOnly: 'true' })
 }
-createControlledComponentController({
+createSemanticController({
   ...options,
   publishEffect: (command) => {
     const amount: number = command.amount

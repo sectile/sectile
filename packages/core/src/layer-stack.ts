@@ -1,14 +1,13 @@
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { bindCanonicalState, fail, hasCanonicalState, ok } from './internal/kernel/foundation.js'
 import { DEFAULT_MAX_SEQUENCE_ITEMS } from './internal/kernel/indexed-sequence.js'
+import type { LayerCloseReason, LayerDismissReason } from './internal/state/open.state.js'
 import { unwrap } from './result.js'
 import { tryCreateSequence } from './structures/sequence.js'
 import type { Result, StableID } from './shared.js'
 
+export { returnsFocus, type LayerCloseReason, type LayerDismissReason } from './internal/state/open.state.js'
 export type LayerMode = 'modal' | 'non-modal' | 'tooltip'
-export type LayerDismissReason = 'escape' | 'interact-outside'
-/** Every reason an overlay closes. `programmatic` and `ancestor-closed` cannot be refused. */
-export type LayerCloseReason = LayerDismissReason | 'focus-leave' | 'close-button' | 'trigger' | 'select' | 'swipe' | 'anchor-hidden' | 'programmatic' | 'ancestor-closed'
 
 /** Complete input policy; configuring it preserves the layer's identity and position. */
 export interface LayerPolicy {
@@ -28,6 +27,8 @@ export interface LayerInput<ID extends StableID = StableID> {
   readonly dismissOnInteractOutside?: boolean
   readonly hidden?: boolean
   readonly dismissOnFocusLeave?: boolean
+  /** A number that grows with every opening. Defaults to one more than the highest below this layer. */
+  readonly opened?: number
 }
 
 export interface Layer<ID extends StableID = StableID> {
@@ -38,6 +39,8 @@ export interface Layer<ID extends StableID = StableID> {
   readonly dismissOnInteractOutside: boolean
   readonly hidden: boolean
   readonly dismissOnFocusLeave: boolean
+  /** Tells which of two layers was opened later, also after one of them moved to another parent. */
+  readonly opened: number
 }
 
 export interface LayerStackState<ID extends StableID = StableID> {
@@ -47,8 +50,10 @@ export interface LayerStackState<ID extends StableID = StableID> {
 export type LayerStackEvent<ID extends StableID = StableID> =
   | { readonly type: 'open-layer'; readonly layer: LayerInput<ID> }
   | { readonly type: 'close-layer'; readonly id: ID }
+  /** Puts a layer with all that was opened from it above another parent, in the order in which they were opened. */
   | { readonly type: 'reparent-layer'; readonly id: ID; readonly parentID: ID | null }
   | { readonly type: 'configure-layer'; readonly id: ID; readonly policy: LayerPolicy }
+  /** Closes the layer that `getDismissLayer` names. */
   | { readonly type: 'dismiss-top'; readonly reason: LayerDismissReason }
   /** Focus has left the named layers; only the outermost eligible one is asked to close. */
   | { readonly type: 'leave-focus'; readonly ids: readonly ID[] }
@@ -235,9 +240,10 @@ export function tryCreateLayerStackState<ID extends StableID = StableID>(
   const ids = tryCreateSequence(inputs.map((layer) => layer.id))
   if (!ids.ok) return ids
   const layers: Layer<ID>[] = []
+  let opened = 0
   for (let index = 0; index < size; index += 1) {
     const input = inputs[index]!
-    const normalized = normalizeLayer(input)
+    const normalized = normalizeLayer(input, opened + 1)
     if (!normalized.ok) return normalized
     const parentID = normalized.value.parentID
     if (parentID !== null) {
@@ -245,12 +251,13 @@ export function tryCreateLayerStackState<ID extends StableID = StableID>(
       if (parentIndex === null || parentIndex >= index) {
         return fail(
           'construction',
-          'layer-parent-not-topmost',
-          'A nested layer parent must already be open below the child.',
+          'layer-parent-missing',
+          'The parent of a layer must already be open below it.',
           { id: input.id, parentID },
         )
       }
     }
+    opened = Math.max(opened, normalized.value.opened)
     layers.push(normalized.value)
   }
   return ok(bindCanonicalState(tryCreateLayerStackState, Object.freeze({ layers: Object.freeze(layers) })))
@@ -304,15 +311,11 @@ export function applyLayerStackEvent<ID extends StableID>(
 
   if (event.type === 'leave-focus') return leaveFocus(state, event.ids)
 
-  const index = getVisibility(state).top
-  const top = state.layers[index]
-  if (top === undefined) return createMachineUpdate(state)
-  const dismissible = event.reason === 'escape'
-    ? top.dismissOnEscape
-    : top.dismissOnInteractOutside
-  return dismissible
-    ? closeFrom(state, index, event.reason)
-    : createMachineUpdate(state)
+  if (event.type !== 'dismiss-top' || (event.reason !== 'escape' && event.reason !== 'interact-outside')) {
+    return fail('transition-rejection', 'invalid-layer-event', 'The layer event is not known.')
+  }
+  const index = getVisibility(state)[event.reason]
+  return index < 0 ? createMachineUpdate(state) : closeFrom(state, index, event.reason)
 }
 
 /** The topmost layer that is not hidden, itself or through an ancestor. */
@@ -322,22 +325,29 @@ export function getTopLayer<ID extends StableID>(
   return state.layers[getVisibility(state).top] ?? null
 }
 
-/** Layers that are not hidden, from the topmost visible modal upward. */
+/**
+ * The layer that Escape or a press outside closes: the topmost visible one. A tooltip that does not take the reason
+ * lets it through to the layer below, since it only describes something there. Null when the layer that is reached does
+ * not take it.
+ */
+export function getDismissLayer<ID extends StableID>(
+  state: LayerStackState<ID>,
+  reason: LayerDismissReason,
+): Layer<ID> | null {
+  return state.layers[getVisibility(state)[reason]] ?? null
+}
+
+/** The visible layers that take input: the topmost modal first, with what was opened from it, or all without a modal. */
 export function getInteractiveLayerIDs<ID extends StableID>(
   state: LayerStackState<ID>,
 ): readonly ID[] {
-  const { hidden } = getVisibility(state)
-  let start = 0
-  for (let index = state.layers.length - 1; index >= 0; index -= 1) {
-    const layer = state.layers[index]!
-    if (layer.mode === 'modal' && !hidden.has(layer.id)) {
-      start = index
-      break
-    }
+  const { hidden, modal } = getVisibility(state)
+  const interactive = new Set<ID>()
+  for (let index = Math.max(modal, 0); index < state.layers.length; index += 1) {
+    const { id, parentID } = state.layers[index]!
+    if (!hidden.has(id) && (modal < 0 || index === modal || (parentID !== null && interactive.has(parentID)))) interactive.add(id)
   }
-  const layers = state.layers.slice(start)
-  const visible = hidden.size === 0 ? layers : layers.filter((layer) => !hidden.has(layer.id))
-  return Object.freeze(visible.map((layer) => layer.id))
+  return Object.freeze([...interactive])
 }
 
 /** Whether a layer is hidden, itself or through an ancestor. */
@@ -345,9 +355,10 @@ export function isLayerHidden<ID extends StableID>(state: LayerStackState<ID>, i
   return getVisibility(state).hidden.has(id)
 }
 
-interface LayerVisibility {
-  /** Index of the topmost visible layer, or -1. */
+/** What the visible layers are. Each index is -1 when there is no such layer. */
+interface LayerVisibility extends Readonly<Record<LayerDismissReason, number>> {
   readonly top: number
+  readonly modal: number
   readonly hidden: ReadonlySet<StableID>
 }
 
@@ -358,14 +369,22 @@ function getVisibility<ID extends StableID>(state: LayerStackState<ID>): LayerVi
   const cached = visibilities.get(state)
   if (cached !== undefined) return cached
   const hidden = new Set<StableID>()
-  let top = -1
+  let top = -1, modal = -1, escape = -1, outside = -1
   for (let index = 0; index < state.layers.length; index += 1) {
     const layer = state.layers[index]!
     // Parents precede their children, so one pass carries hiding down the tree.
-    if (layer.hidden === true || (layer.parentID !== null && hidden.has(layer.parentID))) hidden.add(layer.id)
-    else top = index
+    if (layer.hidden === true || (layer.parentID !== null && hidden.has(layer.parentID))) {
+      hidden.add(layer.id)
+      continue
+    }
+    top = index
+    if (layer.mode === 'modal') modal = index
+    if (layer.dismissOnEscape) escape = index
+    else if (layer.mode !== 'tooltip') escape = -1
+    if (layer.dismissOnInteractOutside) outside = index
+    else if (layer.mode !== 'tooltip') outside = -1
   }
-  const visibility = { top, hidden }
+  const visibility: LayerVisibility = { top, modal, escape, 'interact-outside': outside, hidden }
   if (hasCanonicalState(tryCreateLayerStackState, state)) visibilities.set(state, visibility)
   return visibility
 }
@@ -419,10 +438,15 @@ function reparentLayer<ID extends StableID>(
         if (layer.id === parentID) insertion = remaining.length
       }
     }
-    layers = []
-    for (let cursor = 0; cursor < insertion; cursor++) layers.push(remaining[cursor]!)
-    for (const layer of branch) layers.push(layer)
-    for (let cursor = insertion; cursor < remaining.length; cursor++) layers.push(remaining[cursor]!)
+    layers = remaining.slice(0, insertion)
+    // Layers that move one after another keep the order in which they were opened.
+    let next = 0
+    for (let cursor = insertion; cursor < remaining.length; cursor++) {
+      const above = remaining[cursor]!
+      while (next < branch.length && branch[next]!.opened < above.opened) layers.push(branch[next++]!)
+      layers.push(above)
+    }
+    while (next < branch.length) layers.push(branch[next++]!)
   }
   const next = bindCanonicalState(tryCreateLayerStackState, Object.freeze({ layers: Object.freeze(layers) }))
   return createMachineUpdate(next)
@@ -469,7 +493,7 @@ function configureLayer<ID extends StableID>(state: LayerStackState<ID>, id: ID,
   const next = normalizeLayer({
     id, parentID: previous.parentID, mode, dismissOnEscape, dismissOnInteractOutside,
     ...(hidden === undefined ? {} : { hidden }), ...(dismissOnFocusLeave === undefined ? {} : { dismissOnFocusLeave }),
-  })
+  }, previous.opened)
   if (!next.ok) return transitionFailure(next)
   if (previous.mode === next.value.mode && previous.dismissOnEscape === next.value.dismissOnEscape
     && previous.dismissOnInteractOutside === next.value.dismissOnInteractOutside && previous.hidden === next.value.hidden
@@ -478,7 +502,11 @@ function configureLayer<ID extends StableID>(state: LayerStackState<ID>, id: ID,
   return createMachineUpdate(bindCanonicalState(tryCreateLayerStackState, Object.freeze({ layers: Object.freeze(layers) })))
 }
 
-function normalizeLayer<ID extends StableID>(input: LayerInput<ID>): Result<Layer<ID>> {
+function normalizeLayer<ID extends StableID>(input: LayerInput<ID>, next: number): Result<Layer<ID>> {
+  const opened = input.opened ?? next
+  if (!Number.isSafeInteger(opened) || opened < 1) {
+    return fail('construction', 'layer-opened-invalid', 'The opening number of a layer must be a positive safe integer.')
+  }
   if (input.parentID !== undefined && input.parentID !== null && input.parentID === input.id) {
     return fail('construction', 'layer-self-parent', 'A layer cannot be its own parent.')
   }
@@ -503,6 +531,7 @@ function normalizeLayer<ID extends StableID>(input: LayerInput<ID>): Result<Laye
     dismissOnInteractOutside: input.dismissOnInteractOutside ?? mode !== 'modal',
     hidden: input.hidden ?? false,
     dismissOnFocusLeave: input.dismissOnFocusLeave ?? false,
+    opened,
   }))
 }
 

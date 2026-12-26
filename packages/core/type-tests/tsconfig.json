@@ -3,6 +3,7 @@
   "compilerOptions": {
     "lib": ["ES2022"],
     "isolatedDeclarations": false,
+    "declaration": true,
     "noEmit": true
   },
   "include": ["**/*.ts"]

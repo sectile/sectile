@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  createControlledComponentController,
   createFacadeConnection,
   createSemanticController,
   tryReconcileCollectionIdentities,
@@ -29,37 +28,29 @@ test('new items keep, take or await each chosen identity by where its item was',
   assert.ok(cases > 2_000, String(cases))
 })
 
-test('controller facades replace interaction independently of state and preserve accepted policy on rejection', () => {
-  for (const kind of ['semantic', 'controlled']) {
-    let reductions = 0, notifications = 0
-    const reducer = (state) => { reductions++; return { ok: true, value: { state: state + 1, commands: [] } } }
-    const common = { initial: { ok: true, value: 0 }, reducer, toEffect: value => value,
-      notify: () => { notifications++ }, interactionIntent: event => event }
-    const built = kind === 'semantic' ? createSemanticController(common)
-      : createControlledComponentController({ ...common, controlled: true,
-        create: value => ({ ok: true, value }), read: value => value, onChange: common.notify })
-    assert.equal(built.ok, true)
-    const controller = built.value, initial = controller.getSnapshot()
-    const handle = event => controller.handle(event)
-    const disabled = controller.syncInteraction({ disabled: true })
-    assert.equal(disabled.ok, true); assert.deepEqual(disabled.value, { disabled: true, readOnly: false })
-    assert.equal(Object.isFrozen(disabled.value), true)
-    assert.equal(controller.getSnapshot(), initial); assert.equal(notifications, 0)
-    assert.equal(handle('navigate').error.code, 'interaction-disabled')
-    assert.equal(controller.syncInteraction({ disabled: 'invalid' }).error.code, 'invalid-disabled-state')
-    assert.equal(controller.syncInteraction({ readOnly: 'invalid' }).error.code, 'invalid-read-only-state')
-    assert.equal(handle('mutate').error.code, 'interaction-disabled'); assert.equal(reductions, 0)
-    assert.equal(handle('configure').ok, true); assert.equal(reductions, 1)
-    const input = { readOnly: true }; controller.syncInteraction(input); input.readOnly = false
-    assert.equal(handle('mutate').error.code, 'interaction-read-only')
-    assert.equal(handle('navigate').ok, true); assert.equal(reductions, 2)
-    controller.syncInteraction({}); assert.equal(handle('mutate').ok, true); assert.equal(reductions, 3)
-    if (kind === 'controlled') {
-      controller.syncInteraction({ disabled: true })
-      assert.equal(controller.syncControlledValue(7).ok, true); assert.equal(controller.getSnapshot().state, 7)
-      assert.equal(handle('mutate').error.code, 'interaction-disabled')
-    }
-  }
+test('a controller replaces its interaction independently of state and keeps the accepted one on rejection', () => {
+  let reductions = 0, notifications = 0
+  const built = createSemanticController({
+    initial: { ok: true, value: 0 },
+    reducer: (state) => { reductions++; return { ok: true, value: { state: state + 1, commands: [] } } },
+    toEffect: value => value, notify: () => { notifications++ }, interactionIntent: event => event,
+  })
+  assert.equal(built.ok, true)
+  const controller = built.value, initial = controller.getSnapshot()
+  const handle = event => controller.handle(event)
+  const disabled = controller.syncInteraction({ disabled: true })
+  assert.equal(disabled.ok, true); assert.deepEqual(disabled.value, { disabled: true, readOnly: false })
+  assert.equal(Object.isFrozen(disabled.value), true)
+  assert.equal(controller.getSnapshot(), initial); assert.equal(notifications, 0)
+  assert.equal(handle('navigate').error.code, 'interaction-disabled')
+  assert.equal(controller.syncInteraction({ disabled: 'invalid' }).error.code, 'invalid-disabled-state')
+  assert.equal(controller.syncInteraction({ readOnly: 'invalid' }).error.code, 'invalid-read-only-state')
+  assert.equal(handle('mutate').error.code, 'interaction-disabled'); assert.equal(reductions, 0)
+  assert.equal(handle('configure').ok, true); assert.equal(reductions, 1)
+  const input = { readOnly: true }; controller.syncInteraction(input); input.readOnly = false
+  assert.equal(handle('mutate').error.code, 'interaction-read-only')
+  assert.equal(handle('navigate').ok, true); assert.equal(reductions, 2)
+  controller.syncInteraction({}); assert.equal(handle('mutate').ok, true); assert.equal(reductions, 3)
 })
 
 test('semantic controller supports opaque state without serialization', () => {
@@ -83,75 +74,6 @@ test('semantic controller supports opaque state without serialization', () => {
   assert.equal(result.snapshot.state.count, 3n)
   assert.equal(result.snapshot.state.metadata, initial.metadata)
   assert.deepEqual(result.commands, [{ type: 'changed', count: 3n }])
-})
-
-test('controlled component controller preserves external ownership and callback ordering', () => {
-  const changes = []
-  const controller = createControlledComponentController({
-    controlled: true,
-    initial: { ok: true, value: Object.freeze({ value: 1, draft: 1 }) },
-    reducer: (state, amount) => ({
-      ok: true,
-      value: { state: Object.freeze({ value: state.value + amount, draft: state.draft + amount }), commands: [{ type: 'change', value: state.value + amount }] },
-    }),
-    create: (value, reference) => ({ ok: true, value: Object.freeze({ value, draft: reference.draft }) }),
-    read: (state) => state.value,
-    onChange: (value, previous) => changes.push([previous, value]),
-  })
-  assert.equal(controller.ok, true)
-
-  const proposed = controller.value.handle(2)
-  assert.equal(proposed.ok, true)
-  assert.deepEqual(proposed.snapshot.state, { value: 1, draft: 3 })
-  assert.deepEqual(changes, [[1, 3]])
-  const synchronized = controller.value.syncControlledValue(3)
-  assert.equal(synchronized.ok, true)
-  assert.deepEqual(synchronized.value.state, { value: 3, draft: 3 })
-
-  const uncontrolled = createControlledComponentController({
-    controlled: false,
-    initial: { ok: true, value: 0 },
-    reducer: (state, amount) => ({ ok: true, value: { state: state + amount, commands: [] } }),
-    create: (value) => ({ ok: true, value }),
-    read: (state) => state,
-  })
-  assert.equal(uncontrolled.ok, true)
-  assert.equal(uncontrolled.value.syncControlledValue(1).error.code, 'uncontrolled-controller-sync')
-})
-
-test('controlled component controller drains committed effects before change callbacks', () => {
-  for (const controlled of [false, true]) {
-    const trace = []
-    const failures = [new Error('first effect failed'), new Error('later effect failed'), new Error('later change failed')]
-    const controller = createControlledComponentController({
-      controlled,
-      initial: { ok: true, value: 0 },
-      reducer: (state, amount) => ({
-        ok: true, value: { state: state + amount, commands: [{ id: 1 }, { id: 2 }] },
-      }),
-      create: (value) => ({ ok: true, value }),
-      read: (state) => state,
-      publishEffect: (command) => {
-        trace.push(`effect:${command.id}`)
-        assert.equal(controller.value.getSnapshot().revision, 1)
-        assert.equal(controller.value.getSnapshot().state, controlled ? 0 : 1)
-        throw failures[command.id - 1]
-      },
-      onChange: (value, previous) => {
-        trace.push(['change', previous, value])
-        throw failures[2]
-      },
-      complete: (commands) => { trace.push(`complete:${commands.length}`) },
-    })
-    assert.equal(controller.ok, true)
-    assert.throws(() => controller.value.handle(1), ({ errors }) => { assert.deepEqual(errors, failures); return true })
-    assert.deepEqual(trace, ['effect:1', 'effect:2', ['change', 0, 1], 'complete:2'])
-    const committed = controller.value.getSnapshot()
-    trace.length = 0
-    assert.equal(controller.value.handle(1, 0).ok, false)
-    assert.equal(controller.value.getSnapshot(), committed)
-    assert.deepEqual(trace, [])
-  }
 })
 
 test('semantic controller keeps its snapshot when reconciliation rejects', () => {

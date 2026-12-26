@@ -1,11 +1,12 @@
-import { unwrap } from './result.js'
-import type { Result } from './shared.js'
-import {
-  applyPopupEvent,
-  type PopupEvent,
-} from './internal/composites/popup.composite.js'
+import { applyPopupEvent, type PopupEvent } from './internal/composites/popup.composite.js'
 import { fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
+import { openAfter } from './internal/state/open.state.js'
+import {
+  createPopupController, setOpen, type OpenController, type OpenHost, type PopupControllerOptions,
+} from './popup-controller.js'
+import { unwrap } from './result.js'
+import type { Result } from './shared.js'
 
 export type DrawerSide = 'top' | 'right' | 'bottom' | 'left'
 
@@ -38,16 +39,34 @@ export function applyDrawerEvent(state: DrawerState, event: DrawerEvent): Result
     return createMachineUpdate(Object.freeze({ open: state.open, side: event.side }))
   }
 
-  const result = applyPopupEvent({ open: state.open }, event)
-  if (!result.ok) return result
-  return createMachineUpdate(
-    Object.freeze({ open: result.value.state.open, side: state.side }),
-    result.value.commands.map((command) => ({
-      type: command.type === 'popup-opened' ? 'request-initial-focus' as const : 'request-focus-restore' as const,
-    })),
-  )
+  const update = applyPopupEvent(state, event)
+  if (!update.ok) return update
+  const { state: { open }, commands } = update.value
+  return open === state.open ? createMachineUpdate(state) : createMachineUpdate(Object.freeze({ open, side: state.side }), commands)
 }
 
 function isDrawerSide(value: unknown): value is DrawerSide {
   return value === 'top' || value === 'right' || value === 'bottom' || value === 'left'
+}
+
+export interface DrawerControllerOptions extends PopupControllerOptions {
+  /** The side that the drawer starts at. `set-side` moves it. */
+  readonly side?: DrawerSide
+}
+export type DrawerHost<Input> = OpenHost<DrawerState, DrawerEvent, Input, DrawerCommand>
+export type DrawerController<Input> = OpenController<DrawerState, DrawerEvent, Input, DrawerCommand>
+
+/** A drawer without a screen. It can be closed, and moved to another side, even while it is disabled. */
+export function createDrawerController<Input>(
+  options: DrawerControllerOptions,
+  host: DrawerHost<Input>,
+): Result<DrawerController<Input>> {
+  return createPopupController<DrawerState, DrawerEvent, DrawerCommand, Input>({
+    name: 'drawer',
+    create: (open) => tryCreateDrawerState(open, options.side),
+    apply: applyDrawerEvent,
+    toEvent: setOpen,
+    intent: (event, { open }) =>
+      (typeof event === 'object' && event.type === 'set-side') || openAfter(open, event) === false ? 'configure' : 'navigate',
+  }, options, host)
 }
