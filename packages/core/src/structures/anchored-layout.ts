@@ -2,8 +2,12 @@ import { unwrap } from '../result.js'
 import type { Result } from '../shared.js'
 import { fail, ok } from '../internal/kernel/foundation.js'
 import {
-  createInsets,
-  intersectRects,
+  alignRect,
+  clampRect,
+  insetRect,
+  rectanglesIntersect,
+  rectOverflow,
+  tryCreateInsets,
   tryCreateRect,
   tryCreateSize,
   type Insets,
@@ -65,8 +69,8 @@ export function trySolveAnchoredLayout(input: AnchoredLayoutInput): Result<Ancho
   const offset = input.offset ?? 0
   const arrowPadding = input.arrowPadding ?? 0
   if (!Number.isFinite(offset) || !nonNegative(arrowPadding)) return invalid('Anchored offsets must be finite and arrowPadding non-negative.', { offset, arrowPadding })
-  let padding: Insets
-  try { padding = createInsets(input.padding) } catch (error) { return asFailure(error) }
+  const padding = tryCreateInsets(input.padding)
+  if (!padding.ok) return padding
   let arrow: Size | null = null
   if (input.arrow !== null && input.arrow !== undefined) {
     const checked = tryCreateSize(input.arrow)
@@ -76,69 +80,81 @@ export function trySolveAnchoredLayout(input: AnchoredLayoutInput): Result<Ancho
   const reference = referenceResult.value
   const floating = floatingResult.value
   const boundary = boundaryResult.value
-  const innerX = boundary.x + Math.min(boundary.width, padding.left)
-  const innerY = boundary.y + Math.min(boundary.height, padding.top)
-  const innerWidth = Math.max(0, boundary.width - padding.left - padding.right)
-  const innerHeight = Math.max(0, boundary.height - padding.top - padding.bottom)
+  const inner = insetRect(boundary, padding.value)
+  const shift = input.shift !== false
   const candidateLimit = input.flip === false ? 1 : MAX_ANCHORED_LAYOUT_CANDIDATES
   let bestSide = side
-  let bestX = 0
-  let bestY = 0
   let bestOverflow = Number.POSITIVE_INFINITY
-  const crossX = align === 'start' ? reference.x : align === 'end' ? reference.x + reference.width - floating.width : reference.x + (reference.width - floating.width) / 2
-  const crossY = align === 'start' ? reference.y : align === 'end' ? reference.y + reference.height - floating.height : reference.y + (reference.height - floating.height) / 2
   for (let candidate = 0; candidate < candidateLimit; candidate += 1) {
     const candidateSide = candidateSideAt(side, candidate)
-    let candidateX: number
-    let candidateY: number
-    if (candidateSide === 'top') {
-      candidateX = crossX
-      candidateY = reference.y - floating.height - offset
-    } else if (candidateSide === 'bottom') {
-      candidateX = crossX
-      candidateY = reference.y + reference.height + offset
-    } else if (candidateSide === 'left') {
-      candidateX = reference.x - floating.width - offset
-      candidateY = crossY
-    } else {
-      candidateX = reference.x + reference.width + offset
-      candidateY = crossY
-    }
-    const overflow = overflowTotal(candidateX, candidateY, floating.width, floating.height, innerX, innerY, innerWidth, innerHeight)
+    const vertical = isVertical(candidateSide)
+    const { edge, room } = roomBeside(reference, inner, candidateSide, offset)
+    const extent = vertical ? floating.height : floating.width
+    // The room is the size that this function answers, so a popup of just that size has to fit.
+    const main = excess(extent - room) + excess(candidateSide === 'top' ? edge - inner.y - inner.height
+      : candidateSide === 'left' ? edge - inner.x - inner.width
+        : (vertical ? inner.y : inner.x) - edge)
+    const cross = vertical
+      ? crossExcess(alignedStart(reference.x, reference.width, floating.width, align), floating.width, inner.x, inner.width)
+      : crossExcess(alignedStart(reference.y, reference.height, floating.height, align), floating.height, inner.y, inner.height)
     // Shift repairs the cross axis, so the preferred side and then its opposite only need to fit along their own axis.
-    const settled = input.shift !== false && candidate < 2 && (candidateSide === 'top' || candidateSide === 'bottom'
-      ? candidateY >= innerY && candidateY + floating.height <= innerY + innerHeight
-      : candidateX >= innerX && candidateX + floating.width <= innerX + innerWidth)
-    if (settled || overflow < bestOverflow) {
-      bestOverflow = overflow
+    const settled = shift && candidate < 2 && main === 0
+    if (settled || main + cross < bestOverflow) {
+      bestOverflow = main + cross
       bestSide = candidateSide
-      bestX = candidateX
-      bestY = candidateY
     }
     if (settled) break
   }
-  if (input.shift !== false) {
-    const maxX = innerX + innerWidth - floating.width
-    const maxY = innerY + innerHeight - floating.height
-    if (bestSide === 'top' || bestSide === 'bottom') {
-      bestX = maxX < innerX ? innerX : Math.min(Math.max(bestX, innerX), maxX)
-    } else {
-      bestY = maxY < innerY ? innerY : Math.min(Math.max(bestY, innerY), maxY)
-    }
-  }
-  const rect = Object.freeze({ x: bestX, y: bestY, width: floating.width, height: floating.height })
-  const overflow = overflowRecord(rect, innerX, innerY, innerWidth, innerHeight)
-  const availableSize = available(reference, boundary, padding, bestSide, offset)
+  if (!Number.isFinite(bestOverflow)) return invalid('The place of an anchored layout must be finite.', input)
+  const aligned = alignRect(reference, floating, bestSide, align, offset)
+  const rect = shift ? shiftRect(aligned, inner, bestSide) : aligned
   return ok(Object.freeze({
     rect,
     side: bestSide,
     align,
-    overflow,
-    availableSize,
+    overflow: rectOverflow(rect, inner),
+    availableSize: available(reference, inner, { side: bestSide, align, offset }, shift),
     arrow: arrow === null ? null : arrowLayout(reference, rect, bestSide, arrow, arrowPadding),
-    referenceHidden: intersectRects(reference, boundary) === null,
+    referenceHidden: !rectanglesIntersect(reference, boundary),
     candidateCount: candidateLimit,
   }))
+}
+
+/**
+ * How far a popup may reach over the boundary and still count as inside. Sums of fractions differ in their last digit, and
+ * a browser keeps places in parts of 1/64 px, so a popup that takes all the room it was told of can be a little larger.
+ */
+const FIT_TOLERANCE = 0.02
+
+interface AnchoredPlacement {
+  readonly side: RectSide
+  readonly align: RectAlign
+  readonly offset: number
+}
+
+function isVertical(side: RectSide): boolean { return side === 'top' || side === 'bottom' }
+function excess(value: number): number { return value <= FIT_TOLERANCE ? 0 : value }
+function crossExcess(start: number, extent: number, innerStart: number, innerExtent: number): number {
+  return excess(innerStart - start) + excess(start + extent - innerStart - innerExtent)
+}
+
+/** The edge of the popup beside the reference, and how much of the boundary is left on that side of it. */
+function roomBeside(reference: Rect, inner: Rect, side: RectSide, offset: number): { readonly edge: number; readonly room: number } {
+  if (side === 'top') { const edge = reference.y - offset; return { edge, room: edge - inner.y } }
+  if (side === 'left') { const edge = reference.x - offset; return { edge, room: edge - inner.x } }
+  if (side === 'bottom') { const edge = reference.y + reference.height + offset; return { edge, room: inner.y + inner.height - edge } }
+  const edge = reference.x + reference.width + offset
+  return { edge, room: inner.x + inner.width - edge }
+}
+
+function alignedStart(start: number, extent: number, size: number, align: RectAlign): number {
+  return align === 'start' ? start : align === 'end' ? start + extent - size : start + (extent - size) / 2
+}
+
+/** Moves the popup along the reference until it is inside. One that is larger than the boundary starts where that does. */
+function shiftRect(rect: Rect, inner: Rect, side: RectSide): Rect {
+  const { x, y } = clampRect(rect, inner)
+  return Object.freeze(isVertical(side) ? { ...rect, x } : { ...rect, y })
 }
 
 const SIDES: readonly RectSide[] = ['top', 'right', 'bottom', 'left']
@@ -152,46 +168,41 @@ function candidateSideAt(preferred: RectSide, candidate: number): RectSide {
   return SIDES[(preferredIndex + 3) % 4] as RectSide
 }
 
-function overflowTotal(x: number, y: number, width: number, height: number, bx: number, by: number, bw: number, bh: number): number {
-  return Math.max(0, by - y) + Math.max(0, x + width - bx - bw) + Math.max(0, y + height - by - bh) + Math.max(0, bx - x)
+/** The largest popup that stays inside the boundary on this side. Without shift it has to grow from where it is aligned. */
+function available(reference: Rect, inner: Rect, { side, align, offset }: AnchoredPlacement, shift: boolean): Size {
+  const { room } = roomBeside(reference, inner, side, offset)
+  const vertical = isVertical(side)
+  const width = vertical
+    ? shift ? inner.width : alignedRoom(reference.x, reference.width, align, inner.x, inner.width)
+    : room
+  const height = vertical
+    ? room
+    : shift ? inner.height : alignedRoom(reference.y, reference.height, align, inner.y, inner.height)
+  return Object.freeze({ width: limit(width, inner.width), height: limit(height, inner.height) })
 }
 
-function overflowRecord(rect: Rect, x: number, y: number, width: number, height: number): RectOverflow {
-  const top = Math.max(0, y - rect.y)
-  const right = Math.max(0, rect.x + rect.width - x - width)
-  const bottom = Math.max(0, rect.y + rect.height - y - height)
-  const left = Math.max(0, x - rect.x)
-  return Object.freeze({ top, right, bottom, left, total: top + right + bottom + left, maximum: Math.max(top, right, bottom, left) })
+function alignedRoom(start: number, extent: number, align: RectAlign, innerStart: number, innerExtent: number): number {
+  const innerEnd = innerStart + innerExtent, center = start + extent / 2
+  return align === 'start' ? innerEnd - start
+    : align === 'end' ? start + extent - innerStart
+      : 2 * Math.min(center - innerStart, innerEnd - center)
 }
 
-function available(reference: Rect, boundary: Rect, padding: Insets, side: RectSide, offset: number): Size {
-  const left = boundary.x + padding.left
-  const top = boundary.y + padding.top
-  const right = boundary.x + boundary.width - padding.right
-  const bottom = boundary.y + boundary.height - padding.bottom
-  if (side === 'top') return Object.freeze({ width: Math.max(0, right - left), height: Math.max(0, reference.y - offset - top) })
-  if (side === 'bottom') return Object.freeze({ width: Math.max(0, right - left), height: Math.max(0, bottom - reference.y - reference.height - offset) })
-  if (side === 'left') return Object.freeze({ width: Math.max(0, reference.x - offset - left), height: Math.max(0, bottom - top) })
-  return Object.freeze({ width: Math.max(0, right - reference.x - reference.width - offset), height: Math.max(0, bottom - top) })
-}
+function limit(value: number, maximum: number): number { return Math.max(0, Math.min(value, maximum)) }
 
 function arrowLayout(reference: Rect, floating: Rect, side: RectSide, arrow: Size, padding: number): AnchoredArrowLayout {
-  if (side === 'top' || side === 'bottom') {
-    const ideal = reference.x + reference.width / 2 - floating.x - arrow.width / 2
-    const maximum = Math.max(padding, floating.width - arrow.width - padding)
-    const x = Math.min(Math.max(ideal, padding), maximum)
-    return Object.freeze({ x, y: side === 'top' ? floating.height - arrow.height / 2 : -arrow.height / 2, centerOffset: ideal - x })
-  }
-  const ideal = reference.y + reference.height / 2 - floating.y - arrow.height / 2
-  const maximum = Math.max(padding, floating.height - arrow.height - padding)
-  const y = Math.min(Math.max(ideal, padding), maximum)
-  return Object.freeze({ x: side === 'left' ? floating.width - arrow.width / 2 : -arrow.width / 2, y, centerOffset: ideal - y })
+  const vertical = isVertical(side)
+  const ideal = vertical
+    ? reference.x + reference.width / 2 - floating.x - arrow.width / 2
+    : reference.y + reference.height / 2 - floating.y - arrow.height / 2
+  // A popup that is too short for the padding at both ends keeps the arrow in its middle.
+  const free = Math.max(0, vertical ? floating.width - arrow.width : floating.height - arrow.height)
+  const kept = Math.min(padding, free / 2)
+  const along = Math.min(Math.max(ideal, kept), free - kept)
+  const across = side === 'top' ? floating.height - arrow.height / 2 : side === 'bottom' ? -arrow.height / 2
+    : side === 'left' ? floating.width - arrow.width / 2 : -arrow.width / 2
+  return Object.freeze({ x: vertical ? along : across, y: vertical ? across : along, centerOffset: ideal - along })
 }
 
 function nonNegative(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) && value >= 0 }
-function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-boundary', message, { value }) }
-function asFailure<T>(error: unknown): Result<T> {
-  return error !== null && typeof error === 'object' && 'code' in error
-    ? { ok: false, error: error as never }
-    : invalid('Anchored layout normalization failed.', error)
-}
+function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-geometry', message, { value }) }

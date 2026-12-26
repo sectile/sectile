@@ -74,7 +74,7 @@ export class ReferenceSequence<ID extends StableID> implements Sequence<ID> {
     if (currentIndex < 0) return { kind: 'none', scanned: 0 }
     const maxScan = normalizeMaxScan(options.maxScan)
     if (typeof maxScan !== 'number') {
-      return { kind: 'resource-rejected', scanned: 0, error: maxScan }
+      return { kind: 'rejected', scanned: 0, error: maxScan }
     }
     const eligible = options.eligible ?? (() => true)
     const candidateIndexes: number[] = []
@@ -93,7 +93,7 @@ export class ReferenceSequence<ID extends StableID> implements Sequence<ID> {
     for (const index of candidateIndexes) {
       if (scanned === maxScan) {
         return {
-          kind: 'resource-rejected',
+          kind: 'rejected',
           scanned,
           error: resourceError(
             'scan-ceiling-reached',

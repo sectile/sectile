@@ -35,7 +35,7 @@ import { join } from 'node:path'
 // The text of a value, which every field of a number, a date or a time commits and gives up by one rule, brings it to
 // 634,348 bytes. With the calendars in Temporal, DOM, Terminal and Vue are 152,067 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 636_000,
+  javascriptBytes: 612_000,
 })
 
 async function files(directory) {

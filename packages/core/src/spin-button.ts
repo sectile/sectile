@@ -9,7 +9,7 @@ import {
   type SliderStep,
 } from './internal/composites/slider.composite.js'
 import { sameDecimal } from './internal/kernel/bounded-scalar.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   createConfiguredController,
@@ -75,7 +75,7 @@ export function applySpinButtonEvent(
 ): Result<SpinButtonUpdate> {
   const { value, draft } = state
   const valid = tryCreateSpinButtonState(range, value, draft)
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
+  if (!valid.ok) return asTransitionRejection(valid)
   if (event === 'cancel') return createMachineUpdate(change(state, { draft: null }))
   if (event === 'commit') {
     if (draft === null) return createMachineUpdate(state)

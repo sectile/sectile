@@ -37,7 +37,7 @@ export type GridAxisScanResult =
   | { readonly kind: 'found'; readonly position: GridPosition; readonly scanned: number }
   | { readonly kind: 'none'; readonly scanned: number }
   | {
-      readonly kind: 'resource-rejected'
+      readonly kind: 'rejected'
       readonly scanned: number
       readonly error: SectileError
     }
@@ -157,13 +157,13 @@ class IndexedGrid<ID extends StableID> implements Grid<ID> {
   ): MoveResult<ID> {
     const position = this.#positions.get(current)
     if (position === undefined) return { kind: 'none', scanned: 0 }
-    const eligible = options.eligible ?? (() => true)
+    const { eligible } = options
     const movement = scanGridAxis(this.rowCount, this.columnCount, position, direction, {
       boundary,
       ...(options.maxScan === undefined ? {} : { maxScan: options.maxScan }),
       accepts: (row, column) => {
         const candidate = this.cellAt(row, column)
-        return candidate !== null && eligible(candidate)
+        return candidate !== null && eligible?.(candidate) !== false
       },
     })
     if (movement.kind !== 'found') return movement
@@ -184,7 +184,7 @@ export function scanGridAxis(
   const boundary = options.boundary ?? 'stop'
   const maxScan = normalizeMaxScan(options.maxScan)
   if (typeof maxScan !== 'number') {
-    return { kind: 'resource-rejected', scanned: 0, error: maxScan }
+    return { kind: 'rejected', scanned: 0, error: maxScan }
   }
   if (
     !Number.isSafeInteger(rowCount)
@@ -201,10 +201,10 @@ export function scanGridAxis(
     || (boundary !== 'stop' && boundary !== 'wrap-axis')
   ) {
     return {
-      kind: 'resource-rejected',
+      kind: 'rejected',
       scanned: 0,
       error: {
-        class: 'internal-invariant',
+        class: 'construction',
         code: 'invalid-grid-movement',
         message: 'Grid movement received an impossible runtime value.',
       },
@@ -347,7 +347,7 @@ export function tryCreateGrid<ID extends StableID>(
 
 function gridScanRejected(scanned: number, maxScan: number): GridAxisScanResult {
   return {
-    kind: 'resource-rejected',
+    kind: 'rejected',
     scanned,
     error: resourceError(
       'scan-ceiling-reached',

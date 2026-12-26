@@ -1,5 +1,5 @@
 import type { InteractionIntent, InteractionStateInput } from './interaction.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   createConfiguredController,
@@ -52,6 +52,7 @@ export function tryCreateEditableState(value: string = '', draft: string = value
   if (typeof value !== 'string' || typeof draft !== 'string') {
     return fail('construction', 'invalid-editable-text', 'Editable value and draft must be strings.')
   }
+  if (typeof editing !== 'boolean') return fail('construction', 'invalid-option', 'An editable is in an edit or not.', { editing })
   if (!editing && draft !== value) {
     return fail('construction', 'idle-editable-has-draft', 'An idle editable must keep its draft synchronized with value.')
   }
@@ -66,7 +67,7 @@ export function editableIntent(event: EditableEvent): InteractionIntent {
 export function applyEditableEvent(state: EditableState, event: EditableEvent, policies: EditablePolicies = {}): Result<EditableUpdate> {
   const { value, draft, editing } = state
   const valid = tryCreateEditableState(value, draft, editing)
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
+  if (!valid.ok) return asTransitionRejection(valid)
   switch (event) {
     case 'start-edit': return createMachineUpdate(change(state, { editing: true }), editing ? [] : [{ type: 'focus-input' }])
     case 'cancel': return createMachineUpdate(change(state, { draft: value, editing: false }), editing ? [{ type: 'focus-preview' }] : [])

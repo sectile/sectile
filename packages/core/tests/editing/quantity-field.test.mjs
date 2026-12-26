@@ -349,7 +349,7 @@ function create(options) {
   return createQuantityFieldController(options, {
     toEvent: () => null,
     toEffect: (command) => command,
-    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'The key means nothing here.' }),
+    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'The key means nothing here.' }),
   })
 }
 

@@ -485,7 +485,7 @@ test('LayerStack rejects oversized inputs before ID reads or materialization', (
     assert.deepEqual(result.error.details, { size, maxItems: limit })
     assert.equal(reads, 0)
     const transition = applyLayerStackEvent({ layers: input }, { type: 'dismiss-top', reason: 'escape' })
-    assert.equal(transition.error.class, 'transition-rejection')
+    assert.equal(transition.error.class, 'resource-rejection')
     assert.equal(transition.error.code, result.error.code)
     assert.equal(reads, 0)
   }
@@ -569,19 +569,17 @@ test('LayerStack provenance never trusts frozen foreign states or mutable layer 
   for (const closeKind of ['ignored', 'close', 'dismiss']) {
     const retained = { id: 'retained', parentID: null, mode: 'tooltip', dismissOnEscape: false, dismissOnInteractOutside: true }
     const foreign = Object.freeze({ layers: [retained] })
-    let next = foreign
-    if (closeKind === 'ignored') {
-      assert.equal(applyLayerStackEvent(foreign, ignored).value.state, foreign)
-    } else {
+    if (closeKind !== 'ignored') {
       foreign.layers.push({ id: 'removed', parentID: null, mode: 'non-modal', dismissOnEscape: true, dismissOnInteractOutside: true })
-      const result = applyLayerStackEvent(foreign, closeKind === 'close' ? { type: 'close-layer', id: 'removed' } : ignored)
-      assert.equal(result.ok, true)
-      next = result.value.state
-      assert.equal(next.layers[0], retained)
     }
-    assert.equal(applyLayerStackEvent(next, ignored).ok, true)
+    const result = applyLayerStackEvent(foreign, closeKind === 'close' ? { type: 'close-layer', id: 'removed' } : ignored)
+    assert.equal(result.ok, true)
+    const next = result.value.state
+    assert.notEqual(next.layers[0], retained, 'a layer that its holder may still change is copied')
     retained.mode = 'invalid'
-    assert.equal(applyLayerStackEvent(next, ignored).error.code, 'layer-mode-invalid')
+    assert.equal(next.layers[0].mode, 'tooltip')
+    assert.equal(applyLayerStackEvent(next, ignored).value.state, next)
+    assert.equal(applyLayerStackEvent(foreign, ignored).error.code, 'layer-mode-invalid')
   }
 })
 

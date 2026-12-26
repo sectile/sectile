@@ -31,9 +31,9 @@ test('finite geometry factories preserve fractional and negative coordinates', (
   assert.deepEqual(createRect({ x: -5, y: -4, width: 10, height: 8 }), { x: -5, y: -4, width: 10, height: 8 })
   assert.deepEqual(createInsets({ top: 1, left: 2 }), { top: 1, right: 0, bottom: 0, left: 2 })
   for (const value of [Number.NaN, Number.POSITIVE_INFINITY]) {
-    assert.equal(tryCreateRect({ x: value, y: 0, width: 1, height: 1 }).error.code, 'invalid-boundary')
+    assert.equal(tryCreateRect({ x: value, y: 0, width: 1, height: 1 }).error.code, 'invalid-geometry')
   }
-  assert.equal(tryCreateRect({ x: 0, y: 0, width: -1, height: 1 }).error.code, 'invalid-boundary')
+  assert.equal(tryCreateRect({ x: 0, y: 0, width: -1, height: 1 }).error.code, 'invalid-geometry')
 })
 
 test('ISSUE-087: finite geometry factories retain the scalar observation they validate', () => {
@@ -99,13 +99,13 @@ test('ISSUE-082: derived rectangle algebra rejects non-finite output without shr
     () => boundsOfRects([endpointOverflow]),
     () => intersectRects(endpointOverflow, endpointOverflow),
   ]) {
-    assert.throws(derive, { code: 'invalid-boundary' })
+    assert.throws(derive, { code: 'invalid-geometry' })
   }
 
   const farLeft = createRect({ x: -1e308, y: 0, width: 1, height: 1 })
   const farRight = createRect({ x: 1e308, y: 0, width: 1, height: 1 })
-  assert.throws(() => boundRects(farLeft, farRight), { code: 'invalid-boundary' })
-  assert.throws(() => boundsOfRects([farLeft, farRight]), { code: 'invalid-boundary' })
+  assert.throws(() => boundRects(farLeft, farRight), { code: 'invalid-geometry' })
+  assert.throws(() => boundsOfRects([farLeft, farRight]), { code: 'invalid-geometry' })
 
   const halfMaximum = Number.MAX_VALUE / 2
   const left = createRect({ x: 0, y: 0, width: halfMaximum, height: 1 })
@@ -122,6 +122,9 @@ test('inset, outset, overflow, clamp, alignment, and delta are deterministic', (
   const insets = createInsets({ top: 2, right: 3, bottom: 4, left: 5 })
   assert.deepEqual(insetRect(rect, insets), { x: -5, y: 7, width: 92, height: 44 })
   assert.deepEqual(outsetRect(insetRect(rect, insets), insets), rect)
+  const huge = createRect({ x: 0, y: 0, width: Number.MAX_VALUE, height: 1 })
+  assert.throws(() => outsetRect(huge, createInsets(Number.MAX_VALUE)), { code: 'invalid-geometry' })
+  assert.throws(() => alignRect(huge, { width: 1, height: 1 }, 'right', 'start', Number.MAX_VALUE), { code: 'invalid-geometry' })
   assert.deepEqual(rectOverflow({ x: -5, y: 95, width: 20, height: 20 }, { x: 0, y: 0, width: 100, height: 100 }), {
     top: 0, right: 0, bottom: 15, left: 5, total: 20, maximum: 15,
   })
@@ -132,7 +135,7 @@ test('inset, outset, overflow, clamp, alignment, and delta are deterministic', (
 
 test('bounds enforce explicit input ceilings', () => {
   assert.throws(() => boundsOfRects([rectAt(0)], { maxRects: 0 }), { code: 'item-ceiling-exceeded' })
-  assert.throws(() => boundsOfRects([rectAt(0)], { maxRects: Number.NaN }), { code: 'invalid-boundary' })
+  assert.throws(() => boundsOfRects([rectAt(0)], { maxRects: Number.NaN }), { code: 'invalid-geometry' })
 })
 
 test('nearest rectangle clamping preserves covering positions and moves only to the nearest feasible edge', () => {

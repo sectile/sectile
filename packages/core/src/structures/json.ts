@@ -216,7 +216,7 @@ function resolveOptions(input: JSONDataOptions): JSONDataResult<JSONDataOptions>
       const field = inputDescriptor(input, key)
       if (!field.enumerable || !Object.hasOwn(field, 'value')) return invalid()
       if (key === 'limits') limits = field.value
-      else {
+      else if (field.value !== undefined) {
         if (field.value !== 'allow' && field.value !== 'reject') return invalid()
         prototypeKeys = field.value
       }

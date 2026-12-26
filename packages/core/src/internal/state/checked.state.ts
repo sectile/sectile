@@ -1,6 +1,6 @@
 import { unwrap } from '../../result.js'
 import type { Result } from '../../shared.js'
-import { fail, ok } from '../kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from '../kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from '../kernel/machine.js'
 
 export type CheckedValue = boolean | 'mixed'
@@ -21,10 +21,10 @@ export function tryCreateCheckedState(value: CheckedValue = false, policies: Che
 }
 export function applyCheckedEvent(state: CheckedState, event: CheckedEvent, policies: CheckedPolicies = {}): Result<MachineUpdate<CheckedState, CheckedCommand>> {
   const validState = tryCreateCheckedState(state.checked, policies)
-  if (!validState.ok) return { ok: false, error: { ...validState.error, class: 'transition-rejection' } }
+  if (!validState.ok) return asTransitionRejection(validState)
   let next: CheckedValue | null = null
   if (event === 'toggle') next = state.checked === 'mixed' ? (policies.mixedToggle ?? true) : !state.checked
-  else if (typeof event === 'object' && event.type === 'set-checked' && valid(event.checked)) next = event.checked
+  else if (typeof event === 'object' && event?.type === 'set-checked' && valid(event.checked)) next = event.checked
   if (next === null || (next === 'mixed' && policies.allowMixed === false)) {
     return fail('transition-rejection', 'invalid-checked-event', 'Checked event is not permitted by the checked policy.')
   }

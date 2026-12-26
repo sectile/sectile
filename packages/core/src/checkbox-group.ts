@@ -32,6 +32,8 @@ export type CheckboxGroupEvent<ID extends StableID = StableID> =
   | { readonly type: 'toggle'; readonly id: ID }
 export type CheckboxGroupCommand<ID extends StableID = StableID> =
   Extract<ListboxCommand<ID>, { readonly type: 'focus' }>
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type CheckboxGroupState<ID extends StableID = StableID> = ListboxState<ID>
 export type CheckboxGroupStateInput<ID extends StableID = StableID> = ListboxStateInput<ID>
 export type CheckboxGroupPolicies<ID extends StableID = StableID> =
@@ -42,23 +44,23 @@ export type CheckboxGroupUpdate<ID extends StableID = StableID> =
 
 export function createCheckboxGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: CheckboxGroupStateInput<ID> = {},
+  input: CheckboxGroupStateInput<NoInfer<ID>> = {},
 ): CheckboxGroupState<ID> {
   return unwrap(tryCreateCheckboxGroupState(domain, input))
 }
 
 export function tryCreateCheckboxGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: CheckboxGroupStateInput<ID> = {},
+  input: CheckboxGroupStateInput<NoInfer<ID>> = {},
 ): Result<CheckboxGroupState<ID>> {
   return tryCreateListboxState(domain, input, 'multiple')
 }
 
 export function applyCheckboxGroupEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: CheckboxGroupState<ID>,
-  event: CheckboxGroupEvent<ID>,
-  policies: CheckboxGroupPolicies<ID> = {},
+  state: CheckboxGroupState<NoInfer<ID>>,
+  event: CheckboxGroupEvent<NoInfer<ID>>,
+  policies: CheckboxGroupPolicies<NoInfer<ID>> = {},
 ): Result<CheckboxGroupUpdate<ID>> {
   if (!isCheckboxGroupEvent<ID>(event)) {
     return fail('transition-rejection', 'invalid-checkbox-group-event', 'Checkbox group event is not part of the accepted vocabulary.', { event })

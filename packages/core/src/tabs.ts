@@ -24,6 +24,8 @@ import {
 export type TabsActivationMode = 'manual' | 'automatic'
 export type TabsEvent<ID extends StableID = StableID> = LinearChoiceEvent<ID>
 export type TabsCommand<ID extends StableID = StableID> = LinearChoiceCommand<ID>
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type TabsState<ID extends StableID = StableID> = LinearChoiceState<ID>
 export type TabsStateInput<ID extends StableID = StableID> = LinearChoiceStateInput<ID>
 export type TabsUpdate<ID extends StableID = StableID> = LinearChoiceUpdate<ID>
@@ -37,23 +39,23 @@ export interface TabsPolicies<ID extends StableID = StableID>
 
 export function createTabsState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: TabsStateInput<ID> = {},
+  input: TabsStateInput<NoInfer<ID>> = {},
 ): TabsState<ID> {
   return unwrap(tryCreateTabsState(domain, input))
 }
 
 export function tryCreateTabsState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: TabsStateInput<ID> = {},
+  input: TabsStateInput<NoInfer<ID>> = {},
 ): Result<TabsState<ID>> {
   return createLinearChoiceState(domain, input)
 }
 
 export function applyTabsEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: TabsState<ID>,
-  event: TabsEvent<ID>,
-  policies: TabsPolicies<ID> = {},
+  state: TabsState<NoInfer<ID>>,
+  event: TabsEvent<NoInfer<ID>>,
+  policies: TabsPolicies<NoInfer<ID>> = {},
 ): Result<TabsUpdate<ID>> {
   const activation = policies.activation ?? 'manual'
   if (activation !== 'manual' && activation !== 'automatic') {

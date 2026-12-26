@@ -1,8 +1,8 @@
 import { unwrap } from '../../result.js'
-import type { BoundaryPolicy, Result, SectileError, StableID } from '../../shared.js'
+import type { BoundaryPolicy, Result, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
-import { bindCanonicalState, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
-import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
+import { adoptState, asTransitionRejection, bindCanonicalState, fail, isStableID, ok } from '../kernel/foundation.js'
+import { findEligibleFromEdge, movementTarget } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { createCursorState, type CursorState } from '../state/cursor.state.js'
 
@@ -63,14 +63,13 @@ export function tryCreateLinearActionState<ID extends StableID>(
 
 export function applyLinearActionEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: LinearActionState<ID>,
+  given: LinearActionState<ID>,
   event: LinearActionEvent<ID>,
   policies: LinearActionPolicies<ID> = {},
 ): Result<LinearActionUpdate<ID>> {
-  const stateError = hasCanonicalState(domain, state)
-    ? null
-    : validateState(domain, state)
-  if (stateError !== null) return { ok: false, error: stateError }
+  const adopted = adoptState(domain, given, () => tryCreateLinearActionState(domain, { current: given.cursor.current }))
+  if (!adopted.ok) return adopted
+  const state = adopted.value
   if (!isLinearActionEvent(event)) {
     return fail(
       'transition-rejection',
@@ -110,24 +109,11 @@ export function applyLinearActionEvent<ID extends StableID>(
     return typeof event === 'object' && event.type === 'focus' ? focus(domain, state, id) : invoke(domain, state, id)
   }
   const direction = event === 'next' || event === 'first' ? 1 : -1
-  const eligible = policies.eligible ?? (() => true)
-  let target: ID | null
-  if (event === 'first' || event === 'last' || state.cursor.current === null) {
-    const edge = findEligibleFromEdge(domain, direction, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
-    if (!edge.ok) return edge
-    target = edge.value
-  } else {
-    const movement = domain.move(state.cursor.current, direction, boundary, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
-    if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
-    target = movement.kind === 'found' ? movement.id : null
-  }
-  return target === null ? createMachineUpdate(state) : focus(domain, state, target)
+  const target = event === 'first' || event === 'last' || state.cursor.current === null
+    ? asTransitionRejection(findEligibleFromEdge(domain, direction, policies))
+    : movementTarget(domain.move(state.cursor.current, direction, boundary, policies))
+  if (!target.ok) return target
+  return target.value === null ? createMachineUpdate(state) : focus(domain, state, target.value)
 }
 
 function focus<ID extends StableID>(domain: Sequence<ID>, state: LinearActionState<ID>, id: ID): Result<LinearActionUpdate<ID>> {
@@ -145,19 +131,6 @@ function moveTo<ID extends StableID>(domain: Sequence<ID>, state: LinearActionSt
 
 function linearActionState<ID extends StableID>(domain: Sequence<ID>, current: ID | null): LinearActionState<ID> {
   return bindCanonicalState(domain, Object.freeze({ cursor: createCursorState(current) }))
-}
-
-function validateState<ID extends StableID>(
-  domain: Sequence<ID>,
-  state: LinearActionState<ID>,
-): SectileError | null {
-  return state.cursor.current === null || domain.contains(state.cursor.current)
-    ? null
-    : {
-        class: 'transition-rejection',
-        code: 'linear-action-cursor-outside-domain',
-        message: 'Linear action cursor must exist in the sequence domain.',
-      }
 }
 
 function isLinearActionEvent(value: unknown): value is LinearActionEvent {

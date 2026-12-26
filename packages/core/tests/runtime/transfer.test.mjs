@@ -247,7 +247,7 @@ const HOST = {
       : inList(side, ({ down: 'next', space: 'toggle', enter: 'activate', escape: 'clear' })[input]),
   toEffect: (command) => command,
   toText: ({ input }) => input.length === 1 ? input : null,
-  unsupported: ({ input }, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: ({ input }, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
 }
 const VALUES = ['nodes', 'sourceValue', 'targetValue', 'sourceHighlightedValue', 'targetHighlightedValue']
 const upper = (name) => `${name[0].toUpperCase()}${name.slice(1)}`
@@ -391,7 +391,7 @@ test('a disabled or read-only transfer refuses by the rules of every control', (
   assert.equal(controller.canMove({ type: 'move', from: 'source' }), false)
   assert.equal(controller.handleEvent({ type: 'move', from: 'source' }).error.code, 'interaction-read-only')
   assert.equal(controller.handleKeyboardInput('source', 'space').error.code, 'interaction-read-only')
-  assert.equal(controller.handleKeyboardInput('source', 'escape').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('source', 'escape').error.code, 'unsupported-key')
   assert.equal(controller.handleKeyboardInput('source', 'down').ok, true)
   assert.equal(controller.available('a'), true)
   said()
@@ -418,10 +418,10 @@ test('an item that is disabled where the person is keeps the transfer usable', (
 
 test('Escape clears a choice and is left to what is around when there is none', () => {
   const { controller, state } = traced({ defaultSourceValue: ['a'], disabledItems: ['b'] })
-  assert.equal(controller.handleKeyboardInput('target', 'escape').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('target', 'escape').error.code, 'unsupported-key')
   assert.equal(controller.handleKeyboardInput('source', 'escape').ok, true)
   assert.deepEqual(state()[0][1], [])
-  assert.equal(controller.handleKeyboardInput('source', 'escape').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('source', 'escape').error.code, 'unsupported-key')
 })
 
 test('letters find an item of the list that they are typed in', () => {

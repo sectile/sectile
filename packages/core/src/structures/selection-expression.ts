@@ -50,7 +50,7 @@ export function tryCreateSelectionExpression<ID extends StableID>(
   }
   const limits = tryLimits(options)
   if (!limits.ok) return limits
-  if (!Array.isArray(exceptions)) return fail('construction', 'invalid-boundary', 'Selection exceptions must be an array.')
+  if (!Array.isArray(exceptions)) return fail('construction', 'invalid-id-list', 'Selection exceptions must be an array.')
   if (exceptions.length > limits.value.maxExceptions) return exceptionCeilingFailure(exceptions.length, limits.value.maxExceptions)
   const validated = validateUniqueIDs(exceptions, limits.value.maxIDCodeUnits)
   if (!validated.ok) return validated
@@ -90,7 +90,6 @@ export function unionSelectionExpressions<ID extends StableID>(
   right: SelectionExpression<ID>,
   options: SelectionExpressionOptions = {},
 ): SelectionExpression<ID> {
-  if (left === right) return left
   if (left.kind === 'explicit' && right.kind === 'explicit') return algebraResult('explicit', merge(left.exceptions, right.exceptions, 'union'), left, right, options)
   if (left.kind === 'explicit') return algebraResult('complement', merge(right.exceptions, left.exceptions, 'subtract'), left, right, options)
   if (right.kind === 'explicit') return algebraResult('complement', merge(left.exceptions, right.exceptions, 'subtract'), left, right, options)
@@ -102,7 +101,6 @@ export function intersectSelectionExpressions<ID extends StableID>(
   right: SelectionExpression<ID>,
   options: SelectionExpressionOptions = {},
 ): SelectionExpression<ID> {
-  if (left === right) return left
   if (left.kind === 'explicit' && right.kind === 'explicit') return algebraResult('explicit', merge(left.exceptions, right.exceptions, 'intersect'), left, right, options)
   if (left.kind === 'explicit') return algebraResult('explicit', merge(left.exceptions, right.exceptions, 'subtract'), left, right, options)
   if (right.kind === 'explicit') return algebraResult('explicit', merge(right.exceptions, left.exceptions, 'subtract'), left, right, options)
@@ -114,7 +112,6 @@ export function subtractSelectionExpressions<ID extends StableID>(
   right: SelectionExpression<ID>,
   options: SelectionExpressionOptions = {},
 ): SelectionExpression<ID> {
-  if (left === right) return createSelectionExpression('explicit', [], limitsFor(left, right, options))
   if (left.kind === 'explicit' && right.kind === 'explicit') return algebraResult('explicit', merge(left.exceptions, right.exceptions, 'subtract'), left, right, options)
   if (left.kind === 'explicit') return algebraResult('explicit', merge(left.exceptions, right.exceptions, 'intersect'), left, right, options)
   if (right.kind === 'explicit') return algebraResult('complement', merge(left.exceptions, right.exceptions, 'union'), left, right, options)
@@ -139,17 +136,34 @@ function setSelectionMembership<ID extends StableID>(
   const limits = unwrap(tryLimits(limitsFor(expression, undefined, options)))
   const idError = validateStableID(id, limits.maxIDCodeUnits)
   if (idError !== null) return unwrap({ ok: false, error: idError })
-  if (expression.contains(id) === selected) return expression
-  const shouldBeException = expression.kind === 'explicit' ? selected : !selected
-  const index = expression.exceptions.indexOf(id)
   const next = [...expression.exceptions]
-  if (shouldBeException) {
-    if (next.length >= limits.maxExceptions) return unwrap(exceptionCeilingFailure(next.length + 1, limits.maxExceptions))
-    next.push(id)
-  } else {
-    next.splice(index, 1)
+  if (expression.contains(id) !== selected) {
+    if (expression.kind === 'explicit' ? selected : !selected) next.push(id)
+    else next.splice(expression.exceptions.indexOf(id), 1)
   }
-  return createCanonicalExpression(expression.kind, next, limits)
+  return limitedExpression(expression.kind, next, limits, [expression])
+}
+
+/** The expression of these exceptions under the limits in force. An operand that already is just that comes back itself. */
+function limitedExpression<ID extends StableID>(
+  kind: SelectionExpressionKind,
+  exceptions: ID[],
+  limits: SelectionLimits,
+  operands: readonly SelectionExpression<ID>[],
+): SelectionExpression<ID> {
+  if (exceptions.length > limits.maxExceptions) return unwrap(exceptionCeilingFailure(exceptions.length, limits.maxExceptions))
+  // Every ID was checked against the limit of the operand that brought it, so only a lower limit needs another look.
+  if (operands.some(({ maxIDCodeUnits }) => limits.maxIDCodeUnits < maxIDCodeUnits)) {
+    for (const id of exceptions) {
+      const error = validateStableID(id, limits.maxIDCodeUnits)
+      if (error !== null) return unwrap({ ok: false, error })
+    }
+  }
+  for (const operand of operands) {
+    if (operand.kind === kind && operand.maxExceptions === limits.maxExceptions && operand.maxIDCodeUnits === limits.maxIDCodeUnits
+      && sameIDs(exceptions, operand.exceptions)) return operand
+  }
+  return createCanonicalExpression(kind, exceptions, limits)
 }
 
 interface SelectionLimits {
@@ -201,11 +215,7 @@ function algebraResult<ID extends StableID>(
   right: SelectionExpression<ID>,
   options: SelectionExpressionOptions,
 ): SelectionExpression<ID> {
-  if (kind === left.kind && sameIDs(exceptions, left.exceptions)) return left
-  if (kind === right.kind && sameIDs(exceptions, right.exceptions)) return right
-  const limits = unwrap(tryLimits(limitsFor(left, right, options)))
-  if (exceptions.length > limits.maxExceptions) return unwrap(exceptionCeilingFailure(exceptions.length, limits.maxExceptions))
-  return createCanonicalExpression(kind, exceptions, limits)
+  return limitedExpression(kind, exceptions, unwrap(tryLimits(limitsFor(left, right, options))), [left, right])
 }
 
 function merge<ID extends StableID>(left: readonly ID[], right: readonly ID[], operation: 'union' | 'intersect' | 'subtract'): ID[] {

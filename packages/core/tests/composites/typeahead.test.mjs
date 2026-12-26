@@ -121,6 +121,8 @@ test('a typed text leads to the item that the rule names, from every place in ev
     }
   }
   assert.ok(cases > 9_000)
+  // No text leads nowhere, although every name begins with it.
+  assert.equal(unwrap(findTypeaheadMatch('', { items: createSequence(names), current: 'a' }, { textValue: (id) => id, matches: () => true })), null)
 })
 
 test('the same letter finds the names that begin with all of them first, and goes round when there is none', () => {
@@ -201,7 +203,7 @@ const host = {
   toEvent: (input) => ({ ' ': 'toggle', down: 'next' })[input] ?? null,
   toEffect: (command) => command,
   toText: (input) => (input.length === 1 ? input : null),
-  unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'No such key.' }),
+  unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'No such key.' }),
 }
 const treeHost = { ...host, toEvent: (input) => ({ ' ': 'toggle-select', down: 'next' })[input] ?? null }
 const nodes = ['Fruit', 'New Pear', 'New Plum', 'Root', 'Vine'].map((id) => ({ id, parentID: id.startsWith('New') ? 'Fruit' : null }))

@@ -1,5 +1,5 @@
 import { createSemanticController, type SemanticController } from './adapter-runtime.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { unwrap } from './result.js'
 import type { Result } from './shared.js'
@@ -81,7 +81,7 @@ export function applyTimerEvent(state: TimerState, event: TimerEvent, policies: 
       ? update(state, tryCreateTimerState(policies, valueMs, event === 'toggle' ? !running : event !== 'pause'))
       : fail('transition-rejection', 'invalid-timer-event', 'Timer event must be an action or a time that passed.', { event })
   }
-  if (event.type !== 'tick') {
+  if (event?.type !== 'tick') {
     return fail('transition-rejection', 'invalid-timer-event', 'Timer event must be an action or a time that passed.', { event })
   }
   if (!isTime(event.elapsedMs)) {
@@ -191,7 +191,7 @@ function invalidValue(): Result<never> {
 
 /** The update to the next state, which stays the same one when nothing changes. */
 function update(state: TimerState, next: Result<TimerState>, commands: readonly TimerCommand[] = []): Result<TimerUpdate> {
-  if (!next.ok) return { ok: false, error: { ...next.error, class: 'transition-rejection' } }
+  if (!next.ok) return asTransitionRejection(next)
   const { valueMs, running, completed } = next.value
   const same = valueMs === state.valueMs && running === state.running && completed === state.completed
   return createMachineUpdate(same ? state : next.value, commands)

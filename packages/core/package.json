@@ -41,20 +41,10 @@
       "import": "./dist/structures/range.js",
       "default": "./dist/structures/range.js"
     },
-    "./index-span": {
-      "types": "./dist/structures/index-span.d.ts",
-      "import": "./dist/structures/index-span.js",
-      "default": "./dist/structures/index-span.js"
-    },
     "./selection-expression": {
       "types": "./dist/structures/selection-expression.d.ts",
       "import": "./dist/structures/selection-expression.js",
       "default": "./dist/structures/selection-expression.js"
-    },
-    "./metric-index": {
-      "types": "./dist/structures/metric-index.d.ts",
-      "import": "./dist/structures/metric-index.js",
-      "default": "./dist/structures/metric-index.js"
     },
     "./geometry": {
       "types": "./dist/structures/geometry.d.ts",
@@ -431,7 +421,7 @@
     "check:public-api": "node scripts/check-public-api.mjs",
     "check:api-stability": "node scripts/check-api-stability.mjs",
     "check:semantic-api": "node scripts/check-semantic-api.mjs",
-    "check:laws": "node scripts/check-law-coverage.mjs",
+    "check:laws": "sectile-check-laws",
     "check:naming": "node scripts/check-acronym-casing.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:dist-boundary": "node scripts/check-dist-platform-boundary.mjs",

@@ -12,6 +12,7 @@ export {
 export {
   createMenuModel as createNavigationMenuModel,
   tryCreateMenuModel as tryCreateNavigationMenuModel,
+  type CursorState,
   type MenuModel as NavigationMenuModel,
 } from './menu.js'
 export type { TreeNodeInput as NavigationMenuItemDefinition } from './structures/tree.js'

@@ -25,7 +25,7 @@ import {
   type DecimalRounding,
   type ExactDecimal,
 } from './internal/kernel/decimal.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import type { NumberFieldEvent } from './number-field.js'
 import {
@@ -348,7 +348,7 @@ function isChange(event: QuantityFieldEvent): event is QuantityChange {
 
 function transition(rules: QuantityRules, state: QuantityFieldState, event: QuantityFieldEvent): Result<QuantityFieldUpdate> {
   const created = createState(rules, state)
-  if (!created.ok) return { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  if (!created.ok) return asTransitionRejection(created)
   const current = change(state, created.value), { quantity: held, displayUnit, inputState } = current
   if (typeof event === 'object' && event?.type === 'text') {
     const edited = applyTextEvent(inputState, event.event)

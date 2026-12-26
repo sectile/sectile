@@ -1,4 +1,3 @@
-/* Law evidence: RNG-01 RNG-02 RNG-03 RNG-04 RNG-05 RNG-06 RNG-07 RNG-08 RNG-09 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createBoundedRange, createRange, tryCreateBoundedRange, tryCreateRange } from '../../.verification-dist/structures/range.js'
@@ -47,7 +46,13 @@ test('range construction rejects ceilings and count before reading decimal input
   assert.equal(bounded.error.code, 'invalid-max-count')
 })
 
-test('RNG-01,07,08: tick/value and ratio observations are exact inverses', () => {
+/** Both classes of a range, each made of the same three values. */
+const RANGES = {
+  reference: (origin, step, count) => new ReferenceRange(origin, step, count),
+  shipped: (origin, step, count) => createRange({ origin, step, count }),
+}
+
+for (const [name, create] of Object.entries(RANGES)) test(`RNG-01,07,08: tick/value and ratio observations of a ${name} range are exact inverses`, () => {
   const configurations = [
     ['0', '1', 12],
     ['-3.25', '0.25', 24],
@@ -56,7 +61,13 @@ test('RNG-01,07,08: tick/value and ratio observations are exact inverses', () =>
   ]
   let cases = 0
   for (const [origin, step, count] of configurations) {
-    const model = new ReferenceRange(origin, step, count)
+    const model = create(origin, step, count)
+    assert.deepEqual(model.ratioOfTick(0), { numerator: 0n, denominator: 1n })
+    assert.deepEqual(model.ratioOfTick(count), { numerator: 1n, denominator: 1n })
+    for (const outside of [-1, count + 1, 0.5]) {
+      assert.equal(model.valueAt(outside), null)
+      assert.equal(model.ratioOfTick(outside), null)
+    }
     for (let tick = 0; tick <= count; tick += 1) {
       const value = model.valueAt(tick)
       assert.equal(model.tickOf(value), tick)
@@ -70,24 +81,28 @@ test('RNG-01,07,08: tick/value and ratio observations are exact inverses', () =>
   assert.equal(cases, 65)
 })
 
-test('RNG-02..06: clamp and snap are closed, idempotent, monotone, and use explicit ties', () => {
-  const model = new ReferenceRange('-1', '0.5', 8)
-  const samples = ['-10', '-1', '-0.75', '-0.5', '0.25', '1', '3', '10']
-  for (const tie of ['lower', 'upper', 'even-tick']) {
+for (const [name, create] of Object.entries(RANGES)) test(`RNG-02..06: clamp and snap of a ${name} range are closed, idempotent, monotone, and use explicit ties`, () => {
+  const model = create('-1', '0.5', 8)
+  const samples = ['-10', '-1', '-0.75', '-0.5', '-0.25', '0.25', '0.3', '1', '3', '10']
+  assert.deepEqual(samples.map((sample) => model.clamp(sample)), ['-1', '-1', '-0.75', '-0.5', '-0.25', '0.25', '0.3', '1', '3', '3'])
+  const snaps = {
+    'lower': ['-1', '-1', '-1', '-0.5', '-0.5', '0', '0.5', '1', '3', '3'],
+    'upper': ['-1', '-1', '-0.5', '-0.5', '0', '0.5', '0.5', '1', '3', '3'],
+    'even-tick': ['-1', '-1', '-1', '-0.5', '0', '0', '0.5', '1', '3', '3'],
+  }
+  for (const [tie, expected] of Object.entries(snaps)) {
     let previous = null
-    for (const sample of samples) {
+    samples.forEach((sample, index) => {
       const clamped = model.clamp(sample)
       assert.equal(model.clamp(clamped), clamped)
       const snapped = model.snap(sample, tie)
+      assert.equal(snapped, expected[index])
       assert.notEqual(model.tickOf(snapped), null)
       assert.equal(model.snap(snapped, tie), snapped)
       if (previous !== null) assert.ok(Number(snapped) >= Number(previous))
       previous = snapped
-    }
+    })
   }
-  assert.equal(model.snap('-0.75', 'lower'), '-1')
-  assert.equal(model.snap('-0.75', 'upper'), '-0.5')
-  assert.equal(model.snap('-0.25', 'even-tick'), '0')
 })
 
 test('RNG-02..06: the nearest tick of a text and of a position agree with a search over all ticks', () => {

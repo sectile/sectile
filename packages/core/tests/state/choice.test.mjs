@@ -73,6 +73,15 @@ test('an owner step refuses what is not in the items and leaves the state alone'
   assert.equal(synchronizeChoiceState(domain, state, { selected: ['i1'] }).value, state)
 })
 
+test('a control that now takes one item refuses the several that its owner still holds', () => {
+  const domain = createSequence(ids)
+  const several = createListboxState(domain, { selected: ['i0', 'i1'] }, 'multiple')
+  const policies = { selectionMode: 'single' }
+  assert.equal(synchronizeChoiceState(domain, several, {}, policies).error.code, 'invalid-selection-cardinality')
+  assert.equal(synchronizeChoiceState(domain, several, { selected: ['i0', 'i1'] }, policies).error.code, 'invalid-selection-cardinality')
+  assert.deepEqual(unwrap(synchronizeChoiceState(domain, several, { selected: ['i1'] }, policies)).selection.selected, ['i1'])
+})
+
 test('a proposal changes only the parts that the owner does not hold', () => {
   const domain = createSequence(ids)
   const previous = createListboxState(domain, { selected: ['i0'], current: 'i0' })

@@ -206,7 +206,7 @@ export function clearEligibleSelection<ID extends StableID>(
   const indexes: number[] = []
   for (let position = 0; position < canonical.selected.length; position += 1) {
     const id = canonical.selected[position]!
-    if (eligible(id)) continue
+    if (eligible(id) !== false) continue
     selected.push(id)
     indexes.push(canonical.indexes[position]!)
   }

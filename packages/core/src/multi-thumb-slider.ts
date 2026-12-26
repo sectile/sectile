@@ -1,7 +1,7 @@
 import type { InteractionIntent, InteractionStateInput } from './interaction.js'
 import { isTick, moveTick } from './internal/composites/slider.composite.js'
 import { sameDecimal } from './internal/kernel/bounded-scalar.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { createCursorState, reconcileCursor, type CursorState } from './internal/state/cursor.state.js'
 import {
@@ -15,6 +15,7 @@ import type { Result, StableID } from './shared.js'
 import { tryCreateBoundedRange, type BoundedRangeInput, type QuantizedRange } from './structures/range.js'
 import { tryCreateSequence, type Sequence } from './structures/sequence.js'
 
+export type { CursorState } from './internal/state/cursor.state.js'
 export interface MultiThumbSliderState<ID extends StableID = StableID> {
   readonly cursor: CursorState<ID>
   /** The value of each thumb as decimal text, in the order of the thumbs. */
@@ -75,7 +76,7 @@ export function createMultiThumbSliderState<ID extends StableID>(
   thumbs: Sequence<ID>,
   range: QuantizedRange,
   values: readonly string[],
-  current: ID | null = null,
+  current: NoInfer<ID> | null = null,
   policies: MultiThumbSliderPolicies = {},
 ): MultiThumbSliderState<ID> {
   return unwrap(tryCreateMultiThumbSliderState(thumbs, range, values, current, policies))
@@ -85,7 +86,7 @@ export function tryCreateMultiThumbSliderState<ID extends StableID>(
   thumbs: Sequence<ID>,
   range: QuantizedRange,
   values: readonly string[],
-  current: ID | null = null,
+  current: NoInfer<ID> | null = null,
   policies: MultiThumbSliderPolicies = {},
 ): Result<MultiThumbSliderState<ID>> {
   const ticks = tryReadTicks(thumbs, range, values, policies)
@@ -98,13 +99,13 @@ export function tryCreateMultiThumbSliderState<ID extends StableID>(
 export function applyMultiThumbSliderEvent<ID extends StableID>(
   thumbs: Sequence<ID>,
   range: QuantizedRange,
-  state: MultiThumbSliderState<ID>,
-  event: MultiThumbSliderEvent<ID>,
+  state: MultiThumbSliderState<NoInfer<ID>>,
+  event: MultiThumbSliderEvent<NoInfer<ID>>,
   policies: MultiThumbSliderPolicies = {},
 ): Result<MultiThumbSliderUpdate<ID>> {
   const { cursor: { current }, values } = state
   const read = tryReadTicks(thumbs, range, values, policies)
-  if (!read.ok) return { ok: false, error: { ...read.error, class: 'transition-rejection' } }
+  if (!read.ok) return asTransitionRejection(read)
   if (current !== null && !thumbs.contains(current)) {
     return fail('transition-rejection', 'multi-thumb-cursor-outside-domain', 'Active thumb must exist.', { current })
   }

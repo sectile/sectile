@@ -371,7 +371,7 @@ test('a field checks its policies once, before anybody types', () => {
 test('the draft can be read without committing it, and Escape is only for a draft', () => {
   const field = control({ defaultValue: '5', policies: { max: '10', evaluator: createCalculatorExpression() } })
   assert.deepEqual([field.readDraft(), field.getValueText()], [null, '5'])
-  assert.equal(field.handleKeyboardInput('Escape').error?.code, 'unsupported-dom-key')
+  assert.equal(field.handleKeyboardInput('Escape').error?.code, 'unsupported-key')
   field.type('20+1')
   assert.deepEqual([unwrap(field.readDraft()), field.getValueText()], ['21', '5'])
   field.type('')
@@ -386,7 +386,7 @@ function create(options) {
   return createNumberFieldController(options, {
     toEvent: (key) => key === 'Escape' ? 'cancel' : key === 'Enter' ? 'commit' : null,
     toEffect: (command) => command,
-    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: 'The key means nothing here.' }),
+    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: 'The key means nothing here.' }),
   })
 }
 

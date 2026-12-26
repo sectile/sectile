@@ -4,10 +4,15 @@ import type { CoreErrorCode } from './error-code.js'
 
 export type StableID = string | number
 
+/** What kind of failure an error is. A limit that is reached stays a `resource-rejection` inside a transition too. */
 export type ErrorClass =
+  /** A value or an option from which nothing can be made. */
   | 'construction'
+  /** An event, a state or a policy that a transition refuses. The state stays as it was. */
   | 'transition-rejection'
+  /** A limit that was reached. */
   | 'resource-rejection'
+  /** A defect of the library or of something that was plugged into it. */
   | 'internal-invariant'
 
 export interface SectileError<Code extends string = CoreErrorCode> {
@@ -44,7 +49,8 @@ export type MoveResult<ID extends StableID> =
   | { readonly kind: 'found'; readonly id: ID; readonly scanned: number }
   | { readonly kind: 'none'; readonly scanned: number }
   | {
-      readonly kind: 'resource-rejected'
+      /** The movement was refused: its arguments are wrong, or it reached `maxScan`. The class of the error tells which. */
+      readonly kind: 'rejected'
       readonly scanned: number
       readonly error: SectileError
     }

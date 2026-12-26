@@ -11,7 +11,7 @@ import { sameStableIDOrder } from './identity.js'
 import type { InteractionState, InteractionStateInput } from './interaction.js'
 import { createCursorState, remainingItem, type CursorState } from './internal/state/cursor.state.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createOwnedController, type ControlHost, type OwnedController } from './owned-controller.js'
 import { unwrap } from './result.js'
 import type { RevisionSnapshot } from './revision.js'
@@ -26,6 +26,7 @@ export interface FeedWindowMetadata {
   readonly total?: number | null
 }
 
+export type { CursorState } from './internal/state/cursor.state.js'
 export interface FeedState<ID extends StableID = StableID> {
   readonly cursor: CursorState<ID>
   readonly revision: number
@@ -80,7 +81,7 @@ export interface FeedWindowReplacement<ID extends StableID = StableID> {
 
 export function createFeedState<ID extends StableID>(
   items: Sequence<ID>,
-  current: ID | null = null,
+  current: NoInfer<ID> | null = null,
   revision = 0,
   pending: FeedDirection | null = null,
   metadata: FeedWindowMetadata = {},
@@ -90,7 +91,7 @@ export function createFeedState<ID extends StableID>(
 
 export function tryCreateFeedState<ID extends StableID>(
   items: Sequence<ID>,
-  current: ID | null = null,
+  current: NoInfer<ID> | null = null,
   revision = 0,
   pending: FeedDirection | null = null,
   metadata: FeedWindowMetadata = {},
@@ -128,7 +129,7 @@ export function applyFeedEvent<ID extends StableID>(
     state.pending,
     { requestGeneration: state.requestGeneration, start: state.start, total: state.total },
   )
-  if (!valid.ok) return transitionFailure(valid)
+  if (!valid.ok) return asTransitionRejection(valid)
   if (state.size !== items.size) {
     return fail(
       'transition-rejection',
@@ -157,12 +158,12 @@ export function applyFeedEvent<ID extends StableID>(
     }))
     return createMachineUpdate(fromWindow(state.cursor, updated.value.state), commands)
   }
-  if (typeof event === 'object' && event.type === 'clear-request') {
+  if (typeof event === 'object' && event?.type === 'clear-request') {
     const updated = applyCollectionWindowEvent(toWindow(state), { type: 'clear-request', generation: event.requestGeneration })
     return updated.ok ? createMachineUpdate(fromWindow(state.cursor, updated.value.state)) : updated
   }
 
-  if (event !== 'next' && event !== 'previous' && (typeof event !== 'object' || event.type !== 'focus')) {
+  if (event !== 'next' && event !== 'previous' && (typeof event !== 'object' || event?.type !== 'focus')) {
     return fail('transition-rejection', 'invalid-feed-event', 'Feed event must be a move, a focus, a request or the end of one.', { event })
   }
   let id: ID | null
@@ -352,9 +353,4 @@ function fromWindow<ID extends StableID>(
     total: collectionWindow.total,
     pending: collectionWindow.pending?.direction ?? null,
   })
-}
-
-function transitionFailure<T>(result: Result<T>): Result<never> {
-  if (result.ok) throw new Error('Expected a failed result.')
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
 }

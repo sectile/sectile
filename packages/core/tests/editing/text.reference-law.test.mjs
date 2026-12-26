@@ -1,4 +1,3 @@
-/* Law evidence: TXT-01..12 carrier, offsets, replace, selection, normalization, composition */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {

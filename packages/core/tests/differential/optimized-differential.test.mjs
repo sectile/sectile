@@ -9,7 +9,6 @@ import {
   createExpansionState,
   reconcileExpansion,
   setExpansionOpen,
-  toggleExpansion,
 } from '../../.verification-dist/internal/state/expansion.state.js'
 import {
   createListboxState,
@@ -46,7 +45,6 @@ import {
   createReferenceExpansionState,
   reconcileReferenceExpansion,
   referenceSetExpansionOpen,
-  referenceToggleExpansion,
 } from '../../.verification-dist/internal/reference/state/expansion.reference.js'
 import {
   createReferenceListboxState,
@@ -347,10 +345,6 @@ function verifyExpansion(rng, iteration) {
   assert.deepEqual(
     setExpansionOpen(optimized, id, open, tree).ids,
     referenceSetExpansionOpen(reference, id, open, referenceTree).ids,
-  )
-  assert.deepEqual(
-    toggleExpansion(optimized, id, tree).ids,
-    referenceToggleExpansion(reference, id, referenceTree).ids,
   )
 }
 

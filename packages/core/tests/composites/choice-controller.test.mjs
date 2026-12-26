@@ -18,7 +18,7 @@ const host = (more = {}) => ({
   toEffect: command => `${command.type}:${command.id}`,
   toText: input => (input.startsWith('text:') ? input.slice(5) : null),
   unsupported: (input, name) => ({
-    class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.`,
+    class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.`,
   }),
   ...more,
 })
@@ -137,7 +137,7 @@ test('listbox: Escape clears a choice, and is refused when there is nothing to c
   assert.deepEqual(read(some)[1], [])
   for (const options of [
     {}, { defaultValue: ['a'], clearOnEscape: false }, { defaultValue: ['a'], readOnly: true }, { defaultValue: ['a'], disabledItems: ['a'] },
-  ]) assert.equal(create(options).handleKeyboardInput('clear').error.code, 'unsupported-dom-key')
+  ]) assert.equal(create(options).handleKeyboardInput('clear').error.code, 'unsupported-key')
 })
 
 test('listbox: a letter searches, the same letter again goes on, and a pause starts over', () => {
@@ -151,9 +151,9 @@ test('listbox: a letter searches, the same letter again goes on, and a pause sta
   now = 1000
   assert.deepEqual([type('s'), type('u')], ['a', 'b'])
   assert.equal(controller.handleKeyboardInput('text:x').error.code, 'typeahead-no-match')
-  assert.equal(controller.handleKeyboardInput('?').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('?').error.code, 'unsupported-key')
   const silent = unwrap(CONTROLS.listbox.create({ items: IDS }, host()))
-  assert.equal(silent.handleKeyboardInput('text:s').error.code, 'unsupported-dom-key')
+  assert.equal(silent.handleKeyboardInput('text:s').error.code, 'unsupported-key')
 })
 
 test('listbox: the activation key toggles in a listbox of toggles', () => {

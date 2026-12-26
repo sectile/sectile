@@ -6,7 +6,7 @@ import {
   trySolveAnchoredLayout,
 } from '../../.verification-dist/structures/anchored-layout.js'
 
-test('side, align, offset, padding, flip, shift, size, arrow, and hidden outcomes are explicit', () => {
+test('one example of side, align, offset, padding, flip, shift, size, arrow and hidden each', () => {
   const base = {
     reference: { x: 100, y: 100, width: 40, height: 40 },
     floating: { width: 80, height: 50 },
@@ -95,12 +95,105 @@ test('solver agrees with an independent scalar candidate reference', () => {
   }
 })
 
+/** Places, sizes and policies in every relation to each other, the same in every run. A unit of 0.1 gives sums that round. */
+function* layouts(count, unit = 1) {
+  let seed = 7
+  const next = (limit) => { seed = (seed * 48_271) % 2_147_483_647; return seed % limit }
+  const length = (from, limit) => (from + next(limit)) * unit
+  for (let index = 0; index < count; index += 1) {
+    yield {
+      reference: { x: length(-60, 520), y: length(-60, 420), width: length(0, 90), height: length(0, 60) },
+      floating: { width: length(20, 260), height: length(20, 220) },
+      boundary: { x: length(-15, 30), y: length(-15, 30), width: length(260, 140), height: length(200, 120) },
+      side: ['top', 'right', 'bottom', 'left'][next(4)], align: ['start', 'center', 'end'][next(3)],
+      offset: length(0, 12), padding: { top: length(0, 9), right: length(0, 9), bottom: length(0, 9), left: length(0, 9) },
+      flip: next(3) !== 0, shift: next(3) !== 0, arrow: { width: length(4, 14), height: length(4, 14) }, arrowPadding: length(0, 24),
+    }
+  }
+}
+
+test('the available size is the largest popup that stays inside on the side that was chosen', () => {
+  let grown = 0
+  for (const unit of [1, 0.1]) for (const input of layouts(3_000, unit)) {
+    const { side, availableSize } = solveAnchoredLayout(input)
+    if (availableSize.width === 0 || availableSize.height === 0) continue
+    const fixed = { ...input, side, flip: false }
+    // Where even a popup without any size lies outside, as beside an anchor that is out of sight, no size fits.
+    if (solveAnchoredLayout({ ...fixed, floating: { width: 0, height: 0 } }).overflow.total > 1e-9) continue
+    const same = solveAnchoredLayout({ ...fixed, floating: availableSize })
+    assert.ok(same.overflow.total < 1e-9, JSON.stringify([input, availableSize, same]))
+    // A popup of just this size stays on its side although it could go to another one.
+    assert.equal(solveAnchoredLayout({ ...input, side, flip: true, floating: availableSize }).side, side)
+    const { padding, boundary } = input
+    const inner = { width: boundary.width - padding.left - padding.right, height: boundary.height - padding.top - padding.bottom }
+    for (const axis of ['width', 'height']) {
+      const larger = solveAnchoredLayout({ ...fixed, floating: { ...availableSize, [axis]: availableSize[axis] + 1 } })
+      assert.ok(larger.overflow.total > 0.4, `${axis} ${JSON.stringify([input, availableSize])}`)
+      if (availableSize[axis] < inner[axis]) grown += 1
+    }
+  }
+  assert.ok(grown > 1_000)
+})
+
+test('the arrow points at the middle of the anchor as far as the popup and its padding allow', () => {
+  const met = { inside: 0, start: 0, end: 0 }
+  for (const input of layouts(3_000)) {
+    const { rect, side, arrow } = solveAnchoredLayout(input), { reference, arrow: size, arrowPadding } = input
+    const [along, extent, across] = side === 'top' || side === 'bottom' ? ['x', 'width', 'y'] : ['y', 'height', 'x']
+    const thick = extent === 'width' ? 'height' : 'width'
+    const middle = rect[along] + arrow[along] + size[extent] / 2, anchor = reference[along] + reference[extent] / 2
+    assert.ok(Math.abs(middle + arrow.centerOffset - anchor) < 1e-9)
+    const free = rect[extent] - size[extent], from = Math.min(arrowPadding, free / 2)
+    assert.ok(arrow[along] >= from - 1e-9 && arrow[along] <= free - from + 1e-9)
+    if (Math.abs(arrow.centerOffset) < 1e-9) met.inside += 1
+    else if (arrow.centerOffset < 0) { assert.ok(Math.abs(arrow[along] - from) < 1e-9); met.start += 1 }
+    else { assert.ok(Math.abs(arrow[along] - free + from) < 1e-9); met.end += 1 }
+    // The middle of the arrow lies on the edge of the popup that faces the anchor.
+    assert.equal(arrow[across] + size[thick] / 2, side === 'top' || side === 'left' ? rect[thick] : 0)
+  }
+  assert.ok(Object.values(met).every((count) => count > 100), JSON.stringify(met))
+  // Too short for its padding at both ends, so the arrow stands in the middle.
+  const short = { reference: { x: 0, y: 50, width: 10, height: 10 }, floating: { width: 30, height: 20 }, boundary: { x: 0, y: 0, width: 200, height: 200 } }
+  assert.equal(solveAnchoredLayout({ ...short, arrow: { width: 10, height: 10 }, arrowPadding: 24 }).arrow.x, 10)
+})
+
+test('an anchor is hidden when no part of it is in the boundary, and the overflow names each edge', () => {
+  let hidden = 0
+  for (const input of layouts(3_000)) {
+    const { rect, referenceHidden, overflow } = solveAnchoredLayout(input), { reference, boundary, padding } = input
+    const parts = [
+      reference.x + reference.width - boundary.x, boundary.x + boundary.width - reference.x,
+      reference.y + reference.height - boundary.y, boundary.y + boundary.height - reference.y,
+    ]
+    // Where the two only touch, a line or a point still counts as inside and a rectangle does not.
+    if (parts.every((part) => part !== 0)) assert.equal(referenceHidden, parts.some((part) => part < 0))
+    if (referenceHidden) hidden += 1
+    const over = {
+      top: boundary.y + padding.top - rect.y, left: boundary.x + padding.left - rect.x,
+      right: rect.x + rect.width - boundary.x - boundary.width + padding.right,
+      bottom: rect.y + rect.height - boundary.y - boundary.height + padding.bottom,
+    }
+    for (const [edge, value] of Object.entries(over)) assert.ok(Math.abs(overflow[edge] - Math.max(0, value)) < 1e-9, edge)
+  }
+  assert.ok(hidden > 200)
+})
+
+test('a padding larger than the boundary, and a place that no number can hold, give an answer or a refusal', () => {
+  const base = { reference: { x: 10, y: 10, width: 10, height: 10 }, floating: { width: 20, height: 20 }, boundary: { x: 0, y: 0, width: 100, height: 100 } }
+  assert.deepEqual(solveAnchoredLayout({ ...base, padding: 400 }).availableSize, { width: 0, height: 0 })
+  const far = { x: Number.MAX_VALUE, y: 0, width: 10, height: 10 }
+  assert.equal(trySolveAnchoredLayout({ ...base, reference: far, floating: { width: Number.MAX_VALUE, height: 10 }, offset: Number.MAX_VALUE, side: 'right', flip: false }).error?.code, 'invalid-geometry')
+  for (const input of [null, undefined, {}, { ...base, reference: null }, { ...base, floating: undefined }, { ...base, boundary: 1 }]) {
+    assert.equal(trySolveAnchoredLayout(input).error.class, 'construction')
+  }
+})
+
 test('invalid solver boundaries reject without partial output', () => {
   const base = { reference: { x: 0, y: 0, width: 1, height: 1 }, floating: { width: 1, height: 1 }, boundary: { x: 0, y: 0, width: 10, height: 10 } }
-  assert.equal(trySolveAnchoredLayout({ ...base, offset: Number.NaN }).error.code, 'invalid-boundary')
-  assert.equal(trySolveAnchoredLayout({ ...base, floating: { width: -1, height: 1 } }).error.code, 'invalid-boundary')
-  assert.equal(trySolveAnchoredLayout({ ...base, padding: -1 }).error.code, 'invalid-boundary')
-  assert.equal(trySolveAnchoredLayout({ ...base, arrowPadding: -1 }).error.code, 'invalid-boundary')
+  assert.equal(trySolveAnchoredLayout({ ...base, offset: Number.NaN }).error.code, 'invalid-geometry')
+  assert.equal(trySolveAnchoredLayout({ ...base, floating: { width: -1, height: 1 } }).error.code, 'invalid-geometry')
+  assert.equal(trySolveAnchoredLayout({ ...base, padding: -1 }).error.code, 'invalid-geometry')
+  assert.equal(trySolveAnchoredLayout({ ...base, arrowPadding: -1 }).error.code, 'invalid-geometry')
 })
 
 function solveReference(input) {

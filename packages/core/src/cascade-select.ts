@@ -2,7 +2,7 @@ import { unwrap } from './result.js'
 import type { InteractionIntent } from './interaction.js'
 import type { Result, StableID } from './shared.js'
 import type { Tree } from './structures/tree.js'
-import { bindCanonicalState, fail, hasCanonicalState, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, bindCanonicalState, fail, hasCanonicalState, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
 import {
   applyCascadeChoiceEvent,
@@ -87,8 +87,8 @@ const errors: CascadeChoiceErrorProfile = Object.freeze({
 
 export function createCascadeSelectState<ID extends StableID>(
   tree: Tree<ID>,
-  input: CascadeSelectStateInput<ID> = {},
-  policies: CascadeSelectPolicies<ID> = {},
+  input: CascadeSelectStateInput<NoInfer<ID>> = {},
+  policies: CascadeSelectPolicies<NoInfer<ID>> = {},
 ): CascadeSelectState<ID> {
   return unwrap(tryCreateCascadeSelectState(tree, input, policies))
 }
@@ -96,8 +96,8 @@ export function createCascadeSelectState<ID extends StableID>(
 /** A popup that starts open is entered as any other opening is, unless the input names a highlight or columns. */
 export function tryCreateCascadeSelectState<ID extends StableID>(
   tree: Tree<ID>,
-  input: CascadeSelectStateInput<ID> = {},
-  policies: CascadeSelectPolicies<ID> = {},
+  input: CascadeSelectStateInput<NoInfer<ID>> = {},
+  policies: CascadeSelectPolicies<NoInfer<ID>> = {},
 ): Result<CascadeSelectState<ID>> {
   if (input.open !== undefined && typeof input.open !== 'boolean') return invalidOpen()
   const choice = tryCreateCascadeChoiceState(tree, input, errors)
@@ -111,7 +111,7 @@ export function tryCreateCascadeSelectState<ID extends StableID>(
 
 export function getCascadeSelectColumns<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeSelectState<ID>,
+  state: CascadeSelectState<NoInfer<ID>>,
 ): readonly (readonly ID[])[] {
   return getCascadeChoiceColumns(tree, state)
 }
@@ -127,7 +127,7 @@ export function getCascadeSelectValuePath<ID extends StableID>(
 export function isCascadeSelectSelectable<ID extends StableID>(
   tree: Tree<ID>,
   id: ID,
-  policies: CascadeSelectPolicies<ID> = {},
+  policies: CascadeSelectPolicies<NoInfer<ID>> = {},
 ): boolean {
   return isCascadeChoiceSelectable(tree, id, policies)
 }
@@ -138,7 +138,7 @@ export function isCascadeSelectSelectable<ID extends StableID>(
  */
 export function cascadeSelectIntent<ID extends StableID>(
   tree: Tree<ID>,
-  event: CascadeSelectEvent<ID>,
+  event: CascadeSelectEvent<NoInfer<ID>>,
   context: CascadeSelectIntentContext<ID>,
 ): InteractionIntent {
   if (event === 'close' || (event === 'toggle' && context.open)) return 'configure'
@@ -153,13 +153,13 @@ export function cascadeSelectIntent<ID extends StableID>(
  */
 export function applyCascadeSelectEvent<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeSelectState<ID>,
-  event: CascadeSelectEvent<ID>,
-  policies: CascadeSelectPolicies<ID> = {},
+  state: CascadeSelectState<NoInfer<ID>>,
+  event: CascadeSelectEvent<NoInfer<ID>>,
+  policies: CascadeSelectPolicies<NoInfer<ID>> = {},
 ): Result<CascadeSelectUpdate<ID>> {
   if (typeof state.open !== 'boolean' || !hasCanonicalState(tree, state)) {
     const valid = tryCreateCascadeSelectState(tree, state)
-    if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
+    return valid.ok ? applyCascadeSelectEvent(tree, valid.value, event, policies) : asTransitionRejection(valid)
   }
   const { open } = state
   if (event === 'close' || (event === 'toggle' && open)) {
@@ -169,7 +169,7 @@ export function applyCascadeSelectEvent<ID extends StableID>(
   }
   const opens = event === 'open' || event === 'toggle'
   if (opens && open) return createMachineUpdate(state)
-  const picks = event === 'select' || (typeof event === 'object' && event.type === 'select')
+  const picks = event === 'select' || (typeof event === 'object' && event?.type === 'select')
   if (picks && !open) {
     return fail('transition-rejection', 'cascade-select-popup-closed', 'Cascade select can pick an item only while its popup is open.')
   }
@@ -191,9 +191,9 @@ export function applyCascadeSelectEvent<ID extends StableID>(
  */
 export function synchronizeCascadeSelectState<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeSelectState<ID>,
-  input: CascadeSelectStateInput<ID>,
-  policies: CascadeSelectPolicies<ID> = {},
+  state: CascadeSelectState<NoInfer<ID>>,
+  input: CascadeSelectStateInput<NoInfer<ID>>,
+  policies: CascadeSelectPolicies<NoInfer<ID>> = {},
 ): Result<CascadeSelectState<ID>> {
   const open = input.open ?? state.open
   if (typeof open !== 'boolean') return invalidOpen()
@@ -214,8 +214,8 @@ export function synchronizeCascadeSelectState<ID extends StableID>(
 /** Keeps the parts that the owner holds. A popup that stays open against a request to close keeps its highlight. */
 export function reconcileCascadeSelectState<ID extends StableID>(
   tree: Tree<ID>,
-  previous: CascadeSelectState<ID>,
-  proposed: CascadeSelectState<ID>,
+  previous: CascadeSelectState<NoInfer<ID>>,
+  proposed: CascadeSelectState<NoInfer<ID>>,
   controlled: CascadeSelectControlledParts,
 ): CascadeSelectState<ID> {
   const open = controlled.open === true ? previous.open : proposed.open

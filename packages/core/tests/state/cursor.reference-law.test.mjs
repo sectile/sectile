@@ -1,4 +1,3 @@
-/* Law evidence: CUR-01 CUR-02 CUR-03 CUR-04 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {

@@ -56,6 +56,9 @@ export {
 } from './internal/composites/tree-view.composite.js'
 
 export { tryCreateTreeViewState } from './internal/composites/tree-view.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { ExpansionState } from './internal/state/expansion.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 
 export {
   createTreeSelection, tryCreateTreeSelection,

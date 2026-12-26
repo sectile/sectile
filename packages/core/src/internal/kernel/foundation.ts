@@ -5,9 +5,9 @@ import {
   type StableID,
 } from '../../shared.js'
 import type { CoreErrorCode } from '../../error-code.js'
-import { failResult as fail, okResult as ok } from '../../result.js'
+import { asTransitionRejection, failResult as fail, okResult as ok } from '../../result.js'
 
-export { fail, ok }
+export { asTransitionRejection, fail, ok }
 
 type SafeCeilingName =
   | 'columnCount'
@@ -142,6 +142,19 @@ export function resourceError<Code extends string = CoreErrorCode>(
   }
 }
 
+/** What a transition answers to an error of a check, as {@link asTransitionRejection} does. */
+export function rejectTransition(error: SectileError): Result<never> {
+  return asTransitionRejection<never, CoreErrorCode>({ ok: false, error })
+}
+
+/**
+ * The state that a transition works on. One that was not made for this owner is made anew from its parts, so nothing that
+ * its holder may still change gets into a state that is trusted.
+ */
+export function adoptState<State extends object>(owner: object, state: State, create: () => Result<State>): Result<State> {
+  return hasCanonicalState(owner, state) ? ok(state) : asTransitionRejection(create())
+}
+
 export function isWellFormedUTF16(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index)
@@ -235,11 +248,12 @@ export function validateSafeCeiling(
 export function normalizeMaxScan(maxScan: number | undefined): number | SectileError {
   if (maxScan === undefined) return Number.MAX_SAFE_INTEGER
   if (!Number.isSafeInteger(maxScan) || maxScan < 0) {
-    return resourceError(
-      'invalid-scan-ceiling',
-      'maxScan must be a non-negative safe integer.',
-      { maxScan },
-    )
+    return {
+      class: 'construction',
+      code: 'invalid-scan-ceiling',
+      message: 'maxScan must be a non-negative safe integer.',
+      details: { maxScan },
+    }
   }
   return maxScan
 }
@@ -256,21 +270,21 @@ export function validateUniqueIDs<ID extends StableID>(
   ids: readonly ID[],
   maxIDCodeUnits: number,
   indexByID?: Map<ID, number>,
+  firstIndex = 0,
 ): Result<readonly ID[]> {
   const snapshot: ID[] = []
   const seen = indexByID ?? new Map<ID, number>()
   const size = ids.length
   for (let index = 0; index < size; index += 1) {
-    const id = ids[index]
-    if (id === undefined) {
-      return fail('construction', 'invalid-id-type', 'Stable IDs must be strings.', { index })
-    }
+    const id = ids[index]!
     const idError = validateStableID(id, maxIDCodeUnits)
-    if (idError !== null) return { ok: false, error: idError }
+    if (idError !== null) {
+      return { ok: false, error: { ...idError, details: { ...idError.details, index: firstIndex + index } } }
+    }
     if (seen.has(id)) {
       return fail('construction', 'duplicate-id', 'Stable identities must be unique.', {
         id,
-        index,
+        index: firstIndex + index,
       })
     }
     seen.set(id, index)

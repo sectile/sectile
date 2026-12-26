@@ -1,5 +1,5 @@
 import type { InteractionIntent, InteractionStateInput } from './interaction.js'
-import { fail, freezeArray, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, freezeArray, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   createConfiguredController,
@@ -71,13 +71,15 @@ export function createTagsInputState(tags: readonly string[] = [], draft = '', c
 }
 
 export function tryCreateTagsInputState(tags: readonly string[] = [], draft = '', current: number | null = null): Result<TagsInputState> {
-  if (!isTags(tags) || typeof draft !== 'string') {
+  // The copy is checked and not the list itself, because a gap in a list is skipped by the check and filled by the copy.
+  const own: unknown = Array.isArray(tags) ? freezeArray(tags) : tags
+  if (!isTags(own) || typeof draft !== 'string') {
     return fail('construction', 'invalid-tags-input-value', 'Tags input requires non-empty text tags and a text draft.')
   }
-  if (current !== null && !isPlace(tags, current)) {
+  if (current !== null && !isPlace(own, current)) {
     return fail('construction', 'invalid-tags-input-current', 'Tags input current index must identify an existing tag.')
   }
-  return ok(Object.freeze({ tags: freezeArray(tags), draft, current }))
+  return ok(Object.freeze({ tags: own, draft, current }))
 }
 
 /** Whether an event only moves a person between the tags and the text. */
@@ -93,7 +95,7 @@ export function applyTagsInputEvent(
   policies: TagsInputPolicies = {},
 ): Result<TagsInputUpdate> {
   const valid = tryCreateTagsInputState(state.tags, state.draft, state.current)
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
+  if (!valid.ok) return asTransitionRejection(valid)
   const { tags, draft, current } = state
   switch (event) {
     case 'focus-input': return focus(state, null)

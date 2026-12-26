@@ -50,21 +50,21 @@ const errors: CascadeChoiceErrorProfile = Object.freeze({
 
 export function createCascadeListState<ID extends StableID>(
   tree: Tree<ID>,
-  input: CascadeListStateInput<ID> = {},
+  input: CascadeListStateInput<NoInfer<ID>> = {},
 ): CascadeListState<ID> {
   return unwrap(tryCreateCascadeListState(tree, input))
 }
 
 export function tryCreateCascadeListState<ID extends StableID>(
   tree: Tree<ID>,
-  input: CascadeListStateInput<ID> = {},
+  input: CascadeListStateInput<NoInfer<ID>> = {},
 ): Result<CascadeListState<ID>> {
   return tryCreateCascadeChoiceState(tree, input, errors)
 }
 
 export function getCascadeListColumns<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeListState<ID>,
+  state: CascadeListState<NoInfer<ID>>,
 ): readonly (readonly ID[])[] {
   return getCascadeChoiceColumns(tree, state)
 }
@@ -78,9 +78,9 @@ export function getCascadeListValuePath<ID extends StableID>(
 
 export function applyCascadeListEvent<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeListState<ID>,
-  event: CascadeListEvent<ID>,
-  policies: CascadeListPolicies<ID> = {},
+  state: CascadeListState<NoInfer<ID>>,
+  event: CascadeListEvent<NoInfer<ID>>,
+  policies: CascadeListPolicies<NoInfer<ID>> = {},
 ): Result<CascadeListUpdate<ID>> {
   const result = applyCascadeChoiceEvent(tree, state, event, policies, errors)
   if (!result.ok) return result
@@ -91,7 +91,7 @@ export function applyCascadeListEvent<ID extends StableID>(
 export function isCascadeListSelectable<ID extends StableID>(
   tree: Tree<ID>,
   id: ID,
-  policies: CascadeListPolicies<ID> = {},
+  policies: CascadeListPolicies<NoInfer<ID>> = {},
 ): boolean {
   return isCascadeChoiceSelectable(tree, id, policies)
 }
@@ -99,7 +99,7 @@ export function isCascadeListSelectable<ID extends StableID>(
 /** Whether an event only moves among the columns or picks a value. */
 export function cascadeListIntent<ID extends StableID>(
   tree: Tree<ID>,
-  event: CascadeListEvent<ID>,
+  event: CascadeListEvent<NoInfer<ID>>,
   context: CascadeListIntentContext<ID>,
 ): InteractionIntent {
   return cascadeChoiceIntent(tree, event, context)
@@ -112,8 +112,8 @@ export function cascadeListIntent<ID extends StableID>(
  */
 export function synchronizeCascadeListState<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeListState<ID>,
-  input: CascadeListOwnerInput<ID>,
+  state: CascadeListState<NoInfer<ID>>,
+  input: CascadeListOwnerInput<NoInfer<ID>>,
 ): Result<CascadeListState<ID>> {
   return synchronizeCascadeChoiceState(tree, state, input, errors)
 }
@@ -121,8 +121,8 @@ export function synchronizeCascadeListState<ID extends StableID>(
 /** Keeps the parts that the owner holds, and opens the columns that show the highlighted item. */
 export function reconcileCascadeListState<ID extends StableID>(
   tree: Tree<ID>,
-  previous: CascadeListState<ID>,
-  proposed: CascadeListState<ID>,
+  previous: CascadeListState<NoInfer<ID>>,
+  proposed: CascadeListState<NoInfer<ID>>,
   controlled: CascadeListControlledParts,
 ): CascadeListState<ID> {
   return reconcileCascadeChoiceState(tree, previous, proposed, controlled)

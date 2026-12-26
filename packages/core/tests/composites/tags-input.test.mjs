@@ -138,7 +138,8 @@ test('a state or an event that a tags input does not know is refused', () => {
     assert.deepEqual([error.class, error.code], ['transition-rejection', code], JSON.stringify(event))
   }
   for (const current of [2, -1, 0.5, NaN, '0']) assert.equal(tryCreateTagsInputState(['a', 'b'], '', current).error.code, 'invalid-tags-input-current')
-  for (const input of [['a', ''], [1], 'a']) assert.equal(tryCreateTagsInputState(input).error.code, 'invalid-tags-input-value')
+  // A gap in a list is no tag either.
+  for (const input of [['a', ''], [1], 'a', [, 'a'], ['a', , 'b'], new Array(2)]) assert.equal(tryCreateTagsInputState(input).error.code, 'invalid-tags-input-value')
 })
 
 test('a person stays on their tag when the owner changes the list around it', () => {
@@ -170,7 +171,7 @@ test('a person stays on their tag when the owner changes the list around it', ()
 const host = (more = {}) => ({
   toEvent: (input) => input,
   toEffect: ({ type, index }) => (index === undefined ? type : `${type}:${index}`),
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
   ...more,
 })
 function owned(held, { accepts = true, ...options } = {}) {

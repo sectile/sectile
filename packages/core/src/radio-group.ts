@@ -34,6 +34,8 @@ export type RadioGroupEvent<ID extends StableID = StableID> =
 
 export type RadioGroupCommand<ID extends StableID = StableID> =
   Extract<LinearChoiceCommand<ID>, { readonly type: 'focus' }>
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type RadioGroupState<ID extends StableID = StableID> = LinearChoiceState<ID>
 export type RadioGroupStateInput<ID extends StableID = StableID> = LinearChoiceStateInput<ID>
 export type RadioGroupUpdate<ID extends StableID = StableID> =
@@ -48,23 +50,23 @@ export interface RadioGroupPolicies<ID extends StableID = StableID> extends Line
 
 export function createRadioGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: RadioGroupStateInput<ID> = {},
+  input: RadioGroupStateInput<NoInfer<ID>> = {},
 ): RadioGroupState<ID> {
   return unwrap(tryCreateRadioGroupState(domain, input))
 }
 
 export function tryCreateRadioGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: RadioGroupStateInput<ID> = {},
+  input: RadioGroupStateInput<NoInfer<ID>> = {},
 ): Result<RadioGroupState<ID>> {
   return createLinearChoiceState(domain, input)
 }
 
 export function applyRadioGroupEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: RadioGroupState<ID>,
-  event: RadioGroupEvent<ID>,
-  policies: RadioGroupPolicies<ID> = {},
+  state: RadioGroupState<NoInfer<ID>>,
+  event: RadioGroupEvent<NoInfer<ID>>,
+  policies: RadioGroupPolicies<NoInfer<ID>> = {},
 ): Result<RadioGroupUpdate<ID>> {
   const mapped = typeof event === 'object' && event !== null
     ? event.type === 'check' ? { type: 'select' as const, id: event.id } : event

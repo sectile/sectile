@@ -5,13 +5,11 @@ import {
   createExpansionState,
   reconcileExpansion,
   setExpansionOpen,
-  toggleExpansion,
 } from '../../.verification-dist/internal/state/expansion.state.js'
 import {
   createReferenceExpansionState,
   reconcileReferenceExpansion,
   referenceSetExpansionOpen,
-  referenceToggleExpansion,
 } from '../../.verification-dist/internal/reference/state/expansion.reference.js'
 import { ReferenceTree } from '../../.verification-dist/internal/reference/structures/tree.reference.js'
 import { createTree } from '../../.verification-dist/structures/tree.js'
@@ -57,16 +55,13 @@ test('expansion transitions satisfy involution, idempotence, reconciliation, and
           const referenceClosed = referenceSetExpansionOpen(reference, id, false, referenceTree)
           assert.deepEqual(closed.ids, referenceClosed.ids)
           assert.equal(setExpansionOpen(closed, id, false, tree), closed)
-
-          const toggled = toggleExpansion(state, id, tree)
-          const referenceToggled = referenceToggleExpansion(reference, id, referenceTree)
-          assert.deepEqual(toggled.ids, referenceToggled.ids)
-          assert.deepEqual(toggleExpansion(toggled, id, tree).ids, state.ids)
+          const changed = state.has(id) ? closed : opened
+          assert.deepEqual(setExpansionOpen(changed, id, state.has(id), tree).ids, state.ids)
         }
 
         for (const id of [...leaves, 'missing']) {
           assert.equal(setExpansionOpen(state, id, true, tree), state)
-          assert.equal(toggleExpansion(state, id, tree), state)
+          assert.equal(setExpansionOpen(state, id, false, tree), state)
         }
         expansionCases += 1
       }

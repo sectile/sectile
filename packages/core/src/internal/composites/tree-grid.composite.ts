@@ -3,7 +3,7 @@ import type { InteractionIntent, Result, StableID } from '../../shared.js'
 import type { Grid } from '../../structures/grid.js'
 import type { Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
-import { bindCanonicalState, fail, freezeArray, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
+import { adoptState, bindCanonicalState, fail, freezeArray, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
 import { IndexedSequence } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import {
@@ -243,7 +243,7 @@ export function applyTreeGridEvent<RowID extends StableID, CellID extends Stable
   }
   const row = state.cursor.current === null ? null : model.rowOfCell(state.cursor.current)
   return row === null
-    ? createMachineUpdate(state)
+    ? fail('transition-rejection', 'no-cursor', 'Tree-grid expansion requires a current cell.')
     : setExpanded(model, state, { id: row, open: event === 'expand' }, policies)
 }
 
@@ -323,15 +323,13 @@ function adoptTreeGridState<RowID extends StableID, CellID extends StableID>(
   model: TreeGridModel<RowID, CellID>,
   state: TreeGridState<RowID, CellID>,
 ): Result<TreeGridState<RowID, CellID>> {
-  if (hasCanonicalState(model, state)) return ok(state)
-  const created = tryCreateTreeGridState(model, {
+  return adoptState(model, state, () => tryCreateTreeGridState(model, {
     expanded: state.expansion.ids,
     current: state.cursor.current,
     selected: state.selection.selected,
     anchor: state.selection.anchor,
     editMode: state.editMode,
-  })
-  return created.ok ? created : { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  }))
 }
 
 function treeGridSurface<RowID extends StableID, CellID extends StableID>(

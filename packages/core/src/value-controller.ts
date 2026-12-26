@@ -88,7 +88,7 @@ export function createValueController<State, Event, Command extends object, Inpu
     },
   }, interaction, {
     toEvent: () => null,
-    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-input', message: `The ${name} takes no keys here.` }),
+    unsupported: () => ({ class: 'transition-rejection', code: 'unsupported-key', message: `The ${name} takes no keys here.` }),
     ...host,
     toEffect: (command) => command,
     complete: (commands) => {

@@ -179,6 +179,26 @@ test('pagination projects sibling windows, edges, ellipses, and controls', () =>
   )
 })
 
+test('every window of pages is as wide as it says, holds the page and hides nothing without an ellipsis', () => {
+  for (const showEdges of [false, true]) for (let pages = 1; pages <= 14; pages += 1) for (let siblings = 0; siblings <= 3; siblings += 1) {
+    const model = createPaginationModel({ total: pages, itemsPerPage: 1, siblingCount: siblings, showEdges, showControls: false })
+    for (let page = 1; page <= pages; page += 1) {
+      const items = unwrap(getPaginationItems(model, createPaginationState(model, page)))
+      const where = JSON.stringify({ showEdges, pages, siblings, page, items: items.map((item) => item.page ?? '..') })
+      const shown = items.filter(({ type }) => type === 'page').map((item) => item.page)
+      assert.deepEqual(items.filter(({ selected }) => selected === true).map((item) => item.page), [page], where)
+      assert.equal(items.length, Math.min(siblings * 2 + (showEdges ? 5 : 1), pages), where)
+      for (let near = Math.max(1, page - siblings); near <= Math.min(pages, page + siblings); near += 1) assert.ok(shown.includes(near), where)
+      if (showEdges) assert.deepEqual([shown[0], shown.at(-1)], [1, pages], where)
+      for (const [index, item] of items.entries()) {
+        const before = items[index - 1], after = items[index + 1]
+        if (item.type === 'ellipsis') assert.ok(after.page - before.page > 2, `it stands for more than one page: ${where}`)
+        else if (before?.type === 'page') assert.equal(item.page, before.page + 1, where)
+      }
+    }
+  }
+})
+
 test('pagination handles empty collections and rejects unsafe projection inputs', () => {
   const empty = createPaginationModel({ total: 0 })
   const state = createPaginationState(empty)

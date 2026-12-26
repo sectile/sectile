@@ -1,5 +1,5 @@
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
-import { bindCanonicalState, fail, hasCanonicalState, ok } from './internal/kernel/foundation.js'
+import { adoptState, asTransitionRejection, bindCanonicalState, fail, hasCanonicalState, ok } from './internal/kernel/foundation.js'
 import { DEFAULT_MAX_SEQUENCE_ITEMS } from './internal/kernel/indexed-sequence.js'
 import type { LayerCloseReason, LayerDismissReason } from './internal/state/open.state.js'
 import { unwrap } from './result.js'
@@ -264,18 +264,16 @@ export function tryCreateLayerStackState<ID extends StableID = StableID>(
 }
 
 export function applyLayerStackEvent<ID extends StableID>(
-  state: LayerStackState<ID>,
+  given: LayerStackState<ID>,
   event: LayerStackEvent<ID>,
 ): Result<LayerStackUpdate<ID>> {
-  let reparentState = state
-  if (!hasCanonicalState(tryCreateLayerStackState, state)) {
-    const valid = tryCreateLayerStackState(state.layers)
-    if (!valid.ok) return transitionFailure(valid)
-    reparentState = valid.value
-  }
+  const adopted = adoptState(tryCreateLayerStackState, given, () => tryCreateLayerStackState(given.layers))
+  if (!adopted.ok) return adopted
+  const state = adopted.value
+  if (event === null || typeof event !== 'object') return invalidEvent(event)
 
-  if (event.type === 'reparent-layer') return reparentLayer(reparentState, event.id, event.parentID)
-  if (event.type === 'configure-layer') return configureLayer(reparentState, event.id, event.policy)
+  if (event.type === 'reparent-layer') return reparentLayer(state, event.id, event.parentID)
+  if (event.type === 'configure-layer') return configureLayer(state, event.id, event.policy)
 
   if (event.type === 'open-layer') {
     if (state.layers.some((layer) => layer.id === event.layer.id)) {
@@ -287,7 +285,7 @@ export function applyLayerStackEvent<ID extends StableID>(
       )
     }
     const next = tryCreateLayerStackState([...state.layers, event.layer])
-    if (!next.ok) return transitionFailure(next)
+    if (!next.ok) return asTransitionRejection(next)
     const layer = next.value.layers.at(-1)
     if (layer === undefined) throw new Error('An opened layer must exist in the next state.')
     return createMachineUpdate(
@@ -312,10 +310,14 @@ export function applyLayerStackEvent<ID extends StableID>(
   if (event.type === 'leave-focus') return leaveFocus(state, event.ids)
 
   if (event.type !== 'dismiss-top' || (event.reason !== 'escape' && event.reason !== 'interact-outside')) {
-    return fail('transition-rejection', 'invalid-layer-event', 'The layer event is not known.')
+    return invalidEvent(event)
   }
   const index = getVisibility(state)[event.reason]
   return index < 0 ? createMachineUpdate(state) : closeFrom(state, index, event.reason)
+}
+
+function invalidEvent(event: unknown): Result<never> {
+  return fail('transition-rejection', 'invalid-layer-event', 'The layer event is not known.', { event })
 }
 
 /** The topmost layer that is not hidden, itself or through an ancestor. */
@@ -494,7 +496,7 @@ function configureLayer<ID extends StableID>(state: LayerStackState<ID>, id: ID,
     id, parentID: previous.parentID, mode, dismissOnEscape, dismissOnInteractOutside,
     ...(hidden === undefined ? {} : { hidden }), ...(dismissOnFocusLeave === undefined ? {} : { dismissOnFocusLeave }),
   }, previous.opened)
-  if (!next.ok) return transitionFailure(next)
+  if (!next.ok) return asTransitionRejection(next)
   if (previous.mode === next.value.mode && previous.dismissOnEscape === next.value.dismissOnEscape
     && previous.dismissOnInteractOutside === next.value.dismissOnInteractOutside && previous.hidden === next.value.hidden
     && previous.dismissOnFocusLeave === next.value.dismissOnFocusLeave) return createMachineUpdate(state)
@@ -533,9 +535,4 @@ function normalizeLayer<ID extends StableID>(input: LayerInput<ID>, next: number
     dismissOnFocusLeave: input.dismissOnFocusLeave ?? false,
     opened,
   }))
-}
-
-function transitionFailure<T>(result: Result<T>): Result<never> {
-  if (result.ok) throw new Error('Expected a failed result.')
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
 }

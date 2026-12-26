@@ -23,7 +23,7 @@ export function tryCreateToggleButtonState(pressed = false): Result<ToggleButton
 export function applyToggleButtonEvent(state: ToggleButtonState, event: ToggleButtonEvent): Result<ToggleButtonUpdate> {
   if (typeof state.pressed !== 'boolean') return fail('transition-rejection', 'invalid-checked-value', 'The pressed value must be boolean.')
   const pressed = event === 'toggle' ? !state.pressed
-    : typeof event === 'object' && event.type === 'set-pressed' ? event.pressed : undefined
+    : typeof event === 'object' && event?.type === 'set-pressed' ? event.pressed : undefined
   if (typeof pressed !== 'boolean') {
     return fail('transition-rejection', 'invalid-checked-event', 'A toggle button takes toggle, or set-pressed with a boolean.')
   }

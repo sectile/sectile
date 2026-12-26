@@ -74,7 +74,7 @@ export class ReferenceGrid<ID extends StableID> implements Grid<ID> {
     if (position === null) return { kind: 'none', scanned: 0 }
     const maxScan = normalizeMaxScan(options.maxScan)
     if (typeof maxScan !== 'number') {
-      return { kind: 'resource-rejected', scanned: 0, error: maxScan }
+      return { kind: 'rejected', scanned: 0, error: maxScan }
     }
     const eligible = options.eligible ?? (() => true)
     const horizontal = direction === 'left' || direction === 'right'
@@ -97,7 +97,7 @@ export class ReferenceGrid<ID extends StableID> implements Grid<ID> {
     for (const axis of candidates) {
       if (scanned === maxScan) {
         return {
-          kind: 'resource-rejected',
+          kind: 'rejected',
           scanned,
           error: resourceError(
             'scan-ceiling-reached',

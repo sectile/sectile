@@ -16,7 +16,7 @@ const take = (controller, id) => controller.handleEvent({ type: 'accept', id })
 const host = (more = {}) => ({
   toEvent: (key) => ({ down: 'next', up: 'previous', enter: 'accept', escape: 'close' })[key] ?? null,
   toEffect: (command) => command,
-  unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${key}.` }),
+  unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${key}.` }),
   ...more,
 })
 const read = (controller) => {

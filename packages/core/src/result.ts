@@ -42,5 +42,15 @@ export function unwrap<T, Code extends string>(result: Result<T, Code>): T {
   throw new SectileResultError(result.error)
 }
 
+/**
+ * What a check answers inside a transition. A model that cannot be made is an event that cannot be applied, and a limit
+ * that is reached or a defect stays what it is.
+ */
+export function asTransitionRejection<T, Code extends string = CoreErrorCode>(result: Result<T, Code>): Result<T, Code> {
+  return result.ok || result.error.class !== 'construction'
+    ? result
+    : { ok: false, error: { ...result.error, class: 'transition-rejection' } }
+}
+
 export type { ErrorClass, Result, SectileError } from './shared.js'
 export type { CoreErrorCode } from './error-code.js'

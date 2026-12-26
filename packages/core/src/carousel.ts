@@ -1,5 +1,5 @@
 import type { InteractionIntent, InteractionStateInput } from './interaction.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
 import {
@@ -24,6 +24,7 @@ import { tryCreateSequence, type Sequence } from './structures/sequence.js'
 /** Why a carousel waits for now. It goes on by itself once every reason is gone. */
 export type CarouselPauseReason = PauseReason
 
+export type { CursorState } from './internal/state/cursor.state.js'
 export interface CarouselState<ID extends StableID = StableID> extends PauseState {
   readonly cursor: CursorState<ID>
 }
@@ -163,7 +164,7 @@ export function applyCarouselEvent<ID extends StableID>(
 ): Result<CarouselUpdate<ID>> {
   const { cursor: { current }, paused, pauseReasons } = state
   const valid = tryCreateCarouselState(slides, { current, paused, pauseReasons })
-  if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
+  if (!valid.ok) return asTransitionRejection(valid)
   if (!isCarouselEvent<ID>(event)) {
     return fail('transition-rejection', 'invalid-carousel-event', 'Carousel event must be a move, a pause or the end of one.', { event })
   }

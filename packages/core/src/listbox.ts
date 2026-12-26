@@ -36,6 +36,8 @@ export {
   type ListboxStateInput,
   type ListboxUpdate,
 } from './internal/composites/listbox.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 
 export interface ListboxControllerOptions<ID extends StableID = StableID> extends ChoiceValueOptions<ID> {
   readonly domain: Sequence<ID>

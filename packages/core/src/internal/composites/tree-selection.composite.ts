@@ -4,7 +4,7 @@ import type { CheckedValue as CheckboxValue } from '../state/checked.state.js'
 import { createSelectionState, isCanonicalSelectionState, type SelectionState } from '../state/selection.state.js'
 import { tryCreateSequence, type Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
-import { bindCanonicalState, hasCanonicalState, fail, ok, validateSafeCeiling, validateStableID } from '../kernel/foundation.js'
+import { asTransitionRejection, bindCanonicalState, hasCanonicalState, fail, ok, validateSafeCeiling, validateStableID } from '../kernel/foundation.js'
 
 export interface TreeSelectionOptions<ID extends StableID = StableID> {
   /** Terminal-leaf values; disabled selected leaves remain preserved. */
@@ -46,16 +46,16 @@ export function createTreeSelection<ID extends StableID>(tree: Tree<ID>, options
 }
 export function tryCreateTreeSelection<ID extends StableID>(tree: Tree<ID>, options: TreeSelectionOptions<ID> = {}): Result<TreeSelection<ID>> {
   if (!tree || typeof tree.preorder !== 'function' || !options || typeof options !== 'object') {
-    return fail('construction', 'invalid-boundary', 'Tree selection requires a tree and options.')
+    return fail('construction', 'invalid-option', 'Tree selection requires a tree and options.')
   }
   const { selected = empty, disabled = empty, disabledPropagation: propagation = 'subtree' } = options
   if (!Array.isArray(selected) || !Array.isArray(disabled) || propagation !== 'self' && propagation !== 'subtree') {
-    return fail('construction', 'invalid-boundary', 'Tree selection requires a tree, leaf arrays and a disabled propagation policy.')
+    return fail('construction', 'invalid-option', 'Tree selection requires a tree, leaf arrays and a disabled propagation policy.')
   }
   const order = tree.preorder(), size = order.size, ceiling = validateSafeCeiling(order.maxItems, 'maxItems')
   if (ceiling) return { ok: false, error: ceiling }
   if (!Number.isSafeInteger(size) || size < 0 || size > order.maxItems || size !== tree.size) {
-    return fail('construction', 'invalid-boundary', 'Tree selection requires a bounded preorder domain.')
+    return fail('construction', 'incoherent-tree', 'Tree selection requires a bounded preorder domain.')
   }
   const disabledSize = disabled.length, selectedSize = selected.length
   if (disabledSize > order.maxItems || selectedSize > order.maxItems) {
@@ -77,7 +77,7 @@ export function tryCreateTreeSelection<ID extends StableID>(tree: Tree<ID>, opti
     const ancestor = stack[stack.length - 1]
     if (nodes.has(value) || !interval || interval.start !== index || !Number.isSafeInteger(interval.endExclusive)
       || interval.endExclusive <= index || interval.endExclusive > (ancestor?.end ?? size) || parent !== (ancestor?.id ?? null)) {
-      return fail('construction', 'invalid-boundary', 'Tree selection requires coherent parent and subtree facts.')
+      return fail('construction', 'incoherent-tree', 'Tree selection requires coherent parent and subtree facts.')
     }
     const leaf = interval.endExclusive === index + 1
     const blocked = unavailable.has(value) || propagation === 'subtree' && ancestor?.blocked === true
@@ -176,11 +176,11 @@ class TreeSelectionProjection<ID extends StableID> implements TreeSelection<ID> 
   }
   #admit(selected: readonly ID[]): Result<SelectionState<ID>> {
     if (selected === this.#selection.selected) return ok(this.#selection)
-    if (!Array.isArray(selected)) return fail('transition-rejection', 'invalid-boundary', 'Tree selection requires an array of leaf identities.')
+    if (!Array.isArray(selected)) return fail('transition-rejection', 'invalid-id-list', 'Tree selection requires an array of leaf identities.')
     const size = selected.length
     if (size > this.#leaves.maxItems) return fail('resource-rejection', 'item-ceiling-exceeded', 'Tree selection input exceeds the tree domain ceiling.')
     const admitted = createSelectionState(this.#leaves, 'multiple', { selected: snapshotIDs(selected, size) })
-    if (!admitted.ok) return { ok: false, error: { ...admitted.error, class: 'transition-rejection' } }
+    if (!admitted.ok) return asTransitionRejection(admitted)
     const previous = this.#selection.selected, next = admitted.value.selected
     return ok(previous.length === next.length && previous.every((id, index) => id === next[index]) ? this.#selection : admitted.value)
   }

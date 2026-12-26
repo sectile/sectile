@@ -1,5 +1,5 @@
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { unwrap } from './result.js'
 import {
   applySequencePatch,
@@ -160,7 +160,7 @@ export function applySequenceReorderEvent<ID extends StableID>(
   let sequence = sequenceReorderOwners.get(state) as Sequence<ID> | undefined
   if (sequence === undefined) {
     const valid = tryCreateSequenceReorderState(state.ids)
-    if (!valid.ok) return transitionFailure(valid)
+    if (!valid.ok) return asTransitionRejection(valid)
     sequence = sequenceReorderOwners.get(valid.value) as Sequence<ID>
   }
   const type = event?.type
@@ -439,7 +439,7 @@ export function applyTreeReorderEvent<ID extends StableID, Node extends TreeNode
   let nodes = state.nodes
   if (owner === undefined) {
     const valid = tryCreateTreeReorderState<ID, Node>(state.nodes as readonly (Node & TreeNodeInput<ID>)[])
-    if (!valid.ok) return transitionFailure(valid)
+    if (!valid.ok) return asTransitionRejection(valid)
     nodes = valid.value.nodes
     owner = treeReorderOwners.get(valid.value) as TreeReorderOwner<ID>
   }
@@ -474,7 +474,7 @@ export function applyTreeReorderEvent<ID extends StableID, Node extends TreeNode
     if (node !== undefined && !moving.has(node.id)) next.push(node)
   }
   const nextTree = tryCreateTree<ID>(Object.freeze(next))
-  if (!nextTree.ok) return transitionFailure(nextTree)
+  if (!nextTree.ok) return asTransitionRejection(nextTree)
   return createMachineUpdate(treeReorderState<ID, Node>(next, nextTree.value), [{ type: 'tree-order-changed', nodes: next }])
 }
 
@@ -621,9 +621,4 @@ function missingID<ID extends StableID>(id: ID): Result<never> {
 
 function invalidEvent(): Result<never> {
   return fail('transition-rejection', 'invalid-reorder-event', 'Reorder requires a known move of an array of items.')
-}
-
-function transitionFailure<T>(result: Result<T>): Result<never> {
-  if (result.ok) throw new Error('Expected a failed result.')
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
 }

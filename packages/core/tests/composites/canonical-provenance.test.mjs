@@ -66,8 +66,8 @@ test('a state for several choices is refused where one is allowed, whether Core 
   const branches = createTreeViewState(tree, { current: 'a', selected: ['a', 'b'] }, 'multiple')
   for (const copy of [false, true]) {
     const linear = copy ? Object.freeze({ ...several }) : several, nodes = copy ? Object.freeze({ ...branches }) : branches
-    assert.equal(applyRadioGroupEvent(list, linear, 'next').error?.code, 'invalid-linear-choice-selection')
-    assert.equal(applyTabsEvent(list, linear, 'next').error?.code, 'invalid-linear-choice-selection')
+    assert.equal(applyRadioGroupEvent(list, linear, 'next').error?.code, 'invalid-selection-cardinality')
+    assert.equal(applyTabsEvent(list, linear, 'next').error?.code, 'invalid-selection-cardinality')
     assert.equal(applyListboxEvent(list, linear, 'next', { selectionMode: 'single' }).error?.code, 'invalid-selection-cardinality')
     assert.equal(applyTreeViewEvent(tree, nodes, 'next', { selectionMode: 'single' }).error?.code, 'invalid-selection-cardinality')
     assert.equal(applyTreeViewEvent(tree, nodes, 'next').ok, true)

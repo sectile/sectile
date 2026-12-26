@@ -24,6 +24,7 @@ export {
 } from './internal/composites/linear-action.composite.js'
 
 export { tryCreateLinearActionState as tryCreateToolbarState } from './internal/composites/linear-action.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
 
 export interface ToolbarControllerOptions<ID extends StableID = StableID> {
   readonly items: readonly ID[]

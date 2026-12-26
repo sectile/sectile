@@ -51,7 +51,7 @@ test('linear action matches its independent reference across movement and direct
 /** A host whose keys are the names of events. `?` means nothing to it. */
 const host = (more = {}) => ({
   toEvent: (input) => input === '?' ? null : input,
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
   ...more,
 })
 

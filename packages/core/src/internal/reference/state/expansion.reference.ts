@@ -29,14 +29,6 @@ export function referenceSetExpansionOpen<ID extends StableID>(
   return tree.normalizeExpansion(expanded)
 }
 
-export function referenceToggleExpansion<ID extends StableID>(
-  state: ExpansionState<ID>,
-  id: ID,
-  tree: Tree<ID>,
-): ExpansionState<ID> {
-  return referenceSetExpansionOpen(state, id, !state.has(id), tree)
-}
-
 function sameReferenceExpansion<ID extends StableID>(
   left: ExpansionState<ID>,
   right: ExpansionState<ID>,

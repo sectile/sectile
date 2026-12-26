@@ -37,6 +37,20 @@ export function canonicalIDs(count, prefix = 'i') {
   return Array.from({ length: count }, (_, index) => `${prefix}${index}`)
 }
 
+/**
+ * The step that the laws of movement name, read off the line itself: the nearest eligible item ahead, and the items
+ * behind only where the line wraps. A null place holds no item and still counts as looked at.
+ */
+export function expectedMove(line, from, forward, wraps, eligible) {
+  const before = line.slice(0, from), after = line.slice(from + 1)
+  const ahead = forward ? after : before.reverse(), behind = forward ? before : after.reverse()
+  const candidates = wraps ? [...ahead, ...behind] : ahead
+  const index = candidates.findIndex((id) => id !== null && eligible.has(id))
+  return index < 0
+    ? { kind: 'none', id: undefined, scanned: candidates.length }
+    : { kind: 'found', id: candidates[index], scanned: index + 1 }
+}
+
 export function deepNormalize(value) {
   return JSON.parse(
     JSON.stringify(value, (_, item) => (typeof item === 'bigint' ? `${item}n` : item)),

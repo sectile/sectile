@@ -1,5 +1,5 @@
 import type { InteractionStateInput } from './interaction.js'
-import { bindCanonicalState, fail, hasCanonicalState, ok, validateStableID } from './internal/kernel/foundation.js'
+import { asTransitionRejection, bindCanonicalState, fail, hasCanonicalState, ok, rejectTransition, validateStableID } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   applyPauseEvent,
@@ -128,14 +128,14 @@ export function applyToastEvent<ID extends StableID>(
   policies: ToastPolicies = {},
 ): Result<ToastUpdate<ID>> {
   const rules = resolvePolicies(policies)
-  if (!rules.ok) return refuse(rules.error)
+  if (!rules.ok) return asTransitionRejection(rules)
   const invalid = foreignStateError(state)
-  if (invalid !== null) return refuse(invalid)
+  if (invalid !== null) return rejectTransition(invalid)
   if (isPauseEvent(event)) return createMachineUpdate(change(state, applyPauseEvent(state, event)))
   if (event === 'dismiss-all') {
     return createMachineUpdate(change(state, { items: [] }), state.items.map(({ id }) => dismissed(id, 'manual')))
   }
-  switch (event.type) {
+  switch (event?.type) {
     case 'push': return pushToast(state, event.toast, rules.value)
     case 'update': return updateToast(state, event, rules.value)
     case 'dismiss':
@@ -152,7 +152,7 @@ function pushToast<ID extends StableID>(
   state: ToastState<ID>, input: ToastInput<ID>, rules: ToastRules,
 ): Result<ToastUpdate<ID>> {
   const toast = normalizeToast(input, rules.defaultDurationMs)
-  if (!toast.ok) return refuse(toast.error)
+  if (!toast.ok) return asTransitionRejection(toast)
   if (state.items.some(({ id }) => id === toast.value.id)) {
     return fail('transition-rejection', 'toast-id-duplicate', 'Toast identifiers must be unique.')
   }
@@ -171,7 +171,7 @@ function updateToast<ID extends StableID>(
   if (current === undefined) return fail('transition-rejection', 'toast-id-missing', 'The toast to update does not exist.')
   const { title = current.title, description = current.description, kind = current.kind, durationMs = current.durationMs } = toast
   const next = normalizeToast({ id, title, description, kind, durationMs }, rules.defaultDurationMs)
-  if (!next.ok) return refuse(next.error)
+  if (!next.ok) return asTransitionRejection(next)
   if (toast.durationMs === undefined && sameToast(current, next.value)) return createMachineUpdate(state)
   return createMachineUpdate(
     change(state, { items: state.items.map((item) => item === current ? next.value : item) }),
@@ -207,7 +207,7 @@ export function synchronizeToastState<ID extends StableID>(
   const rules = resolvePolicies(policies)
   if (!rules.ok) return rules
   const invalid = foreignStateError(state)
-  if (invalid !== null) return refuse(invalid)
+  if (invalid !== null) return rejectTransition(invalid)
   const normalized: Result<readonly ToastItem<ID>[]> = items === state.items
     ? ok(state.items)
     : normalizeToasts(items, rules.value.defaultDurationMs)
@@ -421,8 +421,4 @@ function announced<ID extends StableID>(toast: ToastItem<ID>): ToastCommand<ID> 
 
 function dismissed<ID extends StableID>(id: ID, reason: ToastDismissReason): ToastCommand<ID> {
   return { type: 'toast-dismissed', id, reason }
-}
-
-function refuse(error: SectileError): Result<never> {
-  return { ok: false, error: { ...error, class: 'transition-rejection' } }
 }

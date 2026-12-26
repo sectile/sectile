@@ -1,6 +1,6 @@
 import { formatColorText, parseColorText } from './editing/color-text.js'
 import type { InteractionIntent } from './interaction.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { createConfiguredController, type ConfiguredController, type ControlHost } from './owned-controller.js'
 import { unwrap } from './result.js'
@@ -290,7 +290,7 @@ export function reconcileColorPickerState(
 
 export function applyColorPickerEvent(state: ColorPickerState, event: ColorPickerEvent, policies: ColorPickerPolicies = {}): Result<ColorPickerUpdate> {
   const checked = reconcileColorPickerState(state, {}, policies)
-  if (!checked.ok) return reject(checked)
+  if (!checked.ok) return asTransitionRejection(checked)
   const current = checked.value, { value, format, draft, channel } = current
   if (event === 'cancel') return update(current, { draft: null })
   if (event === 'commit') {
@@ -328,7 +328,7 @@ export function applyColorPickerEvent(state: ColorPickerState, event: ColorPicke
     case 'set-coordinate': {
       const allowed = event.coordinate === 'alpha' ? checkChannel('alpha', policies) : ok(true), next = setColorCoordinate(current, event)
       if (!allowed.ok) return allowed
-      return next.ok ? update(current, { ...next.value, draft: null }) : reject(next)
+      return next.ok ? update(current, { ...next.value, draft: null }) : asTransitionRejection(next)
     }
     case 'set-area': {
       const { x, y } = event
@@ -463,7 +463,7 @@ function keepSource({ value, source }: Required<EditedColor>, next: ColorValue):
 }
 
 function setColor(state: ColorPickerState, read: Result<ColorValue>, policies: ColorPickerPolicies): Result<ColorPickerUpdate> {
-  return read.ok ? update(state, { ...keepSource(state, limitAlpha(read.value, policies)), draft: null }) : reject(read)
+  return read.ok ? update(state, { ...keepSource(state, limitAlpha(read.value, policies)), draft: null }) : asTransitionRejection(read)
 }
 
 function update(state: ColorPickerState, next: Partial<ColorPickerState>): Result<ColorPickerUpdate> {
@@ -542,8 +542,3 @@ function sameSource(left: ColorSource | null, right: ColorSource | null | undefi
 function isFormat(value: unknown): value is ColorFormat { return value === 'hex' || (typeof value === 'string' && Object.hasOwn(AXES, value)) }
 function isWithin(value: unknown, max: number): boolean { return typeof value === 'number' && value >= 0 && value <= max }
 function isUnit(value: unknown): value is number { return isWithin(value, 1) }
-
-/** A text beyond the ceiling stays a matter of resources. */
-function reject({ error }: Result<unknown> & { readonly ok: false }): Result<never> {
-  return { ok: false, error: error.class === 'construction' ? { ...error, class: 'transition-rejection' } : error }
-}

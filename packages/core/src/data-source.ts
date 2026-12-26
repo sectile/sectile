@@ -56,7 +56,7 @@ export function applyDataSourceEvent<Query, Value>(
   const next = (snapshot: DataSnapshot<Query, Value>, commands: readonly DataSourceCommand<Query>[] = []) =>
     createMachineUpdate<DataSourceState<Query, Value>, DataSourceCommand<Query>>(Object.freeze({ snapshot: Object.freeze(snapshot), awaited: null, requestID }), commands)
 
-  switch (event.type) {
+  switch (event?.type) {
     case 'request': {
       const id = requestID + 1
       return createMachineUpdate(

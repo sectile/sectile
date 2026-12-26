@@ -20,7 +20,7 @@ const ids = (state) => state.items.map(({ id }) => id)
 const host = {
   toEvent: (input) => input === '?' ? null : input,
   toEffect: (command) => command,
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
 }
 const make = (options) => unwrap(createToastController(options, host))
 

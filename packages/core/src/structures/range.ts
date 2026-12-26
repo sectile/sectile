@@ -49,7 +49,7 @@ export type { ExactRatio } from '../internal/kernel/exact-ratio.js'
 export function formatExactRatioPercentage(ratio: ExactRatio): string {
   const read = readRatio(ratio)
   return read === null
-    ? unwrap(fail('construction', 'invalid-boundary', 'A ratio needs two bigint values and a denominator other than zero.'))
+    ? unwrap(fail('construction', 'invalid-ratio', 'A ratio needs two bigint values and a denominator other than zero.'))
     : formatRatioPercentage(read)
 }
 

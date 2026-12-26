@@ -257,5 +257,8 @@ export {
   type TreeGridUpdate,
 } from './internal/composites/tree-grid.composite.js'
 
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { ExpansionState } from './internal/state/expansion.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export { tryCreateTreeGridModel } from './internal/composites/tree-grid.composite.js'
 export { tryCreateTreeGridState } from './internal/composites/tree-grid.composite.js'

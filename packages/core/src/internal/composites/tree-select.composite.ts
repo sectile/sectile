@@ -1,7 +1,7 @@
 import type { InteractionIntent, Result, StableID } from '../../shared.js'
 import { unwrap } from '../../result.js'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '../../structures/tree.js'
-import { fail, ok } from '../kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from '../kernel/foundation.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { isWellFormedPlainText } from '../editing/text.editing.js'
 import { keepSelection, takeSelection } from '../state/choice.state.js'
@@ -60,9 +60,9 @@ export function createTreeSelectResults<ID extends StableID>(tree: Tree<ID>, mat
 
 /** One explicit search-result boundary; never run this per rendered item. */
 export function tryCreateTreeSelectResults<ID extends StableID>(tree: Tree<ID>, matches: readonly NoInfer<ID>[]): Result<TreeSelectResults<ID>> {
-  if (!Array.isArray(matches)) return fail('construction', 'invalid-boundary', 'TreeSelect matches require an array of distinct tree identities.')
+  if (!Array.isArray(matches)) return fail('construction', 'invalid-id-list', 'TreeSelect matches require an array of distinct tree identities.')
   const order = tree.preorder(), count = matches.length
-  if (!Number.isSafeInteger(count) || count < 0) return fail('construction', 'invalid-boundary', 'TreeSelect matches require a safe array length.')
+  if (!Number.isSafeInteger(count) || count < 0) return fail('construction', 'invalid-id-list', 'TreeSelect matches require a safe array length.')
   if (count > order.size) return fail('resource-rejection', 'item-ceiling-exceeded', 'TreeSelect matches exceed the source tree size.', { count, maxItems: order.size })
   const membership = new Set<ID>()
   for (let index = 0; index < count; index++) {
@@ -75,7 +75,7 @@ export function tryCreateTreeSelectResults<ID extends StableID>(tree: Tree<ID>, 
   for (const match of membership) {
     let id = tree.parentOf(match)
     while (id !== null && !above.has(id)) {
-      if (!order.contains(id)) return fail('construction', 'invalid-boundary', 'TreeSelect requires coherent source parents.')
+      if (!order.contains(id)) return fail('construction', 'incoherent-tree', 'TreeSelect requires coherent source parents.')
       above.add(id); id = tree.parentOf(id)
     }
   }
@@ -83,14 +83,14 @@ export function tryCreateTreeSelectResults<ID extends StableID>(tree: Tree<ID>, 
   const inside = new Set<ID>(), nodes: TreeNodeInput<ID>[] = [], canonical: ID[] = []
   for (let index = 0; index < order.size; index++) {
     const id = order.at(index)
-    if (id === null) return fail('construction', 'invalid-boundary', 'TreeSelect requires a coherent source preorder.')
+    if (id === null) return fail('construction', 'incoherent-tree', 'TreeSelect requires a coherent source preorder.')
     const parentID = tree.parentOf(id), matched = membership.has(id)
     if (matched) canonical.push(id)
     if (matched || parentID !== null && inside.has(parentID)) inside.add(id)
     if (inside.has(id) || above.has(id)) nodes.push({ id, parentID })
   }
   if (canonical.length !== membership.size) {
-    return fail('construction', 'invalid-boundary', 'TreeSelect source preorder must contain its distinct matches.')
+    return fail('construction', 'incoherent-tree', 'TreeSelect source preorder must contain its distinct matches.')
   }
   const projected = nodes.length === order.size ? ok(tree) : tryCreateTree(nodes, {
     maxItems: order.maxItems, maxIDCodeUnits: order.maxIDCodeUnits, maxDepth: Math.max(1, nodes.length),
@@ -175,9 +175,9 @@ class SelectSnapshot<ID extends StableID> implements TreeSelectState<ID> {
 function issueRequest(query: string): TreeSelectSearchRequest { return Object.freeze({ query }) as TreeSelectSearchRequest }
 const noIDs: readonly never[] = /* @__PURE__ */ Object.freeze([])
 function captureIDs<ID extends StableID>(values: readonly ID[], maximum: number): Result<readonly ID[]> {
-  if (!Array.isArray(values)) return fail('construction', 'invalid-boundary', 'TreeSelect requires indexed identity arrays.')
+  if (!Array.isArray(values)) return fail('construction', 'invalid-id-list', 'TreeSelect requires indexed identity arrays.')
   const size = values.length
-  if (!Number.isSafeInteger(size) || size < 0) return fail('construction', 'invalid-boundary', 'TreeSelect requires a safe array length.')
+  if (!Number.isSafeInteger(size) || size < 0) return fail('construction', 'invalid-id-list', 'TreeSelect requires a safe array length.')
   if (size > maximum) return fail('resource-rejection', 'item-ceiling-exceeded', 'TreeSelect input exceeds the source tree ceiling.')
   const output: ID[] = []
   for (let index = 0; index < size; index++) output.push(values[index]!)
@@ -195,7 +195,7 @@ export function tryCreateTreeSelectState<ID extends StableID>(tree: Tree<ID>, in
   const results = input.results ?? null
   if (results !== null && !ownsTreeSelectResults(tree, results)) return fail('construction', 'tree-select-results-owner-mismatch', 'TreeSelect results require their exact source tree.')
   const { open = false, selectionMode = 'single', query = '', selected = noIDs, expanded = noIDs, current = null } = input
-  if (typeof open !== 'boolean' || !isSelectionMode(selectionMode)) return fail('construction', 'invalid-boundary', 'TreeSelect requires boolean open and a single/multiple selection mode.')
+  if (typeof open !== 'boolean' || !isSelectionMode(selectionMode)) return fail('construction', 'invalid-option', 'TreeSelect requires boolean open and a single/multiple selection mode.')
   if (!isWellFormedPlainText(query)) return fail('construction', 'invalid-tree-select-query', 'TreeSelect query must be well-formed plain text.')
   const maximum = tree.preorder().maxItems, selectedInput = captureIDs(selected, maximum)
   if (!selectedInput.ok) return selectedInput
@@ -276,7 +276,7 @@ export function applyTreeSelectEvent<ID extends StableID>(tree: Tree<ID>, accept
   if (!SelectSnapshot.owns(tree, accepted)) return fail('transition-rejection', 'tree-select-state-owner-mismatch', 'TreeSelect state requires its exact source tree.')
   const state = accepted as SelectSnapshot<ID>, { eligible } = policies, navigation = eligible === undefined ? {} : { eligible }
   if (eligible !== undefined && typeof eligible !== 'function' || policies.selectable !== undefined && typeof policies.selectable !== 'function'
-    || policies.closeOnSelect !== undefined && typeof policies.closeOnSelect !== 'boolean') return fail('transition-rejection', 'invalid-boundary', 'TreeSelect policies require predicates and boolean closeOnSelect.')
+    || policies.closeOnSelect !== undefined && typeof policies.closeOnSelect !== 'boolean') return fail('transition-rejection', 'invalid-option', 'TreeSelect policies require predicates and boolean closeOnSelect.')
   if (typeof event === 'object' && event !== null && event.type === 'query') {
     const query = event.query
     if (!isWellFormedPlainText(query)) return fail('transition-rejection', 'invalid-tree-select-query', 'TreeSelect query must be well-formed plain text.')
@@ -289,8 +289,8 @@ export function applyTreeSelectEvent<ID extends StableID>(tree: Tree<ID>, accept
   }
   if (typeof event === 'object' && event !== null && event.type === 'results') {
     if (event.request !== state.request) return fail('transition-rejection', 'tree-select-stale-results', 'Search results belong to an older request.')
-    const admitted = admitResults(tree, event.results)
-    if (!admitted.ok) return admitted.error.class === 'construction' ? { ok: false, error: { ...admitted.error, class: 'transition-rejection' } } : admitted
+    const admitted = asTransitionRejection(admitResults(tree, event.results))
+    if (!admitted.ok) return admitted
     const results = admitted.value
     if (showsResults(state, results)) return createMachineUpdate(state)
     const view = createView(tree, state.expansion, results)
@@ -349,7 +349,7 @@ export function reconcileTreeSelectState<ID extends StableID>(tree: Tree<ID>, pr
   const { selection: keepSelection = false, open: keepOpen = false, query: keepQuery = false, expansion: keepExpansion = false, cursor: keepCursor = false } = controlled
   if (typeof keepSelection !== 'boolean' || typeof keepOpen !== 'boolean' || typeof keepQuery !== 'boolean'
     || typeof keepExpansion !== 'boolean' || typeof keepCursor !== 'boolean' || previous.selectionMode !== proposed.selectionMode) {
-    return fail('construction', 'invalid-boundary', 'TreeSelect requires boolean controlled parts and an unchanged selection mode.')
+    return fail('construction', 'invalid-option', 'TreeSelect requires boolean controlled parts and an unchanged selection mode.')
   }
   const before = previous as SelectSnapshot<ID>, next = proposed as SelectSnapshot<ID>
   const refusedQuery = keepQuery && before.request !== next.request, { request, pending, results } = refusedQuery ? before : next
@@ -386,7 +386,7 @@ export function synchronizeTreeSelectState<ID extends StableID>(tree: Tree<ID>, 
   if (!SelectSnapshot.issued(accepted)) return fail('construction', 'tree-select-state-owner-mismatch', 'TreeSelect synchronization requires a state that TreeSelect made.')
   const before = accepted as SelectSnapshot<ID>, moved = !SelectSnapshot.owns(tree, accepted)
   const { open = before.open, selectionMode = before.selectionMode, query = before.request.query, results: answer, matches } = input
-  if (typeof open !== 'boolean' || !isSelectionMode(selectionMode)) return fail('construction', 'invalid-boundary', 'TreeSelect requires boolean open and a single/multiple selection mode.')
+  if (typeof open !== 'boolean' || !isSelectionMode(selectionMode)) return fail('construction', 'invalid-option', 'TreeSelect requires boolean open and a single/multiple selection mode.')
   if (!isWellFormedPlainText(query)) return fail('construction', 'invalid-tree-select-query', 'TreeSelect query must be well-formed plain text.')
   const selection = ownerSelection(tree, before, input.selected, selectionMode)
   if (!selection.ok) return selection

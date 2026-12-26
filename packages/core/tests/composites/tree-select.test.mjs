@@ -31,7 +31,7 @@ test('controlled TreeSelect parts compose canonical snapshots and give a hidden 
   }
   assert.equal(reconcileTreeSelectState(tree, before, proposed).value, proposed)
   assert.equal(reconcileTreeSelectState(tree, before, proposed, { selection: true, open: true, query: true, expansion: true, cursor: true }).value, before)
-  assert.equal(reconcileTreeSelectState(tree, before, proposed, { open: 'yes' }).error.code, 'invalid-boundary')
+  assert.equal(reconcileTreeSelectState(tree, before, proposed, { open: 'yes' }).error.code, 'invalid-option')
 })
 test('a row that the owner hides has the nearest shown row stand in for it', () => {
   const tree = createTree(nodes), initial = createTreeSelectState(tree, { expanded: ['root', 'branch'], current: 'a', open: true, selected: ['a'] })
@@ -353,7 +353,7 @@ test('TreeSelect validates issued owners, mode, text, event vocabulary and bound
   assert.deepEqual(createTreeSelectState(tree, { selected: ids }).selection.selected, ['a'])
   const overflow = Array(tree.preorder().maxItems + 1); Object.defineProperty(overflow, 0, { get() { throw Error('over-ceiling getter') } })
   assert.equal(tryCreateTreeSelectState(tree, { selected: overflow }).error.code, 'item-ceiling-exceeded')
-  assert.equal(tryCreateTreeSelectState(tree, { expanded: new Proxy([], { get(target, key) { return key === 'length' ? -1 : Reflect.get(target, key) } }) }).error.code, 'invalid-boundary')
+  assert.equal(tryCreateTreeSelectState(tree, { expanded: new Proxy([], { get(target, key) { return key === 'length' ? -1 : Reflect.get(target, key) } }) }).error.code, 'invalid-id-list')
   const empty = createTree([]), opened = step(empty, createTreeSelectState(empty), 'open'); assert.equal(opened.state.open, true); assert.equal(opened.state.view.cursor.current, null)
   const pending = step(empty, opened.state, { type: 'query', query: 'nothing' }).state
   const resolved = step(empty, pending, { type: 'results', request: pending.request, results: createTreeSelectResults(empty, []) }).state
@@ -412,8 +412,8 @@ test('result admission is bounded indexed data, rejects invalid matches and snap
   assert.equal(tryCreateTreeSelectResults(tree, tooMany).error.code, 'item-ceiling-exceeded')
   assert.equal(tryCreateTreeSelectResults(tree, ['missing']).error.code, 'tree-select-match-outside-tree')
   assert.equal(tryCreateTreeSelectResults(tree, ['a', 'a']).error.code, 'tree-select-duplicate-match')
-  assert.equal(tryCreateTreeSelectResults(tree, new Set(['a'])).error.code, 'invalid-boundary')
-  assert.equal(tryCreateTreeSelectResults(tree, new Proxy([], { get(target, key) { return key === 'length' ? NaN : Reflect.get(target, key) } })).error.code, 'invalid-boundary')
+  assert.equal(tryCreateTreeSelectResults(tree, new Set(['a'])).error.code, 'invalid-id-list')
+  assert.equal(tryCreateTreeSelectResults(tree, new Proxy([], { get(target, key) { return key === 'length' ? NaN : Reflect.get(target, key) } })).error.code, 'invalid-id-list')
 })
 test('shared deep ancestor paths are walked at most once before emitting their parent links', () => {
   for (const depth of [1, 128, 2048]) {

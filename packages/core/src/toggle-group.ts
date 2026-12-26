@@ -31,6 +31,8 @@ export type ToggleGroupEvent<ID extends StableID = StableID> =
   | { readonly type: 'press'; readonly id: ID }
 export type ToggleGroupCommand<ID extends StableID = StableID> =
   Extract<ListboxCommand<ID>, { readonly type: 'focus' }>
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type ToggleGroupState<ID extends StableID = StableID> = ListboxState<ID>
 export type ToggleGroupStateInput<ID extends StableID = StableID> = ListboxStateInput<ID>
 export type ToggleGroupUpdate<ID extends StableID = StableID> =
@@ -42,7 +44,7 @@ export type ToggleGroupPolicies<ID extends StableID = StableID> =
 
 export function createToggleGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: ToggleGroupStateInput<ID> = {},
+  input: ToggleGroupStateInput<NoInfer<ID>> = {},
   multiple = false,
 ): ToggleGroupState<ID> {
   return unwrap(tryCreateToggleGroupState(domain, input, multiple))
@@ -50,7 +52,7 @@ export function createToggleGroupState<ID extends StableID>(
 
 export function tryCreateToggleGroupState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: ToggleGroupStateInput<ID> = {},
+  input: ToggleGroupStateInput<NoInfer<ID>> = {},
   multiple = false,
 ): Result<ToggleGroupState<ID>> {
   if (typeof multiple !== 'boolean') {
@@ -61,9 +63,9 @@ export function tryCreateToggleGroupState<ID extends StableID>(
 
 export function applyToggleGroupEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: ToggleGroupState<ID>,
-  event: ToggleGroupEvent<ID>,
-  policies: ToggleGroupPolicies<ID> = {},
+  state: ToggleGroupState<NoInfer<ID>>,
+  event: ToggleGroupEvent<NoInfer<ID>>,
+  policies: ToggleGroupPolicies<NoInfer<ID>> = {},
 ): Result<ToggleGroupUpdate<ID>> {
   const { multiple = false, ...listboxPolicies } = policies
   if (typeof multiple !== 'boolean') {

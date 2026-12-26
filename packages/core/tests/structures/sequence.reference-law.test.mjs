@@ -1,6 +1,6 @@
-/* Law evidence: SEQ-01 SEQ-02 SEQ-03 SEQ-04 SEQ-05 SEQ-06 SEQ-07 SEQ-08 SEQ-09 SEQ-10 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { IndexedSequence, PatchedSequence } from '../../.verification-dist/internal/kernel/indexed-sequence.js'
 import {
   applySequencePatch,
   createSequence,
@@ -8,7 +8,23 @@ import {
   tryCreateSequence,
 } from '../../.verification-dist/structures/sequence.js'
 import { ReferenceSequence } from '../../.verification-dist/internal/reference/structures/sequence.reference.js'
-import { canonicalIDs, permutations, powerset, unwrap } from '../support.mjs'
+import { canonicalIDs, expectedMove, permutations, powerset, unwrap } from '../support.mjs'
+
+/** Every class that keeps an order, the one that the comparisons take as the truth among them. */
+const ORDERS = {
+  reference: (ids) => new ReferenceSequence(ids),
+  indexed: (ids) => createSequence(ids),
+  // The first half of the order lies behind the second one until two patches bring them together.
+  patched: (ids) => {
+    const half = ids.length >> 1, last = ids.length - 1
+    if (last < 1) return new IndexedSequence(ids, 100, 100)
+    const base = new IndexedSequence([...ids.slice(half, last), ...ids.slice(0, half)], 100, 100)
+    const added = new PatchedSequence(
+      base, { type: 'splice', index: last - half, deleteCount: 0, inserted: [ids[last]] }, 100, 100, new Map([[ids[last], 0]]),
+    )
+    return new PatchedSequence(added, { type: 'move', from: last - half + 1, to: 0, count: half }, 100, 100, null)
+  },
+}
 
 test('move overlays and policy changes use one accepted coordinate record', () => {
   const sequence = createSequence(['a', 'b', 'c', 'd'])
@@ -31,31 +47,36 @@ test('move overlays and policy changes use one accepted coordinate record', () =
   }
 })
 
-test('SEQ-01..03: reference sequence exposes a strict total order with inverse observations', () => {
+for (const [name, create] of Object.entries(ORDERS)) test(`SEQ-01..03: a ${name} sequence is a strict total order with inverse observations`, () => {
   let models = 0
   for (let size = 0; size <= 6; size += 1) {
     for (const ids of permutations(canonicalIDs(size))) {
-      const model = new ReferenceSequence(ids)
+      const model = create(ids)
       assert.equal(model.size, size)
       ids.forEach((id, index) => {
         assert.equal(model.at(index), id)
         assert.equal(model.indexOf(id), index)
-        assert.equal(model.compare(id, id), 0)
+        assert.equal(model.contains(id), true)
+        ids.forEach((other, place) => assert.equal(model.compare(id, other), Math.sign(index - place)))
+        assert.equal(model.compare(id, 'missing'), null)
+        assert.equal(model.compare('missing', id), null)
       })
       assert.equal(model.at(-1), null)
       assert.equal(model.at(size), null)
       assert.equal(model.indexOf('missing'), null)
+      assert.equal(model.contains('missing'), false)
+      assert.deepEqual(model.ids, ids)
       models += 1
     }
   }
   assert.equal(models, 874)
 })
 
-test('SEQ-04..05: projection has identity and composition laws', () => {
+for (const [name, create] of Object.entries(ORDERS)) test(`SEQ-04..05: projection of a ${name} sequence has identity and composition laws`, () => {
   let cases = 0
   for (let size = 0; size <= 8; size += 1) {
     const ids = canonicalIDs(size)
-    const model = new ReferenceSequence(ids)
+    const model = create(ids)
     for (const subset of powerset(ids)) {
       const set = new Set(subset)
       const projected = model.project((id) => set.has(id))
@@ -69,11 +90,11 @@ test('SEQ-04..05: projection has identity and composition laws', () => {
   assert.equal(cases, 511)
 })
 
-test('SEQ-06..08: movement returns the first eligible directional candidate and obeys boundaries', () => {
+for (const [name, create] of Object.entries(ORDERS)) test(`SEQ-06..08: movement in a ${name} sequence returns the first eligible candidate and obeys boundaries`, () => {
   let cases = 0
   for (let size = 0; size <= 8; size += 1) {
     const ids = canonicalIDs(size)
-    const model = new ReferenceSequence(ids)
+    const model = create(ids)
     for (const eligibleIDs of powerset(ids)) {
       const eligible = new Set(eligibleIDs)
       for (const current of ids) {
@@ -82,10 +103,11 @@ test('SEQ-06..08: movement returns the first eligible directional candidate and 
             const result = model.move(current, direction, boundary, {
               eligible: (id) => eligible.has(id),
             })
-            if (result.kind === 'found') {
-              assert.equal(eligible.has(result.id), true)
-              assert.notEqual(result.id, current)
-            }
+            const expected = expectedMove(ids, ids.indexOf(current), direction > 0, boundary === 'wrap', eligible)
+            assert.equal(result.kind, expected.kind)
+            assert.equal(result.id, expected.id)
+            assert.equal(result.scanned, expected.scanned)
+            assert.notEqual(result.id, current)
             cases += 1
           }
         }
@@ -95,17 +117,22 @@ test('SEQ-06..08: movement returns the first eligible directional candidate and 
   assert.equal(cases, 14_344)
 })
 
-test('SEQ-09: identity renaming commutes with every observation', () => {
-  const source = new ReferenceSequence(['a', 'b', 'c', 'd'])
-  const renamed = new ReferenceSequence(['δ', 'β', 'α', 'γ'])
+for (const [name, create] of Object.entries(ORDERS)) test(`SEQ-09: identity renaming commutes with every observation of a ${name} sequence`, () => {
+  const source = create(['a', 'b', 'c', 'd'])
+  const renamed = create(['δ', 'β', 'α', 'γ'])
   const mapping = new Map(source.ids.map((id, index) => [id, renamed.ids[index]]))
   for (const id of source.ids) {
     assert.equal(renamed.indexOf(mapping.get(id)), source.indexOf(id))
+    for (const other of source.ids) {
+      assert.equal(renamed.compare(mapping.get(id), mapping.get(other)), source.compare(id, other))
+    }
+    for (const direction of [-1, 1]) for (const boundary of ['stop', 'wrap']) {
+      assert.equal(
+        renamed.move(mapping.get(id), direction, boundary).id,
+        mapping.get(source.move(id, direction, boundary).id),
+      )
+    }
   }
-  assert.equal(
-    mapping.get(source.move('b', 1, 'wrap').id),
-    renamed.move(mapping.get('b'), 1, 'wrap').id,
-  )
 })
 
 test('SEQ-10: patches match array splice and post-removal move semantics', () => {
@@ -362,10 +389,10 @@ test('sequence construction and scan ceilings use explicit failure classes', () 
   assert.equal(tryCreateSequence(['a', 'b'], { maxItems: 1 }).error.class, 'resource-rejection')
   const sequence = createSequence(['a', 'b', 'c'])
   const result = sequence.move('a', 1, 'stop', { eligible: () => false, maxScan: 1 })
-  assert.equal(result.kind, 'resource-rejected')
+  assert.equal(result.kind, 'rejected')
   assert.equal(result.error.class, 'resource-rejection')
   const invalidScan = sequence.move('a', 1, 'stop', { maxScan: -1 })
-  assert.equal(invalidScan.kind, 'resource-rejected')
+  assert.equal(invalidScan.kind, 'rejected')
   assert.equal(invalidScan.error.code, 'invalid-scan-ceiling')
 })
 
@@ -464,4 +491,49 @@ test('materialized patches support cardinalities above the engine argument limit
   assert.equal(moved.at(0), size / 2 - 1)
   assert.equal(moved.at(size / 2), size - 1)
   assert.equal(moved.indexOf(size - 1), size / 2)
+})
+
+test('a patch that puts back what is there changes nothing, and a refusal names the place in the sequence', () => {
+  const sequence = createSequence(['a', 'b', 'c', 'd'])
+  for (const patch of [
+    { type: 'splice', index: 1, deleteCount: 2, inserted: ['b', 'c'] },
+    { type: 'splice', index: 4, deleteCount: 0, inserted: [] },
+    { type: 'move', from: 1, to: 1, count: 2 },
+  ]) assert.equal(applySequencePatch(sequence, patch), sequence, JSON.stringify(patch))
+  assert.notEqual(applySequencePatch(sequence, { type: 'splice', index: 1, deleteCount: 2, inserted: ['c', 'b'] }), sequence)
+  const refusal = (inserted) => tryApplySequencePatch(sequence, { type: 'splice', index: 2, deleteCount: 0, inserted }).error
+  assert.deepEqual([refusal(['x', 'y', 'x']).code, refusal(['x', 'y', 'x']).details.index], ['duplicate-id', 4])
+  assert.deepEqual([refusal(['x', '']).code, refusal(['x', '']).details.index], ['empty-id', 3])
+  for (const patch of [null, undefined, {}, { type: 'other' }, 'splice', { type: 'splice', index: 0, deleteCount: 0, inserted: 'ab' }]) {
+    assert.equal(tryApplySequencePatch(sequence, patch).error?.class, 'transition-rejection', JSON.stringify(patch))
+  }
+  for (const list of [{}, 'ab', null, undefined, { length: 2 }]) assert.equal(tryCreateSequence(list).error?.code, 'invalid-id-list')
+})
+
+test('an order that was read keeps its places, and the orders before it can be collected', () => {
+  const size = 20_000
+  const base = createSequence(Array.from({ length: size }, (_, index) => `base-${index}`), { maxItems: size + 64 })
+  let read = base, unread = base
+  for (let patch = 0; patch < 32; patch += 1) {
+    const event = { type: 'move', from: patch, to: size - 1 - patch, count: 1 }
+    read = applySequencePatch(read, event)
+    unread = applySequencePatch(unread, event)
+    assert.equal(read.ids.length, size)
+  }
+  for (let index = 0; index < size; index += 611) assert.equal(read.at(index), unread.at(index))
+  assert.equal(read.at(size), null)
+  assert.equal(read.at(-1), null)
+  if (globalThis.gc === undefined) return
+  const heap = () => { globalThis.gc(); globalThis.gc(); return process.memoryUsage().heapUsed }
+  const before = heap()
+  const kept = []
+  let last = base
+  for (let patch = 0; patch < 32; patch += 1) {
+    last = applySequencePatch(last, { type: 'move', from: patch, to: size - 1 - patch, count: 1 })
+    if (last.ids.length !== size) assert.fail()
+  }
+  kept.push(last)
+  // One order of 20,000 places takes about 160 KB, and all 32 of them would take five megabytes.
+  assert.ok(heap() - before < 1_000_000)
+  assert.equal(kept[0].size, size)
 })

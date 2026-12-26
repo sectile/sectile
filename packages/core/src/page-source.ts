@@ -1,6 +1,6 @@
 import { unwrap } from './result.js'
 import type { Result } from './shared.js'
-import { fail, ok, validateSafeCeiling } from './internal/kernel/foundation.js'
+import { fail, ok, rejectTransition, validateSafeCeiling } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   applyPaginationEvent, clampPaginationPage, createPaginationModel, createPaginationState, pageOfFirstItem,
@@ -25,9 +25,16 @@ export interface PageTrail {
    * read by cursor no answer told another total since.
    */
   readonly even: boolean
+  /**
+   * The page that was found empty just before, with the cursor that led to it. An answer for the page before it that
+   * still names this one tells of nothing more. Any other answer clears it.
+   */
+  readonly emptyPage: { readonly page: number; readonly cursor: string | null } | null
 }
 
-export const EMPTY_PAGE_TRAIL: PageTrail = Object.freeze({ active: false, entries: Object.freeze([]), pageCount: 1, ended: false, even: true })
+export const EMPTY_PAGE_TRAIL: PageTrail = Object.freeze({
+  active: false, entries: Object.freeze([]), pageCount: 1, ended: false, even: true, emptyPage: null,
+})
 
 /** Where a list is, and what its answers have told so far. */
 export interface PagePosition {
@@ -47,7 +54,8 @@ export interface PageRequest {
 
 /**
  * What a server tells about the list beside the items of a page. It gives what it knows: a total, a cursor, or whether
- * a page follows. Without any of it no page follows, unless an earlier page told a total that says so.
+ * a page follows. Without any of it no page follows, unless the list is read by number and an earlier page told a
+ * total that says so.
  */
 export interface PageAnswer {
   /** How many items the page holds. In a list that is read by number every page but the last is full. */
@@ -65,8 +73,11 @@ export interface PageAnswer {
 export interface PageSourceState extends PagePosition {
   /** Counts the moves of the list. An answer names the one it was asked for, so one the list has left is refused. */
   readonly generation: number
-  /** Where the list was when its last page arrived, which is where a canceled move goes back to. */
-  readonly arrived: PagePosition
+  /**
+   * Where the list was when its last page arrived, which is where a canceled move goes back to. Null until this source
+   * answered: then a cancel leaves the list where it is, and a later request asks for the same page.
+   */
+  readonly arrived: PagePosition | null
 }
 
 export interface PageSourceStateInput {
@@ -110,8 +121,9 @@ export function tryCreatePageSourceState({ page = 1, itemsPerPage = 10, cursor =
   }
   const position = createPosition(page, model.value.itemsPerPage, null, cursor === null
     ? EMPTY_PAGE_TRAIL
-    : Object.freeze({ ...startTrail(true), entries: Object.freeze([Object.freeze({ page, cursor })]) }))
-  return ok(createState(position, 0, position))
+    // Nothing is known of the pages before this one, so its number is no place.
+    : Object.freeze({ ...startTrail(true), entries: Object.freeze([Object.freeze({ page, cursor })]), even: false }))
+  return ok(createState(position, 0, null))
 }
 
 /**
@@ -176,14 +188,16 @@ export interface PageArrival {
  * - An answer that contradicts itself is refused, such as a page that is not full although its own total goes on after it.
  * - A list that is read by cursor goes on where its answers say so. Its page numbers only count the steps that led there,
  *   so items that came or left on the pages before change neither its total nor the way on, and its pages need not be full.
- * - A last page that is not full ends the list where its items end. A server counts the total at another moment than it
- *   reads the items, so the two may differ by what was added or removed in between.
+ * - A last page ends the list where its items end. A server counts the total at another moment than it reads the items,
+ *   so the two may differ by what was added or removed in between.
+ * - An answer that says that a page follows is right about it, also beside a total that ends with this one. A server that
+ *   stops counting somewhere tells that, so the total is unknown then.
  * - An answer that contradicts what an earlier one told is right, so a total that no longer agrees is dropped.
  * - The end of the list tells its total when the pages before were full.
  * - An empty page past the end gives way to the last page a total names, else to the page before it when an answer had
  *   told of it, else to the first page. Without a total nothing else is known any more, so a list that shrank by many
  *   pages starts over after one step instead of asking for each of them. A redirect leads to a lower page, so reading
- *   ends.
+ *   ends. That page ends the list although it names the empty one again, as servers do that only see that it is full.
  * - A list that is read by cursor answers a request without one with its first page, so a later page that was asked for
  *   by its number alone gives way to the first one too.
  *
@@ -210,30 +224,35 @@ export function applyPageAnswer(position: PagePosition, answer: PageAnswer, { ma
   const { cursor } = getPageRequest(position)
   const carriesCursor = answer.nextCursor !== undefined || previousCursor !== undefined
   const active = trail.active || carriesCursor
-  const told = answer.total === undefined ? undefined
-    : active ? Math.max(answer.total, count)
-    : answer.total > end || count === itemsPerPage ? answer.total
-    : count === 0 ? Math.min(answer.total, before) : counted
   if (carriesCursor && page > 1 && cursor === null) {
-    return ok(redirectTo(createPosition(1, itemsPerPage, told ?? former, startTrail(true))))
+    return ok(redirectTo(createPosition(1, itemsPerPage, answer.total ?? former, startTrail(true))))
   }
+  // The page after this one was read just before and held nothing, so an answer that leads there again ends the list.
+  const { emptyPage } = trail
+  const last = emptyPage !== null && emptyPage.page === page + 1 && emptyPage.cursor === (answer.nextCursor ?? null)
+  const told = answer.total === undefined ? undefined
+    : active ? Math.max(answer.total, trail.even && count > 0 ? counted : count)
+    : answer.total > end && !last ? answer.total
+    : count === 0 ? Math.min(answer.total, before) : counted
 
   // By cursor a page number only counts steps. It names a place while the pages before were full and no answer told of a change.
-  const steady = trail.even && (!active || told === undefined || former === null || told === former)
+  const steady = trail.even && (!active || told === undefined || former === null || told === former || answer.total === former)
   const placed = steady || page === 1
+  // Whether the total ends with this page although the answer says that another one follows.
+  const uncounted = hasNextPage === true && !last && told !== undefined && counted >= told && (placed || !active)
   // What the answer itself says about a next page. A list that is read by cursor names the next one if there is any,
   // and some servers name one after the last page too, which only a total can tell.
-  const claim = hasNextPage ?? (answer.nextCursor !== undefined
+  const claim = last ? false : hasNextPage ?? (answer.nextCursor !== undefined
     ? answer.nextCursor !== null && !(placed && told !== undefined && counted >= told)
     : active ? told !== undefined && count === itemsPerPage && end < told : undefined)
   const itemsWithin = (total: number): number => Math.max(0, Math.min(itemsPerPage, total - before))
-  if (!active && told !== undefined && count !== itemsWithin(told)) {
-    return refuseAnswer('A page answer must hold as many items as its own total leaves for the page.', { page, itemsPerPage, count, total: told })
+  if (!active && told !== undefined && count !== (uncounted ? itemsPerPage : itemsWithin(told))) {
+    return fail('transition-rejection', 'inconsistent-page-answer', 'A page answer must hold as many items as its own total leaves for the page.', { page, itemsPerPage, count, total: answer.total })
   }
   const agrees = former !== null && (active
     ? !placed || (claim === true ? counted < former : counted === former)
     : count === itemsWithin(former) && (claim === undefined || claim === end < former))
-  const known = told ?? (agrees ? former : null)
+  const known = uncounted ? null : told ?? (agrees ? former : null)
   // A total proves the pages of a list that is read by number. By cursor only the way there leads to a page.
   const goesOn = active || known === null ? claim === true : end < known
   const nextCursor = goesOn ? answer.nextCursor : active ? null : undefined
@@ -247,12 +266,13 @@ export function applyPageAnswer(position: PagePosition, answer: PageAnswer, { ma
   if (count === 0 && page > 1 && !goesOn) {
     const lastPage = known === null ? null : Math.min(page - 1, pagesOf(known, itemsPerPage))
     const remaining = lastPage ?? page - 1
-    const target = lastPage !== null || trail.pageCount >= page ? remaining : 1
     const entries = Object.freeze(trail.entries.filter((entry) => entry.page <= remaining))
-    return ok(redirectTo(createPosition(
-      getPageCursor({ active, entries }, target) === undefined ? 1 : target, itemsPerPage, known,
-      Object.freeze({ active, entries, pageCount: lastPage ?? 1, ended: lastPage !== null, even: steady }),
-    )))
+    const reachable = (lastPage !== null || trail.pageCount >= page) && getPageCursor({ active, entries }, remaining) !== undefined
+    const target = reachable ? remaining : 1
+    return ok(redirectTo(createPosition(target, itemsPerPage, known, Object.freeze({
+      active, entries, pageCount: lastPage ?? 1, ended: lastPage !== null, even: steady,
+      emptyPage: target === page - 1 ? Object.freeze({ page, cursor }) : null,
+    }))))
   }
 
   const full = count === itemsPerPage || !goesOn
@@ -269,6 +289,7 @@ export function applyPageAnswer(position: PagePosition, answer: PageAnswer, { ma
       ended: !goesOn || (trail.ended && page < trail.pageCount && total === former),
       // The first page has its place. The later ones have theirs again when none of the cursors is from before a change.
       even: full && (steady || (page === 1 && entries.length < 2)),
+      emptyPage: null,
     })),
   }))
 }
@@ -301,7 +322,7 @@ function extendCursors(entries: PageTrail['entries'], { page, cursor, nextCursor
 
 export function applyPageSourceEvent(state: PageSourceState, event: PageSourceEvent): Result<PageSourceUpdate> {
   const { page, itemsPerPage, total, trail } = state
-  switch (event.type) {
+  switch (event?.type) {
     case 'go-to-page': {
       const model = createPaginationModel(getPageSourcePagination(state))
       const moved = applyPaginationEvent(model, createPaginationState(model, page), event)
@@ -314,7 +335,7 @@ export function applyPageSourceEvent(state: PageSourceState, event: PageSourceEv
     }
     case 'set-items-per-page': {
       const error = validateSafeCeiling(event.itemsPerPage, 'itemsPerPage', 1)
-      if (error !== null) return { ok: false, error: { ...error, class: 'transition-rejection' } }
+      if (error !== null) return rejectTransition(error)
       if (event.itemsPerPage === itemsPerPage) return createMachineUpdate(state)
       // A cursor belongs to the page size it was given for, so only a list read by number can stay where it is.
       const first = trail.active ? 1 : pageOfFirstItem(state, event.itemsPerPage)
@@ -323,12 +344,10 @@ export function applyPageSourceEvent(state: PageSourceState, event: PageSourceEv
     }
     case 'restart':
       return move(state, createPosition(1, itemsPerPage, null, startTrail(trail.active)))
-    case 'replace-source': {
-      const start = createPosition(1, itemsPerPage, null, EMPTY_PAGE_TRAIL)
-      return move(state, start, start)
-    }
+    case 'replace-source':
+      return move(state, createPosition(1, itemsPerPage, null, EMPTY_PAGE_TRAIL), null)
     case 'cancel':
-      return createMachineUpdate(createState(state.arrived, state.generation + 1, state.arrived))
+      return createMachineUpdate(createState(state.arrived ?? state, state.generation + 1, state.arrived))
     case 'receive-page':
       return receivePage(state, event.generation, event.answer)
     default:
@@ -376,11 +395,11 @@ function createPosition(page: number, itemsPerPage: number, total: number | null
   return Object.freeze({ page, itemsPerPage, total, trail })
 }
 
-function createState({ page, itemsPerPage, total, trail }: PagePosition, generation: number, arrived: PagePosition): PageSourceState {
+function createState({ page, itemsPerPage, total, trail }: PagePosition, generation: number, arrived: PagePosition | null): PageSourceState {
   return Object.freeze({ page, itemsPerPage, total, trail, generation, arrived })
 }
 
-function move(state: PageSourceState, position: PagePosition, arrived: PagePosition = state.arrived): Result<PageSourceUpdate> {
+function move(state: PageSourceState, position: PagePosition, arrived: PagePosition | null = state.arrived): Result<PageSourceUpdate> {
   const generation = state.generation + 1
   return createMachineUpdate(createState(position, generation, arrived), [{ type: 'request-page', generation, request: getPageRequest(position) }])
 }

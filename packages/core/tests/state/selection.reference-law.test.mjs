@@ -1,10 +1,10 @@
-/* Law evidence: SEL-01 SEL-02 SEL-03 SEL-04 SEL-05 SEL-06 SEL-07 SEL-08 SEL-09 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCursorState } from '../../.verification-dist/internal/state/cursor.state.js'
 import {
   clearSelection,
   createSelectionState,
+  tryCreateSelectionState,
   reconcileSelection,
   selectInterval,
   selectOne,
@@ -21,7 +21,7 @@ import {
 import { createSequence } from '../../.verification-dist/structures/sequence.js'
 import { canonicalIDs, permutations, powerset, unwrap } from '../support.mjs'
 
-test('SEL-01..07: selection operations preserve domain, cardinality, and algebraic laws', () => {
+test('SEL-01..06: selection operations preserve domain, cardinality, and algebraic laws', () => {
   let selectionCases = 0
   let invalidSnapshotCases = 0
   let intervalCases = 0
@@ -41,7 +41,7 @@ test('SEL-01..07: selection operations preserve domain, cardinality, and algebra
     for (const selected of multipleInputs) {
       for (const anchor of anchors) {
         const state = unwrap(
-          createSelectionState(previousDomain, 'multiple', { selected, anchor }),
+          tryCreateSelectionState(previousDomain, 'multiple', { selected, anchor }),
         )
         const result = unwrap(reconcileSelection(state, domain, 'multiple'))
         const reference = reconcileReferenceSelection(
@@ -80,7 +80,7 @@ test('SEL-01..07: selection operations preserve domain, cardinality, and algebra
     for (const selected of singleInputs) {
       for (const anchor of anchors) {
         const state = unwrap(
-          createSelectionState(previousDomain, 'single', { selected, anchor }),
+          tryCreateSelectionState(previousDomain, 'single', { selected, anchor }),
         )
         const result = unwrap(reconcileSelection(state, domain, 'single'))
         const reference = reconcileReferenceSelection(
@@ -103,7 +103,7 @@ test('SEL-01..07: selection operations preserve domain, cardinality, and algebra
 
     for (const selected of subsets) {
       if (selected.length <= 1) continue
-      const invalid = createSelectionState(domain, 'single', { selected })
+      const invalid = tryCreateSelectionState(domain, 'single', { selected })
       assert.equal(invalid.ok, false)
       assert.equal(invalid.error.class, 'construction')
       assert.equal(invalid.error.code, 'invalid-selection-cardinality')
@@ -112,7 +112,7 @@ test('SEL-01..07: selection operations preserve domain, cardinality, and algebra
 
     for (const anchor of ids) {
       for (const extent of ids) {
-        const empty = unwrap(createSelectionState(domain, 'multiple'))
+        const empty = unwrap(tryCreateSelectionState(domain, 'multiple'))
         const result = selectInterval(empty, anchor, extent, domain, false)
         const reference = referenceSelectInterval(empty, anchor, extent, domain, false)
         const anchorIndex = domain.indexOf(anchor)
@@ -144,10 +144,10 @@ test('SEL-08: identity renaming commutes with every selection operation', () => 
         const sourceAnchor = ids[0] ?? null
         const targetAnchor = sourceAnchor === null ? null : rename.get(sourceAnchor)
         const source = unwrap(
-          createSelectionState(sourceDomain, 'multiple', { selected, anchor: sourceAnchor }),
+          tryCreateSelectionState(sourceDomain, 'multiple', { selected, anchor: sourceAnchor }),
         )
         const target = unwrap(
-          createSelectionState(targetDomain, 'multiple', {
+          tryCreateSelectionState(targetDomain, 'multiple', {
             selected: selected.map((id) => rename.get(id)),
             anchor: targetAnchor,
           }),
@@ -194,13 +194,48 @@ test('SEL-08: identity renaming commutes with every selection operation', () => 
   assert.equal(cases, 50_363)
 })
 
-test('controlled snapshots reject invalid state and selection never owns cursor authority', () => {
+test('SEL-01,04,06: three operations in a row, each on the state of the one before, keep what a plain set keeps', () => {
+  const ids = canonicalIDs(5), domain = createSequence(ids)
+  const steps = [{ run: (state) => clearSelection(state), plain: () => new Set() }]
+  for (const id of ids) {
+    steps.push({ run: (state) => selectOne(state, id, domain), plain: () => new Set([id]) })
+    steps.push({
+      run: (state) => toggleMultipleSelection(state, id, domain),
+      plain: (before) => before.has(id) ? new Set([...before].filter((other) => other !== id)) : new Set([...before, id]),
+    })
+  }
+  ids.forEach((anchor, from) => ids.forEach((extent, to) => {
+    const interval = ids.slice(Math.min(from, to), Math.max(from, to) + 1)
+    for (const additive of [false, true]) {
+      steps.push({
+        run: (state) => selectInterval(state, anchor, extent, domain, additive),
+        plain: (before) => new Set(additive ? [...before, ...interval] : interval),
+      })
+    }
+  }))
+  const follow = (state, plain, left) => {
+    let chains = 0
+    for (const step of steps) {
+      const next = step.run(state), expected = step.plain(plain)
+      assert.equal(next.selected.join(), ids.filter((id) => expected.has(id)).join())
+      assert.equal(next.size, expected.size)
+      for (const id of ids) if (next.has(id) !== expected.has(id)) assert.fail(`has('${id}') after ${next.selected}`)
+      chains += left === 0 ? 1 : follow(next, expected, left - 1)
+    }
+    return chains
+  }
+  for (const selected of [[], ['i0', 'i4'], ids]) {
+    assert.equal(follow(unwrap(tryCreateSelectionState(domain, 'multiple', { selected })), new Set(selected), 2), 226_981)
+  }
+})
+
+test('SEL-07,09: foreign identities leave a selection as it is, and it never owns a cursor', () => {
   const domain = createSequence(['a', 'b', 'c'])
   for (const invalid of [
-    createSelectionState(domain, 'single', { selected: ['a', 'b'] }),
-    createSelectionState(domain, 'multiple', { selected: ['missing'] }),
-    createSelectionState(domain, 'multiple', { anchor: 'missing' }),
-    createSelectionState(domain, 'invalid'),
+    tryCreateSelectionState(domain, 'single', { selected: ['a', 'b'] }),
+    tryCreateSelectionState(domain, 'multiple', { selected: ['missing'] }),
+    tryCreateSelectionState(domain, 'multiple', { anchor: 'missing' }),
+    tryCreateSelectionState(domain, 'invalid'),
   ]) {
     assert.equal(invalid.ok, false)
     assert.equal(invalid.error.class, 'construction')
@@ -220,7 +255,7 @@ test('controlled snapshots reject invalid state and selection never owns cursor 
   assert.equal(invalidMode.ok, false)
   assert.equal(invalidMode.error.code, 'invalid-selection-mode')
 
-  const state = unwrap(createSelectionState(domain, 'multiple', { selected: ['a'] }))
+  const state = unwrap(tryCreateSelectionState(domain, 'multiple', { selected: ['a'] }))
   assert.equal(selectOne(state, 'missing', domain), state)
   assert.equal(toggleMultipleSelection(state, 'missing', domain), state)
   assert.equal(selectInterval(state, 'a', 'missing', domain, false), state)
@@ -249,7 +284,7 @@ test('canonical sparse and dense toggles never scan unselected domain positions'
       contains(id) { calls.contains += 1; return base.contains(id) },
       indexOf(id) { calls.indexOf += 1; return base.indexOf(id) },
     }
-    const state = unwrap(createSelectionState(domain, 'multiple', { selected }))
+    const state = unwrap(tryCreateSelectionState(domain, 'multiple', { selected }))
     calls.at = 0
     calls.contains = 0
     calls.indexOf = 0
@@ -271,7 +306,7 @@ test('a selection that a new domain leaves as it is belongs to that domain from 
     contains: (id) => base.contains(id),
     indexOf: (id) => { lookups += 1; return base.indexOf(id) },
   }
-  const state = unwrap(createSelectionState(before, 'multiple', { selected: ids, anchor: 'id-3' }))
+  const state = unwrap(tryCreateSelectionState(before, 'multiple', { selected: ids, anchor: 'id-3' }))
   assert.equal(unwrap(reconcileSelection(state, before, 'multiple')), state)
   const moved = unwrap(reconcileSelection(state, after, 'multiple'))
   assert.deepEqual(observe(moved), observe(state))
@@ -293,3 +328,12 @@ function assertRenamed(source, target, rename) {
   )
   assert.equal(target.anchor, source.anchor === null ? null : rename.get(source.anchor))
 }
+
+test('the public constructor throws where the other form answers with an error', () => {
+  const domain = createSequence(['a', 'b'])
+  assert.deepEqual(createSelectionState(domain, 'multiple', { selected: ['b', 'a'], anchor: 'a' }).selected, ['a', 'b'])
+  for (const [mode, input] of [['single', { selected: ['a', 'b'] }], ['multiple', { selected: ['missing'] }], ['other', {}]]) {
+    const { error } = tryCreateSelectionState(domain, mode, input)
+    assert.throws(() => createSelectionState(domain, mode, input), { code: error.code })
+  }
+})

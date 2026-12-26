@@ -57,7 +57,7 @@ export function applyReferenceTreeGridEvent<
   if (event === 'expand' || event === 'collapse') {
     const row = current === null ? undefined : model.rowIDs.find((id) => rowCells(model, id).includes(current))
     return row === undefined
-      ? { ok: true, value: { state, commands: [] } }
+      ? { ok: false, errorClass: 'transition-rejection', errorCode: 'no-cursor' }
       : referenceSetExpanded(model, state, { id: row, open: event === 'expand' }, policies)
   }
   if (typeof event === 'object' && event.type === 'set-expanded') {

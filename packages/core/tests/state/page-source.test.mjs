@@ -261,6 +261,20 @@ test('a canceled move goes back to the page that arrived last, and its late answ
   }
 })
 
+test('before anything arrived a cancel leaves the list where it was last asked to be', () => {
+  const started = createPageSourceState({ page: 3, cursor: 'c' })
+  assert.equal(started.arrived, null)
+  assert.deepEqual(getPageRequest(apply(started, { type: 'cancel' }).next), { page: 3, itemsPerPage: 10, cursor: 'c' })
+  // The restarted list has no use for the cursor of the list it was created with.
+  const restarted = apply(apply(started, { type: 'restart' }).next, { type: 'cancel' }).next
+  assert.deepEqual(getPageRequest(restarted), { page: 1, itemsPerPage: 10, cursor: null })
+  const moved = apply(goTo(createPageSourceState(), 3).next, { type: 'cancel' })
+  assert.deepEqual([getPageRequest(moved.next).page, moved.asked, moved.next.arrived], [3, null, null])
+
+  const replaced = goTo(apply(receive(createPageSourceState(), { count: 10, total: 45 }).next, { type: 'replace-source' }).next, 2).next
+  assert.equal(getPageRequest(apply(replaced, { type: 'cancel' }).next).page, 2)
+})
+
 test('an answer for a page or a list that was left changes nothing', () => {
   const state = receive(createPageSourceState(), { count: 10, total: 45 }).next
   const late = (at) => applyPageSourceEvent(at, { type: 'receive-page', generation: state.generation, answer: { count: 10 } }).error.code
@@ -277,18 +291,76 @@ test('an answer that cannot be one, or that contradicts itself, is refused', () 
     [{ count: 1, nextCursor: 7 }, 'a cursor that is no text'],
     [{ count: 1, nextCursor: '' }, 'an empty cursor'],
     [{ count: 1, hasNextPage: 'yes' }, 'text in place of a boolean'],
-    [{ count: 5, total: 12 }, 'items of page 1 that no page would show'],
-    [{ count: 0, total: 30 }, 'no items on a page of the total'],
-    [{ count: 10, total: 5 }, 'items past the total'],
     [{ count: 10, nextCursor: null, hasNextPage: true }, 'a next page without a way there'],
     [{ count: 10, previousCursor: null, total: 45 }, 'the same, told by the total'],
   ]) assert.equal(refusal(state, invalid), 'invalid-page-answer', why)
+  // A server may count and read at two moments, so these may be right the next time.
+  for (const [inconsistent, why] of [
+    [{ count: 5, total: 12 }, 'items of page 1 that no page would show'],
+    [{ count: 0, total: 30 }, 'no items on a page of the total'],
+    [{ count: 7, total: 7, hasNextPage: true }, 'a page that is not full before another one'],
+  ]) assert.equal(refusal(state, inconsistent), 'inconsistent-page-answer', why)
   assert.equal(refusal(createPageSourceState({ page: 900719925474100 }), { count: 10, hasNextPage: true }), 'invalid-page-answer', 'a next page whose items have no safe position')
   // The cursor of the last item comes with every page of some servers and leads nowhere on the last one.
   assert.equal(pager(receive(state, { count: 3, nextCursor: 'last', hasNextPage: false }).next), '[1]')
 })
 
-test('a last page that is not full ends the list where its items end, whatever was counted a moment earlier', () => {
+test('a server that only sees that a page is full ends at the last one once the page after it was empty', () => {
+  const list = Array.from({ length: 20 }, (_, index) => index)
+  for (const [name, read] of Object.entries({
+    'by cursor': ({ cursor, itemsPerPage }) => {
+      const items = list.filter((item) => item > Number(cursor ?? -1)).slice(0, itemsPerPage)
+      return { count: items.length, nextCursor: items.length === itemsPerPage ? String(items.at(-1)) : null }
+    },
+    'by number': ({ page, itemsPerPage }) => {
+      const count = list.slice((page - 1) * itemsPerPage, page * itemsPerPage).length
+      return { count, hasNextPage: count === itemsPerPage }
+    },
+    'by number with a total that is behind': ({ page, itemsPerPage }) => ({ count: list.slice((page - 1) * itemsPerPage, page * itemsPerPage).length, total: 21 }),
+  })) {
+    const visit = (state, page) => {
+      let { next, asked } = goTo(state, page)
+      while (asked !== null) ({ next, asked } = receive(next, read(asked)))
+      return next
+    }
+    const first = receive(createPageSourceState(), read({ page: 1, itemsPerPage: 10, cursor: null })).next
+    const second = visit(first, 2)
+    assert.match(pager(second), /\[2\] 3 .*next/u, name)
+    const end = visit(second, 3)
+    assert.deepEqual([end.page, pager(end), range(end)], [2, 'first previous 1 [2]', [11, 20, 20]], name)
+    // Read again it may go on, because items may have come.
+    const again = receive(end, { ...read(getPageRequest(end)) }).next
+    assert.match(pager(again), /\[2\] 3/u, name)
+  }
+  // Another cursor than the one that led to the empty page goes on.
+  let state = readUpTo(2, (page) => ({ count: 10, nextCursor: `c${page + 1}` }))
+  state = receive(goTo(state, 3).next, { count: 0, nextCursor: null }).next
+  assert.equal(pager(receive(state, { count: 10, nextCursor: 'other' }).next), 'first previous 1 [2] 3 … next')
+})
+
+test('an answer that says that a page follows is right about it beside a total that ends there', () => {
+  // A search that counts up to 20 items.
+  const numbered = readUpTo(2, () => ({ count: 10, total: 20, hasNextPage: true }))
+  assert.deepEqual(getPageSourcePagination(numbered), { itemsPerPage: 10, total: null, firstPage: 1, pageCount: 3, ended: false })
+  const cursors = readUpTo(2, (page) => ({ count: 10, total: 20, hasNextPage: true, nextCursor: `c${page + 1}` }))
+  assert.deepEqual([cursors.total, pager(cursors)], [null, 'first previous 1 [2] 3 … next'])
+})
+
+test('a list that is read by cursor ends where its answers stop, and counts what was read', () => {
+  // The rows were counted before one more came.
+  const second = readUpTo(2, (page) => ({ count: 10, total: 19, nextCursor: page === 1 ? 'b' : null }))
+  assert.deepEqual([range(second), range(receive(second, { count: 10, total: 19, nextCursor: null }).next)], [[11, 20, 20], [11, 20, 20]])
+  // An answer that names no way on is the end, whatever was counted.
+  const told = receive(createPageSourceState(), { count: 10, total: 30, nextCursor: 'b' }).next
+  assert.equal(pager(receive(goTo(told, 2).next, { count: 10 }).next), 'first previous 1 [2]')
+  // The number of a page from an address counts pages that nobody read.
+  const linked = receive(createPageSourceState({ page: 5, cursor: 'e' }), { count: 5, nextCursor: null }).next
+  assert.deepEqual([linked.total, linked.trail.ended], [null, true])
+  // The first page came in place of the fifth, and tells its own number of items.
+  assert.equal(receive(createPageSourceState({ page: 5 }), { count: 4, total: 4, nextCursor: null }).next.total, 4)
+})
+
+test('a last page ends the list where its items end, whatever was counted a moment earlier', () => {
   const first = receive(createPageSourceState(), { count: 10, total: 45 }).next
   const last = goTo(first, 5).next
   // One item was removed, or added, between the count and the read.
@@ -299,6 +371,9 @@ test('a last page that is not full ends the list where its items end, whatever w
   // The total that names an even earlier end is right about it.
   assert.deepEqual([receive(last, { count: 0, total: 12 }).next.page, receive(last, { count: 0, total: 12 }).next.total], [2, 12])
   assert.equal(receive(createPageSourceState(), { count: 3, total: 4 }).next.total, 3)
+  // The last page is full, so the item that came is the one past the count.
+  assert.deepEqual(range(receive(goTo(first, 5).next, { count: 10, total: 49 }).next), [41, 50, 50])
+  assert.equal(receive(createPageSourceState(), { count: 10, total: 5 }).next.total, 10)
 })
 
 test('a list starts at a page that can be read', () => {

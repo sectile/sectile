@@ -1,4 +1,3 @@
-/* Law evidence: TRE-01 TRE-02 TRE-03 TRE-04 TRE-05 TRE-06 TRE-07 TRE-08 TRE-09 TRE-10 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTree, tryCreateTree } from '../../.verification-dist/structures/tree.js'
@@ -13,31 +12,56 @@ function stringTree(nodes) {
   }))
 }
 
-test('TRE-01..06: reference tree validates and observes ordered rooted forests', () => {
+/** Both classes of a tree, each made of the same nodes. */
+const TREES = {
+  reference: (nodes) => new ReferenceTree(nodes),
+  shipped: (nodes) => createTree(nodes),
+}
+
+/** The two orders and the leaves below a list of siblings, read off the nodes alone. */
+function walk(nodes) {
+  const pre = [], post = [], order = new Map([[null, []]])
+  for (const { id } of nodes) order.set(id, [])
+  for (const { id, parentID } of nodes) order.get(parentID).push(id)
+  const visit = (id) => { pre.push(id); order.get(id).forEach(visit); post.push(id) }
+  order.get(null).forEach(visit)
+  return { pre, post, order }
+}
+
+for (const [name, create] of Object.entries(TREES)) test(`TRE-01..06: a ${name} tree observes ordered rooted forests`, () => {
   let models = 0
   let nodeCases = 0
   for (let size = 0; size <= 6; size += 1) {
     for (const raw of enumerateOrderedForests(size)) {
       const nodes = stringTree(raw)
-      const tree = new ReferenceTree(nodes)
-      const ids = tree.preorder().ids
-      assert.equal(ids.length, size)
-      assert.equal(new Set(ids).size, size)
-      for (const id of ids) {
-        const seen = new Set()
-        let current = id
-        while (current !== null) {
-          assert.equal(seen.has(current), false)
-          seen.add(current)
-          current = tree.parentOf(current)
+      const tree = create(nodes)
+      const { pre, post, order } = walk(nodes)
+      const same = (observed, expected) => assert.equal(observed.join(), expected.join())
+      assert.equal(tree.size, size)
+      same(tree.roots.ids, order.get(null))
+      same(tree.preorder().ids, pre)
+      same(tree.postorder().ids, post)
+      for (const { id, parentID } of nodes) {
+        const children = order.get(id)
+        assert.equal(tree.has(id), true)
+        assert.equal(tree.parentOf(id), parentID)
+        same(tree.childrenOf(id).ids, children)
+        assert.equal(tree.isLeaf(id), children.length === 0)
+        const ancestors = []
+        for (let above = parentID; above !== null; above = tree.parentOf(above)) {
+          assert.equal(ancestors.includes(above), false)
+          ancestors.push(above)
         }
-        const children = tree.childrenOf(id).ids
-        for (const child of children) assert.equal(tree.parentOf(child), id)
+        same(tree.ancestorsOf(id), ancestors)
+        assert.equal(tree.depthOf(id), ancestors.length)
+        const { start, endExclusive } = tree.subtreeIntervalOf(id)
+        assert.equal(start, pre.indexOf(id))
+        same(pre.slice(start, endExclusive), pre.filter((other) => other === id || tree.ancestorsOf(other).includes(id)))
         nodeCases += 1
       }
-      const pre = tree.preorder().ids
-      const post = tree.postorder().ids
-      assert.deepEqual([...pre].sort(), [...post].sort())
+      assert.equal(tree.has('missing'), false)
+      assert.equal(tree.parentOf('missing'), null)
+      assert.equal(tree.childrenOf('missing'), null)
       models += 1
     }
   }
@@ -45,12 +69,12 @@ test('TRE-01..06: reference tree validates and observes ordered rooted forests',
   assert.equal(nodeCases, 67_567)
 })
 
-test('TRE-07..10: normalized expansion produces a unique preorder subsequence with ancestor visibility', () => {
+for (const [name, create] of Object.entries(TREES)) test(`TRE-07..10: normalized expansion of a ${name} tree produces a unique preorder subsequence with ancestor visibility`, () => {
   let expansionCases = 0
   let visibilityCases = 0
   for (let size = 0; size <= 6; size += 1) {
     for (const raw of enumerateOrderedForests(size)) {
-      const tree = new ReferenceTree(stringTree(raw))
+      const tree = create(stringTree(raw))
       const ids = tree.preorder().ids
       const branches = ids.filter((id) => tree.childrenOf(id).size > 0)
       const expansions = size <= 5 ? [...powerset(branches)] : [[], branches]

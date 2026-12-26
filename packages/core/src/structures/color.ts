@@ -218,5 +218,5 @@ function finiteNonNegative(value: unknown): value is number { return typeof valu
 function angle(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) }
 function rgba8Channel(value: unknown): value is number { return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255 }
 function invalidRgba8Channel(channel: keyof Rgba8, value: unknown): Result<Rgba8> { return fail('construction', 'color-channel-out-of-range', 'Color channels must be integers from 0 through 255.', { channel, value }) }
-function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-boundary', message, { value }) }
+function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-color', message, { value }) }
 function outOfGamut<T>(value: unknown): Result<T> { return fail('construction', 'color-out-of-gamut', 'Color is outside the sRGB gamut.', { value }) }

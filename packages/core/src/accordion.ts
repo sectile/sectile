@@ -38,6 +38,8 @@ export type AccordionEvent<ID extends StableID = StableID> =
 export type AccordionCommand<ID extends StableID = StableID> =
   Extract<ListboxCommand<ID>, { readonly type: 'focus' }>
 /** The headers of the sections and the open ones among them, which are the selection. */
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type AccordionState<ID extends StableID = StableID> = ListboxState<ID>
 export type AccordionStateInput<ID extends StableID = StableID> = ListboxStateInput<ID>
 export type AccordionUpdate<ID extends StableID = StableID> =
@@ -54,7 +56,7 @@ export interface AccordionPolicies<ID extends StableID = StableID> {
 
 export function createAccordionState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: AccordionStateInput<ID> = {},
+  input: AccordionStateInput<NoInfer<ID>> = {},
   expansion: AccordionExpansion = 'single',
 ): AccordionState<ID> {
   return unwrap(tryCreateAccordionState(domain, input, expansion))
@@ -62,7 +64,7 @@ export function createAccordionState<ID extends StableID>(
 
 export function tryCreateAccordionState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: AccordionStateInput<ID> = {},
+  input: AccordionStateInput<NoInfer<ID>> = {},
   expansion: AccordionExpansion = 'single',
 ): Result<AccordionState<ID>> {
   return validExpansion(expansion)
@@ -72,9 +74,9 @@ export function tryCreateAccordionState<ID extends StableID>(
 
 export function applyAccordionEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: AccordionState<ID>,
-  event: AccordionEvent<ID>,
-  policies: AccordionPolicies<ID> = {},
+  state: AccordionState<NoInfer<ID>>,
+  event: AccordionEvent<NoInfer<ID>>,
+  policies: AccordionPolicies<NoInfer<ID>> = {},
 ): Result<AccordionUpdate<ID>> {
   const { expansion = 'single', collapsible = true, ...linear } = policies
   if (!validExpansion(expansion) || typeof collapsible !== 'boolean') {

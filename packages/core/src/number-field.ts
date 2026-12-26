@@ -15,7 +15,7 @@ import {
 } from './internal/editing/number.editing.js'
 import type { NumericExpressionEvaluator } from './internal/editing/calculator.editing.js'
 import { decimalToString, parseDecimal, type ExactDecimal } from './internal/kernel/decimal.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import {
   createConfiguredController,
@@ -131,7 +131,7 @@ function readBounds(policies: NumberFieldPolicies): Result<NumberBounds> {
 
 function transition(state: NumberFieldState, event: NumberFieldEvent, { policies, bounds }: NumberFieldRules): Result<NumberFieldUpdate> {
   const created = tryCreateNumberFieldState(state.value, state.inputState)
-  if (!created.ok) return { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  if (!created.ok) return asTransitionRejection(created)
   const { value, inputState } = created.value, current = change(state, created.value), { format } = policies
   if (typeof event === 'object' && event?.type === 'text') {
     const edited = applyTextEvent(inputState, event.event)

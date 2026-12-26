@@ -73,7 +73,7 @@ function traced({ control }, options = {}, host = {}) {
     ...options,
   }, {
     toEvent: (key) => ({ escape: 'close', enter: 'toggle' })[key] ?? null,
-    unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${key}.` }),
+    unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${key}.` }),
     publishEffect: (command) => trace.push(command.type), complete: () => trace.push('complete'), ...host,
   }))
   return { controller, trace, said: () => trace.splice(0), open: () => controller.getSnapshot().state.open }
@@ -173,14 +173,14 @@ test('a key that changes nothing is left to what is around the control', () => {
     const before = controller.getSnapshot()
     for (const key of ['escape', 'x']) {
       const left = controller.handleKeyboardInput(key)
-      assert.equal(left.ok, false, name); assert.equal(left.error.code, 'unsupported-dom-key', name)
+      assert.equal(left.ok, false, name); assert.equal(left.error.code, 'unsupported-key', name)
     }
     assert.equal(controller.getSnapshot(), before); assert.deepEqual(said(), [])
     unwrap(controller.handleKeyboardInput('enter')); assert.equal(controller.getSnapshot().state.open, true)
     unwrap(controller.handleKeyboardInput('escape')); assert.equal(controller.getSnapshot().state.open, false)
   }
   const plain = unwrap(dialog.createDialogController({}, {}))
-  assert.equal(plain.handleKeyboardInput('escape').error.code, 'unsupported-input')
+  assert.equal(plain.handleKeyboardInput('escape').error.code, 'unsupported-key')
 })
 
 test('a host without room keeps the control closed, whoever asks', () => {

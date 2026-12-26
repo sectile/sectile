@@ -32,14 +32,6 @@ export function setExpansionOpen<ID extends StableID>(
   return sameExpansion(state, result) ? state : result
 }
 
-export function toggleExpansion<ID extends StableID>(
-  state: ExpansionState<ID>,
-  id: ID,
-  tree: Tree<ID>,
-): ExpansionState<ID> {
-  return setExpansionOpen(state, id, !state.has(id), tree)
-}
-
 function sameExpansion<ID extends StableID>(
   left: ExpansionState<ID>,
   right: ExpansionState<ID>,

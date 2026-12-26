@@ -4,6 +4,7 @@ import test from 'node:test'
 import { applyReferenceMenuEvent } from '../../.verification-dist/internal/reference/composites/menu.reference.js'
 import { menuIntent } from '../../.verification-dist/internal/composites/menu.composite.js'
 import { applyMenuEvent, createMenuState, tryCreateMenuState } from '../../.verification-dist/menu.js'
+import { applyMenuButtonEvent, createMenuButtonState } from '../../.verification-dist/menu-button.js'
 import { applyMenubarEvent, createMenubarState } from '../../.verification-dist/menubar.js'
 import { applyNavigationMenuEvent, createNavigationMenuState } from '../../.verification-dist/navigation-menu.js'
 import { createTree } from '../../.verification-dist/structures/tree.js'
@@ -87,6 +88,15 @@ test('a menu bar and a navigation menu are menus that never close', () => {
       const state = create(tree, current, path), policies = { disabled: (id) => id === 'edit' }
       assert.deepEqual(observe(apply(tree, state, event, policies)), observe(applyMenuEvent(tree, state, event, { ...policies, persistent: true })))
     }
+  }
+})
+
+test('the menu of a menu button is a menu that opens and closes', () => {
+  const [, tree, ids] = trees.at(-1), policies = { disabled: (id) => id === 'edit' }
+  assert.equal(createMenuButtonState(tree).open, false)
+  for (const [open, current, path] of states(tree, ids)) for (const event of events(ids)) {
+    const state = createMenuButtonState(tree, open, current, path)
+    assert.deepEqual(observe(applyMenuButtonEvent(tree, state, event, policies)), observeReference(applyReferenceMenuEvent(tree, state, event, { ...policies, persistent: false })))
   }
 })
 

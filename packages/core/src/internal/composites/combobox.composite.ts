@@ -10,8 +10,8 @@ import {
   type TextEditingState,
   type TextEvent,
 } from '../editing/text.editing.js'
-import { bindCanonicalState, canonicalOwner, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
-import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
+import { asTransitionRejection, bindCanonicalState, canonicalOwner, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
+import { findEligibleFromEdge, movementTarget } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { createCursorState, type CursorState } from '../state/cursor.state.js'
 
@@ -350,7 +350,7 @@ function firstUsable<ID extends StableID>(
   policies: ComboboxPolicies<ID>,
   direction: -1 | 1 = 1,
 ): Result<ID | null> {
-  return findEligibleFromEdge(items.ids, direction, { eligible: usableFor(items, query, policies) })
+  return asTransitionRejection(findEligibleFromEdge(items.ids, direction, { eligible: usableFor(items, query, policies) }))
 }
 
 /** Where a person stands before the first step: on the value, or on the first match of what is searched. */
@@ -391,10 +391,8 @@ function move<ID extends StableID>(
   const { query, cursor: { current } } = state
   const usable = usableFor(items, query, policies)
   if (state.popupOpen && current !== null) {
-    const movement = items.ids.move(current, direction, policies.boundary ?? 'stop', { eligible: usable })
-    return movement.kind === 'resource-rejected'
-      ? { ok: false, error: movement.error }
-      : moveTo(items, state, movement.kind === 'found' ? movement.id : current)
+    const target = movementTarget(items.ids.move(current, direction, policies.boundary ?? 'stop', { eligible: usable }))
+    return target.ok ? moveTo(items, state, target.value ?? current) : target
   }
   if (current !== null && usable(current)) return moveTo(items, state, current)
   const target = isSearching(query) ? ok(null) : entry(items, state, policies)

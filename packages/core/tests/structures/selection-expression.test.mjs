@@ -89,6 +89,19 @@ test('resource and identity validation reject deterministically', () => {
   assert.throws(() => includeSelectionID(createSelectionExpression('explicit', ['a'], { maxExceptions: 1 }), 'b'), { code: 'item-ceiling-exceeded' })
 })
 
+test('an operation keeps to the limits in force, and gives back an operand only when that already does', () => {
+  const wide = createSelectionExpression('explicit', ['a', 'bb'], { maxExceptions: 8 })
+  assert.equal(unionSelectionExpressions(wide, wide), wide)
+  assert.equal(intersectSelectionExpressions(wide, wide), wide)
+  assert.throws(() => unionSelectionExpressions(wide, wide, { maxExceptions: 1 }), { code: 'item-ceiling-exceeded' })
+  assert.throws(() => includeSelectionID(wide, 'a', { maxExceptions: 1 }), { code: 'item-ceiling-exceeded' })
+  assert.throws(() => includeSelectionID(wide, 'a', { maxIDCodeUnits: 1 }), { code: 'id-code-unit-ceiling-exceeded' })
+  const narrower = includeSelectionID(wide, 'a', { maxExceptions: 4 })
+  assert.deepEqual([narrower === wide, narrower.maxExceptions, narrower.exceptions], [false, 4, ['a', 'bb']])
+  assert.deepEqual(subtractSelectionExpressions(wide, wide).exceptions, [])
+  for (const exceptions of [null, 'ab', { length: 1 }]) assert.equal(tryCreateSelectionExpression('explicit', exceptions).error.code, 'invalid-id-list')
+})
+
 function fromMask(kind, mask) {
   return createSelectionExpression(kind, universe.filter((_, index) => (mask & (1 << index)) !== 0))
 }

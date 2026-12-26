@@ -41,6 +41,7 @@ export {
   type MenuState,
   type MenuUpdate,
 } from './internal/composites/menu.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
 
 export interface MenuModel<ID extends StableID = StableID> { readonly tree: Tree<ID> }
 

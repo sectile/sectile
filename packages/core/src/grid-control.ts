@@ -44,6 +44,8 @@ export {
   type GridUpdate,
 } from './internal/composites/grid-control.composite.js'
 
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 export type { Grid } from './structures/grid.js'
 export type { Result, StableID } from './shared.js'
 

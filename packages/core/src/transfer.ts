@@ -11,7 +11,7 @@ import {
   type ListboxState,
   type ListboxStateInput,
 } from './internal/composites/listbox.composite.js'
-import { fail, normalizeMaxScan, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, normalizeMaxScan, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { reconcileChoiceState, synchronizeChoiceState } from './internal/state/choice.state.js'
 import {
@@ -35,6 +35,11 @@ import type { InteractionIntent, Result, StableID } from './shared.js'
 import type { Sequence } from './structures/sequence.js'
 import type { TreeNodeInput } from './structures/tree.js'
 import type { TypeaheadOptions } from './typeahead.js'
+
+/** The state of one of the two lists, with its parts. */
+export type { ListboxState } from './internal/composites/listbox.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
+export type { SelectionState } from './internal/state/selection.state.js'
 
 export type TransferSide = 'source' | 'target'
 
@@ -170,11 +175,11 @@ export function applyTransferEvent<ID extends StableID, Node extends TreeNodeInp
   event: TransferEvent<NoInfer<ID>>,
   policies: TransferPolicies<NoInfer<ID>> = {},
 ): Result<TransferUpdate<ID, Node>> {
-  const owner = ownerOf(state)
+  const owner = asTransitionRejection(ownerOf(state))
   if (!owner.ok) return owner
-  const policy = checkPolicies(policies)
+  const policy = asTransitionRejection(checkPolicies(policies))
   if (!policy.ok) return policy
-  if (event.type !== 'listbox') return moveItems(state, owner.value, event, policies)
+  if (event?.type !== 'listbox') return moveItems(state, owner.value, event, policies)
   const { side } = event
   if (!isSide(side)) return invalidEvent()
   const update = applyListboxEvent<ID>(owner.value[side], state[side], event.event, listPolicies(policies))
@@ -238,8 +243,8 @@ function admitMove<ID extends StableID>(
   event: TransferMoveEvent<ID>,
   policies: TransferPolicies<ID>,
 ): Result<readonly ID[]> {
+  if ((event?.type !== 'move' && event?.type !== 'move-all') || !isSide(event.from)) return invalidEvent()
   const { from } = event
-  if ((event.type !== 'move' && event.type !== 'move-all') || !isSide(from)) return invalidEvent()
   const to = from === 'source' ? 'target' : 'source', items = owner[from]
   const goes = (id: ID): boolean => policies.eligible?.(id) !== false && policies.canMove?.(id, from, to) !== false
   const capacity = policies.capacity?.[to]
@@ -325,7 +330,7 @@ function neighbourOf<ID extends StableID>(
   const stays = { eligible: (id: ID) => items.contains(id) && eligible?.(id) !== false, ...(maxScan === undefined ? {} : { maxScan }) }
   for (const direction of [1, -1] as const) {
     const step = before.move(current, direction, 'stop', stays)
-    if (step.kind === 'resource-rejected') return { ok: false, error: step.error }
+    if (step.kind === 'rejected') return { ok: false, error: step.error }
     if (step.kind === 'found') return ok(step.id)
   }
   return ok(undefined)
@@ -368,7 +373,7 @@ function checkPolicies<ID extends StableID>({ eligible, canMove, capacity, maxSc
     return fail('construction', 'invalid-eligibility-policy', 'Transfer eligibility policies must be functions.')
   }
   if (capacity !== undefined && (capacity === null || typeof capacity !== 'object' || Array.isArray(capacity))) {
-    return fail('construction', 'invalid-boundary', 'Transfer capacity must name source and target limits.')
+    return fail('construction', 'invalid-option', 'Transfer capacity must name source and target limits.')
   }
   const scan = normalizeMaxScan(maxScan)
   if (typeof scan !== 'number') return { ok: false, error: scan }

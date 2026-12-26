@@ -12,5 +12,6 @@ export {
 export {
   createMenuModel as createMenuButtonModel,
   tryCreateMenuModel as tryCreateMenuButtonModel,
+  type CursorState,
   type MenuModel as MenuButtonModel,
 } from './menu.js'

@@ -258,7 +258,7 @@ test('listbox rejects invalid snapshots and unknown semantics without partial st
   })
   const rejectedSelection = applyListboxEvent(domain, invalidSelection, 'clear')
   assert.equal(rejectedSelection.ok, false)
-  assert.equal(rejectedSelection.error.code, 'invalid-listbox-selection')
+  assert.equal(rejectedSelection.error.code, 'invalid-selection-cardinality')
 
   const ceiling = applyListboxEvent(domain, empty, 'next', {
     eligible: (id) => id === 'b',

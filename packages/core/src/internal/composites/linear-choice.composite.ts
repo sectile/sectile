@@ -1,7 +1,7 @@
-import type { BoundaryPolicy, Result, SectileError, StableID } from '../../shared.js'
+import type { BoundaryPolicy, Result, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
-import { fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
-import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
+import { adoptState, asTransitionRejection, fail, isStableID, ok } from '../kernel/foundation.js'
+import { findEligibleFromEdge, movementTarget } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { choiceState, restChoiceCursor, type ChoiceState } from '../state/choice.state.js'
 import { createCursorState } from '../state/cursor.state.js'
@@ -67,15 +67,18 @@ export function createLinearChoiceState<ID extends StableID>(
 
 export function applyLinearChoiceEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: LinearChoiceState<ID>,
+  given: LinearChoiceState<ID>,
   event: LinearChoiceEvent<ID>,
   policies: LinearChoicePolicies<ID> = {},
 ): Result<LinearChoiceUpdate<ID>> {
   // A state that Core made for several choices is well formed, but it is not one choice.
-  const stateError = hasCanonicalState(domain, state) && state.selection.size <= 1
-    ? null
-    : validateLinearChoiceState(domain, state)
-  if (stateError !== null) return { ok: false, error: stateError }
+  const adopted = given.selection.size > 1
+    ? fail('transition-rejection', 'invalid-selection-cardinality', 'A linear choice must contain at most one identity.', { selectedCount: given.selection.size })
+    : adoptState(domain, given, () => createLinearChoiceState(domain, {
+        current: given.cursor.current, selected: given.selection.selected, anchor: given.selection.anchor,
+      }))
+  if (!adopted.ok) return adopted
+  const state = adopted.value
   if (!isLinearChoiceEvent(event)) {
     return fail(
       'transition-rejection',
@@ -137,30 +140,17 @@ function moveLinearChoice<ID extends StableID>(
   policies: LinearChoicePolicies<ID>,
 ): Result<LinearChoiceUpdate<ID>> {
   const direction = event === 'next' || event === 'first' ? 1 : -1
-  const eligible = policies.eligible ?? (() => true)
   // Without a cursor the chosen item is where the control stands.
   const start = event === 'first' || event === 'last'
     ? null
     : state.cursor.current ?? state.selection.selected[0] ?? null
-  let target: ID | null
-  if (start === null) {
-    const edge = findEligibleFromEdge(domain, direction, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
-    if (!edge.ok) return edge
-    target = edge.value
-  } else {
-    const movement = domain.move(start, direction, boundary, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
-    if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
-    target = movement.kind === 'found' ? movement.id : null
-  }
-  return target === null
+  const target = start === null
+    ? asTransitionRejection(findEligibleFromEdge(domain, direction, policies))
+    : movementTarget(domain.move(start, direction, boundary, policies))
+  if (!target.ok) return target
+  return target.value === null
     ? createMachineUpdate(state)
-    : focusTarget(domain, state, target, follows)
+    : focusTarget(domain, state, target.value, follows)
 }
 
 function focusTarget<ID extends StableID>(
@@ -194,43 +184,6 @@ function moveTo<ID extends StableID>(
   return id === state.cursor.current && selection === state.selection
     ? state
     : choiceState(domain, createCursorState(id), selection)
-}
-
-function validateLinearChoiceState<ID extends StableID>(
-  domain: Sequence<ID>,
-  state: LinearChoiceState<ID>,
-): SectileError | null {
-  if (state.cursor.current !== null && !domain.contains(state.cursor.current)) {
-    return {
-      class: 'transition-rejection',
-      code: 'linear-choice-cursor-outside-domain',
-      message: 'Linear choice cursor must exist in the sequence domain.',
-    }
-  }
-  if (state.selection.size > 1 || state.selection.selected.length !== state.selection.size) {
-    return {
-      class: 'transition-rejection',
-      code: 'invalid-linear-choice-selection',
-      message: 'Linear choice selection must contain at most one identity.',
-    }
-  }
-  for (const id of state.selection.selected) {
-    if (!domain.contains(id) || !state.selection.has(id)) {
-      return {
-        class: 'transition-rejection',
-        code: 'linear-choice-selection-outside-domain',
-        message: 'Linear choice selection must agree with the sequence domain.',
-      }
-    }
-  }
-  if (state.selection.anchor !== null && !domain.contains(state.selection.anchor)) {
-    return {
-      class: 'transition-rejection',
-      code: 'linear-choice-anchor-outside-domain',
-      message: 'Linear choice anchor must exist in the sequence domain.',
-    }
-  }
-  return null
 }
 
 function unavailable<ID extends StableID>(id: ID): Result<never> {

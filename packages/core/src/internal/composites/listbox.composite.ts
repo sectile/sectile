@@ -1,10 +1,10 @@
 import { unwrap } from '../../result.js'
-import type { BoundaryPolicy, InteractionIntent, Result, SectileError, StableID } from '../../shared.js'
+import type { BoundaryPolicy, InteractionIntent, Result, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
 import { choiceState, firstUsable, restChoiceCursor, type ChoiceState } from '../state/choice.state.js'
 import { createCursorState } from '../state/cursor.state.js'
-import { fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
-import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
+import { adoptState, asTransitionRejection, fail, isStableID, ok } from '../kernel/foundation.js'
+import { findEligibleFromEdge, movementTarget } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import {
   clearEligibleSelection,
@@ -71,7 +71,7 @@ export interface ListboxUpdate<ID extends StableID = StableID> {
 
 export function createListboxState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: ListboxStateInput<ID> = {},
+  input: ListboxStateInput<NoInfer<ID>> = {},
   selectionMode: SelectionMode = DEFAULT_LISTBOX_SELECTION_MODE,
 ): ListboxState<ID> {
   return unwrap(tryCreateListboxState(domain, input, selectionMode))
@@ -79,7 +79,7 @@ export function createListboxState<ID extends StableID>(
 
 export function tryCreateListboxState<ID extends StableID>(
   domain: Sequence<ID>,
-  input: ListboxStateInput<ID> = {},
+  input: ListboxStateInput<NoInfer<ID>> = {},
   selectionMode: SelectionMode = DEFAULT_LISTBOX_SELECTION_MODE,
 ): Result<ListboxState<ID>> {
   const current = input.current ?? null
@@ -110,14 +110,15 @@ export function listboxIntent<ID extends StableID>(
 
 export function applyListboxEvent<ID extends StableID>(
   domain: Sequence<ID>,
-  state: ListboxState<ID>,
-  event: ListboxEvent<ID>,
-  policies: ListboxPolicies<ID> = {},
+  given: ListboxState<NoInfer<ID>>,
+  event: ListboxEvent<NoInfer<ID>>,
+  policies: ListboxPolicies<NoInfer<ID>> = {},
 ): Result<ListboxUpdate<ID>> {
-  const stateError = hasCanonicalState(domain, state)
-    ? null
-    : validateListboxState(domain, state)
-  if (stateError !== null) return { ok: false, error: stateError }
+  const adopted = adoptState(domain, given, () => tryCreateListboxState(domain, {
+    current: given.cursor.current, selected: given.selection.selected, anchor: given.selection.anchor,
+  }, 'multiple'))
+  if (!adopted.ok) return adopted
+  const state = adopted.value
   if (!isListboxEvent(event)) {
     return fail(
       'transition-rejection',
@@ -240,27 +241,18 @@ function moveListbox<ID extends StableID>(
   policies: ListboxPolicies<ID>,
 ): Result<ListboxUpdate<ID>> {
   const direction = event === 'next' || event === 'first' ? 1 : -1
-  const eligible = policies.eligible ?? (() => true)
   const edge = event === 'first' || event === 'last'
   const current = state.cursor.current
   // A list without a cursor shows none, so the first move enters at a chosen item instead of leaving it.
   let target = edge || current !== null
     ? null
     : firstUsable(domain, state.selection.selected, policies.eligible)
-  if (edge || (current === null && target === null)) {
-    const found = findEligibleFromEdge(domain, direction, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
+  if (target === null) {
+    const found = edge || current === null
+      ? asTransitionRejection(findEligibleFromEdge(domain, direction, policies))
+      : movementTarget(domain.move(current, direction, boundary, policies))
     if (!found.ok) return found
     target = found.value
-  } else if (current !== null) {
-    const movement = domain.move(current, direction, boundary, {
-      eligible,
-      ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-    })
-    if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
-    target = movement.kind === 'found' ? movement.id : null
   }
   if (target === null) return createMachineUpdate(state)
   return createMachineUpdate(
@@ -292,66 +284,6 @@ function toggleSeveral<ID extends StableID>(
   return !deselectable && state.selection.size === 1 && state.selection.has(id)
     ? state.selection
     : toggleMultipleSelection(state.selection, id, domain)
-}
-
-function validateListboxState<ID extends StableID>(
-  domain: Sequence<ID>,
-  state: ListboxState<ID>,
-): SectileError | null {
-  if (state.cursor.current !== null && !domain.contains(state.cursor.current)) {
-    return {
-      class: 'transition-rejection',
-      code: 'listbox-cursor-outside-domain',
-      message: 'Listbox cursor must exist in the sequence domain.',
-      details: { current: state.cursor.current },
-    }
-  }
-  const unique = new Set(state.selection.selected)
-  if (unique.size !== state.selection.selected.length || state.selection.size !== unique.size) {
-    return {
-      class: 'transition-rejection',
-      code: 'invalid-listbox-selection',
-      message: 'Listbox selection must contain unique identities with a matching size.',
-    }
-  }
-  let previousIndex = -1
-  for (const id of unique) {
-    const index = domain.indexOf(id)
-    if (index === null) {
-      return {
-        class: 'transition-rejection',
-        code: 'listbox-selection-outside-domain',
-        message: 'Listbox selection identities must exist in the sequence domain.',
-        details: { id },
-      }
-    }
-    if (index <= previousIndex || !state.selection.has(id)) {
-      return {
-        class: 'transition-rejection',
-        code: 'invalid-listbox-selection',
-        message: 'Listbox selection observations must match canonical sequence order.',
-      }
-    }
-    previousIndex = index
-  }
-  for (const id of domain.ids) {
-    if (state.selection.has(id) !== unique.has(id)) {
-      return {
-        class: 'transition-rejection',
-        code: 'invalid-listbox-selection',
-        message: 'Listbox selection membership observations must agree.',
-      }
-    }
-  }
-  if (state.selection.anchor !== null && !domain.contains(state.selection.anchor)) {
-    return {
-      class: 'transition-rejection',
-      code: 'listbox-anchor-outside-domain',
-      message: 'Listbox selection anchor must exist in the sequence domain.',
-      details: { anchor: state.selection.anchor },
-    }
-  }
-  return null
 }
 
 function noCursor<ID extends StableID>(): Result<ListboxUpdate<ID>> {

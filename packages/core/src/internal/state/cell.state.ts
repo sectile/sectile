@@ -10,7 +10,7 @@ import type {
 } from '../../shared.js'
 import { scanGridAxis, type Grid } from '../../structures/grid.js'
 import type { Sequence } from '../../structures/sequence.js'
-import { fail, isStableID, ok } from '../kernel/foundation.js'
+import { asTransitionRejection, fail, isStableID, ok, rejectTransition } from '../kernel/foundation.js'
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate, type MachineUpdate } from '../kernel/machine.js'
 import { firstUsable, keepSelection, takeSelection } from './choice.state.js'
@@ -401,12 +401,14 @@ function moveTarget<ID extends StableID, State extends CellState<ID>>(
   const position = current === null ? null : grid.positionOf(current)
   if (isCellEdgeEvent(event)) {
     const row = position !== null && (event === 'row-start' || event === 'row-end') ? grid.row(position.row) : null
-    return findEligibleFromEdge(row ?? cells, event === 'row-start' || event === 'first' ? 1 : -1, scan)
+    return asTransitionRejection(findEligibleFromEdge(row ?? cells, event === 'row-start' || event === 'first' ? 1 : -1, scan))
   }
   const place = position === null ? null : surface.placeOf(position.row)
   if (position === null || place === null) {
     const chosen = firstUsable(cells, state.selection.selected, eligible)
-    return chosen === null ? findEligibleFromEdge(cells, event === 'right' || event === 'down' ? 1 : -1, scan) : ok(chosen)
+    return chosen === null
+      ? asTransitionRejection(findEligibleFromEdge(cells, event === 'right' || event === 'down' ? 1 : -1, scan))
+      : ok(chosen)
   }
   const cellAt = (at: number, column: number): ID | null => grid.cellAt(surface.rowAt(at), column)
   const movement = scanGridAxis(surface.rowCount, grid.columnCount, { row: place, column: position.column }, event, {
@@ -417,7 +419,7 @@ function moveTarget<ID extends StableID, State extends CellState<ID>>(
       return id !== null && eligible?.(id) !== false
     },
   })
-  if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
+  if (movement.kind === 'rejected') return rejectTransition(movement.error)
   return ok(movement.kind === 'found' ? cellAt(movement.position.row, movement.position.column) : null)
 }
 

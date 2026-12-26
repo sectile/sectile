@@ -39,6 +39,6 @@ test('a ratio is formatted as a percentage whatever its size or sign', () => {
   assert.equal(formatExactRatioPercentage({ numerator: -1n, denominator: -4n }), '25')
   assert.equal(formatExactRatioPercentage({ numerator: 10n ** 2_000n, denominator: 4n * 10n ** 2_000n }), '25')
   for (const ratio of [{ numerator: 1n, denominator: 0n }, { numerator: 1, denominator: 2 }]) {
-    assert.throws(() => formatExactRatioPercentage(ratio), { code: 'invalid-boundary' })
+    assert.throws(() => formatExactRatioPercentage(ratio), { code: 'invalid-ratio' })
   }
 })

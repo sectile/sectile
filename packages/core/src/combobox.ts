@@ -44,6 +44,7 @@ export {
   type ComboboxStateInput,
   type ComboboxUpdate,
 } from './internal/composites/combobox.composite.js'
+export type { CursorState } from './internal/state/cursor.state.js'
 
 /** The candidates of a combobox and the rules for them. */
 export interface ComboboxConfiguration<ID extends StableID = StableID> extends InteractionStateInput {

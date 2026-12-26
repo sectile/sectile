@@ -52,6 +52,7 @@ test('an event that an editable does not know is refused, and leaves an edit tha
   for (const text of [5, null, undefined]) {
     assert.equal(applyEditableEvent(state, { type: 'input', text }).error.code, 'invalid-editable-text')
   }
+  for (const editing of ['yes', 1, null]) assert.throws(() => createEditableState('Alpha', 'Beta', editing), { code: 'invalid-option' })
 })
 
 test('the owner changes the value under an open edit, whose text stays', () => {
@@ -72,7 +73,7 @@ function editable(options = {}) {
   }, {
     toEvent: (input) => input,
     toEffect: ({ type }) => type,
-    unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+    unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
     publishEffect: (effect) => effects.push(effect),
   }))
   return { controller, heard, effects, state: () => controller.getSnapshot().state }
@@ -122,8 +123,8 @@ test('an edit ends without its text once nobody may edit any more', () => {
 
 test('the key that cancels belongs to the surroundings while no edit is open', () => {
   const { controller } = editable({ defaultValue: 'Alpha' })
-  assert.equal(controller.handleKeyboardInput('cancel').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('cancel').error.code, 'unsupported-key')
   unwrap(controller.handleKeyboardInput('start-edit'))
   unwrap(controller.handleKeyboardInput('cancel'))
-  assert.equal(controller.handleKeyboardInput('cancel').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('cancel').error.code, 'unsupported-key')
 })

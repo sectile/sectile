@@ -21,7 +21,7 @@ const CELLS = NODES.flatMap(({ id }) => [`${id}-0`, `${id}-1`])
 const host = (more = {}) => ({
   toEvent: (input) => (input === '?' ? null : input),
   toEffect: (command) => `${command.type}:${command.id}${command.reason === undefined ? '' : `:${command.reason}`}`,
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
   ...more,
 })
 const cellEvents = (cells) => [

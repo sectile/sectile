@@ -1,6 +1,6 @@
 import { unwrap } from './result.js'
 import type { Result, SectileError } from './shared.js'
-import { fail, ok, validateSafeCeiling } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok, rejectTransition, validateSafeCeiling } from './internal/kernel/foundation.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
 
 export type PaginationControl = 'first-page' | 'previous-page' | 'next-page' | 'last-page'
@@ -163,7 +163,7 @@ export function applyPaginationEvent(
   event: PaginationEvent,
 ): Result<PaginationUpdate> {
   const validState = tryCreatePaginationState(model, state.page, state.itemsPerPage)
-  if (!validState.ok) return transitionFailure(validState)
+  if (!validState.ok) return asTransitionRejection(validState)
   if (!isPaginationEvent(event)) {
     return fail(
       'transition-rejection',
@@ -174,7 +174,7 @@ export function applyPaginationEvent(
   }
   if (typeof event === 'object' && event.type === 'set-items-per-page') {
     const sizeError = validateSafeCeiling(event.itemsPerPage, 'itemsPerPage', 1)
-    if (sizeError !== null) return { ok: false, error: { ...sizeError, class: 'transition-rejection' } }
+    if (sizeError !== null) return rejectTransition(sizeError)
   }
   if (event === 'last-page' && !model.ended) {
     return fail('transition-rejection', 'pagination-end-unknown', 'Pagination has no last page while its end is unknown.')
@@ -197,7 +197,7 @@ export function applyPaginationEvent(
               : event === 'previous-page' ? previousPage(model, state) : nextPage(model, state),
         state.itemsPerPage,
       )
-  if (!nextState.ok) return transitionFailure(nextState)
+  if (!nextState.ok) return asTransitionRejection(nextState)
   if (nextState.value.page === state.page && nextState.value.itemsPerPage === state.itemsPerPage) return createMachineUpdate(state)
   const commands: PaginationCommand[] = []
   if (nextState.value.itemsPerPage !== state.itemsPerPage) {
@@ -263,7 +263,7 @@ export function getPaginationPageCount(
   const validState = tryCreatePaginationState(model, state.page, state.itemsPerPage)
   return validState.ok
     ? ok(shownPageCount(model, validState.value))
-    : transitionFailure(validState)
+    : asTransitionRejection<number>(validState)
 }
 
 export function getPaginationItems(
@@ -271,7 +271,7 @@ export function getPaginationItems(
   state: PaginationState,
 ): Result<readonly PaginationItem[]> {
   const validState = tryCreatePaginationState(model, state.page, state.itemsPerPage)
-  if (!validState.ok) return transitionFailure(validState)
+  if (!validState.ok) return asTransitionRejection(validState)
   const pageCount = shownPageCount(model, state)
   const pages = reachablePages(model, state, model.ended || !model.showEdges
     ? getVisiblePages(state.page, pageCount, model.siblingCount, model.showEdges)
@@ -303,7 +303,7 @@ export function getPaginationItemRange(
   state: PaginationState,
 ): Result<PaginationItemRange> {
   const validState = tryCreatePaginationState(model, state.page, state.itemsPerPage)
-  if (!validState.ok) return transitionFailure(validState)
+  if (!validState.ok) return asTransitionRejection(validState)
   const { total } = model
   const start = (state.page - 1) * state.itemsPerPage + 1
   if (total === 0 && state.page === 1) return ok(Object.freeze({ start: 0, end: 0, total }))
@@ -332,12 +332,10 @@ function getVisiblePages(
 
   const totalPageNumbers = Math.min(siblingCount * 2 + 5, pageCount)
   const interiorCount = totalPageNumbers - 2
-  const showStartEllipsis = leftSibling > 3
-    && Math.abs(pageCount - interiorCount) > 2
-    && Math.abs(leftSibling - 1) > 2
-  const showEndEllipsis = rightSibling < pageCount - 2
-    && Math.abs(pageCount - interiorCount) > 2
-    && Math.abs(pageCount - rightSibling) > 2
+  // An ellipsis stands for two pages at least, because one page takes no more room than it does.
+  const long = pageCount - interiorCount > 2
+  const showStartEllipsis = long && leftSibling > 3
+  const showEndEllipsis = long && rightSibling < pageCount - 2
 
   if (!showStartEllipsis && showEndEllipsis) {
     return [...range(1, interiorCount), 'end', pageCount]
@@ -400,9 +398,14 @@ function derivePageCount({ total, pageCount, itemsPerPage: ownSize }: Pagination
   return itemsPerPage === ownSize ? pageCount : pagesOf(Math.min(total ?? Number.MAX_SAFE_INTEGER, pageCount * ownSize), itemsPerPage)
 }
 
-/** The first page of the reachable run at any page size: one that holds none of the items before it. */
-function reachedFirstPage({ firstPage, itemsPerPage: ownSize }: PaginationModel, itemsPerPage: number): number {
-  const first = itemsPerPage === ownSize ? firstPage : Math.ceil(((firstPage - 1) * ownSize) / itemsPerPage) + 1
+/**
+ * The first page of the reachable run at any page size: one that holds none of the items before it. A page so large that
+ * every page holds some of them leaves the last page as the only one.
+ */
+function reachedFirstPage(model: PaginationModel, itemsPerPage: number): number {
+  const { firstPage, itemsPerPage: ownSize } = model
+  const first = itemsPerPage === ownSize ? firstPage
+    : Math.min(Math.ceil(((firstPage - 1) * ownSize) / itemsPerPage) + 1, derivePageCount(model, itemsPerPage))
   return first === 2 ? 1 : first
 }
 
@@ -463,11 +466,4 @@ function isPaginationEvent(value: unknown): value is PaginationEvent {
     ? 'page' in value && Number.isSafeInteger(value.page)
     : value.type === 'set-items-per-page'
       && 'itemsPerPage' in value && typeof value.itemsPerPage === 'number'
-}
-
-function transitionFailure<T>(result: Result<T>): Result<never> {
-  if (result.ok) {
-    return fail('internal-invariant', 'unexpected-pagination-success', 'Expected a pagination failure.')
-  }
-  return { ok: false, error: { ...result.error, class: 'transition-rejection' } }
 }

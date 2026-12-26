@@ -9,7 +9,7 @@ import {
   type ScanOptions,
   type StableID,
 } from '../shared.js'
-import { fail, ok, validateSafeCeiling, validateUniqueIDs } from '../internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok, validateSafeCeiling, validateUniqueIDs } from '../internal/kernel/foundation.js'
 import {
   DEFAULT_MAX_SEQUENCE_ITEMS,
   IndexedSequence,
@@ -68,6 +68,7 @@ export function tryCreateSequence<ID extends StableID>(
   ids: readonly ID[],
   options: SequenceOptions = {},
 ): Result<Sequence<ID>> {
+  if (!Array.isArray(ids)) return invalidList()
   const maxItems = options.maxItems ?? DEFAULT_MAX_SEQUENCE_ITEMS
   const ceilingError = validateSafeCeiling(maxItems, 'maxItems')
   if (ceilingError !== null) return { ok: false, error: ceilingError }
@@ -106,6 +107,7 @@ export function tryApplySequencePatch<ID extends StableID>(
   patch: SequencePatch<ID>,
   options: SequenceOptions = {},
 ): Result<Sequence<ID>> {
+  if (patch?.type !== 'splice' && patch?.type !== 'move') return invalidPatch(patch, sequence.size)
   const maxItems = options.maxItems ?? sequence.maxItems
   const ceilingError = validateSafeCeiling(maxItems, 'maxItems')
   if (ceilingError !== null) return { ok: false, error: ceilingError }
@@ -125,6 +127,7 @@ export function tryApplySequencePatch<ID extends StableID>(
     const spliceIndex = patch.index
     const deleteCount = patch.deleteCount
     const insertedInput = patch.inserted
+    if (!Array.isArray(insertedInput)) return asTransitionRejection(invalidList())
     if (
       !Number.isSafeInteger(spliceIndex)
       || !Number.isSafeInteger(deleteCount)
@@ -142,24 +145,9 @@ export function tryApplySequencePatch<ID extends StableID>(
       })
     }
     if (deleteCount === 0 && insertedCount === 0 && !policyChanged) return ok(sequence)
-    if (policyChanged) {
-      return applyMaterializedSequencePatch(
-        sequence,
-        Object.freeze({
-          type: 'splice' as const,
-          index: spliceIndex,
-          deleteCount,
-          inserted: snapshotSequenceInput(insertedInput, insertedCount),
-        }),
-        maxItems,
-        maxIDCodeUnits,
-      )
-    }
     const insertedIndex = new Map<ID, number>()
-    const inserted = validateUniqueIDs(insertedInput, maxIDCodeUnits, insertedIndex)
-    if (!inserted.ok) {
-      return fail('transition-rejection', inserted.error.code, inserted.error.message, inserted.error.details)
-    }
+    const inserted = asTransitionRejection(validateUniqueIDs(insertedInput, maxIDCodeUnits, insertedIndex, spliceIndex))
+    if (!inserted.ok) return inserted
     const canonicalPatch = Object.freeze({
       type: 'splice' as const,
       index: spliceIndex,
@@ -167,6 +155,7 @@ export function tryApplySequencePatch<ID extends StableID>(
       inserted: inserted.value,
     })
     const deletedEnd = spliceIndex + deleteCount
+    let unchanged = !policyChanged && deleteCount === insertedCount
     for (let index = 0; index < inserted.value.length; index += 1) {
       const id = inserted.value[index]!
       const previousIndex = sequence.indexOf(id)
@@ -176,8 +165,10 @@ export function tryApplySequencePatch<ID extends StableID>(
           index: spliceIndex + index,
         })
       }
+      if (previousIndex !== spliceIndex + index) unchanged = false
     }
-    if (shouldMaterializeSequencePatch(
+    if (unchanged) return ok(sequence)
+    if (policyChanged || shouldMaterializeSequencePatch(
       sequence,
       deleteCount + inserted.value.length,
       nextSize,
@@ -228,17 +219,9 @@ export function tryApplySequencePatch<ID extends StableID>(
       movePatch,
       maxItems,
       maxIDCodeUnits,
+      null,
     ))
   }
-}
-
-function snapshotSequenceInput<ID extends StableID>(
-  ids: readonly ID[],
-  size: number,
-): readonly ID[] {
-  const snapshot = new Array<ID>(size)
-  for (let index = 0; index < size; index += 1) snapshot[index] = ids[index]!
-  return Object.freeze(snapshot)
 }
 
 function shouldMaterializeSequencePatch<ID extends StableID>(
@@ -285,9 +268,11 @@ function applyMaterializedSequencePatch<ID extends StableID>(
     ) return invalidPatch(patch, ids.length)
     moveSequenceArray(ids, patch.from, patch.to, patch.count)
   }
-  const result = tryCreateSequence(ids, { maxItems, maxIDCodeUnits })
-  if (result.ok) return result
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
+  return asTransitionRejection(tryCreateSequence(ids, { maxItems, maxIDCodeUnits }))
+}
+
+function invalidList(): Result<never> {
+  return fail('construction', 'invalid-id-list', 'Stable identities must be given as an array.')
 }
 
 function invalidPatch<ID extends StableID>(

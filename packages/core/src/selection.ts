@@ -1,3 +1,4 @@
+import { unwrap } from './result.js'
 import type { Result, StableID } from './shared.js'
 import {
   clearSelection as clearSelectionInternal,
@@ -32,7 +33,15 @@ export interface SelectionSnapshotInput<ID extends StableID = StableID> {
 export function createSelectionState<ID extends StableID>(
   domain: SelectionDomain<ID>,
   mode: SelectionMode,
-  input: SelectionSnapshotInput<ID> = {},
+  input: SelectionSnapshotInput<NoInfer<ID>> = {},
+): SelectionState<ID> {
+  return unwrap(createSelectionStateInternal(domain, mode, input))
+}
+
+export function tryCreateSelectionState<ID extends StableID>(
+  domain: SelectionDomain<ID>,
+  mode: SelectionMode,
+  input: SelectionSnapshotInput<NoInfer<ID>> = {},
 ): Result<SelectionState<ID>> {
   return createSelectionStateInternal(domain, mode, input)
 }

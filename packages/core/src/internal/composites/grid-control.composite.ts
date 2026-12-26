@@ -1,7 +1,7 @@
 import { unwrap } from '../../result.js'
 import type { InteractionIntent, Result, StableID } from '../../shared.js'
 import type { Grid } from '../../structures/grid.js'
-import { bindCanonicalState, fail, hasCanonicalState, ok } from '../kernel/foundation.js'
+import { adoptState, bindCanonicalState, fail, hasCanonicalState } from '../kernel/foundation.js'
 import type { MachineUpdate } from '../kernel/machine.js'
 import {
   applyCellEvent,
@@ -27,22 +27,22 @@ export type { GridCommand, GridEvent, GridPolicies, GridState, GridStateInput }
 export type { CellEdgeEvent as GridEdgeEvent, CellEditLeave as GridEditLeave, CellEditMode as GridEditMode } from '../state/cell.state.js'
 export type GridUpdate<ID extends StableID = StableID> = MachineUpdate<GridState<ID>, GridCommand<ID>>
 
-export function createGridState<ID extends StableID>(grid: Grid<ID>, input: GridStateInput<ID> = {}): GridState<ID> {
+export function createGridState<ID extends StableID>(grid: Grid<ID>, input: GridStateInput<NoInfer<ID>> = {}): GridState<ID> {
   return unwrap(tryCreateGridState(grid, input))
 }
 
 export function tryCreateGridState<ID extends StableID>(
   grid: Grid<ID>,
-  input: GridStateInput<ID> = {},
+  input: GridStateInput<NoInfer<ID>> = {},
 ): Result<GridState<ID>> {
   return tryCreateCells(gridSurface(grid), input)
 }
 
 export function applyGridEvent<ID extends StableID>(
   grid: Grid<ID>,
-  state: GridState<ID>,
-  event: GridEvent<ID>,
-  policies: GridPolicies<ID> = {},
+  state: GridState<NoInfer<ID>>,
+  event: GridEvent<NoInfer<ID>>,
+  policies: GridPolicies<NoInfer<ID>> = {},
 ): Result<GridUpdate<ID>> {
   if (!isCellEvent<ID>(event)) {
     return fail('transition-rejection', 'invalid-grid-event', 'Grid event is not part of the accepted event vocabulary.', { event })
@@ -61,9 +61,9 @@ export function gridIntent<ID extends StableID>(event: GridEvent<ID>): Interacti
 /** Takes new values or a new grid from the owner. */
 export function synchronizeGridState<ID extends StableID>(
   grid: Grid<ID>,
-  state: GridState<ID>,
-  input: CellOwnerInput<ID> = {},
-  policies: GridPolicies<ID> = {},
+  state: GridState<NoInfer<ID>>,
+  input: CellOwnerInput<NoInfer<ID>> = {},
+  policies: GridPolicies<NoInfer<ID>> = {},
 ): Result<GridUpdate<ID>> {
   return synchronizeCells(gridSurface(grid, [state]), state, input, policies)
 }
@@ -79,14 +79,12 @@ export function reconcileGridState<ID extends StableID>(
 }
 
 function acceptGridState<ID extends StableID>(grid: Grid<ID>, state: GridState<ID>): Result<GridState<ID>> {
-  if (hasCanonicalState(grid, state)) return ok(state)
-  const created = tryCreateGridState(grid, {
+  return adoptState(grid, state, () => tryCreateGridState(grid, {
     current: state.cursor.current,
     selected: state.selection.selected,
     anchor: state.selection.anchor,
     editMode: state.editMode,
-  })
-  return created.ok ? created : { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  }))
 }
 
 function gridSurface<ID extends StableID>(

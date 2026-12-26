@@ -24,7 +24,7 @@ const created = createTextController<string>({
 }, {
   toEvent: (input) => input === 'end' ? { type: 'select', selection: { anchorCodeUnitOffset: 1, focusCodeUnitOffset: 1 } } : null,
   toEffect: (command) => command,
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-input', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
 })
 if (created.ok) {
   const controller: TextController<string> = created.value

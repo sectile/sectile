@@ -2,7 +2,7 @@ import { unwrap } from '../../result.js'
 import type { InteractionIntent, Result, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
-import { bindCanonicalState, fail, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
+import { adoptState, bindCanonicalState, fail, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { firstUsable, keepSelection, takeSelection } from '../state/choice.state.js'
 import { createCursorState, type CursorState } from '../state/cursor.state.js'
@@ -92,7 +92,7 @@ const treeVisibleViews = new WeakMap<object, WeakMap<object, ReturnType<Tree<Sta
 
 export function createTreeViewState<ID extends StableID>(
   tree: Tree<ID>,
-  input: TreeViewStateInput<ID> = {},
+  input: TreeViewStateInput<NoInfer<ID>> = {},
   selectionMode: TreeViewSelectionMode = 'multiple',
 ): TreeViewState<ID> {
   return unwrap(tryCreateTreeViewState(tree, input, selectionMode))
@@ -100,7 +100,7 @@ export function createTreeViewState<ID extends StableID>(
 
 export function tryCreateTreeViewState<ID extends StableID>(
   tree: Tree<ID>,
-  input: TreeViewStateInput<ID> = {},
+  input: TreeViewStateInput<NoInfer<ID>> = {},
   selectionMode: TreeViewSelectionMode = 'multiple',
 ): Result<TreeViewState<ID>> {
   const selection = createSelectionState(tree.preorder(), selectionMode, input)
@@ -204,12 +204,12 @@ export function reconcileTreeViewState<ID extends StableID>(
 ): Result<TreeViewState<ID>> {
   const { selection: keepSelection = false, expansion: keepExpansion = false, cursor: keepCursor = false } = controlled
   if (typeof keepSelection !== 'boolean' || typeof keepExpansion !== 'boolean' || typeof keepCursor !== 'boolean') {
-    return fail('construction', 'invalid-boundary', 'Controlled tree parts must be boolean.')
+    return fail('construction', 'invalid-option', 'Controlled tree parts must be boolean.')
   }
   if (selectionMode !== 'single' && selectionMode !== 'multiple') return fail('construction', 'invalid-selection-mode', 'Selection mode must be single or multiple.', { mode: selectionMode })
-  const before = adoptState(tree, previous, 'multiple')
+  const before = adoptTreeViewState(tree, previous, 'multiple')
   if (!before.ok) return before
-  const after = adoptState(tree, proposed, 'multiple')
+  const after = adoptTreeViewState(tree, proposed, 'multiple')
   if (!after.ok) return after
   const selection = keepSelection ? before.value.selection : after.value.selection
   if (selectionMode === 'single' && selection.size > 1) return fail('construction', 'invalid-selection-cardinality', 'Single selection must contain at most one identity.', { selectedCount: selection.size })
@@ -229,9 +229,9 @@ export function reconcileTreeViewState<ID extends StableID>(
 
 export function applyTreeViewEvent<ID extends StableID>(
   tree: Tree<ID>,
-  given: TreeViewState<ID>,
-  event: TreeViewEvent<ID>,
-  policies: TreeViewPolicies<ID> = {},
+  given: TreeViewState<NoInfer<ID>>,
+  event: TreeViewEvent<NoInfer<ID>>,
+  policies: TreeViewPolicies<NoInfer<ID>> = {},
 ): Result<TreeViewUpdate<ID>> {
   if (!isTreeViewEvent(event)) {
     return fail(
@@ -248,7 +248,7 @@ export function applyTreeViewEvent<ID extends StableID>(
   if (selectionMode !== 'single' && selectionMode !== 'multiple') {
     return fail('transition-rejection', 'invalid-selection-mode', 'Tree-view selection mode must be single or multiple.', { selectionMode })
   }
-  const adopted = adoptState(tree, given, selectionMode)
+  const adopted = adoptTreeViewState(tree, given, selectionMode)
   if (!adopted.ok) return adopted
   const state = adopted.value, current = state.cursor.current
   const visible = treeVisible(tree, state.expansion)
@@ -414,19 +414,20 @@ function ownerSelection<ID extends StableID>(
  * Passes a state of this tree, and makes one from the plain values of any other object. The selection mode belongs to
  * the call, so a state that Core made for several choices is checked too.
  */
-function adoptState<ID extends StableID>(
+function adoptTreeViewState<ID extends StableID>(
   tree: Tree<ID>,
   state: TreeViewState<ID>,
   selectionMode: TreeViewSelectionMode,
 ): Result<TreeViewState<ID>> {
-  if (hasCanonicalState(tree, state) && (selectionMode === 'multiple' || state.selection.size <= 1)) return ok(state)
-  const created = tryCreateTreeViewState(tree, {
+  if (selectionMode === 'single' && state.selection.size > 1) {
+    return fail('transition-rejection', 'invalid-selection-cardinality', 'A single choice must contain at most one identity.', { selectedCount: state.selection.size })
+  }
+  return adoptState(tree, state, () => tryCreateTreeViewState(tree, {
     expanded: state.expansion.ids,
     current: state.cursor.current,
     selected: state.selection.selected,
     anchor: state.selection.anchor,
-  }, selectionMode)
-  return created.ok ? created : { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  }, selectionMode))
 }
 
 function placeState<ID extends StableID>(

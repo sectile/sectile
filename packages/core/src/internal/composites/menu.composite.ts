@@ -2,7 +2,7 @@ import { unwrap } from '../../result.js'
 import type { InteractionIntent, Result, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
-import { bindCanonicalState, canonicalOwner, fail, hasCanonicalState, ok } from '../kernel/foundation.js'
+import { adoptState, bindCanonicalState, canonicalOwner, fail, hasCanonicalState, ok } from '../kernel/foundation.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { createCursorState, remainingItem, type CursorState } from '../state/cursor.state.js'
 
@@ -63,8 +63,8 @@ export interface MenuRules<ID extends StableID = StableID> extends MenuPolicies<
 export function createMenuState<ID extends StableID>(
   tree: Tree<ID>,
   open = false,
-  current: ID | null = null,
-  openPath: readonly ID[] = [],
+  current: NoInfer<ID> | null = null,
+  openPath: readonly NoInfer<ID>[] = [],
 ): MenuState<ID> {
   return unwrap(tryCreateMenuState(tree, open, current, openPath))
 }
@@ -72,8 +72,8 @@ export function createMenuState<ID extends StableID>(
 export function tryCreateMenuState<ID extends StableID>(
   tree: Tree<ID>,
   open = false,
-  current: ID | null = null,
-  openPath: readonly ID[] = [],
+  current: NoInfer<ID> | null = null,
+  openPath: readonly NoInfer<ID>[] = [],
 ): Result<MenuState<ID>> {
   if (typeof open !== 'boolean') return invalidOpen()
   if (openPath.some((id) => tree.isLeaf(id) !== false)) {
@@ -112,14 +112,14 @@ export function menuCommandFits<ID extends StableID>(command: MenuCommand<ID>, s
 
 export function applyMenuEvent<ID extends StableID>(
   tree: Tree<ID>,
-  input: MenuState<ID>,
-  event: MenuEvent<ID>,
-  rules: MenuRules<ID> = {},
+  input: MenuState<NoInfer<ID>>,
+  event: MenuEvent<NoInfer<ID>>,
+  rules: MenuRules<NoInfer<ID>> = {},
 ): Result<MenuUpdate<ID>> {
   const known = knownState(tree, input)
   if (!known.ok) return known
   const state = known.value
-  const type = typeof event === 'object' ? event.type : event
+  const type = typeof event === 'object' ? event?.type : event
   if (type === 'open-popup') return openMenu(tree, state, typeof event === 'object' && 'focus' in event ? event.focus : 'first')
   if (type === 'close-popup') return leaveMenu(tree, state, rules)
   if (!state.open) return fail('transition-rejection', 'menu-closed', 'Menu events require an open menu.')
@@ -154,16 +154,16 @@ export function applyMenuEvent<ID extends StableID>(
 /** The state of a menu that is a part of the page, which is always open. */
 export function createPersistentMenuState<ID extends StableID>(
   tree: Tree<ID>,
-  current: ID | null = null,
-  openPath: readonly ID[] = [],
+  current: NoInfer<ID> | null = null,
+  openPath: readonly NoInfer<ID>[] = [],
 ): MenuState<ID> {
   return unwrap(tryCreatePersistentMenuState(tree, current, openPath))
 }
 
 export function tryCreatePersistentMenuState<ID extends StableID>(
   tree: Tree<ID>,
-  current: ID | null = null,
-  openPath: readonly ID[] = [],
+  current: NoInfer<ID> | null = null,
+  openPath: readonly NoInfer<ID>[] = [],
 ): Result<MenuState<ID>> {
   return tryCreateMenuState(tree, true, current, openPath)
 }
@@ -171,8 +171,8 @@ export function tryCreatePersistentMenuState<ID extends StableID>(
 export function applyPersistentMenuEvent<ID extends StableID>(
   tree: Tree<ID>,
   state: MenuState<ID>,
-  event: MenuEvent<ID>,
-  policies: MenuPolicies<ID> = {},
+  event: MenuEvent<NoInfer<ID>>,
+  policies: MenuPolicies<NoInfer<ID>> = {},
 ): Result<MenuUpdate<ID>> {
   return applyMenuEvent(tree, state, event, { ...policies, persistent: true })
 }
@@ -364,9 +364,7 @@ function isVisible<ID extends StableID>(tree: Tree<ID>, openPath: readonly ID[],
 
 /** A state that Core did not make is checked, and a copy of it goes on, which nobody else can change. */
 function knownState<ID extends StableID>(tree: Tree<ID>, state: MenuState<ID>): Result<MenuState<ID>> {
-  if (hasCanonicalState(tree, state)) return ok(state)
-  const created = tryCreateMenuState(tree, state.open, state.cursor.current, state.openPath)
-  return created.ok ? created : { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+  return adoptState(tree, state, () => tryCreateMenuState(tree, state.open, state.cursor.current, state.openPath))
 }
 
 function menuState<ID extends StableID>(tree: Tree<ID>, open: boolean, current: ID | null, openPath: readonly ID[]): MenuState<ID> {

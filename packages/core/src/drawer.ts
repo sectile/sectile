@@ -1,5 +1,5 @@
 import { applyPopupEvent, type PopupEvent } from './internal/composites/popup.composite.js'
-import { fail, ok } from './internal/kernel/foundation.js'
+import { asTransitionRejection, fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
 import { openAfter } from './internal/state/open.state.js'
 import {
@@ -31,9 +31,9 @@ export function tryCreateDrawerState(open = false, side: DrawerSide = 'bottom'):
 
 export function applyDrawerEvent(state: DrawerState, event: DrawerEvent): Result<DrawerUpdate> {
   const valid = tryCreateDrawerState(state.open, state.side)
-  if (!valid.ok) return fail('transition-rejection', valid.error.code, valid.error.message)
+  if (!valid.ok) return asTransitionRejection(valid)
 
-  if (typeof event === 'object' && event.type === 'set-side') {
+  if (typeof event === 'object' && event?.type === 'set-side') {
     if (!isDrawerSide(event.side)) return fail('transition-rejection', 'invalid-drawer-side', 'Drawer side must be top, right, bottom, or left.')
     if (event.side === state.side) return createMachineUpdate(state)
     return createMachineUpdate(Object.freeze({ open: state.open, side: event.side }))

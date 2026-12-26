@@ -2,8 +2,8 @@ import type { Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
 import type { CoreErrorCode } from '../../error-code.js'
 import type { InteractionIntent, Result, StableID } from '../../shared.js'
-import { bindCanonicalState, fail, freezeArray, hasCanonicalState, ok } from '../kernel/foundation.js'
-import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
+import { adoptState, asTransitionRejection, bindCanonicalState, fail, freezeArray, hasCanonicalState, ok } from '../kernel/foundation.js'
+import { findEligibleFromEdge, movementTarget } from '../kernel/indexed-sequence.js'
 
 export type CascadeChoiceEvent<ID extends StableID = StableID> =
   | 'next' | 'previous' | 'first' | 'last'
@@ -141,15 +141,14 @@ export function cascadeChoiceIntent<ID extends StableID>(
 
 export function applyCascadeChoiceEvent<ID extends StableID>(
   tree: Tree<ID>,
-  state: CascadeChoiceState<ID>,
+  given: CascadeChoiceState<ID>,
   event: CascadeChoiceEvent<ID>,
   policies: CascadeChoicePolicies<ID>,
   errors: CascadeChoiceErrorProfile,
 ): Result<CascadeChoiceTransition<ID>> {
-  if (!hasCanonicalState(tree, state)) {
-    const validation = tryCreateCascadeChoiceState(tree, state, errors)
-    if (!validation.ok) return { ok: false, error: { ...validation.error, class: 'transition-rejection' } }
-  }
+  const adopted = adoptState(tree, given, () => tryCreateCascadeChoiceState(tree, given, errors))
+  if (!adopted.ok) return adopted
+  const state = adopted.value
   if (!isCascadeChoiceEvent(event)) {
     return fail('transition-rejection', 'invalid-cascade-event', `${errors.label} event is not part of the accepted vocabulary.`, { event })
   }
@@ -161,10 +160,8 @@ export function applyCascadeChoiceEvent<ID extends StableID>(
     if (state.highlighted === null) return enterCascadeChoice(tree, state, event === 'previous' ? -1 : 1, policies)
     if (event === 'left') return leaveColumn(tree, state, state.highlighted, policies)
     if (event === 'next' || event === 'previous') {
-      const movement = columnOf(tree, state.highlighted).move(state.highlighted, event === 'next' ? 1 : -1, 'stop', scan(policies))
-      return movement.kind === 'resource-rejected'
-        ? { ok: false, error: movement.error }
-        : focusTarget(tree, state, movement.kind === 'found' ? movement.id : null)
+      const target = movementTarget(columnOf(tree, state.highlighted).move(state.highlighted, event === 'next' ? 1 : -1, 'stop', policies))
+      return target.ok ? focusTarget(tree, state, target.value) : target
     }
   }
   const id = typeof event === 'object' ? event.id : state.highlighted
@@ -315,9 +312,9 @@ function leaveColumn<ID extends StableID>(
     let target: ID | null = policies.eligible?.(branch) === false ? null : branch
     for (const direction of [1, -1] as const) {
       if (target !== null) break
-      const movement = columnOf(tree, branch).move(branch, direction, 'stop', scan(policies))
-      if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
-      if (movement.kind === 'found') target = movement.id
+      const beside = movementTarget(columnOf(tree, branch).move(branch, direction, 'stop', policies))
+      if (!beside.ok) return beside
+      target = beside.value
     }
     if (target !== null) {
       return transition(cascadeState(tree, state.value, target, ancestors(tree, target)), [{ type: 'focus', id: target }])
@@ -402,7 +399,7 @@ function columnEdge<ID extends StableID>(
   direction: -1 | 1,
   policies: CascadeChoicePolicies<ID>,
 ): Result<ID | null> {
-  return findEligibleFromEdge(column, direction, scan(policies))
+  return asTransitionRejection(findEligibleFromEdge(column, direction, policies))
 }
 
 function isCascadeChoiceEvent(value: unknown): value is CascadeChoiceEvent {
@@ -412,8 +409,4 @@ function isCascadeChoiceEvent(value: unknown): value is CascadeChoiceEvent {
   }
   return typeof value === 'object' && value !== null && 'type' in value && 'id' in value
     && (value.type === 'focus' || value.type === 'select')
-}
-
-function scan<ID extends StableID>(policies: CascadeChoicePolicies<ID>): { readonly eligible?: (id: ID) => boolean } {
-  return policies.eligible === undefined ? {} : { eligible: policies.eligible }
 }

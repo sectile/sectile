@@ -23,6 +23,7 @@ export function createRect(input: Rect): Rect { return unwrap(tryCreateRect(inpu
 export function createInsets(input: number | Partial<Insets> = 0): Insets { return unwrap(tryCreateInsets(input)) }
 
 export function tryCreatePoint(input: Point): Result<Point> {
+  if (!validObject(input)) return invalid('A point must be an object.', input)
   const x = input.x
   const y = input.y
   return finite(x) && finite(y)
@@ -31,6 +32,7 @@ export function tryCreatePoint(input: Point): Result<Point> {
 }
 
 export function tryCreateSize(input: Size): Result<Size> {
+  if (!validObject(input)) return invalid('A size must be an object.', input)
   const width = input.width
   const height = input.height
   return nonNegative(width) && nonNegative(height)
@@ -39,6 +41,7 @@ export function tryCreateSize(input: Size): Result<Size> {
 }
 
 export function tryCreateRect(input: Rect): Result<Rect> {
+  if (!validObject(input)) return invalid('A rectangle must be an object.', input)
   const x = input.x
   const y = input.y
   const width = input.width
@@ -142,7 +145,7 @@ export function insetRect(rect: Rect, insets: Insets): Rect {
 }
 
 export function outsetRect(rect: Rect, insets: Insets): Rect {
-  return Object.freeze({
+  return createRect({
     x: rect.x - insets.left,
     y: rect.y - insets.top,
     width: rect.width + insets.left + insets.right,
@@ -178,10 +181,10 @@ export function alignRect(reference: Rect, size: Size, side: RectSide, align: Re
   if (!finite(offset)) return unwrap(invalid('Alignment offset must be finite.', offset))
   const crossX = align === 'start' ? reference.x : align === 'end' ? reference.x + reference.width - size.width : reference.x + (reference.width - size.width) / 2
   const crossY = align === 'start' ? reference.y : align === 'end' ? reference.y + reference.height - size.height : reference.y + (reference.height - size.height) / 2
-  if (side === 'top') return Object.freeze({ x: crossX, y: reference.y - size.height - offset, ...size })
-  if (side === 'bottom') return Object.freeze({ x: crossX, y: reference.y + reference.height + offset, ...size })
-  if (side === 'left') return Object.freeze({ x: reference.x - size.width - offset, y: crossY, ...size })
-  return Object.freeze({ x: reference.x + reference.width + offset, y: crossY, ...size })
+  if (side === 'top') return createRect({ x: crossX, y: reference.y - size.height - offset, ...size })
+  if (side === 'bottom') return createRect({ x: crossX, y: reference.y + reference.height + offset, ...size })
+  if (side === 'left') return createRect({ x: reference.x - size.width - offset, y: crossY, ...size })
+  return createRect({ x: reference.x + reference.width + offset, y: crossY, ...size })
 }
 
 export function pointDelta(before: Point, after: Point): Point {
@@ -204,4 +207,4 @@ export function isFiniteRect(value: unknown): value is Rect {
 function validObject(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' }
 function finite(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) }
 function nonNegative(value: unknown): value is number { return finite(value) && value >= 0 }
-function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-boundary', message, { value }) }
+function invalid<T>(message: string, value: unknown): Result<T> { return fail('construction', 'invalid-geometry', message, { value }) }

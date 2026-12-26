@@ -145,6 +145,12 @@ test('plain JSON rejects executable/foreign/ambiguous input and never inspects a
   assert.equal(calls, 0)
 })
 
+test('an option without a value is an option that is not given', () => {
+  assert.equal(tryParseJSON('{"__proto__":1}', { ...options, prototypeKeys: undefined }).error.code, 'unsupported-json-data-key')
+  assert.equal(tryParseJSON('{"a":1}', { ...options, prototypeKeys: undefined }).value.source ?? '{"a":1}', '{"a":1}')
+  assert.equal(tryParseJSON('{"a":1}', { ...options, prototypeKeys: 'other' }).ok, false)
+})
+
 test('explicit prototype-key policy copies inert own properties without prototype mutation', () => {
   const input = JSON.parse('{"__proto__":{"polluted":true},"prototype":0,"constructor":false}')
   assert.equal(trySnapshotJSON(input, options).error.code, 'unsupported-json-data-key')

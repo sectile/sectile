@@ -17,7 +17,7 @@ const EVENTS = [
 const host = (more = {}) => ({
   toEvent: (input) => (input === '?' || input.length === 1 ? null : input),
   toText: (input) => (input.length === 1 ? input : null),
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
   ...more,
 })
 const read = (controller) => {
@@ -223,7 +223,7 @@ test('typed letters find the items beside the current one, only while the menu i
   let now = 0
   const typeahead = { textValue: (id) => ({ new: 'New file', recent: 'New window', open: 'Open', file: 'File', edit: 'Edit', help: 'Help' })[id] ?? id, now: () => now }
   const { controller, said } = traced({ typeahead })
-  assert.equal(controller.handleKeyboardInput('n').error.code, 'unsupported-dom-key')
+  assert.equal(controller.handleKeyboardInput('n').error.code, 'unsupported-key')
   unwrap(controller.handleEvent('open-popup')); unwrap(controller.handleEvent('open-submenu')); said()
   for (const key of ['n', 'e', 'w']) controller.handleKeyboardInput(key)
   assert.equal(controller.getSnapshot().state.cursor.current, 'recent', 'one letter goes on to the next name')

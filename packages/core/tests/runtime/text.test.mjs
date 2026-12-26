@@ -18,7 +18,7 @@ const host = {
     text: key, selection: at(state.snapshot.selection.startCodeUnitOffset + 1),
   } : null,
   toEffect: (command) => command,
-  unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${key}.` }),
+  unsupported: (key, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${key}.` }),
 }
 
 /** A text that writes down what it tells its owner. */
@@ -103,7 +103,7 @@ test('an owner that refuses, rewrites or answers late decides on the text', () =
   } }, host))
   for (const key of 'abc') assert.equal(inside.handleKeyboardInput(key).ok, true)
   assert.equal(kept.snapshot.text, 'abc')
-  assert.equal(inside.handleKeyboardInput('Enter').error.code, 'unsupported-dom-key')
+  assert.equal(inside.handleKeyboardInput('Enter').error.code, 'unsupported-key')
 })
 
 test('a text that nobody owns takes another one from its owner, and says so only when the control made it', () => {

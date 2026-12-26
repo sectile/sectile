@@ -51,7 +51,7 @@ test('canonical TreeView reconciliation preserves constructor semantics for ever
   assert.equal(reconcileTreeViewState(tree, previous, forged).error.code, 'selected-id-outside-domain')
   const many = createTreeViewState(tree, { selected: ['a', 'b'] })
   assert.equal(reconcileTreeViewState(tree, many, many, {}, 'single').error.code, 'invalid-selection-cardinality')
-  assert.equal(reconcileTreeViewState(tree, previous, proposed, { selection: 'yes' }).error.code, 'invalid-boundary')
+  assert.equal(reconcileTreeViewState(tree, previous, proposed, { selection: 'yes' }).error.code, 'invalid-option')
 })
 
 test('pure checked-state construction bounds external values and refuses hidden cursors without publication', () => {
@@ -197,9 +197,9 @@ test('tree selection rejects oversized/reentrant admissions atomically and handl
   const tree = createTree([{ id: 'a', parentID: null }], { maxItems: 1 })
   const oversized = Array(2); let reads = 0; Object.defineProperty(oversized, 0, { get() { reads++; throw Error('must not read') } })
   assert.equal(tryCreateTreeSelection(tree, { selected: oversized }).error.code, 'item-ceiling-exceeded')
-  assert.equal(tryCreateTreeSelection(tree, { disabledPropagation: 'unknown' }).error.code, 'invalid-boundary')
+  assert.equal(tryCreateTreeSelection(tree, { disabledPropagation: 'unknown' }).error.code, 'invalid-option')
   assert.equal(tryCreateTreeSelection({ size: 1, preorder: () => tree.preorder(), parentOf: () => null,
-    subtreeIntervalOf: () => ({ start: 0, endExclusive: 2 }) }).error.code, 'invalid-boundary')
+    subtreeIntervalOf: () => ({ start: 0, endExclusive: 2 }) }).error.code, 'incoherent-tree')
   const model = createTreeSelection(tree); assert.equal(model.replace(oversized).error.code, 'item-ceiling-exceeded'); assert.equal(reads, 0)
   let nested; const selected = ['a']; Object.defineProperty(selected, 0, { get() { nested = model.replace([]); return 'a' } })
   assert.equal(model.replace(selected).ok, true); assert.equal(nested.error.code, 'tree-selection-reentrant'); assert.deepEqual(model.selected, ['a'])

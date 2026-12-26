@@ -118,7 +118,7 @@ test('a carousel tells its position, and whether anything follows', () => {
 const host = {
   toEvent: (input) => (input === '?' ? null : { type: 'interact', move: input }),
   toEffect: () => { throw new Error('A carousel asks its host for nothing.') },
-  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-dom-key', message: `${name} has no use for ${input}.` }),
+  unsupported: (input, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: `${name} has no use for ${input}.` }),
 }
 
 /** A carousel with the values that its owner holds, which are set when the owner accepts. */

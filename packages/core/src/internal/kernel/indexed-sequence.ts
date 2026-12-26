@@ -7,7 +7,7 @@ import {
   type SectileError,
   type StableID,
 } from '../../shared.js'
-import { freezeArray, normalizeMaxScan, ok, resourceError } from './foundation.js'
+import { freezeArray, normalizeMaxScan, ok, rejectTransition, resourceError } from './foundation.js'
 
 export interface SequenceView<ID extends StableID> {
   readonly size: number
@@ -117,15 +117,22 @@ export class IndexedSequence<ID extends StableID> implements SequenceView<ID> {
   }
 }
 
+/** One patch over a flat order, with the ones before it. It names no view, so a former order can be collected with its view. */
+interface PatchRecord<ID extends StableID> {
+  readonly patch: IndexedSequencePatch<ID>
+  /** Where the inserted items lie among each other. A move inserts none. */
+  readonly insertedIndex: ReadonlyMap<ID, number> | null
+  readonly previous: PatchRecord<ID> | null
+}
+
 export class PatchedSequence<ID extends StableID> implements SequenceView<ID> {
   public readonly size: number
   public readonly maxItems: number
   public readonly maxIDCodeUnits: number
   public readonly depth: number
   public readonly changedCardinality: number
-  readonly #parent: SequenceView<ID>
-  readonly #patch: IndexedSequencePatch<ID>
-  readonly #insertedIndex: ReadonlyMap<ID, number> | null
+  readonly #base: SequenceView<ID>
+  readonly #last: PatchRecord<ID>
   #materialized: readonly ID[] | null = null
 
   public constructor(
@@ -133,35 +140,20 @@ export class PatchedSequence<ID extends StableID> implements SequenceView<ID> {
     patch: IndexedSequencePatch<ID>,
     maxItems: number,
     maxIDCodeUnits: number,
-    insertedIndex?: ReadonlyMap<ID, number>,
+    insertedIndex: ReadonlyMap<ID, number> | null,
   ) {
-    this.#parent = parent instanceof PatchedSequence && parent.depth >= MAX_PATCH_DEPTH
-      ? new IndexedSequence(parent.ids, parent.maxItems, parent.maxIDCodeUnits)
-      : parent
-    this.#patch = patch
+    const patched = parent instanceof PatchedSequence && parent.depth < MAX_PATCH_DEPTH ? parent : null
+    this.#base = patched !== null ? patched.#base
+      : parent instanceof PatchedSequence ? new IndexedSequence(parent.ids, parent.maxItems, parent.maxIDCodeUnits) : parent
+    this.#last = { patch, insertedIndex, previous: patched === null ? null : patched.#last }
     this.size = patch.type === 'splice'
-      ? this.#parent.size - patch.deleteCount + patch.inserted.length
-      : this.#parent.size
+      ? parent.size - patch.deleteCount + patch.inserted.length
+      : parent.size
     this.maxItems = maxItems
     this.maxIDCodeUnits = maxIDCodeUnits
-    this.depth = this.#parent instanceof PatchedSequence ? this.#parent.depth + 1 : 1
-    const localChanged = patch.type === 'splice'
-      ? patch.deleteCount + patch.inserted.length
-      : patch.count
-    this.changedCardinality = (
-      this.#parent instanceof PatchedSequence ? this.#parent.changedCardinality : 0
-    ) + localChanged
-    if (patch.type === 'splice') {
-      if (insertedIndex !== undefined) this.#insertedIndex = insertedIndex
-      else {
-        const built = new Map<ID, number>()
-        for (let index = 0; index < patch.inserted.length; index += 1) {
-          const id = patch.inserted[index]
-          if (id !== undefined) built.set(id, index)
-        }
-        this.#insertedIndex = built
-      }
-    } else this.#insertedIndex = null
+    this.depth = (patched?.depth ?? 0) + 1
+    this.changedCardinality = (patched?.changedCardinality ?? 0)
+      + (patch.type === 'splice' ? patch.deleteCount + patch.inserted.length : patch.count)
     Object.freeze(this)
   }
 
@@ -173,12 +165,8 @@ export class PatchedSequence<ID extends StableID> implements SequenceView<ID> {
 
   public copyIDs(): ID[] {
     const patches: IndexedSequencePatch<ID>[] = []
-    let base: SequenceView<ID> = this
-    while (base instanceof PatchedSequence) {
-      patches.push(base.#patch)
-      base = base.#parent
-    }
-    let ids = [...base.ids]
+    for (let record: PatchRecord<ID> | null = this.#last; record !== null; record = record.previous) patches.push(record.patch)
+    let ids = [...this.#base.ids]
     for (let index = patches.length - 1; index >= 0; index -= 1) {
       const patch = patches[index]
       if (patch?.type === 'splice') {
@@ -192,29 +180,22 @@ export class PatchedSequence<ID extends StableID> implements SequenceView<ID> {
 
   public at(index: number): ID | null {
     if (!Number.isSafeInteger(index) || index < 0 || index >= this.size) return null
-    if (this.#patch.type === 'splice') {
-      const insertedEnd = this.#patch.index + this.#patch.inserted.length
-      if (index < this.#patch.index) return this.#parent.at(index)
-      if (index < insertedEnd) return this.#patch.inserted[index - this.#patch.index] ?? null
-      return this.#parent.at(index - this.#patch.inserted.length + this.#patch.deleteCount)
+    if (this.#materialized !== null) return this.#materialized[index]!
+    let place = index
+    for (let record: PatchRecord<ID> | null = this.#last; record !== null; record = record.previous) {
+      const { patch } = record
+      if (patch.type === 'move') place = parentIndexForMove(place, patch)
+      else if (place >= patch.index) {
+        const inserted = place - patch.index
+        if (inserted < patch.inserted.length) return patch.inserted[inserted]!
+        place += patch.deleteCount - patch.inserted.length
+      }
     }
-    return this.#parent.at(parentIndexForMove(index, this.#patch))
+    return this.#base.at(place)
   }
 
   public indexOf(id: ID): number | null {
-    if (this.#patch.type === 'splice') {
-      const inserted = this.#insertedIndex?.get(id)
-      if (inserted !== undefined) return this.#patch.index + inserted
-      const previous = this.#parent.indexOf(id)
-      if (previous === null) return null
-      const deletedEnd = this.#patch.index + this.#patch.deleteCount
-      if (previous >= this.#patch.index && previous < deletedEnd) return null
-      return previous < this.#patch.index
-        ? previous
-        : previous - this.#patch.deleteCount + this.#patch.inserted.length
-    }
-    const previous = this.#parent.indexOf(id)
-    return previous === null ? null : movedIndex(previous, this.#patch)
+    return indexAfter(this.#base, this.#last, id)
   }
 
   public contains(id: ID): boolean {
@@ -244,6 +225,19 @@ export class PatchedSequence<ID extends StableID> implements SequenceView<ID> {
   ): MoveResult<ID> {
     return moveInSequence(this, current, direction, boundary, options)
   }
+}
+
+/** Where an item lies after a patch and the ones before it. */
+function indexAfter<ID extends StableID>(base: SequenceView<ID>, record: PatchRecord<ID> | null, id: ID): number | null {
+  if (record === null) return base.indexOf(id)
+  const { patch, insertedIndex } = record
+  const inserted = insertedIndex?.get(id)
+  if (patch.type === 'splice' && inserted !== undefined) return patch.index + inserted
+  const previous = indexAfter(base, record.previous, id)
+  if (previous === null) return null
+  if (patch.type === 'move') return movedIndex(previous, patch)
+  if (previous < patch.index) return previous
+  return previous < patch.index + patch.deleteCount ? null : previous - patch.deleteCount + patch.inserted.length
 }
 
 export function spliceSequenceArray<ID extends StableID>(
@@ -330,9 +324,9 @@ export function moveInSequence<ID extends StableID>(
 
   const normalized = normalizeMaxScan(options.maxScan)
   if (typeof normalized !== 'number') {
-    return { kind: 'resource-rejected', scanned: 0, error: normalized }
+    return { kind: 'rejected', scanned: 0, error: normalized }
   }
-  const eligible = options.eligible ?? (() => true)
+  const { eligible } = options
   const size = sequence.size
   let scanned = 0
   let candidateIndex = currentIndex + direction
@@ -341,7 +335,7 @@ export function moveInSequence<ID extends StableID>(
     if (scanned === normalized) return scanRejected(scanned, normalized)
     const candidate = sequence.at(candidateIndex)
     scanned += 1
-    if (candidate !== null && eligible(candidate)) {
+    if (candidate !== null && eligible?.(candidate) !== false) {
       return { kind: 'found', id: candidate, scanned }
     }
     candidateIndex += direction
@@ -353,7 +347,7 @@ export function moveInSequence<ID extends StableID>(
       if (scanned === normalized) return scanRejected(scanned, normalized)
       const candidate = sequence.at(candidateIndex)
       scanned += 1
-      if (candidate !== null && eligible(candidate)) {
+      if (candidate !== null && eligible?.(candidate) !== false) {
         return { kind: 'found', id: candidate, scanned }
       }
       candidateIndex += direction
@@ -370,7 +364,7 @@ export function findEligibleFromEdge<ID extends StableID>(
 ): Result<ID | null> {
   const maxScan = normalizeMaxScan(options.maxScan)
   if (typeof maxScan !== 'number') return { ok: false, error: maxScan }
-  const eligible = options.eligible ?? (() => true)
+  const { eligible } = options
   let scanned = 0
   let index = direction > 0 ? 0 : sequence.size - 1
 
@@ -387,15 +381,20 @@ export function findEligibleFromEdge<ID extends StableID>(
     }
     const id = sequence.at(index)
     scanned += 1
-    if (id !== null && eligible(id)) return ok(id)
+    if (id !== null && eligible?.(id) !== false) return ok(id)
     index += direction
   }
   return ok(null)
 }
 
+/** Where a movement inside a transition leads, or null when it leads nowhere. */
+export function movementTarget<ID extends StableID>(movement: MoveResult<ID>): Result<ID | null> {
+  return movement.kind === 'rejected' ? rejectTransition(movement.error) : ok(movement.kind === 'found' ? movement.id : null)
+}
+
 function scanRejected<ID extends StableID>(scanned: number, maxScan: number): MoveResult<ID> {
   return {
-    kind: 'resource-rejected',
+    kind: 'rejected',
     scanned,
     error: resourceError(
       'scan-ceiling-reached',
@@ -409,9 +408,9 @@ function invalidMovement<ID extends StableID>(
   code: 'invalid-boundary' | 'invalid-direction',
 ): MoveResult<ID> {
   const error: SectileError = {
-    class: 'internal-invariant',
+    class: 'construction',
     code,
     message: 'Movement received an impossible runtime value.',
   }
-  return { kind: 'resource-rejected', scanned: 0, error }
+  return { kind: 'rejected', scanned: 0, error }
 }
