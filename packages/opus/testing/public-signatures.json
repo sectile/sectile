@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "55c14134a070db542c18fc7268fd70bfd8319ea0e0d24c27bc3f78b45f1394b9",
+  "fingerprint": "aa4f06e01589c9fb7938ceca4a3ddb2305469d7904324dd68a3273366224fbad",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -955,7 +955,7 @@
     },
     {
       "path": "dist/components/selection/UITransfer.vue.d.ts",
-      "sha256": "e5d5bdb53b300ed4966d6d2bcf3d085351f4d41a96d428c8976f87be60a457bc"
+      "sha256": "0550df166cf2eff37596b3a6b56ef9d0466b8899aecb03c371f2c8f459fdb831"
     },
     {
       "path": "dist/components/selection/rating.d.ts",

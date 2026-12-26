@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="ID extends string = string, Item extends TransferRootProps<ID>['nodes'][number] = TransferRootProps<ID>['nodes'][number]">
+<script setup lang="ts" generic="ID extends string = string, Item extends TransferNode<ID> = TransferNode<ID>">
 import { FirstIcon, LastIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import {
   TransferItem,
@@ -7,6 +7,7 @@ import {
   TransferRoot,
   type TransferEmits,
   type TransferExpose,
+  type TransferNode,
   type TransferRootProps,
   type TransferRootSlotProps,
   type TransferSide,
@@ -29,7 +30,8 @@ const transferRecipe = defineRecipe({
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 type MovePredicate = NonNullable<TransferRootProps<ID>['policies']>['canMove']
 const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'nodes' | 'policies' | 'disabled' | 'readonly' | 'required'> & {
-  nodes: readonly (TransferRootProps<ID>['nodes'][number] & Item)[]
+  /** Your own records. A moved one keeps every field and changes only its `parentID`. */
+  nodes: readonly (Item & TransferNode<ID>)[]
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   required?: boolean | undefined
@@ -47,27 +49,36 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'nodes' | 'po
   readonly: undefined,
   required: undefined,
 })
-const emit = defineEmits<Omit<TransferEmits<ID>, 'update:nodes'> & { 'update:nodes': [nodes: readonly Item[]] }>()
+const emit = defineEmits<TransferEmits<ID, Item>>()
 defineSlots<{
-  default?(state: TransferRootSlotProps<ID>): unknown
+  default?(state: TransferRootSlotProps<ID, Item>): unknown
   item?(state: { id: ID; side: TransferSide; node: Item; selected: boolean; disabled: boolean }): unknown
 }>()
 
-const nodesByID = computed(() => new Map(props.nodes.map(node => [node.id, node])))
+let listed: readonly Item[] = [], records = new Map<ID, Item>()
 
-/** The node the application gave, under the parent it has now. The owner rebuilds a moved node from its two ids alone. */
-function nodeUnder(id: ID, parentID: ID | null): Item {
-  const node = nodesByID.value.get(id)!
-  return node.parentID === parentID ? node : { ...node, parentID }
+/** The record of an item, as it is after every move until now. */
+function recordOf(nodes: readonly Item[], id: ID): Item {
+  if (nodes !== listed) {
+    listed = nodes
+    records = new Map(nodes.map(node => [node.id, node]))
+  }
+  return records.get(id)!
 }
 
 const root = useTemplateRef<TransferExpose<ID>>('root')
 const { required, editable } = useInputState(props)
+// On its own, so that another choice of the application is not taken for new rules.
+const policies = computed(() => {
+  const { eligible, canMove, sourceCapacity, targetCapacity, maxScan } = props
+  return definedProps({ eligible, canMove, maxScan, capacity: definedProps({ source: sourceCapacity, target: targetCapacity }) })
+})
 const rootProps = computed(() => {
   const { sourceLabel, targetLabel, iconFor, nodes, sourceID, targetID, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
-  const capacity = definedProps({ source: sourceCapacity, target: targetCapacity })
-  const policies = definedProps({ eligible, canMove, capacity, maxScan })
-  return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceID, targetID, policies, required: required.value && editable.value }
+  return {
+    ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root),
+    nodes, sourceID, targetID, policies: policies.value, required: required.value && editable.value,
+  }
 })
 const messages = useMessages('selection', selectionMessages)
 provideRequiredMessage(formMessages => formMessages.requiredSelection)
@@ -99,7 +110,7 @@ defineExpose({
     v-bind="{ ...$attrs, ...rootProps }"
     :class="transferRecipe({ composition: $slots['default'] ? undefined : 'default' }).root.class"
     v-slot="state"
-    @update:nodes="emit('update:nodes', $event.map(({ id, parentID }) => nodeUnder(id, parentID)))"
+    @update:nodes="emit('update:nodes', $event)"
     @move="emit('move', $event)"
     @update:source-value="emit('update:sourceValue', $event)"
     @update:target-value="emit('update:targetValue', $event)"
@@ -111,13 +122,7 @@ defineExpose({
     <div v-else class="opus-transfer__layout">
       <template v-for="side in sides" :key="side">
         <div v-if="side === 'target'" class="opus-transfer__actions" role="group" :aria-label="messages.moveBetweenLists">
-          <TransferMove
-            v-for="action in actions"
-            :key="action.from"
-            :from="action.from"
-            :disabled="!(action.from === 'source' ? state.sourceValue : state.targetValue).length"
-            as-child
-          >
+          <TransferMove v-for="action in actions" :key="action.from" :from="action.from" as-child>
             <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
@@ -144,8 +149,7 @@ defineExpose({
               class="opus-transfer__item"
               v-slot="{ selected, disabled: itemDisabled }"
             >
-              <slot name="item" :id="id" :side="side" :node="nodeUnder(id, side === 'source' ? sourceID : targetID)"
-                :selected="selected" :disabled="itemDisabled">
+              <slot name="item" :id="id" :side="side" :node="recordOf(state.nodes, id)" :selected="selected" :disabled="itemDisabled">
                 <span v-if="iconFor" class="opus-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ textValue?.(id) ?? id }}</span>
                 <template v-else>{{ textValue?.(id) ?? id }}</template>
               </slot>
