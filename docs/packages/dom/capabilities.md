@@ -710,13 +710,35 @@ sequence, tree and column layouts.
   end; commit's `accepted` flag reports an immediate canonical change. A
   controlled owner still receives one `onOrderChange` proposal and may accept it
   later through `syncOrder`.
+- `syncOrder` takes the order that the owner holds. Another order or parent ends a
+  move in progress. The same order keeps it, also when the records of a tree are
+  other ones: the preview and the proposal then carry the new records.
 - `getPreviewState()` explicitly requests a full Core-derived state and reuses it
-  until the destination changes. It can cost O(n); pointer movement only
+  until the destination or the accepted state changes. It can cost O(n); pointer movement only
   resolves the destination and admission, without materializing that full state.
 
-Alt+direction keys continue to move immediately. Opt into `keyboardMode: 'preview'`
-to lift with Space, preview with direction/Home/End keys, commit with Enter or
-Space, and cancel with Escape.
+Every move, by pointer, by key or through `handleEvent()`, goes through the same
+Core transition. A lifted item that belongs to the selection of `getSourceIDs`
+takes the selection along, in the order of the list; a descendant travels with its
+selected ancestor. The transition judges a destination as one move from the
+accepted order, not from the last preview. A move that ends where it started
+changes nothing and is reported as a cancel.
+
+Alt+direction keys continue to move immediately, and also take the selection
+along. Opt into `keyboardMode: 'preview'` to lift with Space, preview with
+direction/Home/End keys, commit with Enter or Space, and cancel with Escape. A
+key at the end of the way moves nothing and still belongs to the list, so the
+browser does not go back a page for it. In a tree, the arrow of the reading
+direction puts an item under the one before it, and the other one takes it out.
+In columns the horizontal arrows take a card to the next column and pass over a
+column that `policies` refuses. `direction: 'rtl'` swaps the horizontal arrows. A
+key that finds only refused places leaves a lifted item where it was and reports
+the place with `allowed: false`.
+
+The position of the pointer decides the drop place, whatever element holds the
+pointer capture, also inside a shadow tree. A list takes the nearest item. A tree
+takes the item or drop target under the pointer, or else the nearest item; columns
+take no place where nothing of them lies under the pointer.
 
 With an `activationDistance`, a press starts a drag once it has travelled that far
 along the axis, and a still press stays a click. A touch or pen press that first
@@ -744,7 +766,8 @@ drop place follows whatever scrolls during a drag, a wheel included. Pass
 `edgeScroll: false` to scroll yourself; `clientPoint` is the pointer, and
 `refreshDropTarget()` is needed only when items move without a scroll.
 
-A pointer drag owns one capturing scroll listener on the document and at most
-one animation frame, which is requested by a pointer move and again only while
-something scrolls. Both end with the drag. Disconnect removes all seven root
-listeners, the document visibility listener and the window blur listener.
+A pointer drag owns one capturing scroll listener on the document, one on every
+shadow tree around the list, and at most one animation frame, which is requested
+by a pointer move and again only while something scrolls. All end with the drag.
+Disconnect removes all seven root listeners, the document visibility listener and
+the window blur listener.

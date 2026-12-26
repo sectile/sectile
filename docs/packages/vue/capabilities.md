@@ -214,8 +214,20 @@ default slot.
 
 Set `keyboardMode="preview"` to lift with Space, preview with direction/Home/End
 keys, commit with Enter or Space, and cancel with Escape. Alt+direction keys keep
-their immediate behavior. Host suspension and unmount retire the native owner
-and its preview; they leave no scrolling task running.
+their immediate behavior. With `multiple`, every kind of move takes the selected
+items along. An item that leaves `items` or `nodes` also leaves the selection, and
+`update:selected` tells its owner; an ID that is selected before its item comes
+stays selected.
+
+Host suspension, an option that needs a new native owner, and unmount retire the
+owner and its preview. A move that this breaks off ends with `cancel` and `end`,
+and no scrolling task stays running.
+
+The slot and `update:nodes` give back the very records of `nodes`, with their type.
+A record that goes under another parent is a new one with all its fields and the
+new `parentID`. Give `nodes` a new array when a record changes: a changed field,
+such as a title, shows at once and leaves a move in progress alone, while another
+order or parent ends it.
 
 ## Text field line mode
 

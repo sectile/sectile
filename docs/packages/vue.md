@@ -281,7 +281,7 @@ After an earlier window the feed keeps the item that a person is reading in plac
 
 ## Move selected items together
 
-Pass `getSourceIDs` to a `SequenceReorderRoot` or `TreeReorderRoot` to supply the current selection for a lift. Return the selected IDs when the lifted item belongs to the selection. The interaction exposes the normalized group in `sourceIDs` and keeps the lifted item in `sourceID`. With `keyboard-mode="preview"`, use Space to lift, arrows to preview, and Enter to commit. Escape cancels the move. Tree selection moves a selected ancestor with its descendants once.
+Set `multiple` on a `SequenceReorderRoot` or `TreeReorderRoot` to let people select items there and move them together, with a drag, a lift, or Alt and an arrow key. Pass `getSourceIDs` instead when the selection lives elsewhere. Return the selected IDs when the moved item belongs to the selection. The interaction exposes the normalized group in `sourceIDs` and keeps the lifted item in `sourceID`. With `keyboard-mode="preview"`, use Space to lift, arrows to preview, and Enter to commit. Escape cancels the move. Tree selection moves a selected ancestor with its descendants once.
 
 ## Style state and motion through public hooks
 

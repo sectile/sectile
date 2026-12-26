@@ -8,7 +8,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 513 | 19 | 93 |
+| core | 516 | 19 | 94 |
 | chart | 97 | 0 | 16 |
 | dom | 652 | 189 | 64 |
 | form | 27 | 0 | 12 |
@@ -78,6 +78,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:range.arithmetic | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:reorder.borrow-owners | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/core/tests/runtime/reorder.test.mjs |
 | core:reorder.sequence-transition | trusted | `O(n)` worst-case | `O(n)` | `O(n)` | `O(n)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:reorder.step | trusted | `O(k + p(c log c + s))` worst-case | `O(c)` | `O(1)` | `O(k)` | forbidden | packages/core/tests/runtime/reorder.test.mjs |
 | core:reorder.tree-availability | trusted | `O(1 + s + k)` worst-case | `O(1)` | `O(1)` | `O(k)` | allowed | packages/core/tests/runtime/reorder.test.mjs |
 | core:reorder.tree-batch-admission | trusted | `O(c log c + s + k)` worst-case | `O(c)` | `O(c)` | `O(k)` | forbidden | packages/core/tests/runtime/reorder.test.mjs |
 | core:reorder.tree-transition | trusted | `O(n)` worst-case | `O(n)` | `O(n)` | `O(n)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
