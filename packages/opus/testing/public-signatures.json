@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "cec249114ab8d5167ba184026d87646e40a1cb732cc00d95bd8ac694e337e5f7",
+  "fingerprint": "55c14134a070db542c18fc7268fd70bfd8319ea0e0d24c27bc3f78b45f1394b9",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -883,7 +883,7 @@
     },
     {
       "path": "dist/components/reorder/UITreeReorder.vue.d.ts",
-      "sha256": "84a84c69bd1591c36876048f416d9f3d0d941d57a2350a5d9cb4857dc4644646"
+      "sha256": "ae4a00727c32c5220660df92b938251fa48aa85a0a12a883ad1fe66cb7ef93b3"
     },
     {
       "path": "dist/components/reorder/UITreeReorderIndent.vue.d.ts",

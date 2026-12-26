@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { CheckboxTree, TreeSelect, TreeView } from '@sectile/opus/hierarchical'
+import { TreeReorder } from '@sectile/opus/reorder'
 import { Select } from '@sectile/opus/select'
 import { Listbox, Transfer } from '@sectile/opus/selection'
 
@@ -25,6 +26,9 @@ const events = [{ value: 'saved', label: 'Saved', at: 941 }]
   <TreeSelect :nodes="files" label="File">
     <template #item="{ node, selected }">{{ node.bytes.toFixed() }} {{ selected satisfies boolean }}</template>
   </TreeSelect>
+  <TreeReorder v-model:nodes="people">
+    <template #default="{ nodes }">{{ nodes.map(node => node.email.trim()) }}</template>
+  </TreeReorder>
   <Transfer v-model:nodes="people" sourceID="all" targetID="team">
     <template #item="{ node, selected, disabled }">{{ node.email.trim() }} {{ [selected, disabled] satisfies boolean[] }}</template>
   </Transfer>

@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="ID extends string">
+<script setup lang="ts" generic="ID extends string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>">
 import {
   TreeReorderRoot, type ReorderInteractionChange, type TreeReorderExpose, type TreeReorderNode,
   type TreeReorderRootProps, type TreeReorderRootSlotProps, type TreeReorderTarget,
@@ -8,7 +8,9 @@ import { definedProps } from '../shared/control.attributes'
 
 defineOptions({ inheritAttrs: false })
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>['policies']>['canMove']
-const props = withDefaults(defineProps<Omit<TreeReorderRootProps<ID>, 'policies' | 'selected' | 'defaultSelected'> & {
+const props = withDefaults(defineProps<Omit<TreeReorderRootProps<ID>, 'nodes' | 'policies' | 'selected' | 'defaultSelected'> & {
+  /** Your own records. A moved one keeps every field and changes only its `parentID`. */
+  nodes: readonly (Node & TreeReorderNode<ID>)[]
   canMove?: MovePredicate
   capacity?: (parent: NoInfer<ID> | null) => number | undefined
 }>(), { edgeScroll: true })
@@ -18,11 +20,11 @@ const policies = computed(() => ({
 }))
 const selected = defineModel<readonly ID[]>('selected', { default: () => [] })
 const emit = defineEmits<{
-  'update:nodes': [nodes: readonly TreeReorderNode<NoInfer<ID>>[]]
+  'update:nodes': [nodes: readonly NoInfer<Node>[]]
   'interactionChange': [change: ReorderInteractionChange<NoInfer<ID>>]
 }>()
 defineSlots<{
-  default?(state: TreeReorderRootSlotProps<ID>): unknown
+  default?(state: TreeReorderRootSlotProps<ID, Node>): unknown
 }>()
 const root = useTemplateRef<TreeReorderExpose<ID>>('root')
 
