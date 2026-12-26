@@ -8,7 +8,7 @@ import {
   type TerminalConfiguredController,
 } from '../composite/terminal-control.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
-import { toCaretEvent, toTerminalTextInput, toTextEvent } from './text.input.js'
+import { toTextEvent } from './text.input.js'
 
 interface NumberInputState { readonly inputState: TextEditingState }
 
@@ -26,10 +26,8 @@ export function toNumberInputEvent(input: TerminalKeyboardInput, { inputState }:
   if (input.altKey === true || input.ctrlKey === true) return null
   if (input.key === 'enter') return 'commit'
   if (input.key === 'escape') return 'cancel'
-  const event = toCaretEvent(inputState, input)
-  if (event !== null) return { type: 'text', event }
-  const typed = toTerminalTextInput(inputState, input), edit = typed === null ? null : toTextEvent(typed)
-  return edit === null ? null : { type: 'text', event: edit }
+  const event = toTextEvent(input, inputState)
+  return event === null ? null : { type: 'text', event }
 }
 
 export class TerminalNumberInput<

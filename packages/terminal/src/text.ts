@@ -1,104 +1,55 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import type { Result } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import type { InteractionStateInput } from '@sectile/core/interaction'
 import { unwrap } from '@sectile/core/result'
-import type { Result, SectileError } from '@sectile/core'
 import {
-  type RevisionResult,
-  type RevisionSnapshot,
-} from '@sectile/core/revision'
-import {
-  applyTextEvent,
-  createTextEditingState,
-  normalizeTextEditingState,
-  sameTextEditingState,
-  tryCreateTextEditingState,
+  createTextController as createCoreTextController,
+  type TextController as CoreTextController,
+  type TextControlledValues,
+  type TextControllerOptions,
   type TextEditingState,
   type TextEvent,
 } from '@sectile/core/text'
+import { unsupportedKey } from './choice/terminal-choice.js'
+import {
+  TerminalConfiguredControl,
+  type TerminalConfiguredConnection,
+  type TerminalControlOptions,
+  type TerminalTransitionDetails,
+} from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js'
+import { toTextEvent } from './text/text.input.js'
 
-export { toTextEvent, type TextInput } from './text/text.input.js'
-
-export interface TextValueChangeDetails {
-  readonly value: TextEditingState
-  readonly previousValue: TextEditingState
-}
-
-export interface TextControllerOptions {
-  readonly value?: TextEditingState
-  readonly defaultValue?: TextEditingState
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onValueChange?: (change: TextValueChangeDetails) => void
-}
+export type { TextControlledValues, TextControllerOptions, TextEvent, TextValueChangeDetails } from '@sectile/core/text'
+export { toTextEvent } from './text/text.input.js'
 
 export type TextControllerValueChangeHandler = NonNullable<TextControllerOptions['onValueChange']>
 
-export interface TextControlledValues {
-  readonly value: TextEditingState
-}
+/** The text of a field without a screen, for an application that shows it itself. */
+export type TextController = CoreTextController<TerminalKeyboardInput>
 
-export interface TextController {
-  getSnapshot(): RevisionSnapshot<TextEditingState>
-  syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>>
-  handleTextInput(
-    input: TextInput,
-    expectedRevision?: number,
-  ): RevisionResult<TextEditingState, never>
-}
+export interface TextTransitionDetails extends TerminalTransitionDetails<TextEvent, TextEditingState, never> {}
 
-export interface TextTransitionDetails {
-  readonly input: TextInput
-  readonly result: RevisionResult<TextEditingState, never>
-}
-
-export interface TextConnectionOptions {
-  readonly controller: TextController
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onTransition?: (details: TextTransitionDetails) => void
-  readonly onUpdate?: () => void
-}
+export interface TextConnectionOptions extends TerminalControlOptions<TextEvent, TextEditingState, never, TextController> {}
 
 export type TextConnectionTransitionHandler = NonNullable<TextConnectionOptions['onTransition']>
 export type TextConnectionUpdateHandler = NonNullable<TextConnectionOptions['onUpdate']>
 
-export interface TextConnection {
-  getSnapshot(): RevisionSnapshot<TextEditingState>
+export interface TextConnection
+  extends TerminalConfiguredConnection<TextEvent, TextEditingState, InteractionStateInput, TextControlledValues> {
   getValue(): string
-  syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>>
-  handleKeyboardInput(input: TerminalKeyboardInput): boolean
+  /** Where the caret is in the text. */
+  getCaret(): number
+  /** Types a text at the caret, as a paste does. */
+  handleTextInput(text: string): boolean
 }
 
 export type TextOptions = TextControllerOptions & Omit<TextConnectionOptions, 'controller'>
 
 export function createTextController(options: TextControllerOptions = {}): Result<TextController> {
-  const requested = options.value !== undefined ? options.value : options.defaultValue
-  const initial = requested === undefined
-    ? tryCreateTextEditingState()
-    : normalizeTextEditingState(requested)
-  if (!initial.ok) return initial
-  const controlled = options.value !== undefined
-  const runtime = createSemanticController<TextEditingState, TextEvent, never, never>({
-    initial,
-    reducer: applyTextEvent,
-    reconcile: (previous, proposed) => normalizeTextEditingState(controlled ? previous : proposed),
-    notify: (previous, proposed) => {
-      if (!sameTextEditingState(previous, proposed)) {
-        options.onValueChange?.(Object.freeze({ value: proposed, previousValue: previous }))
-      }
-    },
-    toEffect: impossibleEffect,
-    interaction: options,
-    interactionIntent: () => 'mutate',
+  return createCoreTextController<TerminalKeyboardInput>(options, {
+    toEvent: toTextEvent, toEffect: (command) => command, unsupported: unsupportedKey,
   })
-  return runtime.ok
-    ? { ok: true, value: new TerminalTextController(options, runtime.value) }
-    : runtime
 }
 
 export function createText(options: TextOptions = {}): FacadeConnection<TextConnection> {
@@ -106,102 +57,25 @@ export function createText(options: TextOptions = {}): FacadeConnection<TextConn
 }
 
 export function tryCreateText(options: TextOptions = {}): Result<FacadeConnection<TextConnection>> {
-  return createFacadeConnection(options, (options) => tryCreateTextConnection(options))
+  return createFacadeConnection(options, (connected: TextOptions): Result<TextConnection> => {
+    const controller = createTextController(connected)
+    return controller.ok ? { ok: true, value: connectText({ ...connected, controller: controller.value }) } : controller
+  })
 }
 
-function tryCreateTextConnection(options: TextOptions = {}): Result<TextConnection> {
-  const controller = createTextController(options)
-  if (!controller.ok) return controller
-  return { ok: true, value: connectText({ ...options, controller: controller.value }) }
-}
-
+/** Connects a text to the keys of a terminal. */
 export function connectText(options: TextConnectionOptions): TextConnection {
-  return new TerminalTextConnection(options)
+  return new TerminalText(options, toTextEvent)
 }
 
-class TerminalTextConnection implements TextConnection {
-  readonly #controller: TextController
-  readonly #onTransition: ((details: TextTransitionDetails) => void) | undefined
-  readonly #onUpdate: (() => void) | undefined
+class TerminalText extends TerminalConfiguredControl<
+  TextEvent, TextEditingState, never, InteractionStateInput, TextControlledValues, TextController
+> implements TextConnection {
+  public getValue(): string { return this.getSnapshot().state.snapshot.text }
+  public getCaret(): number { return this.getSnapshot().state.snapshot.selection.focusCodeUnitOffset }
 
-  public constructor(options: TextConnectionOptions) {
-    this.#controller = options.controller
-    this.#onTransition = options.onTransition
-    this.#onUpdate = options.onUpdate
+  public handleTextInput(text: string): boolean {
+    // A pasted text is never the name of a key.
+    return typeof text === 'string' && this.handleKeyboardInput({ key: '', text })
   }
-
-  public getSnapshot(): RevisionSnapshot<TextEditingState> {
-    return this.#controller.getSnapshot()
-  }
-
-  public getValue(): string {
-    return this.#controller.getSnapshot().state.snapshot.text
-  }
-
-  public syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) this.#onUpdate?.()
-    return result
-  }
-
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    const semanticInput = toTerminalTextInput(this.#controller.getSnapshot().state, input)
-    if (semanticInput === null) return false
-    const result = this.#controller.handleTextInput(semanticInput)
-    this.#onTransition?.(Object.freeze({ input: semanticInput, result }))
-    if (result.ok) this.#onUpdate?.()
-    return result.ok
-  }
-}
-
-class TerminalTextController implements TextController {
-  readonly #controlled: boolean
-  readonly #runtime: SemanticController<TextEditingState, TextEvent, never>
-
-  public constructor(
-    options: TextControllerOptions,
-    runtime: SemanticController<TextEditingState, TextEvent, never>,
-  ) {
-    this.#controlled = options.value !== undefined
-    this.#runtime = runtime
-  }
-
-  public getSnapshot(): RevisionSnapshot<TextEditingState> {
-    return this.#runtime.getSnapshot()
-  }
-
-  public syncControlledValues(
-    values: TextControlledValues,
-  ): Result<RevisionSnapshot<TextEditingState>> {
-    const error = controlledInputError(this.#controlled)
-    if (error !== null) return { ok: false, error }
-    return this.#runtime.replace(normalizeTextEditingState(values.value))
-  }
-
-  public handleTextInput(
-    input: TextInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<TextEditingState, never> {
-    const event = toTextEvent(input)
-    if (event === null) {
-      return this.#runtime.reject('unsupported-terminal-text-input', 'Terminal text input does not map to a semantic text event.')
-    }
-    return this.#runtime.handle(event, expectedRevision)
-  }
-}
-
-function controlledInputError(controlled: boolean): SectileError | null {
-  return controlled
-    ? null
-    : {
-        class: 'construction',
-        code: 'uncontrolled-value-update',
-        message: 'Uncontrolled text state cannot be synchronized externally.',
-      }
-}
-
-function impossibleEffect(command: never): never {
-  return command
 }

@@ -8,7 +8,6 @@ import {
   createComboboxController,
   toComboboxEffect,
   toComboboxEvent,
-  toComboboxTextEvent,
 } from '../.verification-dist/combobox.js'
 
 test('terminal combobox facade owns construction, text editing, navigation, and acceptance', () => {
@@ -38,27 +37,22 @@ test('terminal combobox facade owns construction, text editing, navigation, and 
   assert.equal(duplicate.ok, false)
 })
 
-test('terminal keyboard and text inputs map onto combobox semantics', () => {
+test('terminal keyboard inputs map onto combobox semantics', () => {
   assert.equal(toComboboxEvent({ key: 'down' }), 'next')
   assert.equal(toComboboxEvent({ key: 'up' }), 'previous')
   assert.equal(toComboboxEvent({ key: 'escape' }), 'close')
   assert.equal(toComboboxEvent({ key: 'enter' }), 'accept')
-  assert.deepEqual(toComboboxTextEvent({
-    type: 'insert',
-    text: 'a',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(1),
-  }), {
-    type: 'text',
-    event: {
-      type: 'replace',
-      startCodeUnitOffset: 0,
-      endCodeUnitOffset: 0,
-      text: 'a',
-      selection: selection(1),
-    },
-  })
+  assert.equal(toComboboxEvent({ key: 'left' }), null)
+})
+
+test('the caret keys of a terminal combobox stay in its text, and move nothing in the list', () => {
+  const searched = [], connection = createCombobox({ items: items(), onSearch: (query) => searched.push(query) })
+  connection.handleKeyboardInput({ key: 'b', text: 'bta' })
+  const caret = () => connection.getSnapshot().state.text.snapshot.selection.focusCodeUnitOffset
+  for (const key of ['home', 'right']) assert.equal(connection.handleKeyboardInput({ key }), true)
+  assert.deepEqual([caret(), searched, connection.getSnapshot().state.popupOpen], [1, ['bta'], true])
+  connection.handleKeyboardInput({ key: 'e', text: 'e' })
+  assert.deepEqual([connection.getInputValue(), caret(), searched], ['beta', 2, ['bta', 'beta']])
 })
 
 test('terminal combobox commands project into highlight and submission effects', () => {
@@ -97,13 +91,7 @@ test('terminal combobox takes other candidates and rules in place', () => {
 
 test('uncontrolled terminal combobox filters, navigates, and accepts', () => {
   const controller = unwrap(createComboboxController(fixture()))
-  let result = controller.handleTextInput({
-    type: 'insert',
-    text: 'al',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(2),
-  })
+  let result = controller.handleKeyboardInput({ key: 'a', text: 'al' })
   assert.equal(result.ok, true)
   assert.equal(result.snapshot.state.cursor.current, 'a')
   assert.equal(result.snapshot.state.popupOpen, true)
@@ -111,12 +99,8 @@ test('uncontrolled terminal combobox filters, navigates, and accepts', () => {
   assert.equal(result.snapshot.state.cursor.current, 'c')
   result = controller.handleKeyboardInput({ key: 'up' })
   assert.equal(result.snapshot.state.cursor.current, 'a')
-  result = controller.handleTextInput({
-    type: 'replace',
-    text: 'be',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 2,
-    selection: selection(2),
+  result = controller.handleEvent({
+    type: 'text', event: { type: 'replace', text: 'be', startCodeUnitOffset: 0, endCodeUnitOffset: 2, selection: selection(2) },
   })
   assert.equal(result.snapshot.state.cursor.current, 'b')
   result = controller.handleKeyboardInput({ key: 'enter' })
@@ -135,13 +119,7 @@ test('controlled terminal combobox proposes and synchronizes complete input stat
       inputStates.push(change)
     },
   }))
-  const result = controller.handleTextInput({
-    type: 'insert',
-    text: 'be',
-    startCodeUnitOffset: 0,
-    endCodeUnitOffset: 0,
-    selection: selection(2),
-  })
+  const result = controller.handleKeyboardInput({ key: 'b', text: 'be' })
   assert.equal(result.snapshot.state.text.snapshot.text, '')
   assert.equal(result.snapshot.state.cursor.current, null, 'nothing is searched before the owner has taken the text')
   assert.equal(inputStates[0].value.snapshot.text, 'be')
@@ -153,9 +131,9 @@ test('controlled terminal combobox proposes and synchronizes complete input stat
 test('unsupported terminal combobox input is failure-atomic', () => {
   const controller = unwrap(createComboboxController(fixture()))
   const initial = controller.getSnapshot()
-  const result = controller.handleTextInput({ type: 'paste' })
+  const result = controller.handleEvent({ type: 'text', event: { type: 'paste' } })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'unsupported-terminal-text-input')
+  assert.equal(result.error.code, 'invalid-text-event')
   assert.equal(result.snapshot, initial)
 })
 

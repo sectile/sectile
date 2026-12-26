@@ -2,67 +2,29 @@ import type { TextEditingState, TextEvent, TextSelectionInput } from '@sectile/c
 import type { TerminalKeyboardInput } from '../keyboard.js'
 import { nextGraphemeOffset, previousGraphemeOffset } from './grapheme.js'
 
-export type TextInput =
-  | {
-      readonly type: 'insert' | 'replace'
-      readonly text: string
-      readonly startCodeUnitOffset: number
-      readonly endCodeUnitOffset: number
-      readonly selection: TextSelectionInput
-    }
-  | {
-      readonly type: 'delete'
-      readonly startCodeUnitOffset: number
-      readonly endCodeUnitOffset: number
-      readonly selection: TextSelectionInput
-    }
-
-export function toTextEvent(input: TextInput): TextEvent | null {
-  if (typeof input !== 'object' || input === null) return null
-  if (input.type !== 'insert' && input.type !== 'replace' && input.type !== 'delete') return null
-  if (input.type !== 'delete' && typeof input.text !== 'string') return null
+/** What a key does to a text: it moves the caret, deletes, or writes in the place of what is selected. */
+export function toTextEvent(input: TerminalKeyboardInput, state: TextEditingState): TextEvent | null {
+  if (input.ctrlKey === true || input.altKey === true) return null
+  const moved = toCaretEvent(state, input)
+  if (moved !== null) return moved
+  const { selection, text } = state.snapshot
+  let { startCodeUnitOffset: start, endCodeUnitOffset: end } = selection, written = ''
+  if (input.key === 'backspace') {
+    if (start === end) start = previousGraphemeOffset(text, start)
+  } else if (input.key === 'delete') {
+    if (start === end) end = nextGraphemeOffset(text, end)
+  } else {
+    if (input.text === undefined || input.text.length === 0) return null
+    written = input.text
+  }
   return Object.freeze({
-    type: 'replace',
-    startCodeUnitOffset: input.startCodeUnitOffset,
-    endCodeUnitOffset: input.endCodeUnitOffset,
-    text: input.type === 'delete' ? '' : input.text,
-    selection: input.selection,
+    type: 'replace', startCodeUnitOffset: start, endCodeUnitOffset: end, text: written,
+    selection: collapsedSelection(start + written.length),
   })
 }
 
-export function toTerminalTextInput(
-  state: TextEditingState,
-  input: TerminalKeyboardInput,
-): TextInput | null {
-  if (input.ctrlKey === true || input.altKey === true) return null
-  const snapshot = state.snapshot
-  let start = snapshot.selection.startCodeUnitOffset
-  let end = snapshot.selection.endCodeUnitOffset
-  let text: string
-  let type: TextInput['type']
-  if (input.key === 'backspace') {
-    if (start === end) start = previousGraphemeOffset(snapshot.text, start)
-    text = ''
-    type = 'delete'
-  } else if (input.key === 'delete') {
-    if (start === end) end = nextGraphemeOffset(snapshot.text, end)
-    text = ''
-    type = 'delete'
-  } else if (input.text !== undefined && input.text.length > 0) {
-    text = input.text
-    type = start === end ? 'insert' : 'replace'
-  } else {
-    return null
-  }
-  const offset = start + text.length
-  const selection = collapsedSelection(offset)
-  return type === 'delete'
-    ? { type, startCodeUnitOffset: start, endCodeUnitOffset: end, selection }
-    : { type, text, startCodeUnitOffset: start, endCodeUnitOffset: end, selection }
-}
-
 /** What a key does to the caret of a text. With Shift it moves one end of the selection. */
-export function toCaretEvent({ snapshot: { selection, text } }: TextEditingState, { key, shiftKey }: TerminalKeyboardInput): TextEvent | null {
+function toCaretEvent({ snapshot: { selection, text } }: TextEditingState, { key, shiftKey }: TerminalKeyboardInput): TextEvent | null {
   const { startCodeUnitOffset: start, endCodeUnitOffset: end, focusCodeUnitOffset: caret } = selection
   const leaves = start !== end && shiftKey !== true
   let focus: number

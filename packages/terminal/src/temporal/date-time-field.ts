@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result'
 import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { sameTextEditingState, type TextEditingState, type TextEvent, type TextSelectionInput } from '@sectile/core/text'
+import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import {
   applyDateTimeFieldEvent,
   tryCreateDateTimeFieldState,
@@ -12,7 +12,7 @@ import {
   type DateTimeValue,
 } from '@sectile/temporal/date-time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { toTerminalTextInput, toTextEvent } from '../text/text.input.js'
+import { toTextEvent } from '../text/text.input.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
 
 export interface DateTimeFieldOptions {
@@ -172,39 +172,12 @@ class TerminalDateTimeField implements DateTimeFieldConnection {
     if (input.key === 'escape') return this.handleEvent('cancel')
     if (input.key === 'up') return this.handleEvent('increment-segment')
     if (input.key === 'down') return this.handleEvent('decrement-segment')
-    if (input.key === 'left' || input.key === 'right' || input.key === 'home' || input.key === 'end') {
-      return this.#move(input)
-    }
-    const semantic = toTerminalTextInput(this.getSnapshot().state.inputState, input)
-    const event = semantic === null ? null : toTextEvent(semantic)
+    const event = toTextEvent(input, this.getSnapshot().state.inputState)
     return event !== null && this.handleEvent({ type: 'text', event })
   }
 
   public handleTextInput(text: string): boolean {
-    return typeof text === 'string' && text.length > 0 && this.handleKeyboardInput({ key: text, text })
-  }
-
-  #move(input: TerminalKeyboardInput): boolean {
-    const snapshot = this.getSnapshot().state.inputState.snapshot
-    const selection = snapshot.selection
-    const focus = input.key === 'home'
-      ? 0
-      : input.key === 'end'
-        ? snapshot.text.length
-        : input.key === 'left'
-          ? Math.max(0, selection.focusCodeUnitOffset - 1)
-          : Math.min(snapshot.text.length, selection.focusCodeUnitOffset + 1)
-    const next: TextSelectionInput = {
-      anchorCodeUnitOffset: input.shiftKey === true ? selection.anchorCodeUnitOffset : focus,
-      focusCodeUnitOffset: focus,
-    }
-    const event: TextEvent = {
-      type: 'replace',
-      startCodeUnitOffset: focus,
-      endCodeUnitOffset: focus,
-      text: '',
-      selection: next,
-    }
-    return this.handleEvent({ type: 'text', event })
+    // A pasted text is never the name of a key.
+    return typeof text === 'string' && this.handleKeyboardInput({ key: '', text })
   }
 }

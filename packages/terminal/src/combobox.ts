@@ -12,7 +12,6 @@ import {
   type ComboboxState,
 } from '@sectile/core/combobox'
 import { unwrap } from '@sectile/core/result'
-import { rejectRevisionInput, type RevisionResult } from '@sectile/core/revision'
 import type { TextEditingState } from '@sectile/core/text'
 import { unsupportedKey } from './choice/terminal-choice.js'
 import {
@@ -22,7 +21,7 @@ import {
   type TerminalTransitionDetails,
 } from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js'
+import { toTextEvent } from './text/text.input.js'
 
 export type KeyboardInput = TerminalKeyboardInput
 export type {
@@ -51,10 +50,7 @@ export type ComboboxControllerHighlightedValueChangeHandler<ID extends StableID 
 export type ComboboxControllerAcceptHandler<ID extends StableID = StableID> = NonNullable<ComboboxControllerOptions<ID>['onAccept']>
 
 /** The combobox without a screen, for an application that shows the text and the candidates itself. */
-export interface ComboboxController<ID extends StableID = StableID>
-  extends CoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>> {
-  handleTextInput(input: TextInput, expectedRevision?: number): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
-}
+export type ComboboxController<ID extends StableID = StableID> = CoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>>
 
 export interface ComboboxTransitionDetails<ID extends StableID = StableID>
   extends TerminalTransitionDetails<ComboboxEvent<ID>, ComboboxState<ID>, ComboboxEffect<ID>> {}
@@ -78,26 +74,11 @@ export type ComboboxOptions<ID extends StableID = StableID> =
 export function createComboboxController<ID extends StableID>(
   options: ComboboxControllerOptions<ID>,
 ): Result<ComboboxController<ID>> {
-  const created = createCoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>>(options, {
-    toEvent: toComboboxEvent<ID>,
+  return createCoreComboboxController<ID, KeyboardInput, ComboboxEffect<ID>>(options, {
+    toEvent: readKey<ID>,
     toEffect: toComboboxEffect<ID>,
     unsupported: unsupportedKey,
   })
-  if (!created.ok) return created
-  const core = created.value
-  return { ok: true, value: Object.freeze({
-    ...core,
-    handleTextInput: (input: TextInput, expectedRevision?: number) => {
-      const event = toComboboxTextEvent<ID>(input)
-      return event === null
-        ? rejectRevisionInput(core.getSnapshot(), {
-            class: 'transition-rejection',
-            code: 'unsupported-terminal-text-input',
-            message: 'Terminal text input does not map to a combobox semantic event.',
-          })
-        : core.handleEvent(event, expectedRevision)
-    },
-  }) }
 }
 
 export function createCombobox<ID extends StableID>(
@@ -133,13 +114,6 @@ export function toComboboxEvent<ID extends StableID = StableID>(
   return null
 }
 
-export function toComboboxTextEvent<ID extends StableID = StableID>(
-  input: TextInput,
-): ComboboxEvent<ID> | null {
-  const event = toTextEvent(input)
-  return event === null ? null : Object.freeze({ type: 'text', event })
-}
-
 export function toComboboxEffect<ID extends StableID>(
   command: ComboboxCommand<ID>,
 ): ComboboxEffect<ID> {
@@ -150,12 +124,12 @@ export function toComboboxEffect<ID extends StableID>(
   }
 }
 
-/** A key works in the list, or else it writes. Without an open list Escape belongs to what surrounds the combobox. */
+/** A key works in the list, or else in the text. Without an open list Escape belongs to what surrounds the combobox. */
 function readKey<ID extends StableID>(input: KeyboardInput, { popupOpen, text }: ComboboxState<ID>): ComboboxEvent<ID> | null {
-  const event = toComboboxEvent<ID>(input)
-  if (event !== null) return event === 'close' && !popupOpen ? null : event
-  const written = toTerminalTextInput(text, input)
-  return written === null ? null : toComboboxTextEvent(written)
+  const listed = toComboboxEvent<ID>(input)
+  if (listed !== null) return listed === 'close' && !popupOpen ? null : listed
+  const event = toTextEvent(input, text)
+  return event === null ? null : { type: 'text', event }
 }
 
 class TerminalCombobox<ID extends StableID> extends TerminalConfiguredControl<
