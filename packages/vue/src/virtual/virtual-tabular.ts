@@ -98,16 +98,22 @@ const gridEntries = new WeakMap<object, readonly TabularProjectedRow[]>()
 
 /**
  * The projected entries of a projection. A grid wraps each entry with its cells, so its entries are
- * unwrapped once per projection (O(entries)) instead of on every access plan and span measurement.
+ * unwrapped once per list of rows (O(entries)) instead of on every access plan and span measurement.
  */
 function entriesOf(projection: Projection): readonly TabularProjectedRow[] {
   if (!isGrid(projection)) return projection.rows
-  let entries = gridEntries.get(projection)
+  let entries = gridEntries.get(projection.rows)
   if (entries === undefined) {
     entries = projection.rows.map((entry) => entry.row)
-    gridEntries.set(projection, entries)
+    gridEntries.set(projection.rows, entries)
   }
   return entries
+}
+
+/** Whether two projections lay out alike: a cursor or an edit that moved leaves rows, columns and merges as they were. */
+function sameLayout(left: Projection, right: Projection): boolean {
+  return left.rows === right.rows && left.spans === right.spans
+    && (isGrid(left) ? left.columns : null) === (isGrid(right) ? right.columns : null)
 }
 
 /**
@@ -248,8 +254,10 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
   /** Follows the controller: the layouts take the new projection's identities, keeping what they measured. */
   const follow = (): void => {
     const projection = projectionOf()
-    if (projection === projectionRef.value) return
+    const previous = projectionRef.value
+    if (projection === previous) return
     projectionRef.value = projection
+    if (sameLayout(previous, projection)) return
     const current = adapter.value
     if (!isGrid(projection)) {
       const reconciled = reconcileDataTableVirtualAdapter(current as DataTableVirtualAdapter, rowState.value, projection)
@@ -349,6 +357,7 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
     return planTabularVirtualWindow(adapter.value, projection, {
       rows: plan,
       columns: windowColumns ? columnPlan.value : null,
+      layouts: isGrid(projection) ? { rows: rowState.value, columns: columnState.value } : { rows: rowState.value },
       retain: retained(projection),
     })
   })

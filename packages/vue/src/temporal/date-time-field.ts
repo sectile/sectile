@@ -1,15 +1,12 @@
-import { type PropType } from 'vue'
-import { unwrap } from '@sectile/core/result'
+import type { PropType } from 'vue'
 import type { TimeFieldPrecision } from '@sectile/temporal/time-field'
-import { createDateTimeFieldState, reformatDateTimeFieldState, formatDateTimeFieldValue, type DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
+import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import {
-  createDateTimeField,
-  formatDateTimeValue,
-  getDateTimeFieldPlaceholder,
-  type DateTimeFieldOptions,
+  connectDateTimeField, createDateTimeFieldController, getDateTimeFieldInputAttributes,
+  type DateTimeFieldConfiguration, type DateTimeFieldConnection, type DateTimeFieldController, type DateTimeFieldOptions,
 } from '@sectile/dom/temporal/date-time-field'
-import { createNativeFieldComponent, type NativeFieldPresentation } from '../input/native-field.js'
-import { useDateTimePresentation } from './internal/time-presentation.js'
+import { useDateTimeStyle } from './internal/editing-format.js'
+import { createSegmentField } from './internal/segment-field.js'
 
 export type DateTimeValue = NonNullable<DateTimeFieldOptions['value']>
 export interface DateTimeFieldProps {
@@ -26,31 +23,19 @@ export interface DateTimeFieldProps {
   readonly format?: DateTimeFieldFormat
 }
 
-type DateTimeFieldPolicies = NonNullable<DateTimeFieldOptions['policies']>
-
-function rebase(value: DateTimeValue | null, inputState: Parameters<typeof createDateTimeFieldState>[1], previousFormat: DateTimeFieldFormat | undefined, format?: DateTimeFieldFormat) {
-  return unwrap(reformatDateTimeFieldState(createDateTimeFieldState(value, inputState, previousFormat), format)).inputState
-}
-
-export const DateTimeField = /* @__PURE__ */ createNativeFieldComponent<DateTimeValue, DateTimeFieldPolicies, DateTimeFieldFormat, Pick<DateTimeFieldProps, 'precision' | 'format'>>({
-  name: 'SectileDateTimeField',
+export const DateTimeField = /* @__PURE__ */ createSegmentField<
+  DateTimeValue, NonNullable<DateTimeFieldConfiguration['policies']>, DateTimeFieldConfiguration, DateTimeFieldController, DateTimeFieldConnection,
+  Pick<DateTimeFieldProps, 'precision' | 'format'>
+>({
+  name: 'DateTimeField',
   scope: 'date-time-field',
-  inputMode: 'text',
-  nativeInputType: 'datetime-local',
-  placeholder: 'YYYY-MM-DDTHH:mm',
-  formatValue: formatDateTimeValue,
-  valueType: Object as PropType<DateTimeValue | null>,
-  create: createDateTimeField,
-  presentationProps: {
+  styleProps: {
     precision: { type: String as PropType<TimeFieldPrecision>, default: undefined },
     format: { type: Object as PropType<DateTimeFieldFormat>, default: undefined },
   },
-  rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat),
-  usePresentation(props) {
-    return useDateTimePresentation<NativeFieldPresentation<DateTimeValue, DateTimeFieldPolicies, DateTimeFieldFormat>>(props,
-      format => ({ format, inputMode: 'text', placeholder: getDateTimeFieldPlaceholder(format),
-        formatValue: value => formatDateTimeFieldValue(value, format), create: options => createDateTimeField({ ...options, format }),
-        rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat, format) }))
-  },
+  useStyle: useDateTimeStyle,
+  create: createDateTimeFieldController,
+  connect: connectDateTimeField,
+  getAttributes: getDateTimeFieldInputAttributes,
 })
 export type DateTimeFieldValueChangeHandler = (value: DateTimeValue | null) => void

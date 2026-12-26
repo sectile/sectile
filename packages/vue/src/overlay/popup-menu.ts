@@ -19,7 +19,7 @@ import { createSheet, sheetProps, type SheetRootProps, type SheetRootSlotProps }
 import { createClosePart, createHandlePart, createOverlayPart } from './surface-parts.js'
 import { triggerDisabledAttributes } from '../internal/part-contract.js'
 import {
-  overlayTriggerAttributes, useOverlayContent, useOverlayRoot,
+  overlayTriggerAttributes, relayPopupLayer, useOverlayContent, useOverlayRoot,
   type OverlayContext, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
 
@@ -150,16 +150,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
         opening = undefined
         carryOut(connection, trigger)
         return {
-          getActive: () => connection.getActive(),
-          suspend: () => { connection.suspend() },
-          resume: () => { connection.resume() },
-          getSnapshot: () => connection.getSnapshot(),
-          getLayerOrder: () => connection.getLayerOrder(),
-          subscribeLayerPresentation: (listener) => connection.subscribeLayerPresentation(listener),
-          completeLayerExit: (generation) => connection.completeLayerExit(generation),
-          syncLayerHost: (host) => connection.syncLayerHost(host),
-          syncLayerParent: (parent) => connection.syncLayerParent(parent),
-          syncDismissal: (dismissal) => connection.syncDismissal(dismissal),
+          ...relayPopupLayer(connection),
           syncPlacement: (placement, presented) => connection.syncPlacement(placement, presented),
           syncControlledValue: (open) => syncOpen(connection, open),
           handleEvent: (event, cause) => {
@@ -170,8 +161,6 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
           refresh: () => { connection.refresh(null) },
           holdsFocus: () => menu.holdsFocus(popup.root),
           focusCurrent: () => { connection.focusCurrent() },
-          prepareMove: () => { connection.prepareMove() },
-          completeMove: (restoreFocus) => { connection.completeMove(restoreFocus) },
           disconnect: () => {
             opening = 'getOpening' in connection ? connection.getOpening() : undefined
             const focus = connection.takeFocusRequest()

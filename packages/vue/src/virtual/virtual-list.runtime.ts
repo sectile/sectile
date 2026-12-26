@@ -458,7 +458,7 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
   },
 })
 
-export const VirtualList = VirtualListRuntime as typeof VirtualListRuntime & VirtualListComponent
+export const VirtualList = VirtualListRuntime as unknown as VirtualListComponent
 
 export function createVirtualListMeasurementResolver(
   axis: LinearAxis,

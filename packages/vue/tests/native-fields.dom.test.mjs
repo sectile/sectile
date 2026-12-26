@@ -41,7 +41,6 @@ const { TemporalProvider, useTemporalFormatter, useTemporalReferenceDate } = awa
 const { HostProvider } = await import('../.verification-dist/host-provider.js')
 const { RadioGroupRoot, RadioGroupItem } = await import('../.verification-dist/radio-group.js')
 const { ComboboxRoot, ComboboxInput, ComboboxContent, ComboboxItem, ComboboxResults } = await import('../.verification-dist/combobox.js')
-const { createNativeFieldComponent, provideNativeFieldValueControl } = await import('../.verification-dist/input/native-field.js')
 const {
   TimePickerRoot, TimePickerInput, TimePickerColumn, TimePickerItem,
   TimePickerTrigger, TimePickerContent, TimePickerClose,
@@ -103,7 +102,7 @@ test('a mounted TimePicker keeps its input and choice model on precision rejecti
     const input = host.querySelector('input')
     precision.value = 'minute'
     await nextTick()
-    assert.equal(errors[0]?.code, 'time-field-format-precision-loss')
+    assert.equal(errors[0]?.cause?.code, 'time-field-format-precision-loss')
     assert.equal(host.querySelector('input'), input)
     assert.equal(input.value, '09:30:01.125')
     assert.ok(parts.includes('millisecond'))
@@ -361,40 +360,27 @@ test('time picker delegates native editing, column activation and bounded select
   } finally { if (!unmounted) app.unmount(); host.remove() }
 })
 
-for (const controlled of [false, true]) test(`time selection command replaces drafts in the requested format and releases its binding (${controlled ? 'controlled' : 'uncontrolled'})`, async () => {
+for (const controlled of [false, true]) test(`a chosen time replaces a draft in the present format (${controlled ? 'controlled' : 'uncontrolled'})`, async () => {
   const initial = { hour: 9, minute: 30, second: 0, millisecond: 0 }
-  const accepted = shallowRef(initial), precision = shallowRef('minute'), disabled = shallowRef(false), readonly = shallowRef(false)
-  const proposals = []; let port = null, detached = 0
-  const BoundInput = defineComponent({ setup() {
-    provideNativeFieldValueControl(value => { port = value; return () => { port = null; detached++ } })
-    return () => h(TimeField, { ...(controlled ? { modelValue: accepted.value } : { defaultValue: initial }), precision: precision.value,
-      disabled: disabled.value, readonly: readonly.value, 'onUpdate:modelValue': value => { proposals.push(value); accepted.value = value } })
-  } })
+  const accepted = shallowRef(initial), precision = shallowRef('minute'), proposals = []
+  let picker
   const host = document.createElement('div'); document.body.append(host)
-  const app = createApp(BoundInput); let unmounted = false
+  const app = createApp({ render: () => h(TimePickerRoot, {
+    ...(controlled ? { modelValue: accepted.value } : { defaultValue: initial }), precision: precision.value,
+    ref: value => { if (value) picker = value }, 'onUpdate:modelValue': value => { proposals.push(value); accepted.value = value },
+  }, { default: () => h(TimePickerInput) }) })
   try {
-    assert.equal(port, null); app.mount(host); await nextTick()
-    const input = host.querySelector('input'), saved = port
-    assert.equal(saved.element === input, true); assert.equal(saved.composing.value, false)
+    app.mount(host); await nextTick()
+    const input = host.querySelector('input')
     input.value = '09:'; input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
     accepted.value = { ...initial, hour: 10 }; await nextTick()
-    assert.equal(input.value, '09:', 'passive synchronization does not replace a dirty draft')
+    assert.equal(input.value, '09:', 'a value of the owner leaves a draft alone')
     precision.value = 'second'; await nextTick(); assert.equal(input.value, '09:')
-    const chosen = { hour: 11, minute: 45, second: 20, millisecond: 0 }
-    disabled.value = true; await nextTick(); assert.equal(saved.commit(chosen), false)
-    disabled.value = false; readonly.value = true; await nextTick(); assert.equal(saved.commit(chosen), false)
-    readonly.value = false; await nextTick()
-    input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
-    assert.equal(saved.composing.value, true); assert.equal(saved.commit(chosen), false)
-    input.dispatchEvent(new Event('compositionend', { bubbles: true })); await nextTick()
-    assert.equal(saved.composing.value, false); assert.deepEqual(proposals, [])
-    assert.equal(saved.commit(chosen), true); await nextTick()
-    assert.equal(input.value, '11:45:20'); assert.deepEqual(proposals, [chosen])
-    assert.equal(saved.commit({ ...chosen, hour: 25 }), false); assert.deepEqual(proposals, [chosen])
-    app.unmount(); unmounted = true
-    assert.equal(port, null); assert.equal(detached, 1); assert.equal(saved.element, null)
-    assert.equal(saved.composing.value, false); assert.equal(saved.commit(initial), false)
-  } finally { if (!unmounted) app.unmount(); host.remove() }
+    assert.deepEqual(proposals, [])
+    assert.equal(picker.selectChoice('second', 20), true); await nextTick()
+    const chosen = { hour: controlled ? 10 : 9, minute: 30, second: 20, millisecond: 0 }
+    assert.deepEqual([input.value, proposals], [controlled ? '10:30:20' : '09:30:20', [chosen]])
+  } finally { app.unmount(); host.remove() }
 })
 
 test('date presentation follows the provider and settles pending locale changes without losing drafts or IME', async () => {
@@ -412,7 +398,7 @@ test('date presentation follows the provider and settles pending locale changes 
     input.value = '14/10/'; input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); assert.equal(input.getAttribute('aria-invalid'), 'true')
     formatting.value = { locale: 'en-US', timeZone: 'UTC' }; await nextTick(); assert.equal(input.value, '14/10/')
-    assert.equal(input.getAttribute('aria-invalid'), 'true', 'locale-only deferral retains the existing invalid draft connection')
+    assert.equal(input.getAttribute('aria-invalid'), 'true', 'the text is no date in the other language either')
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
     assert.equal(input.value, '10/14/2026'); assert.deepEqual(proposals, [])
     input.dispatchEvent(new Event('compositionstart', { bubbles: true })); input.value = '10/구/2026'
@@ -639,7 +625,7 @@ test('time picker focuses its first column on the chosen time at each opening', 
 })
 const { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } = await import('../.verification-dist/temporal/date-range-field.js')
 
-test('date-time range Provider presentation keeps both dates and defers locale changes until drafts settle', async () => {
+test('date-time range Provider presentation keeps both dates and switches every text that nobody is typing', async () => {
   const formatting = shallowRef({ locale: 'en-US', timeZone: 'UTC' }), proposals = []
   const value = {
     start: { date: { year: 2026, month: 10, day: 14 }, time: { hour: 23, minute: 0, second: 0, millisecond: 0 } },
@@ -662,7 +648,7 @@ test('date-time range Provider presentation keeps both dates and defers locale c
     assert.deepEqual([start.value, end.value], ['14/10/2026, 23:00', '15/10/2026, 01:00'])
     end.value = '15/10/'; end.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
     formatting.value = { locale: 'en-US', timeZone: 'UTC' }; await nextTick()
-    assert.deepEqual([start.value, end.value], ['14/10/2026, 23:00', '15/10/'])
+    assert.match(start.value, /^10\/14\/2026, 11:00.*PM$/u); assert.equal(end.value, '15/10/')
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
     assert.match(start.value, /^10\/14\/2026, 11:00.*PM$/u)
     assert.match(end.value, /^10\/15\/2026, 01:00.*AM$/u)
@@ -716,7 +702,7 @@ test('date-time SSR defaults preserve precision, standalone uses ISO and native 
   assert.match(await renderToString(createSSRApp({ render: () => h(DateTimeField, { defaultValue: { ...value, time: { ...value.time, millisecond: 0 } }, precision: 'second' }) })), /value="2026-10-14T15:24:38"/u)
 })
 
-test('time range Provider presentation defers both endpoints until drafts and IME settle', async () => {
+test('time range Provider presentation switches every text that nobody is typing', async () => {
   const formatting = shallowRef({ locale: 'en-US', timeZone: 'UTC' }), precision = shallowRef('minute'), proposals = []
   const value = { start: { hour: 9, minute: 30, second: 0, millisecond: 0 }, end: { hour: 17, minute: 45, second: 0, millisecond: 0 } }
   const render = () => h(TemporalProvider, { formatting: formatting.value, referenceDate: { year: 2026, month: 10, day: 14 } }, {
@@ -734,7 +720,7 @@ test('time range Provider presentation defers both endpoints until drafts and IM
     assert.deepEqual([start.value, end.value], ['09:30', '17:45']); assert.equal(start.inputMode, 'numeric')
     end.value = '17:'; end.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
     formatting.value = { locale: 'en-US', timeZone: 'UTC' }; await nextTick()
-    assert.deepEqual([start.value, end.value], ['09:30', '17:']); assert.equal(start.inputMode, 'numeric')
+    assert.match(start.value, /^09:30.*AM$/u); assert.equal(end.value, '17:'); assert.equal(start.inputMode, 'text')
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
     assert.match(start.value, /^09:30.*AM$/u); assert.match(end.value, /^05:45.*PM$/u); assert.equal(start.inputMode, 'text')
     for (const input of [start, end]) {
@@ -744,16 +730,16 @@ test('time range Provider presentation defers both endpoints until drafts and IM
     formatting.value = { locale: 'en-GB', timeZone: 'UTC' }; await nextTick()
     assert.deepEqual([start.value, end.value], ['구:', '구:'])
     end.dispatchEvent(new Event('compositionend', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 0)); await nextTick()
-    assert.equal(start.value, '구:'); assert.equal(start.inputMode, 'text')
+    assert.equal(start.value, '구:')
     start.dispatchEvent(new Event('compositionend', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 0)); await nextTick()
-    start.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
+    for (const input of [start, end]) { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick() }
     assert.deepEqual([start.value, end.value], ['09:30', '17:45'])
     precision.value = 'second'; await nextTick()
     assert.deepEqual([start.value, end.value], ['09:30:00', '17:45:00']); assert.equal(end.placeholder, 'HH:mm:ss'); assert.deepEqual(proposals, [])
   } finally { app.unmount(); host.remove() }
 })
 
-test('date range provider presentation switches atomically after both drafts and compositions settle', async () => {
+test('date range provider presentation switches every text that nobody is typing', async () => {
   const formatting = shallowRef({ locale: 'en-US', timeZone: 'UTC' })
   const proposals = []
   const value = { start: { year: 2026, month: 10, day: 14 }, end: { year: 2026, month: 10, day: 18 } }
@@ -779,7 +765,7 @@ test('date range provider presentation switches atomically after both drafts and
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     assert.equal(end.getAttribute('aria-invalid'), 'true')
     formatting.value = { locale: 'en-US', timeZone: 'UTC' }; await nextTick()
-    assert.deepEqual([start.value, end.value], ['14/10/2026', '18/10/'])
+    assert.deepEqual([start.value, end.value], ['10/14/2026', '18/10/'])
     assert.equal(end.getAttribute('aria-invalid'), 'true')
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
     assert.deepEqual([start.value, end.value], ['10/14/2026', '10/18/2026'])
@@ -787,8 +773,9 @@ test('date range provider presentation switches atomically after both drafts and
     end.value = '10/구/2026'; end.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true }))
     formatting.value = { locale: 'en-GB', timeZone: 'UTC' }; await nextTick()
     assert.deepEqual([start.value, end.value], ['10/14/2026', '10/구/2026'])
+    // A text that was composed in the old language follows as soon as the input method is done with it.
     start.dispatchEvent(compositionEvent('compositionend')); await nextTick()
-    assert.equal(start.value, '10/14/2026')
+    assert.deepEqual([start.value, end.value], ['14/10/2026', '10/구/2026'])
     end.dispatchEvent(compositionEvent('compositionend')); await new Promise(resolve => setTimeout(resolve, 0)); await nextTick()
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick(); await nextTick()
     assert.deepEqual([start.value, end.value], ['14/10/2026', '18/10/2026'])
@@ -855,16 +842,16 @@ for (const [kind, Root, Start, End, time, text] of [
     assert.deepEqual([start.value, end.value], expected)
     assert.deepEqual([...new FormData(host.querySelector('form')).entries()], [['hours.start', expected[0]], ['hours.end', expected[1]]])
     assert.equal(proposals.length, 1, 'reset is not a new value proposal')
-    // Every connection projects its attributes on the inputs.
-    let writes = 0; const setAttribute = start.setAttribute.bind(start)
-    start.setAttribute = (...args) => { writes++; setAttribute(...args) }
+    // Every connection listens to the keys of the inputs.
+    let connections = 0; const add = start.addEventListener.bind(start)
+    start.addEventListener = (...args) => { if (args[0] === 'keydown') connections++; add(...args) }
     form.reset(); await nextTick(); await nextTick()
-    const once = writes; assert.ok(once > 0); writes = 0
+    const once = connections; connections = 0
     for (let index = 0; index < 20; index++) form.reset()
     await nextTick(); await nextTick()
-    assert.equal(writes, once, 'resets of one turn share a connection')
-    form.reset(); app.unmount(); writes = 0; await nextTick(); await nextTick()
-    assert.equal(writes, 0, 'unmount cancels the pending reset generation')
+    assert.deepEqual([once <= 1, connections], [true, once], 'resets of one turn share a connection')
+    form.reset(); app.unmount(); connections = 0; await nextTick(); await nextTick()
+    assert.equal(connections, 0, 'unmount cancels the pending reset generation')
     end.value = text(20); end.dispatchEvent(new InputEvent('input', { bubbles: true }))
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     assert.equal(proposals.length, 1)
@@ -877,25 +864,33 @@ function compositionEvent(type, data = '') {
   return event
 }
 
-test('native field reset coalesces reconnects and cancels disconnected work', async () => {
-  let connects = 0, disconnects = 0, root, unmounted = false
-  // This fixture measures the real Vue adapter's scheduling boundary, not a
-  // substitute date reducer. Semantic editing is covered by the real fields.
-  const Field = createNativeFieldComponent({ name: 'ScheduledField', scope: 'scheduled-field', inputMode: 'text', valueType: String,
-    formatValue: value => value, create: options => {
-      connects++; const value = options.value ?? options.defaultValue ?? ''
-      return { getSnapshot: () => ({ revision: 0 }), getValue: () => value, getText: () => value,
-        syncControlledValues: () => ({ ok: true }), disconnect: () => { disconnects++ } }
-    } })
-  const host = document.createElement('div'); document.body.append(host)
+test('repeated resets of a form leave a date field with one connection, and none once it is gone', async () => {
+  let root, unmounted = false
+  const host = document.createElement('div'), proposals = []; document.body.append(host)
   const app = createApp({ render: () => h(FormRoot, { ref: value => { if (value) root = value } }, {
-    default: () => h(FormField, { name: 'value' }, { default: () => h(Field, { defaultValue: 'baseline' }) }),
+    default: () => h(FormField, { name: 'value' }, {
+      default: () => h(DateField, { defaultValue: { year: 2026, month: 10, day: 14 }, 'onUpdate:modelValue': value => proposals.push(value.day) }),
+    }),
   }) })
+  const type = async (input, text) => {
+    input.value = text; input.setSelectionRange(text.length, text.length)
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
+    await nextTick()
+  }
   try {
-    app.mount(host); await nextTick(); await nextTick(); assert.equal(connects, 1)
+    app.mount(host); await nextTick(); await nextTick()
+    const input = host.querySelector('input')
+    await type(input, '2026-10-20'); input.dispatchEvent(new Event('blur')); await nextTick()
     for (let index = 0; index < 20; index++) root.reset()
-    await nextTick(); assert.equal(connects, 2); assert.equal(disconnects, 1)
-    root.reset(); app.unmount(); unmounted = true; await nextTick(); assert.equal(connects, 2); assert.equal(disconnects, 2)
+    await new Promise(resolve => setTimeout(resolve, 5)); await nextTick()
+    assert.equal(input.value, '2026-10-14')
+    proposals.length = 0
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); await nextTick()
+    assert.deepEqual([input.value, proposals], ['2026-10-15', [15]])
+    root.reset(); app.unmount(); unmounted = true
+    await new Promise(resolve => setTimeout(resolve, 5))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+    assert.deepEqual([input.value, proposals], ['2026-10-14', [15]])
   } finally { if (!unmounted) app.unmount(); host.remove() }
 })
 
@@ -1023,14 +1018,21 @@ for (const [name, Field, initial, changedText, partialText, stepped] of [
     input.setSelectionRange(0, 0)
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
     await settle(); assert.deepEqual(proposals.at(-1), stepped, 'stepping uses the displayed accepted value')
+    const steppedText = input.value
     await edit(partialText)
-    for (const metadata of [{ label: 'Draft' }, { disabled: true }, { readonly: true }, { required: true }]) {
+    for (const metadata of [{ label: 'Draft' }, { required: true }]) {
       input.setSelectionRange(1, 3, 'backward'); options.value = metadata; await settle()
       assert.equal(input.value, partialText)
       assert.deepEqual([input.selectionStart, input.selectionEnd, input.selectionDirection], [1, 3, 'backward'])
       options.value = {}; await settle()
     }
     defaultValue.value = structuredClone(initial); await settle(); assert.equal(input.value, partialText)
+    // Nobody can finish a text in a field that takes none, so a form does not get it either.
+    for (const metadata of [{ disabled: true }, { readonly: true }]) {
+      await edit(partialText); options.value = metadata; await settle()
+      assert.equal(input.value, steppedText)
+      options.value = {}; await settle(); assert.equal(input.value, steppedText)
+    }
   } finally { app.unmount(); host.remove() }
 })
 
@@ -1411,7 +1413,7 @@ test('controlled civil fields keep the last accepted value when owner synchroniz
   host.remove()
 })
 
-test('controlled Vue range fields update both endpoints without losing either selection', async () => {
+test('controlled Vue range fields update both endpoints and keep the selection of the one in use', async () => {
   const host = document.createElement('div')
   document.body.append(host)
   const dateRange = ref({
@@ -1436,10 +1438,14 @@ test('controlled Vue range fields update both endpoints without losing either se
   app.mount(host)
   await nextTick()
   const [startDate, endDate, startTime, endTime] = host.querySelectorAll('input')
-  startDate.setSelectionRange(5, 7)
-  endDate.setSelectionRange(8, 10)
-  startTime.setSelectionRange(0, 2)
-  endTime.setSelectionRange(3, 5)
+  startDate.focus(); startDate.setSelectionRange(5, 7)
+  dateRange.value = {
+    start: { year: 2026, month: 8, day: 18 },
+    end: { year: 2026, month: 8, day: 22 },
+  }
+  await nextTick()
+  assert.deepEqual([endDate.value, startDate.selectionStart, startDate.selectionEnd], ['2026-08-22', 5, 7])
+  endTime.focus(); endTime.setSelectionRange(3, 5)
   dateRange.value = {
     start: { year: 2026, month: 9, day: 18 },
     end: { year: 2026, month: 9, day: 22 },
@@ -1455,9 +1461,8 @@ test('controlled Vue range fields update both endpoints without losing either se
     ['2026-09-18', '2026-09-22', '10:30', '17:50'],
   )
   assert.deepEqual([startDate.selectionStart, startDate.selectionEnd], [5, 7])
-  assert.deepEqual([endDate.selectionStart, endDate.selectionEnd], [8, 10])
-  assert.deepEqual([startTime.selectionStart, startTime.selectionEnd], [0, 2])
   assert.deepEqual([endTime.selectionStart, endTime.selectionEnd], [3, 5])
+  assert.equal(document.activeElement === endTime, true)
 
   app.unmount()
   host.remove()
@@ -1518,7 +1523,7 @@ for (const [name, Root, Start, End, defaultValue] of [
     } finally { app.unmount(); host.remove() }
   })
 
-  test(`${name} range defers reconfiguration until both compositions end and cancels unmounted work`, async () => {
+  test(`${name} range takes another name in the middle of a composition and connects nothing anew`, async () => {
     const host = document.createElement('div')
     document.body.append(host)
     const label = ref('initial')
@@ -1531,24 +1536,23 @@ for (const [name, Root, Start, End, defaultValue] of [
     await nextTick()
     const [start, end] = host.querySelectorAll('input')
     const texts = [start.value, end.value]
-    start.dispatchEvent(compositionEvent('compositionstart'))
-    end.dispatchEvent(compositionEvent('compositionstart'))
-    label.value = 'reconfigured'
-    await nextTick()
-    assert.equal(start.getAttribute('aria-label'), 'initial')
-    start.dispatchEvent(compositionEvent('compositionend'))
-    await new Promise((resolve) => setTimeout(resolve, 5))
-    await nextTick()
-    assert.equal(start.getAttribute('aria-label'), 'initial')
-    end.dispatchEvent(compositionEvent('compositionend'))
-    await new Promise((resolve) => setTimeout(resolve, 5))
-    await nextTick()
-    assert.equal(start.getAttribute('aria-label'), 'reconfigured')
-    assert.deepEqual([start.value, end.value], texts)
-
     let newListeners = 0
     const add = start.addEventListener.bind(start)
     start.addEventListener = (...arguments_) => { newListeners += 1; return add(...arguments_) }
+    start.dispatchEvent(compositionEvent('compositionstart'))
+    start.value = `${texts[0]}구`
+    start.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true }))
+    label.value = 'reconfigured'
+    await nextTick()
+    // Only a text would disturb the input method.
+    assert.deepEqual([start.getAttribute('aria-label'), start.value], ['reconfigured', `${texts[0]}구`])
+    start.value = texts[0]
+    start.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true }))
+    start.dispatchEvent(compositionEvent('compositionend'))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await nextTick()
+    assert.deepEqual([start.value, end.value], texts)
+
     start.dispatchEvent(compositionEvent('compositionstart'))
     label.value = 'after-unmount'
     await nextTick()

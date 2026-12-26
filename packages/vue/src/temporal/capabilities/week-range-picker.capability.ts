@@ -1,12 +1,8 @@
-import { createWeekRangePicker } from '@sectile/dom/temporal/week-range-picker'
-import { formatDateValue, type DateRange } from '@sectile/dom/temporal/date-field'
+import { connectWeekRangePicker, createWeekRangePickerController } from '@sectile/dom/temporal/week-range-picker'
 import { definePickerFamilyCapability } from '../temporal.capability.js'
+import { connectRangeInputs, typedRangeInputs } from '../internal/picker-inputs.js'
 
-export const weekRangePickerCapability = definePickerFamilyCapability({
-  kind: 'date-range' as const,
-  connect: (options) => createWeekRangePicker(options as never),
-  formatInput: (_granularity, part, value) => {
-    const range = value as DateRange
-    return formatDateValue(part.startsWith('start') ? range.start : range.end)
-  },
+export const weekRangePickerCapability = /* @__PURE__ */ definePickerFamilyCapability({
+  kind: 'date-range' as const, create: createWeekRangePickerController, connect: connectWeekRangePicker,
+  fields: typedRangeInputs, connectRange: connectRangeInputs,
 })

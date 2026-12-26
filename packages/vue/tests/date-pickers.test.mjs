@@ -57,7 +57,7 @@ test('all picker SSR roots project only the requested view and honor week-start 
       policies: wrappedDatePolicies ? { date: calendar } : calendar,
     }, { default: state => { projection = state; return h(Content, {}, { default: content => {
       assert.equal(content.presentation, undefined); assert.equal(Object.isFrozen(content), true)
-      assert.deepEqual(content.value, state.value); assert.equal(content.dates, state.dates); assert.equal(content.months, state.months)
+      for (const name of ['value', 'dates', 'months', 'years']) assert.deepEqual(content[name], state[name])
       return h('output', content.viewMode)
     } }) } }))
     assert.equal(projection.viewMode, view)

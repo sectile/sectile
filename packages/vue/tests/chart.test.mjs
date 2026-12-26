@@ -66,6 +66,31 @@ test('one shallow definition replacement reconciles after one Vue flush', async 
   scope.stop()
 })
 
+test('useChart takes data and the values its owner holds as one change', async () => {
+  const definition = (...ids) => ({
+    coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'linear' }, { id: 'y', orientation: 'y', scale: 'linear' }] },
+    layers: [{ id: 'series', kind: 'line', data: ids.map((id) => ({ id, x: id, y: id })), xAxis: 'x', yAxis: 'y' }],
+  })
+  const source = shallowRef(definition(1, 2))
+  const activeDatum = shallowRef(1)
+  const errors = []
+  const chart = useChart({ definition: source, activeDatum, onError: (error) => errors.push(error.message) })
+  source.value = definition(2, 3)
+  activeDatum.value = 3
+  await nextTick()
+  assert.equal(chart.snapshot.value.state.activeDatum, 3)
+  assert.deepEqual(errors, [])
+  activeDatum.value = 9
+  await nextTick()
+  assert.equal(errors.length, 1, 'a refused value is told')
+  source.value = { ...definition(1), layers: [{ ...definition(1).layers[0], xAxis: 'missing' }] }
+  activeDatum.value = 3
+  await nextTick()
+  assert.equal(errors.length, 2, 'a refused definition is told')
+  assert.equal(chart.snapshot.value.state.activeDatum, 3)
+  chart.dispose()
+})
+
 test('controlled view publishes requests while defaultView remains controller-owned', () => {
   const seed = useChart({ definition: cartesianDefinition(), viewCapabilities: [{ axisID: 10 }] })
   const initialView = seed.snapshot.value.state.view

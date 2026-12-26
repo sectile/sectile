@@ -16,6 +16,7 @@ import {
 } from 'vue'
 import type { FormPreparationResult } from '@sectile/dom/form'
 import { connectNativeMessages, type FormControlMessages, type NativeMessagesConnection } from '@sectile/dom/form/messages'
+import { useNextTickTask } from '../internal/scheduled-task.js'
 
 export type { FormPreparationResult } from '@sectile/dom/form'
 
@@ -35,8 +36,8 @@ export const formLabelModeKey = '__sectileFormLabelMode'
  * Declare them as literal options on a component definition.
  */
 export interface FormComponentMetadata {
-  /** How the enclosing FormField labels this control. */
-  readonly __sectileFormLabelMode?: FormLabelMode | undefined
+  /** How the enclosing FormField labels this control, from its props as they are written when they decide it. */
+  readonly __sectileFormLabelMode?: FormLabelMode | ((props: Readonly<Record<string, unknown>>) => FormLabelMode) | undefined
   /** Which date-time picker inputs this part renders. Copy it from a Sectile part; its value is not a public format. */
   readonly __sectileSubmissionPart?: number | undefined
 }
@@ -48,7 +49,9 @@ export function inheritFormComponentMetadata(part: unknown): FormComponentMetada
 }
 
 /** Inspect materialized native/Fragment children without evaluating component slots. */
-export function visitFormComponents(children: VNodeChild, visit: (component: Readonly<Record<string, unknown>>) => boolean | void): void {
+export function visitFormComponents(
+  children: VNodeChild, visit: (component: Readonly<Record<string, unknown>>, props: Readonly<Record<string, unknown>>) => boolean | void,
+): void {
   const pending = [children]
   while (pending.length > 0) {
     const child = pending.pop()
@@ -57,7 +60,7 @@ export function visitFormComponents(children: VNodeChild, visit: (component: Rea
     } else if (isVNode(child)) {
       const type = child.type
       if (typeof type === 'string' || type === Fragment) pending.push(child.children as VNodeChild)
-      else if ((typeof type === 'object' || typeof type === 'function') && visit(type as unknown as Record<string, unknown>) === false) return
+      else if ((typeof type === 'object' || typeof type === 'function') && visit(type as unknown as Record<string, unknown>, child.props ?? {}) === false) return
     }
   }
 }
@@ -434,6 +437,9 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   const controlProps = computed<Readonly<Record<string, unknown>>>(() => field.attributesFor(normalized))
   let unregister: (() => void) | undefined
   let refresher: FormControlValueRefresh | undefined, disposed = false
+  // A value its owner changed has no event of its own. Every part of the control shows it once the render is over.
+  const valueTask = useNextTickTask(() => { field.refreshControl?.(normalized) })
+  onUpdated(valueTask.schedule)
   onMounted(() => { unregister = field.registerControl(normalized) })
   onBeforeUnmount(() => { disposed = true; try { unregister?.() } finally { unregister = undefined; refresher?.release() } })
   return Object.freeze({ participating: true, message, controlProps, get refreshValue() {

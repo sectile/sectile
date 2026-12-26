@@ -1,15 +1,11 @@
-import { type PropType } from 'vue'
-import { unwrap } from '@sectile/core/result'
-import { createTimeFieldState, formatTimeFieldValue, reformatTimeFieldState, type TimeFieldFormat, type TimeFieldPrecision } from '@sectile/temporal/time-field'
+import type { PropType } from 'vue'
+import type { TimeFieldFormat, TimeFieldPrecision } from '@sectile/temporal/time-field'
 import {
-  createTimeField,
-  formatTimeValue,
-  getTimeFieldPlaceholder,
-  type TimeFieldOptions,
-  type TimeFieldConnection,
+  connectTimeField, createTimeFieldController, getTimeFieldInputAttributes,
+  type TimeFieldConfiguration, type TimeFieldConnection, type TimeFieldController, type TimeFieldOptions,
 } from '@sectile/dom/temporal/time-field'
-import { createNativeFieldComponent, type NativeFieldPresentation } from '../input/native-field.js'
-import { useTimePresentation } from './internal/time-presentation.js'
+import { useTimeStyle } from './internal/editing-format.js'
+import { createSegmentField } from './internal/segment-field.js'
 
 export type TimeValue = NonNullable<TimeFieldOptions['value']>
 export interface TimeFieldProps {
@@ -26,33 +22,19 @@ export interface TimeFieldProps {
   readonly format?: TimeFieldFormat
 }
 
-type TimeFieldPolicies = NonNullable<TimeFieldOptions['policies']>
-
-function rebase(value: TimeValue | null, inputState: Parameters<typeof createTimeFieldState>[1], previousFormat: TimeFieldFormat | undefined, format?: TimeFieldFormat) {
-  return unwrap(reformatTimeFieldState(createTimeFieldState(value, inputState, previousFormat), format)).inputState
-}
-
-export const TimeField = /* @__PURE__ */ createNativeFieldComponent<TimeValue, TimeFieldPolicies, TimeFieldFormat, Pick<TimeFieldProps, 'precision' | 'format'>>({
-  name: 'SectileTimeField',
+export const TimeField = /* @__PURE__ */ createSegmentField<
+  TimeValue, NonNullable<TimeFieldConfiguration['policies']>, TimeFieldConfiguration, TimeFieldController, TimeFieldConnection,
+  Pick<TimeFieldProps, 'precision' | 'format'>
+>({
+  name: 'TimeField',
   scope: 'time-field',
-  inputMode: 'numeric',
-  nativeInputType: 'time',
-  placeholder: 'HH:mm',
-  formatValue: formatTimeValue,
-  valueType: Object as PropType<TimeValue | null>,
-  create: createTimeField,
-  commitValue: (connection, value) => (connection as TimeFieldConnection).handleEvent({ type: 'set-value', value }),
-  presentationProps: {
+  styleProps: {
     precision: { type: String as PropType<TimeFieldPrecision>, default: undefined },
     format: { type: Object as PropType<TimeFieldFormat>, default: undefined },
   },
-  rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat),
-  usePresentation(props) {
-    return useTimePresentation<NativeFieldPresentation<TimeValue, TimeFieldPolicies, TimeFieldFormat>>(props, format => {
-      return { format, inputMode: format.dayPeriods === undefined ? 'numeric' : 'text', placeholder: getTimeFieldPlaceholder(format),
-        formatValue: (value: TimeValue) => formatTimeFieldValue(value, format), create: options => createTimeField({ ...options, format }),
-        rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat, format) }
-    })
-  },
+  useStyle: useTimeStyle,
+  create: createTimeFieldController,
+  connect: connectTimeField,
+  getAttributes: getTimeFieldInputAttributes,
 })
 export type TimeFieldValueChangeHandler = (value: TimeValue | null) => void

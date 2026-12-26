@@ -4,7 +4,7 @@ import {
   PickerCell, PickerMonthCell, PickerContent, PickerGrid, createPickerInput, createPickerMove, createPickerRoot, createPickerViewTrigger, type PickerRootPartComponent,
   type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerRootSlotProps,
 } from './picker.js'
-import { weekRangePickerCapability } from './capabilities/week-range-picker.capability.js'
+import { weekRangeCalendarCapability } from './capabilities/week-range-calendar.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
 export interface WeekRangeCalendarRootProps extends PickerPartProps {
@@ -22,10 +22,9 @@ export interface WeekRangeCalendarRootProps extends PickerPartProps {
 }
 
 /** An always-presented day calendar that selects a range of whole weeks. */
-export const WeekRangeCalendarRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangeCalendarRoot', {
+export const WeekRangeCalendarRoot = /* @__PURE__ */ createPickerRoot(weekRangeCalendarCapability, 'SectileWeekRangeCalendarRoot', {
   scope: 'week-range-calendar',
   defaultView: 'month',
-  weekSelection: true,
 })
 export type WeekRangeCalendarRootSlotProps = RangePickerRootSlotProps<DateRange | null>
 export type WeekRangeCalendarContentSlotProps = RangePickerContentSlotProps<DateRange | null>

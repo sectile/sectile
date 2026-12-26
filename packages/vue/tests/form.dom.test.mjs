@@ -646,7 +646,8 @@ test('range fields inherit reactive constraints without replacing accepted endpo
   try {
     app.mount(host); await drain()
     const inputs = [...host.querySelectorAll('input')]
-    inputs[0].value = '2026-09-30'; inputs[0].dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' })); await drain()
+    inputs[0].value = '2026-09-30'; inputs[0].dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
+    inputs[0].dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await drain()
     const accepted = inputs.map(element => element.value)
     enabled.value = true; await drain()
     assert.ok(inputs.every(element => element.disabled && element.readOnly && element.required))

@@ -358,6 +358,17 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     items.clear()
   })
 
+  /** Changes the state while nothing is connected: the next connection starts from it, and until then the initial plan shows it. */
+  const changeState = (
+    result: Result<VirtualLayoutMutation<State>, VirtualErrorCode>,
+  ): Result<VirtualLayoutMutation<State>, VirtualErrorCode> => {
+    if (!result.ok) report(result.error)
+    else if (!Object.is(result.value.state, options.state.value)) {
+      options.state.value = result.value.state
+      options.onStateChange?.(result.value.state)
+    }
+    return result
+  }
   let measurementRefresh: typeof connection.value
   return Object.freeze({
     scrollport,
@@ -403,13 +414,21 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
     measure: (
       measurements: readonly Measurement[],
     ): VirtualizerOperationResult<VirtualLayoutMutation<State>> => {
-      return connection.value?.measure(measurements) ?? virtualizerNotConnected()
+      if (connection.value !== undefined) return connection.value.measure(measurements)
+      if (disposed) return virtualizerNotConnected()
+      const state = options.state.value
+      // A plan alone names the generation of a state.
+      const current = options.strategy.tryQuery(state, { viewport: options.initialViewport ?? { x: 0, y: 0, width: 0, height: 0 } })
+      return changeState(current.ok
+        ? options.strategy.tryMeasure(state, { generation: current.value.generation, measurements })
+        : current)
     },
     mutate: (
       mutation: Mutation,
-      options?: VirtualizerMutationOptions,
+      mutationOptions?: VirtualizerMutationOptions,
     ): VirtualizerOperationResult<VirtualLayoutMutation<State>> => {
-      return connection.value?.mutate(mutation, options) ?? virtualizerNotConnected()
+      if (connection.value !== undefined) return connection.value.mutate(mutation, mutationOptions)
+      return disposed ? virtualizerNotConnected() : changeState(options.strategy.tryMutate(options.state.value, { mutation }))
     },
     scrollTo: (
       id: ID,

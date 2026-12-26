@@ -2,9 +2,9 @@ import { computed, defineComponent, h, shallowRef, watch, type PropType, type Sl
 import { unwrap } from '@sectile/core/result'
 import { compareTimeValues, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
 import { createTimePicker, timeChoicePrecision, type TimePickerState } from '@sectile/temporal/time-picker'
-import { dateTimeChoiceInterval } from '@sectile/temporal/date-time-picker'
+import type { TimeChoiceInterval } from '@sectile/temporal/date-time-picker'
 import { provideFormBoundary } from '../form/form.context.js'
-import { useTimePresentation } from './internal/time-presentation.js'
+import { useTimeStyle } from './internal/editing-format.js'
 import { usePickerTimeChoices } from './picker.js'
 import { provideTimePickerColumns, TimePickerColumn, TimePickerItem, type TimePickerColumnState, type TimePickerPart } from './time-picker.js'
 
@@ -69,8 +69,8 @@ function setupChoices(
   provideFormBoundary()
   const current = computed(() => root.readTimeChoices(input.endpoint))
   const value = computed<TimeValue | null>(previous => sameTime(previous, current.value.value) ? previous ?? null : current.value.value)
-  const interval = computed<ReturnType<typeof dateTimeChoiceInterval>>(previous => {
-    const next = dateTimeChoiceInterval(current.value.limits)
+  const interval = computed<TimeChoiceInterval>(previous => {
+    const { interval: next } = current.value
     return previous !== undefined && previous.empty === next.empty && sameTime(previous.min, next.min) && sameTime(previous.max, next.max)
       ? previous : next
   })
@@ -80,11 +80,12 @@ function setupChoices(
   watch([open, requiredPrecision], ([open, needed]) => {
     if (!open || needed === 'millisecond' || needed === 'second' && precision.value === 'minute') precision.value = needed
   }, { flush: 'sync' })
-  const format = useTimePresentation({ get precision() { return precision.value } }, value => value)
+  const style = useTimeStyle({ get precision() { return precision.value } })
   const model = computed(() => {
-    if (!open.value || interval.value.empty || format.value === undefined) return null
+    const { format } = style.value
+    if (!open.value || interval.value.empty || format === undefined) return null
     const { min, max } = interval.value
-    return createTimePicker({ format: format.value, ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) })
+    return createTimePicker({ format, ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) })
   })
   const state = computed(() => model.value === null ? emptyState : unwrap(model.value.resolve(value.value)))
   const disabled = computed(() => root.state.value.disabled || model.value === null)

@@ -5,6 +5,8 @@ import {
   createChartController,
   type ChartController,
   type ChartControllerOptions,
+  type ChartDefinitionReplacementOptions,
+  type ChartReplacementOptions,
 } from '@sectile/chart/controller'
 import type {
   ChartAccessor,
@@ -13,6 +15,7 @@ import type {
   ChartAxisSide,
   ChartAxisViewUpdateMode,
   ChartAxisViewWindow,
+  ChartBarBody,
   ChartBarPlacement,
   ChartBoxSummary,
   ChartCategory,
@@ -94,6 +97,8 @@ interface UseChartStateOptions<ID extends StableID> {
   readonly onSelectionChange?: (value: ChartSelection<ID>) => void
   readonly onViewChange?: (value: ChartViewState<ID> | null) => void
   readonly onCommand?: (command: ChartCommand<ID>) => void
+  /** Called with data or controlled values the chart refuses. Without it the error is thrown to Vue. */
+  readonly onError?: (error: unknown) => void
 }
 
 export type UseChartOptions<ID extends StableID = StableID> = UseChartStateOptions<ID> & (
@@ -110,13 +115,12 @@ export interface UseChartResult<ID extends StableID = StableID> {
   readonly snapshot: ShallowRef<RevisionSnapshot<ChartState<ID>>>
   readonly projection: ShallowRef<ChartProjection<ID> | null>
   readonly connection: ShallowRef<DOMChartConnection<ID> | null>
-  replaceModel(model: ChartModel<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>
+  replaceModel(model: ChartModel<ID>, options?: ChartReplacementOptions<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>>
   replaceDefinition<Datum>(
     definition: ChartDefinition<Datum, ID>,
-    viewCapabilities?: readonly ChartAxisViewCapability<ID>[],
-    expectedRevision?: number,
+    options?: ChartDefinitionReplacementOptions<ID>,
   ): ChartResult<RevisionSnapshot<ChartState<ID>>>
-  applyPatch(patch: ChartPatch<ID>, expectedRevision?: number): ChartResult<RevisionSnapshot<ChartState<ID>>>
+  applyPatch(patch: ChartPatch<ID>, options?: ChartReplacementOptions<ID>): ChartResult<RevisionSnapshot<ChartState<ID>>>
   dispatch(event: ChartEvent<ID>, expectedRevision?: number): ChartResult<{
     readonly snapshot: RevisionSnapshot<ChartState<ID>>
     readonly commands: readonly ChartCommand<ID>[]
@@ -132,6 +136,8 @@ export interface ChartContext<ID extends StableID = StableID> {
   applyPatch(patch: ChartPatch<ID>): ChartResult<RevisionSnapshot<ChartState<ID>> | null>
 }
 
+const NO_CAPABILITIES: readonly ChartAxisViewCapability<never>[] = Object.freeze([])
+
 export function useChart<ID extends StableID>(options: UseChartOptions<ID>): UseChartResult<ID> {
   if (options === null || typeof options !== 'object') throw new TypeError('useChart options must be an object.')
   if ((options.model === undefined) === (options.definition === undefined)) {
@@ -143,7 +149,7 @@ export function useChart<ID extends StableID>(options: UseChartOptions<ID>): Use
     ? { model: toValue(options.model as ChartReactiveModel<ID>) }
     : {
       definition: toValue(options.definition),
-      viewCapabilities: toValue(options.viewCapabilities ?? (() => Object.freeze([]))),
+      viewCapabilities: toValue(options.viewCapabilities ?? NO_CAPABILITIES),
     }
   const controller = createChartController({
     ...source,
@@ -152,24 +158,31 @@ export function useChart<ID extends StableID>(options: UseChartOptions<ID>): Use
     ...(Object.keys(controlled).length === 0 ? {} : { controlled }),
   } as ChartControllerOptions<ID>)
   const binding = bindController(controller, options, true)
-  const stops: Array<() => void> = []
-  if (options.model !== undefined) {
-    stops.push(watch(() => toValue(options.model as ChartReactiveModel<ID>), (model) => { binding.replaceModel(model) }, { deep: false }))
-  } else {
-    stops.push(watch(
-      () => [toValue(options.definition as ChartReactiveDefinition<ID>), toValue(options.viewCapabilities ?? (() => Object.freeze([])))] as const,
-      ([definition, capabilities]) => { binding.replaceDefinition(definition, capabilities) },
-      { deep: false },
-    ))
-  }
-  for (const sourceRef of [options.activeDatum, options.cursor, options.selection, options.view]) {
-    if (sourceRef !== undefined) stops.push(watch(() => sourceRef.value, () => { binding.syncControlledValues() }, { deep: false }))
-  }
+  // The data and the values its owner holds change together, so that neither is checked against the other's past.
+  const stop = watch([
+    () => toValue((options.model ?? options.definition) as MaybeRefOrGetter<object>),
+    () => options.definition === undefined ? NO_CAPABILITIES : toValue(options.viewCapabilities ?? NO_CAPABILITIES),
+    () => options.activeDatum?.value,
+    () => options.cursor?.value,
+    () => options.selection?.value,
+    () => options.view?.value,
+  ], ([data, capabilities], [previousData, previousCapabilities]) => {
+    const values = controlledReplacement(controlledValues(options))
+    const synced = data === previousData && capabilities === previousCapabilities ? binding.syncControlledValues()
+      : options.definition === undefined ? binding.replaceModel(data as ChartModel<ID>, values)
+        : binding.replaceDefinition(data as ChartDefinition<any, ID>, {
+          viewCapabilities: capabilities as readonly ChartAxisViewCapability<ID>[], ...values,
+        })
+    if (synced.ok) return
+    const error = refusal(synced.error)
+    if (options.onError === undefined) throw error
+    options.onError(error)
+  }, { deep: false })
   const disposeBinding = binding.dispose
   const result = Object.freeze({
     ...binding,
     dispose(): void {
-      for (const stop of stops.splice(0)) stop()
+      stop()
       disposeBinding()
     },
   })
@@ -243,6 +256,7 @@ interface DeclarationRecord {
 class ChartDeclarations<ID extends StableID> {
   readonly #records = new Map<number, DeclarationRecord>()
   readonly #publish: (value: AssembledChart<ID>) => void
+  readonly #report: (error: unknown) => void
   readonly #allowEmpty: boolean
   #token = 0
   #scheduled = false
@@ -250,10 +264,14 @@ class ChartDeclarations<ID extends StableID> {
   #publications = 0
   #readRecords = 0
 
-  public constructor(publish: (value: AssembledChart<ID>) => void, allowEmpty: boolean) {
+  public constructor(publish: (value: AssembledChart<ID>) => void, report: (error: unknown) => void, allowEmpty: boolean) {
     this.#publish = publish
+    this.#report = report
     this.#allowEmpty = allowEmpty
   }
+
+  /** Whether a changed definition is about to be published. */
+  public get scheduled(): boolean { return this.#scheduled }
 
   public register(kind: DeclarationKind, read: () => unknown): { readonly touch: () => void; readonly dispose: () => void } {
     const token = ++this.#token
@@ -290,7 +308,10 @@ class ChartDeclarations<ID extends StableID> {
   public schedule(): void {
     if (!this.#active || this.#scheduled) return
     this.#scheduled = true
-    void nextTick(() => { if (this.#scheduled) this.publishNow() })
+    void nextTick(() => {
+      if (!this.#scheduled) return
+      try { this.publishNow() } catch (error) { this.#report(error) }
+    })
   }
 
   public assemble(): AssembledChart<ID> {
@@ -505,7 +526,6 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     let unsubscribeSnapshots: (() => void) | null = null
     let previousState: ChartState | null = snapshot.value?.state ?? null
     let mounted = false
-    let definitionAccepted = false
     const controlled = Object.freeze({
       activeDatum: useControlledStateInvariant('ChartRoot', 'activeDatum', () => props.activeDatum),
       cursor: useControlledStateInvariant('ChartRoot', 'cursor', () => props.cursor),
@@ -585,24 +605,67 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
         projection.value = connection.value.getProjection()
       } catch (error) { report(error) }
     }
+    const heldValues = (): ChartControlledValues<StableID> => Object.freeze({
+      ...(controlled.activeDatum ? { activeDatum: props.activeDatum ?? null } : {}),
+      ...(controlled.cursor ? { cursor: props.cursor ?? null } : {}),
+      ...(controlled.selection ? { selection: props.modelValue as ChartSelection } : {}),
+      ...(controlled.view ? { view: props.view ?? null } : {}),
+    })
+    // Values the present data has no place for. They are reported unless the data that changes with them brings it.
+    const refused = shallowRef<TypeError | null>(null)
+    const open = (owner: ChartController<StableID>): void => {
+      controller.value = owner
+      snapshot.value = owner.getSnapshot()
+      previousState = snapshot.value.state
+      unsubscribeCommands = owner.subscribeCommands(onCommand)
+      unsubscribeSnapshots = owner.subscribeSnapshots(() => { publishSnapshot() })
+      void nextTick(connect)
+    }
+    const create = (next: AssembledChart<StableID>): ChartController<StableID> => {
+      const initialValues = Object.freeze({
+        ...(!controlled.activeDatum && props.defaultActiveDatum !== undefined ? { activeDatum: props.defaultActiveDatum } : {}),
+        ...(!controlled.cursor && props.defaultCursor !== undefined ? { cursor: props.defaultCursor } : {}),
+        ...(!controlled.selection && props.defaultModelValue !== undefined ? { selection: props.defaultModelValue } : {}),
+        ...(!controlled.view && props.defaultView !== undefined ? { view: props.defaultView } : {}),
+      })
+      return createChartController({
+        definition: next.definition,
+        viewCapabilities: next.viewCapabilities,
+        ...(props.limits === undefined ? {} : { limits: props.limits }),
+        ...controlledReplacement(heldValues()),
+        ...(Object.keys(initialValues).length === 0 ? {} : { initialValues }),
+      })
+    }
     const publishDefinition = (next: AssembledChart<StableID>): void => {
       assembled = next
-      definitionAccepted = false
+      if (!mounted) return
       const owner = controller.value
-      if (!mounted || owner === null) return
-      const replaced = owner.replaceDefinition(next.definition, next.viewCapabilities)
-      if (!replaced.ok) { report(new TypeError(`${replaced.error.code}: ${replaced.error.message}`)); return }
-      definitionAccepted = true
+      if (owner === null) {
+        // The first definition the chart accepts opens it, also when an earlier one was refused.
+        if (ownsController) open(create(next))
+        return
+      }
+      refused.value = null
+      const replaced = owner.replaceDefinition(next.definition, { viewCapabilities: next.viewCapabilities, ...controlledReplacement(heldValues()) })
+      if (!replaced.ok) { report(refusal(replaced.error)); return }
       publishSnapshot()
+      if (unsubscribeSnapshots === null) { open(owner); return }
       const chart = connection.value
       if (chart === null || (attemptedNavigation !== undefined && sameNavigation(attemptedNavigation, next.navigation))) return
       attemptedNavigation = next.navigation
       const navigation = chart.setNavigation(next.navigation)
-      if (!navigation.ok) report(new TypeError(`${navigation.error.code}: ${navigation.error.message}`))
+      if (!navigation.ok) report(refusal(navigation.error))
     }
-    const declarations = new ChartDeclarations<StableID>((next) => {
-      try { publishDefinition(next) } catch (error) { report(error) }
-    }, !ownsController)
+    // Between updates nothing of Vue is on the stack. Reported from a watcher, an error nobody takes goes where
+    // Vue sends the errors of this component.
+    const raised = shallowRef<{ readonly error: unknown } | null>(null)
+    const raise = (error: unknown): void => { raised.value = { error } }
+    watch(raised, (value) => {
+      if (value === null) return
+      raised.value = null
+      report(value.error)
+    }, { flush: 'sync' })
+    const declarations = new ChartDeclarations<StableID>(publishDefinition, raise, !ownsController)
     const isAxisPointerOwned = (axis: StableID): boolean => pointerNavigation.value?.axes.includes(axis) === true
     // Controls follow the view alone, not every pointer or cursor change in the snapshot.
     const viewState = computed(() => snapshot.value?.state.view ?? null)
@@ -620,7 +683,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       dispatchViewControl(event: Extract<ChartEvent<StableID>, { axisID: StableID }>): void {
         if (isAxisPointerOwned(event.axisID)) return
         const result = controller.value?.dispatch(event)
-        if (result !== undefined && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+        if (result !== undefined && !result.ok) report(refusal(result.error))
         publishSnapshot()
       },
     })
@@ -646,73 +709,48 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     const syncControlled = (): void => {
       const owner = controller.value
       if (owner === null) return
-      const result = owner.syncControlledValues(Object.freeze({
-        ...(controlled.activeDatum ? { activeDatum: props.activeDatum ?? null } : {}),
-        ...(controlled.cursor ? { cursor: props.cursor ?? null } : {}),
-        ...(controlled.selection ? { selection: props.modelValue as ChartSelection } : {}),
-        ...(controlled.view ? { view: props.view ?? null } : {}),
-      }))
-      if (!result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+      const result = owner.syncControlledValues(heldValues())
       publishSnapshot()
+      const error = refused.value = result.ok ? null : refusal(result.error)
+      if (error === null) return
+      // The layers hand in their data later in this update, and their definition is published with these values.
+      void nextTick(() => {
+        if (mounted && refused.value === error && !declarations.scheduled) raise(error)
+      })
     }
-    watch(() => [props.activeDatum, props.cursor, props.modelValue, props.view] as const, syncControlled, { deep: false })
+    watch([() => props.activeDatum, () => props.cursor, () => props.modelValue, () => props.view], syncControlled, { deep: false })
     watch(() => props.patch, (patch) => {
       if (patch === null || patch === undefined || controller.value === null) return
-      const result = controller.value.applyPatch(patch)
-      if (!result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+      const result = controller.value.applyPatch(patch, controlledReplacement(heldValues()))
+      if (result.ok) refused.value = null
       publishSnapshot()
+      if (!result.ok) report(refusal(result.error))
     }, { deep: false })
     watch(() => props.dom?.accessibilityLabel, (label) => {
       connection.value?.setAccessibilityLabel(label)
     }, { flush: 'post' })
     watch(() => props.dom?.cursorDescription, (elementID) => {
       const result = connection.value?.setCursorDescription(elementID)
-      if (result && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+      if (result && !result.ok) report(refusal(result.error))
     }, { flush: 'post' })
     watch(() => props.dom?.renderStyle, (style) => {
       const result = connection.value?.setRenderStyle(style ?? {})
-      if (result && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+      if (result && !result.ok) report(refusal(result.error))
     }, { deep: false, flush: 'post' })
 
     onMounted(() => {
       mounted = true
       try {
         declarations.publishNow()
-        const controlledValues = Object.freeze({
-          ...(controlled.activeDatum ? { activeDatum: props.activeDatum ?? null } : {}),
-          ...(controlled.cursor ? { cursor: props.cursor ?? null } : {}),
-          ...(controlled.selection ? { selection: props.modelValue as ChartSelection } : {}),
-          ...(controlled.view ? { view: props.view ?? null } : {}),
-        })
-        const initialValues = Object.freeze({
-          ...(!controlled.activeDatum && props.defaultActiveDatum !== undefined ? { activeDatum: props.defaultActiveDatum } : {}),
-          ...(!controlled.cursor && props.defaultCursor !== undefined ? { cursor: props.defaultCursor } : {}),
-          ...(!controlled.selection && props.defaultModelValue !== undefined ? { selection: props.defaultModelValue } : {}),
-          ...(!controlled.view && props.defaultView !== undefined ? { view: props.defaultView } : {}),
-        })
-        if (ownerContext === undefined) {
-          const next = assembled as AssembledChart<StableID>
-          controller.value = createChartController({
-            definition: next.definition,
-            viewCapabilities: next.viewCapabilities,
-            ...(props.limits === undefined ? {} : { limits: props.limits }),
-            ...(Object.keys(controlledValues).length === 0 ? {} : { controlled: controlledValues }),
-            ...(Object.keys(initialValues).length === 0 ? {} : { initialValues }),
-          })
-        } else {
-          const borrowed = ownerContext.controller.value
-          if (assembled !== null && !definitionAccepted) return
-          controller.value = borrowed
-          if (Object.keys(controlledValues).length !== 0) {
-            const synced = borrowed.syncControlledValues(controlledValues)
-            if (!synced.ok) throw new TypeError(`${synced.error.code}: ${synced.error.message}`)
-          }
+        // A chart with declarations of its own opens with the first definition that is accepted.
+        if (ownerContext === undefined || assembled !== null) return
+        const borrowed = ownerContext.controller.value
+        const values = heldValues()
+        if (Object.keys(values).length !== 0) {
+          const synced = borrowed.syncControlledValues(values)
+          if (!synced.ok) throw refusal(synced.error)
         }
-        snapshot.value = controller.value.getSnapshot()
-        previousState = snapshot.value.state
-        unsubscribeCommands = controller.value.subscribeCommands(onCommand)
-        unsubscribeSnapshots = controller.value.subscribeSnapshots(() => { publishSnapshot() })
-        void nextTick(connect)
+        open(borrowed)
       } catch (error) { report(error) }
     })
     onBeforeUnmount(() => {
@@ -883,6 +921,8 @@ export interface ChartLineProps<Datum = unknown, ID extends StableID = StableID>
 export interface ChartBarProps<Datum = unknown, ID extends StableID = StableID> extends ChartCartesianLayerProps<Datum, ID> {
   readonly orientation?: 'vertical' | 'horizontal'
   readonly placement?: ChartBarPlacement
+  /** The thickness of the bars inside their slots, and the room between bars that share a category. */
+  readonly body?: ChartBarBody
 }
 
 export interface ChartIntervalProps<Datum = unknown, ID extends StableID = StableID>
@@ -1040,6 +1080,7 @@ export const ChartCandlestick = layerComponent('candlestick', {
 export const ChartBar = layerComponent('bar', {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
   placement: { type: [String, Object] as PropType<ChartBarPlacement>, default: undefined },
+  body: { type: Object as PropType<ChartBarBody>, default: undefined },
 }) as unknown as ChartBarComponent
 export const ChartBars = ChartBar
 export const ChartInterval = layerComponent('interval', {
@@ -1539,11 +1580,9 @@ function bindController<ID extends StableID>(
   const unsubscribeSnapshots = controller.subscribeSnapshots(() => { publish() })
   const result: UseChartResult<ID> = {
     controller, snapshot, projection, connection,
-    replaceModel(model, expectedRevision) { const value = controller.replaceModel(model, expectedRevision); publish(); return value },
-    replaceDefinition(definition, viewCapabilities, expectedRevision) {
-      const value = controller.replaceDefinition(definition, viewCapabilities, expectedRevision); publish(); return value
-    },
-    applyPatch(patch, expectedRevision) { const value = controller.applyPatch(patch, expectedRevision); publish(); return value },
+    replaceModel(model, replacement) { const value = controller.replaceModel(model, replacement); publish(); return value },
+    replaceDefinition(definition, replacement) { const value = controller.replaceDefinition(definition, replacement); publish(); return value },
+    applyPatch(patch, replacement) { const value = controller.applyPatch(patch, replacement); publish(); return value },
     dispatch(event, expectedRevision) { const value = controller.dispatch(event, expectedRevision); publish(); return value },
     syncControlledValues() { const value = controller.syncControlledValues(controlledValues(options)); publish(); return value },
     dispose() {
@@ -1565,6 +1604,15 @@ function controlledValues<ID extends StableID>(options: UseChartStateOptions<ID>
     ...(options.selection === undefined ? {} : { selection: options.selection.value }),
     ...(options.view === undefined ? {} : { view: options.view.value }),
   })
+}
+
+/** The values an owner holds, as the option a replacement takes; nothing while the owner holds none. */
+function controlledReplacement<ID extends StableID>(values: ChartControlledValues<ID>): { readonly controlled?: ChartControlledValues<ID> } {
+  return Object.keys(values).length === 0 ? {} : { controlled: values }
+}
+
+function refusal(error: ChartError): TypeError {
+  return new TypeError(`${error.code}: ${error.message}`, { cause: error })
 }
 
 function defaultValues<ID extends StableID>(options: UseChartStateOptions<ID>): { readonly initialValues?: ChartControlledValues<ID> } {

@@ -1,33 +1,33 @@
 /**
- * Where a picker shows its calendar. The picker owns the value, the inputs and what a connection is made from; its
- * surface decides when there is a connection and what the calendar is mounted in. This one is part of the page.
+ * Where a picker shows its calendar. The picker owns the control and the inputs; its surface decides what the calendar
+ * is mounted in and when there is a connection to it. This one is part of the page.
  */
-import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
-import { replaceConnection } from '@sectile/dom/connection'
+import { shallowRef, type Ref } from 'vue'
+import { connectCalendar, type CalendarCellUnit, type CalendarGridController, type DateValue } from '@sectile/dom/temporal/calendar'
 import type { LayerCloseReason } from '@sectile/dom/temporal/date-picker'
-import type { Result } from '@sectile/core/result'
 import { provideHostLayerParent } from '../../host-provider.js'
-import { useEditHold } from '../../internal/edit-hold.js'
-import { useInlineLifecycle } from '../../internal/inline-lifecycle.js'
-import { useNextTickTask } from '../../internal/scheduled-task.js'
-import type { OverlayContext } from '../../overlay/overlay-root.js'
-import type { PickerCapabilityConnection } from '../temporal.capability.js'
+import { useConnectedElements, type ElementRegistry } from '../../internal/element-connection.js'
+import type { OverlayRoot } from '../../overlay/overlay-root.js'
+import type { PickerConnection, PickerController, PickerFamilyCapability } from '../temporal.capability.js'
+
+/** What an element shows as a cell. The object stays the same for as long as the element shows it. */
+export interface PickerCellPlace {
+  readonly date: DateValue
+  readonly unit: CalendarCellUnit
+}
 
 export interface PickerSurfaceFamily {
   readonly scope: string
   readonly disabled: () => boolean
-  /** Runs as soon as a change is taken over, before the connection it replaces goes. A failure keeps that connection. */
-  prepare(): void
-  /** Reads what the next connection takes over from this one. */
-  retire(connection: PickerCapabilityConnection): void
-  /** Adds the options of its surface; undefined while a needed part is not mounted. */
-  connect(options: Readonly<Record<string, unknown>>): PickerCapabilityConnection | undefined
-  syncOpen(connection: PickerCapabilityConnection, open: boolean): Result<unknown, string>
-  /** Takes over what the connection now holds. */
-  publish(connection: PickerCapabilityConnection): void
+  readonly controller: () => PickerController
+  readonly connect: PickerFamilyCapability<string>['connect']
+  /** Gives the control the open state of its owner, together with all other values that the owner holds. */
+  readonly passOpen: () => void
+  /** Hears each open state of the popup, also of one that no connection opened or closed. */
+  readonly takeOpen: (open: boolean) => void
 }
 
-export type PickerSurfacePart = 'anchor' | 'content' | 'grid' | 'trigger'
+export type PickerSurfacePart = 'anchor' | 'grid' | 'trigger'
 
 export interface PickerContentBinding {
   /** False while the content is not rendered. */
@@ -38,100 +38,52 @@ export interface PickerContentBinding {
 }
 
 export interface PickerSurface {
-  readonly active: Readonly<ShallowRef<boolean>>
+  readonly active: Readonly<Ref<boolean>>
   readonly open: Readonly<Ref<boolean>>
   /** Absent for a calendar that is part of the page. */
-  readonly overlay?: OverlayContext
-  connection(): PickerCapabilityConnection | undefined
-  /** Whether the overlay root passes on a controlled open state. */
-  attached(): boolean
-  /** Whether a new connection is due that reads the current options. */
-  stale(): boolean
-  /** Replaces the connection for options it cannot take over, once no input is being edited. */
-  rebuild(): void
-  /** As `rebuild`, for an input that came, went or changed. */
-  rebindInputs(): void
-  setEditing(editing: boolean): void
-  /** Drops the connection, runs `restore`, and connects again with this open state. */
-  reset(open: boolean, restore: () => void): void
+  readonly overlay?: OverlayRoot
+  readonly cells: ElementRegistry<PickerCellPlace>
+  connection(): PickerConnection | undefined
   register(part: PickerSurfacePart, element: HTMLElement | undefined): void
   /** Call during the setup of the Content part. */
   useContent(): PickerContentBinding
   /** Opens or closes from a trigger that no connection listens to. */
   toggle(event: MouseEvent): void
+  /** Starts anew with this open state, as the reset of a form does. */
+  reset(open: boolean): void
   requestClose(reason?: LayerCloseReason): void
 }
 
-export function useInlinePicker(family: PickerSurfaceFamily): PickerSurface {
-  const connection = shallowRef<PickerCapabilityConnection>()
-  const open = shallowRef(true)
-  let content: HTMLElement | undefined, grid: HTMLElement | undefined
-  const release = (): void => {
-    const current = connection.value
-    // Releasing it can publish a last snapshot, which says nothing about the picker.
-    connection.value = undefined
-    current?.disconnect()
-  }
-  const lifecycle = useInlineLifecycle({
-    connection,
-    connect: () => replaceConnection(() => {
-      family.prepare()
-      if (connection.value !== undefined) family.retire(connection.value)
-      release()
-      const next = family.connect({
-        // A grid without a content part is a surface of its own, inside whatever its owner drew around it.
-        ...(grid === undefined ? {} : { root: content ?? grid, grid }),
-        onUpdate: () => {
-          if (connection.value === undefined) return
-          family.publish(connection.value)
-          lifecycle.update()
-        },
-      })
-      connection.value = next
-      if (next !== undefined) family.publish(next)
-    }),
-    refresh: () => { if (connection.value !== undefined) family.publish(connection.value) },
-  })
-  const hold = useEditHold(lifecycle.reconnect)
-  const parts = useNextTickTask(hold.request)
-  let mounted = false
-  onMounted(() => { mounted = true; lifecycle.reconnect() })
-  onBeforeUnmount(() => { mounted = false; release() })
-  watch(lifecycle.active, (active) => { if (!active && hold.end()) lifecycle.invalidate() }, { flush: 'sync' })
+export const bindCell = (connection: PickerConnection, element: HTMLElement, { date, unit }: PickerCellPlace): void => {
+  connection.setCellAttributes(element, date, unit)
+}
+export const freeCell = (connection: PickerConnection, element: HTMLElement): void => { connection.releaseCell(element) }
+
+export function useInlinePicker({ scope, controller }: PickerSurfaceFamily): PickerSurface {
+  const grid = shallowRef<HTMLElement>(), open = shallowRef(true)
+  const { active, current, registry } = useConnectedElements(
+    // The types of a kind end at its capability, and the connection takes any of them.
+    () => grid.value, (element) => connectCalendar({ controller: controller() as unknown as CalendarGridController, grid: element }) as unknown as PickerConnection,
+  )
   return {
-    active: lifecycle.active, open,
-    connection: () => connection.value,
-    attached: () => false,
-    stale: () => false,
-    rebuild: hold.request,
-    rebindInputs: () => { if (mounted) parts.schedule() },
-    setEditing: hold.set,
-    reset: (_open, restore) => {
-      hold.end()
-      release()
-      restore()
-      lifecycle.reconnect()
-    },
-    register: (part, element) => {
-      if (part === 'content') content = element
-      else if (part === 'grid') grid = element
-      else return
-      if (mounted) parts.schedule()
-    },
+    active, open, connection: current,
+    cells: registry(bindCell, freeCell),
+    register: (part, element) => { if (part === 'grid') grid.value = element },
     useContent: () => {
       const element = shallowRef<HTMLElement>()
-      provideHostLayerParent({ element, open, inline: open, presentation: shallowRef(), active: lifecycle.active })
+      provideHostLayerParent({ element, open, inline: open, presentation: shallowRef(), active })
       return {
         rendered: () => true,
         elementRef: (node) => { element.value = node },
         attributes: () => ({
-          role: 'group', hidden: !lifecycle.active.value,
-          ...(lifecycle.active.value ? {} : { inert: true, 'aria-hidden': 'true' }),
-          'data-scope': family.scope, 'data-part': 'content', 'data-state': 'open',
+          role: 'group', hidden: !active.value,
+          ...(active.value ? {} : { inert: true, 'aria-hidden': 'true' }),
+          'data-scope': scope, 'data-part': 'content', 'data-state': 'open',
         }),
       }
     },
     toggle: () => {},
+    reset: () => {},
     requestClose: () => {},
   }
 }

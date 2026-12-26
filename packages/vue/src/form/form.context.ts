@@ -32,6 +32,8 @@ export interface FormContext {
   readonly setFieldDiagnostic: (owner: object, diagnostic: FormCompositionDiagnostic | null) => void
   readonly registerSummary: () => () => void
   readonly connection: ShallowRef<FormConnection<string> | null>
+  /** Report a value that changed without an event of its own. */
+  readonly refreshValue: (id: string) => void
 }
 
 export interface FormFieldContext {
@@ -54,6 +56,7 @@ export function provideFormBoundary(): void {
 
 const emptyState: FormState = Object.freeze({
   validation: Object.freeze({ generation: 0, status: 'idle', trigger: null, intent: null }),
+  revalidation: null,
   submission: Object.freeze({ generation: 0, status: 'idle', count: 0, failure: null }),
   touched: false,
   dirty: false,

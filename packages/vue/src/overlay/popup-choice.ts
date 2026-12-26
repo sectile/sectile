@@ -7,7 +7,7 @@ import { containsFocus } from '../internal/focus.js'
 import type { AnchoredPopupRootProps } from '../internal/position-options.js'
 import { createSheet } from './sheet.js'
 import {
-  useOverlayRoot, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
+  relayPopupLayer, useOverlayRoot, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
 
 export interface ChoicePopupRootProps extends AnchoredPopupRootProps {
@@ -107,16 +107,7 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
       throw error
     }
     return {
-      getActive: () => connection.getActive(),
-      suspend: () => { connection.suspend() },
-      resume: () => { connection.resume() },
-      getSnapshot: () => connection.getSnapshot(),
-      getLayerOrder: () => connection.getLayerOrder(),
-      subscribeLayerPresentation: (listener) => connection.subscribeLayerPresentation(listener),
-      completeLayerExit: (generation) => connection.completeLayerExit(generation),
-      syncLayerHost: (host) => connection.syncLayerHost(host),
-      syncLayerParent: (parent) => connection.syncLayerParent(parent),
-      syncDismissal: (dismissal) => connection.syncDismissal(dismissal),
+      ...relayPopupLayer(connection),
       syncPosition: (position) => { connection.syncPosition?.(position) },
       syncPlacement: (placement, options) => connection.syncPlacement(placement, options),
       syncControlledValue: (open) => {
@@ -127,8 +118,6 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
       refresh: () => { connection.refresh() },
       holdsFocus: () => containsFocus(popup),
       focusCurrent: () => { connection.focusCurrent() },
-      prepareMove: () => { connection.prepareMove() },
-      completeMove: (restoreFocus) => { connection.completeMove(restoreFocus) },
       disconnect: release,
     }
   }

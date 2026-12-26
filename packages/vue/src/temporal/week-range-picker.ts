@@ -19,7 +19,7 @@ export interface WeekRangePickerRootProps extends PickerPartProps, PickerPopupRo
   readonly disabled?: boolean; readonly?: boolean
   readonly required?: boolean; readonly label?: string; readonly policies?: DateRangePickerOptions['policies']
 }
-export const WeekRangePickerRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangePickerRoot', { scope: 'week-range-picker', defaultView: 'month', popup: pickerPopup, weekSelection: true })
+export const WeekRangePickerRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangePickerRoot', { scope: 'week-range-picker', defaultView: 'month', popup: pickerPopup })
 export interface WeekRangePickerRootExpose extends PickerRootExpose {}
 export type WeekRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type WeekRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null> & SheetRootSlotProps

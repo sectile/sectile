@@ -82,19 +82,28 @@ const FormRootImpl = defineComponent({
     const summaryID = `${useHostID()}-summary`
     const connection = shallowRef<FormConnection<string> | null>(null)
     const participants = new Map<string, RegisteredParticipant>()
-    let resetGeneration = 0
-    let resetConnection: FormConnection<string> | null = null
-    const resetValuesTask = useNextTickTask(() => {
-      const target = resetConnection
-      const generation = resetGeneration
-      resetConnection = null
+    // A reset and a new baseline ask for the values the controls show after the render that follows them. Until then a
+    // changed value belongs to that baseline and is no edit.
+    let baselineGeneration = 0
+    let baselineConnection: FormConnection<string> | null = null
+    const baselineTask = useNextTickTask(() => {
+      const target = baselineConnection
+      const generation = baselineGeneration
+      baselineConnection = null
       if (target === null || connection.value !== target || !active.value) return
       for (const [id, registered] of [...participants]) {
-        if (connection.value !== target || !active.value || generation !== resetGeneration) break
+        if (connection.value !== target || !active.value || generation !== baselineGeneration) break
         if (participants.get(id) === registered && registered.participant.active !== false)
           target.refreshParticipant(id, 'baseline')
       }
     })
+    const awaitBaseline = (): void => {
+      baselineTask.cancel()
+      const target = baselineConnection = connection.value, generation = ++baselineGeneration
+      // A control can queue a microtask before its Vue render. Join that render's nextTick.
+      queueMicrotask(() => { if (target !== null && generation === baselineGeneration) baselineTask.schedule() })
+    }
+    const forgetBaseline = (): void => { baselineGeneration += 1; baselineConnection = null; baselineTask.cancel() }
     const fieldDiagnostics = new Map<object, FormCompositionDiagnostic>()
     const fallbackMessage = shallowRef<string | null>(null)
     let summaryOwners = 0
@@ -184,26 +193,20 @@ const FormRootImpl = defineComponent({
       }
       return settle(result)
     }
+    // Both read the present prop, so a rule written in a template stays the same rule through the renders of its owner.
+    const validate: FormValidateHandler = (values, context) => props.validate?.(values, context) ?? {}
+    const schema: FormSchema = { get '~standard'() { return props.schema!['~standard'] } }
     const configuration = () => ({
       ...(summary.value === null ? {} : { summary: summary.value }),
       renderSummaryContent: false,
       manageSummaryVisibility: false,
-      ...(props.schema === undefined ? {} : { schema: props.schema }),
-      ...(props.validate === undefined ? {} : { validate: props.validate }),
+      ...(props.schema === undefined ? {} : { schema }),
+      ...(props.validate === undefined ? {} : { validate }),
       validateOn: props.validateOn,
       revalidateOn: props.revalidateOn,
       ...(props.onSubmit === undefined ? {} : { onSubmit: submit }),
-      onReset: () => {
-        const target = connection.value, generation = ++resetGeneration
-        emit('reset')
-        // Control resets can queue a microtask before their Vue render. Join
-        // that render's nextTick rather than capturing the native reset value.
-        queueMicrotask(() => {
-          if (target === null || connection.value !== target || !active.value || generation !== resetGeneration) return
-          resetConnection = target
-          resetValuesTask.schedule()
-        })
-      },
+      onReset: () => { awaitBaseline(); emit('reset') },
+      onReinitialize: awaitBaseline,
       onAnnounceSummary: (issues: readonly FormIssue[]) => {
         if (summaryOwners === 0) {
           fallbackMessage.value = issues.find(issue => issue.source === 'configuration')?.message ?? null
@@ -237,7 +240,7 @@ const FormRootImpl = defineComponent({
 
     onMounted(mountTask.schedule)
     onBeforeUnmount(() => {
-      resetGeneration++; resetConnection = null; resetValuesTask.cancel()
+      forgetBaseline()
       diagnosticsTask.cancel(); fieldDiagnostics.clear()
       mountTask.cancel()
       connection.value?.destroy()
@@ -245,7 +248,7 @@ const FormRootImpl = defineComponent({
     })
     watch(availability, next => {
       if (!next) {
-        resetGeneration++; resetConnection = null; resetValuesTask.cancel()
+        forgetBaseline()
         active.value = false; mountTask.cancel(); connection.value?.suspend()
         diagnosticsTask.schedule()
       }
@@ -267,13 +270,12 @@ const FormRootImpl = defineComponent({
       }
     }, { flush: 'post' })
     watch([
-      summary,
-      () => props.schema,
-      () => props.validate,
-      () => [...props.validateOn],
-      () => [...props.revalidateOn],
-      () => props.onSubmit,
-      () => props.mapSubmitError,
+      () => summary.value,
+      () => props.schema === undefined,
+      () => props.validate === undefined,
+      () => props.validateOn.join(),
+      () => props.revalidateOn.join(),
+      () => props.onSubmit === undefined,
     ], () => {
       void nextTick(() => { if (active.value) connection.value?.reconfigure(configuration()) })
     })
@@ -298,6 +300,7 @@ const FormRootImpl = defineComponent({
       registerSummary,
       setFieldDiagnostic,
       connection,
+      refreshValue: id => { if (baselineConnection === null) connection.value?.refreshParticipant(id, 'value') },
     }
     provide<FormContext>(formContextKey, formContext)
     const validation = useFormSelectorFromContext(

@@ -4,7 +4,7 @@ import { createTestWindow } from './happy-dom.mjs'
 
 const browserWindow = createTestWindow({ url: 'https://sectile.dev/' })
 Object.assign(globalThis, { window: browserWindow, document: browserWindow.document, Node: browserWindow.Node, Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement, HTMLTableElement: browserWindow.HTMLTableElement, HTMLTableCellElement: browserWindow.HTMLTableCellElement, HTMLInputElement: browserWindow.HTMLInputElement, HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement, SVGElement: browserWindow.SVGElement, Event: browserWindow.Event, MouseEvent: browserWindow.MouseEvent, KeyboardEvent: browserWindow.KeyboardEvent, FocusEvent: browserWindow.FocusEvent, AbortController: browserWindow.AbortController, MutationObserver: browserWindow.MutationObserver, ResizeObserver: browserWindow.ResizeObserver })
-const { createApp, h, nextTick } = await import('vue')
+const { createApp, h, nextTick, ref } = await import('vue')
 const { useDataGrid, createDataGridComponents } = await import('../.verification-dist/tabular/data-grid.js')
 const { useDataTable, createDataTableComponents } = await import('../.verification-dist/tabular/data-table.js')
 
@@ -85,6 +85,46 @@ test('a Vue grid editor commits through the source, shows the failure, and its s
     assert.equal(grid().snapshot.value.edit.kind, 'navigation')
     assert.equal(host.querySelector('[data-row-id="a"] [data-column-id="name"]').textContent.startsWith('Alpha'), true)
   } finally { dispose() }
+})
+
+test('a function written in the template is read anew at every render and takes nothing from an open editor', async () => {
+  const written = []
+  const suffix = ref('!')
+  const host = document.createElement('div')
+  document.body.append(host)
+  let grid
+  const app = createApp({ setup() {
+    grid = useDataGrid({ source: (request) => response(request, leaves()), commitValue: async (request) => { written.push(request.changes[0].value) } })
+    const DataGrid = createDataGridComponents(grid)
+    return () => { const end = suffix.value; return h(DataGrid.Provider, null, { default: () => h(DataGrid.Root, null, { default: () => h(DataGrid.Body, null, {
+      default: ({ row }) => h(DataGrid.Cell, { column: 'name' }, { default: () => h(DataGrid.Editor, {
+        column: 'name', asChild: true, parseValue: (value) => ({ ok: true, value: `${value}${end}` }),
+      }, { default: () => h('input', { type: 'text' }) }) }),
+    }) }) }) }
+  } })
+  app.mount(host)
+  try {
+    await waitFor(() => grid.status.value, 'ready')
+    await nextTick()
+    const cell = host.querySelector('[data-row-id="a"] [data-column-id="name"]')
+    const input = cell.querySelector('input')
+    const press = async (target, name) => { target.dispatchEvent(key({ key: name })); await nextTick(); await sleep(0) }
+    const type = async (value) => { input.value = value; input.dispatchEvent(new browserWindow.Event('input', { bubbles: true })); await nextTick() }
+    cell.focus()
+    await press(cell, 'Enter')
+    await type('typed')
+    suffix.value = '?'
+    await nextTick()
+    assert.deepEqual([grid.snapshot.value.edit.kind, input.value], ['editing', 'typed'], 'a render leaves the edit open')
+    await press(input, 'Escape')
+    assert.equal(grid.snapshot.value.edit.kind, 'navigation')
+    await press(cell, 'Enter')
+    assert.equal(input.value, 'Alpha', 'the text that was cancelled is gone')
+    await type('Beta')
+    await press(input, 'Enter')
+    await waitFor(() => written.length, 1)
+    assert.deepEqual(written, ['Beta?'], 'the latest function reads the text')
+  } finally { app.unmount(); host.remove() }
 })
 
 test('a Vue grid shows an optimistic value while the commit is pending and the exact accepted value after it fails', async () => {

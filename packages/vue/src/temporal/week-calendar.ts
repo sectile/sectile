@@ -16,7 +16,7 @@ import {
   type PickerPartProps,
   type PickerRootSlotProps,
 } from './picker.js'
-import { weekPickerCapability } from './capabilities/week-picker.capability.js'
+import { weekCalendarCapability } from './capabilities/week-calendar.capability.js'
 
 export interface WeekCalendarRootProps {
   /** The first day of the selected week. */
@@ -36,10 +36,9 @@ export interface WeekCalendarRootProps {
 export type WeekCalendarRootSlotProps = Omit<PickerRootSlotProps<DateValue | null>, 'open' | 'years'>
 
 /** An always-presented day calendar that selects whole weeks; its value is the first day of the week. */
-export const WeekCalendarRoot = /* @__PURE__ */ createPickerRoot(weekPickerCapability, 'SectileWeekCalendarRoot', {
+export const WeekCalendarRoot = /* @__PURE__ */ createPickerRoot(weekCalendarCapability, 'SectileWeekCalendarRoot', {
   scope: 'week-calendar',
   defaultView: 'month',
-  weekSelection: true,
 }) as unknown as DefineSetupFnComponent<WeekCalendarRootProps, {
   'update:modelValue': (value: DateValue | null) => boolean
   'update:highlightedValue': (value: DateValue) => boolean

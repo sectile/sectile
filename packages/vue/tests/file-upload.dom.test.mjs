@@ -44,7 +44,7 @@ test('Vue upload is lazy, shallow and preserves original file/receipt identity w
     assert.equal(f.api.snapshot.value.state.receipt, receipt); assert.equal(isReactive(receipt), false); assert.equal(f.tasks[0].disposed, 1); assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
-test('file and adapter ref replacement retires the old native attempt before admitting a new logical owner', async () => {
+test('another file retires the attempt, and another adapter serves the attempts that start after it', async () => {
   const f = fixture()
   try {
     await settle(); f.api.start(); const first = f.requests[0]; f.source.value = file('replacement.txt'); await settle()
@@ -52,8 +52,10 @@ test('file and adapter ref replacement retires the old native attempt before adm
     f.tasks[0].resolve('old file'); await settle(); assert.equal(f.api.snapshot.value.state.status, 'queued')
     f.api.start(); assert.equal(f.requests[1].file, f.source.value)
     f.adapter.value = request => ({ result: Promise.resolve({ alternate: request.file.name }) }); await settle()
-    assert.equal(f.requests[1].signal.aborted, true); assert.equal(f.tasks[1].disposed, 1); assert.equal(f.api.snapshot.value.state.status, 'queued')
-    f.api.start(); await settle(); assert.deepEqual(f.api.snapshot.value.state.receipt, { alternate: 'replacement.txt' }); assert.deepEqual(f.errors, [])
+    assert.equal(f.requests[1].signal.aborted, false); assert.equal(f.tasks[1].disposed, 0); assert.equal(f.api.snapshot.value.state.status, 'uploading')
+    f.tasks[1].resolve('receipt'); await settle(); assert.equal(f.api.snapshot.value.state.receipt, 'receipt')
+    f.api.reset(); f.api.start(); await settle(); assert.deepEqual(f.api.snapshot.value.state.receipt, { alternate: 'replacement.txt' }); assert.deepEqual(f.errors, [])
+    f.api.reset(); f.adapter.value = undefined; await settle(); assert.equal(f.api.error.value.code, 'dom.file-upload-invalid'); assert.equal(f.api.ready.value, false)
   } finally { f.close() }
 })
 test('HostActive, explicit activity and KeepAlive cancel running work without automatic restart or lost acknowledged receipts', async () => {

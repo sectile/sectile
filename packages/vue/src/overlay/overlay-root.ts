@@ -71,6 +71,28 @@ export interface PopupConnection {
   disconnect(): void
 }
 
+type PopupLayerOperation =
+  | 'getActive' | 'suspend' | 'resume' | 'getSnapshot' | 'getLayerOrder' | 'subscribeLayerPresentation' | 'completeLayerExit'
+  | 'syncLayerHost' | 'syncLayerParent' | 'syncDismissal' | 'prepareMove' | 'completeMove'
+
+/** What the overlay root asks of every popup alike, for a family that answers the rest in a way of its own. */
+export function relayPopupLayer(connection: Pick<PopupConnection, PopupLayerOperation>): Pick<PopupConnection, PopupLayerOperation> {
+  return {
+    getActive: () => connection.getActive(),
+    suspend: () => { connection.suspend() },
+    resume: () => { connection.resume() },
+    getSnapshot: () => connection.getSnapshot(),
+    getLayerOrder: () => connection.getLayerOrder(),
+    subscribeLayerPresentation: (listener) => connection.subscribeLayerPresentation(listener),
+    completeLayerExit: (generation) => connection.completeLayerExit(generation),
+    syncLayerHost: (host) => connection.syncLayerHost(host),
+    syncLayerParent: (parent) => connection.syncLayerParent(parent),
+    syncDismissal: (dismissal) => connection.syncDismissal(dismissal),
+    prepareMove: () => { connection.prepareMove() },
+    completeMove: (restoreFocus) => { connection.completeMove(restoreFocus) },
+  }
+}
+
 export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly openDelay?: number
   readonly closeDelay?: number

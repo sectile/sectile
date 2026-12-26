@@ -1,63 +1,85 @@
 /**
- * The surface of a picker that opens from its field, on the overlay root the other fields with a popup use. A picker
- * receives it as a value, so that a calendar that is part of the page carries none of it.
+ * The surface of a picker that opens from its field, on the overlay root that every popup uses. A picker receives it as a
+ * value, so that a calendar that is part of the page carries none of it.
  */
-import { readPopupOpenIntent } from '@sectile/dom/dialog'
-import type { PickerPopupLayer } from '@sectile/dom/temporal/date-picker'
+import { watch } from 'vue'
+import { okResult } from '@sectile/core/result'
+import { holdsFocus } from '@sectile/dom/interaction'
+import { createElementRegistry } from '../../internal/element-connection.js'
 import { anchoredPopupProps } from '../../internal/position-options.js'
-import { overlayTriggerCause, useOverlayContent, type OverlayRootEmit, type OverlayRootProps } from '../../overlay/overlay-root.js'
+import {
+  relayPopupLayer, useOverlayContent, useOverlayRoot,
+  type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
+} from '../../overlay/overlay-root.js'
 import { choicePopupEmits } from '../../overlay/popup-choice.js'
 import { createSheet, sheetProps } from '../../overlay/sheet.js'
-import { useEditableChoicePopup, type EditableChoicePopup } from '../../overlay/popup-editable.js'
-import type { PickerCapabilityConnection } from '../temporal.capability.js'
-import type { PickerSurface, PickerSurfaceFamily } from './picker-surface.js'
+import type { PickerConnection, PickerPopupConnection } from '../temporal.capability.js'
+import { bindCell, freeCell, type PickerCellPlace, type PickerSurface, type PickerSurfaceFamily } from './picker-surface.js'
 
-type PickerPopupConnection = PickerCapabilityConnection & PickerPopupLayer
-
-function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, emit: OverlayRootEmit): PickerSurface {
-  // Options can change in the render that opens the popup; the connection made for them focuses the grid instead.
-  // The connection it replaces no longer learns that a controlled popup opened, so it hands the request over at once.
-  let focusGrid = false
-  const takeFocusRequest = (connection: PickerPopupConnection | undefined): void => {
-    if (connection?.takeFocusRequest() === true) focusGrid = true
+function usePickerPopup(
+  { scope, disabled, controller, connect, passOpen, takeOpen }: PickerSurfaceFamily, props: OverlayRootProps, emit: OverlayRootEmit,
+): PickerSurface {
+  let owner: PickerPopupConnection | undefined
+  // The connection that was replaced had still to focus the cell where the person is.
+  let pendingFocus = false
+  // Whether the popup has shown already. The next connection takes the focus only in one that opens now, and a page that
+  // starts with an open popup keeps its focus.
+  let shown = props.open ?? props.defaultOpen === true
+  const create = (options: PopupFactoryOptions): PopupConnection | undefined => {
+    const {
+      root, trigger, list: grid, open: _open, defaultOpen: _defaultOpen, disabled: _disabled, onOpenChange: _change, onOpenChangeRequest: _request,
+      onAnchorPositioned: _positioned, onUpdate, ...popup
+    } = options
+    if (connect === undefined || trigger === undefined || grid === undefined) return undefined
+    const connection = connect({
+      ...popup, controller: controller(), root, trigger, grid,
+      // A connection also reports its own release, which says nothing about the root.
+      onUpdate: () => { if (owner !== undefined) onUpdate() },
+    })
+    const release = (): void => {
+      owner = undefined
+      pendingFocus = connection.takeFocusRequest()
+      shown = context.open.value
+      connection.disconnect()
+    }
+    owner = connection
+    const focus = pendingFocus || (context.open.value && !shown)
+    pendingFocus = false
+    try {
+      cells.refresh()
+      if (focus) connection.focusCurrent()
+    } catch (error) {
+      // The root never sees a connection that could not be shown.
+      release()
+      throw error
+    }
+    return {
+      ...relayPopupLayer(connection),
+      syncPosition: (position) => { connection.syncPosition(position) },
+      syncPlacement: (placement, presented) => connection.syncPlacement(placement, presented),
+      syncControlledValue: () => {
+        passOpen()
+        return okResult(undefined)
+      },
+      handleEvent: (event, cause) => connection.handleEvent(event, cause),
+      refresh: () => { connection.refresh() },
+      holdsFocus: () => holdsFocus(root),
+      focusCurrent: () => { connection.focusCurrent() },
+      disconnect: release,
+    }
   }
-  const popup: EditableChoicePopup<PickerPopupConnection> = useEditableChoicePopup<PickerPopupConnection>({
-    scope: family.scope, disabled: family.disabled, sheet: createSheet,
-    prepare: () => {
-      takeFocusRequest(popup.connection())
-      family.prepare()
-    },
-    retire: (connection) => {
-      takeFocusRequest(connection)
-      family.retire(connection)
-    },
-    connect: () => family.connect({
-      manageVisibility: false,
-      ...(props.open === undefined ? { defaultOpen: popup.context.open.value } : { open: props.open }),
-      onOpenChangeRequest: popup.overlay.openChange.request,
-      onOpenChange: popup.overlay.openChange.change,
-      onUpdate: popup.update,
-    }) as PickerPopupConnection | undefined,
-    attach: (connection, { trigger, list: grid, ...parts }, options) => {
-      if (trigger === undefined || grid === undefined) return false
-      connection.setPopup({ ...parts, trigger, grid }, { ...options, focusGrid })
-      focusGrid = false
-      return true
-    },
-    detach: (connection) => { connection.setPopup(null) },
-    render: (connection) => { connection.refresh() },
-    syncOpen: (connection, open) => family.syncOpen(connection, open),
-    publish: (connection) => { family.publish(connection) },
-  }, props, emit)
-  const { context } = popup
+  const overlay = useOverlayRoot({ scope, triggerMode: 'click', positioned: true, disabled, sheet: createSheet, create }, props, emit)
+  const { context } = overlay
+  const cells = createElementRegistry<PickerConnection, PickerCellPlace>(() => owner, bindCell, freeCell)
+  watch(context.open, (open) => {
+    if (!open) shown = pendingFocus = false
+    takeOpen(open)
+  }, { flush: 'sync' })
   return {
-    active: context.active, open: context.open, overlay: context,
-    connection: popup.connection, attached: popup.attached, stale: popup.stale,
-    rebuild: popup.rebuild, rebindInputs: popup.rebuild, setEditing: popup.setEditing, reset: popup.reset,
-    register: (part, element) => {
-      // The Content registers through its overlay part.
-      if (part !== 'content') context.registerElement(part === 'grid' ? 'list' : part, element)
-    },
+    active: context.active, open: context.open, overlay, cells,
+    connection: () => owner,
+    // The Content registers through its overlay part.
+    register: (part, element) => { context.registerElement(part === 'grid' ? 'list' : part, element) },
     useContent: () => {
       const { mounted, elementRef, attributes } = useOverlayContent(context)
       return {
@@ -67,10 +89,15 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
       }
     },
     toggle: (event) => {
-      if (readPopupOpenIntent(event) === null || popup.attached() || !context.active.value) return
-      popup.connection()?.handleEvent('toggle', { ...overlayTriggerCause(event), reason: 'trigger' })
+      if (!context.active.value) return
+      if (context.open.value) context.deactivateTrigger(event)
+      else context.activateTrigger(event)
     },
-    requestClose: popup.requestClose,
+    reset: (open) => {
+      shown = open
+      overlay.resetOpen(open)
+    },
+    requestClose: overlay.requestClose,
   }
 }
 

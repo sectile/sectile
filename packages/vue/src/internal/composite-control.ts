@@ -9,8 +9,8 @@ import { useNextTickTask } from './scheduled-task.js'
 
 interface HostedControl<State, Configuration, Values> {
   getSnapshot(): RevisionSnapshot<State>
-  syncControlledValues(values: Values): Result<RevisionSnapshot<State>>
-  configure(configuration: Configuration, values?: Values): Result<RevisionSnapshot<State>>
+  syncControlledValues(values: Values): Result<RevisionSnapshot<State>, string>
+  configure(configuration: Configuration, values?: Values): Result<RevisionSnapshot<State>, string>
 }
 
 interface FollowedControl<State, Configuration, Values> extends HostedControl<State, Configuration, Values> {
@@ -277,7 +277,7 @@ export function useOwnedControl<
   /** What the control took from its owner last. */
   let held = first.filter(isOwned)
   const give = (
-    next: Configuration, given: Given, step: (target: Controller | Connection, values: Partial<Values>) => Result<RevisionSnapshot<State>>,
+    next: Configuration, given: Given, step: (target: Controller | Connection, values: Partial<Values>) => Result<RevisionSnapshot<State>, string>,
   ): void => {
     arriving = next
     try {

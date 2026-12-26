@@ -135,24 +135,26 @@ test('date-time picker formats share literals and reject precision loss before r
     assert.equal(rangeDisplay.value, combined.value)
     value.value = { ...start, time: { ...start.time, second: 12 } }
     await settle()
+    assert.deepEqual(errors, [])
     combined.focus()
     format.value = undefined
     await settle()
-    assert.deepEqual(errors, [])
+    // A person in the field does not put off what the application is told.
+    assert.equal(errors.length, 1)
     combined.blur()
     await new Promise(resolve => setTimeout(resolve, 0))
     await settle()
     assert.equal(host.querySelector('#combined'), combined)
     assert.equal(combined.value, '18/08/2026 @ 09·30·12')
-    assert.equal(errors[0]?.code, 'time-field-format-precision-loss')
+    assert.equal(errors[0]?.cause?.code, 'time-field-format-precision-loss')
     value.value = { ...start, time: { ...start.time, second: 12, millisecond: 1 } }
     await settle()
     assert.equal(combined.value, '18/08/2026 @ 09·30·12')
-    assert.equal(errors[1]?.code, 'time-field-format-precision-loss')
+    assert.equal(errors[1]?.cause?.code, 'time-field-format-precision-loss')
     precision.value = 'millisecond'
     await settle()
     assert.equal(host.querySelector('#combined'), combined)
-    assert.equal(combined.value, '2026-08-18T09:30:12.000')
+    assert.equal(combined.value, '2026-08-18T09:30:12.001')
   } finally { app.unmount(); host.remove() }
 })
 
@@ -714,7 +716,7 @@ test('all picker capabilities suspend cached Portal presentation and retain chil
     const Root = parts[`${prefix}Root`], Content = parts[`${prefix}Content`], Grid = parts[`${prefix}Grid`], Trigger = parts[`${prefix}Trigger`]
     const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
     const shown = shallowRef(true), highlighted = shallowRef({ year: 2026, month: 8, day: 18 })
-    const civil = { year: 2026, month: 8, day: 18 }, timed = { date: civil, time: { hour: 9, minute: 30 } }
+    const civil = { year: 2026, month: 8, day: 18 }, timed = { date: civil, time: { hour: 9, minute: 30, second: 0, millisecond: 0 } }
     const value = shallowRef(file.includes('date-time') ? file.includes('range') ? { start: timed, end: timed } : timed
       : file.includes('range') ? { start: civil, end: civil } : civil)
     const requests = []; let state, contentState, constructed = 0
@@ -756,7 +758,12 @@ test('all picker capabilities suspend cached Portal presentation and retain chil
         shown.value = true; await drain(); assert.equal(panel.hidden, false, prefix); assert.equal(panel.inert, false)
         assert.equal(nested.hidden, false); assertOrder(inline ? 1 : 2)
         if (!inline) assert.equal(contentState.presentation.phase, 'active')
-        assert.deepEqual(state.value, value.value); assert.deepEqual(state.highlightedValue, highlighted.value)
+        // A month or a year is named by its first day, whichever day of it the application gives.
+        const first = file.startsWith('month') ? { day: 1 } : file.startsWith('year') ? { month: 1, day: 1 } : {}
+        const held = value.value.start === undefined || file.includes('date-time') ? { ...value.value, ...first }
+          : { start: { ...civil, ...first }, end: { ...civil, ...first } }
+        assert.deepEqual(state.value, held); assert.deepEqual(state.highlightedValue, highlighted.value)
+        for (const rows of ['dates', 'months', 'years']) assert.equal(contentState[rows], state[rows])
         assert.equal(panel.querySelector('[data-retained-picker]'), retained); assert.equal(retained.value, 'Retained'); assert.equal(constructed, 1)
         assert.deepEqual(requests, [])
       }
@@ -1420,8 +1427,8 @@ test('Vue calendar reprojects cells after month navigation', async () => {
   host.querySelector('[data-part="next-month"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   await settle()
 
-  assert.equal(host.querySelector('[data-calendar-id="2026-09-30"]')?.getAttribute('tabindex'), '0')
-  assert.equal(host.querySelector('[data-calendar-id="2026-08-24"]'), null)
+  assert.equal(host.querySelector('[data-sectile-picker-date="2026-09-30"]')?.getAttribute('tabindex'), '0')
+  assert.equal(host.querySelector('[data-sectile-picker-date="2026-08-24"]'), null)
 
   app.unmount()
   host.remove()
@@ -1454,7 +1461,7 @@ test('Vue calendar can browse past an unavailable month and disable exhausted co
     assert.equal(button.disabled, false)
     button.click()
     await settle()
-    assert.equal(host.querySelector('[data-calendar-id="2026-06-01"]')?.getAttribute('tabindex'), '0')
+    assert.equal(host.querySelector('[data-sectile-picker-date="2026-06-01"]')?.getAttribute('tabindex'), '0')
     assert.equal(button.disabled, true)
     assert.deepEqual(updates, [])
   } finally {

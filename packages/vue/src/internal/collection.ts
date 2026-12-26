@@ -47,9 +47,9 @@ export function keepIDs(previous: readonly string[] | undefined, next: readonly 
   return previous !== undefined && sameIDs(previous, next) ? previous : Object.freeze([...next])
 }
 
-/** The value of a result that only a mistake of the application can refuse. */
+/** The value of a result that only a mistake of the application can refuse. The cause of the error has its code. */
 export function expect<Value>(result: Result<Value, string>): Value {
-  if (!result.ok) throw new TypeError(result.error.message)
+  if (!result.ok) throw new TypeError(result.error.message, { cause: result.error })
   return result.value
 }
 

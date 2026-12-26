@@ -1,27 +1,11 @@
-import { createDateRangePicker } from '@sectile/dom/temporal/date-range-picker'
-import { formatDateValue, getDateFieldPlaceholder, type DateRange, type DateValue } from '@sectile/dom/temporal/date-field'
-import { formatDateFieldValue } from '@sectile/temporal/date-field'
-import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../temporal.capability.js'
+import { connectDateRangePicker, createDateRangePickerController } from '@sectile/dom/temporal/date-range-picker'
+import type { DateFieldFormat } from '@sectile/temporal/date-field'
+import { definePickerFamilyCapability } from '../temporal.capability.js'
+import { useDateStyle } from '../internal/editing-format.js'
+import { connectRangeInputs, typedRangeInputs } from '../internal/picker-inputs.js'
 
-export const dateRangePickerCapability = definePickerFamilyCapability({
-  kind: 'date-range' as const,
-  connect: (options) => createDateRangePicker(options as never),
-  presentation: (formatter, explicit) => {
-    const format = explicit ?? formatter.dateFieldFormat()
-    const attributes = { placeholder: getDateFieldPlaceholder(format), inputmode: 'numeric' as const }
-    return { options: { format }, attributes: { 'start-input': attributes, 'end-input': attributes },
-      formatInput: (part, value) => formatDateFieldValue(part.startsWith('start') ? (value as DateRange).start : (value as DateRange).end, format) }
-  },
-  formatInput: (granularity, part, value) => {
-    const range = value as DateRange
-    return formatPeriod(part.startsWith('start') ? range.start : range.end, granularity)
-  },
+export const dateRangePickerCapability = /* @__PURE__ */ definePickerFamilyCapability({
+  kind: 'date-range' as const, create: createDateRangePickerController, connect: connectDateRangePicker,
+  fields: typedRangeInputs, connectRange: connectRangeInputs,
+  useStyle: (props) => useDateStyle(props as { readonly format?: DateFieldFormat | undefined }),
 })
-
-function formatPeriod(value: DateValue, granularity: PickerCapabilityGranularity): string {
-  return granularity === 'year'
-    ? String(value.year).padStart(4, '0')
-    : granularity === 'month'
-      ? `${String(value.year).padStart(4, '0')}-${String(value.month).padStart(2, '0')}`
-      : formatDateValue(value)
-}

@@ -7,13 +7,17 @@ import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import { createComponentHandle, type ComponentHandle } from '../component-handle.js'
 import { useHostActive } from '../host-provider.js'
 import { useConnectionLifetime } from '../internal/connection-lifetime.js'
+import { currentAdapter, sameAdapter } from './file-upload/adapter.js'
 
 export * from './file-upload/group.js'
 
 export type { FileUploadAdapter, FileUploadConnection, FileUploadHostErrorCode, FileUploadProgressInput, FileUploadRequest, FileUploadSnapshot, FileUploadTask } from '@sectile/dom/form/file-upload'
 export interface UseFileUploadOptions<T extends FileMetadata, Receipt = unknown> {
   readonly file: MaybeRefOrGetter<T>
-  /** Functions are adapters, never getters; use a ref for reactive replacement. */
+  /**
+   * Functions are adapters, never getters; use a ref for reactive replacement. A file that starts takes the adapter of
+   * that moment, and one that is under way keeps its own.
+   */
   readonly adapter: FileUploadAdapter<NoInfer<T>, Receipt> | Readonly<Ref<FileUploadAdapter<NoInfer<T>, Receipt>>>
   readonly active?: MaybeRefOrGetter<boolean>
   /** Starts the upload after render whenever it is ready and queued, including after `reset()`. */
@@ -73,12 +77,12 @@ export function useFileUpload<T extends FileMetadata, Receipt = unknown>(options
   type Input = readonly [T | undefined, FileUploadAdapter<T, Receipt> | undefined]
   useConnectionLifetime<Input>({
     read: () => [fileSource === undefined ? undefined : toValue(fileSource), unref(adapterSource)] as const,
-    equal: (a, b) => a[0] === b[0] && a[1] === b[1],
+    equal: (a, b) => a[0] === b[0] && sameAdapter(a[1], b[1]),
     disconnect: release,
     connect([file, adapter]) {
       if (!alive) return
       const token = {}; epoch = token
-      const result = tryCreateFileUpload<T, Receipt>({ file: file!, adapter: adapter!,
+      const result = tryCreateFileUpload<T, Receipt>({ file: file!, adapter: currentAdapter(adapter!, () => unref(adapterSource)),
         ...(cleanupError === undefined ? {} : { onCleanupError: cleanupError }),
         onUpdate() { if (alive && epoch === token && control.native) snapshot.value = control.native.getSnapshot() },
       })

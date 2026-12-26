@@ -41,7 +41,7 @@ const numberList: VirtualListPublicProps<NumberValue, number> = {
   sizePolicy: { kind: 'fixed', extent: 24 },
   scrollport: 'document',
 }
-numberList.getID(numberItems[0]!, 0) satisfies number
+numberList.getID(numberItems[0]!) satisfies number
 numberList.sizePolicy satisfies VirtualSizePolicy<NumberValue>
 
 const stringList: VirtualListPublicProps<StringValue, string> = {
@@ -50,7 +50,7 @@ const stringList: VirtualListPublicProps<StringValue, string> = {
   sizePolicy: { kind: 'estimated', estimate: 24 },
   deferInitialLayout: true,
 }
-stringList.getID(stringItems[0]!, 0) satisfies string
+stringList.getID(stringItems[0]!) satisfies string
 stringList.sizePolicy satisfies VirtualSizePolicy<StringValue>
 
 const measuredList: VirtualListPublicProps<NumberValue, number> = {

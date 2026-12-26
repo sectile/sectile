@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { createTestWindow } from './happy-dom.mjs'
 const window = createTestWindow()
 Object.assign(globalThis, { window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, SVGElement: window.SVGElement })
-const { createApp, h, KeepAlive, nextTick, shallowRef, effectScope, watch, isReactive } = await import('vue')
+const { createApp, h, KeepAlive, nextTick, shallowReactive, shallowRef, effectScope, watch, isReactive } = await import('vue')
 const { useFileUploadGroup } = await import('../.verification-dist/form/file-upload.js')
 const { provideHostActive } = await import('../.verification-dist/host-provider.js')
 const settle = async () => { for (let n = 0; n < 6; n++) await nextTick() }
@@ -73,15 +73,33 @@ test('reactive membership keeps acknowledged/live identities and rejected member
     assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
-test('concurrency changes are admitted by the native owner and adapter replacement retires the previous lifetime', async () => {
+test('concurrency changes are admitted by the native owner and another adapter leaves files under way and done alone', async () => {
   const f = fixture()
   try {
     await settle(); f.api.start(); f.concurrency.value = 1; await settle(); assert.equal(f.api.error.value.code, 'dom.file-upload-concurrency-active'); assert.equal(f.api.snapshot.value.state.concurrency, 2)
     f.concurrency.value = 3; await settle(); assert.equal(f.api.error.value, undefined); assert.equal(f.requests.length, 3)
+    f.tasks[1].resolve('done'); await settle()
     f.adapter.value = request => ({ result: Promise.resolve({ name: request.file.name }) }); await settle()
-    assert.ok(f.requests.every(request => request.signal.aborted)); assert.ok(f.tasks.every(task => task.disposed === 1)); assert.equal(f.api.snapshot.value.state.counts.queued, 3)
-    f.api.start([0]); await settle(); assert.equal(f.first.value.state.receipt.name, '0.txt'); assert.deepEqual(f.errors, [])
+    assert.deepEqual(f.requests.map(request => request.signal.aborted), [false, false, false])
+    assert.deepEqual([f.api.snapshot.value.state.counts.uploading, f.api.snapshot.value.state.counts.succeeded], [2, 1])
+    f.api.reset([0]); f.api.start([0]); await settle(); assert.equal(f.first.value.state.receipt.name, '0.txt'); assert.equal(f.api.getItem(1).state.receipt, 'done'); assert.deepEqual(f.errors, [])
   } finally { f.close() }
+})
+test('a list changed in place is seen like a replaced one, and an equal copy changes nothing', async () => {
+  const files = items(3), source = shallowReactive([...files.slice(0, 2)]), requests = [], host = document.createElement('div')
+  let api
+  const app = createApp({ setup() {
+    api = useFileUploadGroup({ items: () => source, adapter: request => { requests.push(request); return { result: new Promise(() => {}) } } })
+    return () => null
+  } })
+  app.mount(host)
+  try {
+    await settle(); api.start(); assert.equal(requests.length, 2)
+    source.push(files[2]); await settle(); assert.deepEqual(api.snapshot.value.state.ids, [0, 1, 2])
+    source.splice(0, 1); await settle(); assert.deepEqual(api.snapshot.value.state.ids, [1, 2]); assert.deepEqual(requests.map(request => request.signal.aborted), [true, false])
+    const before = api.snapshot.value; source.splice(0, 2, { ...source[0] }, { ...source[1] }); await settle(); assert.equal(api.snapshot.value, before)
+    source.push(source[0]); await settle(); assert.equal(api.error.value.code, 'duplicate-id'); source.pop(); await settle(); assert.equal(api.error.value, undefined)
+  } finally { app.unmount() }
 })
 test('membership and concurrency admission errors survive independent corrections', async () => {
   const f = fixture()
@@ -124,13 +142,14 @@ test('synchronous row-triggered activity changes retire work after the native pu
     f.requests[0].reportProgress({ loaded: 1 }); await settle(); stop(); assert.equal(f.requests[0].signal.aborted, true); assert.equal(f.api.snapshot.value.state.active, 0); assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
-test('adapter replacement during row publication cannot republish a retired generation to another observer', async () => {
+test('an adapter withdrawn during row publication cannot republish a retired generation to another observer', async () => {
   const f = fixture(); const scope = effectScope(); let duplicate
   try {
     await settle(); scope.run(() => { duplicate = f.api.useItem(0) }); f.api.start([0])
-    const stop = watch(f.first, item => { if (item?.state.loaded) f.adapter.value = () => ({ result: Promise.resolve('new') }) }, { flush: 'sync' })
+    const stop = watch(f.first, item => { if (item?.state.loaded) f.adapter.value = undefined }, { flush: 'sync' })
     f.requests[0].reportProgress({ loaded: 1 }); assert.equal(f.requests[0].signal.aborted, true)
     assert.equal(f.first.value, undefined); assert.equal(duplicate.value, undefined); assert.equal(f.api.ready.value, false)
+    f.adapter.value = () => ({ result: Promise.resolve('new') })
     await settle(); stop(); assert.equal(duplicate.value.state.status, 'queued'); assert.equal(f.first.value.state.status, 'queued'); assert.deepEqual(f.errors, [])
   } finally { scope.stop(); f.close() }
 })

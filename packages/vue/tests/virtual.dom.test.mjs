@@ -787,7 +787,7 @@ test('VirtualList measures only changed or newly rendered identities after keyed
     await settle()
     assert.equal(itemReads, 0)
     assert.equal(list.value.state.domain, domain)
-    assert.deepEqual(list.value.state.extents.extentAt(0), { kind: 'unknown', fallback: 20 })
+    assert.deepEqual(list.value.state.extents.extentAt(0), { kind: 'exact', value: 20 }, 'a measured size stays until it is measured again')
     FakeResizeObserver.notify(host.querySelector('[data-id="row-0"]'))
     list.value.flush()
     await settle()
@@ -1820,7 +1820,7 @@ test('declarative virtual collections resolve only the changed keyed window', as
     items.value = [{ id: 'inserted', x: 0, y: 0 }, ...source]
     await settle()
     assert.deepEqual(keyCalls, { list: 1, grid: 1, masonry: 1, spatial: 1 })
-    assert.equal(rectCalls, 1)
+    assert.equal(rectCalls, 1_001, 'the rectangle may depend on the index, which changed for every later item')
 
     Object.keys(keyCalls).forEach((scope) => { keyCalls[scope] = 0 })
     rectCalls = 0
@@ -1835,6 +1835,77 @@ test('declarative virtual collections resolve only the changed keyed window', as
   } finally {
     app.unmount()
     host.remove()
+  }
+})
+
+test('VirtualSpatial places later items as their new index says after an insertion and a removal', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const items = shallowRef(['a', 'b', 'c', 'd'])
+  const spatial = ref()
+  const getRect = (_value, index) => ({ x: 0, y: index * 20, width: 50, height: 20 })
+  const app = createApp({
+    render: () => h(VirtualSpatial, {
+      ref: spatial, items: items.value, getID: (value) => value, getRect, sizeOwnership: 'declared',
+      initialViewport: { x: 0, y: 0, width: 50, height: 200 },
+    }, { item: ({ id }) => id }),
+  })
+  const tops = () => Object.fromEntries(spatial.value.state.items.toArray().map(({ id, rect }) => [id, rect.y]))
+  try {
+    app.mount(host)
+    await settle()
+    items.value = ['n', 'a', 'b', 'c', 'd']
+    await settle()
+    assert.deepEqual(tops(), { n: 0, a: 20, b: 40, c: 60, d: 80 })
+    items.value = ['b', 'c', 'd']
+    await settle()
+    assert.deepEqual(tops(), { b: 0, c: 20, d: 40 })
+  } finally {
+    app.unmount()
+    host.remove()
+  }
+})
+
+test('high-level virtual collections follow changes made while no scrollport is connected', async () => {
+  const layouts = [
+    [VirtualList, { sizePolicy: { kind: 'fixed', extent: 20 } }],
+    [VirtualList, { sizePolicy: { kind: 'estimated', estimate: (value) => value.size } }],
+    [VirtualGrid, { sizePolicy: { kind: 'estimated', estimate: (value) => value.size }, lanePolicy: { kind: 'fixed', count: 2 } }],
+    [VirtualMasonry, { sizePolicy: { kind: 'estimated', estimate: (value) => value.size }, lanePolicy: { kind: 'fixed', count: 2 } }],
+    [VirtualSpatial, { getRect: (value, index) => ({ x: 0, y: index * value.size, width: 40, height: value.size }), sizeOwnership: 'declared' }],
+  ]
+  for (const [component, options] of layouts) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const items = shallowRef(['a0', 'a1', 'a2'].map((id) => ({ id, size: 20 })))
+    const exposed = ref()
+    const errors = []
+    const app = createApp({
+      render: () => h(component, {
+        ref: exposed, items: items.value, getID: (value) => value.id, scrollport: null,
+        initialViewport: { x: 0, y: 0, width: 100, height: 100 }, onError: (error) => errors.push(error), ...options,
+      }, { item: ({ id, value }) => `${id}=${value.id}` }),
+    })
+    const texts = () => [...host.querySelectorAll('[data-part="item"]')].map((element) => element.textContent).sort()
+    try {
+      app.mount(host)
+      await settle()
+      assert.deepEqual(texts(), ['a0=a0', 'a1=a1', 'a2=a2'], component.name)
+      items.value = [{ id: 'b0', size: 20 }, { id: 'b1', size: 20 }]
+      await settle()
+      assert.deepEqual(texts(), ['b0=b0', 'b1=b1'], component.name)
+      items.value = [{ id: 'b0', size: 20 }, { id: 'b1', size: 30 }, { id: 'b2', size: 20 }]
+      await settle()
+      assert.deepEqual(texts(), ['b0=b0', 'b1=b1', 'b2=b2'], component.name)
+      items.value = []
+      await settle()
+      assert.deepEqual(texts(), [], component.name)
+      assert.deepEqual(errors, [])
+      assert.equal(exposed.value.flush().error.code, 'virtualizer-not-connected')
+    } finally {
+      app.unmount()
+      host.remove()
+    }
   }
 })
 
@@ -1970,29 +2041,36 @@ test('a replaced items array renders items again that were edited in place', asy
   }
 })
 
-test('useVirtualizer returns controlled not-connected results until both host elements mount', () => {
+test('useVirtualizer changes its state without a scrollport and cannot scroll or measure the page', () => {
   const scope = effectScope()
+  const state = shallowRef(Object.freeze({ value: 0, generation: 0 }))
+  const states = []
   let virtualizer
   scope.run(() => {
     virtualizer = useVirtualizer({
-      state: shallowRef(Object.freeze({ value: 0, generation: 0 })),
+      state,
+      onStateChange: (value) => states.push(value),
       strategy: createStrategy(1),
       initialViewport: Object.freeze({ x: 0, y: 0, width: 100, height: 80 }),
     })
   })
 
   try {
-    for (const result of [
-      virtualizer.flush(),
-      virtualizer.mutate(1),
-      virtualizer.measure([]),
-      virtualizer.scrollTo('missing'),
-    ]) {
+    const changed = virtualizer.mutate(1)
+    assert.equal(changed.ok, true)
+    assert.equal(state.value, changed.value.state)
+    assert.equal(virtualizer.plan.value.generation, state.value.generation, 'the initial plan follows')
+    assert.equal(virtualizer.measure([]).ok, true)
+    assert.equal(states[0], changed.value.state)
+    for (const result of [virtualizer.flush(), virtualizer.scrollTo('missing')]) {
       assert.equal(result.ok, false)
       assert.equal(result.error.code, 'virtualizer-not-connected')
     }
   } finally {
     scope.stop()
+  }
+  for (const result of [virtualizer.mutate(1), virtualizer.measure([])]) {
+    assert.equal(result.error.code, 'virtualizer-not-connected', 'a stopped virtualizer keeps its last state')
   }
 })
 

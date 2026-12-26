@@ -229,7 +229,7 @@ window.sectileProbe = {
     app = createApp({ render: () => h(TimePickerRoot, {
       precision: precision.value, defaultValue: { hour: 9, minute: 30, second: 1, millisecond: 125 }, ref: instance => { picker = instance },
     }, () => h(TimePickerInput, { id: 'time-precision' })) })
-    app.config.errorHandler = error => errors.push(error.code)
+    app.config.errorHandler = error => errors.push(error.cause.code)
     app.mount(host)
     this.timePrecisionInput = host.querySelector('#time-precision')
     await settle()

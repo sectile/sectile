@@ -1,58 +1,61 @@
+/** The root and the parts that all kinds of pickers and calendars share. What a kind adds to them is its capability. */
 import {
-  Fragment, computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated,
-  nextTick, provide, shallowReactive, shallowRef, ssrContextKey, watch, type AllowedComponentProps, type Component,
-  type ComponentCustomProps, type ComputedRef, type DefineSetupFnComponent, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
-  type VNodeProps, type ShallowRef,
+  Fragment, computed, defineComponent, h, inject, mergeProps, onMounted, onUpdated, provide, shallowReactive, shallowRef, ssrContextKey, watch,
+  type AllowedComponentProps, type Component, type ComponentCustomProps, type ComputedRef, type DefineSetupFnComponent, type InjectionKey,
+  type PropType, type Ref, type ShallowRef, type SlotsType, type VNodeChild, type VNodeProps,
 } from 'vue'
-import { getCalendarCellAttributes, getCalendarGridAttributes, getCalendarGridKey, type CalendarPolicies } from '@sectile/dom/temporal/calendar'
-import type { DatePickerOptions, CalendarMonthValue, CalendarViewMode, LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/temporal/date-picker'
+import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
+import { holdsFocus } from '@sectile/dom/interaction'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import {
+  getCalendarCellAttributes, getCalendarGridAttributes, type CalendarCellUnit, type CalendarPolicies,
+} from '@sectile/dom/temporal/calendar'
+import { formatDateValue, type DateFieldFormat, type DateRange, type DateValue } from '@sectile/dom/temporal/date-field'
+import type { CalendarMonthValue, CalendarViewMode, DatePickerOptions, PopupOpenChangeRequestDetails } from '@sectile/dom/temporal/date-picker'
 import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-picker'
+import type { DateTimeRange, DateTimeValue } from '@sectile/dom/temporal/date-time-field'
 import type { DateTimePickerOptions } from '@sectile/dom/temporal/date-time-picker'
 import type { DateTimeRangePickerOptions } from '@sectile/dom/temporal/date-time-range-picker'
-import { formatDateValue, parseDateValue, type DateFieldFormat, type DateRange, type DateValue } from '@sectile/dom/temporal/date-field'
-import type { DateTimeRange, DateTimeValue } from '@sectile/dom/temporal/date-time-field'
+import { prepareInputs } from '@sectile/dom/text'
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, findCalendarPeriodTarget, type CalendarPlace } from '@sectile/temporal/calendar'
+import { compareDateValues as compare } from '@sectile/temporal/date-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
-import { dateTimeCalendarPolicies, type DateTimeChoiceLimits, type DateTimePickerPolicies, type DateTimePickerState } from '@sectile/temporal/date-time-picker'
-import type { DateTimeRangePickerState } from '@sectile/temporal/date-time-range-picker'
+import type { TimeChoiceInterval } from '@sectile/temporal/date-time-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { unwrap } from '@sectile/core/result'
-import { createCalendarMonth, createCalendarWeek, createCalendarYear, findCalendarPeriodTarget, isCalendarPeriodAvailable, isCalendarValueAvailable, tryCreateDatePeriodRange, tryCreateDatePeriodStart } from '@sectile/temporal/calendar'
-import { compareDateValues as compare, createDateValue, daysInMonth, tryCreateDateValue } from '@sectile/temporal/date-field'
-import type { FormSubmissionRegistration } from '../form/control.js'
 import {
-  hiddenInputSubmissionCapabilities,
-  useCompositeFormControl,
-  useFormSubmissionProps,
-  useFormControlFlags,
-  useFormSubmissionDefaults,
-  useFormSubmissionMetadata,
-  visitFormComponents,
+  hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormSubmissionDefaults, useFormSubmissionMetadata, useFormSubmissionProps,
+  visitFormComponents, type FormControlParticipation, type FormSubmissionRegistration,
 } from '../form/control.js'
-import { visuallyHiddenInputStyle } from '../input/native-input.js'
-import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { useControlledStateInvariant } from '../internal/controlled-state.js'
-import { useNextTickTask } from '../internal/scheduled-task.js'
 import { HostPortal } from '../host-provider.js'
-import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import { visuallyHiddenInputStyle } from '../input/native-input.js'
+import { expect } from '../internal/collection.js'
+import { ownedValue, useOwnedControl, type OwnedControl, type OwnedValue } from '../internal/composite-control.js'
+import { useConnectedElement, useConnectedElements, useItemElement } from '../internal/element-connection.js'
 import { triggerDisabledAttributes } from '../internal/part-contract.js'
+import { useNextTickTask } from '../internal/scheduled-task.js'
 import { overlayTriggerAttributes, type OverlayContext, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
 import type { ChoicePopupRootExpose, ChoicePopupRootProps } from '../overlay/popup-choice.js'
-import { useTemporalReferenceDate, useTemporalEditingFormatter } from './temporal-provider.js'
-import type { PickerCapabilityConnection, PickerFamilyCapability } from './temporal.capability.js'
-import type { PickerPopupBinding } from './internal/picker-popup.js'
-import { useInlinePicker, type PickerSurface, type PickerSurfaceFamily } from './internal/picker-surface.js'
-import { swipeToDismiss } from '@sectile/dom/placement'
 import type { SheetRootProps, SheetRootSlotProps } from '../overlay/sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart, type PopupPartComponent } from '../overlay/surface-parts.js'
+import { Primitive, type PrimitiveAs } from '../primitive.js'
+import type { PickerPopupBinding } from './internal/picker-popup.js'
+import { useInlinePicker, type PickerCellPlace, type PickerSurface, type PickerSurfaceFamily } from './internal/picker-surface.js'
+import { useFieldConfiguration } from './internal/segment-field.js'
+import type {
+  PickerCalendarState, PickerConnection, PickerController, PickerEndpoint, PickerEvent, PickerFamilyCapability, PickerField, PickerInputPart,
+  PickerRangeInputs, PickerState, PickerValue,
+} from './temporal.capability.js'
+import { useTemporalReferenceDate } from './temporal-provider.js'
 export type {
   ChoicePopupOpenChangeRequestHandler as PickerOpenChangeRequestHandler, ChoicePopupRootExpose as PickerRootExpose,
 } from '../overlay/popup-choice.js'
 export type { SheetRootSlotProps } from '../overlay/sheet.js'
+export type { PickerInputPart, PickerValue } from './temporal.capability.js'
 
 export interface PickerPopupRootProps extends ChoicePopupRootProps, SheetRootProps {}
 
 export type PickerKind = 'calendar' | 'date' | 'date-range' | 'date-time' | 'date-time-range'
-export type PickerValue = DateValue | DateRange | DateTimeValue | DateTimeRange | null
 export type PickerValueFor<Kind extends PickerKind> =
   Kind extends 'calendar' | 'date' ? DateValue | null
     : Kind extends 'date-range' ? DateRange | null
@@ -64,12 +67,13 @@ export type PickerPoliciesFor<Kind extends PickerKind> =
       : Kind extends 'date-range' ? NonNullable<DateRangePickerOptions['policies']>
         : Kind extends 'date-time' ? NonNullable<DateTimePickerOptions['policies']>
           : NonNullable<DateTimeRangePickerOptions['policies']>
-export type PickerInputPart = 'input' | 'start-input' | 'end-input' | 'date-time-input' | 'date-input' | 'time-input' | 'start-date-time-input' | 'end-date-time-input' | 'start-date-input' | 'end-date-input' | 'start-time-input' | 'end-time-input'
 export type PickerNavigationUnit = 'week' | 'month' | 'year'
 export interface PickerYearValue { readonly year: number }
 export interface PickerRootSlotProps<Value extends PickerValue = PickerValue> { readonly value: Value; readonly highlightedValue: DateValue; readonly open: boolean; readonly dates: readonly (readonly DateValue[])[]; readonly months: readonly (readonly CalendarMonthValue[])[]; readonly years: readonly (readonly PickerYearValue[])[]; readonly view: { readonly year: number; readonly month: number }; readonly viewMode: CalendarViewMode; readonly disabled: boolean; readonly: boolean
   /** Shows the week, the month or the months of a year, as a view trigger does. */
   readonly setViewMode: (value: CalendarViewMode) => void
+  /** Shows a day, or a month or a year when less is named, and highlights the nearest day there that can be picked. */
+  readonly browseTo: (place: CalendarPlace) => void
 }
 export interface PickerContentSlotProps<Value extends PickerValue = PickerValue> extends PickerRootSlotProps<Value> {
   readonly presentation: DOMLayerPresentationSnapshot | undefined
@@ -77,10 +81,10 @@ export interface PickerContentSlotProps<Value extends PickerValue = PickerValue>
 export interface RangePickerRootSlotProps<Value extends DateRange | DateTimeRange | null> extends PickerRootSlotProps<Value> {
   readonly rangeAnchor: DateValue | null
 }
-/** The time a date-time picker holds, also before a day is chosen. It is null until the picker is mounted. */
-export interface DateTimePickerTimeSlotProps { readonly time: TimeValue | null }
-/** The times a date-time range picker holds, also before the days are chosen. They are null until the picker is mounted. */
-export interface DateTimeRangePickerTimeSlotProps { readonly startTime: TimeValue | null; readonly endTime: TimeValue | null }
+/** The time a date-time picker holds, also before a day is chosen. */
+export interface DateTimePickerTimeSlotProps { readonly time: TimeValue }
+/** The times a date-time range picker holds, also before the days are chosen. */
+export interface DateTimeRangePickerTimeSlotProps { readonly startTime: TimeValue; readonly endTime: TimeValue }
 export interface RangePickerContentSlotProps<Value extends DateRange | DateTimeRange | null> extends PickerContentSlotProps<Value> {
   readonly rangeAnchor: DateValue | null
 }
@@ -103,11 +107,8 @@ export interface PickerRootConfig {
   readonly scope?: string
   readonly granularity?: 'day' | 'month' | 'year'
   readonly defaultView?: CalendarViewMode
-  readonly yearPageSize?: number
   /** Declares an `inline` prop, so the same root is a popup picker or an always-presented calendar. */
   readonly inlinable?: boolean
-  /** A day grid that selects whole weeks: the value is the first day of a week and every day of a selected week is selected. */
-  readonly weekSelection?: boolean
   readonly formLayout?: { inspect(children: VNodeChild): number; includes(layout: number, part: PickerInputPart): boolean }
 }
 
@@ -145,6 +146,7 @@ interface ResolvedPickerRootProps<Kind extends PickerKind> {
   readonly referenceDate?: DateValue
   readonly defaultView: CalendarViewMode
   readonly browsePeriods?: boolean
+  readonly inline?: boolean
   readonly disabled: boolean
   readonly readonly: boolean
   readonly required: boolean
@@ -204,52 +206,70 @@ export interface PickerContentPartComponent<Kind extends PickerKind> {
   }
 }
 
-type PickerConnection = PickerCapabilityConnection
+/** What the control works with, apart from the values that change. */
+interface PickerConfiguration {
+  readonly disabled: boolean
+  readonly readOnly: boolean
+  readonly required: boolean
+  readonly label?: string
+  readonly policies?: object
+}
+
+interface PickerValues {
+  value: PickerValue
+  highlightedValue: DateValue
+  open: boolean
+}
+
+type PickerPart = 'anchor' | 'content' | 'grid' | 'trigger'
+
+/** An input that is rendered now. */
+interface ShownInput {
+  readonly element: HTMLInputElement
+  readonly field: PickerField
+  /** Lets a person only read this input. */
+  readonly readOnly: boolean
+  /** Writes its text anew. The inputs of a range have one connection together. */
+  readonly reconnect?: (() => void) | undefined
+}
+
+interface PickerTimeChoiceSource { readonly value: TimeValue | null; readonly interval: TimeChoiceInterval; readonly composing: boolean }
+
 interface Context {
   readonly kind: PickerKind
   readonly scope: string
-  readonly granularity: 'day' | 'month' | 'year'
   readonly surface: PickerSurface
-  readonly labelledBy: string | undefined
-  /** Root label; the DOM connection projects it on the grid and on root-labelled inputs. */
-  readonly label: string | undefined
-  /** Whether the highlighted date can be the grid's Tab entry, kept narrow so cells do not re-render through it. */
-  readonly highlightedAvailable: ComputedRef<boolean>
-  readonly formatInput: PickerFamilyCapability<PickerKind>['formatInput']
-  inputAttributes(part: string): Readonly<Record<string, string>> | undefined
+  readonly active: Readonly<Ref<boolean>>
   readonly state: ComputedRef<PickerRootSlotProps>
-  readonly rangeAnchor: Readonly<ShallowRef<DateValue | null>>
+  readonly rangeAnchor: ComputedRef<DateValue | null>
   readonly referenceDate: ComputedRef<DateValue>
-  readonly active: Readonly<ShallowRef<boolean>>
+  readonly configuration: Readonly<ShallowRef<PickerConfiguration>>
+  /** What the field around the picker says of it. */
+  readonly controlProps: FormControlParticipation['controlProps']
+  readonly message: FormControlMessages
+  /** The control. What is computed from it follows it. */
+  read(): PickerController
+  field(part: PickerInputPart): PickerField
   isSubmission(part: PickerInputPart): boolean
-  isEditable(part: PickerInputPart): boolean
-  readTimeChoices(endpoint?: 'start' | 'end'): PickerTimeChoiceSource
-  selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean
-  rebindInputs(): void
-  register(part: PickerInputPart | 'anchor' | 'content' | 'grid' | 'trigger', element?: HTMLElement): void
-  setInputFocused(part: PickerInputPart, focused: boolean): void
-  setInputComposing(part: PickerInputPart, composing: boolean): void
-  registerCell(element: HTMLElement, value: DateValue): void
+  register(part: PickerPart, node: unknown): void
+  showInput(part: PickerInputPart, input: ShownInput): void
+  hideInput(part: PickerInputPart, input: ShownInput): void
+  setComposing(part: PickerInputPart, composing: boolean): void
+  readTimeChoices(endpoint?: PickerEndpoint): PickerTimeChoiceSource
+  selectTime(value: TimeValue, endpoint?: PickerEndpoint): boolean
   move(unit: PickerNavigationUnit, direction: -1 | 1): void
   calendarPeriodAvailable(unit: PickerNavigationUnit, direction: -1 | 1): boolean
-  handleGridKey(event: KeyboardEvent): void
-  selectDate(value: DateValue): void
-  selectMonth(value: CalendarMonthValue): void
-  selectYear(value: PickerYearValue): void
-  dayAvailable(value: DateValue): boolean
   /** The policies of a day, which a date-time picker's own bounds also narrow. */
   policies(): CalendarPolicies | undefined
   gridHasFocus(): boolean
-  /** The ISO weekday a selected week starts on, or null when cells select single days. */
-  weekStartsOn(): 1 | 2 | 3 | 4 | 5 | 6 | 7 | null
-  periodAvailable(value: CalendarMonthValue | PickerYearValue): boolean
 }
-interface PickerTimeChoiceSource { readonly value: TimeValue | null; readonly limits: DateTimeChoiceLimits; readonly composing: boolean }
-const key = Symbol('SectileDatePickerRoot')
+const key: InjectionKey<Context> = Symbol('SectileDatePickerRoot')
 /** Provided to the cells of a list of months, where every day belongs to the month it stands in. */
 export const monthListKey: InjectionKey<boolean> = Symbol('SectilePickerMonthList')
-const noPendingPickerValue = Symbol('no-pending-picker-value')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
+const buttonProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } }
+const noRows: readonly never[] = Object.freeze([])
+const yearsOfPage = 12, yearsOfRow = 4
 
 type PopupPickerRootConfig = PickerRootConfig & { readonly popup: PickerPopupBinding }
 
@@ -259,24 +279,16 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig): PickerRootComponent<Kind>
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config?: PickerRootConfig): CalendarRootComponent<Kind>
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig = {}): CalendarRootComponent<Kind> | PickerRootComponent<Kind> {
-  const kind = capability.kind
-  const scope = config.scope ?? kind
-  const granularity = config.granularity ?? 'day'
-  const defaultView = config.defaultView ?? (granularity === 'day' ? 'month' : 'year')
-  const yearPageSize = config.yearPageSize ?? 12
-  const popup = config.popup
-  const fieldFirst = popup !== undefined
-  const weekSelection = config.weekSelection === true
-  const dateTimeFormat = config.dateTimeFormat === true
+  const { kind, connectRange, times } = capability
+  const { popup, formLayout, scope = kind, granularity = 'day', defaultView = granularity === 'day' ? 'month' : 'year' } = config
   // An always-presented calendar has no visible input to carry native validation.
   const compositeConstraint = popup === undefined || granularity !== 'day' || kind === 'calendar' || kind === 'date-range' || kind === 'date-time-range'
-  const selectionEventType = kind === 'calendar' || kind === 'date' || kind === 'date-range' ? 'select' : 'select-date'
   const component = defineComponent({
     __sectileFormLabelMode: 'labelledby',
     name, inheritAttrs: false,
     props: {
       ...(config.dateFormat === true ? { format: { type: Object as PropType<DateFieldFormat>, default: undefined } } : {}),
-      ...(dateTimeFormat ? {
+      ...(config.dateTimeFormat === true ? {
         format: { type: Object as PropType<DateTimeFieldFormat>, default: undefined },
         precision: { type: String as PropType<TimeFieldPrecision>, default: undefined },
       } : {}),
@@ -294,489 +306,247 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
     emits: { 'update:modelValue': (_value: PickerValueFor<Kind>): boolean => true, 'update:highlightedValue': (_value: DateValue): boolean => true,
       ...popup?.emits },
     slots: Object as SlotsType<{ default: (props: RootSlotFor<Kind>) => VNodeChild }>,
-    setup(props, { emit: emitEvent, expose, slots }) {
-      const runtimeProps = props as unknown as ResolvedPickerRootProps<Kind>
+    setup(given, { emit: emitEvent, expose, slots }) {
+      const props = given as unknown as ResolvedPickerRootProps<Kind>
       const emit = emitEvent as unknown as {
         (event: 'update:modelValue', value: PickerValueFor<Kind>): void
         (event: 'update:highlightedValue', value: DateValue): void
       }
       // An inlinable root reads its `inline` prop once: an always-presented calendar does not turn into a popup later.
-      const inline = popup === undefined || (config.inlinable === true && (props as unknown as { inline?: boolean }).inline === true)
-      const flags = useFormControlFlags(runtimeProps)
-      const elements = new Map<string, HTMLElement>()
-      const submissionLayout = config.formLayout === undefined ? undefined : shallowRef(0)
-      const constraint = shallowRef<HTMLSelectElement | null>(null)
-      const constraintAttributes = useFormSubmissionDefaults({ element: constraint, capabilities: { form: true } })
+      const inline = popup === undefined || props.inline === true
+      const start = { value: props.defaultValue as PickerValue, highlightedValue: props.defaultHighlightedValue, open: inline || props.defaultOpen === true }
       const hostReferenceDate = useTemporalReferenceDate()
-      const formatter = useTemporalEditingFormatter()
-      const requestedPresentation = computed(() => {
-        if (granularity !== 'day') return undefined
-        const explicit = dateTimeFormat ? { format: runtimeProps.format as DateTimeFieldFormat | undefined, precision: runtimeProps.precision } : undefined
-        return capability.presentation?.(formatter, dateTimeFormat ? undefined : runtimeProps.format as DateFieldFormat | undefined, explicit)
+      const referenceDate = computed<DateValue>((previous) => {
+        const next = props.referenceDate ?? hostReferenceDate.value
+        return previous !== undefined && compare(previous, next) === 0 ? previous : next
       })
-      const acceptedPresentation = dateTimeFormat ? shallowRef(requestedPresentation.value) : undefined
-      const inputPresentation = acceptedPresentation ?? requestedPresentation
-      const referenceDate = computed(() => runtimeProps.referenceDate ?? hostReferenceDate.value)
-      const initialInputs = computed(() => capability.initialInputValues?.(referenceDate.value, runtimeProps.policies, inputPresentation.value))
-      const localValue = shallowRef<PickerValue>(runtimeProps.modelValue !== undefined ? runtimeProps.modelValue : runtimeProps.defaultValue)
-      const acceptedModel = dateTimeFormat ? shallowRef(runtimeProps.modelValue) : undefined
-      const controlledModel = () => acceptedModel === undefined ? runtimeProps.modelValue : acceptedModel.value
-      const rangeAnchor = shallowRef<DateValue | null>(null)
-      const dateTimeState = shallowRef<DateTimePickerState | DateTimeRangePickerState>()
-      const isEditable = (part: PickerInputPart): boolean =>
-        fieldFirst && (kind === 'date' && part === 'input' || kind === 'date-range' && (part === 'start-input' || part === 'end-input'))
-        || granularity === 'day' && !isPickerDisplayInput(part)
-      const localHighlight = shallowRef<DateValue>(runtimeProps.highlightedValue ?? runtimeProps.defaultHighlightedValue ?? dateOf(localValue.value) ?? referenceDate.value)
-      const periodReferenceYear = localHighlight.value.year
-      const yearPageStart = shallowRef(localHighlight.value.year - Math.floor(yearPageSize / 2))
-      // A date-time picker's own min and max also bound the days it offers.
-      const dateTimeCalendar = computed(() => dateTimeCalendarPolicies((runtimeProps.policies ?? {}) as DateTimePickerPolicies))
-      const calendarPolicies = (): CalendarPolicies | undefined => kind === 'date-time' || kind === 'date-time-range'
-        ? dateTimeCalendar.value
-        : runtimeProps.policies as CalendarPolicies | undefined
-      const weekStartsOn = calendarPolicies()?.weekStartsOn
-      const dates = shallowRef<readonly (readonly DateValue[])[]>(runtimeProps.defaultView === 'week'
-        ? [createCalendarWeek(localHighlight.value, weekStartsOn)]
-        : runtimeProps.defaultView === 'month' ? monthFor(localHighlight.value, weekStartsOn) : [])
-      const months = shallowRef<readonly (readonly CalendarMonthValue[])[]>(runtimeProps.defaultView === 'year' ? yearFor(localHighlight.value.year) : [])
-      const years = shallowRef<readonly (readonly PickerYearValue[])[]>(yearsFrom(yearPageStart.value, yearPageSize))
-      const localView = shallowRef(Object.freeze({ year: localHighlight.value.year, month: localHighlight.value.month }))
-      const localViewMode = shallowRef<CalendarViewMode>(runtimeProps.defaultView)
-      const fixedMonthView = granularity === 'month' && runtimeProps.defaultView === 'year'
-      const controlled = {
-        value: useControlledStateInvariant(`${kind}PickerRoot`, 'modelValue', () => runtimeProps.modelValue),
-        // The overlay root watches that this stays so.
-        open: !inline && runtimeProps.open !== undefined,
-        highlighted: useControlledStateInvariant(`${kind}PickerRoot`, 'highlightedValue', () => runtimeProps.highlightedValue),
-      }
-      const pendingValue = shallowRef<PickerValue | typeof noPendingPickerValue>(noPendingPickerValue)
-      let mounted = false
-      // Before the hooks of the surface, which connects and releases in its own.
-      onMounted(() => { mounted = true })
-      onBeforeUnmount(() => {
-        mounted = false
-        resetTask.cancel(); answerTask.cancel()
-        initialState = undefined; initialFieldStates = undefined
-        retainedState = undefined; retainedFieldStates = undefined
-        focusedInputs.clear(); composingInputs.clear()
-      })
+      const style = capability.useStyle?.(props)
+      const wanted = useFieldConfiguration<PickerConfiguration>(props, () => ({
+        ...(props.label === undefined ? {} : { label: props.label }), ...style?.value,
+      }))
+      const configuration = inline ? wanted : disabledAfterRender(wanted)
+
+      // Set while the owner's open state is given to the control, and while a form resets it.
+      let passing = false, resetting = false
       const family: PickerSurfaceFamily = {
-        scope, disabled: () => flags.value.disabled,
-        prepare: () => {
-          const requested = requestedPresentation.value
-          if (acceptedPresentation === undefined || acceptedPresentation.value === requested) return
-          const current = dateTimeState.value
-          if (current !== undefined) requested?.admitTimes?.('time' in current ? [current.time] : [current.startTime, current.endTime])
-          acceptedPresentation.value = requested
+        scope, connect: capability.connect,
+        disabled: () => wanted.value.disabled,
+        controller: () => controller,
+        passOpen: () => {
+          passing = true
+          try { control.update() } finally { passing = false }
         },
-        retire: (connection) => {
-          settleAnswer(connection)
-          retainedState = connection.getSnapshot().state
-          retainedFieldStates = connection.getFieldStates?.() ?? retainedFieldStates
+        takeOpen: (open) => {
+          const { state } = controller.getSnapshot(), { highlighted, open: present } = calendarOf(state)
+          if (props.open !== undefined || present === open) return
+          // This is no answer of the owner, so what it holds stays as the control has it.
+          expect(controller.configure(control.configuration.value, {
+            ...(value.controlled ? { value: state.value } : {}), ...(highlightedValue.controlled ? { highlightedValue: highlighted } : {}), open,
+          }))
         },
-        connect: (options) => connect(options),
-        syncOpen: (connection, open) => synchronize(connection, controlledModel(), open),
-        publish: (connection) => { publish(connection) },
       }
       const surface = popup === undefined || inline ? useInlinePicker(family)
-        : popup.use(family, runtimeProps as unknown as OverlayRootProps, emitEvent as unknown as OverlayRootEmit)
-      const { active } = surface
+        : popup.use(family, props as unknown as OverlayRootProps, emitEvent as unknown as OverlayRootEmit)
+      const { active, overlay } = surface
       if (popup !== undefined) expose({ requestClose: surface.requestClose } satisfies ChoicePopupRootExpose)
+
+      const value = ownedValue<PickerState, PickerConfiguration, PickerValue>({
+        name: [`${kind}PickerRoot`, 'modelValue'], read: () => props.modelValue, initial: start.value,
+        tell: (next) => {
+          emit('update:modelValue', next as PickerValueFor<Kind>)
+          control.awaitAnswer()
+        },
+      })
+      const highlightedValue = ownedValue<PickerState, PickerConfiguration, DateValue | undefined>({
+        name: [`${kind}PickerRoot`, 'highlightedValue'], read: () => props.highlightedValue, initial: start.highlightedValue,
+        tell: (next) => { if (!resetting && next !== undefined) emit('update:highlightedValue', next) },
+      })
+      // The overlay root tells of the open state, and it gives a connected popup the one that its owner holds.
+      const open: OwnedValue<PickerState, PickerConfiguration, boolean> = {
+        controlled: inline || props.open !== undefined, source: computed(() => inline || props.open), hear: () => {},
+        take: ({ state }) => {
+          if (inline) return true
+          if (props.open === undefined) return state === null ? surface.open.value : undefined
+          return state !== null && !passing && surface.connection() !== undefined ? calendarOf(state).open : props.open
+        },
+      }
+      const values = { value, highlightedValue: highlightedValue as OwnedValue<PickerState, PickerConfiguration, DateValue> }
+      const control: OwnedControl<PickerState, PickerConfiguration, PickerController> = useOwnedControl<
+        PickerState, PickerConfiguration, PickerValues, PickerController, PickerConnection
+      >({
+        configuration, connection: surface.connection,
+        // A calendar is not a thing that opens.
+        values: kind === 'calendar' || popup === undefined ? values as typeof values & { readonly open: typeof open } : { ...values, open },
+        create: (options) => capability.create({
+          ...options, referenceDate: referenceDate.value, defaultViewMode: props.defaultView,
+          ...(overlay === undefined ? {} : { onOpenChangeRequest: overlay.openChange.request, onOpenChange: overlay.openChange.change }),
+        }),
+      })
+      const { controller } = control
+      const read = (): PickerController => {
+        void control.state.value
+        void control.configuration.value
+        return controller
+      }
+      const send = (event: PickerEvent): boolean => active.value
+        && (surface.connection()?.handleEvent(event) ?? controller.handleEvent(event).ok)
+
+      const calendar = computed(() => calendarOf(control.state.value))
+      const highlighted = computed(() => calendar.value.highlighted), viewMode = computed(() => calendar.value.viewMode)
+      const view = computed<PickerCalendarState['view']>(previous => keepEqual(previous, calendar.value.view))
+      const weekStart = computed(() => read().getWeekStart())
+      const dates = computed<PickerRootSlotProps['dates']>(() => viewMode.value === 'week' ? [createCalendarWeek(highlighted.value, weekStart.value)]
+        : viewMode.value === 'month' ? createCalendarMonth(view.value, weekStart.value) : noRows)
+      // The months of a year are the only cells that a picker of months has.
+      const showsMonths = computed(() => viewMode.value === 'year' || (granularity === 'month' && props.defaultView === 'year' && viewMode.value === 'month'))
+      const viewYear = computed(() => view.value.year)
+      const months = computed<PickerRootSlotProps['months']>(() => showsMonths.value ? createCalendarYear(viewYear.value) : noRows)
+      const firstPage = controller.referenceYear - yearsOfPage / 2
+      const page = computed(() => Math.floor((highlighted.value.year - firstPage) / yearsOfPage))
+      const years = computed(() => yearsFrom(firstPage + page.value * yearsOfPage))
+      const setViewMode = (next: CalendarViewMode): void => { send({ type: 'set-view-mode', value: next }) }
+      const browseTo = (place: CalendarPlace): void => { send({ type: 'browse-to', value: place }) }
       const state = computed<PickerRootSlotProps>(() => {
-        const highlighted = runtimeProps.highlightedValue ?? localHighlight.value
-        const value = controlled.value && pendingValue.value !== noPendingPickerValue
-          ? pendingValue.value
-          : controlledModel() ?? (controlled.value ? null : localValue.value)
+        const { disabled, readOnly } = wanted.value
         return Object.freeze({
-          value,
-          highlightedValue: highlighted, open: surface.open.value, dates: dates.value, months: months.value, years: years.value,
-          view: localView.value, viewMode: localViewMode.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
-          setViewMode,
+          value: control.state.value.value, highlightedValue: highlighted.value, open: surface.open.value,
+          dates: dates.value, months: months.value, years: years.value, view: view.value, viewMode: viewMode.value,
+          disabled, readonly: readOnly, setViewMode, browseTo,
         })
       })
+      const rangeAnchor = computed(() => control.state.value.anchor ?? null)
       const slotState = computed(() => {
         const current = withRangeAnchor(kind, state.value, rangeAnchor.value)
-        return fieldFirst ? Object.freeze({ ...current, ...pickerTimes(kind, dateTimeState.value), sheet: surface.overlay?.sheet.value === true }) : current
+        return popup === undefined ? current
+          : Object.freeze({ ...current, ...pickerTimes(kind, control.state.value), sheet: overlay?.context.sheet.value === true })
       })
-      const semanticTarget = (): HTMLElement | null => inline ? elements.get('content') ?? elements.get('grid') ?? null
-        : elements.get('anchor') ?? firstPickerInput(elements, kind) ?? elements.get('trigger') ?? elements.get('content') ?? elements.get('grid') ?? null
+
+      const elements = new Map<PickerPart, HTMLElement>(), inputs = new Map<PickerInputPart, ShownInput>()
+      const composing = shallowReactive(new Set<PickerInputPart>())
+      const rangeInputs = shallowRef<PickerRangeInputs>()
+      const range = connectRange === undefined ? undefined : useConnectedElements(() => rangeInputs.value, (shown) => connectRange(controller, shown))
+      const showRange = (): void => {
+        const start = inputs.get('start-input'), end = inputs.get('end-input')
+        rangeInputs.value = range === undefined || (start === undefined && end === undefined) ? undefined : {
+          ...(start === undefined ? {} : { startInput: start.element }), ...(end === undefined ? {} : { endInput: end.element }),
+          startReadOnly: start?.readOnly === true, endReadOnly: end?.readOnly === true, message: participation.message,
+        }
+      }
+      const firstInput = (): HTMLInputElement | null => inputsOf(kind).map(part => inputs.get(part)?.element).find(element => element !== undefined) ?? null
+      const semanticTarget = (): HTMLElement | null => (inline ? elements.get('content')
+        : elements.get('anchor') ?? firstInput() ?? elements.get('trigger') ?? elements.get('content')) ?? elements.get('grid') ?? null
       const focusTarget = (): HTMLElement | null => {
         if (!active.value) return null
-        const first = kind === 'calendar' ? null : firstPickerInput(elements, kind)
+        const first = kind === 'calendar' ? null : firstInput()
         // A calendar and a summary keep their inputs hidden, for the submission alone.
         const input = first?.hidden ? null : first
-        return (fieldFirst ? input : null) ?? elements.get('trigger') ?? input ?? elements.get('grid') ?? null
+        return (popup === undefined ? null : input) ?? elements.get('trigger') ?? input ?? elements.get('grid') ?? null
       }
+      const constraint = shallowRef<HTMLSelectElement | null>(null)
+      const constraintAttributes = useFormSubmissionDefaults({ element: constraint, capabilities: { form: true } })
       const participation = useCompositeFormControl({
         root: semanticTarget,
         focusTarget,
         validationTarget: () => constraint.value ?? semanticTarget(),
-        submissions: () => pickerFormSubmissions(elements, kind),
-        reset: () => resetTask.schedule(),
-        prepareSubmission: () => surface.connection()?.prepareSubmission?.(),
+        submissions: () => submittedParts(inputs, kind).map(part => pickerSubmission(part, () => inputs.get(part)?.element ?? null)),
+        prepareSubmission: () => prepareInputs(inputsOf(kind).map(part => inputs.get(part)?.element)),
+        getValue: () => {
+          const parts = submittedParts(inputs, kind)
+          return parts.length === 0 ? JSON.stringify(controller.getSnapshot().state.value) : parts.map(part => inputs.get(part)!.field.getSubmittedText())
+        },
+        reset: () => {
+          resetting = true
+          try {
+            surface.reset(props.open ?? start.open)
+            expect(controller.reset({
+              value: props.modelValue === undefined ? start.value : props.modelValue, referenceDate: referenceDate.value,
+              ...defined({ highlightedValue: props.highlightedValue ?? start.highlightedValue }),
+              ...(kind === 'calendar' || popup === undefined ? {} : { open: inline || (props.open ?? start.open) }),
+            }))
+          } finally { resetting = false }
+          // The browser put back the texts as they were first rendered.
+          for (const { reconnect } of inputs.values()) reconnect?.()
+          range?.reconnect()
+        },
       })
-      let baselinePending = false
-      const valueTask = useNextTickTask(() => {
-        if (!mounted || !active.value) return
-        participation.refreshValue?.(baselinePending ? 'baseline' : 'value')
-        baselinePending = false
-      })
+      if (participation.participating) {
+        // The inputs and the constraint show a new value before the form compares it.
+        const refresh = useNextTickTask(() => { if (active.value) participation.refreshValue?.('value') })
+        const { state: held } = control
+        watch([() => held.value.value, () => held.value.time, () => held.value.startTime, () => held.value.endTime], refresh.schedule)
+      }
       const syncConstraintForm = (): void => {
         if (constraint.value === null) return
-        const form = firstPickerInput(elements, kind)?.getAttribute('form') ?? constraintAttributes.value['form']
+        const form = firstInput()?.getAttribute('form') ?? constraintAttributes.value['form']
         if (typeof form === 'string') constraint.value.setAttribute('form', form)
         else constraint.value.removeAttribute('form')
       }
       onMounted(syncConstraintForm)
       onUpdated(syncConstraintForm)
-      const periodAvailable = (value: CalendarMonthValue | PickerYearValue): boolean => {
-        const policies = granularity === 'day' ? calendarPolicies() : runtimeProps.policies as PeriodPolicies | undefined
-        if (granularity !== 'day') {
-          const canonical = 'month' in value
-            ? tryCreateDateValue(value.year, value.month, 1)
-            : tryCreateDateValue(value.year, 1, 1)
-          return canonical.ok && isCalendarPeriodAvailable(canonical.value, { unit: granularity, policies: policies ?? {} })
-        }
-        if ('month' in value) return monthAvailable(value, policies)
-        return Array.from({ length: 12 }, (_entry, index) => index + 1)
-          .some((month) => monthAvailable({ year: value.year, month }, policies))
-      }
-      const dayAvailable = (value: DateValue): boolean => weekSelection
-        ? isCalendarPeriodAvailable(value, { unit: 'week', weekStartsOn: calendarPolicies()?.weekStartsOn ?? 1, policies: calendarPolicies() ?? {} })
-        : isCalendarValueAvailable(value, calendarPolicies())
-      const refreshCells = (): void => {
-        if (!mounted || !active.value) return
-        const grid = elements.get('grid'), connection = surface.connection()
-        if (grid === undefined || connection === undefined) return
-        grid.querySelectorAll<HTMLElement>('[data-sectile-picker-date]').forEach((element) => {
-          const parsed = parseDateValue(element.dataset['sectilePickerDate'] ?? '')
-          if (parsed.ok) connection.setCellAttributes(element, parsed.value)
-        })
-      }
-      const publish = (connection: PickerCapabilityConnection): void => {
-        const raw = connection.getSnapshot().state
-        const picked = extractState(kind, raw); localValue.value = picked.value; localHighlight.value = picked.highlighted; rangeAnchor.value = picked.anchor
-        if (kind === 'date-time' || kind === 'date-time-range') dateTimeState.value = raw as DateTimePickerState | DateTimeRangePickerState
-        localView.value = picked.view; localViewMode.value = picked.viewMode
-        dates.value = picked.viewMode === 'week' ? [connection.getWeek()] : picked.viewMode === 'month' ? connection.getMonth() : []
-        months.value = picked.viewMode === 'year' || (fixedMonthView && picked.viewMode === 'month') ? connection.getYear() : []
-        const pageStart = pageStartContaining(picked.highlighted.year, yearPageStart.value, yearPageSize)
-        if (pageStart !== yearPageStart.value) {
-          yearPageStart.value = pageStart
-          years.value = yearsFrom(pageStart, yearPageSize)
-        }
-        refreshCells()
-        void nextTick(refreshCells)
-        if (participation.participating) valueTask.schedule()
-      }
-      /** Carries out an event of a part; its connection publishes what came of it. */
-      const handle = (event: unknown): void => { if (active.value) surface.connection()?.handleEvent(event) }
-      function setViewMode(value: CalendarViewMode): void { handle({ type: 'set-view-mode', value }) }
-      let picking = false
-      const gridHasFocus = (): boolean => elements.get('grid')?.contains(document.activeElement) === true
-      const pickingFromGrid = (): boolean => picking || gridHasFocus()
-      const pick = (event: { readonly type: string; readonly value: unknown }): void => {
-        picking = true
-        try { handle(event) } finally { picking = false }
-      }
-      // The highlight a controlled picker has reached while one key press takes several steps.
-      let steppedHighlight: DateValue | null = null
-      let retainedState: unknown
-      let retainedFieldStates: unknown
-      let initialState: unknown
-      let initialFieldStates: unknown
-      const resetTask = useNextTickTask(() => {
-        if (!mounted || initialState === undefined) return
-        const initial = extractState(kind, initialState)
-        pendingValue.value = noPendingPickerValue
-        focusedInputs.clear(); composingInputs.clear()
-        surface.reset(runtimeProps.open ?? initial.open, () => {
-          retainedState = initialState
-          retainedFieldStates = controlled.value ? undefined : initialFieldStates
-          rangeAnchor.value = initial.anchor
-          localValue.value = controlled.value ? controlledModel() ?? null : initial.value
-          localHighlight.value = controlled.highlighted ? runtimeProps.highlightedValue ?? initial.highlighted : initial.highlighted
-          localViewMode.value = initial.viewMode
-          baselinePending = true
-        })
+
+      const fields = capability.fields(controller), submissionLayout = shallowRef(0)
+      const policies = computed(() => {
+        const { policies: rules } = control.configuration.value
+        return rules === undefined ? undefined : capability.calendarPolicies?.(rules) ?? rules as CalendarPolicies
       })
-      const connect = (surfaceOptions: Readonly<Record<string, unknown>>): PickerCapabilityConnection | undefined => {
-        const viewMode = localViewMode.value
-        if (inline && surfaceOptions['root'] === undefined && (!fieldFirst || firstPickerInput(elements, kind) === undefined)) return undefined
-        const base: Record<string, unknown> = {
-          ...surfaceOptions,
-          ...(retainedState === undefined ? {} : { defaultState: retainedState }),
-          ...(retainedFieldStates === undefined ? {} : { defaultFieldStates: retainedFieldStates }),
-          // A surface in the page is always open and has no layer.
-          ...(inline && kind !== 'calendar' ? { inline: true, defaultOpen: true } : {}),
-          disabled: flags.value.disabled, readOnly: flags.value.readonly, required: flags.value.required,
-          referenceDate: referenceDate.value,
-          message: participation.message,
-          ...(runtimeProps.label === undefined ? {} : { label: runtimeProps.label }), ...(runtimeProps.policies === undefined ? {} : { policies: runtimeProps.policies }),
-          ...(controlled.value ? { value: controlledModel() } : { defaultValue: localValue.value }),
-          ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : { defaultHighlightedValue: localHighlight.value }),
-          onValueChange: (value: PickerValue) => {
-            localValue.value = value
-            // A typed value shows until the owner answers; a picked cell shows only what the owner accepted.
-            if (controlled.value && granularity === 'day' && !pickingFromGrid()) pendingValue.value = value
-            unanswered = controlled.value
-            emit('update:modelValue', value as PickerValueFor<Kind>)
-            // After the event, so that the update the owner starts for it comes first.
-            if (controlled.value) answerTask.schedule()
-          },
-          onHighlightedValueChange: (value: DateValue) => {
-            if (steppedHighlight !== null) { steppedHighlight = value; return }
-            localHighlight.value = value; emit('update:highlightedValue', value)
-          },
-        }
-        if (granularity === 'day' || fieldFirst) {
-          Object.assign(base, inputPresentation.value?.options)
-          for (const part of inputParts(kind)) {
-            const element = elements.get(part)
-            if (element !== undefined) base[toDOMInputKey(part)] = element
-          }
-        }
-        const connection = capability.connect(base)
-        if (retainedState === undefined && viewMode !== 'month') connection.handleEvent({ type: 'set-view-mode', value: viewMode })
-        if (initialState === undefined) {
-          baselinePending = true
-          initialState = connection.getSnapshot().state
-          initialFieldStates = connection.getFieldStates?.()
-        }
-        retainedState = undefined
-        retainedFieldStates = undefined
-        return connection
-      }
-      const controlledValues = (value: PickerValue | undefined, open: boolean | undefined): Record<string, unknown> => ({
-        ...(controlled.value ? { value } : {}), ...(controlled.open ? { open } : {}),
-        ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : {}),
-      })
-      /** The open state to pass on: the overlay root passes a controlled one to an attached popup itself. */
-      const currentOpen = (connection: PickerCapabilityConnection): boolean | undefined =>
-        surface.attached() ? extractState(kind, connection.getSnapshot().state).open : runtimeProps.open
-      const synchronize = (connection: PickerCapabilityConnection, value: PickerValue | undefined, open: boolean | undefined): ReturnType<PickerCapabilityConnection['syncControlledValues']> => {
-        const result = connection.syncControlledValues(controlledValues(value, open))
-        // A rejected time keeps its own error.
-        if (dateTimeFormat) unwrap(result)
-        return result
-      }
-      /** Whether the owner has yet to answer a value this picker committed. */
-      let unanswered = false
-      // The update after a commit is the owner's answer: its value replaces the typed text, also the value it kept. A
-      // connection that is due to be replaced settles too, since the next one takes over its text. A value it cannot hold
-      // is left to the next one or was reported by the watcher of the model, so the last accepted one stays here.
-      const settleAnswer = (connection = surface.connection()): void => {
-        if (!unanswered || !mounted) return
-        unanswered = false
-        pendingValue.value = noPendingPickerValue
-        if (connection === undefined) return
-        const open = currentOpen(connection)
-        if (connection.syncControlledValues(controlledValues(runtimeProps.modelValue, open)).ok) return
-        connection.syncControlledValues(controlledValues(extractState(kind, connection.getSnapshot().state).value, open))
-      }
-      const answerTask = useNextTickTask(() => settleAnswer())
-      const focusedInputs = new Set<PickerInputPart>()
-      const composingInputs = shallowReactive(new Set<PickerInputPart>())
-      const publishEditing = (): void => { surface.setEditing(focusedInputs.size > 0 || composingInputs.size > 0) }
-      const setInputFocused = (part: PickerInputPart, focused: boolean): void => {
-        if (!active.value) return
-        if (focused) focusedInputs.add(part)
-        else focusedInputs.delete(part)
-        publishEditing()
-      }
-      const setInputComposing = (part: PickerInputPart, composing: boolean): void => {
-        if (!active.value) return
-        if (composing) composingInputs.add(part)
-        else composingInputs.delete(part)
-        publishEditing()
-      }
-      const moveBy = (unit: PickerNavigationUnit, delta: number): void => {
-        const steps = Math.abs(delta), event = `${delta < 0 ? 'previous' : 'next'}-${unit}`
-        const from = runtimeProps.highlightedValue, connection = surface.connection()
-        if (from === undefined || steps < 2 || connection === undefined || !active.value) {
-          for (let index = 0; index < steps; index += 1) handle(event)
-          return
-        }
-        // A controlled highlight answers each step with the old day, so the steps run from one another and the
-        // owner hears only where they end.
-        const highlight = (value: DateValue): void => {
-          const current = extractState(kind, connection.getSnapshot().state)
-          connection.syncControlledValues({
-            ...(controlled.value ? { value: current.value } : {}), ...(controlled.open ? { open: current.open } : {}), highlightedValue: value,
-          })
-        }
-        steppedHighlight = from
-        let reached = from
-        try {
-          for (let index = 0; index < steps; index += 1) {
-            connection.handleEvent(event)
-            reached = steppedHighlight
-            highlight(reached)
-          }
-        } finally {
-          steppedHighlight = null
-          highlight(from)
-        }
-        if (compare(reached, from) !== 0) emit('update:highlightedValue', reached)
-      }
-      const selectMonth = (value: CalendarMonthValue): void => pick(granularity === 'month'
-        ? { type: selectionEventType, value: createDateValue(value.year, value.month, 1) }
-        : { type: 'select-month', value })
-      const selectYear = (value: PickerYearValue): void => pick({ type: selectionEventType, value: createDateValue(value.year, 1, 1) })
-      provide<Context>(key, {
-        kind, scope, granularity, surface, state, rangeAnchor, referenceDate, active,
-        get labelledBy() { const value = participation.controlProps.value['aria-labelledby']; return typeof value === 'string' ? value : undefined },
-        get label() { return runtimeProps.label },
-        highlightedAvailable: computed(() => {
-          const highlighted = state.value.highlightedValue
-          return granularity === 'day' ? dayAvailable(highlighted)
-            : periodAvailable(granularity === 'month' ? { year: highlighted.year, month: highlighted.month } : { year: highlighted.year })
-        }),
-        weekStartsOn: () => weekSelection ? calendarPolicies()?.weekStartsOn ?? 1 : null,
-        dayAvailable, policies: calendarPolicies,
-        gridHasFocus,
-        periodAvailable, formatInput: (granularity, part, inputValue) => {
-          const value = !isEditable(part as PickerInputPart) && controlled.value ? controlledModel() ?? null : inputValue
-          return value === null ? initialInputs.value?.[part] ?? ''
-            : inputPresentation.value?.formatInput(part, value) ?? capability.formatInput(granularity, part, value)
+      provide(key, {
+        kind, scope, surface, active, state, rangeAnchor, referenceDate, read,
+        configuration: control.configuration, controlProps: participation.controlProps, message: participation.message,
+        field: (part) => {
+          const create = fields[part]
+          if (create === undefined) throw new TypeError(`The ${part} part does not belong to a ${scope} picker.`)
+          return create()
         },
-        inputAttributes: part => inputPresentation.value?.attributes[part] ?? (fieldFirst
-          ? { placeholder: granularity === 'year' ? 'YYYY' : granularity === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD', inputmode: 'numeric' } : undefined),
-        isSubmission: part => config.formLayout?.includes(submissionLayout!.value, part) ?? true,
-        isEditable,
-        readTimeChoices: endpoint => {
-          const state = dateTimeState.value
-          const composing = (part: PickerInputPart) => composingInputs.has(part)
-          if (kind === 'date-time') {
-            const snapshot = state as DateTimePickerState | undefined
-            const policies = runtimeProps.policies as DateTimePickerOptions['policies']
-            return { value: snapshot?.time ?? null, composing: composing('time-input') || composing('date-time-input'), limits: {
-              date: snapshot?.value?.date ?? null,
-              ...(policies?.time?.min === undefined ? {} : { min: policies.time.min }),
-              ...(policies?.time?.max === undefined ? {} : { max: policies.time.max }),
-              ...(policies?.min === undefined ? {} : { dateTimeMin: policies.min }),
-              ...(policies?.max === undefined ? {} : { dateTimeMax: policies.max }),
-            } }
-          }
-          const snapshot = state as DateTimeRangePickerState | undefined
-          const policies = runtimeProps.policies as DateTimeRangePickerOptions['policies']
-          const target = endpoint ?? 'start', time = target === 'start' ? policies?.startTime : policies?.endTime
-          const opposite = target === 'start' ? snapshot?.value?.end : snapshot?.value?.start
-          return { value: (target === 'start' ? snapshot?.startTime : snapshot?.endTime) ?? null, composing: composing(`${target}-time-input`), limits: {
-            date: snapshot?.value?.[target].date ?? null, endpoint: target,
-            ...(opposite === undefined ? {} : { opposite }),
-            ...(time?.min === undefined ? {} : { min: time.min }),
-            ...(time?.max === undefined ? {} : { max: time.max }),
-            ...(policies?.min === undefined ? {} : { dateTimeMin: policies.min }),
-            ...(policies?.max === undefined ? {} : { dateTimeMax: policies.max }),
-          } }
-        },
-        selectTime: (value, endpoint) => surface.connection()?.selectTime?.(value, endpoint) ?? false,
-        rebindInputs: surface.rebindInputs,
-        register: (part, element) => {
+        isSubmission: part => formLayout?.includes(submissionLayout.value, part) ?? true,
+        register: (part, node) => {
+          const element = node instanceof HTMLElement ? node : undefined
           if (elements.get(part) === element) return
-          if (element === undefined) elements.delete(part); else elements.set(part, element)
-          if (part === 'anchor' || part === 'content' || part === 'grid' || part === 'trigger') { surface.register(part, element); return }
-          // An input that went holds no edit back.
-          if (element === undefined && (focusedInputs.delete(part) || composingInputs.delete(part))) { composingInputs.delete(part); publishEditing() }
-          surface.rebindInputs()
+          if (element === undefined) elements.delete(part)
+          else elements.set(part, element)
+          if (part !== 'content') surface.register(part, element)
         },
-        setInputFocused,
-        setInputComposing,
-        registerCell: (element, value) => surface.connection()?.setCellAttributes(element, value),
+        showInput: (part, input) => { inputs.set(part, input); showRange() },
+        hideInput: (part, input) => {
+          if (inputs.get(part) !== input) return
+          inputs.delete(part)
+          composing.delete(part)
+          showRange()
+        },
+        setComposing: (part, value) => { if (value) composing.add(part); else composing.delete(part) },
+        readTimeChoices: (endpoint) => {
+          const { value: current } = control.state
+          return {
+            value: (endpoint === undefined ? current.time : endpoint === 'start' ? current.startTime : current.endTime) ?? null,
+            interval: times!.interval(current, control.configuration.value.policies ?? {}, endpoint),
+            composing: endpoint === undefined ? composing.has('time-input') || composing.has('date-time-input') : composing.has(`${endpoint}-time-input`),
+          }
+        },
+        selectTime: (value, endpoint) => send(times!.choose(value, endpoint)),
         calendarPeriodAvailable: (unit, direction) => {
-          if (!runtimeProps.browsePeriods) return true
-          const { highlightedValue: highlighted, view } = state.value
-          const target = findCalendarPeriodTarget({ highlighted, view }, unit, direction, runtimeProps.policies as CalendarPolicies | undefined)
+          if (!props.browsePeriods) return true
+          const target = findCalendarPeriodTarget({ highlighted: highlighted.value, view: view.value }, unit, direction, policies.value)
           return target.ok && target.value !== null
         },
         move: (unit, direction) => {
-          if (kind === 'calendar' && runtimeProps.browsePeriods) handle({ type: 'browse-period', unit, direction })
-          else if (granularity !== 'day' && unit === 'year') {
-            handle({
-              type: 'navigate-period', unit: granularity,
-              direction: direction < 0 ? 'previous-page' : 'next-page', referenceYear: periodReferenceYear,
-            })
-          } else moveBy(unit, direction)
+          const back = direction < 0
+          send(props.browsePeriods ? { type: 'browse-period', unit, direction }
+            : granularity === 'day' || unit !== 'year' ? `${back ? 'previous' : 'next'}-${unit}`
+              : { type: 'navigate-period', unit: granularity, direction: back ? 'previous-page' : 'next-page', referenceYear: controller.referenceYear })
         },
-        handleGridKey: (event) => {
-          if (!active.value) return
-          if ((granularity === 'day' && state.value.viewMode !== 'year') || event.altKey || event.ctrlKey || event.metaKey) return
-          const highlighted = state.value.highlightedValue
-          const grid = elements.get('grid'), key = grid === undefined ? event.key : getCalendarGridKey(event, grid)
-          const claim = (): void => { event.preventDefault(); event.stopImmediatePropagation() }
-          if (key === 'Enter' || key === ' ') {
-            claim()
-            if (granularity === 'year') selectYear({ year: highlighted.year })
-            else selectMonth({ year: highlighted.year, month: highlighted.month })
-            return
-          }
-          if (granularity !== 'day') {
-            const direction = key === 'ArrowLeft' ? 'previous' : key === 'ArrowRight' ? 'next'
-              : key === 'ArrowUp' ? 'above' : key === 'ArrowDown' ? 'below'
-                : key === 'PageUp' ? 'previous-page' : key === 'PageDown' ? 'next-page'
-                  : key === 'Home' ? 'start' : key === 'End' ? 'end' : null
-            if (direction === null) return
-            claim()
-            handle({ type: 'navigate-period', unit: granularity, direction, referenceYear: periodReferenceYear })
-            return
-          }
-          const years = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : 0
-          const months = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1
-            : key === 'ArrowUp' ? -3 : key === 'ArrowDown' ? 3
-              : key === 'Home' ? 1 - highlighted.month : key === 'End' ? 12 - highlighted.month : null
-          if (years === 0 && months === null) return
-          claim()
-          if (years !== 0) moveBy('year', years)
-          else if (months) moveBy('month', months)
-        },
-        selectDate: value => pick({ type: selectionEventType, value }),
-        selectMonth,
-        selectYear,
-      })
-      watch(active, (next) => {
-        if (next) { void nextTick(refreshCells); return }
-        focusedInputs.clear(); composingInputs.clear()
-      }, { flush: 'sync' })
-      watch([
-        () => flags.value.disabled, () => flags.value.readonly, () => flags.value.required, () => runtimeProps.label, () => runtimeProps.policies,
-        requestedPresentation,
-      ], surface.rebuild)
-      watch(referenceDate, (value) => {
-        if (
-          runtimeProps.highlightedValue === undefined
-          && runtimeProps.defaultHighlightedValue === undefined
-          && dateOf(runtimeProps.modelValue ?? runtimeProps.defaultValue) === null
-        ) localHighlight.value = value
-        surface.rebuild()
-      })
-      watch([() => runtimeProps.modelValue, () => runtimeProps.open, () => runtimeProps.highlightedValue], ([model], [previousModel]) => {
-        if (model !== previousModel) pendingValue.value = noPendingPickerValue
-        const connection = surface.connection()
-        if (connection === undefined || surface.stale()) {
-          // The connection that is due reads the props; only a time it could not show is refused here.
-          if (acceptedModel === undefined || model === acceptedModel.value) return
-          acceptedPresentation?.value?.admitTimes?.(timesOf(model ?? null))
-          acceptedModel.value = model
-          return
-        }
-        const result = synchronize(connection, model, currentOpen(connection))
-        if (!result.ok) throw new TypeError(result.error.message)
-        unanswered = false
-        pendingValue.value = noPendingPickerValue
-        if (acceptedModel !== undefined) acceptedModel.value = model
+        policies: () => policies.value,
+        gridHasFocus: () => { const grid = elements.get('grid'); return grid !== undefined && holdsFocus(grid) },
       })
       return (): VNodeChild => {
         const children: VNodeChild[] = [slots['default']?.(slotState.value as RootSlotFor<Kind>)]
-        if (config.formLayout !== undefined) submissionLayout!.value = config.formLayout.inspect(children)
-        const constraintValue = controlled.value && kind !== 'calendar' ? controlledModel() ?? null : state.value.value
-        if (compositeConstraint) children.push(h('select', {
-          ...constraintAttributes.value, ref: constraint,
-          required: flags.value.required,
-          disabled: !active.value || flags.value.disabled || flags.value.readonly,
-          value: constraintValue === null ? '' : 'selected', tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
-          onInvalid: (event: Event) => { event.preventDefault(); focusTarget()?.focus() },
-        }, [h('option', { value: '', selected: constraintValue === null }), h('option', { value: 'selected', selected: constraintValue !== null })]))
+        if (formLayout !== undefined) submissionLayout.value = formLayout.inspect(children)
+        if (compositeConstraint) {
+          const { disabled, readOnly, required } = control.configuration.value, empty = control.state.value.value === null
+          children.push(h('select', {
+            ...constraintAttributes.value, ref: constraint, required, disabled: !active.value || disabled || readOnly,
+            value: empty ? '' : 'selected', tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
+            onInvalid: (event: Event) => { event.preventDefault(); focusTarget()?.focus() },
+          }, [h('option', { value: '', selected: empty }), h('option', { value: 'selected', selected: !empty })]))
+        }
         return h(Fragment as Component, null, children)
       }
     },
@@ -785,39 +555,46 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
 }
 
 export const PickerTrigger = /* @__PURE__ */ defineComponent({
-  name: 'SectilePickerTrigger', inheritAttrs: false,
-  props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+  name: 'SectilePickerTrigger', inheritAttrs: false, props: buttonProps,
   slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('PickerTrigger'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('trigger', node instanceof HTMLElement ? node : undefined),
-    type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
-    ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'dialog', controls: root.surface.overlay?.controls.value }),
-    onClick: root.surface.toggle, 'data-scope': root.scope, 'data-part': 'trigger',
-  }), { default: () => slots['default']?.(root.state.value) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('PickerTrigger'), { surface, scope } = root
+    const setElement = (node: unknown): void => { root.register('trigger', node) }
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, elementRef: setElement,
+      type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
+      ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'dialog', controls: surface.overlay?.context.controls.value }),
+      onClick: surface.toggle, 'data-scope': scope, 'data-part': 'trigger',
+    }), { default: () => slots['default']?.(root.state.value) })
+  },
 })
 
 export const PickerAnchor = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerAnchor', inheritAttrs: false, props: partProps,
-  setup(props, { attrs, slots }) { const root = useRoot('PickerAnchor'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('anchor', node instanceof HTMLElement ? node : undefined),
-    'data-scope': root.scope, 'data-part': 'anchor',
-  }), slots) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('PickerAnchor')
+    const setElement = (node: unknown): void => { root.register('anchor', node) }
+    return (): VNodeChild => h(Primitive, mergeProps({ role: 'group' }, root.controlProps.value, nameOf(root), attrs, {
+      as: props.as, asChild: props.asChild, elementRef: setElement, 'data-scope': root.scope, 'data-part': 'anchor',
+    }), slots)
+  },
 })
 
 export const PickerContent = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerContent', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: PickerContentSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('PickerContent')
+    const root = useRoot('PickerContent'), { overlay } = root.surface
     const content = root.surface.useContent()
     const state = computed<PickerContentSlotProps>(() => Object.freeze({
-      ...withRangeAnchor(root.kind, root.state.value, root.rangeAnchor.value), presentation: root.surface.overlay?.presentation.value,
+      ...withRangeAnchor(root.kind, root.state.value, root.rangeAnchor.value), presentation: overlay?.context.presentation.value,
     }))
-    // A dialog needs a name: its form label, or the picker's own label.
-    const label = (): string | undefined => root.surface.overlay === undefined || root.labelledBy !== undefined ? undefined : root.label
-    return (): VNodeChild => !content.rendered() ? null : h(Primitive, mergeProps({ 'aria-labelledby': root.labelledBy, 'aria-label': label() }, attrs, {
-      as: props.as, asChild: props.asChild,
-      elementRef: (node: unknown) => { const element = node instanceof HTMLElement ? node : undefined; content.elementRef(element); root.register('content', element) },
+    const setElement = (node: unknown): void => {
+      content.elementRef(node instanceof HTMLElement ? node : undefined)
+      root.register('content', node)
+    }
+    return (): VNodeChild => !content.rendered() ? null : h(Primitive, mergeProps(overlay === undefined ? root.controlProps.value : nameOf(root), attrs, {
+      as: props.as, asChild: props.asChild, elementRef: setElement,
       ...content.attributes(),
       ...(attrs['id'] === undefined ? {} : { id: attrs['id'] }),
     }), { default: () => slots['default']?.(state.value) })
@@ -839,7 +616,7 @@ export const PickerPortal: PickerPortalComponent = /* @__PURE__ */ defineCompone
 })
 
 // A calendar that is part of the page has no overlay, so these parts render nothing there.
-const useOverlay = (part: string): OverlayContext | undefined => useRoot(part).surface.overlay
+const useOverlay = (part: string): OverlayContext | undefined => useRoot(part).surface.overlay?.context
 /** The backdrop of the calendar while it is a sheet; otherwise it renders nothing. */
 export const PickerOverlay: PopupPartComponent = /* @__PURE__ */ createOverlayPart('SectilePickerOverlay', useOverlay, true)
 /** The grip of the calendar while it is a sheet. While it is mounted, swiping that sheet down closes it. */
@@ -851,72 +628,94 @@ export const PickerGrid = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('PickerGrid')
+    const setElement = (node: unknown): void => { root.register('grid', node) }
     return (): VNodeChild => {
-      const label = root.label ?? attrs['aria-label']
-      const grid = getCalendarGridAttributes({
-        highlightedAvailable: root.highlightedAvailable.value, disabled: root.state.value.disabled, readOnly: root.state.value.readonly,
-        ...(typeof label === 'string' ? { label } : {}),
-      })
+      const attributes = getCalendarGridAttributes(root.read())
       return h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('grid', node instanceof HTMLElement ? node : undefined),
-        role: grid['role'], 'aria-label': grid['aria-label'], 'aria-disabled': grid['aria-disabled'], 'aria-readonly': grid['aria-readonly'],
-        'aria-multiselectable': root.kind === 'date-range' || root.kind === 'date-time-range' || root.weekStartsOn() !== null ? 'true' : undefined,
-        tabindex: grid['tabindex'],
-        onKeydown: root.handleGridKey, 'data-scope': root.scope, 'data-part': 'grid',
+        as: props.as, asChild: props.asChild, elementRef: setElement,
+        ...attributes, 'aria-label': attributes['aria-label'] ?? attrs['aria-label'],
+        'data-scope': root.scope, 'data-part': 'grid',
       }), { default: () => slots['default']?.(root.state.value) })
     }
   },
 })
 
+type CellState<Value> = Omit<PickerCellSlotProps, 'outsideMonth' | 'value'> & { readonly value: Value }
+
+/** What a day, a month or a year shows. The calendar decides all of it, apart from what is current. */
+function useCell<Value extends PickerYearValue, Slot extends CellState<Value> = CellState<Value>>(
+  root: Context, { unit, part, read, extend }: {
+    readonly unit: CalendarCellUnit
+    readonly part: string
+    readonly read: () => Value
+    /** What the slot of this kind of cell is given besides. */
+    readonly extend?: () => Omit<Slot, keyof CellState<Value>>
+  },
+): { state(): Slot; attributes(): Record<string, unknown> } {
+  const place = computed<PickerCellPlace>((previous) => {
+    const date = { month: 1, day: 1, ...read() }
+    return previous !== undefined && compare(previous.date, date) === 0 ? previous : { date, unit }
+  })
+  // A cell reads the whole calendar here and nowhere else, so that a move draws only the cells that look different.
+  const shown = computed<{ readonly slot: Slot; readonly semantics: ReturnType<typeof getCalendarCellAttributes> }>((previous) => {
+    const { date } = place.value, { value: today } = root.referenceDate, calendar = root.read()
+    const { selected, inRange, highlighted, available } = calendar.readCell(date, unit)
+    return keepEqual(previous, {
+      semantics: keepEqual(previous?.semantics, getCalendarCellAttributes(calendar, date, unit)),
+      slot: keepEqual(previous?.slot, {
+        value: read(), selected, inRange, highlighted,
+        current: date.year === today.year && (unit === 'year' || date.month === today.month) && (unit !== 'day' || date.day === today.day),
+        disabled: root.configuration.value.disabled || !available,
+        ...extend?.(),
+      } as Slot),
+    })
+  })
+  const setElement = useItemElement(() => place.value, root.surface.cells)
+  return {
+    state: () => shown.value.slot,
+    attributes: () => {
+      const { semantics, slot: { selected, inRange, highlighted, current, disabled } } = shown.value
+      return {
+        elementRef: setElement, disabled, ...semantics,
+        'aria-current': current ? 'date' : undefined, 'data-current': current ? '' : undefined,
+        'data-scope': root.scope, 'data-part': part, 'data-selected': selected ? '' : undefined,
+        'data-in-range': inRange ? '' : undefined, 'data-highlighted': highlighted ? '' : undefined,
+      }
+    },
+  }
+}
+
 export const PickerCell = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerCell', inheritAttrs: false,
-  props: { value: { type: Object as PropType<DateValue>, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+  props: { value: { type: Object as PropType<DateValue>, required: true }, ...buttonProps },
   slots: Object as SlotsType<{ default: (props: PickerCellSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('PickerCell'), listed = inject(monthListKey, false); const state = computed<PickerCellSlotProps>(previous => {
-    const next = cellState(root.state.value, props.value, root.dayAvailable(props.value), root.referenceDate.value, root.rangeAnchor.value, root.weekStartsOn())
-    return keepCell(previous, listed && next.outsideMonth ? { ...next, outsideMonth: false } : next)
-  }); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-    elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value) },
-    disabled: state.value.disabled,
-    onClick: (event: MouseEvent) => { event.stopPropagation(); root.selectDate(props.value) },
-    // Slot `disabled` already folds the root disabled state and date availability.
-    ...getCalendarCellAttributes({ selected: state.value.selected || state.value.inRange, highlighted: state.value.highlighted, disabled: state.value.disabled }),
-    'data-sectile-picker-date': formatDateValue(props.value),
-    'aria-current': state.value.current ? 'date' : undefined, 'data-current': state.value.current ? '' : undefined,
-    'data-scope': root.scope, 'data-part': 'cell', 'data-selected': state.value.selected ? '' : undefined,
-    'data-in-range': state.value.inRange ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined,
-    'data-outside-month': state.value.outsideMonth ? '' : undefined,
-  }), { default: () => slots['default']?.(state.value) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('PickerCell'), listed = inject(monthListKey, false)
+    const { state, attributes } = useCell<DateValue, PickerCellSlotProps>(root, {
+      unit: 'day', part: 'cell', read: () => props.value,
+      extend: () => {
+        const { view } = root.state.value, { year, month } = props.value
+        return { outsideMonth: !listed && (month !== view.month || year !== view.year) }
+      },
+    })
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+      'data-sectile-picker-date': formatDateValue(props.value), ...attributes(), 'data-outside-month': state().outsideMonth ? '' : undefined,
+    }), { default: () => slots['default']?.(state()) })
+  },
 })
 
 export function createPickerMonthCell(part = 'month-cell', name = 'SectilePickerMonthCell') {
   return defineComponent({
     name, inheritAttrs: false,
-    props: { value: { type: Object as PropType<CalendarMonthValue>, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+    props: { value: { type: Object as PropType<CalendarMonthValue>, required: true }, ...buttonProps },
     slots: Object as SlotsType<{ default: (props: PickerMonthCellSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const root = useRoot(name)
-      const state = computed<PickerMonthCellSlotProps>(previous => keepCell(previous, {
-        value: props.value,
-        selected: periodContainsEndpoint(root.state.value.value, props.value.year, props.value.month)
-          || periodContainsEndpoint(root.rangeAnchor.value, props.value.year, props.value.month),
-        inRange: periodInRange(root.state.value.value, { ...props.value, day: 1 }, { ...props.value, day: daysInMonth(props.value.year, props.value.month) }),
-        highlighted: root.state.value.highlightedValue.year === props.value.year && root.state.value.highlightedValue.month === props.value.month,
-        current: props.value.year === root.referenceDate.value.year && props.value.month === root.referenceDate.value.month,
-        disabled: root.state.value.disabled || !root.periodAvailable(props.value),
-      }))
+      const { state, attributes } = useCell<CalendarMonthValue>(useRoot(name), { unit: 'month', part, read: () => props.value })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-        disabled: state.value.disabled, tabIndex: state.value.highlighted && !state.value.disabled ? 0 : -1,
-        onClick: (event: MouseEvent) => { event.stopPropagation(); if (!state.value.disabled) root.selectMonth(props.value) },
-        role: 'gridcell', 'aria-selected': String(state.value.selected || state.value.inRange),
-        'aria-disabled': String(state.value.disabled),
-        'aria-current': state.value.current ? 'date' : undefined, 'data-current': state.value.current ? '' : undefined,
-        'data-sectile-picker-month': `${String(props.value.year).padStart(4, '0')}-${String(props.value.month).padStart(2, '0')}`,
-        'data-scope': root.scope, 'data-part': part, 'data-selected': state.value.selected ? '' : undefined,
-        'data-in-range': state.value.inRange ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined,
-      }), { default: () => slots['default']?.(state.value) })
+        'data-sectile-picker-month': `${String(props.value.year).padStart(4, '0')}-${String(props.value.month).padStart(2, '0')}`, ...attributes(),
+      }), { default: () => slots['default']?.(state()) })
     },
   })
 }
@@ -924,31 +723,14 @@ export function createPickerMonthCell(part = 'month-cell', name = 'SectilePicker
 export function createPickerYearCell(part = 'year-cell', name = 'SectilePickerYearCell') {
   return defineComponent({
     name, inheritAttrs: false,
-    props: { value: { type: Object as PropType<PickerYearValue>, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+    props: { value: { type: Object as PropType<PickerYearValue>, required: true }, ...buttonProps },
     slots: Object as SlotsType<{ default: (props: PickerYearCellSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const root = useRoot(name)
-      const state = computed<PickerYearCellSlotProps>(previous => keepCell(previous, {
-        value: props.value,
-        selected: periodContainsEndpoint(root.state.value.value, props.value.year)
-          || periodContainsEndpoint(root.rangeAnchor.value, props.value.year),
-        inRange: periodInRange(root.state.value.value, { year: props.value.year, month: 1, day: 1 }, { year: props.value.year, month: 12, day: 31 }),
-        highlighted: root.state.value.highlightedValue.year === props.value.year,
-        current: props.value.year === root.referenceDate.value.year,
-        disabled: root.state.value.disabled || !root.periodAvailable(props.value),
-      }))
+      const { state, attributes } = useCell<PickerYearValue>(useRoot(name), { unit: 'year', part, read: () => props.value })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-        disabled: state.value.disabled, tabIndex: state.value.highlighted && !state.value.disabled ? 0 : -1,
-        onClick: (event: MouseEvent) => { event.stopPropagation(); if (!state.value.disabled) root.selectYear(props.value) },
-        role: 'gridcell', 'aria-selected': String(state.value.selected || state.value.inRange),
-        'aria-disabled': String(state.value.disabled),
-        'aria-current': state.value.current ? 'date' : undefined,
-        'data-sectile-picker-year': String(props.value.year),
-        'data-scope': root.scope, 'data-part': part, 'data-selected': state.value.selected ? '' : undefined,
-        'data-in-range': state.value.inRange ? '' : undefined, 'data-highlighted': state.value.highlighted ? '' : undefined,
-        'data-current': state.value.current ? '' : undefined,
-      }), { default: () => slots['default']?.(state.value) })
+        'data-sectile-picker-year': String(props.value.year), ...attributes(),
+      }), { default: () => slots['default']?.(state()) })
     },
   })
 }
@@ -978,63 +760,63 @@ export function createPickerInput(part: PickerInputPart, name: string, type: 'te
       readonly: { type: Boolean, default: false },
       as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'input' }, asChild: { type: Boolean, default: false } },
     setup(props, { attrs }) {
-      const root = useRoot(name)
-      const renderServerValue = inject(ssrContextKey, undefined) !== undefined
+      const root = useRoot(name), field = root.field(part), { connect, editable } = field
+      const connected = connect === undefined ? undefined
+        : useConnectedElement(element => connect({ input: element as HTMLInputElement, readOnly: props.readonly, message: root.message }))
       const submissionAttributes = useFormSubmissionProps(pickerSubmission(part, () => null), props)
       const bindMetadata = useFormSubmissionMetadata(['disabled', 'readonly', 'required'])
-      const browserOwned = type === 'text' && root.isEditable(part)
-      // The DOM picker binds a field (or a display projection) to every visible input; only its date fields take the root label.
-      const rootLabelled = type === 'text' && (root.kind === 'date' && part === 'input'
-        || root.kind === 'date-time' && (part === 'date-time-input' || part === 'date-input'))
-      watch(() => props.readonly, root.rebindInputs)
+      let shown: ShownInput | undefined
+      const show = (element: HTMLInputElement | undefined): void => {
+        if (shown?.element === element && shown?.readOnly === props.readonly) return
+        if (shown !== undefined && element === undefined) root.hideInput(part, shown)
+        shown = element === undefined ? undefined : { element, field, readOnly: props.readonly, reconnect: connected?.reconnect }
+        if (shown !== undefined) root.showInput(part, shown)
+      }
+      const setElement = (node: unknown): void => {
+        const element = node instanceof HTMLInputElement ? node : null
+        bindMetadata(element)
+        connected?.setElement(element)
+        show(element ?? undefined)
+      }
+      watch(() => props.readonly, () => {
+        connected?.reconnect()
+        show(shown?.element)
+      })
+      // From here on the connection writes the text of a field that a person types in.
+      const renderServerValue = inject(ssrContextKey, undefined) !== undefined
+      let firstText: string | undefined
+      const listeners = !editable ? {} : {
+        onCompositionstart: () => { root.setComposing(part, true) }, onCompositionend: () => { root.setComposing(part, false) },
+      }
       return (): VNodeChild => {
-        const readOnly = props.readonly || root.state.value.readonly || !browserOwned
-        const label = rootLabelled ? root.label : undefined
-        return h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild,
-        ...(renderServerValue ? root.inputAttributes(part) : {}),
-        elementRef: (node: unknown) => {
-          const element = node instanceof HTMLInputElement ? node : null
-          bindMetadata(element); root.register(part, element ?? undefined)
-        },
-        ...submissionAttributes.value,
-        ...(!root.isSubmission(part) && props.name === undefined ? { name: undefined } : {}),
-        type, disabled: root.state.value.disabled,
-        readOnly,
-        ...(type === 'text' ? {
-          'aria-disabled': root.state.value.disabled ? 'true' : undefined,
-          'aria-readonly': readOnly ? 'true' : undefined,
-        } : {}),
-        ...(label === undefined ? {} : { 'aria-label': label }),
-        required: submissionAttributes.value['required'] === true,
-        ...(renderServerValue || !browserOwned
-          ? { value: root.formatInput(root.granularity, part, root.state.value.value) }
-          : {}),
-        onFocus: browserOwned ? () => root.setInputFocused(part, true) : undefined,
-        onBlur: browserOwned ? () => root.setInputFocused(part, false) : undefined,
-        onCompositionstart: browserOwned ? () => root.setInputComposing(part, true) : undefined,
-        onCompositionend: browserOwned ? () => root.setInputComposing(part, false) : undefined,
-        'data-scope': root.scope, 'data-part': part,
+        root.read()
+        const { disabled, readOnly: locked, required } = root.configuration.value, readOnly = props.readonly || locked || !editable
+        const { type: _type, 'aria-label': label = attrs['aria-label'], placeholder, ...attributes } = type === 'text' ? field.getAttributes() : {}
+        return h(Primitive, mergeProps(type === 'text' ? fieldOf(root, part) : {}, attrs, {
+          as: props.as, asChild: props.asChild, elementRef: setElement,
+          ...submissionAttributes.value,
+          ...(!root.isSubmission(part) && props.name === undefined ? { name: undefined } : {}),
+          ...attributes, 'aria-label': label,
+          // The page may ask for its value in words of its own.
+          placeholder: attrs['placeholder'] ?? placeholder,
+          type, disabled, readOnly,
+          ...(type === 'text' ? { 'aria-disabled': disabled ? 'true' : undefined, 'aria-readonly': readOnly ? 'true' : undefined } : {}),
+          required: type === 'text' && required,
+          ...(renderServerValue || !editable ? { value: field.text() } : { defaultValue: firstText ??= field.text() }),
+          ...listeners, 'data-scope': root.scope, 'data-part': part,
         }))
       }
     },
   })
 }
 
-function isPickerDisplayInput(part: PickerInputPart): boolean {
-  return part === 'start-input'
-    || part === 'end-input'
-    || part === 'start-date-time-input'
-    || part === 'end-date-time-input'
-}
-
 export function createPickerMove(unit: PickerNavigationUnit, direction: -1 | 1, name: string, part?: string) {
   return defineComponent({
-    name, inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+    name, inheritAttrs: false, props: buttonProps,
     slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name)
-      const disabled = computed(() => root.state.value.disabled || (root.kind === 'calendar' && !root.calendarPeriodAvailable(unit, direction)))
+      const disabled = computed(() => root.state.value.disabled || !root.calendarPeriodAvailable(unit, direction))
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
         disabled: disabled.value, onClick: () => root.move(unit, direction), 'data-scope': root.scope, 'data-part': part ?? `${direction < 0 ? 'previous' : 'next'}-${unit}`,
@@ -1045,65 +827,69 @@ export function createPickerMove(unit: PickerNavigationUnit, direction: -1 | 1, 
 
 export function createPickerViewTrigger(view: CalendarViewMode, name: string) {
   return defineComponent({
-    name, inheritAttrs: false, props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+    name, inheritAttrs: false, props: buttonProps,
     slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
-    setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-      disabled: root.state.value.disabled, onClick: () => root.state.value.setViewMode(view), 'aria-pressed': String(root.state.value.viewMode === view),
-      'data-scope': root.scope, 'data-part': `${view}-view-trigger`, 'data-state': root.state.value.viewMode === view ? 'active' : 'inactive',
-    }), { default: () => slots['default']?.(root.state.value) }) },
+    setup(props, { attrs, slots }) {
+      const root = useRoot(name)
+      return (): VNodeChild => {
+        const { disabled, viewMode, setViewMode } = root.state.value
+        return h(Primitive, mergeProps(attrs, {
+          as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+          disabled, onClick: () => { setViewMode(view) }, 'aria-pressed': String(viewMode === view),
+          'data-scope': root.scope, 'data-part': `${view}-view-trigger`, 'data-state': viewMode === view ? 'active' : 'inactive',
+        }), { default: () => slots['default']?.(root.state.value) })
+      }
+    },
   })
 }
 
-function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside a date picker root.`); return root }
+function useRoot(part: string): Context {
+  const root = inject(key, undefined)
+  if (root === undefined) throw new TypeError(`${part} must be used inside a date picker root.`)
+  return root
+}
 export function usePickerTimeChoices(part: string): Pick<Context, 'kind' | 'state' | 'active' | 'readTimeChoices' | 'selectTime'> {
   return useRoot(part)
 }
 export function usePickerMonthRoot(part: string): Pick<Context, 'scope' | 'state' | 'policies' | 'gridHasFocus'> {
   return useRoot(part)
 }
-function firstPickerInput(
-  elements: ReadonlyMap<string, HTMLElement>,
-  kind: PickerKind,
-): HTMLInputElement | null {
-  for (const part of inputParts(kind)) {
-    const element = elements.get(part)
-    if (element instanceof HTMLInputElement) return element
-  }
-  return null
+
+/** The name of the inputs together, and of a popup, which needs one as a dialog: the label of the field around the picker, or else its own. */
+function nameOf({ controlProps, configuration }: Context): Readonly<Record<string, unknown>> {
+  const labelledBy = controlProps.value['aria-labelledby'], { label } = configuration.value
+  return labelledBy !== undefined ? { 'aria-labelledby': labelledBy } : label !== undefined ? { 'aria-label': label } : {}
 }
-function pickerFormSubmissions(
-  elements: ReadonlyMap<string, HTMLElement>,
-  kind: PickerKind,
-): readonly FormSubmissionRegistration[] {
-  const submission = (
-    part: PickerInputPart,
-  ): FormSubmissionRegistration | null => {
-    const element = elements.get(part)
-    if (!(element instanceof HTMLInputElement)) return null
-    return pickerSubmission(part, () => element)
-  }
-  if (kind === 'calendar' || kind === 'date') return compactSubmissions(submission('input'))
-  if (kind === 'date-range') {
-    return compactSubmissions(
-      submission('start-input'),
-      submission('end-input'),
-    )
-  }
-  if (kind === 'date-time') {
-    const combined = submission('date-time-input')
-    return combined === null
-      ? compactSubmissions(submission('date-input'), submission('time-input'))
-      : [combined]
-  }
-  const combinedStart = submission('start-date-time-input')
-  const combinedEnd = submission('end-date-time-input')
-  return compactSubmissions(
-    combinedStart ?? submission('start-date-input'),
-    combinedStart === null ? submission('start-time-input') : null,
-    combinedEnd ?? submission('end-date-input'),
-    combinedEnd === null ? submission('end-time-input') : null,
-  )
+const wholeValueInputs: ReadonlySet<PickerInputPart> = new Set(['input', 'date-time-input'])
+const timeInputs: ReadonlySet<PickerInputPart> = new Set(['time-input', 'start-time-input', 'end-time-input'])
+/**
+ * What the field around the picker says of one of its inputs. An input with the whole value goes by the label of the
+ * field, unless the picker has one of its own; the others are named by their part, inside a group with that label. The
+ * time beside a date repeats the description only when something is wrong.
+ */
+function fieldOf({ controlProps, configuration }: Context, part: PickerInputPart): Record<string, unknown> {
+  const { 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, 'aria-errormessage': errorMessage, 'aria-invalid': invalid } = controlProps.value
+  const whole = wholeValueInputs.has(part)
+  return defined({
+    ...(whole ? { 'aria-invalid': invalid, 'aria-labelledby': configuration.value.label !== undefined ? undefined : labelledBy } : {}),
+    ...(timeInputs.has(part) && invalid === undefined ? {} : { 'aria-describedby': describedBy, 'aria-errormessage': errorMessage }),
+  })
+}
+
+/** The inputs of a kind. Those of a day come before those of a time, which can only be checked with its day. */
+function inputsOf(kind: PickerKind): readonly PickerInputPart[] {
+  return kind === 'calendar' || kind === 'date' ? ['input']
+    : kind === 'date-range' ? ['start-input', 'end-input']
+      : kind === 'date-time' ? ['date-time-input', 'date-input', 'time-input']
+        : ['start-date-time-input', 'end-date-time-input', 'start-date-input', 'end-date-input', 'start-time-input', 'end-time-input']
+}
+/** The inputs that a form reads. One that shows a day and its time together takes the place of the two. */
+function submittedParts(shown: ReadonlyMap<PickerInputPart, unknown>, kind: PickerKind): readonly PickerInputPart[] {
+  const either = (whole: PickerInputPart, ...parts: PickerInputPart[]): readonly PickerInputPart[] => shown.has(whole) ? [whole] : parts
+  return (kind === 'date-time' ? either('date-time-input', 'date-input', 'time-input')
+    : kind !== 'date-time-range' ? inputsOf(kind)
+      : [...either('start-date-time-input', 'start-date-input', 'start-time-input'), ...either('end-date-time-input', 'end-date-input', 'end-time-input')]
+  ).filter(part => shown.has(part))
 }
 function pickerSubmission(part: PickerInputPart, element: () => HTMLInputElement | null): FormSubmissionRegistration {
   const relativeName = pickerRelativeName(part)
@@ -1122,115 +908,33 @@ function pickerRelativeName(part: PickerInputPart): string | undefined {
     case 'end-time-input': return 'end.time'
   }
 }
-function compactSubmissions(
-  ...submissions: readonly (FormSubmissionRegistration | null)[]
-): readonly FormSubmissionRegistration[] {
-  return submissions.filter((submission): submission is FormSubmissionRegistration => submission !== null)
+
+/** The connection of a popup hears of `disabled` after the render, so that a trigger already shows its own state or that of the root. */
+function disabledAfterRender(wanted: ComputedRef<PickerConfiguration>): ComputedRef<PickerConfiguration> {
+  const disabled = shallowRef(wanted.value.disabled)
+  watch(() => wanted.value.disabled, (next) => { disabled.value = next }, { flush: 'post' })
+  return computed(() => wanted.value.disabled === disabled.value ? wanted.value : { ...wanted.value, disabled: disabled.value })
 }
-function monthFor(value: DateValue, weekStartsOn?: CalendarPolicies['weekStartsOn']): readonly (readonly DateValue[])[] {
-  return createCalendarMonth({ year: value.year, month: value.month }, weekStartsOn)
-}
-function yearFor(year: number): readonly (readonly CalendarMonthValue[])[] {
-  return createCalendarYear(year)
-}
-function yearsFrom(start: number, pageSize: number): readonly (readonly PickerYearValue[])[] {
-  const columns = 4
-  return Array.from({ length: Math.ceil(pageSize / columns) }, (_row, rowIndex) =>
-    Array.from({ length: columns }, (_column, columnIndex) => Object.freeze({ year: start + rowIndex * columns + columnIndex })),
+
+/** The part of a state that the calendar shows. */
+function calendarOf(state: PickerState): PickerCalendarState { return state.calendar ?? state as PickerCalendarState }
+function yearsFrom(first: number): PickerRootSlotProps['years'] {
+  return Array.from({ length: yearsOfPage / yearsOfRow }, (_row, row) =>
+    Array.from({ length: yearsOfRow }, (_column, column) => Object.freeze({ year: first + row * yearsOfRow + column })),
   )
 }
-function pageStartContaining(year: number, currentStart: number, pageSize: number): number {
-  if (year < currentStart) return currentStart - Math.ceil((currentStart - year) / pageSize) * pageSize
-  if (year >= currentStart + pageSize) return currentStart + Math.floor((year - currentStart) / pageSize) * pageSize
-  return currentStart
-}
-interface PeriodPolicies {
-  readonly min?: DateValue
-  readonly max?: DateValue
-  readonly unavailable?: (value: DateValue) => boolean
-}
-function monthAvailable(value: CalendarMonthValue, policies: PeriodPolicies | undefined): boolean {
-  const days = daysInMonth(value.year, value.month)
-  for (let day = 1; day <= days; day += 1) {
-    if (isCalendarValueAvailable({ year: value.year, month: value.month, day }, policies)) return true
-  }
-  return false
-}
-function dateOf(value: PickerValue): DateValue | null { if (value === null) return null; if ('year' in value) return value; if ('date' in value) return value.date; const start = value.start; return 'date' in start ? start.date : start }
-/** The times of a date-time value. */
-function timesOf(value: PickerValue): readonly TimeValue[] {
-  if (value === null || !('time' in value || 'start' in value)) return []
-  return 'time' in value ? [value.time] : [value.start, value.end].flatMap(end => 'time' in end ? [end.time] : [])
-}
 function withRangeAnchor(kind: PickerKind, state: PickerRootSlotProps, rangeAnchor: DateValue | null): PickerRootSlotProps {
-  if (kind !== 'date-range' && kind !== 'date-time-range') return state
-  return Object.freeze({ ...state, rangeAnchor })
+  return kind === 'date-range' || kind === 'date-time-range' ? Object.freeze({ ...state, rangeAnchor }) : state
 }
-function pickerTimes(kind: PickerKind, state: DateTimePickerState | DateTimeRangePickerState | undefined): object | undefined {
-  if (kind === 'date-time') return { time: (state as DateTimePickerState | undefined)?.time ?? null } satisfies DateTimePickerTimeSlotProps
-  if (kind !== 'date-time-range') return undefined
-  const range = state as DateTimeRangePickerState | undefined
-  return { startTime: range?.startTime ?? null, endTime: range?.endTime ?? null } satisfies DateTimeRangePickerTimeSlotProps
+function pickerTimes(kind: PickerKind, { time, startTime, endTime }: PickerState): object {
+  return kind === 'date-time' ? { time } : kind === 'date-time-range' ? { startTime, endTime } : {}
 }
-function extractState(kind: PickerKind, raw: unknown): { value: PickerValue; anchor: DateValue | null; highlighted: DateValue; open: boolean; view: { readonly year: number; readonly month: number }; viewMode: CalendarViewMode } {
-  const state = raw as Record<string, unknown>
-  if (kind === 'calendar') return { value: state['value'] as PickerValue, anchor: null, highlighted: state['highlighted'] as DateValue, open: true, view: state['view'] as { readonly year: number; readonly month: number }, viewMode: state['viewMode'] as CalendarViewMode }
-  if (kind === 'date') return { value: state['value'] as PickerValue, anchor: null, highlighted: state['highlighted'] as DateValue, open: state['open'] as boolean, view: state['view'] as { readonly year: number; readonly month: number }, viewMode: state['viewMode'] as CalendarViewMode }
-  const calendar = state['calendar'] as Record<string, unknown>
-  return { value: state['value'] as PickerValue, anchor: (state['anchor'] as DateValue | null | undefined) ?? null, highlighted: calendar['highlighted'] as DateValue, open: calendar['open'] as boolean, view: calendar['view'] as { readonly year: number; readonly month: number }, viewMode: calendar['viewMode'] as CalendarViewMode }
-}
-function cellState(state: PickerRootSlotProps, value: DateValue, available: boolean, referenceDate: DateValue, anchor: DateValue | null, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 | null = null): PickerCellSlotProps {
-  if (weekStartsOn !== null) return weekCellState(state, value, available, referenceDate, anchor, weekStartsOn)
-  const selectedDate = dateOf(state.value); let selected = selectedDate !== null && compare(selectedDate, value) === 0; let inRange = false
-  if (state.value !== null && !('year' in state.value) && !('date' in state.value)) {
-    const start = 'date' in state.value.start ? state.value.start.date : state.value.start
-    const end = 'date' in state.value.end ? state.value.end.date : state.value.end
-    inRange = compare(start, value) <= 0 && compare(value, end) <= 0; selected = compare(start, value) === 0 || compare(end, value) === 0
-  }
-  selected ||= anchor !== null && compare(anchor, value) === 0
-  return { value, selected, inRange, highlighted: compare(state.highlightedValue, value) === 0, current: compare(value, referenceDate) === 0, disabled: state.disabled || !available, outsideMonth: value.month !== state.view.month || value.year !== state.view.year }
-}
-/** Any change of a picker reaches every cell, and one whose state stays the same does not render again. */
-function keepCell<Cell extends object>(previous: Cell | undefined, next: Cell): Cell {
+/** Every change of a picker reaches all that is computed from it. What stays equal does not render again. */
+function keepEqual<Shown extends object>(previous: Shown | undefined, next: Shown): Shown {
   if (previous === undefined) return next
   for (const key in next) if (previous[key] !== next[key]) return next
   return previous
 }
-/** A cell of a week grid: a single value selects the days of its week; a range covers whole weeks and its end weeks are the selected ones. */
-function weekCellState(state: PickerRootSlotProps, value: DateValue, available: boolean, referenceDate: DateValue, anchor: DateValue | null, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7): PickerCellSlotProps {
-  const details = { unit: 'week', weekStartsOn } as const
-  // A bound value may name its week by any of its days; the first one stands for it.
-  const weekStart = (day: DateValue): DateValue => { const start = tryCreateDatePeriodStart(day, details); return start.ok ? start.value : day }
-  const first = weekStart(value)
-  let selected = false; let inRange = false
-  const current = state.value
-  if (current !== null && 'year' in current) selected = compare(weekStart(current), first) === 0
-  else if (current !== null && 'start' in current && !('date' in current.start)) {
-    const range = current as DateRange
-    const covered = tryCreateDatePeriodRange(range, details)
-    inRange = covered.ok && compare(covered.value.start, value) <= 0 && compare(value, covered.value.end) <= 0
-    selected = compare(weekStart(range.start), first) === 0 || compare(weekStart(range.end), first) === 0
-  }
-  selected ||= anchor !== null && compare(anchor, first) === 0
-  return { value, selected, inRange, highlighted: compare(state.highlightedValue, value) === 0, current: compare(value, referenceDate) === 0, disabled: state.disabled || !available, outsideMonth: value.month !== state.view.month || value.year !== state.view.year }
-}
-function isPeriod(date: DateValue | null, year: number, month?: number): boolean {
-  return date !== null && date.year === year && (month === undefined || date.month === month)
-}
-function periodContainsEndpoint(value: PickerValue, year: number, month?: number): boolean {
-  return isPeriod(dateOf(value), year, month)
-    || (value !== null && 'end' in value && isPeriod(dateOf(value.end), year, month))
-}
-function periodInRange(value: PickerValue, start: DateValue, end: DateValue): boolean {
-  if (value === null || 'year' in value || 'date' in value) return false
-  const rangeStart = 'date' in value.start ? value.start.date : value.start
-  const rangeEnd = 'date' in value.end ? value.end.date : value.end
-  return compare(rangeStart, end) <= 0 && compare(start, rangeEnd) <= 0
-}
-function inputParts(kind: PickerKind): readonly PickerInputPart[] { return kind === 'calendar' || kind === 'date' ? ['input'] : kind === 'date-range' ? ['start-input', 'end-input'] : kind === 'date-time' ? ['date-time-input', 'date-input', 'time-input'] : ['start-date-time-input', 'end-date-time-input', 'start-date-input', 'end-date-input', 'start-time-input', 'end-time-input'] }
-function toDOMInputKey(part: PickerInputPart): string {
-  if (part === 'date-time-input') return 'dateTimeInput'
-  if (part === 'start-date-time-input') return 'startDateTimeInput'
-  if (part === 'end-date-time-input') return 'endDateTimeInput'
-  return part.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase())
+function defined<Entries extends object>(entries: Entries): Partial<Entries> {
+  return Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined)) as Partial<Entries>
 }

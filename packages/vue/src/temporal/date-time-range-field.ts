@@ -1,12 +1,16 @@
-import { defineComponent, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { createDateTimeRangeField, tryCreateDateTimeRangeFieldState, type DateTimeRangeFieldPolicies, type DateTimeRangeFieldState, type DateTimeRange } from '@sectile/dom/temporal/date-time-range-field'
-import { reformatDateTimeRangeFieldState } from '@sectile/temporal/date-time-range-field'
+import type { PropType } from 'vue'
+import {
+  connectDateTimeRangeField, createDateTimeRangeFieldController, getDateTimeRangeFieldInputAttributes,
+  type DateTimeRange, type DateTimeRangeFieldConfiguration, type DateTimeRangeFieldConnection, type DateTimeRangeFieldController,
+  type DateTimeRangeFieldPolicies,
+} from '@sectile/dom/temporal/date-time-range-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import type { TimeFieldPrecision } from '@sectile/temporal/time-field'
-import { getDateTimeFieldPlaceholder } from '@sectile/dom/temporal/date-time-field'
-import { setupNativeRangeField, createNativeRangeFieldInput, type NativeRangeFieldConfig, type NativeRangePresentation } from '../input/native-range-field.js'
-import { useDateTimePresentation } from './internal/time-presentation.js'
 import type { PrimitiveAs } from '../primitive.js'
+import { useDateTimeStyle } from './internal/editing-format.js'
+import { createRangeFieldInput, createRangeFieldRoot, type RangeFieldName, type RangeFieldSlotProps } from './internal/range-field.js'
+
+export type { DateTimeRange }
 
 export interface DateTimeRangeFieldRootProps {
   readonly name?: string | undefined
@@ -24,49 +28,27 @@ export interface DateTimeRangeFieldRootProps {
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export interface DateTimeRangeFieldRootSlotProps {
-  readonly value: DateTimeRange | null
-  readonly startText: string
-  readonly endText: string
-  readonly active: 'start' | 'end'
-  readonly disabled: boolean
-  readonly: boolean
+
+export interface DateTimeRangeFieldRootSlotProps extends RangeFieldSlotProps<DateTimeRange> {}
+export type DateTimeRangeFieldValueChangeHandler = (value: DateTimeRange | null) => void
+
+const FIELD: RangeFieldName = {
+  name: 'DateTimeRangeField', scope: 'date-time-range-field', key: /* @__PURE__ */ Symbol('SectileDateTimeRangeField'),
 }
-const contextKey = Symbol('SectileDateTimeRangeField')
-const config: NativeRangeFieldConfig<DateTimeRange, DateTimeRangeFieldPolicies, DateTimeRangeFieldState> = {
-  name: 'DateTimeRangeFieldRoot', scope: 'date-time-range-field', contextKey, reset: true,
-  initial: tryCreateDateTimeRangeFieldState, create: createDateTimeRangeField,
-  rebase: (state, start, end) => reformatDateTimeRangeFieldState({ ...state, start: { ...state.start, inputState: start }, end: { ...state.end, inputState: end } }),
-}
-export const DateTimeRangeFieldRoot = /* @__PURE__ */ defineComponent({
-  __sectileFormLabelMode: 'labelledby',
-  name: 'SectileDateTimeRangeFieldRoot', inheritAttrs: false,
-  props: {
-    name: { type: String as PropType<string | undefined>, default: undefined }, form: { type: String as PropType<string | undefined>, default: undefined },
-    modelValue: { type: Object as PropType<DateTimeRange | null>, default: undefined },
-    defaultValue: { type: Object as PropType<DateTimeRange | null>, default: null },
-    policies: { type: Object as PropType<DateTimeRangeFieldPolicies>, default: undefined },
+
+export const DateTimeRangeFieldRoot = /* @__PURE__ */ createRangeFieldRoot<
+  DateTimeRange, DateTimeRangeFieldPolicies, DateTimeRangeFieldConfiguration, DateTimeRangeFieldController, DateTimeRangeFieldConnection,
+  Pick<DateTimeRangeFieldRootProps, 'precision' | 'format'>
+>({
+  ...FIELD,
+  styleProps: {
     precision: { type: String as PropType<TimeFieldPrecision>, default: undefined },
     format: { type: Object as PropType<DateTimeFieldFormat>, default: undefined },
-    disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
-    required: { type: Boolean, default: false },
-    startLabel: { type: String, default: undefined }, endLabel: { type: String, default: undefined },
-    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
-    asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: DateTimeRange | null): boolean => true },
-  slots: Object as SlotsType<{ default: (props: DateTimeRangeFieldRootSlotProps) => VNodeChild }>,
-  setup(props, context) {
-    const presentation = useDateTimePresentation<NativeRangePresentation<DateTimeRange, DateTimeRangeFieldPolicies, DateTimeRangeFieldState>>(props, format => ({
-      inputMode: format.time.dayPeriods === undefined ? 'numeric' : 'text', placeholder: getDateTimeFieldPlaceholder(format),
-      initial: options => tryCreateDateTimeRangeFieldState({ ...options, startFormat: format, endFormat: format }),
-      create: options => createDateTimeRangeField({ ...options, format }),
-      rebase: (state, start, end) => reformatDateTimeRangeFieldState({ ...state, start: { ...state.start, inputState: start }, end: { ...state.end, inputState: end } }, format),
-    }))
-    return setupNativeRangeField({ ...config, usePresentation: () => presentation }, props, context)
-  },
+  useStyle: useDateTimeStyle,
+  create: createDateTimeRangeFieldController,
+  connect: connectDateTimeRangeField,
+  getAttributes: getDateTimeRangeFieldInputAttributes,
 })
-export type DateTimeRangeFieldValueChangeHandler = (value: DateTimeRange | null) => void
-export const DateTimeRangeFieldStartInput = /* @__PURE__ */ createNativeRangeFieldInput(contextKey, 'date-time-range-field', 'YYYY-MM-DDTHH:mm', 'start', 'SectileDateTimeRangeFieldStartInput', 'DateTimeRangeFieldRoot')
-export const DateTimeRangeFieldEndInput = /* @__PURE__ */ createNativeRangeFieldInput(contextKey, 'date-time-range-field', 'YYYY-MM-DDTHH:mm', 'end', 'SectileDateTimeRangeFieldEndInput', 'DateTimeRangeFieldRoot')
-export type { DateTimeRange }
+export const DateTimeRangeFieldStartInput = /* @__PURE__ */ createRangeFieldInput(FIELD, 'start')
+export const DateTimeRangeFieldEndInput = /* @__PURE__ */ createRangeFieldInput(FIELD, 'end')

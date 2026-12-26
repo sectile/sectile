@@ -9,10 +9,13 @@ import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import { createComponentHandle } from '../../component-handle.js'
 import { useHostActive } from '../../host-provider.js'
 import { useConnectionLifetime } from '../../internal/connection-lifetime.js'
+import { currentAdapter, sameAdapter } from './adapter.js'
 
 export type { FileUploadItem, FileUploadItemSnapshot, FileUploadGroupCounts, FileUploadGroupSnapshot, FileUploadGroupState, FileUploadGroupErrorCode } from '@sectile/dom/form/file-upload'
 export interface UseFileUploadGroupOptions<ID extends StableID, T extends FileMetadata, Receipt = unknown> {
+  /** A reactive list can be changed in place as well as replaced. */
   readonly items: MaybeRefOrGetter<readonly FileUploadItem<ID, T>[]>
+  /** A file that starts takes the adapter of that moment, and one that is under way keeps its own. */
   readonly adapter: FileUploadAdapter<NoInfer<T>, Receipt> | Readonly<Ref<FileUploadAdapter<NoInfer<T>, Receipt>>>
   readonly concurrency?: MaybeRefOrGetter<number>
   readonly maxFiles?: number
@@ -78,6 +81,14 @@ function observe<ID extends StableID, T extends FileMetadata, Receipt>(source: M
   } else row.source = undefined
   return shallowReadonly(row.value)
 }
+/** What a list holds, read item by item so that a change made in the list itself is seen. A malformed one has no answer. */
+function contents(items: readonly FileUploadItem[] | undefined): readonly unknown[] | undefined {
+  try { return items?.flatMap(item => [item.id, item.file]) }
+  catch { return undefined }
+}
+function sameContents(left: readonly unknown[] | undefined, right: readonly unknown[] | undefined): boolean {
+  return left !== undefined && left.length === right?.length && left.every((value, index) => value === right[index])
+}
 /** Vue owns keyed shallow publication; the native group owns all execution and membership semantics. */
 export function useFileUploadGroup<const ID extends StableID, T extends FileMetadata, Receipt = unknown>(options: UseFileUploadGroupOptions<ID, T, Receipt>): UseFileUploadGroupReturn<ID, T, Receipt> {
   if (!getCurrentInstance()) throw Object.assign(new TypeError('useFileUploadGroup requires component setup'), { code: 'vue.file-upload-scope-required' })
@@ -115,16 +126,22 @@ export function useFileUploadGroup<const ID extends StableID, T extends FileMeta
     for (const row of control.rows) row.value.value = undefined
     held?.destroy()
   }
-  type Input = readonly [readonly FileUploadItem<ID, T>[] | undefined, FileUploadAdapter<T, Receipt> | undefined, number]
-  const read = (): Input => [itemsSource === undefined ? undefined : toValue(itemsSource), unref(adapterSource), concurrencySource === undefined ? 3 : toValue(concurrencySource)]
+  type Input = readonly [
+    readonly FileUploadItem<ID, T>[] | undefined, FileUploadAdapter<T, Receipt> | undefined, number, readonly unknown[] | undefined,
+  ]
+  const read = (): Input => {
+    const items = itemsSource === undefined ? undefined : toValue(itemsSource)
+    return [items, unref(adapterSource), concurrencySource === undefined ? 3 : toValue(concurrencySource), contents(items)]
+  }
   useConnectionLifetime<Input>({
     read,
-    equal: (a, b) => control.native !== undefined && a[1] === b[1],
+    equal: (a, b) => control.native !== undefined && sameAdapter(a[1], b[1]),
     disconnect: release,
     connect([items, adapter, concurrency]) {
       if (!alive) return
       const token = {}; epoch = token
-      const result = tryCreateFileUploadGroup<ID, T, Receipt>({ items: items!, adapter: adapter!, concurrency,
+      const result = tryCreateFileUploadGroup<ID, T, Receipt>({
+        items: items!, adapter: currentAdapter(adapter!, () => unref(adapterSource)), concurrency,
         ...(maxFiles === undefined ? {} : { maxFiles }), ...(cleanupError === undefined ? {} : { onCleanupError: cleanupError }),
         onItemUpdate(id, item) {
           if (!alive || epoch !== token) return
@@ -150,7 +167,7 @@ export function useFileUploadGroup<const ID extends StableID, T extends FileMeta
   watch(() => { try { return read() } catch { return undefined } }, (input, previous) => {
     const native = control.native
     if (!alive || !native || !input) return
-    if (!previous || input[0] !== previous[0]) {
+    if (!previous || !sameContents(input[3], previous[3])) {
       const result = native.syncItems(input[0]!)
       if (!alive || control.native !== native) return
       membershipError = result.ok ? undefined : result.error

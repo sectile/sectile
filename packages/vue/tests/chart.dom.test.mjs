@@ -140,6 +140,82 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
   app.unmount(); host.remove()
 })
 
+test('ChartRoot takes data and the values its owner holds as one change', async () => {
+  const rows = (...ids) => Object.freeze(ids.map((id) => Object.freeze({ id, month: id, revenue: id })))
+  const data = shallowRef(rows(1, 2))
+  const activeDatum = shallowRef(1)
+  const errors = []
+  const requests = []
+  let controller = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({
+    render: () => h(ChartRoot, {
+      dom: { renderer: mockRenderer([]) }, activeDatum: activeDatum.value,
+      'onUpdate:activeDatum': (id) => requests.push(id), onError: (error) => errors.push(error.message),
+    }, { default: (slot) => {
+      controller = slot.controller
+      return [h(ChartCartesian, null, () => [
+        h(ChartXAxis, { id: 'x', field: 'month' }), h(ChartYAxis, { id: 'y', field: 'revenue' }),
+        h(ChartLine, { id: 'series', data: data.value, xAxis: 'x', yAxis: 'y' }),
+      ]), h(ChartPlot, null, () => h(ChartRenderer))]
+    } }),
+  })
+  app.mount(host)
+  const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await nextTick() }
+  await settle()
+  assert.equal(controller.getSnapshot().state.activeDatum, 1)
+
+  data.value = rows(2, 3)
+  activeDatum.value = 3
+  await settle()
+  assert.equal(controller.getSnapshot().state.activeDatum, 3)
+  assert.deepEqual(errors, [])
+
+  activeDatum.value = 9
+  await settle()
+  assert.equal(errors.length, 1, 'a value no data has is reported once')
+  assert.equal(controller.getSnapshot().state.activeDatum, 3)
+
+  activeDatum.value = 3
+  await settle()
+  data.value = rows(4)
+  await settle()
+  assert.deepEqual(requests, [null], 'the owner is asked to let go of a datum that is gone')
+  assert.equal(errors.length, 1)
+  app.unmount(); host.remove()
+})
+
+test('ChartRoot opens with the first definition the chart accepts', async () => {
+  const field = shallowRef('missing')
+  const errors = []
+  let controller = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({
+    render: () => h(ChartRoot, { dom: { renderer: mockRenderer([]) }, onError: (error) => errors.push(error.message) }, {
+      default: (slot) => {
+        controller = slot.controller
+        return [h(ChartCartesian, null, () => [
+          h(ChartXAxis, { id: 'x', field: 'revenue' }), h(ChartYAxis, { id: 'y', field: field.value }),
+          h(ChartLine, { id: 'series', data: initial, xAxis: 'x', yAxis: 'y' }),
+        ]), h(ChartPlot, null, () => h(ChartRenderer))]
+      },
+    }),
+  })
+  app.mount(host)
+  const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await nextTick() }
+  await settle()
+  assert.equal(controller, null)
+  assert.equal(errors.length, 1)
+  field.value = 'revenue'
+  await settle()
+  assert.equal(errors.length, 1)
+  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 2)
+  assert.ok(host.querySelector('[data-chart-overlay="axes"]'))
+  app.unmount(); host.remove()
+})
+
 test('chart view controls keep the caller disabled state once the controller is ready', async () => {
   for (const callerDisabled of [true, false]) {
     const host = document.createElement('div')

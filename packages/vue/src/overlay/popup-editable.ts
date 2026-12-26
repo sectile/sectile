@@ -10,7 +10,8 @@ import { okResult, type Result } from '@sectile/core/result'
 import { useEditHold } from '../internal/edit-hold.js'
 import type { CreateSheet } from './sheet.js'
 import {
-  useOverlayRoot, type OverlayContext, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
+  relayPopupLayer, useOverlayRoot,
+  type OverlayContext, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
 
 export interface EditableConnection extends Omit<PopupConnection, 'syncControlledValue' | 'handleEvent' | 'refresh' | 'syncBehavior' | 'syncDisabled' | 'syncGesture'> {
@@ -133,16 +134,7 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
     }
     notify = onUpdate
     return {
-      getActive: () => current.getActive(),
-      suspend: () => { current.suspend() },
-      resume: () => { current.resume() },
-      getSnapshot: () => current.getSnapshot(),
-      getLayerOrder: () => current.getLayerOrder(),
-      subscribeLayerPresentation: (listener) => current.subscribeLayerPresentation(listener),
-      completeLayerExit: (generation) => current.completeLayerExit(generation),
-      syncLayerHost: (host) => current.syncLayerHost(host),
-      syncLayerParent: (parent) => current.syncLayerParent(parent),
-      syncDismissal: (dismissal) => current.syncDismissal(dismissal),
+      ...relayPopupLayer(current),
       syncPosition: (position) => { current.syncPosition?.(position) },
       ...(current.syncPlacement === undefined ? {} : { syncPlacement: current.syncPlacement.bind(current) }),
       syncControlledValue: (open) => {
@@ -151,8 +143,6 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
       },
       handleEvent: (event, cause) => event === 'close' && current.handleEvent('close', cause),
       refresh: () => { family.render(current) },
-      prepareMove: () => { current.prepareMove() },
-      completeMove: (restoreFocus) => { current.completeMove(restoreFocus) },
       disconnect: () => {
         notify = undefined
         family.detach(current)

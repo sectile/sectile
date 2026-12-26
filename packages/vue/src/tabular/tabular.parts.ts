@@ -61,7 +61,7 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type TabularVirtualBody, type VueProfileController } from './tabular.controller.js'
-import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowKey, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
 
 /** Set on a cell's slot state when the cell is covered by a merged cell and the profile leaves it out. */
 const OMITTED_CELL = Symbol('sectile.omitted-cell')
@@ -485,6 +485,13 @@ export function createTabularParts<State, Event, Command, Source extends object>
     setup(runtimeProps, { attrs, slots }) {
       const context = usePrivate(suffix)
       const inheritedRow = rowAware ? inject(rowKey, null) : null
+      const authored = (key: string): unknown => (runtimeProps as Readonly<Record<string, unknown>>)[key]
+      // A function written in a template is another one at every render. The connection holds one that calls the
+      // latest, so a render binds nothing again and an open editor keeps what it holds.
+      const calls = Object.keys(props).filter(key => (props[key] as { readonly type?: unknown } | null)?.type === Function)
+      const latest = Object.fromEntries(calls.map(key => [key, (...values: unknown[]) => (authored(key) as (...values: unknown[]) => unknown)(...values)]))
+      const bound = (): Readonly<Record<string, unknown>> => calls.length === 0 ? values()
+        : { ...values(), ...Object.fromEntries(calls.filter(key => typeof authored(key) === 'function').map(key => [key, latest[key]])) }
       const values = (): Readonly<Record<string, unknown>> => {
         const resolved = runtimeProps as unknown as Readonly<Record<string, unknown>>
         if (!rowAware || resolved['rowID'] !== undefined) return resolved
@@ -502,7 +509,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         release?.()
         release = undefined
         if (element === null || context.connection.value === null) return
-        release = bind(context.connection.value, element, values(), context.idPrefix)
+        release = bind(context.connection.value, element, bound(), context.idPrefix)
       }
       const elementRef = (value: unknown): void => {
         const next = value instanceof HTMLElement ? value : null
@@ -515,11 +522,12 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const reads = suffix === 'BulkSelectionControl'
         ? [() => { const target = values()['target'] as BulkTarget; return target.kind === 'group-leaves' ? target.groupID : target.kind },
           () => values()['disabled'], () => values()['groupSelection'] === undefined]
-        : Object.keys(props).map(key => () => (runtimeProps as Readonly<Record<string, unknown>>)[key])
-      watch([context.connection, ...reads,
+        : Object.keys(props).map(key => calls.includes(key) ? () => typeof authored(key) === 'function' : () => authored(key))
+      // Getters only: a shallow ref among the sources runs the callback although no source changed.
+      watch([() => context.connection.value, ...reads,
         ...(rowAware ? [() => inheritedRow?.value.id] : []),
         ...(suffix === 'ColumnHeader' ? [
-          context.columnState,
+          () => context.columnState.value,
           () => context.query.value.sort,
           () => {
             const view = context.acceptedViewState.value
@@ -908,7 +916,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
           parent = entry
           parentIndex = rowIndex
           return h(AutomaticRow, {
-            key: entry.id, row: entry, rowIndex: rowIndex++, renderRow,
+            key: getTabularRowKey(entry.id), row: entry, rowIndex: rowIndex++, renderRow,
             ...(rowAttributes === undefined ? {} : { rowAttributes }),
             ...(key === undefined ? {} : { virtualKey: key }),
           })

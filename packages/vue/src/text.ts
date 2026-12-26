@@ -129,7 +129,7 @@ const TextFieldImplementation = defineComponent({
     let unanswered = false
     const owned = ownedText(() => props.modelValue, () => props.modelModifiers, () => element.value)
     let frame: TextFieldSnapshot | null = null
-    let edits = 0, replacing = false
+    let edits = 0, replacing = false, resetting = false
 
     const notification = useNextTickTask(() => { if (connected.current() !== undefined) emit('snapshotChange') })
     const notify = (): void => {
@@ -161,6 +161,7 @@ const TextFieldImplementation = defineComponent({
     }
     /** Hears of every edit, also of where the caret is and of what an input method composes. */
     function hear(next: TextState): void {
+      if (resetting) return
       edits += 1
       if (next.composition === null) {
         if (next.snapshot.text === agreed.snapshot.text) agreed = next
@@ -214,12 +215,15 @@ const TextFieldImplementation = defineComponent({
     const participation = useNativeInputFormControl(element, {
       reset: () => {
         const text = controlled && props.modelValue !== undefined ? String(props.modelValue) : initialValue
-        expect(controller.configure(interaction(), { value: createTextState(text, element.value) }))
+        // The browser wrote to the element as well, and may have ended a composition in it. What was composed is gone,
+        // so nobody hears of it.
+        resetting = true
+        try { connected.reconnect() } finally { resetting = false }
+        expect((connected.current() ?? controller).configure(interaction(), { value: createTextState(text, element.value) }))
         agreed = state.value
         told = agreed.snapshot.text
         unanswered = false
-        // The browser wrote to the element as well, and may have ended a composition in it.
-        connected.reconnect()
+        notify()
       },
     })
 

@@ -127,8 +127,7 @@ export function useVirtualCollectionSizing(
         ready.initialize?.()
         if (wasMeasuring && next.kind !== 'fixed') host.refreshItemMeasurements()
       }
-      deferred = !result.ok && result.error.code === 'virtualizer-not-connected'
-      if (!deferred) sampling.value = false
+      sampling.value = false
     } finally {
       commitCandidate = undefined
     }

@@ -382,7 +382,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
   },
 })
 
-export const VirtualMasonry = VirtualMasonryRuntime as typeof VirtualMasonryRuntime & VirtualMasonryComponent
+export const VirtualMasonry = VirtualMasonryRuntime as unknown as VirtualMasonryComponent
 
 
 function createVirtualMasonryState(

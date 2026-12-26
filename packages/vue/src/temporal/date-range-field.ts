@@ -1,12 +1,14 @@
-import { computed, defineComponent, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { unwrap } from '@sectile/core/result'
-import { reformatDateRangeFieldState } from '@sectile/temporal/date-range-field'
-import { getDateFieldPlaceholder } from '@sectile/dom/temporal/date-field'
-import { createDateRangeField, tryCreateDateRangeFieldState, type DateRangeFieldPolicies, type DateRangeFieldState } from '@sectile/dom/temporal/date-range-field'
+import type { PropType } from 'vue'
+import {
+  connectDateRangeField, createDateRangeFieldController, getDateRangeFieldInputAttributes,
+  type DateRangeFieldConfiguration, type DateRangeFieldConnection, type DateRangeFieldController, type DateRangeFieldPolicies,
+} from '@sectile/dom/temporal/date-range-field'
 import type { DateFieldFormat, DateFieldGranularity, DateRange } from '@sectile/dom/temporal/date-field'
-import { setupNativeRangeField, createNativeRangeFieldInput, type NativeRangeFieldConfig, type NativeRangePresentation } from '../input/native-range-field.js'
-import { useTemporalEditingFormatter } from './temporal-provider.js'
 import type { PrimitiveAs } from '../primitive.js'
+import { useDateStyle } from './internal/editing-format.js'
+import { createRangeFieldInput, createRangeFieldRoot, type RangeFieldName, type RangeFieldSlotProps } from './internal/range-field.js'
+
+export type { DateRange }
 
 export interface DateRangeFieldRootProps {
   readonly name?: string | undefined
@@ -25,68 +27,24 @@ export interface DateRangeFieldRootProps {
   readonly asChild?: boolean
 }
 
-export interface DateRangeFieldRootSlotProps {
-  readonly value: DateRange | null
-  readonly startText: string
-  readonly endText: string
-  readonly active: 'start' | 'end'
-  readonly disabled: boolean
-  readonly: boolean
-}
-
-const contextKey = Symbol('SectileDateRangeField')
-
-const config: NativeRangeFieldConfig<DateRange, DateRangeFieldPolicies, DateRangeFieldState> = {
-  name: 'DateRangeFieldRoot', scope: 'date-range-field', contextKey,
-  reset: true,
-  initial: tryCreateDateRangeFieldState, create: createDateRangeField,
-  rebase: (state, start, end) => reformatDateRangeFieldState({ ...state, start: { ...state.start, inputState: start }, end: { ...state.end, inputState: end } }),
-}
-
-function useDateRangePresentation(props: { readonly format?: DateFieldFormat | undefined; readonly granularity: DateFieldGranularity }) {
-  const formatter = useTemporalEditingFormatter()
-  return computed<NativeRangePresentation<DateRange, DateRangeFieldPolicies, DateRangeFieldState> | undefined>(() => {
-    if (props.granularity !== 'day') {
-      const granularity = props.granularity
-      return { placeholder: getDateFieldPlaceholder(undefined, granularity), initial: options => tryCreateDateRangeFieldState({ ...options, granularity }),
-        create: options => createDateRangeField({ ...options, granularity }),
-        rebase: state => tryCreateDateRangeFieldState({ value: state.value, active: state.active, granularity }) }
-    }
-    const format = props.format ?? formatter.dateFieldFormat()
-    if (format === undefined) return undefined
-    return { placeholder: getDateFieldPlaceholder(format), initial: options => tryCreateDateRangeFieldState({ ...options, startFormat: format, endFormat: format }),
-      create: options => createDateRangeField({ ...options, format }),
-      rebase: (state, start, end) => reformatDateRangeFieldState({ ...state, start: { ...state.start, inputState: start }, end: { ...state.end, inputState: end } }, format) }
-  })
-}
-
-export const DateRangeFieldRoot = /* @__PURE__ */ defineComponent({
-  __sectileFormLabelMode: 'labelledby',
-  name: 'SectileDateRangeFieldRoot',
-  inheritAttrs: false,
-  props: {
-    name: { type: String as PropType<string | undefined>, default: undefined }, form: { type: String as PropType<string | undefined>, default: undefined },
-    modelValue: { type: Object as PropType<DateRange | null>, default: undefined },
-    defaultValue: { type: Object as PropType<DateRange | null>, default: null },
-    policies: { type: Object as PropType<DateRangeFieldPolicies>, default: undefined },
-    format: { type: Object as PropType<DateFieldFormat>, default: undefined },
-    granularity: { type: String as PropType<DateFieldGranularity>, default: 'day' },
-    disabled: { type: Boolean, default: false },
-    readonly: { type: Boolean, default: false },
-    required: { type: Boolean, default: false },
-    startLabel: { type: String, default: undefined },
-    endLabel: { type: String, default: undefined },
-    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
-    asChild: { type: Boolean, default: false },
-  },
-  emits: { 'update:modelValue': (_value: DateRange | null): boolean => true },
-  slots: Object as SlotsType<{ default: (props: DateRangeFieldRootSlotProps) => VNodeChild }>,
-  setup(props, context) { return setupNativeRangeField({ ...config, usePresentation: () => useDateRangePresentation(props) }, props, context) },
-})
-
+export interface DateRangeFieldRootSlotProps extends RangeFieldSlotProps<DateRange> {}
 export type DateRangeFieldValueChangeHandler = (value: DateRange | null) => void
 
-export const DateRangeFieldStartInput = /* @__PURE__ */ createNativeRangeFieldInput(contextKey, 'date-range-field', 'YYYY-MM-DD', 'start', 'SectileDateRangeFieldStartInput', 'DateRangeFieldRoot')
-export const DateRangeFieldEndInput = /* @__PURE__ */ createNativeRangeFieldInput(contextKey, 'date-range-field', 'YYYY-MM-DD', 'end', 'SectileDateRangeFieldEndInput', 'DateRangeFieldRoot')
+const FIELD: RangeFieldName = { name: 'DateRangeField', scope: 'date-range-field', key: /* @__PURE__ */ Symbol('SectileDateRangeField') }
 
-export type { DateRange }
+export const DateRangeFieldRoot = /* @__PURE__ */ createRangeFieldRoot<
+  DateRange, DateRangeFieldPolicies, DateRangeFieldConfiguration, DateRangeFieldController, DateRangeFieldConnection,
+  Pick<DateRangeFieldRootProps, 'format' | 'granularity'>
+>({
+  ...FIELD,
+  styleProps: {
+    format: { type: Object as PropType<DateFieldFormat>, default: undefined },
+    granularity: { type: String as PropType<DateFieldGranularity>, default: 'day' },
+  },
+  useStyle: useDateStyle,
+  create: createDateRangeFieldController,
+  connect: connectDateRangeField,
+  getAttributes: getDateRangeFieldInputAttributes,
+})
+export const DateRangeFieldStartInput = /* @__PURE__ */ createRangeFieldInput(FIELD, 'start')
+export const DateRangeFieldEndInput = /* @__PURE__ */ createRangeFieldInput(FIELD, 'end')

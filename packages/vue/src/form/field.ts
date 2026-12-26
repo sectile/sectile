@@ -38,6 +38,7 @@ import {
 import {
   type FormControlRegistration,
   type FormSubmissionRegistration,
+  type FormComponentMetadata,
   type FormLabelMode,
   type FormMetadataAttribute,
   type FormFieldDefaults,
@@ -208,7 +209,7 @@ export const FormField = defineComponent({
           const generation = activityGeneration
           queueMicrotask(() => {
             if (disposed || !active.value || generation !== activityGeneration) return
-            formContext.connection.value?.refreshParticipant(id.value, 'value')
+            formContext.refreshValue(id.value)
             refreshParticipantTargets()
           })
         }
@@ -494,10 +495,16 @@ export const FormField = defineComponent({
     provideFormControlFieldContext({ registerControl, attributesFor, submissionAttributesFor, defaults: controlDefaults,
       messages: (issue, details) => props.messages?.(issue, details) ?? '',
       refreshControl(registration, mode = 'value') {
-        if (active.value && !disposed && registeredId !== undefined && activeControl.value === registration)
-          formContext.connection.value?.refreshParticipant(registeredId, mode)
+        if (!active.value || disposed || registeredId === undefined || activeControl.value !== registration) return
+        if (mode === 'value') formContext.refreshValue(registeredId)
+        else formContext.connection.value?.refreshParticipant(registeredId, mode)
       },
     })
+    // A native element shows the value of its owner after the render, and says nothing about it.
+    const fallbackValueTask = useNextTickTask(() => {
+      if (active.value && registeredId !== undefined && fallback.value !== null) formContext.refreshValue(registeredId)
+    })
+    const onContentUpdated = (): void => { if (fallback.value !== null) fallbackValueTask.schedule() }
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -510,6 +517,7 @@ export const FormField = defineComponent({
       'data-invalid': slotProps.value.valid ? undefined : '',
       'data-touched': slotProps.value.touched ? '' : undefined,
       'data-dirty': slotProps.value.dirty ? '' : undefined,
+      onVnodeUpdated: onContentUpdated,
     }), { default: () => {
       const children = slots['default']?.(slotProps.value)
       declaredLabelMode.value = findDeclaredLabelMode(children)
@@ -529,8 +537,9 @@ function correctionTarget(registration: FormControlRegistration): HTMLElement | 
 // must not be executed here; wrappers can declare the field's labelMode instead.
 function findDeclaredLabelMode(children: VNodeChild): FormLabelMode | undefined {
   let result: FormLabelMode | undefined
-  visitFormComponents(children, type => {
-    const mode = type[formLabelModeKey]
+  visitFormComponents(children, (type, props) => {
+    const declared = type[formLabelModeKey] as FormComponentMetadata[typeof formLabelModeKey]
+    const mode = typeof declared === 'function' ? declared(props) : declared
     if (mode === 'for' || mode === 'labelledby' || mode === 'legend') {
       if (result !== undefined) { result = undefined; return false }
       result = mode

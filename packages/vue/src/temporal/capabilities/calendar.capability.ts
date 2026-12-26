@@ -1,9 +1,7 @@
-import { createCalendar } from '@sectile/dom/temporal/calendar'
-import { formatDateValue, type DateValue } from '@sectile/dom/temporal/date-field'
+import { createCalendarController } from '@sectile/dom/temporal/calendar'
 import { definePickerFamilyCapability } from '../temporal.capability.js'
+import { shownDateInput } from '../internal/picker-inputs.js'
 
-export const calendarCapability = definePickerFamilyCapability({
-  kind: 'calendar' as const,
-  connect: (options) => createCalendar(options as never),
-  formatInput: (_granularity, _part, value) => formatDateValue(value as DateValue),
+export const calendarCapability = /* @__PURE__ */ definePickerFamilyCapability({
+  kind: 'calendar' as const, create: createCalendarController, fields: shownDateInput,
 })

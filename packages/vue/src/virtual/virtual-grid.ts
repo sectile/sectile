@@ -210,13 +210,6 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       const invalidateMeasurements = policy.value.kind !== 'fixed'
         && (previousColumn?.kind !== 'exact' || !nearlyEqual(previousColumn.value, geometry.extent))
       const measurements = invalidateMeasurements ? new Map<StableID, number>() : measuredHeights
-      if (next.valueChange !== null && policy.value.kind !== 'fixed') {
-        const end = next.valueChange.index + next.valueChange.count
-        for (let index = next.valueChange.index; index < end; index += 1) {
-          const id = next.domain.at(index)
-          if (id !== null) measuredHeights.delete(id)
-        }
-      }
       if (measuredHeights.size > 2_048) {
         for (const id of measuredHeights.keys()) {
           if (!next.domain.contains(id)) measuredHeights.delete(id)
@@ -343,7 +336,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
   },
 })
 
-export const VirtualGrid = VirtualGridRuntime as typeof VirtualGridRuntime & VirtualGridComponent
+export const VirtualGrid = VirtualGridRuntime as unknown as VirtualGridComponent
 
 
 function createVirtualGridState(
@@ -592,7 +585,7 @@ function syncVirtualGrid(
               ),
             })
       : (() => {
-          const startRow = Math.floor(prepared.change!.index / geometry.count)
+          const startRow = Math.floor(Math.min(prepared.change!.index, prepared.valueChange?.index ?? Infinity) / geometry.count)
           return Object.freeze({
             index: startRow,
             deleteCount: Math.max(0, state.rows.size - startRow),

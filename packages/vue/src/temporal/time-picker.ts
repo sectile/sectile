@@ -8,21 +8,20 @@ import {
   createTimePicker, type TimePicker as ChoiceModel, type TimePickerChoice,
   type TimePickerColumn as ChoiceColumn, type TimePickerState,
 } from '@sectile/temporal/time-picker'
-import {
-  compareTimeValues, tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies,
-  type TimeFieldPrecision, type TimeValue,
+import type {
+  TimeFieldControlledValues, TimeFieldFormat, TimeFieldFormatPart, TimeFieldPolicies, TimeFieldPrecision, TimeFieldState, TimeValue,
 } from '@sectile/temporal/time-field'
+import {
+  connectTimeField, createTimeFieldController, getTimeFieldInputAttributes,
+  type TimeFieldConfiguration, type TimeFieldConnection, type TimeFieldController,
+} from '@sectile/dom/temporal/time-field'
 import { createTimePickerPopup, type LayerCloseReason, type PopupOpenChangeRequestDetails, type TimePickerPopupOptions } from '@sectile/dom/temporal/time-picker'
 import { createComponentHandle } from '../component-handle.js'
 import { provideFormBoundary } from '../form/form.context.js'
-import {
-  hiddenInputSubmissionCapabilities, provideFormControlReset, useFormFieldDefaults,
-  useFormMetadataPresence, useFormSubmissionProps,
-} from '../form/control.js'
+import { useFormMetadataPresence } from '../form/control.js'
 import { useHostActive } from '../host-provider.js'
-import { provideNativeFieldValueControl, type NativeFieldValueControl } from '../input/native-field.js'
 import { sameIDs } from '../internal/collection.js'
-import { useControlledStateInvariant } from '../internal/controlled-state.js'
+import { ownedValue, useOwnedControl, type OwnedControl } from '../internal/composite-control.js'
 import { ListboxRoot, ListboxItem, type ListboxItemSlotProps, type ListboxRootSlotProps } from '../listbox.js'
 import { anchoredPopupProps } from '../internal/position-options.js'
 import { useOverlayRoot, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
@@ -32,8 +31,8 @@ import { swipeToDismiss } from '@sectile/dom/placement'
 import { createSheet, sheetProps, type SheetRootProps } from '../overlay/sheet.js'
 import { createHandlePart, type PopupPartComponent } from '../overlay/surface-parts.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { TimeField } from './time-field.js'
-import { useTimePresentation } from './internal/time-presentation.js'
+import { useTimeStyle } from './internal/editing-format.js'
+import { useFieldConfiguration, useSegmentInput, type SegmentInput } from './internal/segment-field.js'
 
 export type TimePickerPart = TimeFieldFormatPart
 export type TimePickerColumnState = ChoiceColumn
@@ -130,15 +129,17 @@ interface PickerContext {
   readonly disabled: ComputedRef<boolean>
   readonly readonly: ComputedRef<boolean>
   readonly composing: ComputedRef<boolean>
-  readonly inputProps: ComputedRef<Readonly<Record<string, unknown>>>
+  readonly field: PickerField
   readonly view: TimePickerExpose
-  attach(control: NativeFieldValueControl<TimeValue>): () => void
-  registerInput(): () => void
-  publish(value: TimeValue | null): boolean
+  /** What the application gave the root for the input. */
+  inputProps(): Readonly<Record<string, unknown>>
+  attach(input: PickerInput): () => void
 }
+type PickerField = OwnedControl<TimeFieldState, TimeFieldConfiguration, TimeFieldController>
+type PickerInput = SegmentInput<TimeFieldConnection>
 interface ColumnContext { readonly column: ComputedRef<ChoiceColumn> }
 interface LivePicker {
-  readonly input: NativeFieldValueControl<TimeValue> | null
+  readonly input: HTMLInputElement | null
   requestClose(reason?: LayerCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
@@ -154,9 +155,9 @@ function usePicker(): PickerContext {
 }
 function projectView(current: () => LivePicker | null): TimePickerExpose {
   return {
-    get element() { return current()?.input?.element ?? null },
-    focus(options) { current()?.input?.element?.focus(options) },
-    select() { current()?.input?.element?.select() },
+    get element() { return current()?.input ?? null },
+    focus(options) { current()?.input?.focus(options) },
+    select() { current()?.input?.select() },
     requestClose(reason) { current()?.requestClose(reason) },
     selectChoice(part, choice) { return current()?.selectChoice(part, choice) ?? false },
   }
@@ -193,92 +194,79 @@ const parts = /* @__PURE__ */ createPopupParts(popupConfig)
 function createTimePickerRoot() {
   return defineComponent<TimePickerRootProps, TimePickerRootEmits, string, SlotsType<TimePickerRootSlots>>(
     (props, { attrs, slots, emit, expose }) => {
-      const controlled = useControlledStateInvariant('TimePickerRoot', 'modelValue', () => props.modelValue)
-      const active = useHostActive(), inherited = useFormFieldDefaults(), explicit = useFormMetadataPresence()
-      const presentation = useTimePresentation(props, format => format)
-      const minimum = computed(() => props.policies?.min), maximum = computed(() => props.policies?.max)
-      const requestedModel = computed(() => createTimePicker({
-        ...(presentation.value === undefined ? {} : { format: presentation.value }),
+      const active = useHostActive(), explicit = useFormMetadataPresence(), style = useTimeStyle(props)
+      const input = shallowRef<PickerInput | null>(null)
+      // The field holds the time, with or without an input. A choice takes the place of what is typed there.
+      const field: PickerField = useOwnedControl<
+        TimeFieldState, TimeFieldConfiguration, Pick<TimeFieldControlledValues, 'value'>, TimeFieldController, TimeFieldConnection
+      >({
+        configuration: useFieldConfiguration<TimeFieldConfiguration>(props, () => ({
+          ...(props.label === undefined ? {} : { label: props.label }), ...style.value,
+        })),
+        values: {
+          value: ownedValue<TimeFieldState, TimeFieldConfiguration, TimeValue | null>({
+            name: ['TimePickerRoot', 'modelValue'], initial: props.defaultValue ?? null, read: () => props.modelValue,
+            tell: (next) => {
+              emit('update:modelValue', next)
+              field.awaitAnswer()
+            },
+          }),
+        },
+        create: createTimeFieldController,
+        connection: () => input.value?.connected.current(),
+      })
+      const { controller, configuration } = field
+      // The choices follow only the rules that the field took.
+      const format = computed(() => configuration.value.format)
+      const minimum = computed(() => configuration.value.policies?.min), maximum = computed(() => configuration.value.policies?.max)
+      const model = computed(() => createTimePicker({
+        ...(format.value === undefined ? {} : { format: format.value }),
         ...(minimum.value === undefined ? {} : { min: minimum.value }),
         ...(maximum.value === undefined ? {} : { max: maximum.value }),
       }))
-      const initial = unwrap(tryCreateTimeFieldState((controlled ? props.modelValue : props.defaultValue) ?? null, undefined, requestedModel.value.format)).value
-      const accepted = shallowRef({ model: requestedModel.value, value: initial, policies: props.policies })
-      const model = computed(() => accepted.value.model)
-      const value = computed(() => accepted.value.value)
-      const effective = (key: 'disabled' | 'readonly' | 'required'): boolean =>
-        explicit.value.includes(key) ? props[key] === true : inherited?.value[key] ?? props[key] === true
-      const disabled = computed(() => !active.value || effective('disabled'))
-      const readonly = computed(() => effective('readonly')), required = computed(() => effective('required'))
-      const input = shallowRef<NativeFieldValueControl<TimeValue> | null>(null)
-      const composing = computed(() => input.value?.composing.value ?? false)
-      watch([() => presentation.value, () => props.policies, () => props.modelValue, composing], () => {
-        if (composing.value) return
-        const next = requestedModel.value
-        const candidate = controlled ? props.modelValue ?? null : accepted.value.value
-        const admitted = unwrap(tryCreateTimeFieldState(candidate, undefined, next.format)).value
-        accepted.value = { model: next, value: admitted, policies: props.policies }
-      })
+      const value = computed(() => field.state.value.value)
+      const composing = computed(() => field.state.value.inputState.composition !== null)
+      const disabled = computed(() => !active.value || configuration.value.disabled === true)
+      const readonly = computed(() => configuration.value.readOnly === true)
       const state = computed(() => unwrap(model.value.resolve(value.value)))
       const popup = useOverlayRoot({ ...popupConfig, disabled: () => disabled.value }, props as unknown as OverlayRootProps, emit as unknown as OverlayRootEmit)
       parts.provideRoot(popup.context)
-      let inputs = 0, disposed = false
+      const defaultOpen = props.defaultOpen === true
       const handle = createComponentHandle<LivePicker, TimePickerExpose>(projectView)
-      const publish = (next: TimeValue | null): boolean => {
-        if (disposed || disabled.value || readonly.value || composing.value) return false
-        const current = value.value
-        if (current === next || current !== null && next !== null && compareTimeValues(current, next) === 0) return true
-        if (!controlled) accepted.value = { ...accepted.value, value: next }
-        emit('update:modelValue', next)
-        return true
-      }
       handle.set({
-        get input() { return input.value }, requestClose: popup.requestClose,
+        get input() { return input.value?.input.value ?? null }, requestClose: popup.requestClose,
         selectChoice(part, choice) {
-          if (disposed || disabled.value || readonly.value || composing.value) return false
+          if (disabled.value || readonly.value || composing.value) return false
           const selected = model.value.select(value.value, part, choice)
           if (!selected.ok) return false
-          return input.value === null ? publish(selected.value) : input.value.commit(selected.value)
+          const event = { type: 'set-value', value: selected.value } as const, connection = input.value?.connected.current()
+          return connection === undefined ? controller.handleEvent(event).ok : connection.handleEvent(event)
         },
       })
       expose(handle.view)
-      provideFormControlReset(() => {
-        if (!controlled && !disposed) {
-          unwrap(tryCreateTimeFieldState(initial, undefined, model.value.format))
-          accepted.value = { ...accepted.value, value: initial }
-        }
-      })
-      const submission = useFormSubmissionProps({
-        element: () => input.value?.element ?? null, capabilities: hiddenInputSubmissionCapabilities,
-      })
-      const inputProps = computed(() => {
-        const result: Record<string, unknown> = {
-          ...submission.value,
-          modelValue: value.value, policies: accepted.value.policies, format: model.value.format,
-          disabled: disabled.value, readonly: readonly.value, required: required.value, label: props.label,
-        }
-        for (const key of ['name', 'form'] as const) if (explicit.value.includes(key)) result[key] = props[key]
-        return result
-      })
       provide<PickerContext>(pickerKey, {
-        value, state, disabled, readonly, composing, inputProps, view: handle.view, publish,
-        attach(control) {
-          input.value = control
-          return () => { if (input.value === control) input.value = null }
+        value, state, disabled, readonly, composing, view: handle.view,
+        field: {
+          ...field,
+          reset() {
+            field.reset()
+            popup.resetOpen(props.open ?? defaultOpen)
+          },
         },
-        registerInput() {
-          if (inputs !== 0) throw new TypeError('TimePickerRoot accepts at most one TimePickerInput.')
-          inputs++
-          return () => { inputs--; input.value = null }
+        inputProps: () => Object.fromEntries((['name', 'form'] as const).filter((key) => explicit.value.includes(key)).map((key) => [key, props[key]])),
+        attach(shown) {
+          if (input.value !== null) throw new TypeError('TimePickerRoot accepts at most one TimePickerInput.')
+          input.value = shown
+          return () => { if (input.value === shown) input.value = null }
         },
       })
       provideTimePickerColumns({ model, state, disabled, readonly, composing, open: popup.context.open, selectChoice: handle.view.selectChoice })
-      onBeforeUnmount(() => { disposed = true; handle.release(); input.value = null })
+      onBeforeUnmount(() => { handle.release() })
       return () => h(Primitive, mergeProps(attrs, {
         as: props.as ?? 'div', asChild: props.asChild ?? false, role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
         'data-scope': 'time-picker', 'data-part': 'root',
       }), { default: () => slots.default?.({ ...popup.slotProps() as unknown as SwitchingPopupRootSlotProps, value: value.value, parts: model.value.format.order,
-        disabled: disabled.value, readonly: readonly.value, required: required.value, composing: composing.value,
+        disabled: disabled.value, readonly: readonly.value, required: configuration.value.required === true, composing: composing.value,
         selectChoice: handle.view.selectChoice }) })
     }, {
       name: 'SectileTimePickerRoot', inheritAttrs: false,
@@ -306,17 +294,22 @@ type RootProps = TimePickerRootProps & PublicProps & EmitsToProps<TimePickerRoot
 type RootInstance = InstanceType<DefineSetupFnComponent<TimePickerRootProps, TimePickerRootEmits, SlotsType<TimePickerRootSlots>>> & TimePickerExpose
 export const TimePickerRoot: new (props: RootProps) => Omit<RootInstance, '$props'> & { readonly $props: RootProps } = Root as unknown as new (props: RootProps) => Omit<RootInstance, '$props'> & { readonly $props: RootProps }
 
+/** The input itself. A name of the root reaches it as if the application had written it there, so that it wins over a FormField. */
+const FieldInput = /* @__PURE__ */ defineComponent<TimePickerInputProps>(
+  (props, { attrs }) => {
+    const context = usePicker()
+    const shown: PickerInput = useSegmentInput<TimeValue, TimeFieldConfiguration, TimeFieldController, TimeFieldConnection>(
+      { scope: 'time-field', connect: connectTimeField, getAttributes: getTimeFieldInputAttributes }, () => context.field,
+    )
+    onBeforeUnmount(context.attach(shown))
+    return () => shown.render(attrs, props.label === undefined ? {} : { 'aria-label': props.label })
+  }, { name: 'SectileTimePickerFieldInput', inheritAttrs: false, props: { label: { type: String, default: undefined } } },
+)
 const Input = /* @__PURE__ */ defineComponent<TimePickerInputProps>(
   (props, { attrs, expose }) => {
     const context = usePicker()
-    const unregister = context.registerInput()
-    onBeforeUnmount(unregister)
-    provideNativeFieldValueControl<TimeValue>(context.attach)
     expose(inputView(context.view))
-    return () => h(TimeField, mergeProps(attrs, context.inputProps.value, {
-      ...(props.label === undefined ? {} : { label: props.label }),
-      'onUpdate:modelValue': context.publish,
-    }))
+    return () => h(FieldInput, mergeProps(attrs, context.inputProps(), props.label === undefined ? {} : { label: props.label }))
   }, { name: 'SectileTimePickerInput', inheritAttrs: false, props: { label: { type: String, default: undefined } } },
 )
 type InputInstance = InstanceType<DefineSetupFnComponent<TimePickerInputProps>> & TimePickerInputExpose

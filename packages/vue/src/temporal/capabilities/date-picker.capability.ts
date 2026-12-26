@@ -1,23 +1,10 @@
-import { createDatePicker } from '@sectile/dom/temporal/date-picker'
-import { formatDateValue, getDateFieldPlaceholder, type DateValue } from '@sectile/dom/temporal/date-field'
-import { formatDateFieldValue } from '@sectile/temporal/date-field'
-import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../temporal.capability.js'
+import { connectDatePicker, createDatePickerController } from '@sectile/dom/temporal/date-picker'
+import type { DateFieldFormat } from '@sectile/temporal/date-field'
+import { definePickerFamilyCapability } from '../temporal.capability.js'
+import { useDateStyle } from '../internal/editing-format.js'
+import { typedDateInput } from '../internal/picker-inputs.js'
 
-export const datePickerCapability = definePickerFamilyCapability({
-  kind: 'date' as const,
-  connect: (options) => createDatePicker(options as never),
-  presentation: (formatter, explicit) => {
-    const format = explicit ?? formatter.dateFieldFormat()
-    return { options: { format }, attributes: { input: { placeholder: getDateFieldPlaceholder(format), inputmode: 'numeric' } },
-      formatInput: (part, value) => part === 'input' && format !== undefined ? formatDateFieldValue(value as DateValue, format) : undefined }
-  },
-  formatInput: (granularity, _part, value) => formatPeriod(value as DateValue, granularity),
+export const datePickerCapability = /* @__PURE__ */ definePickerFamilyCapability({
+  kind: 'date' as const, create: createDatePickerController, connect: connectDatePicker, fields: typedDateInput,
+  useStyle: (props) => useDateStyle(props as { readonly format?: DateFieldFormat | undefined }),
 })
-
-function formatPeriod(value: DateValue, granularity: PickerCapabilityGranularity): string {
-  return granularity === 'year'
-    ? String(value.year).padStart(4, '0')
-    : granularity === 'month'
-      ? `${String(value.year).padStart(4, '0')}-${String(value.month).padStart(2, '0')}`
-      : formatDateValue(value)
-}

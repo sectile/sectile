@@ -129,54 +129,17 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
         if (exposed === undefined) return
         const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID)
         const state = exposed.state as SpatialLayoutState<StableID>
-        const resolverChanged = current[2] !== previous[2] || current[3] !== previous[3]
-        const valuePatch = next.valueChange === null
-          ? null
-          : Object.freeze({
-              index: next.valueChange.index,
-              deleteCount: next.valueChange.count,
-              inserted: Object.freeze(next.domain.ids.slice(
-                next.valueChange.index,
-                next.valueChange.index + next.valueChange.count,
-              )),
-            })
-        const collectionPatch = next.change ?? valuePatch
-        const result = resolverChanged || collectionPatch === null
-          ? resolverChanged
-            ? exposed.mutate(Object.freeze({
-                type: 'replace',
-                items: preserveMountedSpatialSizes(
-                  createSpatialItems(next, props.items, props),
-                  state,
-                  sizeOwnership,
-                ),
-              }) satisfies SpatialMutation<StableID>)
-            : null
-          : exposed.mutate(Object.freeze({
-              type: 'patch',
-              patch: Object.freeze({
-                type: 'splice',
-                index: collectionPatch.index,
-                deleteCount: collectionPatch.deleteCount,
-                inserted: collectionPatch.inserted,
-              }),
-              inserted: preserveMountedSpatialSizes(
-                createSpatialItemsRange(
-                  next,
-                  props.items,
-                  props,
-                  collectionPatch.index,
-                  collectionPatch.inserted.length,
-                ),
+        const mutation = current[2] !== previous[2] || current[3] !== previous[3]
+          ? Object.freeze({
+              type: 'replace',
+              items: preserveMountedSpatialSizes(
+                createSpatialItems(next, props.items, props),
                 state,
                 sizeOwnership,
               ),
-            }) satisfies SpatialMutation<StableID>)
-        if (result === null) {
-          prepared.value = next
-          return
-        }
-        if (result.ok) prepared.value = next
+            }) satisfies SpatialMutation<StableID>
+          : spatialPatch(next, props.items, props, state, sizeOwnership)
+        if (mutation === null || exposed.mutate(mutation).ok) prepared.value = next
       },
       { flush: 'post' },
     )
@@ -248,7 +211,7 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
   },
 })
 
-export const VirtualSpatial = VirtualSpatialRuntime as typeof VirtualSpatialRuntime & VirtualSpatialComponent
+export const VirtualSpatial = VirtualSpatialRuntime as unknown as VirtualSpatialComponent
 
 
 function createVirtualSpatialState(
@@ -300,6 +263,59 @@ function createSpatialItemsRange(
     }
   }
   return spatialItems
+}
+
+/**
+ * Replaces the items from the first change to the last item that is placed otherwise than before; null without a
+ * change. The resolvers are given the index of an item, so a change of the count asks them again for every item after
+ * it: O(items from the first change), with a patch of only the part that differs.
+ */
+function spatialPatch(
+  next: PreparedVirtualCollection<unknown, StableID>,
+  items: readonly unknown[],
+  props: Readonly<{
+    getRect: VirtualSpatialRectResolver<unknown>
+    getZIndex: VirtualSpatialZIndexResolver<unknown>
+  }>,
+  state: SpatialLayoutState<StableID>,
+  sizeOwnership: VirtualSpatialSizeOwnership,
+): SpatialMutation<StableID> | null {
+  const { change, valueChange, domain } = next
+  if (change === null && valueChange === null) return null
+  const index = Math.min(change?.index ?? Infinity, valueChange?.index ?? Infinity)
+  const changedEnd = Math.max(
+    change === null ? 0 : change.index + change.inserted.length,
+    valueChange === null ? 0 : valueChange.index + valueChange.count,
+  )
+  const shifted = change !== null && change.deleteCount !== change.inserted.length
+  const resolved = preserveMountedSpatialSizes(
+    createSpatialItemsRange(next, items, props, index, (shifted ? domain.size : changedEnd) - index),
+    state,
+    sizeOwnership,
+  )
+  let end = index + resolved.length
+  while (end > changedEnd && sameSpatialItem(resolved[end - index - 1]!, state)) end -= 1
+  return Object.freeze({
+    type: 'patch',
+    patch: Object.freeze({
+      type: 'splice',
+      index,
+      deleteCount: state.domain.size - domain.size + end - index,
+      inserted: Object.freeze(domain.ids.slice(index, end)),
+    }),
+    inserted: resolved.slice(0, end - index),
+  })
+}
+
+function sameSpatialItem(item: SpatialItem<StableID>, state: SpatialLayoutState<StableID>): boolean {
+  const index = state.domain.indexOf(item.id)
+  const previous = index === null ? undefined : state.items.at(index)
+  return previous !== undefined
+    && (previous.zIndex ?? 0) === (item.zIndex ?? 0)
+    && previous.rect.x === item.rect.x
+    && previous.rect.y === item.rect.y
+    && previous.rect.width === item.rect.width
+    && previous.rect.height === item.rect.height
 }
 
 function preserveMountedSpatialSizes(
