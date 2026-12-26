@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver,
 })
 const { createApp, h, nextTick, ref } = await import('vue')
-const { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, URLField, koMessages } = await import('@sectile/opus')
+const { AppProvider, Combobox, EmailField, Form, FormField, PasswordField, SearchField, TagsInput, TelField, TextField, TreeSelect, URLField, koMessages } = await import('@sectile/opus')
 
 const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
 
@@ -66,6 +66,26 @@ test('validity messages follow the provided language and the URL example follows
   assert.equal(contact.validationMessage, 'mailto:로 시작하는 전체 주소를 입력하세요.', 'a scheme without a host is named, not shown as mailto://example.com')
   await type(english, 'ftp://example.com/file')
   assert.equal(english.validationMessage, 'Only http, https addresses are accepted.')
+  assert.deepEqual(errors, [])
+})
+
+const trimmed = {
+  TextField: (text, change) => h(TextField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
+  'TextField with a clear button': (text, change) => h(TextField, { clearable: true, modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
+  SearchField: (text, change) => h(SearchField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
+  Combobox: (text, change) => h(Combobox, { options: [{ value: 'ny', label: 'New York' }], inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }),
+  TagsInput: (text, change) => h(TagsInput, { inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }),
+  TreeSelect: (text, change) => h(TreeSelect, { nodes: [{ id: 'ny', parentID: null, label: 'New York' }], query: text, queryModifiers: { trim: true }, 'onUpdate:query': change }),
+}
+for (const [name, render] of Object.entries(trimmed)) test(`${name} takes a space between two words under a trimmed model`, async t => {
+  const text = ref('')
+  const { container, errors } = await mount(t, () => render(text.value, next => { text.value = next }))
+  const input = container.querySelector('input:not([type="hidden"])')
+  await type(input, 'new'); await type(input, 'new ')
+  assert.deepEqual([input.value, text.value], ['new ', 'new'])
+  await type(input, 'new york ')
+  input.dispatchEvent(new window.Event('change', { bubbles: true })); await drain()
+  assert.deepEqual([input.value, text.value], ['new york', 'new york'])
   assert.deepEqual(errors, [])
 })
 
