@@ -606,9 +606,29 @@ combobox.setItemAttributes(option, { id: 'icn' })
 
 An application that keeps the text itself passes `inputState` and answers
 `onInputStateChange` with `syncControlledValues()`. The input shows what was typed
-until that answer, and then the text of the owner. A text field follows the same
-rule. A change that an input method makes is compared with the text of the owner,
-so an owner that shortened or refused the previous text gets the right range.
+until that answer, and then the text of the owner. A change that an input method
+makes is compared with the text of the owner, so an owner that shortened or refused
+the previous text gets the right range.
+
+## Texts
+
+`createText({ element })`, from `@sectile/dom/text`, keeps the text, the selection
+and the composition of an input or a textarea.
+
+- `onValueChange` tells of every new state. An owner that passes `value` answers with
+  `syncControlledValues({ value })`. The element shows what was typed until that
+  answer, and then the text of the owner.
+- Make a state from a plain text with `createTextState(text, element, current)`. It
+  takes the text as the element holds it: a textarea ends lines with a line feed, an
+  input has one line, an address has no space around it, and half of a surrogate pair
+  becomes U+FFFD. With the current state, the caret keeps its place beside the same
+  characters.
+- `configure({ disabled, readOnly }, { value })` says anew whether a person may edit
+  the text. A composition in a field that can no longer be edited is settled.
+- `handleEvent({ type: 'replace', … })` edits the text as a person would. It returns
+  false for a text that the element would hold in another way, such as a line break
+  in an input.
+- `render()` writes the element again after something else wrote to it.
 
 ## Toasts
 

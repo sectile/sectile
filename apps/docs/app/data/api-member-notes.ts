@@ -73,6 +73,8 @@ const sharedNotes: Readonly<Record<string, string>> = {
   actions: '명령을 식별자별로 매핑해 각 항목에서 실행할 동작을 지정합니다.',
   'force-present': '현재 표시 조건과 무관하게 해당 요소를 DOM에 유지합니다.',
   'model-modifiers': 'v-model에서 지정한 trim이나 number 등 값 변환 옵션을 전달합니다.',
+  'input-value-modifiers': 'v-model:input-value에서 지정한 trim이나 number 등 값 변환 옵션을 전달합니다.',
+  'query-modifiers': 'v-model:query에서 지정한 trim이나 number 등 값 변환 옵션을 전달합니다.',
   autocomplete: '브라우저의 자동 완성에 사용할 입력 목적을 지정합니다.',
   placeholder: '입력값이 없을 때 표시할 안내 문구를 지정합니다.',
   'aria-label': '컨트롤에 보조 기술이 읽을 접근성 이름을 지정합니다.',

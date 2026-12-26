@@ -206,6 +206,8 @@ terminalText(input, {
 
 The screen renderer maps that offset through grapheme clusters, double-width characters, wrapping, padding, and clipping before the Node writer positions the physical terminal cursor.
 
+In a text field, a number or quantity field, a date or time field, and the text of a combobox, the left and right arrow keys, Home and End move the caret by whole grapheme clusters. With Shift they select, and typing, Backspace and Delete replace or remove what is selected.
+
 ## Close the resources your application opened
 
 `createTTYKeyboard()` owns one active stdin TTY connection at a time. Its `close()` method removes the Sectile keypress listener and restores the stream's previous raw/flowing state. `createTerminalScreenWriter().close()` restores cursor visibility and leaves the alternate screen when one was opened.

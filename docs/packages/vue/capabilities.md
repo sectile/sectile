@@ -250,6 +250,29 @@ order or parent ends it.
 - A form reset puts back the first choice and the first place. The nodes go back to
   those of the `nodes` prop, so moves that `v-model:nodes` took over stay.
 
+## Text of a text field
+
+A `TextField` tells its owner of every edit and shows what the owner holds with the
+next update. When the owner refuses an edit, the text and the caret from before it
+come back.
+
+- `v-model.lazy` keeps the draft in the field and tells of it when the person is
+  done with it. A draft that the owner refuses then gives way to the text of the
+  owner.
+- `v-model.trim` and `v-model.number` take away what is only on its way, such as a
+  space before the next word or a decimal point before its digits. The field that a
+  person types in keeps such a text and shows the value on `change`, as a native
+  input under `v-model` does. `SearchField` and the text of a `ComboboxRoot`
+  (`v-model:input-value`), `TagsInputRoot` (`v-model:input-value`) and
+  `TreeSelectRoot` (`v-model:query`) follow the same rule for `trim`. A `TelField`
+  leaves the typed text alone, because its model is the canonical number.
+- A text counts as its element holds it: a `textarea` ends lines with a line feed,
+  an input has one line, and half of a surrogate pair becomes U+FFFD. The owner is
+  not told of that difference until a person edits the text.
+- What an input method composes stays until it is done, also when the owner gives
+  another text meanwhile. A field that becomes disabled or read-only settles the
+  composition and tells of it.
+
 ## Text field line mode
 
 Changing `TextField.multiline` transfers the current text and native selection
@@ -257,7 +280,7 @@ to the replacement input/textarea.
 
 - It restores focus only when the old editor owned it.
 - An active composition finishes on the original element before the
-  representation changes.
+  representation changes, also when the next one begins at once.
 - A single-line request waits while the current text has line breaks, then
   proceeds when editing removes them.
 - Native undo history belongs to each browser element and cannot be transferred
