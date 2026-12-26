@@ -3,6 +3,7 @@ import {
   createLayerPresentationState,
   createLayerStackState,
   applyLayerStackEvent,
+  getDismissLayer,
   getTopLayer,
   type LayerStackState,
   getInteractiveLayerIDs,
@@ -85,7 +86,8 @@ type CloseLayer = () => void
 interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void; readonly moved: (() => void) | undefined; backdrop: HTMLElement | undefined }
 type OutsidePointerObserver = (event: PointerEvent) => void
 interface OutsidePointerInput {
-  readonly top: number
+  /** The layer that the press closes, unless it lands on something that belongs to that layer. */
+  readonly closes: number | undefined
   readonly focusGuard: number | undefined
 }
 export type DOMLayerSuspensionErrorCode = CoreErrorCode | 'dom.layer-suspension-unavailable'
@@ -119,7 +121,6 @@ export interface DOMLayerManager {
   dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean
   /** Ask the outermost layer that closes on focus leave, among those focus has left. */
   leaveFocus(ids: readonly string[], input: Event): boolean
-  isTop(id: string): boolean
   hasEscapeInput(event: KeyboardEvent): boolean
   setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void
   ownsOutsidePointer(id: string, event: Event): boolean
@@ -224,19 +225,13 @@ class ManagedDOMLayers implements DOMLayerManager {
   }
 
   readonly #capturePointer = (event: PointerEvent): void => {
-    const top = getTopLayer(this.#state.stack)
-    const generation = top === null ? undefined : this.#generations.get(top.id)
-    if (generation === undefined) {
-      this.#outsidePointerInputs.delete(event)
-      return
-    }
-    this.#outsidePointerInputs.set(event, { top: generation, focusGuard: this.#outsideFocusGuard(event) })
+    this.#outsidePointerInputs.set(event, { closes: this.#outsideLayer(event), focusGuard: this.#outsideFocusGuard(event) })
   }
 
   readonly #captureEscape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || event.isComposing) return
-    const top = getTopLayer(this.#state.stack)
-    const generation = top === null ? undefined : this.#generations.get(top.id)
+    const layer = getDismissLayer(this.#state.stack, 'escape')
+    const generation = layer === null ? undefined : this.#generations.get(layer.id)
     if (generation !== undefined) this.#escapeInputs.set(event, generation)
   }
 
@@ -246,8 +241,8 @@ class ManagedDOMLayers implements DOMLayerManager {
     this.#escapeInputs.delete(event)
     // Focused controls can own Escape. A changed layer stack cannot retarget it.
     if (event.defaultPrevented) return
-    const top = getTopLayer(this.#state.stack)
-    if (top !== null && this.#generations.get(top.id) === generation) this.dismiss(top.id, 'escape', event)
+    const layer = getDismissLayer(this.#state.stack, 'escape')
+    if (layer !== null && this.#generations.get(layer.id) === generation) this.dismiss(layer.id, 'escape', event)
   }
 
   public connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode> {
@@ -557,7 +552,8 @@ class ManagedDOMLayers implements DOMLayerManager {
 
   public dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean {
     this.assertWritable()
-    if (!this.isTop(id) || (reason === 'interact-outside' && input !== undefined && !this.ownsOutsidePointer(id, input))) return false
+    const { stack } = this.#state
+    if (getDismissLayer(stack, reason)?.id !== id || (reason === 'interact-outside' && input !== undefined && !this.ownsOutsidePointer(id, input))) return false
     const result = applyLayerPresentationEvent(this.#state, { type: 'dismiss-top', reason })
     if (!result.ok || result.value.commands.length === 0) return false
     // Admission is canonical, but a controlled close request is not acceptance.
@@ -575,7 +571,7 @@ class ManagedDOMLayers implements DOMLayerManager {
       return accepted
     } finally {
       // A close effect can throw after the stack has already changed.
-      if (escape !== undefined && (accepted || generation !== this.#generations.get(id) || !this.isTop(id))) {
+      if (escape !== undefined && (accepted || generation !== this.#generations.get(id) || getTopLayer(this.#state.stack)?.id !== getTopLayer(stack)?.id)) {
         escape.preventDefault()
         escape.stopImmediatePropagation?.()
       }
@@ -613,10 +609,6 @@ class ManagedDOMLayers implements DOMLayerManager {
     return okResult(undefined)
   }
 
-  public isTop(id: string): boolean {
-    return getTopLayer(this.#state.stack)?.id === id
-  }
-
   public hasEscapeInput(event: KeyboardEvent): boolean {
     return this.#escapeInputs.has(event)
   }
@@ -635,13 +627,24 @@ class ManagedDOMLayers implements DOMLayerManager {
   }
 
   public ownsOutsidePointer(id: string, event: Event): boolean {
-    const input = this.#outsidePointerInputs.get(event)
-    return input !== undefined && input.top === this.#generations.get(id)
+    const closes = this.#outsidePointerInputs.get(event)?.closes
+    return closes !== undefined && closes === this.#generations.get(id)
   }
 
   public guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean {
     const guard = this.#outsidePointerInputs.get(event)?.focusGuard
     return guard !== undefined && guard === this.#generations.get(id)
+  }
+
+  #outsideLayer(event: PointerEvent): number | undefined {
+    const { stack } = this.#state, layer = getDismissLayer(stack, 'interact-outside')
+    if (layer === null) return undefined
+    // A tooltip above lets through a press beside it, not one on itself.
+    for (let index = stack.layers.length - 1; stack.layers[index] !== layer; index--) {
+      const surface = this.#surfaces.get(stack.layers[index]!.id)
+      if (surface !== undefined && isEventInside(event, surface)) return undefined
+    }
+    return this.#generations.get(layer.id)
   }
 
   #outsideFocusGuard(event: PointerEvent): number | undefined {

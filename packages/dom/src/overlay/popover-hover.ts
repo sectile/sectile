@@ -1,4 +1,4 @@
-import { createHoverIntent, hoverDelay, joinTriggerInput, publishTriggerInput, type TriggerInput } from './hover-intent.js'
+import { createHoverIntent, createHoverOrigin, hoverDelay, joinTriggerInput, publishTriggerInput, type TriggerInput } from './hover-intent.js'
 import { pointerRests } from './popup/popup-open-intent.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks, PopupTriggerConnection, PopupTriggerOptions } from './popup/popup.connection.js'
 
@@ -63,19 +63,21 @@ export function popoverHoverTiming(hover: PopoverHover): PopoverHover {
 }
 
 function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: PopoverHover, owner: PopupFocusHoverHooks): TriggerInput {
-  let active = false, open = false, requesting = false, byHover = false
+  let active = false, open = false
   let overTrigger = false, overRoot = false, focusWithin = false
   // A connected popover answers for the owner, and only it has a surface.
   let hooks = owner, root: HTMLElement | undefined
-  const intent = createHoverIntent(), cancelPending = intent.cancel
-  const outside = (): boolean => hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin
+  const intent = createHoverIntent(), cancelPending = intent.cancel, origin = createHoverOrigin(intent)
+  const outside = (): boolean => hooks.readOpen() && origin.opened && !overTrigger && !overRoot && !focusWithin
   const closeWhenOutside = (event?: Event): void => {
     if (intent.onPath) return
     cancelPending()
     if (outside()) intent.after(() => { hooks.request(false, 'pointer', event) }, closeDelay)
   }
   const leave = (event: PointerEvent, destination: HTMLElement | undefined): void => {
-    if (outside()) intent.leave(event, destination, closeWhenOutside); else cancelPending()
+    if (outside()) { intent.leave(event, destination, closeWhenOutside); return }
+    cancelPending()
+    origin.left(closeDelay)
   }
   const pointer = (event: PointerEvent): boolean => active && pointerRests(event)
   const enterTrigger = (event: PointerEvent): void => {
@@ -85,10 +87,9 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
     if (hooks.readOpen()) return
     intent.after(() => {
       if (!trigger.isConnected) return
-      requesting = true
-      byHover = true
+      origin.ask(true)
       focusWithin = false
-      if (!hooks.request(true, 'pointer', event)) { requesting = false; byHover = false }
+      if (!hooks.request(true, 'pointer', event)) origin.settle()
     }, openDelay)
   }
   const leaveTrigger = (event: PointerEvent): void => { if (pointer(event)) { overTrigger = false; leave(event, root) } }
@@ -98,9 +99,9 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
   const press = (): void => {
     if (!active) return
     cancelPending()
-    if (!hooks.readOpen()) { requesting = false; byHover = false }
+    origin.settle()
   }
-  const focusIn = (): void => { if (!active) return; focusWithin = true; if (byHover) cancelPending() }
+  const focusIn = (): void => { if (!active) return; focusWithin = true; if (origin.opened) cancelPending() }
   const focusOut = (event: FocusEvent): void => {
     // Avoid the global Node, which an owner document's realm may not share.
     const related = event.relatedTarget as globalThis.Node | null
@@ -111,20 +112,17 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
   const syncOpen = (next: boolean): void => {
     if (next === open) return
     open = next
+    origin.accept(next)
     if (next) {
-      if (!requesting) byHover = false
-      requesting = false
       // The pointer may have left before a controlled owner accepted the opening.
-      if (byHover && !overTrigger) closeWhenOutside()
+      if (origin.opened && !overTrigger) closeWhenOutside()
       return
     }
-    requesting = false
-    byHover = false
     overRoot = false
     focusWithin = false
     cancelPending()
   }
-  const sync = (): void => { if (active) syncOpen(hooks.readOpen()) }
+  const sync = (): void => { if (active) { syncOpen(hooks.readOpen()); origin.settle() } }
   return {
     connect() {
       if (active) return
@@ -140,6 +138,7 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
       active = false
       overTrigger = false
       syncOpen(false)
+      origin.settle()
       cancelPending()
       trigger.removeEventListener('pointerenter', enterTrigger)
       trigger.removeEventListener('pointerleave', leaveTrigger)
@@ -152,11 +151,12 @@ function createPopoverInput(trigger: HTMLElement, { openDelay, closeDelay }: Pop
       surface.addEventListener('pointerleave', leaveRoot)
       surface.addEventListener('focusin', focusIn)
       surface.addEventListener('focusout', focusOut)
-      sync()
+      if (active) syncOpen(hooks.readOpen())
       return {
         cancelPending,
-        hoverOpened: () => byHover,
+        hoverOpened: () => origin.opened,
         syncOpen,
+        settled: origin.settle,
         disconnect() {
           surface.removeEventListener('pointerenter', enterRoot)
           surface.removeEventListener('pointerleave', leaveRoot)

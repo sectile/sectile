@@ -1,5 +1,5 @@
 import type { LayerHostConnection } from './layer-host.js'
-import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
+import { createPopoverController, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
 import { failResult, unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
@@ -8,7 +8,7 @@ import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } f
 export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createAnchorFocus } from './overlay/host/anchor-focus.js'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupTriggerConnection } from './overlay/popup/popup.connection.js'
+import { createDOMPopup, type DOMPopupConnection, type PopupTriggerConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { createTabExit } from './overlay/host/tab-exit.js'
@@ -17,7 +17,7 @@ export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChan
 import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'
 export { createPopoverHover, createPopoverTrigger, type PopoverHover, type PopoverHoverOptions, type PopoverTriggerOptions } from './overlay/popover-hover.js'
 export type { PopupTriggerConnection, PopupTriggerOptions } from './overlay/popup/popup.connection.js'
-export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
+export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget, type PopupTriggerTimingOptions } from './overlay/popup-triggers.js'
 export { isAnchorAvailable, watchAnchorAvailability, type AnchorAvailabilityOptions } from './overlay/anchor-availability.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
@@ -93,8 +93,10 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     whenAnchorHidden: 'hide',
     focus: createAnchorFocus,
   }, options)
-  const modal = options.modal ?? false
-  const popup = createDOMPopup<PopoverState, PopoverEvent, PopoverCommand>({
+  const popup = createDOMPopup<PopoverState, PopoverEvent>({
+    create: createPopoverController,
+    open: options.open, defaultOpen: options.defaultOpen, disabled: options.disabled,
+    onInitialFocus: options.onInitialFocus, onFocusRestore: options.onFocusRestore,
     root: options.root,
     trigger: options.trigger,
     role: 'dialog',
@@ -102,21 +104,14 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     capabilities: { ...dialogCapabilities, tabExit: createTabExit },
     anchor: () => placement.anchor ?? options.anchor,
     closeOnFocusLeave: options.closeOnFocusLeave ?? false,
-    modal,
+    modal: options.modal ?? false,
     label: options.label,
     labelledBy: options.labelledBy,
     describedBy: options.describedBy,
-    controlled: options.open !== undefined,
-    initial: tryCreatePopoverState(options.open ?? options.defaultOpen ?? false),
-    open: 'open', toggle: 'toggle', close: 'close',
-    reducer: applyPopoverEvent,
-    create: tryCreatePopoverState,
-    read: readPopupOpen,
-    interaction: options,
     initialFocus: options.initialFocus,
     autoFocus: options.autoFocus ?? false,
     restoreFocus: options.restoreFocus ?? true,
-    ...(options.restoreFocusTarget === undefined ? {} : { restoreFocusTarget: options.restoreFocusTarget }),
+    restoreFocusTarget: options.restoreFocusTarget,
     trapFocus: options.trapFocus,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
@@ -128,7 +123,6 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     ...(hover === undefined || options.trigger === undefined ? {} : {
       bindFocusHover: hooks => hover.join(options.triggerConnection, options.trigger!, { root: options.root, hooks }),
     }),
-    command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
     onUpdate: () => { placement.reconcile(); options.onUpdate?.() },
   })
   if (!popup.ok) return popup

@@ -1,4 +1,4 @@
-import type { LayerCloseReason, LayerDismissReason } from '@sectile/core/layer-stack'
+import { returnsFocus, type LayerCloseReason } from '@sectile/core/layer-stack'
 export type { LayerCloseReason } from '@sectile/core/layer-stack'
 
 /** Origin of one open-state request, not a second interaction state machine. */
@@ -66,6 +66,12 @@ export function getPopupOpenChangeDetails(inputMethod: PopupInputMethod, reason?
   return details
 }
 
+/** How a person asked to close a layer. */
+export function closingInputMethod(reason: LayerCloseReason, event: Event | undefined): PopupInputMethod {
+  if (reason === 'escape' || event?.type === 'keydown') return 'keyboard'
+  return reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
+}
+
 /**
  * Cause of the input a connection is dispatching, read by its open-change notification. An omitted method or reason
  * keeps the enclosing one, so a listener names its input method and the event or dismissal names the reason.
@@ -73,6 +79,7 @@ export function getPopupOpenChangeDetails(inputMethod: PopupInputMethod, reason?
 export class OpenChangeCause {
   #inputMethod: PopupInputMethod | undefined
   #reason: LayerCloseReason | undefined
+  #shown: Pick<PopupEventCause, 'inputMethod' | 'reason'> = {}
   run<T>(inputMethod: PopupInputMethod | undefined, reason: LayerCloseReason | undefined, action: () => T): T {
     const previousMethod = this.#inputMethod, previousReason = this.#reason
     if (inputMethod !== undefined) this.#inputMethod = inputMethod
@@ -80,11 +87,17 @@ export class OpenChangeCause {
     try { return action() }
     finally { this.#inputMethod = previousMethod; this.#reason = previousReason }
   }
-  /** Runs a close a layer requested; Escape is keyboard input and an outside interaction is pointer input unless the layer says otherwise. */
-  runLayerClose<T>(reason: LayerDismissReason | 'ancestor-closed', action: () => T, inputMethod?: 'keyboard'): T {
-    return this.run(inputMethod ?? (reason === 'escape' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'), reason, action)
-  }
-  details(open: boolean): PopupOpenChangeDetails {
-    return getPopupOpenChangeDetails(this.#inputMethod ?? 'programmatic', open ? undefined : this.#reason ?? 'programmatic')
-  }
+  details(open: boolean): PopupOpenChangeDetails { return detailsOf(open, this.#inputMethod, this.#reason) }
+  /** Whether the focus goes back after the present close. */
+  returnsFocus(): boolean { return returnsFocus(this.#reason) }
+  /** Remembers the cause of the state that is shown now. Showing it may already lead to another event. */
+  show(): void { this.#shown = { inputMethod: this.#inputMethod, reason: this.#reason } }
+  /** What the application hears of the state that was shown last. */
+  told(open: boolean): PopupOpenChangeDetails { return detailsOf(open, this.#shown.inputMethod, this.#shown.reason) }
+}
+
+function detailsOf(
+  open: boolean, inputMethod: PopupInputMethod = 'programmatic', reason: LayerCloseReason = 'programmatic',
+): PopupOpenChangeDetails {
+  return getPopupOpenChangeDetails(inputMethod, open ? undefined : reason)
 }

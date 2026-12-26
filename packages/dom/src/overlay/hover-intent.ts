@@ -74,6 +74,35 @@ export function createHoverIntent(): HoverIntent {
   }
 }
 
+// Whether the resting pointer opened a popup. Its owner may accept the opening later than it was asked for, or never.
+export interface HoverOrigin {
+  readonly opened: boolean
+  // Asks for an opening, or for an open popup to stay or move; `resting` when the pointer only rested.
+  ask(resting: boolean): void
+  // Takes what the owner holds. A new opening belongs to the question that waits for its answer.
+  accept(open: boolean): void
+  // Drops a question that got no answer.
+  settle(): void
+  // The pointer went away without an answer: an opening after this delay has nothing to do with it.
+  left(delay: number): void
+}
+
+export function createHoverOrigin(intent: HoverIntent): HoverOrigin {
+  let open = false, asked = false, opened = false
+  const settle = (): void => { asked = false }
+  return {
+    get opened() { return opened },
+    ask(resting) { if (open) opened = resting; else asked = resting },
+    accept(next) {
+      if (next === open) return
+      open = next; opened = next && asked
+      settle()
+    },
+    settle,
+    left(delay) { if (asked) intent.after(settle, delay) },
+  }
+}
+
 // An open tooltip that a newer one can retire.
 export interface PointerTooltip {
   // Closes it when the pointer opened it.

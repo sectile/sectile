@@ -4,9 +4,8 @@ export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 import type { Result } from '@sectile/core'
 import {
-  applyDrawerEvent,
+  createDrawerController,
   tryCreateDrawerState,
-  type DrawerCommand,
   type DrawerEvent,
   type DrawerSide,
   type DrawerState,
@@ -15,7 +14,7 @@ import { failResult, okResult, unwrap } from '@sectile/core/result'
 import { attemptAll, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
 import { createSurfaceSwipe, resolveSwipeThresholds } from './overlay/surface-swipe.js'
-import type { SwipeGesture, SwipeThresholds } from './overlay/swipe-gesture.js'
+import type { SwipeThresholds } from './overlay/swipe-gesture.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { createEdgePlacement, type EdgePlacement } from './overlay/host/edge-placement.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
@@ -85,7 +84,6 @@ export function tryCreateDrawer(options: DrawerOptions): Result<FacadeConnection
 
 function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnection> {
   const side = options.side ?? 'bottom'
-  const modal = options.modal ?? true
   const initial = tryCreateDrawerState(options.open ?? options.defaultOpen ?? false, side)
   if (!initial.ok) return initial
   const thresholds = resolveSwipeThresholds(options.swipeThreshold, options.swipeVelocityThreshold)
@@ -108,45 +106,24 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     swipe: gesture,
     swipeEnabled: options.swipeToDismiss !== false,
   })
-  const popup = createDOMPopup<DrawerState, DrawerEvent, DrawerCommand>({
-    root: options.root,
-    ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
+  const popup = createDOMPopup<DrawerState, DrawerEvent>({
+    ...options,
+    create: (values, host) => createDrawerController({ ...values, side }, host),
     role: 'dialog',
     placement,
     capabilities: dialogCapabilities,
-    modal,
-    ...(options.label === undefined ? {} : { label: options.label }),
-    ...(options.labelledBy === undefined ? {} : { labelledBy: options.labelledBy }),
-    ...(options.describedBy === undefined ? {} : { describedBy: options.describedBy }),
-    controlled: options.open !== undefined,
-    initial,
-    open: 'open',
-    toggle: 'toggle',
-    close: 'close',
-    reducer: applyDrawerEvent,
-    create: (open, state) => tryCreateDrawerState(open, state.side),
-    read: (state) => state.open,
-    interaction: options,
-    interactionIntent: event => typeof event === 'object' && event.type === 'set-side' ? 'configure' : 'mutate',
-    ...(options.initialFocus === undefined ? {} : { initialFocus: options.initialFocus }),
+    backdrop: options.overlay,
+    modal: options.modal ?? true,
     autoFocus: options.autoFocus ?? true,
     restoreFocus: options.restoreFocus ?? true,
-    ...(options.restoreFocusTarget === undefined ? {} : { restoreFocusTarget: options.restoreFocusTarget }),
-    trapFocus: options.trapFocus,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     closeOnFocusLeave: options.closeOnFocusLeave ?? false,
-    ...(options.overlay === undefined ? {} : { backdrop: options.overlay }),
-    onOpenChangeRequest: options.onOpenChangeRequest,
-    ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),
-    retainExit: options.retainExit, layerHost: options.layerHost, reservation: options.reservation,
-    onOpenChange: options.onOpenChange,
-    command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
     onUpdate: () => { placement.update!(); options.onUpdate?.() },
   })
   if (!popup.ok) return popup
   snapshot = () => popup.value.getSnapshot().state
-  connection = new ManagedDrawer(popup.value, options, thresholds.value, placement, gesture)
+  connection = new ManagedDrawer(popup.value, options, thresholds.value, placement)
   return { ok: true, value: connection }
 }
 
@@ -154,26 +131,23 @@ class ManagedDrawer implements DrawerConnection {
   readonly #popup: DOMPopupConnection<DrawerState, DrawerEvent>
   readonly #options: DrawerOptions
   readonly #placement: EdgePlacement
-  readonly #gesture: SwipeGesture
   #thresholds: SwipeThresholds
   #swipeRequested: boolean
-  #disabled: boolean
   #connected = true
   #configuring = false
 
-  public constructor(popup: DOMPopupConnection<DrawerState, DrawerEvent>, options: DrawerOptions, thresholds: SwipeThresholds, placement: EdgePlacement, gesture: SwipeGesture) {
+  public constructor(popup: DOMPopupConnection<DrawerState, DrawerEvent>, options: DrawerOptions, thresholds: SwipeThresholds, placement: EdgePlacement) {
     this.#popup = popup
     this.#options = options
     this.#thresholds = thresholds
     this.#placement = placement
-    this.#gesture = gesture
-    this.#disabled = options.disabled === true
     this.#swipeRequested = options.swipeToDismiss !== false
   }
 
   public get thresholds(): SwipeThresholds { return this.#thresholds }
 
-  public get swipeable(): boolean { return !this.#disabled && this.#popup.getActive() && this.#popup.getSnapshot().state.open }
+  /** A disabled drawer can be swiped away too, as it can be closed in every other way. */
+  public get swipeable(): boolean { return this.#popup.getActive() && this.#popup.getSnapshot().state.open }
 
   public getSnapshot() { return this.#popup.getSnapshot() }
   public getActive(): boolean { return this.#popup.getActive() }
@@ -184,15 +158,7 @@ class ManagedDrawer implements DrawerConnection {
   public syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode> { return this.#popup.syncLayerHost(host) }
   public syncDismissal(options: PopupDismissalOptions): Result<void> { return this.#popup.syncDismissal(options) }
   public syncBehavior(options: import('./overlay/popup/popup.connection.js').PopupBehaviorOptions): Result<void, import('./overlay/popup/popup.connection.js').PopupBehaviorErrorCode> { return this.#popup.syncBehavior(options) }
-  public syncDisabled(disabled: boolean): Result<void> {
-    const result = this.#popup.syncDisabled(disabled)
-    if (result.ok) {
-      this.#disabled = disabled
-      // Reapplying the same enablement drops the press and its movement.
-      if (disabled && this.#gesture.pressed) this.#placement.setSwipeEnabled(this.#swipeRequested)
-    }
-    return result
-  }
+  public syncDisabled(disabled: boolean): Result<void> { return this.#popup.syncDisabled(disabled) }
   public syncGesture(options: DrawerGestureOptions): Result<void, DrawerGestureErrorCode> {
     assertPopupWritable(this.#options.root)
     if (this.#configuring) return failResult('resource-rejection', 'dom.drawer-options-invalid', 'Drawer gesture configuration is already in progress.')

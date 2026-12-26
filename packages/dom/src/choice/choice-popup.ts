@@ -3,6 +3,7 @@
  * closed, and which layer methods the connection offers.
  */
 import type { StableID } from '@sectile/core'
+import { attemptAll } from '@sectile/core/adapter-runtime'
 import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
 import { stableIDToken } from '../identity.js'
@@ -11,7 +12,7 @@ import { printableKey, takesKey } from '../interaction/keyboard.js'
 import { holdsFocus } from '../internal/focus-loss.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
-import { OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
+import { closingInputMethod, OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 
 /** The layer, placement and portal-move methods every choice popup connection offers. */
 export interface ChoicePopupLayer extends AnchoredPopupLayer {
@@ -139,7 +140,6 @@ export class ChoiceOpenState {
   trigger: HTMLElement | undefined
   readonly #handler: PopupOpenChangeRequestHandler | undefined
   #event: Event | undefined
-  #closeReason: LayerCloseReason | undefined
   #held = false
 
   public constructor(trigger: HTMLElement | undefined, handler: PopupOpenChangeRequestHandler | undefined) {
@@ -181,37 +181,34 @@ export class ChoiceOpenState {
     })
     // The handler may have changed or released this control itself.
     if ((!accepted && !keepsRefused) || family.revision() !== revision || family.getActive() !== active) return false
-    const previous = { reason: this.#closeReason, held: this.#held }
-    this.#closeReason = reason ?? 'programmatic'
+    const held = this.#held
     this.#held = !accepted
     try { return apply() }
-    finally { this.#closeReason = previous.reason; this.#held = previous.held }
+    finally { this.#held = held }
   }
 
-  /** What the host asks of the family; focus that left, or that a closing ancestor owns, stays where it is. */
+  /** What the host asks of the family. */
   public port(family: ChoicePopupFamily, host: AnchoredPopupHost): Omit<AnchoredPopupPort, 'positioned' | 'suspend' | 'resume'> {
     return {
       readOpen: () => family.readOpen(),
       revision: () => family.revision(),
       requestClose: (reason, event) => {
-        const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
         // A refused request still consumes its input.
-        this.cause.run(inputMethod, reason, () => { family.close({ event }) })
+        this.cause.run(closingInputMethod(reason, event), reason, () => { family.close({ event }) })
         return true
       },
       ancestorClosed: () => {
-        this.cause.run('programmatic', 'ancestor-closed', () => {
-          const previous = this.#closeReason
-          this.#closeReason = 'ancestor-closed'
-          try {
-            if (family.readOpen()) requestOpenChange(this.#handler, false, { reason: 'ancestor-closed' })
-            family.forceClose()
+        const reason = 'ancestor-closed'
+        this.cause.run('programmatic', reason, () => {
+          attemptAll((attempt) => {
+            attempt(() => { if (family.readOpen()) requestOpenChange(this.#handler, false, { reason }) })
+            attempt(() => { family.forceClose() })
             // A refused close keeps its model, not the right to show a branch whose ancestor closed.
-            if (family.readOpen()) host.quarantine()
-          } finally { this.#closeReason = previous }
+            attempt(() => { if (family.readOpen()) host.quarantine() })
+          })
         })
       },
-      returnsFocus: () => this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave',
+      returnsFocus: () => this.cause.returnsFocus(),
       restoreFocusTarget: () => undefined,
     }
   }

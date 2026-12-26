@@ -60,6 +60,8 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
   #held: SurfaceMoveFocus | undefined
   #publishedRevision = -1
   #suspended = false
+  /** Suspended by a closed ancestor, until the family closes too. */
+  #quarantined = false
   #disconnected = false
   #closingFromLayer = false
 
@@ -104,6 +106,8 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
   protected abstract unbindFamily(): void
   protected abstract suspended(): void
   protected abstract resumed(): void
+  /** Gives back what the family took for its whole life. Runs once. */
+  protected released(): void {}
 
   get #dormant(): boolean { return this.#suspended || this.#disconnected }
 
@@ -254,7 +258,10 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
 
   /** Projects the accepted open state; `previous` is omitted when external DOM is reconciled again. */
   protected reconcile(previous: boolean | undefined, preserveFocus = false): void {
-    if (this.#dormant) { this.#visibility?.setHidden(true); return }
+    if (this.#dormant) {
+      if (this.#quarantined && !this.readOpen()) this.resume(); else this.#visibility?.setHidden(true)
+      return
+    }
     const revision = this.revision()
     // A committed change is projected before callbacks; its outer drain must
     // not repeat focus effects. Explicit refresh still reconciles external DOM.
@@ -352,15 +359,19 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
 
   /**
    * Retires a layer whose ancestor closed while its model stays open. It gives up input, focus and its place at once,
-   * and a retained surface keeps only what its own exit needs until `completeLayerExit` ends that.
+   * and a retained surface keeps only what its own exit needs until `completeLayerExit` ends that. Once the model closes
+   * too, the next opening is like any other. An explicit `suspend` holds until `resume`.
    */
   public quarantine(): void {
+    if (this.#dormant) return
     if (this.layers.getGeneration(this.layerID) === undefined) this.suspend()
     else this.#retire(true)
+    this.#quarantined = true
   }
 
   public suspend(): void {
     this.layers.assertWritable()
+    this.#quarantined = false
     if (this.#dormant) return
     drain([
       () => {
@@ -389,6 +400,7 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
   public resume(): void {
     this.layers.assertWritable()
     if (this.#disconnected || !this.#suspended) return
+    this.#quarantined = false
     try {
       const open = this.readOpen()
       if (open) this.#register()
@@ -449,6 +461,7 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
       () => this.#isolation!.release(),
       () => this.#stopOrder?.(),
       () => { for (const element of this.#painted()) element.removeAttribute?.('data-placement') },
+      () => this.released(),
     ])
   }
 }

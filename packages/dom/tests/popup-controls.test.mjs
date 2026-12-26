@@ -9,8 +9,9 @@ import { createTooltip,createTooltipGroup } from '../.verification-dist/tooltip.
 import { connectLayerHost, reserveLayerPresentation } from '../.verification-dist/layer-host.js'
 import { getDOMLayerManager } from '../.verification-dist/overlay/layer/manager.js'
 import { attachTopLayerRegion } from '../.verification-dist/overlay/layer/regions.js'
-import { applyLayerPresentationEvent, createLayerPresentationState } from '@sectile/core/layer-stack'
+import { applyLayerPresentationEvent, createLayerPresentationState, getTopLayer } from '@sectile/core/layer-stack'
 
+const topLayer = manager => getTopLayer(manager.getStack())?.id
 const createSelect = options => connectSelect({ list: options.popup, ...options })
 
 test('Tooltip delay groups follow accepted visibility, preserve immediate focus and retire pending timers', t => {
@@ -254,13 +255,13 @@ test('five popup families replace disabled interaction while preserving active a
     assert.equal(popup.syncDisabled(true).ok, true)
     assert.equal(paint, active); assert.equal(popup.getSnapshot(), semantic)
     assert.equal(root.attributes.get('aria-disabled'), 'true'); assert.equal(trigger.disabled, true)
-    assert.equal(popup.handleEvent('close'), false)
     assert.equal(popup.syncDisabled('invalid').error.code, 'invalid-disabled-state')
-    assert.equal(popup.handleEvent('close'), false); assert.equal(paint, active)
+    assert.equal(paint, active); assert.equal(trigger.disabled, true)
     assert.equal(popup.syncDisabled(false).ok, true); assert.equal(trigger.disabled, false)
-    assert.equal(root.attributes.has('aria-disabled'), false); assert.equal(popup.handleEvent('close'), true)
+    assert.equal(root.attributes.has('aria-disabled'), false)
+    popup.syncDisabled(true); assert.equal(popup.handleEvent('close'), true, 'a person can always leave an open popup')
     const exit = paint; assert.equal(exit.phase, 'exiting'); assert.equal(exit.generation, active.generation)
-    popup.syncDisabled(true); assert.equal(paint, exit); assert.equal(popup.handleEvent('open'), false)
+    assert.equal(popup.handleEvent('open'), false)
     popup.syncDisabled(false); assert.equal(paint, exit); assert.equal(popup.handleEvent('open'), true)
     popup.destroy()
   }
@@ -404,22 +405,23 @@ test('dom:modal-pointer:interactive-work derives one Core view per changed stack
     const document = new Fake(), outside = new Fake(document)
     const popups = Array.from({ length: size }, () => createDialog({ root: new Fake(document), open: true, autoFocus: false, closeOnInteractOutside: false }))
     const dispatch = () => {
-      const slice = Array.prototype.slice; let copies = 0, prevented = 0
-      Array.prototype.slice = function(...args) { copies++; return slice.apply(this, args) }
+      // Core collects the interactive layers in a set: here the topmost modal alone.
+      const add = Set.prototype.add; let collected = 0, prevented = 0
+      Set.prototype.add = function(value) { collected++; return add.call(this, value) }
       try { document.emit('pointerdown', { target: outside, button: 0, preventDefault() { prevented++ } }) }
-      finally { Array.prototype.slice = slice }
-      return { copies, prevented }
+      finally { Set.prototype.add = add }
+      return { collected, prevented }
     }
     try {
       assert.equal(document.listeners.get('pointerdown').size, size + 1, 'connections share one capture listener')
-      assert.deepEqual(dispatch(), { copies: 1, prevented: 1 })
-      assert.deepEqual(dispatch(), { copies: 0, prevented: 1 }, 'stable input reuses the canonical interactive view')
+      assert.deepEqual(dispatch(), { collected: 1, prevented: 1 })
+      assert.deepEqual(dispatch(), { collected: 0, prevented: 1 }, 'stable input reuses the canonical interactive view')
       popups.at(-1).syncDismissal({ closeOnEscape: false, closeOnInteractOutside: false })
-      assert.deepEqual(dispatch(), { copies: 1, prevented: 1 }, 'policy-only configuration invalidates the cached view')
+      assert.deepEqual(dispatch(), { collected: 1, prevented: 1 }, 'policy-only configuration invalidates the cached view')
       popups.at(-1).syncBehavior({ modal: false, trapFocus: false, autoFocus: false, restoreFocus: true })
-      assert.deepEqual(dispatch(), { copies: 1, prevented: 1 }, 'modality changes select the next modal boundary')
+      assert.deepEqual(dispatch(), { collected: 1, prevented: 1 }, 'modality changes select the next modal boundary')
       popups.at(-1).syncControlledValue(false)
-      assert.deepEqual(dispatch(), { copies: 1, prevented: 1 }, 'structural closure invalidates the view')
+      assert.deepEqual(dispatch(), { collected: 1, prevented: 1 }, 'structural closure invalidates the view')
     } finally { for (const popup of popups) popup.destroy() }
     assert.equal(document.listeners.get('pointerdown').size, 0); assert.equal(document.listeners.get('keydown').size, 0)
   }
@@ -1770,7 +1772,7 @@ test('DOM layer manager infers the highest containing owner across sibling branc
 
   assert.equal(manager.close('root'), true)
   assert.deepEqual(closed, ['nested', 'second', 'first'])
-  assert.equal(manager.isTop('independent'), true)
+  assert.equal(topLayer(manager), 'independent')
   assert.equal(manager.close('independent'), true)
   assert.deepEqual(closed, ['nested', 'second', 'first'])
 })
@@ -1817,7 +1819,7 @@ for (const [label, firstError] of [
           id, layer: { id, parentID }, surface, owner: surface,
           close: () => {
             closed.push(id)
-            topmost.push(manager.isTop('independent'))
+            topmost.push(topLayer(manager))
             reentrant.push([id, manager.close(id), manager.close('root')])
             if (id === 'leaf') throw firstError
             if (id === 'grandchild') throw laterError
@@ -1832,7 +1834,7 @@ for (const [label, firstError] of [
 
       assert.throws(() => manager.close('root'), (error) => { assert.deepEqual(error.errors, [firstError, laterError]); return true })
       assert.deepEqual(closed, ['leaf', 'grandchild', 'child'])
-      assert.deepEqual(topmost, [true, true, true])
+      assert.deepEqual(topmost, ['independent', 'independent', 'independent'])
       assert.deepEqual(reentrant, [
         ['leaf', true, false], ['grandchild', true, false], ['child', true, false],
       ])
@@ -1841,7 +1843,7 @@ for (const [label, firstError] of [
       }
       assert.equal(manager.dismiss('independent', 'escape'), true)
       assert.deepEqual(closed, ['leaf', 'grandchild', 'child', 'independent'])
-      assert.equal(manager.isTop('independent'), false)
+      assert.equal(topLayer(manager), undefined)
     }
   })
 }
@@ -1869,7 +1871,7 @@ for (const reason of ['escape', 'interact-outside']) {
     assert.throws(() => manager.dismiss('child', reason), (error) => error === failure)
     assert.equal(reentrant, true)
     assert.equal(manager.close('child'), false)
-    assert.equal(manager.isTop('root'), true)
+    assert.equal(topLayer(manager), 'root')
     assert.equal(manager.register({
       id: 'child', layer: { id: 'child', parentID: 'root' }, surface, owner: surface,
       close: () => closed.push('replacement'),
@@ -1877,7 +1879,7 @@ for (const reason of ['escape', 'interact-outside']) {
     assert.equal(manager.dismiss('child', reason), true)
     assert.equal(manager.close('root'), true)
     assert.deepEqual(closed, ['child', 'replacement'])
-    assert.equal(manager.isTop('root'), false)
+    assert.equal(topLayer(manager), undefined)
   })
 }
 

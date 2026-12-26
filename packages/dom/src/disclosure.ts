@@ -1,24 +1,17 @@
-import {
-  ControllerView, createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController,
-} from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import {
-  applyDisclosureEvent, tryCreateDisclosureState,
-  type DisclosureCommand, type DisclosureEvent, type DisclosureState,
+  createDisclosureController, type DisclosureController, type DisclosureControllerOptions, type DisclosureEvent, type DisclosureState,
 } from '@sectile/core/disclosure'
 import { createDisabledOwner, isTriggerDisabled } from './interaction/interaction.attributes.js'
 import { applyHiddenValue, connectFoundReveal, type HiddenValue } from './interaction/visibility.js'
 export type { HiddenValue } from './interaction/visibility.js'
 
-export interface DisclosureOptions {
+export interface DisclosureOptions extends DisclosureControllerOptions {
   readonly trigger: HTMLElement
   readonly panel?: HTMLElement
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
   readonly panelID?: string
   /**
    * Close the panel with `hidden="until-found"` so find-in-page can reveal it.
@@ -26,28 +19,12 @@ export interface DisclosureOptions {
    * uncancelable reveal and scroll.
    */
   readonly hiddenUntilFound?: boolean
-  readonly onOpenChange?: (open: boolean) => void
+  /** Runs once after each new state, when everything else has heard of it. */
   readonly onUpdate?: () => void
 }
 
 export type DisclosureOpenChangeHandler = NonNullable<DisclosureOptions['onOpenChange']>
 export type DisclosureUpdateHandler = NonNullable<DisclosureOptions['onUpdate']>
-export interface DisclosureControllerOptions {
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly onOpenChange?: (open: boolean) => void
-}
-
-export type DisclosureControllerOpenChangeHandler = NonNullable<DisclosureControllerOptions['onOpenChange']>
-export interface DisclosureController {
-  getSnapshot(): RevisionSnapshot<DisclosureState>
-  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
-  follow(listener: () => void): () => void
-  syncControlledValue(open: boolean): Result<RevisionSnapshot<DisclosureState>>
-  handleEvent(event: DisclosureEvent): boolean
-}
 export interface DisclosureTriggerOptions {
   readonly panelID?: string
   readonly disabled?: boolean
@@ -79,24 +56,6 @@ export interface DisclosureConnection {
   handleEvent(event: DisclosureEvent): boolean
   updateAttributes(): void
   disconnect(): void
-}
-
-export function createDisclosureController(
-  options: DisclosureControllerOptions = {},
-): Result<DisclosureController> {
-  const controlled = options.open !== undefined
-  const runtime = createSemanticController<DisclosureState, DisclosureEvent, DisclosureCommand, DisclosureCommand>({
-    initial: tryCreateDisclosureState(options.open ?? options.defaultOpen ?? false),
-    reducer: applyDisclosureEvent,
-    reconcile: (previous, proposed) => tryCreateDisclosureState(controlled ? previous.open : proposed.open),
-    notify: (previous, proposed) => {
-      if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open)
-    },
-    toEffect: (command) => command,
-    interaction: options,
-  })
-  if (!runtime.ok) return runtime
-  return { ok: true, value: new DisclosureControllerImpl(runtime.value, controlled) }
 }
 
 export function getDisclosureTriggerAttributes(
@@ -140,13 +99,7 @@ export function tryCreateDisclosure(options: DisclosureOptions): Result<FacadeCo
 }
 
 function tryCreateDisclosureConnection(options: DisclosureOptions): Result<DisclosureConnection> {
-  const controller = createDisclosureController({
-    ...(options.open === undefined ? {} : { open: options.open }),
-    ...(options.defaultOpen === undefined ? {} : { defaultOpen: options.defaultOpen }),
-    ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-    ...(options.readOnly === undefined ? {} : { readOnly: options.readOnly }),
-    ...(options.onOpenChange === undefined ? {} : { onOpenChange: options.onOpenChange }),
-  })
+  const controller = createDisclosureController(options)
   if (!controller.ok) return controller
   return { ok: true, value: new DOMDisclosureConnection(options, controller.value) }
 }
@@ -184,7 +137,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
     return this.#view.run(() => this.#controller.syncControlledValue(open))
   }
   public handleEvent(event: DisclosureEvent): boolean {
-    return this.#view.run(() => this.#controller.handleEvent(event))
+    return this.#view.run(() => this.#controller.handleEvent(event).ok)
   }
   public updateAttributes(): void {
     const state = this.#controller.getSnapshot().state
@@ -214,22 +167,6 @@ class DOMDisclosureConnection implements DisclosureConnection {
     this.#disableTrigger(false)
     this.#disconnectReveal?.()
   }
-}
-
-class DisclosureControllerImpl implements DisclosureController {
-  readonly #runtime: SemanticController<DisclosureState, DisclosureEvent, DisclosureCommand>
-  readonly #controlled: boolean
-  public constructor(runtime: SemanticController<DisclosureState, DisclosureEvent, DisclosureCommand>, controlled: boolean) {
-    this.#runtime = runtime
-    this.#controlled = controlled
-  }
-  public getSnapshot(): RevisionSnapshot<DisclosureState> { return this.#runtime.getSnapshot() }
-  public follow(listener: () => void): () => void { return this.#runtime.follow(listener) }
-  public syncControlledValue(open: boolean): Result<RevisionSnapshot<DisclosureState>> {
-    if (!this.#controlled) return { ok: false, error: { class: 'construction', code: 'uncontrolled-controller-sync', message: 'An uncontrolled disclosure cannot be synchronized externally.' } }
-    return this.#runtime.replace(tryCreateDisclosureState(open))
-  }
-  public handleEvent(event: DisclosureEvent): boolean { return this.#runtime.handle(event).ok }
 }
 
 function setOptionalAttribute(element: HTMLElement, name: string, value: string | undefined): void {

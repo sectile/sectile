@@ -70,17 +70,17 @@ export function createTooltipInput(options: TooltipTimingOptions & { readonly tr
     joined = open; group.open += open ? 1 : -1
     if (!open) group.until = Date.now() + group.skipDelay
   }
+  /** The owner has answered: an opening belongs to the input that asked, and a refusal ends the question. */
   const settled = (): void => {
-    if (!active || asked === undefined || !hooks.readOpen()) return
     const method = asked; asked = undefined
-    opened(method)
+    if (active && method !== undefined && hooks.readOpen()) opened(method)
   }
   const request = (open: boolean, method: 'pointer' | 'keyboard', event?: Event): void => {
     const delay = method === 'keyboard' ? 0 : open ? group && (group.open > 0 || Date.now() < group.until) ? 0 : openDelay : closeDelay
     const apply = (): void => {
       asked = open && !hooks.readOpen() ? method : undefined
       hooks.request(open, method, event); if (!active) return
-      syncOpen(hooks.readOpen()); settled()
+      syncOpen(hooks.readOpen()); if (hooks.readOpen()) settled()
     }
     if (delay === 0) { cancelPending(); apply() } else intent.after(apply, delay)
   }
@@ -128,11 +128,14 @@ export function createTooltipInput(options: TooltipTimingOptions & { readonly tr
   const leave = (event: PointerEvent): void => {
     if (!active || !pointerRests(event)) return
     if (event.currentTarget === root) overSurface = false; else overTrigger = false
-    if (focused || !hooks.readOpen()) cancelPending(); else intent.leave(event, event.currentTarget === root ? trigger : root, left)
+    if (!focused && hooks.readOpen()) { intent.leave(event, event.currentTarget === root ? trigger : root, left); return }
+    cancelPending()
+    // An opening after this delay has nothing to do with the pointer that asked.
+    if (asked === 'pointer') intent.after(() => { asked = undefined }, closeDelay)
   }
   const sync = (): void => {
     if (!active) return
-    if (!hooks.readOpen()) { asked = undefined; cancelPending() }
+    if (!hooks.readOpen()) cancelPending()
     syncOpen(hooks.readOpen()); settled()
   }
   const disconnect = (): void => {
@@ -179,7 +182,7 @@ export function createTooltipInput(options: TooltipTimingOptions & { readonly tr
           surface.addEventListener('pointerenter', enter); surface.addEventListener('pointerleave', leave)
         }
         // The popup may have opened, or been accepted open, before this surface existed.
-        if (active) { syncOpen(hooks.readOpen()); settled() }
+        if (active) { syncOpen(hooks.readOpen()); if (hooks.readOpen()) settled() }
       } catch (error) { try { detach() } catch { /* Preserve admission failure. */ } throw error }
       return { cancelPending, syncOpen, settled, disconnect: detach }
     },

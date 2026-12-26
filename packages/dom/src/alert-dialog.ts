@@ -2,8 +2,8 @@ import type { LayerHostConnection, LayerReservation } from './layer-host.js'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import { applyAlertDialogEvent, tryCreateAlertDialogState, type AlertDialogCommand, type AlertDialogEvent, type AlertDialogState } from '@sectile/core/alert-dialog'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions } from './overlay/popup/popup.connection.js'
+import { createAlertDialogController, type AlertDialogEvent, type AlertDialogState } from '@sectile/core/alert-dialog'
+import { createDOMPopup, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { freePlacement } from './overlay/host/placement-strategy.js'
@@ -44,7 +44,21 @@ export function tryCreateAlertDialog(o: AlertDialogOptions): Result<FacadeConnec
   return createFacadeConnection(o, tryCreateAlertDialogConnection)
 }
 
-function tryCreateAlertDialogConnection(o: AlertDialogOptions): Result<AlertDialogConnection> {
-  return createDOMPopup<AlertDialogState, AlertDialogEvent, AlertDialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'alertdialog', modal: true, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateAlertDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyAlertDialogEvent, create: tryCreateAlertDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus ?? true, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? false, ...(o.overlay === undefined ? {} : { backdrop: o.overlay }), onOpenChangeRequest: o.onOpenChangeRequest, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : c.type === 'request-focus-restore' ? o.onFocusRestore?.() : o.onAnnounce?.(), onUpdate: o.onUpdate })
+function tryCreateAlertDialogConnection(options: AlertDialogOptions): Result<AlertDialogConnection> {
+  return createDOMPopup<AlertDialogState, AlertDialogEvent>({
+    ...options,
+    create: createAlertDialogController,
+    role: 'alertdialog',
+    placement: freePlacement,
+    capabilities: dialogCapabilities,
+    backdrop: options.overlay,
+    modal: true,
+    autoFocus: options.autoFocus ?? true,
+    restoreFocus: options.restoreFocus ?? true,
+    trapFocus: options.trapFocus ?? true,
+    closeOnEscape: options.closeOnEscape ?? true,
+    closeOnInteractOutside: options.closeOnInteractOutside ?? false,
+    closeOnFocusLeave: false,
+  })
 }
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

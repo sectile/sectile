@@ -1615,6 +1615,10 @@ test('a menu gives its root and its trigger back as they were', () => {
   assert.deepEqual([root.getAttribute('role'), root.getAttribute('aria-label'), trigger.getAttribute('aria-expanded')], ['menu', 'Mine', 'true'])
   menu.disconnect()
   assert.deepEqual(read(), before)
+  // A renderer may show the button of an open menu before the menu comes. Nothing is open once it is gone.
+  trigger.setAttribute('aria-expanded', 'true')
+  createMenuButton({ root, trigger, position: false, items: FILES, open: true }).disconnect()
+  assert.deepEqual(read(), before)
   window.close()
 })
 

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createDisclosure, createDisclosureController, getDisclosureContentAttributes, getDisclosureTriggerAttributes } from '../.verification-dist/disclosure.js'
-import { unwrap } from '@sectile/core/result'
+import { createDisclosure, getDisclosureContentAttributes, getDisclosureTriggerAttributes } from '../.verification-dist/disclosure.js'
 import { createAccordion } from '../.verification-dist/accordion.js'
 
 test('DOM disclosure owns click projection and panel visibility', () => {
@@ -35,8 +34,7 @@ test('DOM disclosure shows a change before the application hears of it, and tell
 })
 
 test('DOM disclosure exposes declarative trigger and content projections', () => {
-  const controller = unwrap(createDisclosureController({ defaultOpen: true, readOnly: true }))
-  const state = controller.getSnapshot().state
+  const state = { open: true }
   assert.deepEqual(getDisclosureTriggerAttributes(state, {
     panelID: 'details',
     readOnly: true,
@@ -59,7 +57,6 @@ test('DOM disclosure exposes declarative trigger and content projections', () =>
     'data-scope': 'disclosure',
     'data-part': 'content',
   })
-  assert.equal(controller.handleEvent('toggle'), false)
 })
 
 test('DOM accordion owns header click, keyboard movement, and ARIA projection', () => {

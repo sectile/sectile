@@ -1,6 +1,7 @@
 import { isEventInside } from '../interact-outside.js'
+import { holdsFocus } from '../internal/focus-loss.js'
 import { focusIsVisible } from './focus.js'
-import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
+import { claimPointerTooltip, createHoverIntent, createHoverOrigin, dismissPointerTooltip, hoverDelay, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
 import { pointerRests } from './popup/popup-open-intent.js'
 import { popoverHoverTiming, type PopoverHover } from './popover-hover.js'
 import { requestOpenChange, type PopupOpenChangeRequestHandler } from './open-change.js'
@@ -12,14 +13,10 @@ export interface PopupTriggerTarget<Value> {
   readonly element: HTMLElement
 }
 
-export interface PopupTriggerGroupOptions<Value> {
-  /**
-   * A popover opens on click or ArrowDown and marks the active trigger expanded. A tooltip opens on
-   * hover after `openDelay` or on visible focus, closes after `closeDelay`, and describes the active trigger.
-   * Only one tooltip that the pointer opened shows per document, so a group and a single tooltip replace each other.
-   */
-  readonly kind: 'popover' | 'tooltip'
+export interface PopupTriggerTimingOptions {
+  /** Tooltip only: milliseconds that the pointer rests on a trigger before it opens. Defaults to 0. */
   readonly openDelay?: number
+  /** Tooltip only: milliseconds before it closes after the pointer and the focus have left. Defaults to 0. */
   readonly closeDelay?: number
   /**
    * Popover only: a resting pointer also opens the popover for its trigger, after `openDelay` or at
@@ -28,6 +25,15 @@ export interface PopupTriggerGroupOptions<Value> {
    * keeps it open as a click opening. Hovering does not switch away while focus is inside the content.
    */
   readonly hover?: PopoverHover
+}
+
+export interface PopupTriggerGroupOptions<Value> extends PopupTriggerTimingOptions {
+  /**
+   * A popover opens on click or ArrowDown and marks the active trigger expanded. A tooltip opens on
+   * hover after `openDelay` or on visible focus, closes after `closeDelay`, and describes the active trigger.
+   * Only one tooltip that the pointer opened shows per document, so a group and a single tooltip replace each other.
+   */
+  readonly kind: 'popover' | 'tooltip'
   /**
    * Called before the group proposes a new open state; cancelling it changes nothing. Moving an open
    * popup to another trigger makes no request.
@@ -45,6 +51,11 @@ export interface PopupTriggerGroup<Value> {
   setContent(element: HTMLElement | undefined): void
   /** Project the accepted open state onto the triggers. */
   sync(open: boolean): void
+  /**
+   * Replaces the delays and the hover; omitted ones return to their defaults. An open popup stays open for its trigger,
+   * and one that a resting pointer opened counts as opened by a click once the group no longer hovers.
+   */
+  syncTiming(timing: PopupTriggerTimingOptions): void
   /** The most recent target, retained while the popup closes. */
   getActive(): PopupTriggerTarget<Value> | undefined
   /** Whether an event started inside a registered trigger. */
@@ -52,11 +63,19 @@ export interface PopupTriggerGroup<Value> {
   disconnect(): void
 }
 
+type Listeners = readonly (readonly [string, EventListener])[]
+
 interface Binding<Value> {
   value: Value
   readonly element: HTMLElement
-  readonly listeners: readonly (readonly [string, EventListener])[]
+  listeners: Listeners
   readonly attributes: ReadonlyMap<string, string | null>
+}
+
+function replaceListeners(element: HTMLElement, previous: Listeners, next: Listeners): Listeners {
+  for (const [type, listener] of previous) element.removeEventListener(type, listener)
+  for (const [type, listener] of next) element.addEventListener(type, listener)
+  return next
 }
 
 function available(element: HTMLElement): boolean {
@@ -66,29 +85,30 @@ function available(element: HTMLElement): boolean {
 function tokens(value: string | null): string[] { return (value ?? '').split(/[\t\n\f\r ]+/u).filter(Boolean) }
 
 export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions<Value>): PopupTriggerGroup<Value> {
-  const delays = { openDelay: hoverDelay(options.openDelay), closeDelay: hoverDelay(options.closeDelay) }
   const tooltip = options.kind === 'tooltip'
-  if (tooltip && options.hover !== undefined) throw new TypeError('Popup trigger hover applies to a popover group.')
+  const timingOf = (timing: PopupTriggerTimingOptions): PopoverHover | undefined => {
+    const delays = { openDelay: hoverDelay(timing.openDelay), closeDelay: hoverDelay(timing.closeDelay) }
+    if (tooltip && timing.hover !== undefined) throw new TypeError('Popup trigger hover applies to a popover group.')
+    return tooltip ? delays : timing.hover && popoverHoverTiming(timing.hover)
+  }
   /** Absent for a popover that opens from a press only. */
-  const hover = tooltip ? delays : options.hover === undefined ? undefined : popoverHoverTiming(options.hover)
+  let hover = timingOf(options)
   const bindings = new Map<HTMLElement, Binding<Value>>()
   let active: PopupTriggerTarget<Value> | undefined
   let open = false, described: HTMLElement | undefined, describedID: string | undefined
   let content: HTMLElement | undefined, contentHovered = false, focusWithin = false
   let hovered: HTMLElement | undefined, focused: HTMLElement | undefined
-  // Whether the pointer opened it; the request waits for the accepted open state.
-  let byHover = false, hoverRequest = false
   let connected = true
-  const intent = createHoverIntent(), { cancel } = intent
+  const intent = createHoverIntent(), { cancel } = intent, origin = createHoverOrigin(intent)
   const schedule = (action: () => void, delay: number): void => {
     if (delay === 0) { cancel(); action() } else intent.after(action, delay)
   }
   let claimed: Document | undefined
   const member: PointerTooltip = {
-    dismiss: () => { if (open && byHover) close('pointer') },
+    dismiss: () => { if (open && origin.opened) close('pointer') },
     // A closed tooltip may still be exiting, so it is marked too; the mark clears on its next open.
     replace: () => {
-      if (open && !byHover) return
+      if (open && !origin.opened) return
       content?.setAttribute('data-replaced', ''); close('pointer')
     },
   }
@@ -96,7 +116,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
   const opened = (): void => {
     if (!tooltip) return
     content?.removeAttribute('data-replaced')
-    if (!byHover) return
+    if (!origin.opened) return
     claimed = active?.element.ownerDocument
     claimPointerTooltip(claimed, member)
   }
@@ -109,7 +129,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
       if (!connected || open || bindings.get(binding.element) !== binding) return true
     }
     const moving = open
-    if (moving) byHover = fromHover; else hoverRequest = fromHover
+    origin.ask(fromHover)
     if (active?.element !== binding.element || !Object.is(active.value, binding.value)) {
       active = Object.freeze({ value: binding.value, element: binding.element })
       // Switching targets while open keeps the open state, so project the move here.
@@ -121,14 +141,16 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
   }
   /** Whether nothing holds the popup open any more: the pointer, a focused trigger, or focus inside a popover. */
   const outside = (): boolean => open && hovered === undefined && !contentHovered
-    && (tooltip ? focused === undefined || focused !== active?.element : byHover && !focusWithin)
+    && (tooltip ? focused === undefined || focused !== active?.element : origin.opened && !focusWithin)
   const closeWhenOutside = (event: Event): void => {
     if (intent.onPath) return
     cancel()
     if (hover !== undefined && outside()) schedule(() => close('pointer', event), hover.closeDelay)
   }
   const leave = (event: Event, destination: HTMLElement | undefined): void => {
-    if (outside()) intent.leave(event, destination, closeWhenOutside); else cancel()
+    if (outside()) { intent.leave(event, destination, closeWhenOutside); return }
+    cancel()
+    if (hover !== undefined) origin.left(hover.closeDelay)
   }
   const close = (method: PopupTriggerMethod, event?: Event): void => {
     cancel(); contentHovered = false
@@ -162,16 +184,16 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     described = undefined; describedID = undefined
   }
 
-  const listenersFor = (binding: () => Binding<Value>): (readonly [string, EventListener])[] => {
-    const resting: readonly (readonly [string, EventListener])[] = hover === undefined ? [] : [
+  const listenersFor = (binding: Binding<Value>): Listeners => {
+    const { element } = binding
+    const resting: Listeners = hover === undefined ? [] : [
       ['pointerenter', (event) => {
-        const current = binding()
-        if (!pointerRests(event) || !available(current.element)) return
-        hovered = current.element
+        if (hover === undefined || !pointerRests(event) || !available(element)) return
+        hovered = element
         cancel()
-        if (tooltip) dismissPointerTooltip(current.element.ownerDocument, member)
-        if (focusWithin || (open && active?.element === current.element)) return
-        schedule(() => { activate(current, 'pointer', event, true) }, open ? 0 : hover.openDelay)
+        if (tooltip) dismissPointerTooltip(element.ownerDocument, member)
+        if (focusWithin || (open && active?.element === element)) return
+        schedule(() => { activate(binding, 'pointer', event, true) }, open ? 0 : hover.openDelay)
       }],
       ['pointerleave', (event) => {
         if (event.currentTarget !== hovered) return
@@ -182,15 +204,14 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     if (!tooltip) return [
       ['click', ((event: MouseEvent) => {
         if (event.defaultPrevented) return
-        const current = binding()
-        if (open && active?.element === current.element && Object.is(active.value, current.value)) {
+        if (open && active?.element === element && Object.is(active.value, binding.value)) {
           // A click on a hover opening settles it as a click opening instead of closing it.
-          if (byHover) { byHover = false; cancel() } else close('pointer', event)
-        } else activate(current, event.detail === 0 ? 'keyboard' : 'pointer', event)
+          if (origin.opened) { origin.ask(false); cancel() } else close('pointer', event)
+        } else activate(binding, event.detail === 0 ? 'keyboard' : 'pointer', event)
       }) as EventListener],
       ['keydown', ((event: KeyboardEvent) => {
         if (event.defaultPrevented || event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-        if (activate(binding(), 'keyboard', event)) event.preventDefault()
+        if (activate(binding, 'keyboard', event)) event.preventDefault()
       }) as EventListener],
       ...resting,
     ]
@@ -198,11 +219,10 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
       ...resting,
       ['pointerdown', ((event: Event) => { close('pointer', event) }) as EventListener],
       ['focus', ((event: FocusEvent) => {
-        const current = binding()
         // A press focuses without a visible focus; that dismisses rather than opens.
-        if (event.currentTarget !== current.element || !focusIsVisible(current.element)) return
+        if (event.currentTarget !== element || !focusIsVisible(element)) return
         cancel()
-        if (activate(current, 'keyboard', event)) focused = current.element
+        if (activate(binding, 'keyboard', event)) focused = element
       }) as EventListener],
       ['blur', ((event: FocusEvent) => {
         if (event.currentTarget !== focused) return
@@ -214,7 +234,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
   const unregister = (element: HTMLElement, binding: Binding<Value>): void => {
     if (bindings.get(element) !== binding) return
     bindings.delete(element)
-    for (const [type, listener] of binding.listeners) element.removeEventListener(type, listener)
+    binding.listeners = replaceListeners(element, binding.listeners, [])
     if (described === element) clearDescription()
     for (const [name, value] of binding.attributes) if (value === null) element.removeAttribute(name); else element.setAttribute(name, value)
     if (hovered === element) { hovered = undefined; cancel() }
@@ -230,11 +250,12 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
     }
   }
 
-  const contentListeners: readonly (readonly [string, EventListener])[] = hover === undefined ? [] : [
+  let contentListeners: Listeners = []
+  const listenersForContent = (): Listeners => hover === undefined ? [] : [
     ['pointerenter', (event) => { if (pointerRests(event)) { contentHovered = true; cancel() } }],
     ['pointerleave', (event) => { if (pointerRests(event)) { contentHovered = false; leave(event, active?.element) } }],
     ...(tooltip ? [] : [
-      ['focusin', () => { focusWithin = true; if (byHover) cancel() }],
+      ['focusin', () => { focusWithin = true; if (origin.opened) cancel() }],
       ['focusout', ((event: FocusEvent) => {
         // Avoid the global Node, which an owner document's realm may not share.
         const related = event.relatedTarget as globalThis.Node | null
@@ -245,7 +266,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
   ]
   const releaseContent = (): void => {
     if (content === undefined) return
-    for (const [type, listener] of contentListeners) content.removeEventListener(type, listener)
+    contentListeners = replaceListeners(content, contentListeners, [])
     if (tooltip) content.removeAttribute('data-replaced')
   }
 
@@ -259,32 +280,40 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
         return () => { unregister(element, existing) }
       }
       const names = tooltip ? [] : ['aria-haspopup', 'aria-expanded', 'aria-controls']
-      let binding: Binding<Value> | undefined
-      const listeners = listenersFor(() => binding!)
-      binding = { value, element, listeners, attributes: new Map(names.map((name) => [name, element.getAttribute(name)])) }
+      const binding: Binding<Value> = { value, element, listeners: [], attributes: new Map(names.map((name) => [name, element.getAttribute(name)])) }
       bindings.set(element, binding)
       if (!tooltip) element.setAttribute('aria-haspopup', 'dialog')
-      for (const [type, listener] of listeners) element.addEventListener(type, listener)
+      binding.listeners = replaceListeners(element, [], listenersFor(binding))
       project()
-      const owned = binding
-      return () => { unregister(element, owned) }
+      return () => { unregister(element, binding) }
     },
     setContent(element) {
       if (content === element) return
       releaseContent()
       content = connected ? element : undefined; contentHovered = false; focusWithin = false
-      if (content !== undefined) for (const [type, listener] of contentListeners) content.addEventListener(type, listener)
+      if (content !== undefined) contentListeners = replaceListeners(content, [], listenersForContent())
       project()
     },
     sync(next) {
       if (!connected) return
       const opening = next && !open
-      if (opening) byHover = hoverRequest
-      hoverRequest = false
       open = next
-      if (!next) { cancel(); contentHovered = false; byHover = false }
+      origin.accept(next); origin.settle()
+      if (!next) { cancel(); contentHovered = false }
       project()
       if (opening) opened()
+    },
+    syncTiming(timing) {
+      const next = timingOf(timing), changes = (next === undefined) !== (hover === undefined)
+      if (!connected) return
+      hover = next
+      if (!changes) return
+      cancel(); origin.ask(false)
+      hovered = undefined; contentHovered = false
+      // Without the listeners nobody told whether the focus is inside.
+      focusWithin = next !== undefined && content !== undefined && holdsFocus(content)
+      for (const binding of bindings.values()) binding.listeners = replaceListeners(binding.element, binding.listeners, listenersFor(binding))
+      if (content !== undefined) contentListeners = replaceListeners(content, contentListeners, listenersForContent())
     },
     getActive: () => active,
     contains(event) {

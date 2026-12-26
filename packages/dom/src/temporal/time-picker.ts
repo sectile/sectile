@@ -2,7 +2,7 @@
  * The popup of a time picker: columns of choices next to a time field that keeps its own text and value. It follows the
  * rules of the date pickers, and an opening moves focus into the first column.
  */
-import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
+import { createPopoverController, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap, type Result } from '@sectile/core/result'
 import { aligned, type ChoicePopupOptions } from '../choice/choice-popup.js'
@@ -14,7 +14,7 @@ import { createFocusReturn } from '../overlay/host/focus-return.js'
 import type { PlacementSwitchable } from '../overlay/host/capability.contracts.js'
 import { createOpeningFocus } from '../overlay/host/opening-focus.js'
 import { createTabExit } from '../overlay/host/tab-exit.js'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../overlay/popup/popup.connection.js'
+import { createDOMPopup, type DOMPopupConnection, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../overlay/popup/popup.connection.js'
 import { surfaceMoveFocus } from '../overlay/surface-move.js'
 
 export type { AnchorHiddenPolicy, PopupPositionOptions } from '../overlay/host/anchored-placement.js'
@@ -71,14 +71,11 @@ function construct(options: TimePickerPopupOptions): Result<TimePickerPopupConne
     openingFocus: createColumnFocus, focusReturn: createFocusReturn, moveFocus: surfaceMoveFocus,
     focusLeave: createFocusLeave, tabExit: createTabExit,
   }
-  const popup = createDOMPopup<PopoverState, PopoverEvent, PopoverCommand>({
+  const popup = createDOMPopup<PopoverState, PopoverEvent>({
+    create: createPopoverController,
+    open: options.open, defaultOpen: options.defaultOpen, disabled: options.disabled,
     root, trigger, role: 'dialog', placement, capabilities, modal: false,
     label: options.label, labelledBy: options.labelledBy, describedBy: options.describedBy,
-    controlled: options.open !== undefined,
-    initial: tryCreatePopoverState(options.open ?? options.defaultOpen ?? false),
-    open: 'open', toggle: 'toggle', close: 'close',
-    reducer: applyPopoverEvent, create: tryCreatePopoverState, read: readPopupOpen,
-    interaction: options,
     autoFocus: true, restoreFocus: true, focusTarget: () => firstColumn(root),
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,

@@ -238,6 +238,51 @@ test('hover popover triggers open after a rest, switch at once and close after l
   assert.throws(() => createPopupTriggerGroup({ kind: 'popover', hover: { openDelay: 0, closeDelay: 0 }, onOpenChange() {} }), TypeError)
 })
 
+test('new delays and a new hover leave an open popup with its trigger', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const hover = (openDelay, closeDelay) => ({ hover: createPopoverHover({ openDelay, closeDelay }) })
+  const { window, a, b, group, isOpen } = setup('popover')
+  const pointer = (target, type) => target.dispatchEvent(new window.PointerEvent(type, { pointerType: 'mouse' }))
+  const click = (target) => target.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+  click(a)
+  group.syncTiming(hover(100, 50))
+  assert.deepEqual([a.getAttribute('aria-expanded'), group.getActive()?.value], ['true', 'first'])
+  pointer(a, 'pointerenter'); pointer(a, 'pointerleave'); t.mock.timers.tick(1000)
+  assert.equal(isOpen(), true, 'a click opening does not become a hover opening')
+  click(a)
+  assert.equal(isOpen(), false, 'the same trigger still closes it')
+
+  pointer(b, 'pointerenter')
+  group.syncTiming(hover(20, 10))
+  pointer(b, 'pointerleave'); pointer(b, 'pointerenter'); t.mock.timers.tick(20)
+  assert.equal(isOpen(), true)
+  pointer(b, 'pointerleave'); t.mock.timers.tick(9)
+  group.syncTiming({})
+  t.mock.timers.tick(1000)
+  assert.deepEqual([isOpen(), b.getAttribute('aria-expanded')], [true, 'true'], 'without a hover it stays open as if clicked')
+  click(b)
+  pointer(b, 'pointerenter'); t.mock.timers.tick(1000)
+  assert.equal(isOpen(), false)
+  assert.throws(() => group.syncTiming({ hover: { openDelay: 0, closeDelay: 0 } }), TypeError)
+  group.disconnect()
+})
+
+test('a group forgets a hover that its owner did not answer in time', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const [delay, closes] of [[49, true], [50, false]]) {
+    const proposals = [], window = new Window(), trigger = window.document.createElement('button')
+    window.document.body.append(trigger)
+    const group = createPopupTriggerGroup({ kind: 'popover', hover: createPopoverHover({ closeDelay: 50 }), onOpenChange: (open) => { proposals.push(open) } })
+    group.register(trigger, 'only')
+    const pointer = (type) => trigger.dispatchEvent(new window.PointerEvent(type, { pointerType: 'mouse' }))
+    pointer('pointerenter'); pointer('pointerleave'); t.mock.timers.tick(delay)
+    group.sync(true)
+    pointer('pointerenter'); pointer('pointerleave'); t.mock.timers.tick(1000)
+    assert.deepEqual(proposals, closes ? [true, false] : [true])
+    group.disconnect(); window.close()
+  }
+})
+
 test('a group asks before it proposes and a refused request changes nothing', () => {
   const requests = []
   let refuse = true

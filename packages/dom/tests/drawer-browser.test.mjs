@@ -74,11 +74,11 @@ test('live drawer gesture configuration preserves paint and cancels obsolete cap
   }
   f.drawer.syncDisabled(true); f.drawer.syncGesture({ ...configure, side: 'bottom', swipeThreshold: 40 })
   assert.equal(f.surface.getAttribute('data-side'), 'bottom'); assert.equal(paint, active)
-  send('pointerdown', 0, 0); send('pointermove', 0, 80); assert.equal(captures.size, 0); assert.equal(f.drawer.handleEvent('close'), false)
-  f.drawer.syncDisabled(false); send('pointerdown', 0, 0); send('pointermove', 0, 50); assert.equal(captures.size, 1)
+  send('pointerdown', 0, 0); send('pointermove', 0, 50); assert.equal(captures.size, 1, 'a disabled drawer can still be swiped away')
   send('pointerup', 0, 50); assert.equal(captures.size, 0); const exit = paint
   assert.deepEqual(closeReasons, ['swipe'])
   assert.equal(exit.phase, 'exiting'); assert.equal(exit.generation, active.generation)
+  assert.equal(f.drawer.handleEvent('open'), false); f.drawer.syncDisabled(false)
   f.drawer.syncGesture({ ...configure, side: 'top', swipeToDismiss: false }); assert.equal(paint, exit); assert.equal(count(), 0)
   f.drawer.handleEvent('open'); destroyDuringUpdate = true
   f.drawer.syncGesture({ ...configure, side: 'right' })

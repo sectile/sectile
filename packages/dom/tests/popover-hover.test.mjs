@@ -103,6 +103,31 @@ test('A click opening ignores the pointer leaving, and a press cancels a pending
   } finally { popover.disconnect() }
 })
 
+test('An opening long after the pointer left, or after a refusal, belongs to the owner', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  // Closing after an accepted opening shows that the pointer counts as having opened it.
+  for (const [name, closes, answer] of [
+    ['at once', true, () => {}],
+    ['before the close delay ends', true, ({ pointer, trigger }) => { pointer(trigger, 'pointerleave'); t.mock.timers.tick(49) }],
+    ['after the close delay', false, ({ pointer, trigger }) => { pointer(trigger, 'pointerleave'); t.mock.timers.tick(50) }],
+    ['after a refusal', false, ({ popover }) => { popover.syncControlledValue(false) }],
+  ]) {
+    const view = setup({ open: false }), { trigger, popover, changes, pointer } = view
+    try {
+      pointer(trigger, 'pointerenter')
+      t.mock.timers.tick(100)
+      assert.deepEqual(changes, [[true, 'pointer']], name)
+      answer(view)
+      // Refreshing a closed popover is no answer.
+      if (name === 'at once') popover.refresh()
+      popover.syncControlledValue(true)
+      pointer(trigger, 'pointerenter'); pointer(trigger, 'pointerleave')
+      t.mock.timers.tick(1000)
+      assert.deepEqual(changes.slice(1), closes ? [[false, 'pointer']] : [], name)
+    } finally { popover.disconnect() }
+  }
+})
+
 test('A disconnected hover popover leaves no pending opening', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { trigger, popover, changes, pointer } = setup()

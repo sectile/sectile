@@ -2,8 +2,8 @@ import type { LayerHostConnection, LayerReservation } from './layer-host.js'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import { applyDialogEvent, tryCreateDialogState, type DialogCommand, type DialogEvent, type DialogState } from '@sectile/core/dialog'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
+import { createDialogController, type DialogEvent, type DialogState } from '@sectile/core/dialog'
+import { createDOMPopup, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
@@ -43,7 +43,19 @@ export function tryCreateDialog(o: DialogOptions): Result<FacadeConnection<Dialo
   return createFacadeConnection(o, tryCreateDialogConnection)
 }
 
-function tryCreateDialogConnection(o: DialogOptions): Result<DialogConnection> {
-  const modal = o.modal ?? true
-  return createDOMPopup<DialogState, DialogEvent, DialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'dialog', modal, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyDialogEvent, create: tryCreateDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? true, closeOnFocusLeave: o.closeOnFocusLeave ?? false,...(o.overlay === undefined ? {} : { backdrop: o.overlay }), onOpenChangeRequest: o.onOpenChangeRequest, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : o.onFocusRestore?.(), onUpdate: o.onUpdate })
+function tryCreateDialogConnection(options: DialogOptions): Result<DialogConnection> {
+  return createDOMPopup<DialogState, DialogEvent>({
+    ...options,
+    create: createDialogController,
+    role: 'dialog',
+    placement: freePlacement,
+    capabilities: dialogCapabilities,
+    backdrop: options.overlay,
+    modal: options.modal ?? true,
+    autoFocus: options.autoFocus ?? true,
+    restoreFocus: options.restoreFocus ?? true,
+    closeOnEscape: options.closeOnEscape ?? true,
+    closeOnInteractOutside: options.closeOnInteractOutside ?? true,
+    closeOnFocusLeave: options.closeOnFocusLeave ?? false,
+  })
 }

@@ -1,5 +1,9 @@
-import assert from 'node:assert/strict'; import test from 'node:test'; import { unwrap } from '@sectile/core/result'
-import { createCheckbox, createCheckboxController, getCheckboxAttributes, getCheckboxInputAttributes } from '../.verification-dist/checkbox.js'; import { createSwitch, createSwitchController, getSwitchAttributes, getSwitchInputAttributes } from '../.verification-dist/switch.js'; import { createToggleButton, createToggleButtonController, getToggleButtonAttributes } from '../.verification-dist/toggle-button.js'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createCheckbox, getCheckboxAttributes, getCheckboxInputAttributes } from '../.verification-dist/checkbox.js'
+import { createSwitch, getSwitchAttributes, getSwitchInputAttributes } from '../.verification-dist/switch.js'
+import { createToggleButton, getToggleButtonAttributes } from '../.verification-dist/toggle-button.js'
+
 test('DOM checked controls own click dispatch and role-specific ARIA', () => {
   const checkboxElement = new FakeElement(); const checkbox = createCheckbox({ element: checkboxElement, defaultValue: 'mixed' }); checkboxElement.emit('click'); assert.equal(checkbox.getSnapshot().state.checked, true); assert.equal(checkboxElement.attributes.get('aria-checked'), 'true')
   const switchElement = new FakeElement(); const control = createSwitch({ element: switchElement }); switchElement.emit('click'); assert.equal(control.getSnapshot().state.checked, true); assert.equal(switchElement.attributes.get('role'), 'switch')
@@ -20,9 +24,7 @@ test('DOM checked controls project and enforce interaction state', () => {
   assert.equal(readOnly.getSnapshot().state.checked, false)
 })
 test('DOM checkbox exposes a pure declarative attribute projection', () => {
-  const controller = unwrap(createCheckboxController({ defaultValue: 'mixed', readOnly: true }))
-  const attributes = getCheckboxAttributes(controller.getSnapshot().state, { readOnly: true, native: true })
-  assert.deepEqual(attributes, {
+  assert.deepEqual(getCheckboxAttributes({ checked: 'mixed' }, { readOnly: true, native: true }), {
     role: 'checkbox',
     'aria-checked': 'mixed',
     'aria-disabled': undefined,
@@ -38,8 +40,7 @@ test('DOM checkbox exposes a pure declarative attribute projection', () => {
   })
 })
 test('DOM checkbox projects native form state without reimplementing browser behavior', () => {
-  const mixed = unwrap(createCheckboxController({ defaultValue: 'mixed' }))
-  assert.deepEqual(getCheckboxInputAttributes(mixed.getSnapshot().state, {
+  assert.deepEqual(getCheckboxInputAttributes({ checked: 'mixed' }, {
     name: 'channels',
     value: 'deployment',
     form: 'release-form',
@@ -57,9 +58,8 @@ test('DOM checkbox projects native form state without reimplementing browser beh
     'aria-hidden': 'true',
   })
 
-  const checked = unwrap(createCheckboxController({ defaultValue: true }))
-  assert.equal(getCheckboxInputAttributes(checked.getSnapshot().state).checked, true)
-  assert.equal(getCheckboxInputAttributes(checked.getSnapshot().state).value, 'on')
+  assert.equal(getCheckboxInputAttributes({ checked: true }).checked, true)
+  assert.equal(getCheckboxInputAttributes({ checked: true }).value, 'on')
 })
 test('DOM checkbox synchronizes native checkbox properties while the browser owns input behavior', () => {
   const input = new FakeCheckboxInput()
@@ -89,8 +89,7 @@ test('DOM native checkbox inputs keep checked state and the checkbox role native
   assert.equal(button.attributes.get('role'), 'checkbox'); assert.equal(button.attributes.get('aria-checked'), 'true')
 })
 test('DOM switch exposes native form projection and read-only semantics', () => {
-  const controller = unwrap(createSwitchController({ defaultChecked: true, readOnly: true }))
-  assert.deepEqual(getSwitchAttributes(controller.getSnapshot().state, {
+  assert.deepEqual(getSwitchAttributes({ checked: true }, {
     readOnly: true,
     required: true,
     native: true,
@@ -108,14 +107,12 @@ test('DOM switch exposes native form projection and read-only semantics', () => 
     'data-scope': 'switch',
     'data-part': 'root',
   })
-  assert.equal(getSwitchInputAttributes(controller.getSnapshot().state, {
+  assert.equal(getSwitchInputAttributes({ checked: true }, {
     name: 'notifications',
   }).checked, true)
-  assert.equal(controller.handleEvent('toggle'), false)
 })
-test('DOM toggle button exposes declarative pressed state and blocks read-only input', () => {
-  const controller = unwrap(createToggleButtonController({ defaultPressed: true, readOnly: true }))
-  assert.deepEqual(getToggleButtonAttributes(controller.getSnapshot().state, {
+test('DOM toggle button exposes declarative pressed state', () => {
+  assert.deepEqual(getToggleButtonAttributes({ pressed: true }, {
     readOnly: true,
     native: true,
   }), {
@@ -131,7 +128,6 @@ test('DOM toggle button exposes declarative pressed state and blocks read-only i
     'data-scope': 'toggle-button',
     'data-part': 'root',
   })
-  assert.equal(controller.handleEvent('toggle'), false)
 })
 // A native checkbox input projects checked state through its own properties instead of aria-checked.
 function projected(element, attribute) {
@@ -249,8 +245,9 @@ for (const { name, create, change, value, field, attribute } of [
         if (name === 'checkbox') assert.equal(element.checked, synchronize)
         assert.equal(updates, 1)
         assert.equal(proposals, 1)
-        assert.equal(control.update(false).ok, true)
-        assert.deepEqual(snapshots.at(-1), [revision + 1, false, 'false'])
+        // A value that the control has already changes nothing, and nobody hears of it.
+        for (const next of [synchronize, !synchronize]) assert.equal(control.update(next).ok, true)
+        assert.deepEqual(snapshots.slice(1), [[revision + 1, !synchronize, String(!synchronize)]])
         assert.equal(updates, 2)
         control.destroy()
       }

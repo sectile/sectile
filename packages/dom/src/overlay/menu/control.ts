@@ -1,9 +1,8 @@
 /** The page side of every menu: it shows Core's menu on its elements, and turns keys, presses and the focus into events. */
 import type { CoreErrorCode, Result, StableID } from '@sectile/core'
 import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
-import { permitsInteraction } from '@sectile/core/interaction'
 import {
-  applyMenuEvent, createMenuController, menuIntent, resolveMenuHorizontalArrow, tryCreateMenuModel,
+  createMenuController, resolveMenuHorizontalArrow, tryCreateMenuModel,
   type MenuCommand, type MenuConfiguration, type MenuController, type MenuEvent, type MenuModel, type MenuPolicies, type MenuState,
 } from '@sectile/core/menu'
 import { failResult, okResult } from '@sectile/core/result'
@@ -28,7 +27,7 @@ import type {
   DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection,
 } from '../layer/manager.js'
 import {
-  OpenChangeCause, requestOpenChange,
+  closingInputMethod, OpenChangeCause, requestOpenChange,
   type LayerCloseReason, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler,
 } from '../open-change.js'
 import { createPosition, snapshotPositionRect } from '../position/position.connection.js'
@@ -238,7 +237,7 @@ export function createMenuControl<ID extends StableID>(
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(defaultHighlightedValue === undefined ? {} : { defaultHighlightedValue }),
     ...(defaultOpenPath === undefined ? {} : { defaultOpenPath }),
-    onOpenChange: (value) => { given.onOpenChange?.(value, cause.details(value)) },
+    onOpenChange: (value) => { given.onOpenChange?.(value, cause.told(value)) },
     onInvoke: (id) => { given.onInvoke?.(id) },
   }, {
     toEvent: (event) => control?.eventOf(event) ?? null,
@@ -298,7 +297,6 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
   #nextSubmenuID = 0
 
   readonly #cause: OpenChangeCause
-  #closeReason: LayerCloseReason = 'programmatic'
   #nativeEvent: Event | undefined
   #invocation: Invocation
 
@@ -333,6 +331,8 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     this.#rootAttributes = createDOMAttributeBinding(root)
     // The trigger of a context menu keeps its own purpose, and so its own state.
     const button = triggerMode === 'context-menu' ? undefined : trigger
+    // Nothing is open once the menu is gone, also where a renderer already showed the button of an open one.
+    if (button?.getAttribute('aria-expanded') === 'true') button.setAttribute('aria-expanded', 'false')
     this.#triggerAttributes = button === undefined ? undefined : createDOMAttributeBinding(button)
     this.#disableTrigger = createDisabledOwner(button)
     // A popup without a host yet has no binding that would hide its surface.
@@ -587,8 +587,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
       focusTarget: () => this.#focusTarget(),
       moved: () => { this.#updateSubmenus() },
       ancestorClosed: () => { this.#ancestorClosed() },
-      // Focus that left, or that a closing ancestor owns, stays where it is.
-      returnsFocus: () => this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave',
+      returnsFocus: () => this.#cause.returnsFocus(),
       restoreFocusTarget: () => this.#invocation.opening?.restoreFocusTarget,
       positioned: () => { this.#focusPending() },
       suspend: () => { this.#suspendResources() },
@@ -603,43 +602,37 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
     return undefined
   }
   #requestClose(reason: OverlayCloseRequest, event: Event | undefined): boolean {
-    const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
     // A refused request still consumes its input.
-    this.#cause.run(inputMethod, reason, () => this.handleEvent(reason === 'escape' ? 'escape' : 'close-popup', { event }))
+    this.#cause.run(closingInputMethod(reason, event), reason, () => this.handleEvent(reason === 'escape' ? 'escape' : 'close-popup', { event }))
     return true
   }
   #ancestorClosed(): void {
-    this.#view.run(() => this.#cause.run('programmatic', 'ancestor-closed', () => this.#closeFor('ancestor-closed', () => {
-      if (this.getSnapshot().state.open) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
-      this.#controller.handleEvent('close-popup')
-      // A refused close keeps its model, not the right to show a branch whose ancestor closed.
-      if (this.getSnapshot().state.open) this.#popup!.quarantine()
-    })))
-  }
-  #closeFor<Outcome>(reason: LayerCloseReason, action: () => Outcome): Outcome {
-    const previous = this.#closeReason
-    this.#closeReason = reason
-    try { return action() }
-    finally { this.#closeReason = previous }
+    const reason = 'ancestor-closed', isOpen = (): boolean => this.getSnapshot().state.open
+    this.#view.run(() => this.#cause.run('programmatic', reason, () => {
+      attemptAll((attempt) => {
+        attempt(() => { if (isOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason }) })
+        attempt(() => { this.#controller.handleEvent('close-popup') })
+        // A refused close keeps its model, not the right to show a branch whose ancestor closed.
+        attempt(() => { if (isOpen()) this.#popup!.quarantine() })
+      })
+    }))
   }
 
   /** Asks before a popup menu opens or closes; events that keep the open state make no request. */
   #request(event: MenuEvent<ID>, cause: PopupEventCause | undefined): boolean {
-    const type = typeOf(event), { revision, state } = this.getSnapshot(), controller = this.#controller
-    if (this.#popup === undefined || (type !== 'open-popup' && type !== 'close-popup' && type !== 'escape' && type !== 'invoke')
-      || !permitsInteraction(controller.getInteraction(), menuIntent(event))) return this.#dispatch(event)
-    const preview = applyMenuEvent(controller.tree, state, event, { disabled: (id) => controller.isDisabled(id) === true })
-    if (!preview.ok || preview.value.state.open === state.open) return this.#dispatch(event)
-    const { open } = preview.value.state, { inputMethod, reason } = this.#cause.details(open), active = this.getActive()
-    const accepted = requestOpenChange(this.#options.onOpenChangeRequest, open, {
+    const asks = this.#options.onOpenChangeRequest
+    if (this.#popup === undefined || asks === undefined) return this.#dispatch(event)
+    const lead = this.#controller.preview(event), { revision, state } = this.getSnapshot()
+    if (!lead.ok || lead.value.open === state.open) return this.#dispatch(event)
+    const { open } = lead.value, { inputMethod, reason } = this.#cause.details(open), active = this.getActive()
+    const accepted = requestOpenChange(asks, open, {
       inputMethod, reason, event: cause?.event ?? this.#nativeEvent,
       trigger: cause?.trigger ?? (open || reason === 'trigger' ? this.#options.trigger : undefined),
     })
     // A kept-open menu still carries out the chosen command.
-    if (!accepted) return type === 'invoke' && this.#dispatch({ type: 'invoke', close: false })
+    if (!accepted) return typeOf(event) === 'invoke' && this.#dispatch({ type: 'invoke', close: false })
     // The handler may have changed or released this menu itself.
-    if (this.getSnapshot().revision !== revision || this.getActive() !== active) return false
-    return this.#closeFor(reason ?? 'programmatic', () => this.#dispatch(event))
+    return this.getSnapshot().revision === revision && this.getActive() === active && this.#dispatch(event)
   }
   #dispatch(event: MenuEvent<ID>): boolean {
     const edge = this.#edge
@@ -856,6 +849,7 @@ class DOMMenuControl<ID extends StableID> implements ContextMenuControl<ID> {
 
   /** Shows a new state, before a callback of the application hears of it. */
   #show(): void {
+    this.#cause.show()
     if (this.#disconnected) return
     const { state } = this.getSnapshot(), { open, openPath } = state, previous = this.#projected, configured = this.#configured
     this.#projected = state

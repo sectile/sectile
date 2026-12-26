@@ -293,11 +293,19 @@ test('a controlled tooltip, which opens after its request, still gives way to th
     assert.deepEqual([first.open(), second.open()], [false, true])
     assert.equal(first.surface.hasAttribute('data-replaced'), true)
 
-    // An opening the application makes itself belongs to no pointer.
-    second.tip.syncControlledValue(false); first.tip.syncControlledValue(true)
-    assert.equal(first.open(), true)
-    view.pointer(second.trigger, 'pointerenter'); settle()
-    assert.equal(first.open(), true)
+    // An opening the application makes itself belongs to no pointer, also when a pointer had asked for it long before.
+    second.tip.syncControlledValue(false)
+    for (const asked of [false, true]) {
+      if (asked) {
+        view.pointer(first.trigger, 'pointerenter'); t.mock.timers.tick(100)
+        view.pointer(first.trigger, 'pointerleave'); t.mock.timers.tick(50)
+        accept.length = 0
+      }
+      first.tip.syncControlledValue(true)
+      view.pointer(second.trigger, 'pointerenter'); settle()
+      assert.equal(first.open(), true)
+      view.pointer(second.trigger, 'pointerleave'); first.tip.syncControlledValue(false)
+    }
     first.tip.destroy(); second.tip.destroy(); view.window.close()
   }
 })

@@ -201,6 +201,80 @@ test('a request can refuse a user change but not an owner or ancestor close', ()
   } finally { nested.destroy(); popup.destroy(); window.close() }
 })
 
+test('an event that names the open state asks like any other, and the focus follows only an accepted change', () => {
+  for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
+    const window = new Window(), [trigger, root] = elements(window.document, 'button', 'section')
+    const told = [], ways = { onInitialFocus: () => { told.push('focus') }, onFocusRestore: () => { told.push('return') }, onOpenChange: (open) => { told.push(open) } }
+    let refuse = true
+    const popup = create({ root, trigger, ...ways, onOpenChangeRequest: (details) => { told.push(['asks', details.open, details.reason]); if (refuse) details.cancel() } })
+    const owned = create({ root: elements(window.document, 'section')[0], open: false, ...ways })
+    const after = (action) => { told.length = 0; action(); return told.slice() }
+    try {
+      assert.deepEqual(after(() => { popup.handleEvent({ type: 'set-open', open: true }) }), [['asks', true, undefined]], create.name)
+      refuse = false
+      assert.deepEqual(after(() => { popup.handleEvent({ type: 'set-open', open: true }) }), [['asks', true, undefined], true, 'focus'])
+      assert.deepEqual(after(() => { popup.handleEvent({ type: 'set-open', open: true }) }), [], 'a state already held is not requested')
+      assert.deepEqual(after(() => { popup.handleEvent({ type: 'set-open', open: false, reason: 'focus-leave' }) }), [['asks', false, 'focus-leave'], false], 'focus that left stays there')
+      assert.deepEqual(after(() => { owned.handleEvent('open') }), [true], 'an owner that keeps the popup closed keeps its focus')
+      assert.deepEqual(after(() => { owned.syncControlledValue(true) }), ['focus'])
+      assert.deepEqual(after(() => { owned.syncControlledValue(false) }), ['return'])
+    } finally { popup.destroy(); owned.destroy(); window.close() }
+  }
+})
+
+test('a trigger says that nothing is open once its popup has gone', () => {
+  for (const authored of [null, 'false']) {
+    const window = new Window(), [trigger, root] = elements(window.document, 'button', 'section')
+    if (authored !== null) trigger.setAttribute('aria-expanded', authored)
+    const popup = createPopover({ root, trigger, defaultOpen: true })
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    popup.destroy()
+    assert.equal(trigger.getAttribute('aria-expanded'), authored)
+    window.close()
+  }
+})
+
+test('a tooltip lets Escape and a press beside it through to the popup below', () => {
+  const window = new Window(), document = window.document
+  const [trigger, root, tip, outside] = elements(document, 'button', 'section', 'div', 'div')
+  const described = document.createElement('button')
+  root.append(described)
+  const popup = createPopover({ root, trigger })
+  const tooltip = createTooltip({ root: tip, trigger: described, closeOnEscape: false })
+  const escape = () => { root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) }
+  const open = () => [popup.getSnapshot().state.open, tooltip.getSnapshot().state.open]
+  try {
+    for (const close of [escape, () => { press(window, outside) }]) {
+      popup.handleEvent('open'); tooltip.handleEvent('open')
+      press(window, tip)
+      assert.deepEqual(open(), [true, true], 'the tooltip itself is not outside')
+      close()
+      assert.deepEqual(open(), [false, false])
+    }
+    tooltip.syncDismissal({ closeOnEscape: true })
+    popup.handleEvent('open'); tooltip.handleEvent('open')
+    escape()
+    assert.deepEqual(open(), [true, false], 'a tooltip that takes Escape closes first')
+  } finally { tooltip.destroy(); popup.destroy(); window.close() }
+})
+
+test('a controlled popup that was hidden with its ancestor opens again once its owner has closed it', () => {
+  const window = new Window(), [outer, inner] = elements(window.document, 'section', 'section')
+  const opener = window.document.createElement('button')
+  outer.append(opener)
+  const parent = createDialog({ root: outer, defaultOpen: true })
+  const child = createPopover({ root: inner, trigger: opener, open: true })
+  try {
+    parent.handleEvent('close')
+    child.refresh()
+    assert.deepEqual([child.getActive(), inner.hidden], [false, true], 'the owner still holds it open')
+    child.syncControlledValue(false)
+    parent.handleEvent('open')
+    child.syncControlledValue(true)
+    assert.deepEqual([child.getActive(), inner.hidden, child.getLayerOrder()], [true, false, 1])
+  } finally { child.destroy(); parent.destroy(); window.close() }
+})
+
 test('a closed ancestor asks its descendant without letting it refuse', () => {
   const window = new Window(), document = window.document
   const [outer, inner] = elements(document, 'section', 'section')

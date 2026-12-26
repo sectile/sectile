@@ -132,28 +132,22 @@ export {
 } from './accordion.js'
 export {
   createDisclosure, tryCreateDisclosure,
-  createDisclosureController,
   getDisclosureContentAttributes,
   getDisclosureTriggerAttributes,
   type DisclosureConnection,
   type DisclosureContentAttributes,
   type DisclosureContentOptions,
-  type DisclosureController,
-  type DisclosureControllerOptions,
   type DisclosureOptions,
   type DisclosureTriggerAttributes,
   type DisclosureTriggerOptions,
 } from './disclosure.js'
 export {
   createCheckbox, tryCreateCheckbox,
-  createCheckboxController,
   getCheckboxAttributes,
   getCheckboxInputAttributes,
   type CheckboxAttributeOptions,
   type CheckboxAttributes,
   type CheckboxConnection,
-  type CheckboxController,
-  type CheckboxControllerOptions,
   type CheckboxOptions,
   type CheckboxInputAttributes,
   type CheckboxInputOptions,
@@ -163,27 +157,21 @@ export {
 } from './checkbox.js'
 export {
   createSwitch, tryCreateSwitch,
-  createSwitchController,
   getSwitchAttributes,
   getSwitchInputAttributes,
   type SwitchAttributeOptions,
   type SwitchAttributes,
   type SwitchConnection,
-  type SwitchController,
-  type SwitchControllerOptions,
   type SwitchInputAttributes,
   type SwitchInputOptions,
   type SwitchOptions,
 } from './switch.js'
 export {
   createToggleButton, tryCreateToggleButton,
-  createToggleButtonController,
   getToggleButtonAttributes,
   type ToggleButtonAttributeOptions,
   type ToggleButtonAttributes,
   type ToggleButtonConnection,
-  type ToggleButtonController,
-  type ToggleButtonControllerOptions,
   type ToggleButtonOptions,
 } from './toggle-button.js'
 export { createToggleGroup, tryCreateToggleGroup, type ToggleGroupConnection, type ToggleGroupOptions } from './toggle-group.js'
@@ -475,7 +463,6 @@ export type {
   CascadeSelectValueChangeHandler,
 } from './cascade-select.js'
 export type {
-  CheckboxControllerValueChangeHandler,
   CheckboxUpdateHandler,
   CheckboxValueChangeHandler,
 } from './checkbox.js'
@@ -510,7 +497,6 @@ export type {
   DrawerUpdateHandler,
 } from './drawer.js'
 export type {
-  DisclosureControllerOpenChangeHandler,
   DisclosureOpenChangeHandler,
   DisclosureUpdateHandler,
 } from './disclosure.js'
@@ -602,7 +588,6 @@ export type {
 } from './spin-button.js'
 export type {
   SwitchCheckedChangeHandler,
-  SwitchControllerCheckedChangeHandler,
   SwitchUpdateHandler,
 } from './switch.js'
 export type {
@@ -636,7 +621,6 @@ export type {
   ToastUpdateHandler,
 } from './toast.js'
 export type {
-  ToggleButtonControllerPressedChangeHandler,
   ToggleButtonPressedChangeHandler,
   ToggleButtonUpdateHandler,
 } from './toggle-button.js'

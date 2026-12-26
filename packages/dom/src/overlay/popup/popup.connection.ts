@@ -1,17 +1,14 @@
 import type { Result } from '@sectile/core'
-import { SectileResultError, okResult, failResult } from '@sectile/core/result'
+import { okResult, failResult } from '@sectile/core/result'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 export type PopupBehaviorErrorCode = import('@sectile/core').CoreErrorCode | 'dom.popup-options-invalid'
-import type { InteractionIntent, InteractionStateInput } from '@sectile/core/interaction'
-import { getPopupOpenChangeDetails, isPopupInputMethod, requestOpenChange, type LayerCloseReason, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../open-change.js'
+import type { AlertDialogControllerOptions, AlertDialogEvent } from '@sectile/core/alert-dialog'
+import type { InteractionState, InteractionStateInput } from '@sectile/core/interaction'
+import { closingInputMethod, isPopupInputMethod, OpenChangeCause, requestOpenChange, type LayerCloseReason, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../open-change.js'
 export { requestOpenChange } from '../open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../open-change.js'
-import type { MachineUpdate, RevisionSnapshot } from '@sectile/core/revision'
-import {
-  attemptAll,
-  createControlledComponentController,
-  type ControlledComponentController,
-} from '@sectile/core/adapter-runtime'
+import type { RevisionSnapshot } from '@sectile/core/revision'
+import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import {
@@ -120,7 +117,30 @@ export interface PopupTriggerConnection {
   disconnect(): void
 }
 
-export interface DOMPopupOptions<State, Event, Command extends object> {
+/** The events that every family takes. A close may say its reason, by which the focus goes back or stays. */
+type OpenChangeEvent = AlertDialogEvent
+
+/** What a popup needs from the controller of its family. */
+interface PopupController<State, Event> {
+  getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
+  preview(event: Event | OpenChangeEvent): Result<State>
+  handleEvent(event: Event | OpenChangeEvent): { readonly ok: boolean }
+  syncControlledValue(open: boolean): Result<RevisionSnapshot<State>>
+  syncInteraction(input: InteractionStateInput): Result<InteractionState>
+}
+
+export interface DOMPopupOptions<State extends { readonly open: boolean }, Event> {
+  /** Makes the controller of the family. `admit` refuses an open state that there is no layer for. */
+  readonly create: (
+    options: AlertDialogControllerOptions, host: { readonly admit: (open: boolean) => Result<unknown> },
+  ) => Result<PopupController<State, Event>>
+  readonly open?: boolean | undefined
+  readonly defaultOpen?: boolean | undefined
+  readonly disabled?: boolean | undefined
+  readonly onInitialFocus?: (() => void) | undefined
+  readonly onFocusRestore?: (() => void) | undefined
+  readonly onAnnounce?: (() => void) | undefined
   readonly root: HTMLElement
   readonly trigger?: HTMLElement | undefined
   readonly role: 'dialog' | 'alertdialog' | 'tooltip'
@@ -130,14 +150,6 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly label?: string | undefined
   readonly labelledBy?: string | undefined
   readonly describedBy?: string | undefined
-  readonly controlled: boolean
-  readonly initial: Result<State>
-  readonly open: Event
-  readonly toggle: Event
-  readonly close: Event
-  readonly reducer: (state: State, event: Event) => Result<MachineUpdate<State, Command>>
-  readonly create: (open: boolean, state: State) => Result<State>
-  readonly read: (state: State) => boolean
   readonly triggerMode?: 'click' | 'focus-hover'
   readonly bindFocusHover?: (hooks: PopupFocusHoverHooks) => PopupFocusHoverBinding
   readonly initialFocus?: HTMLElement | undefined
@@ -159,10 +171,7 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly backdrop?: HTMLElement | undefined
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler | undefined
   readonly onOpenChange?: PopupOpenChangeHandler | undefined
-  readonly command?: (command: Command) => void
   readonly onUpdate?: (() => void) | undefined
-  readonly interaction: InteractionStateInput
-  readonly interactionIntent?: ((event: Event) => InteractionIntent) | undefined
   readonly manageVisibility?: boolean | undefined
   readonly retainExit?: boolean | undefined
   readonly layerHost?: LayerHostConnection | undefined
@@ -171,41 +180,38 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly onPresentationResume?: () => void
 }
 
-export function readPopupOpen(state: { readonly open: boolean }): boolean {
-  return state.open
-}
-
 /** Wrapper cleanup checks the popup owner before releasing its own resources. */
 export function assertPopupWritable(root: HTMLElement): void {
   getDOMLayerManager(root).assertWritable()
 }
 
-/** The popup controller: open state, controlled mode, trigger click and trigger ARIA over one overlay host. */
-export function createDOMPopup<State, Event, Command extends object>(options: DOMPopupOptions<State, Event, Command>): Result<DOMPopupConnection<State, Event> & PlacementSwitchable> {
+/** Connects a popup to its controller of Core: the trigger with its ARIA, and the layer, focus and place of one overlay. */
+export function createDOMPopup<State extends { readonly open: boolean }, Event>(options: DOMPopupOptions<State, Event>): Result<DOMPopupConnection<State, Event> & PlacementSwitchable> {
   assertPopupWritable(options.root)
   if (!isFocusReturnTarget(options.restoreFocusTarget)) {
     throw new TypeError('Popup focus return requires an element reference.')
   }
   const prepared = options.placement.prepare?.()
   if (prepared !== undefined && !prepared.ok) return prepared
-  return new PopupController(options).connect()
+  return new ConnectedPopup(options).connect()
 }
 
-class PopupController<State, Event, Command extends object> extends OverlayHost implements DOMPopupConnection<State, Event> {
-  readonly #options: DOMPopupOptions<State, Event, Command>
-  #runtime!: ControlledComponentController<State, Event, Command, boolean>
+class ConnectedPopup<State extends { readonly open: boolean }, Event> extends OverlayHost implements DOMPopupConnection<State, Event> {
+  readonly #options: DOMPopupOptions<State, Event>
+  #controller!: PopupController<State, Event>
+  #view!: ControllerView
+  /** The open state that is shown. */
+  #projectedOpen = false
+  readonly #cause = new OpenChangeCause()
   readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
   readonly #disableTrigger: (disabled: boolean) => void
+  /** The trigger that says whether the popup is open, and whether it said so before. */
+  readonly #expander: { readonly element: HTMLElement; readonly authored: boolean } | undefined
   #focusHover: PopupFocusHoverBinding | undefined
   #behavior: PopupBehaviorOptions
-  #inputMethod: PopupInputMethod = 'programmatic'
-  #closeReason: LayerCloseReason = 'programmatic'
-  #connected = false
-  /** A disabled or read-only popup makes no request. */
-  #blocked: boolean
 
-  public constructor(options: DOMPopupOptions<State, Event, Command>) {
+  public constructor(options: DOMPopupOptions<State, Event>) {
     super({
       surface: options.root, trigger: options.trigger, backdrop: options.backdrop, placement: options.placement,
       policy: {
@@ -219,8 +225,11 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       layerHost: options.layerHost,
       reservation: options.reservation,
     })
+    const { trigger } = options
     this.#options = options
-    this.#blocked = options.interaction.disabled === true || options.interaction.readOnly === true
+    this.#expander = trigger === undefined || options.triggerMode === 'focus-hover'
+      ? undefined
+      : { element: trigger, authored: trigger.getAttribute('aria-expanded') !== null }
     this.#behavior = {
       modal: options.modal === true, autoFocus: options.autoFocus === true,
       restoreFocus: options.restoreFocus === true, trapFocus: options.trapFocus,
@@ -228,34 +237,28 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       initialFocus: options.initialFocus, label: options.label, labelledBy: options.labelledBy,
       describedBy: options.describedBy, interactOutsideExclusions: options.interactOutsideExclusions?.slice(),
     }
-    this.#disableTrigger = createDisabledOwner(options.trigger)
+    this.#disableTrigger = createDisabledOwner(trigger)
     this.#click = (event): void => {
-      if (!isTriggerDisabled(options.trigger)) this.handleEvent(options.toggle, { inputMethod: event.detail === 0 ? 'keyboard' : 'pointer', reason: 'trigger', event, trigger: options.trigger })
+      if (!isTriggerDisabled(trigger)) this.#request('toggle', { inputMethod: event.detail === 0 ? 'keyboard' : 'pointer', reason: 'trigger', event, trigger })
     }
   }
 
   /** Accept the initial state, then connect the host before native custom-element callbacks can run. */
   public connect(): Result<DOMPopupConnection<State, Event> & PlacementSwitchable> {
-    const options = this.#options, root = options.root
-    const admit = (state: Result<State>): Result<State> => {
-      this.clearAdmission()
-      if (!state.ok) return state
-      const admitted = this.admit(options.read(state.value))
-      return admitted.ok ? state : admitted
-    }
-    const runtime = createControlledComponentController<State, Event, Command, boolean>({
-      controlled: options.controlled,
-      initial: admit(options.initial),
-      reducer: options.reducer,
-      create: (open, state) => admit(options.create(open, state)),
-      read: options.read,
-      onChange: (open, previous) => { if (this.#connected) this.#publishCommittedOpen(open, previous) },
-      interaction: options.interaction,
-      ...(options.interactionIntent === undefined ? {} : { interactionIntent: options.interactionIntent }),
-    })
-    if (!runtime.ok) return runtime
-    this.#runtime = runtime.value
-    this.#connected = true
+    const options = this.#options, { root, open, defaultOpen, disabled = false } = options
+    const created = options.create({
+      ...(open === undefined ? {} : { open }),
+      ...(defaultOpen === undefined ? {} : { defaultOpen }),
+      disabled,
+      onOpenChange: (next) => { options.onOpenChange?.(next, this.#cause.told(next)) },
+      onInitialFocus: () => { options.onInitialFocus?.() },
+      onFocusRestore: () => { options.onFocusRestore?.() },
+      onAnnounce: () => { options.onAnnounce?.() },
+    }, { admit: (next) => this.admit(next) })
+    if (!created.ok) return created
+    this.#controller = created.value
+    this.#projectedOpen = this.readOpen()
+    this.#view = new ControllerView(created.value, () => { this.#show() }, () => { options.onUpdate?.() })
     const behavior = () => this.behavior()
     const { modality, openingFocus, focusReturn, moveFocus, focusLeave, tabExit } = options.capabilities ?? {}
     const focus = { surface: root, trigger: options.trigger, anchor: options.anchor, layers: this.layers, layerID: this.layerID, behavior }
@@ -272,15 +275,15 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (options.label !== undefined) root.setAttribute('aria-label', options.label)
     if (options.labelledBy !== undefined) root.setAttribute('aria-labelledby', options.labelledBy)
     if (options.describedBy !== undefined) root.setAttribute('aria-describedby', options.describedBy)
-    setInteractionAttributes(root, options.interaction)
-    this.#disableTrigger(options.interaction.disabled === true)
+    setInteractionAttributes(root, { disabled })
+    this.#disableTrigger(disabled)
     this.bind()
     this.reconcile(false)
     return { ok: true, value: this }
   }
 
-  public readOpen(): boolean { return this.#options.read(this.#runtime.getSnapshot().state) }
-  public revision(): number { return this.#runtime.getSnapshot().revision }
+  public readOpen(): boolean { return this.getSnapshot().state.open }
+  public revision(): number { return this.getSnapshot().revision }
   public behavior(): PopupBehaviorOptions & { readonly trapFocus: boolean } {
     const modal = this.presentedModal ?? this.#behavior.modal
     return { ...this.#behavior, modal, trapFocus: this.#behavior.trapFocus ?? modal }
@@ -288,8 +291,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   public focusTarget(): HTMLElement | undefined { return this.#behavior.initialFocus ?? this.#options.focusTarget?.() }
   public requestClose(reason: OverlayCloseRequest, input: globalThis.Event | undefined): boolean {
     // A refused request still consumes its input.
-    const inputMethod = reason === 'escape' || input?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
-    return this.#request(this.#options.close, { inputMethod, reason, event: input }) !== false
+    return this.#request('close', { inputMethod: closingInputMethod(reason, input), reason, event: input }) !== false
   }
   protected exclusions(): readonly HTMLElement[] | undefined { return this.#behavior.interactOutsideExclusions }
   protected transition(open: boolean, previous: boolean | undefined): boolean {
@@ -298,19 +300,15 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     const keepFocus = !open && previous === true && this.#focusHover?.hoverOpened?.() === true
       && !root.contains(root.ownerDocument?.activeElement ?? null)
     this.#focusHover?.syncOpen?.(open)
-    if (!open) this.#focusHover?.cancelPending()
-    // Focus that left stays where the user put it.
-    return this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave' && !keepFocus
+    if (!open && previous === true) this.#focusHover?.cancelPending()
+    return this.#cause.returnsFocus() && !keepFocus
   }
-  protected project(open: boolean): void {
-    const { trigger, triggerMode } = this.#options
-    if (trigger !== undefined && triggerMode !== 'focus-hover') trigger.setAttribute('aria-expanded', String(open))
-  }
+  protected project(open: boolean): void { this.#expander?.element.setAttribute('aria-expanded', String(open)) }
   protected bindFamily(): void {
     const options = this.#options
     if (options.bindFocusHover !== undefined) {
       const binding = options.bindFocusHover({ readOpen: () => this.readOpen(),
-        request: (open, inputMethod, event) => this.#request(open ? options.open : options.close,
+        request: (open, inputMethod, event) => this.#request(open ? 'open' : 'close',
           { inputMethod, reason: 'trigger', event, trigger: options.trigger }) !== null })
       if (!this.getActive()) { binding.disconnect(); return }
       this.#focusHover = binding
@@ -324,38 +322,27 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   protected suspended(): void { this.#options.onPresentationSuspend?.() }
   protected resumed(): void {
     this.#options.onPresentationResume?.()
-    this.#options.onUpdate?.()
+    this.#view.tell(true)
   }
 
-  public getSnapshot(): RevisionSnapshot<State> { return this.#runtime.getSnapshot() }
-  /** Controlled requests keep their old state; publish only accepted transitions. */
-  #publishCommittedOpen(open: boolean, previous: boolean): void {
-    attemptAll((attempt) => {
-      attempt(() => { if (this.readOpen() !== previous) this.reconcile(previous) })
-      attempt(() => { this.#options.onOpenChange?.(open, getPopupOpenChangeDetails(this.#inputMethod, open ? undefined : this.#closeReason)) })
-    })
+  public getSnapshot(): RevisionSnapshot<State> { return this.#controller.getSnapshot() }
+  /** Shows an accepted state, before a callback of the application hears of it. */
+  #show(): void {
+    this.#cause.show()
+    const previous = this.#projectedOpen
+    this.#projectedOpen = this.readOpen()
+    this.reconcile(previous)
   }
   protected ancestorClosed(): void {
-    const previous = this.#closeReason
-    this.#closeReason = 'ancestor-closed'
-    try {
+    const reason = 'ancestor-closed'
+    this.#view.run(() => this.#cause.run('programmatic', reason, () => {
       attemptAll((attempt) => {
-        attempt(() => {
-          if (!this.#blocked && this.readOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
-        })
-        attempt(() => {
-          const result = this.#runtime.handle(this.#options.close)
-          if (result.ok) for (const command of result.commands) this.#options.command?.(command)
-        })
-        attempt(() => {
-          // A refused close retains its model, not permission to revive a branch
-          // whose canonical ancestor has already closed.
-          if (this.readOpen()) this.quarantine()
-          else this.reconcile(true)
-        })
-        attempt(() => { this.#options.onUpdate?.() })
+        attempt(() => { if (this.readOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason }) })
+        attempt(() => { this.#controller.handleEvent({ type: 'set-open', open: false, reason }) })
+        // A refused close keeps its model, not the right to show a branch whose ancestor closed.
+        attempt(() => { if (this.readOpen()) this.quarantine() })
       })
-    } finally { this.#closeReason = previous }
+    }))
   }
   public syncDismissal(options: PopupDismissalOptions): Result<void> {
     const result = this.configure({ mode: this.policy.mode,
@@ -408,61 +395,40 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   }
   public syncDisabled(disabled: boolean): Result<void> {
     this.layers.assertWritable()
-    const result = this.#runtime.syncInteraction({ disabled })
+    const result = this.#controller.syncInteraction({ disabled })
     if (!result.ok) return result
-    this.#blocked = result.value.disabled || result.value.readOnly
     setInteractionAttributes(this.#options.root, result.value)
     this.#disableTrigger(result.value.disabled)
     return okResult(undefined)
   }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<State>> {
     this.layers.assertWritable()
-    const previous = this.readOpen()
     try {
-      const result = this.#runtime.syncControlledValue(open)
-      if (result.ok) { this.reconcile(previous); this.#options.onUpdate?.(); this.#focusHover?.settled?.() }
+      const result = this.#view.run(() => this.#controller.syncControlledValue(open))
+      if (result.ok) this.#focusHover?.settled?.()
       return result
     } finally { this.clearAdmission() }
   }
   public handleEvent(event: Event, cause?: PopupEventCause): boolean {
     return this.#request(event, cause) === true
   }
-  /** Request, then dispatch; null when the request refused the change or its handler ended the opening. */
-  #request(event: Event, cause: PopupEventCause = {}): boolean | null {
-    const { inputMethod = 'programmatic', reason = 'programmatic' } = cause
+  /** Asks before the popup opens or closes, then sends the event. Null when it was refused or its handler led elsewhere. */
+  #request(event: Event | OpenChangeEvent, cause: PopupEventCause = {}): boolean | null {
+    const { inputMethod = 'programmatic', reason = reasonOf(event) ?? 'programmatic' } = cause
     if (!isPopupInputMethod(inputMethod)) return false
     this.layers.assertWritable()
-    const options = this.#options, open = this.readOpen()
-    const next = event === options.open || (event === options.toggle ? !open : event !== options.close && open)
-    if (next !== open && !this.#blocked) {
-      const revision = this.revision(), active = this.getActive()
-      if (!requestOpenChange(options.onOpenChangeRequest, next, { ...cause, inputMethod, reason })) return null
+    const lead = this.#controller.preview(event), { revision, state } = this.getSnapshot()
+    let sent = event
+    if (lead.ok && lead.value.open !== state.open) {
+      const { open } = lead.value, active = this.getActive()
+      if (!requestOpenChange(this.#options.onOpenChangeRequest, open, { ...cause, inputMethod, reason })) return null
       // The handler may have changed or released this popup itself.
       if (this.revision() !== revision || this.getActive() !== active) return null
+      if (!open) sent = { type: 'set-open', open, reason }
     }
-    const previousMethod = this.#inputMethod
-    const previousReason = this.#closeReason
-    this.#inputMethod = inputMethod
-    this.#closeReason = reason
-    try { return this.#handleEvent(event) }
-    finally { this.#inputMethod = previousMethod; this.#closeReason = previousReason }
-  }
-  #handleEvent(event: Event): boolean {
-    const previous = this.readOpen()
-    let accepted = false
-    // The controller may have committed before an application callback failed, so its host projection still completes.
     try {
-      attemptAll((attempt) => {
-        attempt(() => {
-          const result = this.#runtime.handle(event)
-          accepted = result.ok
-          if (result.ok) for (const command of result.commands) this.#options.command?.(command)
-        })
-        attempt(() => { this.reconcile(previous) })
-        attempt(() => { if (accepted) this.#options.onUpdate?.() })
-      })
+      return this.#view.run(() => this.#cause.run(inputMethod, reason, () => this.#controller.handleEvent(sent).ok))
     } finally { this.clearAdmission() }
-    return accepted
   }
   public refresh(): void {
     this.layers.assertWritable()
@@ -473,8 +439,15 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     super.completeMove(restoreFocus)
     if (restoreFocus) this.placement.reconcile?.()
   }
-  public override disconnect(): void {
-    try { super.disconnect() }
-    finally { this.#disableTrigger(false) }
+  protected override released(): void {
+    this.#view.disconnect()
+    this.#disableTrigger(false)
+    // Nothing is open any more. A trigger that said nothing before goes back to that.
+    if (this.#expander?.authored === true) this.project(false)
+    else this.#expander?.element.removeAttribute('aria-expanded')
   }
+}
+
+function reasonOf(event: unknown): LayerCloseReason | undefined {
+  return typeof event === 'object' ? (event as { readonly reason?: LayerCloseReason } | null)?.reason : undefined
 }
