@@ -110,11 +110,12 @@ export function validateInstallBaseline(baseline, current) {
     // Packed metadata is reported separately; the same allowance now protects
     // only the delivered payload, in addition to the individual category gates.
     assert.ok(payloadBytes(report) <= packedPayloadCeiling(before), `${packageName}: payload budget exceeded`)
-    // Core measures 1,490,740 bytes with the controllers of the choice controls, the tree, the grids, the feed, the
+    // Core measures 1,507,163 bytes with the controllers of the choice controls, the tree, the grids, the feed, the
     // carousel, the tags input, the editable, the sliders, the splitter, the spin button, the number field, the
     // quantity field, the pin input, the color picker, the toasts, the timer, the menus, the popups, the disclosure,
-    // the checked controls and the combobox, and with the search by name (docs/engineering/package-boundary.md).
-    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_500_000, 'core: absolute payload ceiling exceeded')
+    // the checked controls, the combobox and the transfer, and with the search by name
+    // (docs/engineering/package-boundary.md).
+    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_515_000, 'core: absolute payload ceiling exceeded')
     for (const category of payloadCategories) {
       const actualBytes = report.categories[category].bytes
       const baselineBytes = before.categories[category].bytes

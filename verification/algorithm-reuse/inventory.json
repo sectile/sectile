@@ -1853,6 +1853,17 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
+      "path": "packages/core/src/owned-controller.ts",
+      "line": 209,
+      "evidence": ".find(",
+      "rule": "core-residual-reviewed",
+      "classification": "result-proportional",
+      "owner": null,
+      "rationale": "Remaining Core scans construct, validate, or return the explicit immutable result and are covered by complexity contracts."
+    },
+    {
+      "detector": "raw-identity-lookup",
+      "category": "raw-full-domain-scan",
       "path": "packages/core/src/page-source.ts",
       "line": 120,
       "evidence": ".find(",
@@ -2305,7 +2316,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/core/src/transfer.ts",
-      "line": 149,
+      "line": 312,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
       "classification": "result-proportional",
@@ -8471,6 +8482,17 @@
       "classification": "migration-required",
       "owner": "WI-040",
       "rationale": "Equal canonical owners and normalized options must retain controllers and connections."
+    },
+    {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/vue/src/transfer.ts",
+      "line": 184,
+      "evidence": "new Map(nodes.map(",
+      "rule": "vue-host-residual-reviewed",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "Remaining Vue occurrences project canonical snapshots or manage framework lifecycle rather than own domain algorithms."
     },
     {
       "detector": "controller-rebuild",

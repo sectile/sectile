@@ -19,6 +19,31 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 transfer
+
+A transfer asked with one rule whether a move does something and moved by another, so a
+button could stay enabled and do nothing. DOM kept what is chosen, current and disabled
+beside Core, and Vue made another controller for each list of nodes. Core has one
+controller for both lists now, and one plan for the question and for the move. DOM
+translates the input and shows the rows, and Vue forwards its props. The types carry the
+records of the caller.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 631,208 → 633,388 | 1,496,473 → 1,507,163 | 0.71% |
+| DOM | 1,398,601 → 1,381,435 | 3,224,435 → 3,195,409 | -0.90% |
+| Vue | 983,761 → 980,510 | 2,906,202 → 2,901,705 | -0.15% |
+
+The three packages shrink by 18,237 bytes of JavaScript together. The absolute ceiling of
+the Core payload moves from 1,500,000 to 1,515,000 bytes for a measured 1,507,163: the
+controller, its types and what they promise.
+
+A page with nothing but one transfer of DOM shrinks from 69,539 to 65,156 bytes. The
+fixture that takes only its connection leaves its bundle budget: 11,839 to 11,774 bytes,
+and 4,255 to 4,538 compressed. The connection shares the modules of the other lists for
+keys, presses, focus and attributes now, and these repeat less than the code of its own
+that they replace.
+
 ## December 2026 reorder
 
 A pointer, a key and a call moved an item by different rules. DOM and Terminal each

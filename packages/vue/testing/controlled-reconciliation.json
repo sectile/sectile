@@ -25,7 +25,8 @@
     "tests/data-table.test.mjs",
     "tests/data-grid.test.mjs",
     "tests/data-tree-grid.test.mjs",
-    "tests/carousel-tags-editable.dom.test.mjs"
+    "tests/carousel-tags-editable.dom.test.mjs",
+    "tests/transfer.dom.test.mjs"
   ],
   "excluded": [
     { "source": "src/color-picker.ts", "reason": "Its values are one color, its text and its format, which name no item of a collection." },
@@ -52,6 +53,7 @@
     { "id": "tabs", "source": "src/tabs.ts", "models": ["modelValue"] },
     { "id": "toggle-group", "source": "src/toggle-group.ts", "models": ["modelValue"] },
     { "id": "toolbar", "source": "src/toolbar.ts", "models": ["modelValue"] },
+    { "id": "transfer", "source": "src/transfer.ts", "models": ["sourceValue", "targetValue", "sourceHighlightedValue", "targetHighlightedValue"] },
     { "id": "tree-grid", "source": "src/tree-grid.ts", "models": ["modelValue", "expandedValue", "highlightedValue"], "dependentResets": ["editMode"] },
     { "id": "tree-select", "source": "src/tree-select.ts", "models": ["modelValue", "expandedValues", "highlightedValue"] },
     { "id": "tree-view", "source": "src/tree-view.ts", "models": ["modelValue", "expandedValues", "highlightedValue"] }

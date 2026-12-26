@@ -4074,6 +4074,21 @@
     },
     {
       "source": "src/transfer.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
+      "target": "src/identity.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
       "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
@@ -4094,12 +4109,22 @@
     },
     {
       "source": "src/transfer.ts",
+      "target": "src/owned-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
       "target": "src/reorder.ts",
       "kind": "import"
     },
     {
       "source": "src/transfer.ts",
       "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
+      "target": "src/revision.ts",
       "kind": "import"
     },
     {
@@ -4115,6 +4140,11 @@
     {
       "source": "src/transfer.ts",
       "target": "src/structures/tree.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
+      "target": "src/typeahead.ts",
       "kind": "import"
     },
     {
@@ -5263,15 +5293,21 @@
       "source": "src/transfer.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/identity.ts",
+        "src/interaction.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/state/choice.state.ts",
+        "src/owned-controller.ts",
         "src/reorder.ts",
         "src/result.ts",
+        "src/revision.ts",
         "src/shared.ts",
         "src/structures/sequence.ts",
-        "src/structures/tree.ts"
+        "src/structures/tree.ts",
+        "src/typeahead.ts"
       ]
     },
     {
@@ -5389,7 +5425,7 @@
         "src/owned-controller.ts",
         "src/timer.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5428,6 +5464,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -5513,9 +5550,10 @@
         "src/tabs.ts",
         "src/toggle-group.ts",
         "src/toolbar.ts",
+        "src/transfer.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 13,
+      "transitiveDependentCount": 14,
       "publicSubpaths": [
         "./accordion",
         "./checkbox-group",
@@ -5526,6 +5564,7 @@
         "./tabs",
         "./toggle-group",
         "./toolbar",
+        "./transfer",
         "./tree-grid",
         "./tree-view"
       ]
@@ -5767,10 +5806,11 @@
         "src/adapter-runtime.ts",
         "src/choice-controller.ts",
         "src/feed.ts",
+        "src/transfer.ts",
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5810,6 +5850,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -5858,10 +5899,11 @@
         "src/toast.ts",
         "src/toggle-button.ts",
         "src/toggle-group.ts",
+        "src/transfer.ts",
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 53,
+      "transitiveDependentCount": 54,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5904,6 +5946,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -6138,7 +6181,7 @@
         "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
-      "transitiveDependentCount": 55,
+      "transitiveDependentCount": 56,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6176,6 +6219,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-select",
         "./tree-view",
@@ -6437,7 +6481,7 @@
         "src/internal/kernel/typed-text.ts",
         "src/text-match.ts"
       ],
-      "transitiveDependentCount": 51,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6475,6 +6519,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./typeahead",
@@ -6663,7 +6708,7 @@
       "directDependents": [
         "src/adapter-runtime.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6702,6 +6747,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -6712,7 +6758,7 @@
       "directDependents": [
         "src/typeahead.ts"
       ],
-      "transitiveDependentCount": 49,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6749,6 +6795,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./typeahead",
@@ -6928,7 +6975,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 51,
+      "transitiveDependentCount": 52,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6968,6 +7015,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -7285,11 +7333,12 @@
         "src/tags-input.ts",
         "src/toast.ts",
         "src/toolbar.ts",
+        "src/transfer.ts",
         "src/tree-grid.ts",
         "src/tree-view.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 47,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7326,6 +7375,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -7593,9 +7643,10 @@
         "src/feed.ts",
         "src/owned-controller.ts",
         "src/toolbar.ts",
+        "src/transfer.ts",
         "src/value-controller.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 51,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7635,6 +7686,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -8186,7 +8238,7 @@
         "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8224,6 +8276,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./window-splitter"
@@ -8315,9 +8368,10 @@
         "src/listbox.ts",
         "src/menu.ts",
         "src/owned-controller.ts",
+        "src/transfer.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 49,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -8354,6 +8408,7 @@
         "./toggle-group",
         "./toolbar",
         "./tooltip",
+        "./transfer",
         "./tree-grid",
         "./tree-view",
         "./typeahead",

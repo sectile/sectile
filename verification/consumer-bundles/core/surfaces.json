@@ -1396,11 +1396,12 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTransferEvent",
-        "canMoveAllTransferItems",
+        "canMoveTransferItems",
+        "createTransferController",
         "createTransferState",
         "getTransferItems",
-        "reconcileTransferState",
         "synchronizeTransferState",
+        "transferIntent",
         "tryCreateTransferState"
       ],
       "typeBearing": true,

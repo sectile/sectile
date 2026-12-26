@@ -4413,10 +4413,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./transfer:canMoveAllTransferItems",
+      "key": "core:./transfer:canMoveTransferItems",
       "package": "core",
       "subpath": "./transfer",
-      "exportName": "canMoveAllTransferItems",
+      "exportName": "canMoveTransferItems",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./transfer:createTransferController",
+      "package": "core",
+      "subpath": "./transfer",
+      "exportName": "createTransferController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4440,19 +4449,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./transfer:reconcileTransferState",
+      "key": "core:./transfer:synchronizeTransferState",
       "package": "core",
       "subpath": "./transfer",
-      "exportName": "reconcileTransferState",
+      "exportName": "synchronizeTransferState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./transfer:synchronizeTransferState",
+      "key": "core:./transfer:transferIntent",
       "package": "core",
       "subpath": "./transfer",
-      "exportName": "synchronizeTransferState",
+      "exportName": "transferIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9709,6 +9718,15 @@
       "package": "dom",
       "subpath": "./transfer",
       "exportName": "createTransferController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./transfer:toTransferEffect",
+      "package": "dom",
+      "subpath": "./transfer",
+      "exportName": "toTransferEffect",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -32537,8 +32555,8 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Cold selected inputs are bounded by their borrowed pane size before indexed capture; caller iterators are not consumed. One canonical TreeReorder owns membership. Explicit moves capture j<=n roots once and call its atomic batch event once; pane rebase delegates Selection normalization and Listbox eligible edge navigation. Keyboard events delegate Listbox without rebuilding topology. Membership refusal preserves the complete previous transaction. Weak owner entries retain only live immutable snapshots.",
-        "adversarialWitness": "Independent bucket examples cover complete moves/refusals, disabled/capacity/stale rejection, source and empty-pane focus repair, controlled selection rebasing and callback scan exhaustion. Dense16/128/4096moves bound Map writes by18*(n+2); retired-state WeakRef collection is checked with its successor and a borrowed view retained.",
+        "proof": "One TreeReorder state owns the order and both child Sequences, and two Listbox states own what is chosen and current. A move asks the policies at most once for each item that it means, stops one item past the free places, and hands all moved nodes to one tree event. Where the person goes on is one Sequence.move over the former order, bounded by maxScan. Nodes with the same places keep the hierarchy and both Sequences, and the very same array is not read. A step in a list borrows them and builds no index. The controller runs one event at a time. Weak owner entries retain only live immutable snapshots.",
+        "adversarialWitness": "Every small case of chosen, eligible, movable and free items compares canMoveTransferItems with the move itself. Named, chosen and complete moves, a current item that leaves by a move or with other nodes, an exhausted scan, and owners that refuse, agree late or agree inside the callback are covered. A step at 16/128/4096 items writes no Map entry and a dense move at most 18*(n+2); a retired state is collected while its successor and a borrowed Sequence are held.",
         "evidence": [
           "packages/core/tests/runtime/transfer.test.mjs",
           "packages/core/type-tests/transfer.test.ts"
@@ -39048,8 +39066,8 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Native delegates membership, pane selection/cursors and controlled reconciliation to one Core Transfer state. A contains-only union view borrows child domains for bounded disabled admission. Input mapping reuses Listbox; effect frames are fenced by accepted cursors, interaction and revision. Canonical navigation retains selection/domain owners and performs zero selected sorts/Map writes at16/128/4096items. The bound includes explicit construction/source synchronization, not a full scan on each event; caller callback work is excluded and temporary nested frames follow its stack.",
-        "adversarialWitness": "Controlled move refusal and synchronous full acceptance, independent selected/highlighted control, disabled/readonly/stale input, disposal in reducer and reconciliation phases, callback exceptions, and held-method payload GC are exercised. Retirement clears hooks/policies/disabled/completion even when update throws.",
+        "proof": "The page only names the keys and the effects of Core's owned controller, which runs one event at a time and tells everything of it before it reads what a callback sent. available asks the disabled set and the policies for one item, and canMove for the items that a move means. A step in a list keeps Selection and both Sequences. Construction, other nodes and a move admit the nodes once; a configuration reads the disabled items once. Caller callback work is excluded and nested frames follow its stack.",
+        "adversarialWitness": "Both reading directions, shifted and modified keys, disabled and read-only controls, moves that an owner refuses, answers inside the callback or later, independently held choices and places, callbacks that fail, and a borrowed controller that somebody else changes are exercised.",
         "evidence": [
           "packages/dom/tests/transfer.test.mjs",
           "packages/dom/type-tests/transfer.test.ts",
@@ -39069,19 +39087,24 @@
       "benchmarkIDs": [
         "dom:transfer-presentation-work"
       ],
-      "specificationCeiling": "O(1 + m + h)",
+      "specificationCeiling": "O(1 + m + s + h)",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
           {
             "name": "m",
             "meaning": "registered mounted pane rows",
-            "ceiling": "m <= n current direct pane items"
+            "ceiling": "caller-owned rendered parts"
           },
           {
             "name": "n",
             "meaning": "borrowed portable source nodes",
             "ceiling": "Core Tree maxItems"
+          },
+          {
+            "name": "s",
+            "meaning": "chosen items of a pane before and after a change",
+            "ceiling": "s <= n"
           },
           {
             "name": "h",
@@ -39090,22 +39113,22 @@
           }
         ],
         "time": {
-          "bound": "O(1 + m + h)",
+          "bound": "O(1 + m + s + h)",
           "kind": "expected",
           "runtimeState": "connected"
         },
         "space": {
-          "auxiliary": "O(m)",
+          "auxiliary": "O(m + s)",
           "output": "O(1)",
           "retained": "O(n + m)"
         },
         "resources": {
-          "allocations": "O(m)",
+          "allocations": "O(m + s)",
           "cacheEntries": "O(m)",
           "listeners": "6",
           "observers": "0",
           "timers": "0",
-          "subscriptions": "0"
+          "subscriptions": "1 controller follower"
         },
         "assumptions": [
           "hash lookup is expected O(1)",
@@ -39122,8 +39145,8 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "One Transfer controller owns both pane semantics. DOM retains only mounted row associations and fixed-key attribute restoration records. Canonical cursor updates project at most four rows and two roots; unchanged attributes perform no writes. Explicit render and membership/selection/interaction changes visit registered rows, never unmounted nodes. Shared registered-identity/native-target routing walks target ancestors. Suspend removes six listeners; disconnect clears scope before draining row/root restoration and owned controller/relay retirement. Borrowed disconnect preserves the semantic owner; owned facade destroy also retires facade application hooks.",
-        "adversarialWitness": "16/128/4096 mounted-row cursor traces enforce bounded attribute reads/writes. Two-pane accepted/refused and synchronously accepted moves, unmounted active descendants, nested controls, replaced rows, acquisition/cleanup exceptions, suspend/resume churn and held-handle root/payload GC exercise the public connection.",
+        "proof": "DOM retains the rendered rows and the original attributes of the two roots. A step projects at most the two rows that it leaves and enters; a changed choice compares both choices and projects the rows that differ. Other items in a list, or another configuration, visit the rendered rows, never an item without one. An attribute that already says the same is not written. Finding the row of an event walks up from its target. Disconnect drops rows, roots and follower together, removes six listeners and restores the roots, and a borrowed controller goes on without it.",
+        "adversarialWitness": "At 16 and 512 rows a step and a cleared choice write only the rows that change, and a full render writes none. Items without a row, rows without an item, a replaced or returning row, controls inside a row, moves that an owner refuses or answers inside the callback, a failing callback and the collection of roots and callbacks after disconnect exercise the public connection.",
         "evidence": [
           "packages/dom/tests/transfer.test.mjs",
           "packages/dom/type-tests/transfer.test.ts"
@@ -39195,9 +39218,11 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "The Core typeahead borrows the Sequence of the pane that has the key and enforces maxScan; no label or selection index is built. Both panes share one typed text, which ends when a person goes on in the other pane, by a named key, with a move and while the control is disabled. Accepted focus uses the existing Transfer event/revision owner. The bound excludes arbitrary callback execution. Disposal from a callback stops the scan, and retirement drops the search with its functions.",
-        "adversarialWitness": "16/128/4096 pane traces with maxScan4 invoke exactly4 text resolvers. A text begun in the other pane, repeated letters, a pause and a clock that went back, a letter outside the basic plane, controlled cursor refusal/acceptance, readonly navigation, disabled/stale input, new nodes and a new controller between two letters, callback exceptions/retirement and held-controller hook GC are exercised.",
+        "proof": "The Core typeahead borrows the Sequence of the pane that has the key and enforces maxScan; no label or selection index is built. Both panes share one typed text, which ends when a person goes on in the other pane, by a named key and with a move. The item that it finds becomes current by an event of the same controller. The bound excludes arbitrary callback execution.",
+        "adversarialWitness": "Core exhausts maxScan with and without an answer in reach. A text begun in the other pane, a letter that a callback sends to the other pane while one is read, repeated letters, a pause and a clock that went back, a letter outside the basic plane, keys of an input method and of shortcuts, and new rules between two letters are exercised.",
         "evidence": [
+          "packages/core/tests/composites/typeahead.test.mjs",
+          "packages/core/tests/runtime/transfer.test.mjs",
           "packages/dom/tests/transfer.test.mjs",
           "packages/dom/tests/typeahead.test.mjs",
           "packages/dom/type-tests/transfer.test.ts",
@@ -46160,8 +46185,8 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "One Native controller owns both panes and portable atomic membership. Vue shallow-publishes accepted snapshots and borrows Core Sequences/Selection; it adds no topology or selected index. Explicit immutable source/policy replacement re-admits through Core, while Host/KeepAlive and element replacement only reconnect presentation. Cached option output encodes target membership in one render-owned hidden select; one Form participant borrows existing metadata/default/reset owners. Attachment/reset nextTick tasks coalesce and cancel. Unmount retires public method ports before disconnect/dispose and clears registrations; held methods cannot retain component roots/hooks.",
-        "adversarialWitness": "No-DOM SSR, controlled refusal/complete acceptance, source pruning, nested native controls, assigned membership versus temporary pane selection, Form reset/defaults, Host/KeepAlive six-listener churn with no source rereads or accepted ARIA loss, replaced/unmounted target, acquired-listener cleanup after caller eligibility failure and held-method explicit-GC collection.",
+        "proof": "One controller lives as long as the component and owns both lists. It gets the nodes in another array only; chosen and current IDs are looked up in the lists that it holds, and the given nodes are indexed once per update only for an ID that these do not have. Rows follow their own chosen, current and listed state, so a step renders at most two rows and not the root. Whether a move does something is asked again when nodes, choice or rules change, not for a step. Replaced elements, Host and KeepAlive reconnect the page alone. The options of one hidden select are the target items, and a reset goes back through the same controller. Unmount takes back the port behind the public methods, so held ones keep neither page nor application.",
+        "adversarialWitness": "No-DOM SSR, a move that waits for its owner and what the owner hears after it, records through v-model, items that leave, come later or come to the other list, controls inside a row, form reset and defaults, hidden components without listeners and without reading the nodes again, replaced lists, lists that change sides, new rules between two letters, 200 rows of which a step renders two, a policy that fails while connecting, and the collection of page and application behind held methods.",
         "evidence": [
           "packages/vue/tests/transfer.dom.test.mjs",
           "packages/vue/type-tests/transfer.ts",

@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "76a599415585781edc7c3270bc775411b60acaf9cb1b5c9427b05bd100712d40",
+  "fingerprint": "8724ecfd14644fb24044c0d16c13c4bef32daeeaaf272ea11096ef348080a4ef",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -1099,15 +1099,15 @@
     },
     {
       "path": "dist/transfer.d.ts",
-      "sha256": "cf62e5aa62a23c14269cd1dc65da0dbd5bc90794a850416f06f1c2110ce9954e"
+      "sha256": "624bebca03f0dc3f7c6c5126938a32dfc5d3e1637801e3607e2e5de50de82cf5"
     },
     {
       "path": "dist/transfer/transfer.connection.d.ts",
-      "sha256": "0874ad2bf6ca9f07ade6fd9e632da0bc549c7ae312731f8a736aab5be5352e11"
+      "sha256": "ba309d37a4bae3fdf5f78333dcda76c04155cfa2f482e0e798e6d5be57c2f7ff"
     },
     {
       "path": "dist/transfer/transfer.controller.d.ts",
-      "sha256": "e0adbbc9b810fa61231a2dd4b1fb4b0a2a07482a2a8156345981e4f18de8840b"
+      "sha256": "5fc0bd58084de05cab87b45146a776d913bd47fa18281f45dc1b9e6bad241605"
     },
     {
       "path": "dist/tree-grid.d.ts",

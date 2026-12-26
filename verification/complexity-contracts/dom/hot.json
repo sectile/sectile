@@ -2121,8 +2121,8 @@
         "time": { "bound": "O(n + d + s * log(s + 1) + q + t + c)", "kind": "expected", "runtimeState": "all" },
         "space": { "auxiliary": "O(n + d + s + h + t + c)", "output": "O(n + s)", "retained": "O(n + d + s + t)" },
         "resources": { "allocations": "O(n + d + s + h + t + c)", "cacheEntries": "O(d)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "Native delegates membership, pane selection/cursors and controlled reconciliation to one Core Transfer state. A contains-only union view borrows child domains for bounded disabled admission. Input mapping reuses Listbox; effect frames are fenced by accepted cursors, interaction and revision. Canonical navigation retains selection/domain owners and performs zero selected sorts/Map writes at16/128/4096items. The bound includes explicit construction/source synchronization, not a full scan on each event; caller callback work is excluded and temporary nested frames follow its stack.",
-        "adversarialWitness": "Controlled move refusal and synchronous full acceptance, independent selected/highlighted control, disabled/readonly/stale input, disposal in reducer and reconciliation phases, callback exceptions, and held-method payload GC are exercised. Retirement clears hooks/policies/disabled/completion even when update throws.",
+        "proof": "The page only names the keys and the effects of Core's owned controller, which runs one event at a time and tells everything of it before it reads what a callback sent. available asks the disabled set and the policies for one item, and canMove for the items that a move means. A step in a list keeps Selection and both Sequences. Construction, other nodes and a move admit the nodes once; a configuration reads the disabled items once. Caller callback work is excluded and nested frames follow its stack.",
+        "adversarialWitness": "Both reading directions, shifted and modified keys, disabled and read-only controls, moves that an owner refuses, answers inside the callback or later, independently held choices and places, callbacks that fail, and a borrowed controller that somebody else changes are exercised.",
         "evidence": ["packages/dom/tests/transfer.test.mjs", "packages/dom/type-tests/transfer.test.ts", "packages/core/tests/runtime/transfer.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "Explicit node replacement and complete move output use Core admission; ordinary same-domain navigation borrows canonical state without selected normalization." }
       }
@@ -2132,18 +2132,19 @@
       "inherits": "linear-v1",
       "source": "packages/dom/src/transfer/transfer.connection.ts",
       "benchmarkIDs": ["dom:transfer-presentation-work"],
-      "specificationCeiling": "O(1 + m + h)",
+      "specificationCeiling": "O(1 + m + s + h)",
       "contract": {
         "variables": [
-          { "name": "m", "meaning": "registered mounted pane rows", "ceiling": "m <= n current direct pane items" },
+          { "name": "m", "meaning": "registered mounted pane rows", "ceiling": "caller-owned rendered parts" },
           { "name": "n", "meaning": "borrowed portable source nodes", "ceiling": "Core Tree maxItems" },
+          { "name": "s", "meaning": "chosen items of a pane before and after a change", "ceiling": "s <= n" },
           { "name": "h", "meaning": "event target ancestor depth", "ceiling": "DOM ancestry to the pane root" }
         ],
-        "time": { "bound": "O(1 + m + h)", "kind": "expected", "runtimeState": "connected" },
-        "space": { "auxiliary": "O(m)", "output": "O(1)", "retained": "O(n + m)" },
-        "resources": { "allocations": "O(m)", "cacheEntries": "O(m)", "listeners": "6", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "One Transfer controller owns both pane semantics. DOM retains only mounted row associations and fixed-key attribute restoration records. Canonical cursor updates project at most four rows and two roots; unchanged attributes perform no writes. Explicit render and membership/selection/interaction changes visit registered rows, never unmounted nodes. Shared registered-identity/native-target routing walks target ancestors. Suspend removes six listeners; disconnect clears scope before draining row/root restoration and owned controller/relay retirement. Borrowed disconnect preserves the semantic owner; owned facade destroy also retires facade application hooks.",
-        "adversarialWitness": "16/128/4096 mounted-row cursor traces enforce bounded attribute reads/writes. Two-pane accepted/refused and synchronously accepted moves, unmounted active descendants, nested controls, replaced rows, acquisition/cleanup exceptions, suspend/resume churn and held-handle root/payload GC exercise the public connection.",
+        "time": { "bound": "O(1 + m + s + h)", "kind": "expected", "runtimeState": "connected" },
+        "space": { "auxiliary": "O(m + s)", "output": "O(1)", "retained": "O(n + m)" },
+        "resources": { "allocations": "O(m + s)", "cacheEntries": "O(m)", "listeners": "6", "observers": "0", "timers": "0", "subscriptions": "1 controller follower" },
+        "proof": "DOM retains the rendered rows and the original attributes of the two roots. A step projects at most the two rows that it leaves and enters; a changed choice compares both choices and projects the rows that differ. Other items in a list, or another configuration, visit the rendered rows, never an item without one. An attribute that already says the same is not written. Finding the row of an event walks up from its target. Disconnect drops rows, roots and follower together, removes six listeners and restores the roots, and a borrowed controller goes on without it.",
+        "adversarialWitness": "At 16 and 512 rows a step and a cleared choice write only the rows that change, and a full render writes none. Items without a row, rows without an item, a replaced or returning row, controls inside a row, moves that an owner refuses or answers inside the callback, a failing callback and the collection of roots and callbacks after disconnect exercise the public connection.",
         "evidence": ["packages/dom/tests/transfer.test.mjs", "packages/dom/type-tests/transfer.test.ts"],
         "fullScan": { "allowed": true, "rationale": "Explicit full DOM refresh and changed semantic pane output visit m registered rows; ordinary cursor navigation remains bounded by changed rows." }
       }
@@ -2163,9 +2164,9 @@
         "time": { "bound": "O(q + s + c)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(q + c)", "output": "O(1)", "retained": "O(q)" },
         "resources": { "allocations": "O(q + c)", "cacheEntries": "1 typed text", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "The Core typeahead borrows the Sequence of the pane that has the key and enforces maxScan; no label or selection index is built. Both panes share one typed text, which ends when a person goes on in the other pane, by a named key, with a move and while the control is disabled. Accepted focus uses the existing Transfer event/revision owner. The bound excludes arbitrary callback execution. Disposal from a callback stops the scan, and retirement drops the search with its functions.",
-        "adversarialWitness": "16/128/4096 pane traces with maxScan4 invoke exactly4 text resolvers. A text begun in the other pane, repeated letters, a pause and a clock that went back, a letter outside the basic plane, controlled cursor refusal/acceptance, readonly navigation, disabled/stale input, new nodes and a new controller between two letters, callback exceptions/retirement and held-controller hook GC are exercised.",
-        "evidence": ["packages/dom/tests/transfer.test.mjs", "packages/dom/tests/typeahead.test.mjs", "packages/dom/type-tests/transfer.test.ts", "packages/vue/tests/transfer.dom.test.mjs"],
+        "proof": "The Core typeahead borrows the Sequence of the pane that has the key and enforces maxScan; no label or selection index is built. Both panes share one typed text, which ends when a person goes on in the other pane, by a named key and with a move. The item that it finds becomes current by an event of the same controller. The bound excludes arbitrary callback execution.",
+        "adversarialWitness": "Core exhausts maxScan with and without an answer in reach. A text begun in the other pane, a letter that a callback sends to the other pane while one is read, repeated letters, a pause and a clock that went back, a letter outside the basic plane, keys of an input method and of shortcuts, and new rules between two letters are exercised.",
+        "evidence": ["packages/core/tests/composites/typeahead.test.mjs", "packages/core/tests/runtime/transfer.test.mjs", "packages/dom/tests/transfer.test.mjs", "packages/dom/tests/typeahead.test.mjs", "packages/dom/type-tests/transfer.test.ts", "packages/vue/tests/transfer.dom.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "A no-match or wrap request may inspect the admitted pane candidates up to maxScan; it does not rebuild topology or selected state." }
       }
     },
