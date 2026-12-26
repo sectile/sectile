@@ -172,6 +172,8 @@ Terminal navigation follows the spatial structure the user sees rather than a br
 
 Individual component pages document additional editing, paging, and range commands. `@sectile/terminal/reorder` provides explicit movement inputs for reorderable sequences and trees, while `@sectile/terminal/layer-stack` coordinates dismissal order for application-owned popup layers.
 
+`createMenu`, `createMenubar`, and `createNavigationMenu` make a menu that is part of the screen. It is always open, and only its submenus open and close. `createMenuButton` makes one that opens and closes as a whole. To change the items of a connected menu, pass `configure()` a model from `createMenuModel()` in `@sectile/core/menu`. The user stays at the same item, or moves to the one beside it when that item is gone.
+
 ## Render text and color for terminal capabilities
 
 The screen helpers are optional. `terminalRow()`, `terminalColumn()`, `terminalBox()`, and `terminalText()` build a fixed frame; `createTerminalAppearance()` supplies semantic roles such as `accent`, `selected`, `current`, `disabled`, and `danger`.

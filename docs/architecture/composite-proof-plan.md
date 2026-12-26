@@ -156,11 +156,19 @@ DOM/terminal witnesses cover navigation, direct targeting, selection, and editin
 ## Verified family: menu controls
 
 Menu, Menubar, and Menu Button share an ordered-tree cursor and a single connected open
-submenu path. Opening descends to the first child, closing returns to the owning parent,
-sibling movement wraps within one menu level, and leaf invocation atomically closes the
-path and requests focus restoration. This disproves reduction to Toolbar: identical item
-cursors can have different open submenu paths. Menu Button adds trigger projection while
-Menubar changes directional key meaning; neither duplicates the renderer-neutral machine.
+submenu path. The cursor stands in the innermost open submenu or on its item, so a submenu
+that the person has left is closed. Opening descends to the first child, closing returns to
+the owning parent, sibling movement wraps within one menu level, and running a leaf closes
+what can close in one step. A menu that opens over the page then asks for the focus from
+before. One that is a part of the page, as a Menubar or a Navigation Menu, stays open and
+goes back to the root item that owns the closed submenus.
+
+This disproves reduction to Toolbar: identical item cursors can have different open submenu
+paths. Menu Button adds trigger projection while Menubar changes directional key meaning;
+neither duplicates the renderer-neutral machine. When the items change, the path stays as far
+as its items are there, and a cursor whose item is gone goes to the one beside it. An owner
+that answers a request to open late gets the menu at the end that was asked for, among the
+items of that moment.
 
 ## Verified composite: carousel
 

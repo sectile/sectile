@@ -172,6 +172,8 @@ const analytics = createCheckbox({
 
 편집, 페이지 이동, 범위 조절처럼 추가 입력이 필요한 경우에는 각 컴포넌트 문서에서 해당 키를 설명합니다. `@sectile/terminal/reorder`는 순서와 트리 구조를 옮기는 입력을 제공하고, `@sectile/terminal/layer-stack`은 애플리케이션이 소유한 팝업 레이어의 닫기 순서를 맞춥니다.
 
+`createMenu`, `createMenubar`, `createNavigationMenu`는 화면의 일부인 메뉴를 만듭니다. 이 메뉴는 항상 열려 있고 하위 메뉴만 열리고 닫힙니다. 메뉴 전체를 열고 닫으려면 `createMenuButton`을 사용하세요. 연결된 메뉴의 항목을 바꿀 때는 `@sectile/core/menu`의 `createMenuModel()`로 만든 모델을 `configure()`에 전달합니다. 사용자는 보고 있던 항목에 그대로 머물고, 그 항목이 사라졌다면 바로 옆 항목으로 이동합니다.
+
 ## 터미널 기능에 맞게 텍스트와 색상 출력하기
 
 화면 도우미는 선택 기능입니다. `terminalRow()`, `terminalColumn()`, `terminalBox()`, `terminalText()`로 고정 크기 화면을 구성하고, `createTerminalAppearance()`로 `accent`, `selected`, `current`, `disabled`, `danger` 같은 의미 역할의 모양을 정할 수 있습니다.

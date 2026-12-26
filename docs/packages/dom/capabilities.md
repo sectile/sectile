@@ -107,10 +107,11 @@ replaceConnection(() => {
 - The function returns the result of its callback. Listeners that no connection
   took over are removed before it returns, also when the callback throws.
 
-A menu, menu button, context menu, select or cascade select that is replaced while
-it opens may still owe focus to an item that is not on screen yet. Call
-`takeFocusRequest()` on the old connection and `focusCurrent()` on the new one.
-Sectile's Vue components do both.
+A popup menu, select or cascade select that is replaced while it opens may still
+owe focus to an item that is not on screen yet. Call `takeFocusRequest()` on the old
+connection and `focusCurrent()` on the new one. Sectile's Vue components do both.
+A menu that only gets other items or rules needs no new connection, see
+[Menus](#menus).
 
 ## Keys and focus of a control that you render
 
@@ -470,6 +471,44 @@ refuses to exit a different target. Handle the returned Results and call
 `disconnect()` at teardown. Disconnect removes observation and finishes pending
 calls with `dom.fullscreen-disposed`. It does not cancel a browser request or
 implicitly exit fullscreen.
+
+## Menus
+
+`createMenu`, `createMenubar` and `createNavigationMenu` make a menu that is a part
+of the page. It is always open, and only its submenus open and close.
+`createMenuButton` and `createContextMenu` make one that opens over the page.
+
+```ts
+import { createMenubar } from '@sectile/dom/menubar'
+
+const menubar = createMenubar({ root, label: 'Edit', items, onInvoke: run })
+menubar.setItemAttributes(element, 'file')
+menubar.setSubmenuAttributes(submenu, 'file')
+
+// Later, with other items. What is left out takes its default.
+menubar.configure({ label: 'Edit', items: others, disabledItems: ['paste'] })
+```
+
+- `configure` keeps the connection, the submenus that still have items, and the
+  person's place. A person whose item is gone goes to the one beside it, and the
+  focus goes along when it was in the menu.
+- An owner that holds the open state of a popup menu passes it to `configure` as the
+  second argument. `syncControlledValue(open)` answers a request to open or close,
+  also after the items have changed. The menu then starts where the person asked for:
+  at the first item, or at the last one after ArrowUp.
+- `releaseItem(element, id)` and `releaseSubmenu(element, id)` let go of an element.
+  They do nothing when another element shows the same item by now, so the order in
+  which a renderer adds and removes does not matter.
+- A submenu may stand anywhere in the page. Its keys and clicks count once.
+- Escape closes the innermost submenu and goes back to its item. Without an open
+  submenu it closes a popup menu, and a menu in the page leaves the key to what is
+  around it.
+- Running an item closes a popup menu. In a menu that is a part of the page it closes
+  the submenus and goes back to the root item they belong to.
+- The arrow keys stop at a disabled item, so that a person learns that it is there.
+  It does nothing. A menu that is disabled as a whole can still be closed.
+- A text field, a button or another control that you put beside or inside the items
+  keeps its own keys, except Escape and Tab.
 
 ## Checkable menu items
 

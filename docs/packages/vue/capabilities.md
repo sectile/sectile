@@ -241,7 +241,10 @@ control is about to receive, and may write objects and functions inline.
 - A menu, context menu, select or cascade select may get other items while it
   opens or is open. Opening ends on an item that is there: the first one, or the
   last one after ArrowUp. When the focused item leaves the list, focus moves to
-  the current item of the new list.
+  one of the new list, in a menu to the one beside it. Submenus of a menu stay open
+  as long as they have items.
+- Items that make no menu, such as two with the same ID, reach the error handler of
+  the application. The menu goes on with the items before them.
 - A new `nodes` or `items` array with the order a reorder already has does not end
   a move. Another order does.
 
