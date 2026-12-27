@@ -11,6 +11,7 @@ import {
   type ChartFrame,
   type ChartFrameBatch,
   type ChartFramePlotLayout,
+  type ChartFrameRadialGuideLayout,
   type ChartMotion,
 } from '@sectile/chart/motion'
 import {
@@ -21,7 +22,6 @@ import {
   getChartDataBatch,
   type ChartProjection,
   type ChartProjectionBatch,
-  type ChartRadialGuideLayout,
 } from '@sectile/chart/projection'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
 import { isMotionEnabled, readCssDuration } from '../../styles/css-duration'
@@ -42,7 +42,8 @@ import {
   type ChartStylePresentation,
   type ChartStyles,
 } from './chart.style'
-import { chartTreemapMarks } from './chart-treemap'
+import { chartMarkDetails } from './chart-mark-details'
+import type { ChartMarkNames } from './chart-mark-names'
 import type { ChartID } from './chart-data'
 import { createChartFormats, type ChartFormats, type ChartFormatting } from './chart-format'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
@@ -196,6 +197,8 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartFrame, 
     direction: css.direction === 'rtl' ? 'rtl' as const : 'ltr' as const,
     textHeight,
     colors: { surface: read('--opus-color-surface'), focus: read('--opus-color-focus') },
+    nameColor: read('--opus-color-text'),
+    nameChip: `color-mix(in oklab, ${read('--opus-color-surface')} 90%, transparent)`,
     band: read('--opus-chart-inspect-band'),
     bandEdge: read('--opus-chart-inspect-band-edge'),
     waterfall: [read('--opus-chart-rise'), read('--opus-chart-fall'), read('--opus-chart-total')],
@@ -216,8 +219,8 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartFrame, 
   }
 }
 
-type ChartPaintStyle = ReturnType<typeof readChartPaintStyle>
-type AxisContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+export type ChartPaintStyle = ReturnType<typeof readChartPaintStyle>
+export type AxisContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 function outlineMark(context: CanvasRenderingContext2D, appearance: ChartPaintStyle, stroke: string | undefined,
   width: number | undefined, defaultWidth: number, color = appearance.colors.surface, path?: Path2D) {
@@ -312,7 +315,7 @@ function tickLabels({ axis, descriptor, ticks, precision = chartTickPrecision({ 
 /** How far a number may be squeezed to fit beside its axis before it is left out. */
 const minimumTickScale = 0.6
 
-function fitAxisText(context: AxisContext, text: string, limit: number) {
+export function fitAxisText(context: AxisContext, text: string, limit: number) {
   const width = context.measureText(text).width
   if (width <= limit) return { text, width }
   const ellipsis = '…'
@@ -528,7 +531,7 @@ function paintAxes(
   context.restore()
 }
 
-function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialGuideLayout, style: ChartPaintStyle) {
+function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartFrameRadialGuideLayout, style: ChartPaintStyle) {
   if (!style.gridWidth || !style.gridOpacity) return
   const { center, radius, spokes, ticks } = guides
   context.save()
@@ -551,40 +554,47 @@ function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartRadialG
   context.fill()
   context.stroke()
   context.setLineDash(style.gridDash)
-  for (const { position } of ticks) {
+  for (const { position, opacity = 1 } of ticks) {
     if (position > 0 && position < radius - 0.5) {
+      context.globalAlpha = style.gridOpacity * opacity
       ring(position)
       context.stroke()
     }
   }
   context.setLineDash([])
-  context.beginPath()
-  for (const { x, y } of spokes) {
+  for (const { x, y, opacity = 1 } of spokes) {
+    context.globalAlpha = style.gridOpacity * opacity
+    context.beginPath()
     context.moveTo(center.x, center.y)
     context.lineTo(center.x + x * radius, center.y + y * radius)
+    context.stroke()
   }
-  context.stroke()
   context.restore()
 }
 
-function paintRadialAxes(context: AxisContext, guides: ChartRadialGuideLayout, style: ChartPaintStyle, width: number, formats: ChartFormats) {
+function paintRadialAxes(context: AxisContext, guides: ChartFrameRadialGuideLayout, style: ChartPaintStyle, width: number, formats: ChartFormats) {
   const { center, radius, spokes, ticks } = guides
   context.save()
   context.fillStyle = style.label
   context.textBaseline = 'middle'
-  for (const { x, y, label } of spokes) {
+  context.textAlign = 'left'
+  for (const { x, y, label, opacity = 1 } of spokes) {
+    if (opacity <= 0) continue
     const labelX = center.x + x * (radius + 13)
     const labelY = center.y + y * (radius + 13)
-    context.textAlign = x < -0.15 ? 'right' : x > 0.15 ? 'left' : 'center'
-    const available = context.textAlign === 'right' ? labelX : context.textAlign === 'left' ? width - labelX
-      : 2 * Math.min(labelX, width - labelX)
+    // A name lies outside its spoke, and moves over to the other side as the spoke passes the top or the bottom.
+    const before = (1 - Math.max(-1, Math.min(1, x / 0.3))) / 2
+    const available = Math.min(labelX / before, (width - labelX) / (1 - before))
     const fitted = fitAxisText(context, label, available - 4)
-    if (fitted) context.fillText(fitted.text, labelX, labelY)
+    context.globalAlpha = opacity
+    if (fitted) context.fillText(fitted.text, labelX - fitted.width * before, labelY)
   }
-  const minimum = ticks.at(0)?.value
-  const maximum = ticks.at(-1)?.value
+  context.globalAlpha = 1
+  // The extent changes where the ticks of both extents are half there.
+  const values = ticks.flatMap(({ value, opacity = 1 }) => opacity >= 0.5 ? [value] : [])
+  const minimum = values.at(0)
+  const maximum = values.at(-1)
   if (minimum !== undefined && maximum !== undefined && minimum < maximum) {
-    context.textAlign = 'left'
     context.textBaseline = 'bottom'
     context.fillText(`${formats.number('exact').format(minimum)}–${formats.number('exact').format(maximum)}`,
       Math.max(4, center.x - radius), Math.max(style.textHeight + 4, center.y - radius))
@@ -733,8 +743,9 @@ function paintPolygon(
   base: ChartMarkStyles['area'],
   datumStyle?: PaintMarkStyles,
   highlight?: MarkHighlighter,
+  colorOf?: (mark: number) => string,
 ) {
-  const { kind, palette, customPalette, ink, colors } = appearance
+  const { kind, customPalette, ink, colors } = appearance
   const { positions, triangles } = batch
   function appendTriangle(index: number, path: Path2D | CanvasRenderingContext2D = context) {
     const at = index * 3
@@ -753,7 +764,7 @@ function paintPolygon(
     const paths = new Map<string, { color: string; opacity: number; path: Path2D }>()
     for (let index = 0; index < count; index++) {
       const datum = kind === 'sankey' ? datumStyle?.(index)?.link : undefined
-      const fill = kind === 'sankey' ? ink(datum?.fill ?? base?.fill, palette[batch.identityIndices[index]! % palette.length]!) : baseColor
+      const fill = kind === 'sankey' ? ink(datum?.fill ?? base?.fill, colorOf?.(index) ?? color) : baseColor
       const opacity = (batch.markOpacity?.[index] ?? 1) * chartStyleNumber(datum?.opacity, baseOpacity, 1)
       if (opacity <= 0) continue
       const key = `${opacity}:${fill}`
@@ -794,6 +805,7 @@ function paintLineMarkers(
   highlight: MarkHighlighter | undefined,
   plot?: ChartPlotRect,
   datumStyle?: PaintMarkStyles,
+  opacityOf?: (mark: number) => number,
 ) {
   const sparse = positions.length / CHART_POINT_STRIDE <= 16
   if (!sparse && base?.visible !== true && !highlight && !datumStyle) return
@@ -817,7 +829,7 @@ function paintLineMarkers(
     if (options?.visible === false || (!sparse && !emphasis && !override && options?.visible !== true)) continue
     const radius = chartStyleNumber(options?.radius, 3.3)
     if (!radius || x < left || x > right || y < top || y > bottom) continue
-    const alpha = chartStyleNumber(options?.opacity, 1, 1)
+    const alpha = chartStyleNumber(options?.opacity, 1, 1) * (opacityOf?.(mark) ?? 1)
     if (!alpha) continue
     const inspected = emphasis === 'inspect'
     context.globalAlpha = opacity * alpha
@@ -959,14 +971,14 @@ function paintArcs(
   context: CanvasRenderingContext2D,
   batch: Extract<ChartFrameBatch, { type: 'arc' }>,
   appearance: ChartPaintStyle,
-  arcColors: Uint8Array | undefined,
+  colorOf: (mark: number) => string,
   base: ChartMarkStyles['slice'],
   datumStyle?: PaintMarkStyles,
   highlight?: MarkHighlighter,
   progress = 1,
 ) {
-  const { palette, colors, ink } = appearance
-  const { arcs, identityIndices } = batch
+  const { colors, ink } = appearance
+  const { arcs } = batch
   const sweep = progress === 1 ? Infinity : arcs[4]! + (arcs[arcs.length - 1]! - arcs[4]!) * progress
   const opacity = context.globalAlpha
   for (let index = 0; index < arcs.length; index += CHART_ARC_STRIDE) {
@@ -981,7 +993,7 @@ function paintArcs(
     const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(slice?.opacity, 1, 1)
     if (strength <= 0) continue
     context.globalAlpha = opacity * strength
-    context.fillStyle = ink(slice?.fill, chartMarkColor(arcColors, mark) ?? palette[identityIndices[mark]! % palette.length]!)
+    context.fillStyle = ink(slice?.fill, colorOf(mark))
     context.beginPath()
     context.arc(x, y, outer, start, end)
     if (inner > 0) {
@@ -1141,6 +1153,7 @@ export function createUIChartRenderer(
   isHoverSuspended: () => boolean = () => false,
   emphasis?: ChartEmphasisSource,
   getFormatting: () => ChartFormatting = () => defaultTemporalFormatting,
+  names?: ChartMarkNames,
 ): Renderer & { handleCommand(command: ChartCommand): void; refreshAppearance(): void; refreshEmphasis(): void; paintPending(): void } {
   let formats: ChartFormats | undefined
   const axisFormats = (): ChartFormats => {
@@ -1395,6 +1408,9 @@ export function createUIChartRenderer(
         : undefined
       const color = palette[batch.layerIndex % palette.length]!
       const datumAt = (mark: number) => getChartFrameDatumID(projection, batch, mark)
+      const details = chartMarkDetails(batch.departing ?? projection)
+      const ownColor = (mark: number) =>
+        palette[(details?.get(datumAt(mark)!)?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!
       const datumStyle: PaintMarkStyles | undefined = options?.byID?.size
         ? (index: number) => {
           const id = datumAt(index)
@@ -1464,7 +1480,6 @@ export function createUIChartRenderer(
       } else if (batch.type === 'rectangle') {
         const { rectangles } = batch
         const hierarchy = kind === 'hierarchy'
-        const treemap = hierarchy ? chartTreemapMarks(batch.departing ?? projection) : undefined
         const interval = kind === 'interval' || layer?.kind === 'interval'
         const waterfall = layer?.kind === 'waterfall'
         const markColors = customPalette || hierarchy || interval || kind === 'distribution' || layer?.kind === 'bar' ? undefined : batch.colors
@@ -1498,7 +1513,7 @@ export function createUIChartRenderer(
             * (group && !group.ids.has(datumAt(mark)!) ? chartGroupRecededOpacity : 1)
           if (strength <= 0) continue
           context.globalAlpha = opacity * strength
-          const node = treemap?.get(datumAt(mark)!)
+          const tile = details?.get(datumAt(mark)!)?.tile
           const shortSide = horizontalBars ? height : width
           const widthStyle = stacked ? options?.bar : rectangle
           const insetX = waterfall ? chartStepInset(width, rectangle, 'waterfall') : 0
@@ -1562,7 +1577,7 @@ export function createUIChartRenderer(
           const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : box ? 2 : 0)
           const joined = joins?.[mark]
           context.roundRect(x, y, barWidth, barHeight, joined ? joinedBarRadii(radius, joined, horizontalBars) : radius)
-          if (hierarchy) fill = ink(node && options?.byID?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!)
+          if (hierarchy) fill = ink(tile && options?.byID?.get(tile.branch)?.tile?.fill, ownColor(mark))
           fill = ink(rectangle?.fill, fill)
           const emphasis = highlight?.(mark)
           if (box) {
@@ -1575,9 +1590,9 @@ export function createUIChartRenderer(
             if (!pointed) emphasizeMark(context, emphasis, colors)
             continue
           } else if (hierarchy || interval) {
-            context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`
+            context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${tile?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`
             context.fill()
-            const borderTone = node?.group ? 58 : hierarchy ? 42 : 48
+            const borderTone = tile?.group ? 58 : hierarchy ? 42 : 48
             outlineMark(context, appearance, rectangle?.stroke, rectangle?.strokeWidth, 1,
               `color-mix(in oklab, ${fill} ${borderTone}%, ${colors.surface})`)
           } else {
@@ -1592,10 +1607,11 @@ export function createUIChartRenderer(
         paintCells(context, batch, appearance, chartMarkStyle(options, 'cell', series), plot, highlight, datumStyle)
       } else if (batch.type === 'polygon') {
         paintPolygon(context, batch, color, appearance, fade * batchOpacity,
-          chartMarkStyle(options, kind === 'sankey' ? 'link' : 'area', series), datumStyle, highlight)
+          chartMarkStyle(options, kind === 'sankey' ? 'link' : 'area', series), datumStyle, highlight, ownColor)
       } else {
         const arcColors = customPalette || kind === 'hierarchy' || layer?.kind === 'pie' || layer?.kind === 'donut' ? undefined : batch.colors
-        paintArcs(context, batch, appearance, arcColors, chartMarkStyle(options, 'slice', series), datumStyle, highlight, sweep)
+        paintArcs(context, batch, appearance, mark => chartMarkColor(arcColors, mark) ?? ownColor(mark),
+          chartMarkStyle(options, 'slice', series), datumStyle, highlight, sweep)
       }
       context.restore()
       if (batch.type === 'polyline' && batch.offsets.length > 1) {
@@ -1605,7 +1621,9 @@ export function createUIChartRenderer(
           context.clip(lineReveal)
         }
         paintLineMarkers(context, batch.positions, appearance, chartMarkStyle(options, 'point', series),
-          ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle)
+          ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle,
+          // A point appears and goes with the spoke it lies on.
+          radialGuides && (mark => radialGuides.spokes[mark]?.opacity ?? 1))
         context.restore()
       }
     }
@@ -1622,10 +1640,11 @@ export function createUIChartRenderer(
       }
       context.restore()
     }
-    if ((layout || radialGuides) && overlay.axes === 'renderer') {
+    const hasAxes = (layout || radialGuides) && overlay.axes === 'renderer'
+    if (hasAxes || (names && progress > 0)) {
       // Measuring text on the display canvas can force document layout whenever
       // the chart DOM or adjacent content changes during a transition.
-      if (axisLayer === undefined && animation) {
+      if (axisLayer === undefined && (animation || names)) {
         const Offscreen = canvas.ownerDocument.defaultView?.OffscreenCanvas
         axisLayer = Offscreen ? new Offscreen(canvas.width, canvas.height).getContext('2d') : null
       }
@@ -1644,9 +1663,12 @@ export function createUIChartRenderer(
         axes.font = appearance.font
         paintFont = { requested: appearance.font, applied: axes.font }
       }
-      const formats = axisFormats()
-      if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('opus-chart-plot__stage') === true, formats, getTickFormatter())
-      if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width, formats)
+      if (hasAxes) {
+        const formats = axisFormats()
+        if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('opus-chart-plot__stage') === true, formats, getTickFormatter())
+        if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width, formats)
+      }
+      if (progress > 0) names?.paint(axes, projection, { style: appearance, reveal: fade })
       if (axisLayer) context.drawImage(axisLayer.canvas, 0, 0, width, height)
     }
   }
@@ -1837,6 +1859,7 @@ export function createUIChartRenderer(
       const end = Math.max(fade.end, motion?.end ?? now)
       if (end > now) {
         animation = { kind: 'update', motion, grid: fade, end }
+        if (motion && !continues) names?.move(projection)
         // Marks that do not move show their change at once, while the grid still fades.
         if (!motion) paint(updateFrame(animation, now), updateGrid(animation, now))
         frameId ??= view.requestAnimationFrame(drawAnimation)

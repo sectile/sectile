@@ -1,6 +1,7 @@
 import type { ChartBarBody } from '@sectile/chart/contract'
 import type { ComputedRef, CSSProperties, InjectionKey } from 'vue'
 import type { ChartID } from './chart-data'
+import type { ChartMarkNames } from './chart-mark-names'
 
 interface FillStyle {
   readonly fill?: string
@@ -82,6 +83,24 @@ export function chartSeriesColor(index: number, count = chartSeriesCount) {
   return `--opus-chart-series-${index % count + 1}` as const
 }
 
+/**
+ * Updates `slots` so colors follow rows instead of their positions: a row keeps its palette slot
+ * while it stays, a row that left releases its slot, and a new row takes the lowest free slot.
+ */
+export function retainChartColorSlots(slots: Map<ChartID, number>, ids: Iterable<ChartID>) {
+  const present = new Set(ids)
+  for (const id of slots.keys()) if (!present.has(id)) slots.delete(id)
+  const used = new Set(slots.values())
+  let free = 0
+  for (const id of present) {
+    if (slots.has(id)) continue
+    while (used.has(free)) free++
+    slots.set(id, free)
+    used.add(free)
+  }
+  return slots
+}
+
 export function chartStylePresentation(options?: ChartStyles) {
   const palette = options?.palette
   const count = palette?.length || chartSeriesCount
@@ -139,6 +158,8 @@ export function chartStylePresentation(options?: ChartStyles) {
 export type ChartStylePresentation = ReturnType<typeof chartStylePresentation>
 export const chartStylesKey: InjectionKey<ComputedRef<ChartStylePresentation>> = Symbol('chartStyles')
 export const chartSeriesIDsKey: InjectionKey<ComputedRef<readonly ChartID[]>> = Symbol('chartSeriesIDs')
+/** Paints the names of marks, for the charts that write them on or beside their marks. */
+export const chartMarkNamesKey: InjectionKey<() => ChartMarkNames> = Symbol('chartMarkNames')
 
 export function chartStyleNumber(value: number | undefined, fallback: number, maximum = Infinity) {
   return value !== undefined && Number.isFinite(value) && value >= 0 ? Math.min(value, maximum) : fallback

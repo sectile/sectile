@@ -1,11 +1,9 @@
 <script setup lang="ts" generic="Datum extends object">
 import { ChartRadial } from '@sectile/vue/chart'
 import { computed } from 'vue'
-import { chartSeriesColor, chartSeriesCount } from './chart.style'
+import { chartSeriesColor, chartSeriesCount, retainChartColorSlots } from './chart.style'
 import type { ChartCategoryField, ChartValueField } from './cartesian-series'
-import {
-  chartCategory, chartFieldValue, retainChartColorSlots, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots,
-} from './chart-data'
+import { chartCategory, chartFieldValue, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import { useChartFormats } from './chart-format'
 import { UIChartPie } from './chart-pie'
 import UIChartCenter from './UIChartCenter.vue'

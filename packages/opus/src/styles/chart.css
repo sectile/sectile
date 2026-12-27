@@ -135,47 +135,6 @@
     pointer-events: none;
   }
 
-  :where(.opus-chart-mark-labels) {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  :where([data-opus-chart-marks-hidden] ~ .opus-chart-mark-labels) {
-    visibility: hidden;
-  }
-
-  :where(.opus-chart-mark-labels > span) {
-    position: absolute;
-    box-sizing: border-box;
-    translate: 0 -50%;
-    overflow: hidden;
-    color: var(--opus-color-text);
-    font-size: var(--opus-chart-tick-size);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  :where(.opus-chart-mark-labels > [data-group]) {
-    font-weight: 750;
-  }
-
-  :where([data-opus-chart-kind="hierarchy"] .opus-chart-mark-labels > [data-align="center"]) {
-    padding: var(--opus-space-2xs) var(--opus-space-xs);
-    border-radius: var(--opus-radius-xs);
-    background: color-mix(in oklab, var(--opus-color-surface) 90%, transparent);
-  }
-
-  :where(.opus-chart-mark-labels > [data-align="center"]) {
-    translate: -50% -50%;
-  }
-
-  :where(.opus-chart-mark-labels > [data-align="end"]) {
-    translate: -100% -50%;
-  }
-
   :where(.opus-chart-view-hint) {
     margin: 0;
     color: var(--opus-chart-label);

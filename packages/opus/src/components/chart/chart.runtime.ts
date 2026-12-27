@@ -13,7 +13,7 @@ import UIChartTooltip from './UIChartTooltip.vue'
 import type { ChartTooltipDatum, ChartTooltipGroup } from './chart-tooltip'
 import { observeColorScheme } from '../../styles/color-scheme.runtime'
 import { useThemeScope } from '../../styles/theme.runtime'
-import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from './chart.style'
+import { chartMarkNamesKey, chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from './chart.style'
 import type { ChartID } from './chart-data'
 import { chartEmphasisKey, type ChartEmphasisBand, type ChartEmphasisGroup, type ChartEmphasisState } from './chart-emphasis'
 
@@ -121,6 +121,7 @@ function themedRoot(
       }
       provide(chartEmphasisKey, emphasis)
       const seriesIDs = inject(chartSeriesIDsKey, undefined)
+      const createNames = inject(chartMarkNamesKey, undefined)
       function getCanvas() {
         const element = root.value?.$el
         if (!element) return null
@@ -168,6 +169,7 @@ function themedRoot(
             onFocusChange: series => { emphasis.focus.value = series },
           },
           () => temporal.value ?? defaultTemporalFormatting,
+          createNames?.(),
         )
         : undefined
       watch([emphasis.inspected, emphasis.group, emphasis.band, emphasis.series], () => renderer?.refreshEmphasis(), { flush: 'sync' })

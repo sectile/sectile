@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createCommentVNode, createSSRApp, Fragment, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
-import { retainChartColorSlots } from '../dist/components/chart/chart-data.js'
+import { retainChartColorSlots } from '../dist/components/chart/chart.style.js'
 import {
   Accordion, AppProvider, Carousel, DashboardNavbar, DashboardNavItem, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,

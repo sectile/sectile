@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { tryCreateChartHierarchyController, type ChartHierarchyDefinition } from '@sectile/chart/hierarchy'
+import { provide } from 'vue'
+import { chartMarkNamesKey } from './chart.style'
 import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
-import { treemapSpacing, withTreemapMarks } from './chart-treemap'
-import UIChartMarkLabels from './UIChartMarkLabels.vue'
+import { treemapSpacing, withMarkDetails } from './chart-mark-details'
+import { createChartMarkNames } from './chart-mark-names'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -25,16 +27,16 @@ const { chart, components } = useChartDefinition(
   }),
   definition => {
     const result = tryCreateChartHierarchyController<ChartID>(definition)
-    return result.ok ? { ...result, value: withTreemapMarks(result.value) } : result
+    return result.ok ? { ...result, value: withMarkDetails(result.value, id => result.value.getDatum(id)?.parentID) } : result
   },
   (chart, definition) => chart.replace(definition),
 )
+provide(chartMarkNamesKey, createChartMarkNames)
 const rowLabel = useChartRowLabel()
 function labelDatum(id: ChartID) {
   const node = chart.value?.getDatum(id)
   return node ? rowLabel(node.label, node.weight) : String(id)
 }
-const labelMark = (id: ChartID) => chart.value?.getDatum(id)?.label ?? ''
 function tooltipDetails(id: ChartID) {
   const node = chart.value?.getDatum(id)
   if (!node) return
@@ -46,7 +48,6 @@ function tooltipDetails(id: ChartID) {
 <template>
   <component :is="components.Provider" v-if="components">
     <UIDataChartFrame v-bind="$attrs" :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="hierarchy">
-      <template #overlay="{ projection }"><UIChartMarkLabels :projection layout="hierarchy" :get-label="labelMark" /></template>
       <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
   </component>

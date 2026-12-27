@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<Pick<ChartAppearanceProps, 'styles' | 'an
   adjoiningBars?: boolean
   kind?: 'distribution' | 'band' | 'interval' | 'radar' | 'hierarchy' | 'sankey' | 'waterfall'
 }>(), { tooltip: false })
-defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(scope: ChartRootSlotProps): unknown }>()
+defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(): unknown }>()
 const dom = computed(() => ({ accessibilityLabel: props.label, getAccessibleDatumLabel: props.datumLabel }))
 provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
 </script>
@@ -26,7 +26,7 @@ provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
       <slot v-bind="scope" />
       <UIChartPlot :data-opus-chart-adjoining-bars="adjoiningBars ? '' : undefined">
         <ChartRenderer />
-        <slot name="overlay" v-bind="scope" />
+        <slot name="overlay" />
       </UIChartPlot>
     </template>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>

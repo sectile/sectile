@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartHierarchyController } from '@sectile/chart/hierarchy'
 import { hitTestChartProjection } from '@sectile/chart/query'
-import { chartTreemapMarks, treemapSpacing, withTreemapMarks } from '../dist/components/chart/chart-treemap.js'
+import { chartMarkDetails, treemapSpacing, withMarkDetails } from '../dist/components/chart/chart-mark-details.js'
 
 test('treemap group headers and children have separate pointer targets', t => {
   const hierarchy = createChartHierarchyController({
@@ -16,7 +16,7 @@ test('treemap group headers and children have separate pointer targets', t => {
     treemap: treemapSpacing,
   })
   t.after(() => hierarchy.controller.dispose())
-  const chart = withTreemapMarks(hierarchy)
+  const chart = withMarkDetails(hierarchy, id => hierarchy.getDatum(id)?.parentID)
   assert.equal(chart.controller.getSnapshot(), hierarchy.controller.getSnapshot())
   const input = { viewport: { width: 320, height: 200 } }
   const original = hierarchy.controller.project(input).value
@@ -36,13 +36,13 @@ test('treemap group headers and children have separate pointer targets', t => {
   assert.ok(top > y + 16 && top + childHeight < y + height)
   assert.equal(hit(x + width / 2, y + 12), 'operations')
   assert.equal(hit(left + childWidth / 2, top + childHeight / 2), 'hosting')
-  assert.equal(chartTreemapMarks(projection).get('support').branch, 'operations')
-  assert.equal(chartTreemapMarks(projection).get('operations').group, true)
+  assert.deepEqual(chartMarkDetails(projection).get('support'), { label: 'support', colorIndex: 0, tile: { group: false, branch: 'operations' } })
+  assert.equal(chartMarkDetails(projection).get('operations').tile.group, true)
   // The owner nests the rectangles, so Opus paints and hit-tests the projection it receives.
   assert.deepEqual(Array.from(projection.batches[0].rectangles), Array.from(original.batches[0].rectangles))
   // A tile that leaves for the next projection is still found by the identities it came with.
   assert.ok(chart.replace({ nodes: [{ id: 'other', parentID: null }, { id: 'rest', parentID: 'other', weight: 1 }], treemap: treemapSpacing }).ok)
   const next = chart.controller.project(input).value
-  assert.equal(chartTreemapMarks(next).get('support'), undefined)
-  assert.equal(chartTreemapMarks({ identities: projection.identities }).get('support').branch, 'operations')
+  assert.equal(chartMarkDetails(next).get('support'), undefined)
+  assert.equal(chartMarkDetails({ identities: projection.identities }).get('support').tile.branch, 'operations')
 })
