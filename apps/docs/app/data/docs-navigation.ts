@@ -19,8 +19,8 @@ export const docsTopics = {
   vue: { path: '/integrations/vue', title: 'Plain Vue', description: 'Vue 앱에 컴포넌트를 모두 등록하거나 필요한 것만 직접 가져오고, Vue Router의 링크를 연결합니다.' },
   webview: { path: '/integrations/webview', title: '브라우저와 WebView', description: '같은 Vue 화면을 브라우저와 Tauri 데스크톱에서 실행합니다.' },
   design: { path: '/design-system', title: '디자인 토큰', description: '공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다.' },
-  theming: { path: '/design-system/theming', title: '색상과 아이콘 바꾸기', description: '기준색에서 나머지 색을 계산하고, 밝게, 어둡게, 시스템 모드와 아이콘을 앱에 맞춥니다.', relatedApi: ['defineTheme', 'ThemeProvider', 'useColorScheme', 'AppProvider'] },
-  themeGenerator: { path: '/design-system/theme-generator', title: '테마 만들기', description: '메인컬러 하나로 밝은 화면과 어두운 화면의 테마를 만들고, 완성된 코드를 복사합니다.', relatedApi: ['createTheme', 'measureThemeContrast'] },
+  theming: { path: '/design-system/theming', title: '색상과 아이콘 바꾸기', description: '브랜드색 하나로 테마를 만들고, 밝게, 어둡게, 시스템 모드와 아이콘을 앱에 맞춥니다.', relatedApi: ['createTheme', 'defineTheme', 'ThemeProvider', 'useColorScheme', 'AppProvider'] },
+  themeGenerator: { path: '/design-system/theme-generator', title: '테마 만들기', description: '메인컬러 하나로 밝은 화면과 어두운 화면의 테마를 만들고, 완성된 코드를 복사합니다.', relatedApi: ['createTheme', 'explainTheme', 'measureThemeContrast'] },
   baseStyles: { path: '/design-system/base-styles', title: '브라우저 기본 스타일', description: '앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다.' },
   componentEvents: {
     path: '/design-system/component-events',

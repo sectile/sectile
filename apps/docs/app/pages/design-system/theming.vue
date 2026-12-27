@@ -1,4 +1,9 @@
 <script setup lang="ts">
+const brand = `import { createTheme } from '@sectile/opus'
+
+// 이 색 하나로 밝은 화면과 어두운 화면에 쓸 색을 모두 정합니다.
+export const brand = createTheme('#f5c518')`
+
 const accent = `import { defineTheme } from '@sectile/opus'
 
 // 기준색 하나만 바꿔도 hover, 눌림, 연한 배경, 선택 배경, 포커스 색이 따라옵니다.
@@ -111,14 +116,21 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
 <template>
   <div class="internal-guide">
     <section aria-labelledby="theming-accent">
-      <h2 id="theming-accent" data-internal-heading tabindex="-1">기준색 바꾸기</h2>
-      <p>Opus의 색은 모양이 아니라 의미로 정해져 있습니다. 앱의 성격을 정하는 강조색, 성공, 경고, 오류를 알리는 상태색, 화면 바탕과 글자색이 그 기준입니다. 브랜드 색을 입히려면 <code>defineTheme</code>으로 바꿀 기준색만 적고, 그 테마를 앱의 <code>UIAppProvider</code>에 넘깁니다. 두 단계면 끝납니다.</p>
+      <h2 id="theming-accent" data-internal-heading tabindex="-1">브랜드색 입히기</h2>
+      <p>브랜드색 하나만 있으면 앱 전체의 색을 맞출 수 있습니다. <code>createTheme</code>으로 테마를 만들고, 그 테마를 앱의 <code>UIAppProvider</code>에 넘깁니다. 두 단계면 끝납니다.</p>
       <h3>1. 테마 만들기</h3>
-      <p>아래는 강조색만 바꾼 테마입니다. <code>tokens</code>는 기본값이고 <code>darkTokens</code>는 어두운 화면에서 바꿀 값입니다. 적지 않은 색은 기본값 그대로입니다.</p>
-      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="accent" />
+      <p>브랜드색을 넘기면 버튼, 링크, 테두리, 화면 바탕과 글자에 쓸 색이 모두 정해집니다. 밝은 노란색처럼 글자로는 읽히지 않는 색도 그대로 버튼에 쓰고, 링크에는 읽히는 색을 따로 고릅니다. 고른 색이 어떻게 보이는지는 <UIAnchor to="/design-system/theme-generator">테마 만들기</UIAnchor>에서 미리 확인하고, 모서리나 바탕색을 함께 정하는 방법도 거기에서 볼 수 있습니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="brand" />
       <h3>2. 앱에 적용하기</h3>
       <p>앱의 가장 바깥에 있는 <code>UIAppProvider</code>에 <code>theme</code>으로 넘기면 그 안의 모든 컴포넌트에 적용됩니다. 한 번 감싸면 컴포넌트마다 따로 지정할 필요가 없습니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="App.vue" :code="apply" />
+    </section>
+
+    <section aria-labelledby="theming-base">
+      <h2 id="theming-base" data-internal-heading tabindex="-1">기준색을 직접 정하기</h2>
+      <p>Opus의 색은 모양이 아니라 의미로 정해져 있습니다. 앱의 성격을 정하는 강조색, 성공, 경고, 오류를 알리는 상태색, 화면 바탕과 글자색이 그 기준입니다. 디자인 시안처럼 쓸 색이 이미 정해져 있다면 <code>defineTheme</code>에 바꿀 기준색만 적습니다. <code>createTheme</code>과 달리 읽히는지 확인하거나 색을 고치지 않고, 적은 값을 그대로 씁니다.</p>
+      <p>아래는 강조색만 바꾼 테마입니다. <code>tokens</code>는 기본값이고 <code>darkTokens</code>는 어두운 화면에서 바꿀 값입니다. 적지 않은 색은 기본값 그대로입니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="accent" />
       <h3>기준색에서 따라오는 색</h3>
       <p>강조색 하나를 바꾸면 그 색에서 아래 색이 계산됩니다. 상태색(성공, 경고, 오류)도 같은 방식입니다. 계산된 값은 <UIAnchor to="/design-system#design-colors">디자인 토큰의 색상</UIAnchor>에서 밝게와 어둡게로 나란히 볼 수 있습니다.</p>
       <dl class="internal-guide-facts">
@@ -128,7 +140,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
         <div><dt><code>line</code></dt><dd>테두리, 밑줄, 슬라이더처럼 선이나 표시에 쓰는 색입니다. 지정하지 않으면 <code>ink</code>와 같습니다.</dd></div>
         <div><dt><code>on</code></dt><dd>기준색 배경 위에 올리는 글자색입니다. 계산하지 않고 기본값을 씁니다.</dd></div>
       </dl>
-      <p>밝은 노란색은 버튼 배경으로는 좋지만 흰 바탕의 글자로는 읽히지 않고, 그 위의 밝은 글자도 읽히지 않습니다. 이런 색을 쓰려면 <code>ink</code>, <code>line</code>, <code>on</code>을 어두운 색으로 지정해야 합니다. 직접 고르는 대신 <UIAnchor to="/design-system/theme-generator">테마 만들기</UIAnchor>에서 메인컬러를 고르면 읽히는 값을 모두 찾아 완성된 코드로 만들어 줍니다.</p>
+      <p>밝은 노란색은 버튼 배경으로는 좋지만 흰 바탕의 글자로는 읽히지 않고, 그 위의 밝은 글자도 읽히지 않습니다. 이런 색을 <code>defineTheme</code>으로 쓰려면 <code>ink</code>, <code>line</code>, <code>on</code>을 어두운 색으로 지정해야 합니다. 직접 정한 테마가 읽히는지는 <code>measureThemeContrast</code>로 잴 수 있습니다.</p>
     </section>
 
     <section aria-labelledby="theming-steps">

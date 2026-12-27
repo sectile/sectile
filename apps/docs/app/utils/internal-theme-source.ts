@@ -13,7 +13,12 @@ function write(node: object, indent: string): string {
   return `{\n${lines.join('\n')}\n${indent}}`
 }
 
-/** The source of a theme file, as an application copies it. */
+/** The shortest theme file: the application derives the values itself. */
+export const internalThemeCall = (main: string) => `import { createTheme } from '@sectile/opus'
+
+export const brand = createTheme('${main}')`
+
+/** The source of a theme file with the derived values, as an application copies it. */
 export function internalThemeSource({ tokens, darkTokens }: ThemeDefinition, main: string) {
   return `import { defineTheme } from '@sectile/opus'
 

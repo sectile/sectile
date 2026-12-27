@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { createTheme, measureThemeContrast } from '@sectile/opus'
+import { createTheme, explainTheme, measureThemeContrast } from '@sectile/opus'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { contrastCriteria, mainColorPresets, statusNames, type InternalPalette } from '~/data/internal-theme-criteria'
-import { internalThemeSource } from '~/utils/internal-theme-source'
+import { internalThemeCall, internalThemeSource } from '~/utils/internal-theme-source'
 
 const palettes: readonly InternalPalette[] = ['light', 'dark']
 const main = ref<string>(mainColorPresets[0].value)
-const generated = computed(() => createTheme(main.value))
+const theme = computed(() => createTheme(main.value))
+const explained = computed(() => explainTheme(main.value))
 
 const measured = computed(() => {
-  const contrast = measureThemeContrast(generated.value.theme)
+  const contrast = measureThemeContrast(theme.value)
   return contrastCriteria.map((criterion) => {
     const least = (palette: InternalPalette) => Math.min(...contrast[palette].filter(criterion.test).map(pair => pair.ratio ?? 0))
     const required = contrast.light.find(criterion.test)?.required ?? 4.5
@@ -19,23 +20,39 @@ const measured = computed(() => {
 /** Rounded down, so a shown value never claims more than what was measured. */
 const ratio = (value: number) => `${(Math.floor(value * 10) / 10).toFixed(1)}:1`
 
-const similar = computed(() => generated.value.similar.map(role => statusNames[role]).join(', '))
+const similar = computed(() => explained.value.similar.map(role => statusNames[role]).join(', '))
 
 // The preview follows the pointer. The code waits until the color rests, because its highlighting costs more.
-const source = ref(internalThemeSource(generated.value.theme, main.value))
+const rested = ref(main.value)
 let rest: ReturnType<typeof setTimeout> | undefined
-watch(generated, ({ theme }) => {
+watch(main, (color) => {
   clearTimeout(rest)
-  rest = setTimeout(() => { source.value = internalThemeSource(theme, main.value) }, 160)
+  rest = setTimeout(() => { rested.value = color }, 160)
 })
 onScopeDispose(() => clearTimeout(rest))
+const call = computed(() => internalThemeCall(rested.value))
+const source = computed(() => internalThemeSource(createTheme(rested.value), rested.value))
+
+const joined = `import { createTheme } from '@sectile/opus'
+
+export const brand = createTheme('#f5c518', {
+  // 밝은 화면과 어두운 화면에 모두 쓰는 값입니다.
+  tokens: {
+    color: { surface: '#fdf8e7' },
+    radius: { sm: '0.25rem' },
+  },
+  // 어두운 화면에서만 바꿀 값입니다.
+  darkTokens: {
+    color: { surface: '#1f1b12' },
+  },
+})`
 
 const runtime = `<script setup lang="ts">
 import { createTheme } from '@sectile/opus'
 import { computed } from 'vue'
 
 const props = defineProps<{ brandColor: string }>()
-const brand = computed(() => createTheme(props.brandColor).theme)
+const brand = computed(() => createTheme(props.brandColor))
 <\/script>
 
 <template>
@@ -67,7 +84,7 @@ const brand = computed(() => createTheme(props.brandColor).theme)
           </div>
         </div>
         <InternalThemePreview v-for="palette in palettes" :key="palette" :palette
-          :theme="generated.theme" :changes="generated.changes[palette]" />
+          :theme="theme" :changes="explained.changes[palette]" />
       </div>
     </section>
 
@@ -104,12 +121,18 @@ const brand = computed(() => createTheme(props.brandColor).theme)
     </section>
 
     <section aria-labelledby="theme-generator-code">
-      <h2 id="theme-generator-code" data-internal-heading tabindex="-1">완성된 테마 쓰기</h2>
-      <p>아래 코드를 앱에 붙여 넣고 <code>UIAppProvider</code>의 <code>theme</code>에 넘기면 됩니다. 마음에 들지 않는 색은 값을 직접 고쳐도 됩니다. 적용하는 방법은 <UIAnchor to="/design-system/theming#theming-accent">색상과 아이콘 바꾸기</UIAnchor>에서 설명합니다.</p>
-      <InternalCodeBlock class="internal-guide__code theme-generator__code" filename="theme.ts" :code="source" />
-      <h3>앱에서 바로 만들기</h3>
-      <p>고객사마다 브랜드색이 다르거나 사용자가 색을 고르는 서비스라면, 이 페이지가 쓰는 <code>createTheme</code>을 앱에서 그대로 부릅니다. 색 하나를 받아 완성된 테마와 바꾼 이유를 돌려줍니다. 직접 만든 테마의 대비는 <code>measureThemeContrast</code>로 잴 수 있습니다.</p>
+      <h2 id="theme-generator-code" data-internal-heading tabindex="-1">앱에서 쓰기</h2>
+      <p>고른 색을 <code>createTheme</code>에 넘기면 위 미리보기와 같은 테마가 됩니다. 이 테마를 <code>UIAppProvider</code>의 <code>theme</code>에 넘기세요. 적용하는 방법은 <UIAnchor to="/design-system/theming#theming-accent">색상과 아이콘 바꾸기</UIAnchor>에서 설명합니다.</p>
+      <InternalCodeBlock class="internal-guide__code theme-generator__call" filename="theme.ts" :code="call" />
+      <h3>다른 값도 함께 정하기</h3>
+      <p>화면 바탕, 상태색, 모서리처럼 직접 정하고 싶은 값은 두 번째 인자에 적습니다. 적은 값은 바꾸지 않고, 나머지 색을 그 값에 맞춰 정합니다. 예를 들어 바탕색을 적으면 그 바탕에서 읽히는 글자색과 링크색을 고릅니다. 적은 값끼리 서로 맞지 않으면 기준에 못 미칠 수 있으므로 <code>measureThemeContrast</code>로 확인하세요.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="joined" />
+      <h3>사용자가 고른 색으로 만들기</h3>
+      <p>고객사마다 브랜드색이 다르거나 사용자가 색을 고르는 서비스에서는 색이 바뀔 때마다 <code>createTheme</code>을 다시 부릅니다. 색을 고르는 화면에서 이 페이지처럼 색을 바꾼 이유나 비슷한 상태색을 알려 주려면 <code>explainTheme</code>을 함께 씁니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="BrandScope.vue" :code="runtime" />
+      <h3>계산된 값으로 쓰기</h3>
+      <p><code>createTheme</code>을 쓰면 색을 계산하는 코드가 앱에 함께 담겨 압축한 크기로 약 6.5KB가 늘어납니다. 메인컬러가 정해져 있고 이 크기를 줄이고 싶다면 아래 값을 복사해 쓰세요. 결과는 같으며, 마음에 들지 않는 색은 값을 직접 고칠 수 있습니다.</p>
+      <InternalCodeBlock class="internal-guide__code theme-generator__code" filename="theme.ts" :code="source" />
     </section>
   </div>
 </template>
