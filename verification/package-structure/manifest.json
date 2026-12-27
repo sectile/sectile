@@ -1009,6 +1009,18 @@
           "role": "motion",
           "kind": "owner"
         },
+        "src/internal/motion/radial-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/share-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/tile-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
         "src/internal/projection/projection.input.ts": {
           "role": "projection",
           "kind": "owner"
@@ -5759,10 +5771,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/chart/UIChartMarkLabels.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/chart/UIChartPlot.vue": {
           "role": "components",
           "kind": "owner"
@@ -5856,6 +5864,14 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-mark-details.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-mark-names.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/chart/chart-pie.ts": {
           "role": "components",
           "kind": "owner"
@@ -5865,10 +5881,6 @@
           "kind": "owner"
         },
         "src/components/chart/chart-tooltip.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/chart/chart-treemap.ts": {
           "role": "components",
           "kind": "owner"
         },
