@@ -22,12 +22,14 @@
         "AsyncAction",
         "AsyncContent",
         "AttachIcon",
+        "Avatar",
         "Badge",
         "BandChart",
         "BarChart",
         "BlockedIcon",
         "BoxPlotChart",
         "BranchIcon",
+        "Breadcrumb",
         "Button",
         "Calendar",
         "CalendarHeatmap",
@@ -226,6 +228,7 @@
         "InfiniteScroll",
         "IntervalActionButton",
         "IntervalChart",
+        "Kbd",
         "LastIcon",
         "Lightbox",
         "LineChart",
@@ -315,6 +318,7 @@
         "ShowIcon",
         "SidebarCollapseIcon",
         "SidebarExpandIcon",
+        "Skeleton",
         "Slider",
         "SortAscendingIcon",
         "SortDateAscendingIcon",
@@ -545,6 +549,20 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "AsyncContent",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./avatar",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "Avatar"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "Avatar",
       "fixtureModes": [
         "side-effect"
       ]
@@ -934,6 +952,20 @@
       ]
     },
     {
+      "subpath": "./kbd",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "Kbd"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "Kbd",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./lightbox",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1001,6 +1033,7 @@
       "platform": "browser",
       "runtimeExports": [
         "Anchor",
+        "Breadcrumb",
         "NavigationMenu",
         "NavigationMenuTrigger",
         "Pagination",
@@ -1133,6 +1166,7 @@
         "Meter",
         "MeterGroup",
         "Progress",
+        "Skeleton",
         "Spinner",
         "Timer",
         "TimerActionTrigger"

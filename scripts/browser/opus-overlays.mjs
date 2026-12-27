@@ -108,8 +108,8 @@ async function runScenarios(browser, kind, scenarios) {
   // A few pages at once: every scenario mostly waits for motion.
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let next = pending.shift(); next; next = pending.shift()) {
-      const [name, run] = next, errors = []
-      const context = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, reducedMotion: 'no-preference' })
+      const [name, run, device] = next, errors = []
+      const context = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, reducedMotion: 'no-preference', ...device })
       const page = await context.newPage()
       page.on('pageerror', error => errors.push(error.message))
       page.on('console', message => {
@@ -129,11 +129,14 @@ async function runScenarios(browser, kind, scenarios) {
 
 /** Date fields whose calendar is a list of months: in a sheet, in a popover and beside a time. */
 async function verifyCalendarLists(browser, url) {
+  // Firefox has no device with a finger here.
+  const finger = browser.browserType().name() === 'firefox' ? undefined : { hasTouch: true, isMobile: true }
   const scenarios = [
     ...calendars.flatMap(family => [390, 1000].map(width => [`${family} opening at ${width}px`, page => listOpening(page, url, family, width)])),
     ...calendars.map(family => [`${family} in a sheet`, page => listInSheet(page, url, family)]),
     ...['date-time', 'date-time-range'].flatMap(family => ['page', 'scroll'].map(paging =>
-      [`the time of a ${family} in a sheet (${paging})`, page => timeInSheet(page, url, { family, paging })])),
+      [`the time of a ${family} in a sheet (${paging})`, page => timeInSheet(page, url, { family, paging, row: 36 })])),
+    ...finger ? [['the time of a date-time under a finger', page => timeInSheet(page, url, { family: 'date-time', paging: 'scroll', row: 44 }), finger]] : [],
     ['fast scrolling', page => listFling(page, url)], ['a range across months', page => listRange(page, url)], ['another shape', page => listResize(page, url)],
   ]
   await runScenarios(browser, 'calendar list', scenarios)
@@ -342,8 +345,11 @@ async function listInSheet(page, url, family) {
   assert.equal(await page.locator('[data-part="content"][data-state="open"]').count(), 0)
 }
 
-/** A sheet shows its calendar or one time in the same height, and one step back leads from the time to where it was. */
-async function timeInSheet(page, url, { family, paging }) {
+/**
+ * A sheet shows its calendar or one time in the same height, and one step back leads from the time to where it was. A row
+ * of the time has the height of a control: `row`.
+ */
+async function timeInSheet(page, url, { family, paging, row }) {
   const surface = page.locator('[data-part="content"][data-placement="edge"]'), buttons = page.locator('.opus-temporal-picker__times button')
   const read = () => surface.evaluate(element => {
     const frame = element.querySelector('.opus-overlay-part-frame'), box = node => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom } }
@@ -370,7 +376,7 @@ async function timeInSheet(page, url, { family, paging }) {
       assert.deepEqual([time.height, time.calendar, time.still, time.columns.length], [days.height, false, true, 3], `${width}px: ${JSON.stringify(time)}`)
       for (const { left, right, top, bottom, chosen } of time.columns) {
         assert.ok(left >= time.frame.left && right <= time.frame.right && top >= time.frame.top && bottom - top > 200, `a column in reach: ${JSON.stringify(time)}`)
-        assert.ok(chosen.top >= top - 1 && chosen.bottom <= bottom + 1 && chosen.bottom - chosen.top >= 44, `the chosen time in view: ${JSON.stringify(time)}`)
+        assert.ok(chosen.top >= top - 1 && chosen.bottom <= bottom + 1 && Math.abs(chosen.bottom - chosen.top - row) < 1, `the chosen time in view: ${JSON.stringify(time)}`)
       }
       assert.ok(await page.evaluate(() => document.activeElement === document.querySelector('.opus-temporal-picker__time [role="listbox"]')), 'focus in the first column')
       assert.deepEqual(await buttons.evaluateAll(all => all.map(button => button.ariaPressed)), Array.from({ length: count }, (_, at) => String(at === index)))

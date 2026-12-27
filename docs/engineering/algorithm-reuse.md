@@ -2,13 +2,13 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 802; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 63 |
+| bounded-small | 71 |
 | migration-required | 139 |
 | result-proportional | 286 |
 | reuse | 306 |
@@ -21,7 +21,7 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 102 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 18 |
-| raw-full-domain-scan | 548 |
+| raw-full-domain-scan | 556 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 20 |
 
@@ -92,11 +92,11 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clear-focus.ts:14` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clearable.composition.ts:84` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/collection/collection-actions.ts:17` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:37` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:43` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:66` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:38` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:44` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:71` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/cascade-select.composition.ts:48` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:56` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:52` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:92` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
@@ -104,7 +104,7 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:229` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:244` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:245` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:35` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:41` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:120` | linear-membership |
@@ -124,7 +124,7 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:44` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:58` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:68` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection.composition.ts:87` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection.composition.ts:93` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/link-component.ts:78` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/ordered-transition-group.ts:63` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/policy-props.ts:45` | raw-identity-lookup |
@@ -132,15 +132,15 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:30` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:59` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-columns.ts:165` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:79` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:103` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:113` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:158` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:98` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:139` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:141` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:161` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:267` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:80` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:104` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:114` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/table-view.ts:159` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:99` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:140` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:142` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:162` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:268` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.query.ts:93` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-day.ts:19` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-page.motion.ts:33` | geometry-measurement |
@@ -157,7 +157,7 @@ Findings: 794; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/text-field.composition.ts:25` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:206` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:207` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:295` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:159` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:553` | controller-rebuild |

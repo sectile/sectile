@@ -55,3 +55,9 @@ Use `--tarball-directory=<directory>` to run the same journey against the frozen
 release bundle or registry-downloaded tarballs matching the checkout's package
 versions. The report records the tested artifact digests; a directory name alone
 does not establish registry provenance.
+
+The documentation has three applications made of public Opus components alone: a
+page of settings, an editor and a page of a product. `pnpm check:docs-screens`
+uses them as a reader does in Chromium and Firefox, in a wide and in a narrow
+window. It serves the built documentation, building it first when it is stale, and
+`--url=<address>` takes documentation that is already served.

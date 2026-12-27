@@ -9,6 +9,7 @@
     "check:copy": "node scripts/check-copy.mjs",
     "build:docs": "pnpm --filter @sectile/docs build",
     "dev:docs": "pnpm --filter @sectile/docs dev",
+    "check:docs-screens": "node scripts/browser/docs-screens.mjs",
     "build:benchmark": "node scripts/virtual-benchmark/run.mjs build",
     "dev:benchmark": "node scripts/virtual-benchmark/run.mjs dev",
     "benchmark:commit-layout-results": "node scripts/virtual-benchmark/commit-layout-results.mjs",

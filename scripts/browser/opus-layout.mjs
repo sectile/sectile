@@ -2,8 +2,21 @@
 import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
-/** The height of one row of a control, in pixels. A control without a size is `md`. */
-const HEIGHTS = { xs: 28, sm: 36, md: 44, lg: 52, xl: 60 }
+/** The height of one row of a control in each density, in pixels. A page without a density is comfortable, and a control without a size is `md`. */
+const HEIGHTS = {
+  compact: { xs: 24, sm: 26, md: 28, lg: 32, xl: 40 },
+  comfortable: { xs: 24, sm: 32, md: 36, lg: 40, xl: 48 },
+  spacious: { xs: 28, sm: 36, md: 44, lg: 52, xl: 60 },
+}
+/** The corner of a control of each size in each density, in pixels. */
+const CORNERS = {
+  compact: { xs: 5, sm: 6, md: 8, lg: 8, xl: 8 },
+  comfortable: { xs: 6, sm: 8, md: 10, lg: 10, xl: 10 },
+  spacious: { xs: 8, sm: 12, md: 14, lg: 14, xl: 14 },
+}
+/** An avatar is round, and the others have no ground of their own: only the text or the marks in them show. */
+const OWN_CORNERS = ['Avatar', 'Breadcrumb', 'Rating', 'Skeleton of an avatar', 'Slider']
+const TOUCH = { hasTouch: true, isMobile: true }
 const GROUPS = { A: ['a1', 'a2'], Z: ['z1', 'z2'] }
 const SIZES = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
 /** The visible columns in reading order after each change of the fixture. */
@@ -20,22 +33,28 @@ export function verifyOpusLayout(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
     await first.waitForLoadState('networkidle')
-    const { controls, filling, containers, sized, withoutDefault, panels, marks } = await first.evaluate(() => {
-      const { controls, filling, containers, sized, withoutDefault, panels, marks } = window.opusLayout
-      return { controls, filling, containers, sized, withoutDefault, panels, marks }
+    const { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks } = await first.evaluate(() => {
+      const { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks } = window.opusLayout
+      return { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks }
     })
     await first.close()
     const problems = (await Promise.all([
       measure(browser, url, async page => [
         ...await verifyWidths(page, controls), ...await verifyFilling(page, filling), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
-        ...await verifyFiles(page),
+        ...await verifyFiles(page), ...await verifyEdges(page, frameless),
       ]),
       measure(browser, url, async page => [
-        ...await verifyHeights(page, sized, { none: HEIGHTS.md, ...HEIGHTS }), ...await verifyHeights(page, withoutDefault, HEIGHTS), ...await verifyReopened(page),
-        ...await verifyText(page, sized),
+        ...await verifyHeights(page, sized, { none: HEIGHTS.comfortable.md, ...HEIGHTS.comfortable }), ...await verifyHeights(page, withoutDefault, HEIGHTS.comfortable),
+        ...await verifyReopened(page), ...await verifyText(page, sized),
       ]),
-      // A finger gets a text of at least 16px, which must not raise the smallest controls. Firefox has no such device here.
-      ...browser.browserType().name() === 'firefox' ? [] : [measure(browser, url, page => verifyHeights(page, sized, HEIGHTS), { hasTouch: true, isMobile: true })],
+      ...['compact', 'spacious'].map(density => measure(browser, url, async page => [
+        ...await verifyHeights(page, sized, HEIGHTS[density], density), ...await verifyHeights(page, withoutDefault, HEIGHTS[density], density),
+      ])),
+      measure(browser, url, page => verifyFeedback(page, pressable)),
+      ...Object.keys(CORNERS).map(density => measure(browser, url, page => verifyCorners(page, [...sized, ...framed], density))),
+      // A finger gets the largest heights in every density, and a text of at least 16px, which must not raise the smallest controls.
+      // Firefox has no such device here.
+      ...browser.browserType().name() === 'firefox' ? [] : [undefined, 'compact'].map(density => measure(browser, url, page => verifyHeights(page, sized, HEIGHTS.spacious, density), TOUCH)),
       measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
@@ -126,16 +145,16 @@ async function verifyPanels(page, names) {
 /** A file input clears in its picker, whose field is the same for one file and for several, and its list keeps the columns of the picker. */
 async function verifyFiles(page) {
   const problems = [], fields = []
-  for (const variant of ['compact', 'card']) for (const multiple of [false, true]) {
+  for (const variant of ['field', 'card']) for (const multiple of [false, true]) {
     const name = `a file input with variant ${variant} for ${multiple ? 'several files' : 'one file'}`
     const { picker, files, clear, ring, focused, left } = await page.evaluate(values => window.opusLayout.picked(...values), [variant, multiple])
     const place = ({ left, right, top, bottom }) => [left, right, top, bottom].map(Math.round).join(', ')
     if (files.some(file => !near(file.left, picker.left) || !near(file.right, picker.right))) problems.push(`${name} has its picker at ${place(picker)} and its files at ${files.map(place).join(' and ')}`)
     if (clear.some(button => !near(button.right, clear[0].right))) problems.push(`${name} has its clear buttons at ${clear.map(place).join(' and ')}`)
-    if ((multiple || variant === 'compact') && clear[0].bottom > picker.bottom) problems.push(`${name} clears at ${place(clear[0])}, outside its picker at ${place(picker)}`)
+    if ((multiple || variant === 'field') && clear[0].bottom > picker.bottom) problems.push(`${name} clears at ${place(clear[0])}, outside its picker at ${place(picker)}`)
     if (!ring) problems.push(`the picker of ${name} does not show the focus of the native input`)
     if (!focused || left > 0) problems.push(`${name} keeps ${left} clear buttons after it is cleared, with the focus ${focused ? 'on' : 'not on'} its picker`)
-    if (variant === 'compact') fields.push(`${place(picker)} with a clear button at ${place(clear[0])}`)
+    if (variant === 'field') fields.push(`${place(picker)} with a clear button at ${place(clear[0])}`)
   }
   if (new Set(fields).size > 1) problems.push(`the field of a file input is at ${fields.join(' for one file and at ')} for several`)
   return problems
@@ -185,19 +204,75 @@ async function verifyReopened(page) {
   return problems
 }
 
-async function verifyHeights(page, names, expected) {
+async function verifyHeights(page, names, expected, density) {
   const problems = []
   const sizes = Object.keys(expected)
   for (const name of names) {
-    const heights = await page.evaluate(([control, values]) => window.opusLayout.heights(control, values), [name, sizes.map(size => size === 'none' ? null : size)])
+    const heights = await page.evaluate(values => window.opusLayout.heights(...values), [name, sizes.map(size => size === 'none' ? null : size), density])
     sizes.forEach((size, index) => {
-      if (!near(heights[index], expected[size])) problems.push(`${name} at the size ${size} is ${heights[index]}px high, not ${expected[size]}px`)
+      if (!near(heights[index], expected[size])) problems.push(`${name} at the size ${size}${density ? ` in the density ${density}` : ''} is ${heights[index]}px high, not ${expected[size]}px`)
     })
   }
   return problems
 }
 
-/** The text of a control has the font and the weights of the theme, also on a page with its own. */
+/** A control without a frame starts where its place starts, so that it lines up with the text above and below it. */
+async function verifyEdges(page, names) {
+  const problems = []
+  for (const name of names) for (const size of ['xs', 'md', 'xl']) {
+    const off = await page.evaluate(values => window.opusLayout.edges(...values), [name, size])
+    if (!near(off, 0)) problems.push(`${name} at the size ${size} shows its content ${off}px from ${name === 'Avatar' ? 'its middle' : 'its start'}`)
+  }
+  // The ground of an avatar is its picture.
+  for (const name of names.filter(name => name !== 'Avatar')) {
+    const painted = await page.evaluate(control => window.opusLayout.grounds(control), name)
+    if (painted.length > 0) problems.push(`${name} has no frame and paints ${painted.join(' and ')} while it is read-only`)
+  }
+  return problems
+}
+
+/** A part gets stronger under a pointer and while it is pressed. A state that replaces the ground of a part with a lighter one looks like its opposite. */
+async function verifyFeedback(page, names) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const problems = []
+  for (const name of names) {
+    const parts = await page.evaluate(control => window.opusLayout.parts(control), name)
+    for (const [index, { x, y }] of parts.entries()) {
+      await page.mouse.move(0, 0)
+      const lightness = () => page.evaluate(part => window.opusLayout.lightness(part), index)
+      const rest = await lightness()
+      const compare = async (state) => {
+        const now = await lightness(), lighter = now.findIndex((value, layer) => value > rest[layer] + 1)
+        if (lighter >= 0) problems.push(`part ${index} of ${name} is lighter while it is ${state}: ${Math.round(rest[lighter])} becomes ${Math.round(now[lighter])}`)
+      }
+      await page.mouse.move(x, y)
+      await compare('under a pointer')
+      await page.mouse.down()
+      await compare('pressed')
+      // Let go beside the part, so that nothing is chosen, opened or followed.
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+    }
+  }
+  return problems
+}
+
+/** All controls of one size have one corner, and all frames around rows have that of the largest sizes. */
+async function verifyCorners(page, names, density) {
+  const problems = [], expected = CORNERS[density], sizes = Object.keys(expected)
+  for (const name of names.filter(name => !OWN_CORNERS.includes(name))) {
+    const measured = await page.evaluate(values => window.opusLayout.corners(...values), [name, sizes, density])
+    sizes.forEach((size, index) => {
+      const { corners, holds } = measured[index], corner = holds ? expected.xl : expected[size]
+      // A tab stands on the line below it, where it has no corners.
+      const own = name === 'Tabs' ? corners.filter(value => value > 0) : corners
+      if (own.length !== 1 || own[0] !== corner) problems.push(`${name} at the size ${size} in the density ${density} has corners of ${corners.join(' and ')}px, not ${corner}px`)
+    })
+  }
+  return problems
+}
+
+/** The text of a control has the font, the sizes and the weights of the theme, also on a page with its own. */
 async function verifyText(page, names) {
   const problems = []
   for (const name of names) {

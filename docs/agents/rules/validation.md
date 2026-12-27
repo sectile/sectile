@@ -23,6 +23,7 @@ does not duplicate an existing check.
 | Export or dependency change | consumer bundle, install, and tree-shaking fixture |
 | Vue SSR/hydration change | SSR or hydration fixture for the affected behavior |
 | Browser-only DOM behavior | focused browser scenario |
+| Style, size or layout of Opus components | `pnpm check:docs-screens`, which uses the three example applications of the docs in two engines |
 | Source-map policy change | source-map fixture |
 
 Choose only matching rows. Prefer extending an existing fixture over creating a

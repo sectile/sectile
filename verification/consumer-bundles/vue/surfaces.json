@@ -1344,7 +1344,8 @@
       "runtimeExports": [
         "Anchor",
         "Primitive",
-        "renderPrimitive"
+        "renderPrimitive",
+        "templateScope"
       ],
       "typeBearing": true,
       "optionalPeer": null,

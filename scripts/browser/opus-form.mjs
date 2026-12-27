@@ -31,7 +31,7 @@ const TYPED = {
 const KOREAN = /[가-힣]/
 /** Controls whose empty state has no text in the place of a value. */
 const HINTLESS = [
-  'checkbox', 'switch', 'radio-group', 'rating', 'listbox', 'listbox-multiple', 'checkbox-group', 'checkbox-tree', 'transfer', 'file-card', 'time-list',
+  'checkbox', 'switch', 'radio-group', 'radio-group-segmented', 'rating', 'listbox', 'listbox-multiple', 'checkbox-group', 'checkbox-tree', 'transfer', 'file-card', 'time-list',
   'calendar', 'calendar-weeks', 'calendar-months', 'range-calendar', 'range-calendar-weeks', 'range-calendar-years', 'native',
 ]
 

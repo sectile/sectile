@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
 /** A control whose arrow keys choose, and one whose current item does not follow a value that the page sets. */
-const FOLLOWS = new Set(['tabs', 'radio-group']), STAYS = new Set(['accordion', 'toggle-group-multiple', 'listbox-multiple', 'checkbox-group'])
+const FOLLOWS = new Set(['tabs', 'radio-group', 'radio-group-segmented']), STAYS = new Set(['accordion', 'toggle-group-multiple', 'listbox-multiple', 'checkbox-group'])
 /** Every option of these is a stop of the Tab key, so the arrows do not move. */
 const STOPS = new Set(['checkbox-group'])
 const VERTICAL = new Set(['accordion', 'listbox', 'listbox-multiple', 'radio-group'])
@@ -48,7 +48,7 @@ async function verifyChoices(page, names) {
     const list = await page.evaluate(name => window.opusControls.isList(name), name)
     const of = value => list ? [value] : value
     // One more choice joins the first one, or takes its place.
-    const chosen = value => list && name !== 'toggle-group' ? ['a', value] : of(value)
+    const chosen = value => list ? ['a', value] : value
     const check = (what, actual, expected) => {
       if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.push(`${name}, ${what}: ${JSON.stringify(actual)} instead of ${JSON.stringify(expected)}`)
     }
@@ -209,19 +209,20 @@ async function verifyCollections(page, { press, button, text, change, show, chec
   await check('a press', { focus: 'gridcell Letter a', highlightedValue: 'a', modelValue: 'a' })
 
   for (const name of ['tree-view', 'checkbox-tree']) {
-    await show(name, { expandedValues: [], modelValue: [] })
+    const one = name === 'tree-view', guide = one ? 'guide' : ['guide']
+    await show(name, { expandedValues: [], modelValue: one ? null : [] })
     await change({ expandedValues: ['docs'] })
     await check('the page opens a branch', { focus: 'before', changes: [] })
     await press('Tab')
     await check('a first visit', { focus: 'treeitem Documents', changes: [] })
     await press('ArrowDown', ' ')
-    await check('an arrow and Space', { focus: 'treeitem Guide', modelValue: ['guide'], changes: [['modelValue', ['guide']]] })
+    await check('an arrow and Space', { focus: 'treeitem Guide', modelValue: guide, changes: [['modelValue', guide]] })
     await change({ expandedValues: [] })
     await check('the page closes the branch of a person', { focus: 'treeitem Documents', changes: [] })
     await press('ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft')
     await check('arrows open and close a branch', { focus: 'treeitem Documents', expandedValues: [] })
     await text('Music').click()
-    await check('a press', { focus: 'treeitem Music', expandedValues: [], modelValue: name === 'tree-view' ? ['music'] : ['guide', 'music'] })
+    await check('a press', { focus: 'treeitem Music', expandedValues: [], modelValue: one ? 'music' : ['guide', 'music'] })
   }
 
   await show('feed')
@@ -237,17 +238,17 @@ async function verifyCollections(page, { press, button, text, change, show, chec
   await change({}, { items: ['first', 'second', 'third', 'fourth'], start: 0, revision: 2, requestGeneration: 1 })
   await check('the answer', { focus: 'button Earlier' })
 
-  await show('tree-select', { modelValue: [] })
+  await show('tree-select', { modelValue: null })
   await page.getByRole('combobox').click()
   await press('ArrowDown')
   await page.getByRole('treeitem').filter({ hasText: 'Music' }).hover()
   await page.mouse.down()
-  await check('a held press on a row', { focus: 'combobox File', modelValue: [] })
+  await check('a held press on a row', { focus: 'combobox File', modelValue: null })
   await page.mouse.up()
-  await check('a press on a row', { focus: 'combobox File', modelValue: ['music'] })
+  await check('a press on a row', { focus: 'combobox File', modelValue: 'music' })
   await page.keyboard.type('gui')
   await press('ArrowDown', 'Enter')
-  await check('a row found by its name', { focus: 'combobox File', modelValue: ['guide'] })
+  await check('a row found by its name', { focus: 'combobox File', modelValue: 'guide' })
 }
 
 /** Texts among other controls, and slides that turn. The text keeps its keys, and nobody loses their place. */

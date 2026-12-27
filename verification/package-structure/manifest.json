@@ -5206,6 +5206,14 @@
           "kind": "owner"
         },
         "src/internal/typeahead.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/selection-value.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/internal/template-scope.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/internal/tabs-context.ts": {
           "role": "controls",
           "kind": "owner"
@@ -5661,6 +5669,10 @@
         },
         "src/dashboard-sidebar-restore.ts": {
           "role": "styles",
+          "kind": "owner"
+        },
+        "src/components/avatar/UIAvatar.vue": {
+          "role": "components",
           "kind": "owner"
         },
         "src/components/badge/UIBadge.vue": {
@@ -6264,6 +6276,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/headless/shortcut-text.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/hierarchical/UICascadeSelectTrigger.vue": {
           "role": "components",
           "kind": "owner"
@@ -6313,6 +6329,10 @@
           "kind": "owner"
         },
         "src/components/image/image.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/kbd/UIKbd.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6388,6 +6408,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/navigation/UIBreadcrumb.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/navigation/UINavigationMenuPopover.vue": {
           "role": "components",
           "kind": "owner"
@@ -6397,6 +6421,10 @@
           "kind": "owner"
         },
         "src/components/navigation/anchor.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/breadcrumb.contracts.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -6569,6 +6597,10 @@
           "kind": "owner"
         },
         "src/components/progress/UIProgress.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UISkeleton.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -7240,6 +7272,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/exports/avatar.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
         "src/exports/badge.ts": {
           "role": "library",
           "kind": "facade"
@@ -7309,6 +7345,10 @@
           "kind": "facade"
         },
         "src/exports/image.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/kbd.ts": {
           "role": "library",
           "kind": "facade"
         },
