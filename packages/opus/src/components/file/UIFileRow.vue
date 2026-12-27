@@ -8,10 +8,19 @@ import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 import { useFileSizeFormat } from './file-size'
 import { fileMessages } from './file.messages'
 
-const props = defineProps<{ file?: File | null | undefined; placeholder?: string; preview?: boolean; size?: ControlSize | undefined }>()
+const props = defineProps<{
+  file?: File | null | undefined
+  /** The row stands for several files: it says how many are selected and announces a change of the number. */
+  selection?: { id: string; count: number } | undefined
+  placeholder?: string
+  preview?: boolean
+  size?: ControlSize | undefined
+}>()
 const row = useTemplateRef<HTMLDivElement>('row')
 const messages = useMessages('file', fileMessages)
-const name = computed(() => props.file?.name ?? props.placeholder ?? messages.value.chooseFile)
+const filled = computed(() => !!props.file || !!props.selection?.count)
+const name = computed(() => props.file?.name
+  ?? (props.selection?.count ? messages.value.selectedCount(props.selection.count) : props.placeholder ?? messages.value.chooseFile))
 const mounted = ref(false)
 const image = ref('')
 const fileSize = useFileSizeFormat()
@@ -40,7 +49,7 @@ watchEffect((onCleanup) => {
   <div
     ref="row"
     v-bind="{
-      ...fileRowRecipe({ picker: $slots['picker'] ? 'present' : undefined, value: file ? undefined : 'empty' }).root,
+      ...fileRowRecipe({ picker: $slots['picker'] ? 'present' : undefined, value: filled ? undefined : 'empty' }).root,
       ...controlRecipe({ size }).root,
     }"
   >
@@ -49,7 +58,7 @@ watchEffect((onCleanup) => {
       <slot v-else name="icon"><TextFileIcon /></slot>
     </span>
     <div class="opus-file-row__details">
-      <strong :title="file?.name" :class="{ 'opus-placeholder': !file }">
+      <strong :id="selection?.id" :role="selection && 'status'" :title="file?.name" :class="{ 'opus-placeholder': !filled }">
         <UIOverflowText :text="$slots['name'] ? undefined : name" :preserve-extension="!!file" :trigger="row">
           <template v-if="$slots['name']" #default><slot name="name">{{ name }}</slot></template>
         </UIOverflowText>

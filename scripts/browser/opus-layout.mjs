@@ -28,6 +28,7 @@ export function verifyOpusLayout(browser, aliases) {
     const problems = (await Promise.all([
       measure(browser, url, async page => [
         ...await verifyWidths(page, controls), ...await verifyFilling(page, filling), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
+        ...await verifyFiles(page),
       ]),
       measure(browser, url, async page => [
         ...await verifyHeights(page, sized, { none: HEIGHTS.md, ...HEIGHTS }), ...await verifyHeights(page, withoutDefault, HEIGHTS), ...await verifyReopened(page),
@@ -119,6 +120,24 @@ async function verifyPanels(page, names) {
   // A panel states its own geometry, which the controls in it do not take over.
   const { page: expected, ...nested } = await page.evaluate(() => window.opusLayout.nested())
   for (const [name, measured] of Object.entries(nested)) if (measured !== expected) problems.push(`controls in ${name} are ${measured}, and in the page ${expected}`)
+  return problems
+}
+
+/** A file input clears in its picker, whose field is the same for one file and for several, and its list keeps the columns of the picker. */
+async function verifyFiles(page) {
+  const problems = [], fields = []
+  for (const variant of ['compact', 'card']) for (const multiple of [false, true]) {
+    const name = `a file input with variant ${variant} for ${multiple ? 'several files' : 'one file'}`
+    const { picker, files, clear, ring, focused, left } = await page.evaluate(values => window.opusLayout.picked(...values), [variant, multiple])
+    const place = ({ left, right, top, bottom }) => [left, right, top, bottom].map(Math.round).join(', ')
+    if (files.some(file => !near(file.left, picker.left) || !near(file.right, picker.right))) problems.push(`${name} has its picker at ${place(picker)} and its files at ${files.map(place).join(' and ')}`)
+    if (clear.some(button => !near(button.right, clear[0].right))) problems.push(`${name} has its clear buttons at ${clear.map(place).join(' and ')}`)
+    if ((multiple || variant === 'compact') && clear[0].bottom > picker.bottom) problems.push(`${name} clears at ${place(clear[0])}, outside its picker at ${place(picker)}`)
+    if (!ring) problems.push(`the picker of ${name} does not show the focus of the native input`)
+    if (!focused || left > 0) problems.push(`${name} keeps ${left} clear buttons after it is cleared, with the focus ${focused ? 'on' : 'not on'} its picker`)
+    if (variant === 'compact') fields.push(`${place(picker)} with a clear button at ${place(clear[0])}`)
+  }
+  if (new Set(fields).size > 1) problems.push(`the field of a file input is at ${fields.join(' for one file and at ')} for several`)
   return problems
 }
 

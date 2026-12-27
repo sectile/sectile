@@ -30,7 +30,7 @@ const focusable = `button, input:not([type=hidden]), select, textarea, a[href], 
 const virtualScrollport = '[data-opus-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]'
 const pickerAnchor = ':is([data-part="anchor"]:is([data-scope^="date"], [data-scope$="-picker"]), [data-scope="time-picker"][data-part="root"])'
 const calendarContent = ':is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"]'
-const inlineFileInput = '.opus-file-input[data-inline-file]'
+const fileField = '.opus-file-input[data-file-field]'
 const collection = '[role="listbox"], [role="tree"], [role="grid"], [role="treegrid"]'
 const collectionItem = ':is([role="option"], [role="treeitem"], [role="gridcell"]):not([aria-selected="true"], [aria-disabled="true"], [hidden])'
 const groupedControl = [
@@ -43,7 +43,7 @@ const groupedControl = [
 
 export const fillCard = ':is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]'
 export const roomyControl = [
-  fillCard, calendarContent, inlineFileInput, '.opus-file-row[data-pickable]', '.opus-navigation-rail', '.opus-switch:has(.opus-choice__description)',
+  fillCard, calendarContent, fileField, '.opus-file-row[data-pickable]', '.opus-navigation-rail', '.opus-switch:has(.opus-choice__description)',
   '[data-scope="toggle-group"][data-part="root"]',
   '[data-scope="multi-thumb-slider"][data-part="root"]',
   ':is([data-scope="checkbox-tree"], [data-scope="cascade-list"])[data-part="root"]',
@@ -81,7 +81,7 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
     || targets.find(canTab) || targets[0]
     || (!browser ? source.querySelector(collection) : undefined)
   if (target) {
-    const frame = target.closest(inlineFileInput) ?? target.closest(groupedControl) ?? target.closest('svg')
+    const frame = target.closest(fileField) ?? target.closest(groupedControl) ?? target.closest('svg')
     const root = frame && source.contains(frame) ? frame : target
     if (target.matches('[data-scope="feed"][data-part="item"]')) {
       return { root, target, states: ['default', 'focus'] }

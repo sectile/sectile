@@ -1,7 +1,7 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
-  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
+  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
   Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField,
   TimeRangeField, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
@@ -256,6 +256,21 @@ window.opusLayout = {
     const measured = { page: await read(() => h('div', controls())) }
     for (const name of Object.keys(panels)) measured[name] = await read(() => panels[name](controls))
     return measured
+  },
+  /** Where a file input with files has its picker, its list and its clear buttons, whether the picker shows the focus of the native input, and what clearing leaves. */
+  async picked(variant, multiple) {
+    const defaultValue = (multiple ? ['a', 'b'] : ['a']).map(name => new File([name], `${name}.txt`))
+    const subject = await mount(() => h(FileInput, { label, variant, multiple, defaultValue }), 'inline-size: 480px')
+    await frames()
+    const picker = subject.querySelector('.opus-file-input__card, .opus-file-row'), trigger = subject.querySelector('[data-part="trigger"]')
+    // A list that fades out is inert at once.
+    const clear = () => [...subject.querySelectorAll('.opus-clear-button')].filter(button => !button.closest('[inert]'))
+    const measured = { picker: box(picker), files: [...subject.querySelectorAll('.opus-file-input__files > *')].map(box), clear: clear().map(box) }
+    subject.querySelector('input[type="file"]').focus()
+    const ring = [picker, trigger].some(element => getComputedStyle(element).outlineStyle === 'solid')
+    clear()[0].click()
+    await frames()
+    return { ...measured, ring, focused: document.activeElement === trigger, left: clear().length }
   },
   /** The room before the first and after the last button of a number control that is wider than its content. */
   async stretched(width) {

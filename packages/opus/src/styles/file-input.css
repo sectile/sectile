@@ -12,17 +12,18 @@
   }
 }
 
-.opus-file-input > .opus-file-input__hint,
-.opus-file-input > :where([data-scope="file-input"][data-part="trigger"], .opus-file-input__card) + .opus-file-input__options {
+.opus-file-input > :is(.opus-file-input__hint, .opus-file-input__summary):not(.opus-file-input__native + *) {
   margin-block-start: var(--opus-space-sm);
 }
 
-.opus-file-input[data-inline-file] {
+.opus-file-input[data-file-field] {
   inline-size: min(var(--opus-available-inline-size), var(--opus-file-input-width));
   max-inline-size: 100%;
 }
 
-.opus-file-input[data-dragging]:not(:has(> .opus-file-input__card)) {
+/* A picker of Opus shows by itself that it takes the files. A custom one leaves it to the whole input. */
+.opus-file-input[data-dragging]:not([data-file-field], :has(> .opus-file-input__card)),
+.opus-file-input__drop-feedback {
   border-radius: var(--opus-radius-md);
   outline: var(--opus-focus-ring-width) dashed var(--opus-color-accent-line);
   outline-offset: 0;
@@ -31,14 +32,13 @@
 .opus-file-input__drop-feedback {
   position: absolute;
   z-index: 1;
-  grid-area: 1 / 1 / 2 / 2;
-  inset: 0;
+  inset: calc(-1 * var(--opus-frame-border-width));
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--opus-space-xs);
   padding-inline: var(--opus-space-xs);
-  border-radius: inherit;
+  border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-selected-active);
   color: var(--opus-color-text);
   font: var(--opus-font-weight-semibold) var(--opus-font-size-body-sm)/var(--opus-line-height-body) var(--opus-font-sans);
@@ -51,7 +51,7 @@
   display: contents;
 }
 
-.opus-file-input[data-inline-file] .opus-file-row__picker > button.opus-file-input__replace {
+.opus-file-input[data-file-field] .opus-file-row__picker > button.opus-file-input__replace {
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -61,12 +61,6 @@
   border-radius: calc(var(--opus-inset-radius) + var(--opus-frame-padding));
   padding: 0;
   background: transparent;
-}
-
-.opus-file-input__options {
-  display: grid;
-  gap: var(--opus-space-sm);
-  min-inline-size: 0;
 }
 
 .opus-file-input__picker[data-layout="card"],
@@ -90,9 +84,19 @@
   background: var(--opus-field-surface);
 }
 
+/* The control size gives the text and the icon their size. The padding of a control belongs to the picker inside. */
 .opus-file-input__card {
+  position: relative;
   display: grid;
   min-inline-size: 0;
+  padding: 0;
+
+  /* As far from the edge as in a row, so the clear buttons of the card and of the list stand in one column. */
+  > .opus-clear-button {
+    position: absolute;
+    inset-block-start: var(--opus-inset-distance);
+    inset-inline-end: var(--opus-inset-distance);
+  }
 }
 
 .opus-file-input__card-copy {
@@ -158,15 +162,14 @@
   color: var(--opus-color-success-ink);
 }
 
-.opus-file-input__controls {
+/* The head of the list. Its clear button stands in the column of the buttons that remove one file. */
+.opus-file-input__summary {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--opus-space-sm);
-}
-
-.opus-file-input__options[data-layout="card"] {
-  justify-items: end;
+  min-block-size: var(--opus-inset-size);
+  padding-block: 0;
+  padding-inline: var(--opus-space-xs) var(--opus-inset-distance);
 }
 
 .opus-file-input__status,
@@ -225,12 +228,17 @@
 
 .opus-file-input__files {
   display: grid;
-  gap: var(--opus-space-xs);
   min-inline-size: 0;
   margin: 0;
-  margin-block-start: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-xs);
   padding: 0;
   list-style: none;
+
+  /* The picker has the frame. A file is a plain line below it and keeps the columns of the picker. */
+  .opus-file-row {
+    border-color: transparent;
+    background: transparent;
+  }
 }
 
 .opus-file-leave-active {
@@ -246,8 +254,9 @@
   clip-path: inset(50%);
 }
 
+/* A form and `focus()` put the focus on the native input, which is out of sight. The ring shows on the picker. */
 :where([data-scope="file-input"][data-part="input"]:focus-visible) ~ :where([data-scope="file-input"][data-part="trigger"]),
-.opus-file-input:has(> .opus-file-input__native:focus-visible) .opus-file-input__options :where([data-scope="file-input"][data-part="trigger"]) {
+.opus-file-input:has(> .opus-file-input__native:focus-visible) :is(.opus-file-row[data-pickable], .opus-file-input__picker) {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
 }

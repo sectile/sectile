@@ -322,8 +322,15 @@ the button.
 
 The clear button uses the control's default border and background. In a picker,
 the clear button sits next to the open button. A custom trigger without a default
-layout can compose `UIFieldClear`. FileInput shows a remove button by default,
-which `:clearable="false"` hides.
+layout can compose `UIFieldClear`.
+
+FileInput shows its clear button by default, which `:clearable="false"` hides.
+The button stands in the picker that holds the value: at the end of the compact
+field, in the corner of the card, and in the head of the list below a custom
+picker. The compact field is the same for one file and for several. With
+`multiple` it holds the number of files, and the list below names them, each
+with a button that removes it. Only the picker has a frame. The files are plain
+lines in the columns of the picker, so all of these buttons stand in one column.
 
 TagsInput removes each tag from its own chip. Checkbox and toggle groups change
 the selection from each item. When a selection list or calendar needs an empty

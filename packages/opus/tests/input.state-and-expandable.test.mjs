@@ -103,6 +103,38 @@ test('single-file clear buttons use the supplied accessible name in both layouts
   }
 })
 
+test('a compact file input draws the same field for one file and for several', async () => {
+  const files = ['a.txt', 'b.txt'].map(name => new File([name], name))
+  /** The elements of the field, without the icons and the text of the value, which differ. */
+  const field = async (props) => {
+    const elements = renderedElements(await render(FileInput, props))
+    const frame = elements.find(({ attrs }) => attrs.get('class')?.includes('opus-file-row'))
+    const inside = element => element === frame || !!element.parent && inside(element.parent)
+    return elements.filter(element => inside(element) && !element.attrs.get('class')?.includes('opus-file-row__details') && !element.parent.attrs.get('class')?.includes('opus-file-row__details')
+      && !/^(svg|path|small|strong|span)$/.test(element.tag)).map(({ tag, attrs }) => `${tag} ${attrs.get('class')} ${attrs.get('data-part')}`)
+  }
+  for (const state of [{}, { disabled: true }, { readonly: true }, { clearable: false }]) {
+    assert.deepEqual(await field({ ...state, multiple: true }), await field(state), `Empty with ${JSON.stringify(state)}`)
+    assert.deepEqual(await field({ ...state, multiple: true, defaultValue: files }), await field({ ...state, defaultValue: files.slice(0, 1) }), `Filled with ${JSON.stringify(state)}`)
+  }
+})
+
+test('several files are cleared in the picker, which a read-only card replaces with their number', async () => {
+  const files = ['a.txt', 'b.txt'].map(name => new File([name], name))
+  const within = (element, name) => !!element && (element.attrs.get('class')?.split(' ').includes(name) || within(element.parent, name))
+  for (const [variant, frame] of [['compact', 'opus-file-row'], ['card', 'opus-file-input__card']]) {
+    const elements = renderedElements(await render(FileInput, { variant, multiple: true, defaultValue: files, clearLabel: '첨부 지우기' }))
+    const named = elements.filter(({ attrs }) => attrs.get('aria-label') === '첨부 지우기')
+    assert.equal(named.length, 1, `One button of the ${variant} layout has the label for all files`)
+    assert.ok(within(named[0], frame) && !within(named[0], 'opus-file-input__files'), `It stands in the picker of the ${variant} layout`)
+  }
+  const both = renderedElements(await render(FileInput, { variant: 'card', multiple: true, defaultValue: files, readonly: true, disabled: true }))
+  assert.equal(both.filter(({ attrs }) => attrs.get('data-part') === 'trigger').length, 1, 'A read-only and disabled card has one picker')
+  const readonly = renderedElements(await render(FileInput, { variant: 'card', multiple: true, defaultValue: files, readonly: true }))
+  assert.equal(readonly.filter(({ tag }) => tag === 'button').length, 0)
+  assert.match(readonly.find(({ attrs }) => attrs.get('role') === 'status').text, /2 files selected/)
+})
+
 test('read-only calendars expose a readable grid and keep the month navigation usable', async () => {
   const grid = html => html.match(/<[^>]*role="grid"[^>]*>/)?.[0] ?? ''
   const readonly = await render(Calendar, { readonly: true })
