@@ -2,6 +2,18 @@ import { chartTickPrecision, type ChartAxisLayout, type ChartPlotRect } from '@s
 import type { ChartCommand, ChartState } from '@sectile/chart/interaction'
 import { getChartDatumInfo } from '@sectile/chart/model'
 import {
+  chartEaseInOut,
+  chartEaseOut,
+  createChartMotionPlanner,
+  getChartFrameDatumID,
+  getChartFrameDefinition,
+  getChartFrameLayerID,
+  type ChartFrame,
+  type ChartFrameBatch,
+  type ChartFramePlotLayout,
+  type ChartMotion,
+} from '@sectile/chart/motion'
+import {
   CHART_ARC_STRIDE,
   CHART_CELL_STRIDE,
   CHART_POINT_STRIDE,
@@ -37,24 +49,7 @@ import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartEmphasisBandPadding, chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesRecede,
   type ChartEmphasisBand, type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
 import { followChartTooltip } from './chart-tooltip'
-import {
-  barBaseline,
-  chartRevealProgress,
-  chartScrollingAxis,
-  chartTransitionDurationToken,
-  createChartFrameTween,
-  easeChartProgress,
-  easeInOutChartProgress,
-  intersectsChartPlot,
-  paintDatumID,
-  paintSeriesID,
-  sameChartAxis,
-  sameChartAxes,
-  sameChartViewport,
-  type ChartPaintFrame,
-  type ChartPaintBatch,
-  type ChartPaintLayout,
-} from './chart.motion'
+import { barBaseline, chartRevealProgress } from './chart.motion'
 
 type ChartDOM = NonNullable<ChartRootProps['dom']>
 type Renderer = Exclude<NonNullable<ChartDOM['renderer']>, string>
@@ -63,18 +58,22 @@ type ViewPhase = Extract<ChartCommand, { type: 'view-phase' }>['phase']
 export type ChartTickFormatter = (value: string | number, axis: ChartAxisLayout['axis']) => string | undefined
 export type ChartGrid = 'auto' | 'x' | 'y' | 'both' | 'none'
 type GridOpacity = Readonly<{ x: number; y: number; categorical: number }>
-type PaintLayer = NonNullable<ChartPaintFrame['definition']>['layers'][number]
+type PaintLayer = NonNullable<ChartFrame['definition']>['layers'][number]
 
 const joinBarStart = 1
 const joinBarEnd = 2
 
-function barValueZero(frame: ChartPaintFrame, batch: ChartPaintBatch, layer: PaintLayer | undefined, horizontal: boolean) {
+function barValueZero(frame: ChartFrame, batch: ChartFrameBatch, layer: PaintLayer | undefined, horizontal: boolean) {
   const data = getChartDataBatch(frame, batch)
   const axisID = horizontal ? data?.xAxisID ?? layer?.xAxis : data?.yAxisID ?? layer?.yAxis
   const axes = frame.layout?.axes
   const valueAxis = axes?.find(({ axis }) => axis.id === axisID)
     ?? axes?.find(({ axis }) => axis.orientation === (horizontal ? 'x' : 'y'))
   return valueAxis?.geometryScale.normalize(0)
+}
+
+function intersectsChartPlot(plot: ChartPlotRect | undefined, x: number, y: number, width: number, height: number) {
+  return !plot || (x + width > plot.x && x < plot.x + plot.width && y + height > plot.y && y < plot.y + plot.height)
 }
 
 function revealBarStart(start: number, size: number, zero: number | null | undefined, horizontal: boolean, progress: number) {
@@ -86,15 +85,14 @@ function barRevealOffset(plot: ChartPlotRect, x: number, y: number, width: numbe
   return horizontal ? (y + height / 2 - plot.y) / plot.height : (x + width / 2 - plot.x) / plot.width
 }
 
-function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: number, styles?: ChartStyles) {
+function stackedBarJoins(frame: ChartFrame, plot: ChartPlotRect, progress: number, styles?: ChartStyles) {
   type Segment = { start: number; end: number; joins: Uint8Array; mark: number }
   let stacks: Map<string, Map<string, Segment[]>> | undefined
-  let joinsByBatch: Map<ChartPaintBatch, Uint8Array> | undefined
+  let joinsByBatch: Map<ChartFrameBatch, Uint8Array> | undefined
 
   for (const batch of frame.batches) {
-    if (batch.type !== 'rectangle' || (batch.transitionOpacity ?? 1) <= 0) continue
-    const definition = batch.departing ? batch.departing.definition : frame.definition
-    const layer = definition?.layers[batch.layerIndex]
+    if (batch.type !== 'rectangle' || (batch.batchOpacity ?? 1) <= 0) continue
+    const layer = getChartFrameDefinition(frame, batch)?.layers[batch.layerIndex]
     if (layer?.kind !== 'bar' || typeof layer.barPlacement !== 'object') continue
 
     const horizontal = batch.hit === 'category-y'
@@ -109,7 +107,7 @@ function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: 
 
     for (let mark = 0; mark < joins.length; mark++) {
       if ((batch.markOpacity?.[mark] ?? 1) <= 0) continue
-      const id = styles?.byID?.size ? paintDatumID(frame, batch, mark) : undefined
+      const id = styles?.byID?.size ? getChartFrameDatumID(frame, batch, mark) : undefined
       const opacity = (id === undefined ? undefined : styles?.byID?.get(id)?.bar?.opacity) ?? barStyle?.opacity
       if (opacity === 0) continue
       const index = mark * CHART_RECTANGLE_STRIDE
@@ -166,7 +164,7 @@ interface MarkColors {
   focus: string
 }
 
-function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFrame, configuration?: ChartStylePresentation) {
+function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartFrame, configuration?: ChartStylePresentation) {
   const css = getComputedStyle(canvas)
   const read = (name: string) => css.getPropertyValue(name).trim()
   const heatmap = projection.batches.some(batch => batch.type === 'cell')
@@ -292,7 +290,7 @@ function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis
 }
 
 /** Writes ticks as finely as the distance between them asks for, in the app's temporal locale and zone. */
-function tickLabels({ axis, descriptor, ticks, precision = chartTickPrecision({ axis, descriptor }, ticks) }: ChartPaintLayout['axes'][number], formats: ChartFormats) {
+function tickLabels({ axis, descriptor, ticks, precision = chartTickPrecision({ axis, descriptor }, ticks) }: ChartFramePlotLayout['axes'][number], formats: ChartFormats) {
   if (precision?.kind === 'temporal') {
     const { minimum, maximum } = descriptor.geometryDomain
     const year = formats.date('year')
@@ -357,7 +355,7 @@ function wrapAxisText(context: AxisContext, text: string, limit: number) {
   return lines
 }
 
-function gridOpacity(layout: ChartPaintLayout | undefined, grid: ChartGrid): GridOpacity {
+function gridOpacity(layout: ChartFramePlotLayout | undefined, grid: ChartGrid): GridOpacity {
   if (grid === 'auto') {
     const hasY = layout?.axes.some(({ axis }) => axis.orientation === 'y' && axis.scale !== 'categorical')
     return { x: hasY ? 0 : 1, y: hasY ? 1 : 0, categorical: 0 }
@@ -409,7 +407,7 @@ function paintGroupGuide(context: CanvasRenderingContext2D, plot: ChartPlotRect,
 
 function paintGrid(
   context: CanvasRenderingContext2D,
-  layout: ChartPaintLayout,
+  layout: ChartFramePlotLayout,
   style: ChartPaintStyle,
   visibility: GridOpacity,
 ) {
@@ -446,7 +444,7 @@ function paintGrid(
 
 function paintAxes(
   context: AxisContext,
-  layout: ChartPaintLayout,
+  layout: ChartFramePlotLayout,
   style: ChartPaintStyle,
   hasExternalTitles: boolean,
   formats: ChartFormats,
@@ -631,7 +629,7 @@ function fillLineArea(context: CanvasRenderingContext2D, area: LineArea) {
 
 function paintLine(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartProjectionBatch, { type: 'polyline' }>,
+  batch: Extract<ChartFrameBatch, { type: 'polyline' }>,
   plot: ChartPlotRect | undefined,
   area: LineArea | undefined,
   segmentColors: Uint8Array | undefined,
@@ -639,16 +637,20 @@ function paintLine(
   dashed: boolean,
 ) {
   if (batch.draw) {
-    const { segments } = batch.draw
+    const { endpoints, segments } = batch.draw
     const base = context.strokeStyle
+    const opacity = context.globalAlpha
     if (stroke) {
       let activeColor: typeof base | undefined
+      let activeShare = 1
       for (let index = 0; index < segments.length; index += 4) {
         const color = chartMarkColor(segmentColors, index / 4) ?? base
-        const samePath = color === activeColor
+        const share = batch.markOpacity?.[endpoints[index / 2]!] ?? 1
+        const samePath = color === activeColor && share === activeShare
         if (!samePath) {
           if (activeColor !== undefined) context.stroke()
           context.strokeStyle = activeColor = color
+          context.globalAlpha = opacity * (activeShare = share)
           context.beginPath()
         }
         if (!samePath || segments[index] !== segments[index - 2] || segments[index + 1] !== segments[index - 1]) {
@@ -657,6 +659,7 @@ function paintLine(
         context.lineTo(segments[index + 2]!, segments[index + 3]!)
       }
       if (activeColor !== undefined) context.stroke()
+      context.globalAlpha = opacity
     }
     if (area) {
       context.beginPath()
@@ -723,7 +726,7 @@ function chartMarkColor(colors: Uint8Array | undefined, index: number) {
 
 function paintPolygon(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartPaintBatch, { type: 'polygon' }>,
+  batch: Extract<ChartFrameBatch, { type: 'polygon' }>,
   color: string,
   appearance: ChartPaintStyle,
   progress: number,
@@ -831,7 +834,7 @@ function paintLineMarkers(
 
 function paintPoints(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartPaintBatch, { type: 'point' }>,
+  batch: Extract<ChartFrameBatch, { type: 'point' }>,
   appearance: ChartPaintStyle,
   base: ChartPointStyle | undefined,
   color: string,
@@ -905,7 +908,7 @@ function paintPoints(
 
 function paintCells(
   context: CanvasRenderingContext2D,
-  { cells, reduction, markOpacity }: Extract<ChartPaintBatch, { type: 'cell' }>,
+  { cells, reduction, markOpacity }: Extract<ChartFrameBatch, { type: 'cell' }>,
   appearance: ChartPaintStyle,
   base: ChartMarkStyles['cell'],
   plot: ChartPlotRect | undefined,
@@ -954,7 +957,7 @@ function paintCells(
 
 function paintArcs(
   context: CanvasRenderingContext2D,
-  batch: Extract<ChartPaintBatch, { type: 'arc' }>,
+  batch: Extract<ChartFrameBatch, { type: 'arc' }>,
   appearance: ChartPaintStyle,
   arcColors: Uint8Array | undefined,
   base: ChartMarkStyles['slice'],
@@ -1012,8 +1015,8 @@ function candleRises(model: Parameters<typeof getChartDatumInfo>[0] | undefined,
 /** Paint the candle bodies or wicks the chart owner projected, colored by direction. */
 function paintCandles(
   context: CanvasRenderingContext2D,
-  batch: ChartPaintBatch,
-  identities: ChartProjection['identities'],
+  batch: ChartFrameBatch,
+  datumAt: (mark: number) => ChartProjectionBatchID | undefined,
   model: Parameters<typeof getChartDatumInfo>[0] | undefined,
   appearance: ChartPaintStyle,
   opacity: number,
@@ -1024,11 +1027,13 @@ function paintCandles(
   const { rise, fall, colors, options, ink } = appearance
   const base = chartMarkStyle(options, 'candle', 'candles')
   const candleAt = (mark: number) => {
-    const id = identities[batch.identityIndices[mark]!]!
+    const id = datumAt(mark)!
     const candle = mergeChartMarkStyle(base, options?.byID?.get(id)?.candle)
+    // A candle on its way between two directions has the color of the body it shows now.
+    const rises = batch.turning?.get(mark) ?? candleRises(model, id)
     const strength = opacity * (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(candle?.opacity, 1, 1)
       * (group && !group.ids.has(id) ? chartGroupRecededOpacity : 1)
-    return { candle, strength, color: ink(candle?.fill, candleRises(model, id) ? rise : fall) }
+    return { candle, strength, color: ink(candle?.fill, rises ? rise : fall) }
   }
   if (batch.type === 'polyline') {
     const segments = batch.draw?.segments
@@ -1073,17 +1078,18 @@ function paintCandles(
 
 type ChartProjectionBatchID = ChartProjection['identities'][number]
 
+/** Marks and axes move by the motion of the chart. The grid lines of an axis fade by themselves. */
 interface ChartUpdateAnimation {
   kind: 'update'
+  motion: ChartMotion | null
+  grid: { from: GridOpacity; to: GridOpacity; start: number; end: number }
   end: number
-  scrollingAxis?: ChartAxisLayout['axis'] | undefined
-  at(now: number): { frame: ChartPaintFrame; grid: GridOpacity }
 }
 
 interface ChartMarkAnimation {
   kind: 'marks'
   projection: ChartProjection
-  frame: ChartPaintFrame
+  frame: ChartFrame
   grid: GridOpacity | undefined
   from: number
   to: 0 | 1
@@ -1101,22 +1107,22 @@ function hasChartMarks(projection: ChartProjection) {
   return projection.batches.some(batch => batch.identityIndices.length > 0)
 }
 
-function chartPaintSeries(frame: ChartPaintFrame) {
+function chartPaintSeries(frame: ChartFrame) {
   const series: ChartID[] = []
   for (const batch of frame.batches) {
     if (batch.departing) continue
-    const id = paintSeriesID(frame, batch)
+    const id = getChartFrameLayerID(frame, batch)
     if (id !== undefined && !series.includes(id)) series.push(id)
   }
   return series
 }
 
-function chartDatumSeries(frame: ChartPaintFrame, id: ChartID | undefined) {
+function chartDatumSeries(frame: ChartFrame, id: ChartID | undefined) {
   if (id === undefined) return
   const index = frame.identities.indexOf(id)
   if (index < 0) return
   for (const batch of frame.batches) {
-    if (!batch.departing && batch.identityIndices.includes(index)) return paintSeriesID(frame, batch)
+    if (!batch.departing && batch.identityIndices.includes(index)) return getChartFrameLayerID(frame, batch)
   }
   return undefined
 }
@@ -1130,7 +1136,7 @@ export function createUIChartRenderer(
   motion: ChartViewportMotion = {},
   overlay: NonNullable<ChartDOM['overlay']> = chartOverlayDefaults,
   getStyles?: () => ChartStylePresentation,
-  getSeriesIDs?: () => ChartPaintFrame['seriesIDs'],
+  getSeriesIDs?: () => ChartFrame['layerIDs'],
   isPointerNavigating: () => boolean = () => false,
   isHoverSuspended: () => boolean = () => false,
   emphasis?: ChartEmphasisSource,
@@ -1154,9 +1160,9 @@ export function createUIChartRenderer(
   let paintFont: { requested: string; applied: string } | undefined
   let axisLayer: OffscreenCanvasRenderingContext2D | null | undefined
   let drawCalls = 0
-  let shown: ChartPaintFrame | undefined
+  let shown: ChartFrame | undefined
   let target: ChartProjection | undefined
-  let targetDefinition: ChartPaintFrame['definition']
+  let targetDefinition: ChartFrame['definition']
   let shownGrid: GridOpacity | undefined
   let targetGrid: GridOpacity | undefined
   let lastView: ChartState['view'] | undefined
@@ -1168,6 +1174,9 @@ export function createUIChartRenderer(
   let entered = false
   let markProgress = 0
   const recede = createChartSeriesRecede()
+  const planMotion = createChartMotionPlanner({
+    duration: kind => updateDuration(kind === 'categories' ? '--opus-chart-category-duration' : '--opus-chart-update-duration'),
+  })
   let recedeFrame: number | undefined
   // The highlight band glides to the marks a tooltip describes and fades as it appears or leaves.
   let band: ChartEmphasisBand | undefined
@@ -1309,7 +1318,7 @@ export function createUIChartRenderer(
     markProgress = 0
   }
 
-  function paint(projection: ChartPaintFrame, visibility = gridOpacity(projection.layout, getGrid()), progress = 1) {
+  function paint(projection: ChartFrame, visibility = gridOpacity(projection.layout, getGrid()), progress = 1) {
     const { viewport, layout, batches, identities, radialGuides } = projection
     if (!canvas || !context) return
     needsPaint = false
@@ -1352,7 +1361,6 @@ export function createUIChartRenderer(
     root?.toggleAttribute('data-opus-chart-region', progress > 0 && !!selection && selection.type !== 'points')
     const appearance = style ??= readChartPaintStyle(canvas, projection, getStyles?.())
     const { palette, colors, histogram, kind, customPalette, options, ink } = appearance
-    const treemap = chartTreemapMarks(projection)
     const { width, height } = viewport
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
@@ -1368,8 +1376,8 @@ export function createUIChartRenderer(
     if (plot && plotClip && band && progress > 0) paintEmphasisBand(context, plotClip, band, bandOpacity, appearance)
     if (plot && group?.guide && progress > 0) paintGroupGuide(context, plot, group, appearance)
     // Marks without their own reveal fade in, and lines and arcs sweep with a gentle start and finish.
-    const fade = easeChartProgress(progress)
-    const sweep = easeInOutChartProgress(progress)
+    const fade = chartEaseOut(progress)
+    const sweep = chartEaseInOut(progress)
     const lineReveal = progress > 0 && progress < 1 ? new Path2D() : undefined
     lineReveal?.rect(plot?.x ?? 0, plot?.y ?? 0, (plot?.width ?? width) * sweep, plot?.height ?? height)
 
@@ -1377,8 +1385,8 @@ export function createUIChartRenderer(
     const bottom = layout ? layout.plot.y + layout.plot.height : height
     drawCalls = 0
     for (const batch of progress > 0 ? batches : []) {
-      const series = paintSeriesID(projection, batch)
-      const batchOpacity = (batch.transitionOpacity ?? 1) * (focusSeries === undefined ? 1 : recede.opacity(series, now))
+      const series = getChartFrameLayerID(projection, batch)
+      const batchOpacity = (batch.batchOpacity ?? 1) * (focusSeries === undefined ? 1 : recede.opacity(series, now))
       if (batchOpacity <= 0) continue
       drawCalls++
       const highlight = hasEmphasis && !batch.departing
@@ -1386,14 +1394,15 @@ export function createUIChartRenderer(
           ?? (batch.type === 'polygon' && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]!]) : undefined)
         : undefined
       const color = palette[batch.layerIndex % palette.length]!
+      const datumAt = (mark: number) => getChartFrameDatumID(projection, batch, mark)
       const datumStyle: PaintMarkStyles | undefined = options?.byID?.size
         ? (index: number) => {
-          const id = paintDatumID(projection, batch, index)
+          const id = datumAt(index)
           return id === undefined ? undefined : options.byID?.get(id)
         }
         : undefined
       const pointDatumStyle = appearance.datumKinds?.has('point') ? datumStyle : undefined
-      const definition = batch.departing ? batch.departing.definition : projection.definition
+      const definition = getChartFrameDefinition(projection, batch)
       const layer = definition?.layers[batch.layerIndex]
       context.fillStyle = color
       context.save()
@@ -1402,7 +1411,14 @@ export function createUIChartRenderer(
       context.globalAlpha = batchOpacity
       if (layer?.kind === 'candlestick') {
         if (lineReveal) context.clip(lineReveal)
-        paintCandles(context, batch, identities, definition?.model, appearance, batchOpacity, plot, highlight, group)
+        // The wicks of a chart at rest end at its plot. On their way they also cross its edge.
+        if (plot && batch.type === 'polyline' && projection.progress !== undefined) {
+          const overflow = chartStyleNumber(chartMarkStyle(options, 'candle', 'candles')?.wickWidth, 1) / 2
+          const wickClip = new Path2D()
+          wickClip.rect(plot.x - overflow, plot.y, plot.width + overflow * 2, plot.height)
+          context.clip(wickClip)
+        }
+        paintCandles(context, batch, datumAt, definition?.model, appearance, batchOpacity, plot, highlight, group)
         context.restore()
         continue
       }
@@ -1448,6 +1464,7 @@ export function createUIChartRenderer(
       } else if (batch.type === 'rectangle') {
         const { rectangles } = batch
         const hierarchy = kind === 'hierarchy'
+        const treemap = hierarchy ? chartTreemapMarks(batch.departing ?? projection) : undefined
         const interval = kind === 'interval' || layer?.kind === 'interval'
         const waterfall = layer?.kind === 'waterfall'
         const markColors = customPalette || hierarchy || interval || kind === 'distribution' || layer?.kind === 'bar' ? undefined : batch.colors
@@ -1466,7 +1483,11 @@ export function createUIChartRenderer(
         const barSlotSize = layer?.barBodies ? Math.abs(categoryStep) / layer.barBodies.slots.length : 0
         const joins = stackJoins?.get(batch)
         let previousBalance: { x: number; y: number } | undefined
-        for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
+        // Bars on their way out come last in their batch, and the connectors follow the bars from left to right.
+        const order = waterfall && batch.retained?.size
+          ? Array.from(batch.identityIndices, (_, mark) => mark * CHART_RECTANGLE_STRIDE).sort((first, second) => rectangles[first]! - rectangles[second]!) : undefined
+        for (let place = 0; place < rectangles.length; place += CHART_RECTANGLE_STRIDE) {
+          const index = order?.[place / CHART_RECTANGLE_STRIDE] ?? place
           const width = rectangles[index + 2]!
           const height = rectangles[index + 3]!
           if (width <= 0 || (height <= 0 && !waterfall)) continue
@@ -1474,10 +1495,10 @@ export function createUIChartRenderer(
           const datumMark = datumStyle?.(mark)?.[markKind]
           const rectangle = mergeChartMarkStyle(base, datumMark)
           const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(rectangle?.opacity, 1, 1)
-            * (group && !group.ids.has(identities[batch.identityIndices[mark]!]!) ? chartGroupRecededOpacity : 1)
+            * (group && !group.ids.has(datumAt(mark)!) ? chartGroupRecededOpacity : 1)
           if (strength <= 0) continue
           context.globalAlpha = opacity * strength
-          const node = treemap?.get(identities[batch.identityIndices[mark]!]!)
+          const node = treemap?.get(datumAt(mark)!)
           const shortSide = horizontalBars ? height : width
           const widthStyle = stacked ? options?.bar : rectangle
           const insetX = waterfall ? chartStepInset(width, rectangle, 'waterfall') : 0
@@ -1507,13 +1528,15 @@ export function createUIChartRenderer(
             }
           }
           let fill = chartMarkColor(markColors, mark) ?? color
-          if (waterfall && definition?.model) {
-            const info = getChartDatumInfo(definition.model, identities[batch.identityIndices[mark]!]!)
+          const model = waterfall ? getChartFrameDefinition(projection, batch, mark)?.model : undefined
+          if (model) {
+            const info = getChartDatumInfo(model, datumAt(mark)!)
             const change = info?.role === 'change'
-            const delta = info?.delta ?? 0
-            const endpoint = delta < 0 || (!change && (info?.balance ?? 0) < 0) ? y + barHeight : y
-            const start = change ? (delta < 0 ? y : y + barHeight) : endpoint
-            fill = appearance.waterfall[change ? (delta < 0 ? 1 : 0) : 2]!
+            const falls = batch.turning?.has(mark) ? !batch.turning.get(mark)
+              : change ? (info?.delta ?? 0) < 0 : (info?.balance ?? 0) < 0
+            const endpoint = falls ? y + barHeight : y
+            const start = change ? (falls ? y : y + barHeight) : endpoint
+            fill = appearance.waterfall[change ? (falls ? 1 : 0) : 2]!
             const connectorWidth = chartStyleNumber(line?.width, 1)
             if (previousBalance && connectorWidth && Math.abs(previousBalance.y - start) < 1) {
               context.save()
@@ -1628,15 +1651,15 @@ export function createUIChartRenderer(
     }
   }
 
-  function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartPaintFrame {
+  function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartFrame {
     // Temporal ticks already sit on clock multiples, so they stay put while the domain moves.
     const frame = projection
-    const seriesIDs = getSeriesIDs?.()
-    return definition || seriesIDs
+    const layerIDs = getSeriesIDs?.()
+    return definition || layerIDs
       ? {
         ...frame,
         ...(definition === undefined ? {} : { definition }),
-        ...(seriesIDs === undefined ? {} : { seriesIDs }),
+        ...(layerIDs === undefined ? {} : { layerIDs }),
       }
       : frame
   }
@@ -1693,7 +1716,7 @@ export function createUIChartRenderer(
     const from = previous ? progressAt(previous, now) : markProgress
     const durationToken = to === 1 ? '--opus-chart-enter-duration' : '--opus-chart-leave-duration'
     const duration = (style ??= readChartPaintStyle(canvas, projection, getStyles?.())).duration[durationToken] * Math.abs(to - from)
-    const current = animation?.kind === 'update' ? animation.at(now) : previous
+    const current = animation?.kind === 'update' ? { frame: updateFrame(animation, now), grid: updateGrid(animation, now) } : previous
     stopAnimation()
     if (!Number.isFinite(duration) || duration <= 0) {
       paintFinal(projection)
@@ -1719,6 +1742,24 @@ export function createUIChartRenderer(
     return true
   }
 
+  /** Reads the theme for the target of an update, once for each update that moves. */
+  function updateDuration(token: '--opus-chart-category-duration' | '--opus-chart-update-duration') {
+    return canvas && target ? (style ??= readChartPaintStyle(canvas, alignFrame(target), getStyles?.())).duration[token] : 0
+  }
+
+  function updateFrame({ motion }: ChartUpdateAnimation, now: number) {
+    return motion && now < motion.end ? motion.at(now) : alignFrame(target!)
+  }
+
+  function updateGrid({ grid: { from, to, start, end } }: ChartUpdateAnimation, now: number): GridOpacity {
+    const eased = end > start ? chartEaseOut(Math.min(1, Math.max(0, (now - start) / (end - start)))) : 1
+    return {
+      x: from.x + (to.x - from.x) * eased,
+      y: from.y + (to.y - from.y) * eased,
+      categorical: from.categorical + (to.categorical - from.categorical) * eased,
+    }
+  }
+
   function drawAnimation(now: number) {
     frameId = undefined
     if (!animation || !target) return
@@ -1729,10 +1770,7 @@ export function createUIChartRenderer(
       return
     }
     if (animation.kind === 'marks') paintMarkFrame(animation, now)
-    else {
-      const { frame, grid } = animation.at(now)
-      paint(frame, grid)
-    }
+    else paint(updateFrame(animation, now), updateGrid(animation, now))
     frameId = canvas?.ownerDocument.defaultView?.requestAnimationFrame(drawAnimation)
   }
 
@@ -1770,59 +1808,42 @@ export function createUIChartRenderer(
     }
     if (paintMarkMotion(projection, appearanceChanged)) return
     const view = canvas.ownerDocument.defaultView
-    const animate = shouldAnimate() && view && isMotionEnabled(canvas)
-
-    // An axis-only change can keep Sectile's data generation unchanged.
-    const geometryChanged = animate && !directViewChange && (previousTarget?.generation !== projection.generation
-      || (!!previousTarget && !sameChartAxes(previousTarget, projection)))
-    if (animate && animation?.kind === 'update' && previousTarget && !geometryChanged && !gridChanged
-      && !viewChanged && sameChartViewport(previousTarget, projection)) {
-      if (appearanceChanged && shown) {
-        style = undefined
-        paint(shown, shownGrid)
+    if (shouldAnimate() && view && isMotionEnabled(canvas) && previousTarget && shown && shownGrid) {
+      const now = view.performance.now()
+      const running = animation?.kind === 'update' && now < animation.end ? animation : undefined
+      // Sample what is on screen at the time of the update, including the time since the last paint.
+      const grid = running ? updateGrid(running, now) : animation && previousGrid ? previousGrid : shownGrid
+      const from = running || animation ? alignFrame(previousTarget, previousDefinition) : shown
+      const kept = style
+      style = undefined
+      const motion = planMotion(previousTarget, alignFrame(projection), {
+        now,
+        running: running?.motion ?? null,
+        from,
+        view: directViewChange ? 'moving' : settledViewChange ? 'settled' : undefined,
+      })
+      const continues = motion !== null && motion === running?.motion
+      if (continues) style = kept
+      if (continues && !gridChanged) {
+        if (appearanceChanged) paint(shown, shownGrid)
+        return
       }
-      return
-    }
-
-    style = undefined
-    if (animate && shown && shownGrid && (geometryChanged || gridChanged)) {
-      const next = alignFrame(projection)
-      const start = view.performance.now()
-      const running = animation?.kind === 'update' && start < animation.end ? animation : undefined
-      // Sample the prior transition at the update time, including time since the last paint.
-      const current = running?.at(start) ?? (animation && previousTarget && previousGrid
-        ? { frame: alignFrame(previousTarget, previousDefinition), grid: previousGrid }
-        : { frame: shown, grid: shownGrid })
-      const newScroll = chartScrollingAxis(previousTarget, next)
-      const previousScroll = running?.scrollingAxis
-      const continuesScroll = !newScroll && !settledViewChange && previousScroll
-        && next.layout?.axes.some(({ axis }) => sameChartAxis(previousScroll, axis))
-      const appearance = style = readChartPaintStyle(canvas, next, getStyles?.())
-      const baseDuration = appearance.duration[chartTransitionDurationToken(previousTarget, projection)]
-      // A value update in a rolling window keeps the axis on its original easing curve.
-      const end = baseDuration > 0 && running && continuesScroll ? running.end : start + baseDuration
-      const duration = end - start
-      const tween = duration > 0 && (geometryChanged || current.frame !== previousTarget)
-        ? createChartFrameTween(current.frame, next, settledViewChange, previousScroll?.id)
-        : undefined
-      if (duration > 0 && (tween || gridChanged)) {
-        animation = {
-          kind: 'update',
-          end,
-          scrollingAxis: newScroll ?? (continuesScroll ? previousScroll : undefined),
-          at(now) {
-            const eased = easeChartProgress(Math.min(1, Math.max(0, (now - start) / duration)))
-            return { frame: tween?.(eased) ?? next, grid: {
-              x: current.grid.x + (nextGrid.x - current.grid.x) * eased,
-              y: current.grid.y + (nextGrid.y - current.grid.y) * eased,
-              categorical: current.grid.categorical + (nextGrid.categorical - current.grid.categorical) * eased,
-            } }
-          },
-        }
+      const fade = running && !gridChanged && !motion ? running.grid : {
+        from: grid,
+        to: nextGrid,
+        start: now,
+        end: motion && !continues ? motion.end : gridChanged ? now + updateDuration('--opus-chart-update-duration') : now,
+      }
+      const end = Math.max(fade.end, motion?.end ?? now)
+      if (end > now) {
+        animation = { kind: 'update', motion, grid: fade, end }
+        // Marks that do not move show their change at once, while the grid still fades.
+        if (!motion) paint(updateFrame(animation, now), updateGrid(animation, now))
         frameId ??= view.requestAnimationFrame(drawAnimation)
         return
       }
     }
+    style = undefined
     stopAnimation()
     paintFinal(projection)
   }

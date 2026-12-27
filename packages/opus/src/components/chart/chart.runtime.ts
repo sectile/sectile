@@ -210,6 +210,8 @@ function themedRoot(
       onBeforeUnmount(() => renderer?.disconnect())
 
       return () => {
+        // The themed renderer moves its marks by `animate`, with the durations of the theme.
+        const { motion, ...dom } = props.dom ?? {}
         const shared = props.tooltip === 'shared'
         const selectionNavigation = navigation.value?.drag === 'select' ? navigation.value : undefined
         // Keep one slot shape: a changed shape remounts the canvas, and the connected chart keeps sizing the old one.
@@ -235,7 +237,8 @@ function themedRoot(
           onPointermove: resumeHover,
           onWheel: suspendWheelHover,
           dom: {
-            ...props.dom,
+            ...dom,
+            ...(renderer || motion === undefined ? {} : { motion }),
             ...(tooltipDescription.value === undefined ? {} : { cursorDescription: tooltipDescription.value }),
             ...(renderer && {
               renderer,

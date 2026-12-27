@@ -40,4 +40,9 @@ test('treemap group headers and children have separate pointer targets', t => {
   assert.equal(chartTreemapMarks(projection).get('operations').group, true)
   // The owner nests the rectangles, so Opus paints and hit-tests the projection it receives.
   assert.deepEqual(Array.from(projection.batches[0].rectangles), Array.from(original.batches[0].rectangles))
+  // A tile that leaves for the next projection is still found by the identities it came with.
+  assert.ok(chart.replace({ nodes: [{ id: 'other', parentID: null }, { id: 'rest', parentID: 'other', weight: 1 }], treemap: treemapSpacing }).ok)
+  const next = chart.controller.project(input).value
+  assert.equal(chartTreemapMarks(next).get('support'), undefined)
+  assert.equal(chartTreemapMarks({ identities: projection.identities }).get('support').branch, 'operations')
 })

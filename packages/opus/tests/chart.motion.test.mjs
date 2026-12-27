@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartController } from '@sectile/chart/controller'
-import { createChartFlowController } from '@sectile/chart/flow'
-import { createChartRadarController } from '@sectile/chart/radar'
-import { chartRevealProgress, createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
+import { chartRevealProgress } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
 import { chartBarSpan, chartStylePresentation } from '../dist/components/chart/chart.style.js'
 import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js'
@@ -61,19 +59,8 @@ function axisTick(frame, value) {
   return tick
 }
 
-function markX(frame, id) {
-  const [batch] = frame.batches
-  const index = batch.identityIndices.findIndex(identity => frame.identities[identity] === id)
-  assert.ok(index >= 0, `Expected a mark for ${id}`)
-  if (batch.type === 'polyline') return batch.positions[index * 2]
-  return batch.rectangles[index * 4] + batch.rectangles[index * 4 + 2] / 2
-}
-
-function barHeight(frame, id) {
-  const [batch] = frame.batches
-  const index = batch.identityIndices.findIndex((identity, index) => (frame.identities[identity] ?? batch.retainedIDs?.get(index)) === id)
-  assert.ok(index >= 0, `Expected a bar for ${id}`)
-  return batch.rectangles[index * 4 + 3]
+function barHeight(frame) {
+  return frame.batches[0].rectangles.at(-1)
 }
 
 function assertAligned(first, second) {
@@ -91,200 +78,8 @@ function paintedHeight(bars, bar) {
   return bars.find(item => item.x === bar.x)?.height ?? 0
 }
 
-test('radar fills, vertices and drawn segments move together after a data update', t => {
-  const spokes = ['speed', 'accuracy', 'stability'].map(id => ({ id, label: id }))
-  const definition = value => ({
-    spokes, domain: { minimum: 0, maximum: 100 },
-    series: [{ id: 'score', fill: true, values: spokes.map(({ id: spokeID }, index) => ({ id: index, spokeID, value: value + index })) }],
-  })
-  const radar = createChartRadarController(definition(35))
-  t.after(() => radar.controller.dispose())
-  const before = radar.controller.project({ viewport }).value
-  assert.ok(radar.replace(definition(80)).ok)
-  const after = radar.controller.project({ viewport }).value
-  const frame = createChartFrameTween(before, after)(0.5)
-  for (const [index, batch] of frame.batches.entries()) {
-    const old = before.batches[index]
-    const latest = after.batches[index]
-    assert.ok(old.positions.some((position, vertex) => position !== latest.positions[vertex]))
-    batch.positions.forEach((position, vertex) => assertAligned(position, (old.positions[vertex] + latest.positions[vertex]) / 2))
-    batch.draw?.segments.forEach((position, vertex) => assertAligned(position, (old.draw.segments[vertex] + latest.draw.segments[vertex]) / 2))
-  }
-})
-
-test('repacking a flow moves retained ribbons and nodes while links enter and leave', t => {
-  const stages = [{ id: 'origin', nodes: [{ id: 'west' }, { id: 'east' }] }, { id: 'destination', nodes: [{ id: 'parcel' }, { id: 'direct' }] }]
-  const links = [
-    { id: 'west-direct', source: 'west', target: 'direct', weight: 48 },
-    { id: 'east-parcel', source: 'east', target: 'parcel', weight: 36 },
-  ]
-  const extra = { id: 'west-parcel', source: 'west', target: 'parcel', weight: 54 }
-  const flow = createChartFlowController({ stages, links })
-  t.after(() => flow.controller.dispose())
-  const before = flow.controller.project({ viewport }).value
-  assert.ok(flow.replace({ stages, links: [extra, ...links] }).ok)
-  const after = flow.controller.project({ viewport }).value
-
-  function ribbon(frame, id, departing = false) {
-    const batch = frame.batches.find(batch => batch.type === 'polygon' && !!batch.departing === departing)
-    const index = batch.identityIndices.findIndex((_, mark) => paintDatumID(frame, batch, mark) === id)
-    assert.ok(index >= 0)
-    return { y: batch.positions[batch.triangles[index * 3] * 2 + 1], opacity: (batch.transitionOpacity ?? 1) * (batch.markOpacity?.[index] ?? 1) }
-  }
-
-  const tween = createChartFrameTween(before, after)
-  const middle = tween(0.5)
-  const oldY = ribbon(before, 'east-parcel').y
-  const newY = ribbon(after, 'east-parcel').y
-  assert.notEqual(oldY, newY)
-  assertAligned(ribbon(middle, 'east-parcel').y, (oldY + newY) / 2)
-  assert.equal(ribbon(middle, 'west-parcel').opacity, 0.5)
-  const nodeHeight = frame => frame.batches.find(batch => batch.type === 'rectangle').rectangles[3]
-  assert.notEqual(nodeHeight(before), nodeHeight(after))
-  assertAligned(nodeHeight(middle), (nodeHeight(before) + nodeHeight(after)) / 2)
-
-  const reverse = createChartFrameTween(middle, before)
-  assert.equal(ribbon(reverse(0), 'west-parcel', true).opacity, 0.5)
-  assert.equal(ribbon(reverse(0.5), 'west-parcel', true).opacity, 0.25)
-  assert.equal(ribbon(reverse(1), 'west-parcel', true).opacity, 0)
-  assertAligned(ribbon(reverse(1), 'east-parcel').y, oldY)
-})
-
-function candleChart(close) {
-  const { coordinate } = definition('scatter', { scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 4 } }, [])
-  return { coordinate, layers: [{ kind: 'candlestick', id: 'candles', xAxis: 'x', yAxis: 'y', data: [
-    { id: 'first', x: 1, open: 40, high: 85, low: 15, close: 50 },
-    { id: 'second', x: 2, open: 40, high: 85, low: 15, close },
-  ] }] }
-}
-
-test('a candle is one owner datum whose body follows the animated frame', t => {
-  const [before, after] = projections(t, candleChart(55), candleChart(70))
-  const body = frame => frame.batches.find(batch => batch.type === 'rectangle')
-  assert.deepEqual(Array.from(body(after).identityIndices, index => after.identities[index]), ['first', 'second'])
-  const y = after.layout.axes[1].scale
-  const top = frame => body(frame).rectangles[5]
-  assertAligned(top(after), y.normalize(70))
-  const middle = createChartFrameTween(before, after)(0.5)
-  assertAligned(top(middle), (y.normalize(55) + y.normalize(70)) / 2)
-  assert.equal(middle.batches.find(batch => batch.type === 'polyline').draw.segments.length, 16)
-})
-
-test('a rolling time window carries readable clock ticks and line points through the same edges', t => {
-  const [before, after] = projections(t, timeSeries(119), timeSeries(120))
-  const tween = createChartFrameTween(before, after)
-  const first = tween(0)
-  const incoming = axisTick(first, seconds(120))
-  assert.ok(incoming.position > before.layout.plot.x + before.layout.plot.width)
-  assertAligned(incoming.position, markX(first, 120))
-
-  const middle = tween(0.5)
-  for (const time of [90, 100, 110].map(seconds)) {
-    const tick = axisTick(middle, time)
-    assert.equal(tick.opacity, 1)
-    assert.ok(tick.position < axisTick(before, time).position)
-    assert.ok(tick.position > axisTick(after, time).position)
-    assertAligned(tick.position, markX(middle, (time - startTime) / 1_000))
-  }
-  assert.ok(axisTick(middle, seconds(80)).position < before.layout.plot.x)
-})
-
-test('an incoming hourly label follows its bar from the right and keeps its position when interrupted', t => {
-  const [before, after, revised] = projections(t, hourlyBars(17), hourlyBars(18), hourlyBars(18, 36))
-  const tween = createChartFrameTween(before, after)
-  const first = tween(0)
-  const labelX = axisTick(first, hourLabel(18)).position
-  assert.ok(labelX > before.layout.plot.x + before.layout.plot.width)
-  assertAligned(labelX, markX(first, 18))
-  const middle = tween(0.65)
-  const current = axisTick(middle, hourLabel(18)).position
-  const height = barHeight(middle, 18)
-  assertAligned(current, markX(middle, 18))
-  assert.ok(axisTick(middle, hourLabel(10)).position < axisTick(before, hourLabel(10)).position)
-
-  const retarget = createChartFrameTween(middle, revised)
-  const resumed = retarget(0)
-  assertAligned(axisTick(resumed, hourLabel(18)).position, current)
-  assertAligned(markX(resumed, 18), current)
-  assertAligned(barHeight(resumed, 18), height)
-  assertAligned(axisTick(retarget(1), hourLabel(18)).position, axisTick(revised, hourLabel(18)).position)
-})
-
-test('a categorical line window slides its path instead of crossfading a second copy', t => {
-  // Line charts break at missing values, which projects the path as a segment list.
-  const hourlyLine = last => ({ ...hourlyBars(last), layers: [{ ...hourlyBars(last).layers[0], kind: 'line', missing: 'break' }] })
-  const [before, after] = projections(t, hourlyLine(17), hourlyLine(18))
-  const tween = createChartFrameTween(before, after)
-  const first = tween(0)
-  const lines = frame => frame.batches.filter(batch => batch.type === 'polyline')
-  assert.equal(lines(first).length, 1)
-  assert.ok(lines(first).every(batch => (batch.transitionOpacity ?? 1) === 1))
-  const incoming = axisTick(first, hourLabel(18)).position
-  assert.ok(incoming > before.layout.plot.x + before.layout.plot.width)
-  assertAligned(incoming, markX(first, 18))
-  assertAligned(markX(first, 12), markX(before, 12))
-
-  const middle = tween(0.5)
-  assert.equal(lines(middle).length, 1)
-  const kept = markX(middle, 12)
-  assert.ok(kept < markX(before, 12) && kept > markX(after, 12))
-  assertAligned(kept, axisTick(middle, hourLabel(12)).position)
-  const [path] = lines(middle)
-  const departing = Array.from(path.identityIndices.keys()).find(index => paintDatumID(middle, path, index) === 10)
-  assert.ok(departing !== undefined, 'The departing point stays on the path while it scrolls out')
-  assertAligned(path.positions[departing * 2] - markX(before, 10), kept - markX(before, 12))
-
-  const settled = lines(tween(1))[0]
-  assert.ok(settled.positions[departing * 2] < after.layout.plot.x)
-})
-
-test('categorical bars ease into and out of changes in height', t => {
-  const [before, accumulated, advanced] = projections(t, hourlyBars(17), hourlyBars(17, 36), hourlyBars(18))
-  const accumulate = createChartFrameTween(before, accumulated)
-  const advance = createChartFrameTween(accumulated, advanced)
-  const times = [0, 0.1, 0.2, 0.9, 1].map(easeChartProgress)
-  const changes = [
-    { name: 'accumulating bar', samples: times.map(progress => barHeight(accumulate(progress), 17)),
-      from: barHeight(before, 17), to: barHeight(accumulated, 17) },
-    { name: 'incoming bar', samples: times.map(progress => barHeight(advance(progress), 18)),
-      from: 0, to: barHeight(advanced, 18) },
-    { name: 'departing bar', samples: times.map(progress => -barHeight(advance(progress), 10)),
-      from: -barHeight(accumulated, 10), to: 0 },
-  ]
-  for (const { name, samples, from, to } of changes) {
-    const [start, first, second, late, finish] = samples
-    assertAligned(start, from)
-    assertAligned(finish, to)
-    assert.ok(start < first && second < late && late < finish, name)
-    assert.ok(first - start < second - first, `${name} accelerates from the start`)
-    assert.ok(finish - late < second - first, `${name} slows toward its destination`)
-  }
-})
-
-test('continuous heatmap playback releases cells and ticks once they leave the plot', t => {
-  const columns = 12
-  const regions = ['a', 'b', 'c', 'd', 'e']
-  const updates = Array.from({ length: 100 }, (_, first) => {
-    const data = Array.from({ length: columns }, (_, offset) => first + offset)
-      .flatMap(column => regions.map(region => ({ id: `${column}-${region}`, x: `minute-${column}`, y: region, count: column % 20 })))
-    return {
-      coordinate: { kind: 'cartesian', axes: [
-        { id: 'x', orientation: 'x', field: 'x', scale: 'categorical', ticks: columns },
-        { id: 'y', orientation: 'y', field: 'y', scale: 'categorical' },
-      ] },
-      layers: [{ id: 'readings', kind: 'heatmap', data, xAxis: 'x', yAxis: 'y', valueField: 'count' }],
-    }
-  })
-  let [shown, ...targets] = projections(t, ...updates)
-  for (const target of targets) {
-    shown = createChartFrameTween(shown, target, false, 'x')(0.8)
-    assert.ok(shown.batches[0].identityIndices.length <= (columns + 2) * regions.length)
-    assert.ok(shown.layout.axes[0].ticks.length <= columns + 2)
-  }
-})
-
 function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller,
-  isPointerNavigating, isHoverSuspended, formatting, emphasis } = {}) {
+  isPointerNavigating, isHoverSuspended, formatting, emphasis, grid = () => 'auto' } = {}) {
   const labels = new Map()
   const lineVertices = []
   const bars = []
@@ -368,7 +163,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     })
   }
   const renderer = createUIChartRenderer(() => canvas, () => controller,
-    () => animateUpdates, () => 'auto', () => undefined,
+    () => animateUpdates, grid, () => undefined,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
     undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, emphasis, formatting && (() => formatting))
   t.after(() => renderer.disconnect())
@@ -458,6 +253,36 @@ test('live data paints immediately during pointer navigation and animates again 
   navigating = false
   canvas.renderer.render(frames[3])
   assert.equal(canvas.pendingFrames, 1)
+})
+
+test('grid lines keep fading by themselves while the marks stay or move', t => {
+  const frames = projections(t, hourlyBars(12, 18), hourlyBars(12, 60))
+  let grid = 'both'
+  const canvas = canvasRenderer(t, { grid: () => grid })
+  canvas.renderer.render(frames[0])
+  const height = canvas.bars.at(-1).height
+  grid = 'none'
+  canvas.renderer.refreshAppearance()
+  assert.equal(canvas.pendingFrames, 1)
+  canvas.frame(110)
+  const { paints } = canvas
+  canvas.renderer.render(frames[0])
+  assert.equal(canvas.pendingFrames, 1, 'a pointer over the marks does not cut the fade')
+  assert.ok(canvas.paints > paints)
+  assert.equal(canvas.bars.at(-1).height, height)
+
+  canvas.renderer.render(frames[1])
+  grid = 'both'
+  canvas.setTime(200)
+  canvas.renderer.refreshAppearance()
+  canvas.frame(250)
+  const moving = canvas.bars.at(-1).height
+  assert.ok(moving > height && moving < barHeight(frames[1]), 'the marks keep their clock')
+  canvas.frame(331)
+  assertAligned(canvas.bars.at(-1).height, barHeight(frames[1]))
+  assert.equal(canvas.pendingFrames, 1, 'the grid ends on its own clock')
+  canvas.frame(421)
+  assert.equal(canvas.pendingFrames, 0)
 })
 
 test('chart pointer navigation hides stale hover while keeping committed selection visible', t => {
@@ -566,6 +391,76 @@ test('an individual scatter accent keeps runs of points with a shared fill batch
   canvas.renderer.render(projection)
   assert.equal(canvas.radii.length, 128)
   assert.deepEqual(canvas.fills, ['#285f78', '#a75d26', '#285f78'])
+})
+
+function candles(rows, first) {
+  return {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear', domain: { kind: 'numeric', minimum: first, maximum: first + 10 } },
+      { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 20 } },
+    ] },
+    layers: [{ id: 'price', kind: 'candlestick', xAxis: 'x', yAxis: 'y', data: rows.map(([id, open, close]) => ({ id, x: id, open, close, high: 18, low: 2 })) }],
+  }
+}
+
+test('a candle has the color of the body it shows, while it turns and while it leaves', t => {
+  const styles = chartStylePresentation({ rise: '#1a7f37', fall: '#cf222e' })
+  const controller = createChartController({ definition: candles([[2, 12, 6], [5, 6, 12], [8, 6, 12]], 0) })
+  t.after(() => controller.dispose())
+  const canvas = canvasRenderer(t, { controller, chartStyles: () => styles })
+  canvas.renderer.render(controller.project({ viewport }).value)
+  canvas.frame(1_000)
+  const [falls, rises] = ['#cf222e', '#1a7f37']
+  assert.deepEqual(canvas.fills, [falls, rises, rises])
+  assert.deepEqual(canvas.strokes.map(({ color }) => color).filter(color => color === falls || color === rises), [falls, falls, rises, rises, rises, rises])
+
+  // The first candle leaves and the last one turns. Neither takes the color of a candle in its old place.
+  assert.ok(controller.replaceDefinition(candles([[5, 6, 12], [8, 6, 3]], 1)).ok)
+  canvas.renderer.render(controller.project({ viewport }).value)
+  canvas.frame(1_000)
+  assert.deepEqual(canvas.fills, [rises, rises, falls])
+  canvas.frame(1_200)
+  assert.deepEqual(canvas.fills, [rises, falls, falls])
+  canvas.frame(3_000)
+  assert.deepEqual(canvas.fills, [rises, falls])
+})
+
+test('a bar that leaves a waterfall keeps its color and its connectors, also when the motion is interrupted', t => {
+  const waterfall = rows => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' },
+      { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 100 } },
+    ] },
+    layers: [{ id: 'balance', kind: 'waterfall', openingValue: 40, xAxis: 'x', yAxis: 'y', data: [
+      ...rows.map(([id, delta]) => ({ id, category: id, role: 'change', delta })), { id: 'total', category: 'total', role: 'total' },
+    ] }],
+  })
+  const [rises, falls, total] = ['#1a7f37', '#cf222e', '#0969da']
+  const styles = chartStylePresentation({ rise: rises, fall: falls, total, bySeries: new Map([['balance', { line: { stroke: '#57606a' } }]]) })
+  const controller = createChartController({ definition: waterfall([['sales', 40], ['rent', -30], ['food', -10]]) })
+  t.after(() => controller.dispose())
+  const canvas = canvasRenderer(t, { controller, chartStyles: () => styles })
+  const show = () => canvas.renderer.render(controller.project({ viewport }).value)
+  const connectors = () => canvas.strokes.filter(({ color }) => color === '#57606a').length
+  show()
+  canvas.frame(1_000)
+  assert.deepEqual(canvas.fills, [rises, falls, falls, total])
+  assert.equal(connectors(), 3)
+
+  assert.ok(controller.replaceDefinition(waterfall([['sales', 40], ['food', -10]])).ok)
+  show()
+  canvas.frame(1_000)
+  canvas.frame(1_060)
+  assert.deepEqual(canvas.fills, [rises, falls, falls, total])
+  assert.equal(connectors(), 3)
+
+  assert.ok(controller.replaceDefinition(waterfall([['sales', 40]])).ok)
+  show()
+  canvas.frame(1_100)
+  assert.deepEqual(canvas.fills, [rises, falls, falls, total])
+  canvas.frame(3_000)
+  assert.deepEqual(canvas.fills, [rises, total])
+  assert.equal(connectors(), 1)
 })
 
 test('a composed interval uses interval styles without the data-first wrapper', t => {
@@ -692,89 +587,6 @@ for (const orientation of ['vertical', 'horizontal']) {
     assert.ok(first < during && during < checkCorners())
   })
 }
-
-test('an incompatible path in a mixed chart does not skip other layers', t => {
-  const chart = values => {
-    const rows = values.map((y, index) => ({ id: `orders-${index}`, x: index, y }))
-    const input = definition('bar', { scale: 'categorical', domain: { kind: 'categorical', values: [0, 1, 2] } }, rows)
-    // Revised forecasts replace the later points, so the path cannot move point by point.
-    input.layers.push({ id: 'forecasts', kind: 'line', xAxis: 'x', yAxis: 'y', missing: 'break',
-      data: rows.map(({ x, y }) => ({ id: rows.length > 2 && x > 0 ? `revised-${x}` : `target-${x}`, x, y })) })
-    return input
-  }
-  const [before, after] = projections(t, chart([30, 60]), chart([80, 60, 45]))
-  const tween = createChartFrameTween(before, after)
-  assert.ok(tween)
-  const middle = tween(0.5)
-  assertAligned(barHeight({ ...middle, batches: middle.batches.filter(batch => batch.type === 'rectangle') }, 'orders-0'),
-    (barHeight(before, 'orders-0') + barHeight(after, 'orders-0')) / 2)
-  const lines = middle.batches.filter(batch => batch.type === 'polyline')
-  assert.equal(lines.length, 2)
-  assert.ok(lines.every(batch => batch.transitionOpacity === 0.5))
-  assert.ok(lines[0].departing)
-  assert.equal(paintDatumID(middle, lines[0], 0), 'target-0')
-  assert.equal(tween(1).batches.find(batch => batch.departing).transitionOpacity, 0)
-  assert.deepEqual(tween(1).batches.find(batch => batch.type === 'polyline' && !batch.departing).positions,
-    after.batches.find(batch => batch.type === 'polyline').positions)
-  const reversed = createChartFrameTween(tween(0.5), before)(0)
-  assert.deepEqual(reversed.batches.filter(batch => batch.type === 'polyline').map(batch => batch.transitionOpacity), [0.5, 0.5, 0])
-})
-
-test('removing an interior observation transitions the line on fixed axes', t => {
-  const rows = [{ id: 'first', x: 0, y: 25 }, { id: 'invalid', x: 1, y: 90 }, { id: 'last', x: 2, y: 35 }]
-  const axis = { scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 2 } }
-  const [before, after] = projections(t, definition('line', axis, rows), definition('line', axis, [rows[0], rows[2]]))
-  assert.equal(before.batches[0].draw, undefined)
-  const tween = createChartFrameTween(before, after)
-  const middle = tween(0.5)
-  const [oldPath, newPath] = middle.batches
-  assert.equal(oldPath.transitionOpacity, 0.5)
-  assert.equal(newPath.transitionOpacity, 0.5)
-  assert.equal(paintDatumID(middle, oldPath, 1), 'invalid')
-  assert.equal(paintDatumID(middle, newPath, 1), 'last')
-})
-
-test('pie slices open and close their share so the ring never gaps or overlaps', t => {
-  const pie = rows => ({ coordinate: { kind: 'radial' }, layers: [{ id: 'share', kind: 'pie', getValue: row => row.value,
-    data: rows.map(([id, value]) => ({ id, value })) }] })
-  const [before, after] = projections(t, pie([['a', 2], ['b', 1], ['c', 3]]), pie([['a', 2], ['c', 3], ['d', 1]]))
-  const tween = createChartFrameTween(before, after)
-  for (const progress of [0, 0.3, 0.6, 1]) {
-    const frame = tween(progress)
-    const slices = frame.batches.flatMap(batch => batch.type !== 'arc' ? [] : Array.from(batch.identityIndices, (_, index) => ({
-      id: paintDatumID(frame, batch, index),
-      start: batch.arcs[index * 6 + 4], end: batch.arcs[index * 6 + 5],
-      opacity: batch.transitionOpacity ?? 1,
-    })))
-    const byID = Object.fromEntries(slices.map(slice => [slice.id, slice]))
-    // a, the closing b, c and the opening d tile the whole circle in order at every frame.
-    const order = ['a', 'b', 'c', 'd'].filter(id => byID[id])
-    assertAligned(byID[order[0]].start, 0)
-    for (let index = 1; index < order.length; index++) assertAligned(byID[order[index]].start, byID[order[index - 1]].end)
-    assertAligned(byID[order.at(-1)].end, Math.PI * 2)
-    for (const slice of slices) assertAligned(slice.opacity, 1)
-  }
-})
-
-test('point radius and membership animate even when the axes stay fixed', t => {
-  const chart = (x, size, ids) => {
-    const input = definition('scatter', { scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } },
-      ids.map((id, index) => ({ id, x: x + index, y: 20, size: size + index })))
-    input.layers[0].size = { getValue: row => row.size, maximumRadius: 20, domainMaximum: 20 }
-    return input
-  }
-  const [before, after] = projections(t, chart(2, 4, ['kept', 'removed']), chart(5, 12, ['kept', 'added']))
-  const tween = createChartFrameTween(before, after)
-  const [leaving, entering] = tween(0.5).batches
-  assert.equal(paintDatumID(tween(0.5), leaving, 0), 'removed')
-  assert.equal(leaving.transitionOpacity, 0.5)
-  assert.equal(entering.markOpacity[1], 0.5)
-  const [first] = before.batches
-  const [last] = after.batches
-  assert.notEqual(first.radii[0], last.radii[0])
-  assertAligned(entering.radii[0], (first.radii[0] + last.radii[0]) / 2)
-  assert.deepEqual(tween(1).batches.find(batch => !batch.departing).radii, last.radii)
-})
 
 test('grouped bars close up within a category so each group stays apart from the next', t => {
   const series = ['web', 'app', 'partner']
