@@ -101,6 +101,11 @@
       "import": "./dist/view.js",
       "default": "./dist/view.js"
     },
+    "./motion": {
+      "types": "./dist/motion.d.ts",
+      "import": "./dist/motion.js",
+      "default": "./dist/motion.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -30,8 +30,9 @@ for (const path of await files('dist')) {
 // per-bar category slot bring it to 335,304 bytes. Allocation-free hierarchy reads, a packed query
 // hierarchy with natively sorted Morton keys, and float-bit geometry keys bring it to 338,923 bytes.
 // The body of a bar inside its slot, ranges and spans fitted to the data, the order of the marks
-// under a press, and bins told apart by their index bring it to 352,891 bytes.
-assert.ok(javascriptBytes < 354_500, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// under a press, and bins told apart by their index bring it to 352,891 bytes. The frames between two
+// projections, which every host shares and only `./motion` loads, bring it to 409,811 bytes.
+assert.ok(javascriptBytes < 411_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

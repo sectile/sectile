@@ -11,7 +11,7 @@ test('Chart has one renderer-neutral workspace dependency and focused exports', 
     Object.keys(manifest.exports),
     [
       '.', './candlestick', './flow', './hierarchy', './radar', './model', './result', './scale', './projection', './query',
-      './interaction', './controller', './contract', './layout', './definition', './view', './package.json',
+      './interaction', './controller', './contract', './layout', './definition', './view', './motion', './package.json',
     ],
   )
 })

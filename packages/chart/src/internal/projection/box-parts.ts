@@ -3,7 +3,7 @@ import { readPackedLayerValue } from '../model/layer-owner.js'
 import type { PackedChartLayer } from '../model/model.store.js'
 import { chartFail, chartOK } from '../chart.result.js'
 import type { ChartResult } from '../../result.js'
-import { writeClippedSegment } from './line-segments.js'
+import { LOWER_CAP, LOWER_STROKE, MEDIAN_STROKE, UPPER_CAP, UPPER_STROKE, writeClippedSegment } from './line-segments.js'
 import type { ChartPolylineBatch, ChartRectangleBatch } from './project.js'
 
 interface BoxParts {
@@ -24,12 +24,14 @@ export function projectBoxParts(
   const identityIndices = new Uint32Array(selected.length)
   const segments = new Float32Array(selected.length * 5 * 4)
   const endpoints = new Uint32Array(selected.length * 5 * 2)
+  const roles = new Uint8Array(selected.length * 5)
   let bodyCount = 0
   let segmentCount = 0
-  const stroke = (box: number, x1: number, y1: number, x2: number, y2: number): void => {
+  const stroke = (box: number, role: number, x1: number, y1: number, x2: number, y2: number): void => {
     if (!writeClippedSegment(segments, segmentCount * 4, plot, x1, y1, x2, y2)) return
     endpoints[segmentCount * 2] = box
     endpoints[segmentCount * 2 + 1] = box
+    roles[segmentCount] = role
     segmentCount++
   }
   for (let index = 0; index < selected.length; index++) {
@@ -61,15 +63,15 @@ export function projectBoxParts(
     positions[index * 2 + 1] = Math.max(plot.y, Math.min(bottom, median))
     identityIndices[index] = identity
     const cap = (edge - left) * 0.25
-    stroke(index, left, median, edge, median)
-    stroke(index, center, whiskerLow, center, q1)
-    stroke(index, center, q3, center, whiskerHigh)
-    stroke(index, center - cap, whiskerLow, center + cap, whiskerLow)
-    stroke(index, center - cap, whiskerHigh, center + cap, whiskerHigh)
+    stroke(index, MEDIAN_STROKE, left, median, edge, median)
+    stroke(index, LOWER_STROKE, center, whiskerLow, center, q1)
+    stroke(index, UPPER_STROKE, center, q3, center, whiskerHigh)
+    stroke(index, LOWER_CAP, center - cap, whiskerLow, center + cap, whiskerLow)
+    stroke(index, UPPER_CAP, center - cap, whiskerHigh, center + cap, whiskerHigh)
   }
   return chartOK({
     body: { type: 'rectangle', layerIndex, hit: 'exact', rectangles: rectangles.subarray(0, bodyCount * 4), identityIndices: bodyIDs.subarray(0, bodyCount) },
     strokes: { type: 'polyline', layerIndex, part: 1, hit: 'segment', positions, offsets: Uint32Array.of(0), identityIndices,
-      draw: { segments: segments.subarray(0, segmentCount * 4), endpoints: endpoints.subarray(0, segmentCount * 2) } },
+      draw: { segments: segments.subarray(0, segmentCount * 4), endpoints: endpoints.subarray(0, segmentCount * 2), roles: roles.subarray(0, segmentCount) } },
   })
 }

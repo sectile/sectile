@@ -1,0 +1,19 @@
+export type {
+  ChartFrame,
+  ChartFrameAxisLayout,
+  ChartFrameBatch,
+  ChartFrameDeparture,
+  ChartFramePlotLayout,
+  ChartFrameRetainedMark,
+  ChartFrameTick,
+} from './internal/motion/chart-frame.js'
+export { getChartFrameDatumID, getChartFrameDefinition, getChartFrameLayerID } from './internal/motion/chart-frame.js'
+export { chartEaseInOut, chartEaseOut } from './internal/motion/easing.js'
+export { createChartMotionPlanner } from './internal/motion/motion-planner.js'
+export type {
+  ChartMotion,
+  ChartMotionContext,
+  ChartMotionKind,
+  ChartMotionOptions,
+  ChartMotionPlanner,
+} from './internal/motion/motion-planner.js'

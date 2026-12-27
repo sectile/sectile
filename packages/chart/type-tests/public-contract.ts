@@ -10,7 +10,8 @@ import {
   resolveChartValue,
   type ChartLineLayerDefinition,
 } from '@sectile/chart/contract'
-import { replaceChartLayer, type ChartModel } from '@sectile/chart/model'
+import { replaceChartLayer, type ChartModel, type ChartModelState } from '@sectile/chart/model'
+import { createChartMotionPlanner, getChartFrameDatumID, getChartFrameDefinition, type ChartMotionPlanner } from '@sectile/chart/motion'
 import { createChartDefinition, replaceChartDefinition } from '@sectile/chart/definition'
 import { cloneChartProjection, createChartProjection } from '@sectile/chart/projection'
 import { hitTestChartProjection, inspectChartProjectionHitTest } from '@sectile/chart/query'
@@ -157,6 +158,21 @@ const semanticHits = hitTestChartProjection(semanticProjection, { x: 100, y: 100
 semanticHits[0]?.kind satisfies 'datum' | 'aggregate' | undefined
 const inspectedHits = inspectChartProjectionHitTest(semanticProjection, { x: 100, y: 100 })
 inspectedHits.diagnostics.visitedIndexNodes satisfies number
+
+const plan: ChartMotionPlanner = createChartMotionPlanner({ duration: kind => kind === 'categories' ? 320 : 220, easing: progress => progress })
+const motion = plan(semanticProjection, semanticProjection, { now: 0, running: null, view: 'settled' })
+const movingFrame = motion?.at(motion.start)
+const movingBatch = movingFrame?.batches[0]
+if (movingFrame && movingBatch) {
+  getChartFrameDatumID(movingFrame, movingBatch, 0) satisfies StableID | undefined
+  getChartFrameDefinition(movingFrame, movingBatch, 0)?.model satisfies ChartModelState<StableID> | undefined
+  movingBatch.turning?.get(0) satisfies boolean | undefined
+  if (movingBatch.type === 'polyline') movingBatch.draw?.roles satisfies Uint8Array | undefined
+}
+// @ts-expect-error A planner needs the time of the change.
+plan(semanticProjection, semanticProjection, {})
+// @ts-expect-error A motion needs a duration.
+createChartMotionPlanner({})
 
 const continuousColor = createContinuousColorScale({ minimum: 0, maximum: 1 }, [
   { offset: 0, color: [0, 0, 0, 1] }, { offset: 1, color: [1, 1, 1, 1] },

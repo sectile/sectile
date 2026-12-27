@@ -3,7 +3,7 @@ import { readPackedLayerValue } from '../model/layer-owner.js'
 import type { PackedChartLayer } from '../model/model.store.js'
 import { chartFail, chartOK } from '../chart.result.js'
 import type { ChartResult } from '../../result.js'
-import { writeClippedSegment } from './line-segments.js'
+import { LOWER_STROKE, UPPER_STROKE, writeClippedSegment } from './line-segments.js'
 import type { ChartPolylineBatch, ChartRectangleBatch } from './project.js'
 
 interface CandlestickParts {
@@ -31,12 +31,14 @@ export function projectCandlestickParts(
   const identityIndices = new Uint32Array(selected.length)
   const segments = new Float32Array(selected.length * 2 * 4)
   const endpoints = new Uint32Array(selected.length * 2 * 2)
+  const roles = new Uint8Array(selected.length * 2)
   let bodyCount = 0
   let segmentCount = 0
-  const stroke = (candle: number, x1: number, y1: number, y2: number): void => {
+  const stroke = (candle: number, role: number, x1: number, y1: number, y2: number): void => {
     if (y1 === y2 || !writeClippedSegment(segments, segmentCount * 4, plot, x1, y1, x1, y2)) return
     endpoints[segmentCount * 2] = candle
     endpoints[segmentCount * 2 + 1] = candle
+    roles[segmentCount] = role
     segmentCount++
   }
   for (let index = 0; index < selected.length; index++) {
@@ -72,12 +74,12 @@ export function projectCandlestickParts(
     positions[index * 2] = Math.max(plot.x, Math.min(right, center))
     positions[index * 2 + 1] = Math.max(plot.y, Math.min(bottom, close))
     identityIndices[index] = identity
-    stroke(index, center, Math.min(high, low), top)
-    stroke(index, center, base, Math.max(high, low))
+    stroke(index, UPPER_STROKE, center, Math.min(high, low), top)
+    stroke(index, LOWER_STROKE, center, base, Math.max(high, low))
   }
   return chartOK({
     body: { type: 'rectangle', layerIndex, hit: 'exact', rectangles: rectangles.subarray(0, bodyCount * 4), identityIndices: bodyIDs.subarray(0, bodyCount) },
     wicks: { type: 'polyline', layerIndex, part: 1, hit: 'segment', positions, offsets: Uint32Array.of(0), identityIndices,
-      draw: { segments: segments.subarray(0, segmentCount * 4), endpoints: endpoints.subarray(0, segmentCount * 2) } },
+      draw: { segments: segments.subarray(0, segmentCount * 4), endpoints: endpoints.subarray(0, segmentCount * 2), roles: roles.subarray(0, segmentCount) } },
   })
 }

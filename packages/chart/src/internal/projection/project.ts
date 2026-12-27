@@ -80,6 +80,11 @@ export interface ChartPolylineDraw {
   /** Two indices into the batch's source positions for each segment. */
   readonly endpoints: Uint32Array
   readonly colors?: Uint8Array
+  /**
+   * What each segment is of its mark, where several segments draw one: 0 the median, 1 and 2 the whisker or wick
+   * below and above the body, 3 and 4 the cap at the end of each.
+   */
+  readonly roles?: Uint8Array
 }
 
 export interface ChartRectangleBatch extends ChartProjectionPart {
@@ -349,6 +354,7 @@ function cloneProjectionBatch(
       ...(batch.draw === undefined ? {} : { draw: Object.freeze({
         segments: cloneFloat32Array(batch.draw.segments, state), endpoints: cloneUint32Array(batch.draw.endpoints, state),
         ...(batch.draw.colors === undefined ? {} : { colors: cloneUint8Array(batch.draw.colors, state) }),
+        ...(batch.draw.roles === undefined ? {} : { roles: cloneUint8Array(batch.draw.roles, state) }),
       }) }),
       identityIndices: cloneUint32Array(batch.identityIndices, state),
       ...(batch.colors === undefined ? {} : { colors: cloneUint8Array(batch.colors, state) }),
@@ -862,7 +868,7 @@ function projectDefinitionLayer<ID extends StableID>(
     const strokes = decorateExactBatch(model, geometry.value.strokes, revision, geometry.value.strokes.identityIndices)
     const parts: ChartProjectionBatch[] = []
     if (body.identityIndices.length > 0) parts.push(Object.freeze({ ...body, ...(faint === undefined ? {} : { colors: faint }) }))
-    if (strokes.draw !== undefined && strokes.draw.segments.length > 0) parts.push(colorStrokes(strokes, strokes.draw))
+    if (strokes.draw !== undefined && strokes.identityIndices.length > 0) parts.push(colorStrokes(strokes, strokes.draw))
     return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
       emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
   }
@@ -875,7 +881,8 @@ function projectDefinitionLayer<ID extends StableID>(
     const wicks = decorateExactBatch(model, geometry.value.wicks, revision, geometry.value.wicks.identityIndices)
     const parts: ChartProjectionBatch[] = []
     if (body.identityIndices.length > 0) parts.push(body)
-    if (wicks.draw !== undefined && wicks.draw.segments.length > 0) parts.push(colorStrokes(wicks, wicks.draw))
+    // Candles without a single wick keep the batch, since it alone says which end of a body is the close.
+    if (wicks.draw !== undefined && wicks.identityIndices.length > 0) parts.push(colorStrokes(wicks, wicks.draw))
     return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
       emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
   }

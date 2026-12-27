@@ -1,6 +1,13 @@
 import type { ChartPlotRect } from '../layout/layout.contracts.js'
 import type { ChartPolylineDraw } from './project.js'
 
+/** What a segment is of a box or a candle, see `ChartPolylineDraw.roles`. */
+export const MEDIAN_STROKE = 0
+export const LOWER_STROKE = 1
+export const UPPER_STROKE = 2
+export const LOWER_CAP = 3
+export const UPPER_CAP = 4
+
 export function packClippedLineSegments(
   positions: Float32Array, offsets: Uint32Array, plot: ChartPlotRect, colors: Uint8Array | undefined,
   stepAfter: boolean,
