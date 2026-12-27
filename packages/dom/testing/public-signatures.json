@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "d74303ade38fdb5d0ecf330ef51695735dedbed7fd3ecce4522214f48025daad",
+  "fingerprint": "1a3ff6ddb8594d912fffa6be4d846047254e05f81a94181981e2fa7de234ff71",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -615,7 +615,7 @@
     },
     {
       "path": "dist/internal/chart/chart.contracts.d.ts",
-      "sha256": "084533b91f22e2216b1ba6c341bf375b21045c3e5f9897cd2ea27c0a3c211807"
+      "sha256": "32f20d32a968404139969b41946344b261e13fd4da319e8e6c6cfad889fbb814"
     },
     {
       "path": "dist/internal/chart/create.d.ts",

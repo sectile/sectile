@@ -5250,6 +5250,60 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./motion:chartEaseInOut",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "chartEaseInOut",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./motion:chartEaseOut",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "chartEaseOut",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./motion:createChartMotionPlanner",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "createChartMotionPlanner",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./motion:getChartFrameDatumID",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "getChartFrameDatumID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./motion:getChartFrameDefinition",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "getChartFrameDefinition",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./motion:getChartFrameLayerID",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "getChartFrameLayerID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./projection:CHART_ARC_STRIDE",
       "package": "chart",
       "subpath": "./projection",
@@ -34500,6 +34554,148 @@
     {
       "package": "chart",
       "surface": "hot",
+      "id": "motion.plan",
+      "source": "packages/chart/src/internal/motion/motion-planner.ts",
+      "benchmarkIDs": [
+        "VAL-044:chart-motion-plan"
+      ],
+      "specificationCeiling": "O(m + a log a + b^2)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "m",
+            "meaning": "marks, vertices and triangles of the frame on screen and of the next projection",
+            "ceiling": "maximumRepresentatives of both projections, plus the marks of the leaving batches"
+          },
+          {
+            "name": "a",
+            "meaning": "categories and ticks of the axes of both",
+            "ceiling": "the axis and tick ceilings of the definition"
+          },
+          {
+            "name": "b",
+            "meaning": "batches of both frames, which are paired by layer and part",
+            "ceiling": "the parts of at most maxLayers layers and the bounded leaving batches"
+          }
+        ],
+        "time": {
+          "bound": "O(m + a log a + b^2)",
+          "kind": "worst-case",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(m + a)",
+          "output": "O(m + a)",
+          "retained": "O(m + a)"
+        },
+        "resources": {
+          "allocations": "O(m + a)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "both projections are Chart-owned and stay unchanged",
+          "a change that keeps the generation and the axes returns the running motion without reading a mark"
+        ],
+        "ceilings": [
+          "at most two leaving batches for each layer part, and at most the larger of eight and twice the batches of the next frame"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "one identity index for each pair of batches, built once for the length of the motion"
+        ],
+        "resourceRationale": "The motion keeps where each mark starts and ends. The host owns the clock and drops the motion when it ends.",
+        "proof": "The planner compares generations and axes first. It then pairs batches by layer and part, indexes the marks of each earlier batch once by identity, and writes one start and one end for each mark. The body and the strokes of a candle or a box are read into one row of seventeen numbers. Axis ticks are paired by value and sorted once.",
+        "adversarialWitness": "A chart whose series change on forty frames in a row, each interrupting the motion before, still draws a bounded number of leaving batches. An unchanged chart returns the same motion object.",
+        "evidence": [
+          "packages/chart/tests/motion/motion.test.mjs",
+          "packages/chart/tests/motion/chart-cases.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Each mark can move, so a new target reads the emitted marks once. The source data is not read."
+        }
+      }
+    },
+    {
+      "package": "chart",
+      "surface": "hot",
+      "id": "motion.sample",
+      "source": "packages/chart/src/internal/motion/frame-tween.ts",
+      "benchmarkIDs": [
+        "VAL-044:chart-motion-frame"
+      ],
+      "specificationCeiling": "O(m + a log a)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "m",
+            "meaning": "marks, vertices and triangles that move, join or leave",
+            "ceiling": "the marks the motion was planned with"
+          },
+          {
+            "name": "a",
+            "meaning": "ticks of the axes on their way",
+            "ceiling": "the ticks of the axes before and after"
+          },
+          {
+            "name": "b",
+            "meaning": "batches of the frame",
+            "ceiling": "the batches of the target and the bounded leaving batches"
+          }
+        ],
+        "time": {
+          "bound": "O(m + a log a)",
+          "kind": "worst-case",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(1)",
+          "output": "O(b + a)",
+          "retained": "O(m + a)"
+        },
+        "resources": {
+          "allocations": "one object for each batch, axis and tick, and one color array for each batch whose colors change",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "a frame is drawn before the next one is asked for, because both share their typed arrays"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "one interpolation for each number of a moving mark"
+        ],
+        "resourceRationale": "Typed arrays are created once for a motion, so a frame costs the same memory for one thousand and for ten thousand marks.",
+        "proof": "A frame evaluates the easing once and walks the prepared starts and ends of the marks once. Batches that do not move keep the arrays of their projection.",
+        "adversarialWitness": "Two frames of one motion over two thousand points hold the same typed arrays.",
+        "evidence": [
+          "packages/chart/tests/motion/motion.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Every mark on its way has another place in every frame. The source data is not read."
+        }
+      }
+    },
+    {
+      "package": "chart",
+      "surface": "hot",
       "id": "projection.clone",
       "source": "packages/chart/src/internal/projection/project.ts",
       "benchmarkIDs": [
@@ -35196,6 +35392,78 @@
         "fullScan": {
           "allowed": true,
           "rationale": "Only a detected viewport mismatch may invoke the existing Chart projection owner, whose own contract governs source traversal; the stable hit path performs no DOM-owned chart-data scan."
+        }
+      }
+    },
+    {
+      "package": "dom",
+      "surface": "hot",
+      "id": "chart.motion-frame",
+      "source": "packages/dom/src/internal/chart/chart.connection.ts",
+      "benchmarkIDs": [
+        "VAL-044:dom-chart-motion-frame"
+      ],
+      "specificationCeiling": "O(a + t + k)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "a",
+            "meaning": "visible axes",
+            "ceiling": "Chart axis ceiling"
+          },
+          {
+            "name": "t",
+            "meaning": "ticks on their way",
+            "ceiling": "512 emitted overlay ticks per axis"
+          },
+          {
+            "name": "k",
+            "meaning": "marks and vertices of the frame, with those that leave",
+            "ceiling": "a constant multiple of the Chart projection representative ceiling"
+          }
+        ],
+        "time": {
+          "bound": "O(a + t + k)",
+          "kind": "worst-case",
+          "runtimeState": "connected"
+        },
+        "space": {
+          "auxiliary": "O(k)",
+          "output": "O(a + t)",
+          "retained": "O(k)"
+        },
+        "resources": {
+          "allocations": "O(a + t + k)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Native renderer bounds apply; borrowed implementations own their drawing cost",
+          "without a motion planner no code or state of this operation is loaded"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "No projection query, page measurement, accessibility update or projection callback",
+          "At most one animation frame waits, shared with the refresh of the chart"
+        ],
+        "resourceRationale": "The connection keeps the running motion alone and drops it when it ends, is flushed, fails or the chart disconnects.",
+        "proof": "A frame of a motion asks the planner for one picture and hands it to the renderer and the overlay. A pending change of the chart takes the frame over and reads the page once.",
+        "adversarialWitness": "Pointer moves, a second change, a failing renderer, a flush and a disconnect during a motion each leave at most one waiting frame, and the last picture is the projection itself.",
+        "evidence": [
+          "packages/dom/tests/chart-motion.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Every mark on its way has another place in every frame. The source data is not read."
         }
       }
     },

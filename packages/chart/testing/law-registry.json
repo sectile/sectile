@@ -50,6 +50,11 @@
       "id": "CHT-10",
       "theory": "chart",
       "statement": "projection clones isolate borrowed binary buffers while preserving internal aliases"
+    },
+    {
+      "id": "CHT-11",
+      "theory": "chart",
+      "statement": "a motion starts at the frame on screen, also when it takes over from another, and ends at its target without writing into a projection"
     }
   ]
 }

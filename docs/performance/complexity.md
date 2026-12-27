@@ -9,8 +9,8 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
 | core | 499 | 19 | 87 |
-| chart | 99 | 0 | 16 |
-| dom | 699 | 187 | 64 |
+| chart | 105 | 0 | 18 |
+| dom | 699 | 187 | 65 |
 | form | 27 | 0 | 12 |
 | tabular | 101 | 0 | 12 |
 | temporal | 177 | 13 | 5 |
@@ -126,6 +126,8 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 | chart:model.normalize | external | `O(nDatum + nLayer)` worst-case | `O(nDatum + nLayer)` | `O(nDatum + nLayer)` | `O(nDatum + nLayer)` | allowed | packages/chart/tests/model/model.test.mjs |
 | chart:model.patch-layer.sparse | trusted | `O(jDatum + bBlock + bIndex)` worst-case | `O(bBlock + bIndex)` | `O(1)` | `O(bBlock + bIndex)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | chart:model.replace-layer | external | `O(sLayer + nLayer)` worst-case | `O(sLayer + nLayer)` | `O(sLayer + nLayer)` | `O(sLayer + nLayer)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| chart:motion.plan | trusted | `O(m + a log a + b^2)` worst-case | `O(m + a)` | `O(m + a)` | `O(m + a)` | allowed | packages/chart/tests/motion/motion.test.mjs, packages/chart/tests/motion/chart-cases.test.mjs |
+| chart:motion.sample | trusted | `O(m + a log a)` worst-case | `O(1)` | `O(b + a)` | `O(m + a)` | allowed | packages/chart/tests/motion/motion.test.mjs |
 | chart:projection.clone | trusted | `O(bBuffer + vView)` worst-case | `O(vView)` | `O(bBuffer + vView)` | `O(bBuffer + vView)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | chart:projection.create | trusted | `O(nLayer + kRepresentative)` worst-case | `O(nLayer + kRepresentative)` | `O(kRepresentative)` | `O(kRepresentative)` | forbidden | packages/chart/tests/projection/projection.test.mjs |
 | chart:projection.create.semantic | trusted | `O(nLayer + nAxis + nTick + log nDatum + qIndex + kRepresentative)` expected | `O(nLayer + nAxis + nTick + kRepresentative)` | `O(nAxis + nTick + kRepresentative)` | `O(kRepresentative)` | forbidden | packages/chart/tests/projection/projection.semantic.test.mjs |
@@ -136,6 +138,7 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 | dom:chart.canvas2d-render | connected | `O(a + k)` worst-case | `O(a)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:chart.disconnect | connected | `O(r + u)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:chart.hit-coherence | connected | `O(n + c)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| dom:chart.motion-frame | connected | `O(a + t + k)` worst-case | `O(k)` | `O(a + t)` | `O(k)` | allowed | packages/dom/tests/chart-motion.test.mjs |
 | dom:chart.navigation-dispatch | connected | `O(a + p)` worst-case | `O(a + p)` | `O(a)` | `O(a + p)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:chart.overlay-render | connected | `O(a + t + l + k)` worst-case | `O(a + t + l + k)` | `O(a + t + l + k)` | `O(a + t + l + k)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:chart.style-update | connected | `O(a + k)` worst-case | `O(a)` | `O(1)` | `O(1)` | allowed | packages/dom/tests/chart-renderer.test.mjs, packages/dom/tests/chart-connection.test.mjs |

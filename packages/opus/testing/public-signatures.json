@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "68d2dec753f3b810c2c8a938650bdac6056b9204b47cd53d723ea18a95087010",
+  "fingerprint": "86053e8d96127523797aeaf6fb1be8e042fad6d8cf1b13695fb05f675bb74e39",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/components/chart/chart-renderer.d.ts",
-      "sha256": "6595bfe1feb2b0551135019bf2b9d8b4aba4f8706297fbe7e4793ff0be21791d"
+      "sha256": "2aa362e300b3e032f49eab1a7c738a4505dab0e5c0b020ac6640fca6206f08eb"
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
@@ -400,10 +400,6 @@
     {
       "path": "dist/components/chart/chart.messages.d.ts",
       "sha256": "21bcefe7baf4732bea2da2c6c0d08ecd8c410bb60c031f3a50a048ba53a78f32"
-    },
-    {
-      "path": "dist/components/chart/chart.motion.d.ts",
-      "sha256": "d4c880474c522f15a373769f5b9b2a3573209218abd554d168b099784a77af65"
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",

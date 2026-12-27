@@ -449,6 +449,58 @@
       }
     },
     {
+      "id": "motion.plan",
+      "inherits": "linear-v1",
+      "source": "packages/chart/src/internal/motion/motion-planner.ts",
+      "benchmarkIDs": ["VAL-044:chart-motion-plan"],
+      "specificationCeiling": "O(m + a log a + b^2)",
+      "contract": {
+        "variables": [
+          { "name": "m", "meaning": "marks, vertices and triangles of the frame on screen and of the next projection", "ceiling": "maximumRepresentatives of both projections, plus the marks of the leaving batches" },
+          { "name": "a", "meaning": "categories and ticks of the axes of both", "ceiling": "the axis and tick ceilings of the definition" },
+          { "name": "b", "meaning": "batches of both frames, which are paired by layer and part", "ceiling": "the parts of at most maxLayers layers and the bounded leaving batches" }
+        ],
+        "time": { "bound": "O(m + a log a + b^2)", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(m + a)", "output": "O(m + a)", "retained": "O(m + a)" },
+        "resources": { "allocations": "O(m + a)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "assumptions": [
+          "both projections are Chart-owned and stay unchanged",
+          "a change that keeps the generation and the axes returns the running motion without reading a mark"
+        ],
+        "ceilings": ["at most two leaving batches for each layer part, and at most the larger of eight and twice the batches of the next frame"],
+        "deterministicWork": ["one identity index for each pair of batches, built once for the length of the motion"],
+        "resourceRationale": "The motion keeps where each mark starts and ends. The host owns the clock and drops the motion when it ends.",
+        "proof": "The planner compares generations and axes first. It then pairs batches by layer and part, indexes the marks of each earlier batch once by identity, and writes one start and one end for each mark. The body and the strokes of a candle or a box are read into one row of seventeen numbers. Axis ticks are paired by value and sorted once.",
+        "adversarialWitness": "A chart whose series change on forty frames in a row, each interrupting the motion before, still draws a bounded number of leaving batches. An unchanged chart returns the same motion object.",
+        "evidence": ["packages/chart/tests/motion/motion.test.mjs", "packages/chart/tests/motion/chart-cases.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "Each mark can move, so a new target reads the emitted marks once. The source data is not read." }
+      }
+    },
+    {
+      "id": "motion.sample",
+      "inherits": "linear-v1",
+      "source": "packages/chart/src/internal/motion/frame-tween.ts",
+      "benchmarkIDs": ["VAL-044:chart-motion-frame"],
+      "specificationCeiling": "O(m + a log a)",
+      "contract": {
+        "variables": [
+          { "name": "m", "meaning": "marks, vertices and triangles that move, join or leave", "ceiling": "the marks the motion was planned with" },
+          { "name": "a", "meaning": "ticks of the axes on their way", "ceiling": "the ticks of the axes before and after" },
+          { "name": "b", "meaning": "batches of the frame", "ceiling": "the batches of the target and the bounded leaving batches" }
+        ],
+        "time": { "bound": "O(m + a log a)", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(1)", "output": "O(b + a)", "retained": "O(m + a)" },
+        "resources": { "allocations": "one object for each batch, axis and tick, and one color array for each batch whose colors change", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "assumptions": ["a frame is drawn before the next one is asked for, because both share their typed arrays"],
+        "deterministicWork": ["one interpolation for each number of a moving mark"],
+        "resourceRationale": "Typed arrays are created once for a motion, so a frame costs the same memory for one thousand and for ten thousand marks.",
+        "proof": "A frame evaluates the easing once and walks the prepared starts and ends of the marks once. Batches that do not move keep the arrays of their projection.",
+        "adversarialWitness": "Two frames of one motion over two thousand points hold the same typed arrays.",
+        "evidence": ["packages/chart/tests/motion/motion.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "Every mark on its way has another place in every frame. The source data is not read." }
+      }
+    },
+    {
       "id": "projection.clone",
       "inherits": "linear-v1",
       "source": "packages/chart/src/internal/projection/project.ts",

@@ -146,6 +146,30 @@
       }
     },
     {
+      "id": "chart.motion-frame",
+      "inherits": "linear-v1",
+      "source": "packages/dom/src/internal/chart/chart.connection.ts",
+      "benchmarkIDs": ["VAL-044:dom-chart-motion-frame"],
+      "specificationCeiling": "O(a + t + k)",
+      "contract": {
+        "variables": [
+          { "name": "a", "meaning": "visible axes", "ceiling": "Chart axis ceiling" },
+          { "name": "t", "meaning": "ticks on their way", "ceiling": "512 emitted overlay ticks per axis" },
+          { "name": "k", "meaning": "marks and vertices of the frame, with those that leave", "ceiling": "a constant multiple of the Chart projection representative ceiling" }
+        ],
+        "time": { "bound": "O(a + t + k)", "kind": "worst-case", "runtimeState": "connected" },
+        "space": { "auxiliary": "O(k)", "output": "O(a + t)", "retained": "O(k)" },
+        "resources": { "allocations": "O(a + t + k)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "assumptions": ["Native renderer bounds apply; borrowed implementations own their drawing cost", "without a motion planner no code or state of this operation is loaded"],
+        "deterministicWork": ["No projection query, page measurement, accessibility update or projection callback", "At most one animation frame waits, shared with the refresh of the chart"],
+        "resourceRationale": "The connection keeps the running motion alone and drops it when it ends, is flushed, fails or the chart disconnects.",
+        "proof": "A frame of a motion asks the planner for one picture and hands it to the renderer and the overlay. A pending change of the chart takes the frame over and reads the page once.",
+        "adversarialWitness": "Pointer moves, a second change, a failing renderer, a flush and a disconnect during a motion each leave at most one waiting frame, and the last picture is the projection itself.",
+        "evidence": ["packages/dom/tests/chart-motion.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "Every mark on its way has another place in every frame. The source data is not read." }
+      }
+    },
+    {
       "id": "chart.navigation-dispatch",
       "inherits": "linear-v1",
       "source": "packages/dom/src/internal/chart/chart.navigation.ts",

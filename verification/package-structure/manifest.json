@@ -792,6 +792,18 @@
             "projection"
           ]
         },
+        "motion": {
+          "reason": "The frames between two projections. Hosts own the clock, the reduced motion of a person and the drawing.",
+          "allows": [
+            "foundation",
+            "scale",
+            "layout-contracts",
+            "layout",
+            "definition-contracts",
+            "projection",
+            "motion"
+          ]
+        },
         "query": {
           "reason": "Projection-owned query indexes and hit testing.",
           "allows": [
@@ -862,6 +874,7 @@
             "definition-contracts",
             "definition",
             "projection",
+            "motion",
             "query",
             "view",
             "interaction",
@@ -964,6 +977,34 @@
           "role": "model-storage",
           "kind": "owner"
         },
+        "src/internal/motion/axis-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/body-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/chart-frame.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/easing.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/frame-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/mark-tween.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
+        "src/internal/motion/motion-planner.ts": {
+          "role": "motion",
+          "kind": "owner"
+        },
         "src/internal/projection/projection.input.ts": {
           "role": "projection",
           "kind": "owner"
@@ -1013,6 +1054,10 @@
           "kind": "facade"
         },
         "src/model.ts": {
+          "role": "exports",
+          "kind": "facade"
+        },
+        "src/motion.ts": {
           "role": "exports",
           "kind": "facade"
         },
@@ -3215,6 +3260,10 @@
         },
         "src/internal/chart/create.ts": {
           "role": "chart-api",
+          "kind": "owner"
+        },
+        "src/internal/chart/motion-player.ts": {
+          "role": "chart-connection",
           "kind": "owner"
         },
         "src/internal/chart/navigation-options.ts": {
