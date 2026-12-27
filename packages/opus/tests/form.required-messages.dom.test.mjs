@@ -87,8 +87,12 @@ function mount(t, render, messages) {
   t.after(() => { app.unmount(); container.remove() })
   return container
 }
-const shown = container => Object.fromEntries([...container.querySelectorAll('[data-field]')]
-  .map(field => [field.dataset.field, field.querySelector('.opus-form-field__error').textContent.trim()]))
+const eachField = (container, read) => Object.fromEntries([...container.querySelectorAll('[data-field]')]
+  .map(field => [field.dataset.field, read(field)]))
+const shown = container => eachField(container, field => field.querySelector('.opus-form-field__error').textContent.trim())
+/** What a control and its parts say about their value to assistive technology. */
+const announced = container => eachField(container, field =>
+  [...new Set([...field.querySelectorAll('[aria-invalid]')].map(part => part.getAttribute('aria-invalid')))].join())
 
 for (const [index, [language, messages]] of [['English', undefined], ['Korean', O.koMessages]].entries()) {
   test(`every empty required control explains itself in ${language}`, async t => {
@@ -98,6 +102,7 @@ for (const [index, [language, messages]] of [['English', undefined], ['Korean', 
     container.querySelector('form').requestSubmit()
     await settle()
     assert.deepEqual(shown(container), Object.fromEntries(Object.entries(controls).map(([name, [text]]) => [name, texts[text][index]])))
+    assert.deepEqual(announced(container), Object.fromEntries(Object.keys(controls).map(name => [name, 'true'])))
   })
 }
 

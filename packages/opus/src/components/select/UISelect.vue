@@ -58,6 +58,8 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   maxScan?: number
 }>(), {
   open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true, sheet: undefined,
+  // Vue turns an absent prop of this type into false, which would hide what the field says about the value.
+  ariaInvalid: undefined,
   avoidCollisions: undefined, flip: undefined, shift: undefined,
   closeOnEscape: true, closeOnInteractOutside: true, closeOnFocusLeave: true,
 })
