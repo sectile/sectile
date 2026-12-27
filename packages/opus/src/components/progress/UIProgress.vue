@@ -29,14 +29,14 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
   display: block;
   margin-block-end: var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .opus-progress__track {
   overflow: hidden;
   block-size: var(--opus-progress-height, 0.625rem);
   border-radius: var(--opus-radius-full);
-  background: var(--opus-color-accent-soft);
+  background: var(--opus-color-rail);
 }
 
 .opus-progress__fill {

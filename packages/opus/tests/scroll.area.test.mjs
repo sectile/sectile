@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { useScrollArea } from '@sectile/opus'
-import { effectScope } from 'vue'
+import { ScrollArea, useScrollArea } from '@sectile/opus'
+import { createSSRApp, effectScope, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+
+test('a scroll area that fills a panel states that it has no frame', async () => {
+  const root = async props => (await renderToString(createSSRApp({ render: () => h(ScrollArea, { label: 'Notes', ...props }) }))).match(/<div[^>]*>/)[0]
+  assert.match(await root({ framed: false }), /data-framed="false"/)
+  for (const props of [{}, { framed: true }]) assert.doesNotMatch(await root(props), /data-framed/)
+})
 
 test('scrolling to a descendant uses layout pixels in scaled and RTL scrollports', t => {
   const calls = []

@@ -33,13 +33,13 @@ defineSlots<{
 
 <style scoped>
 .opus-dashboard-navbar {
-  min-block-size: var(--opus-dashboard-navbar-height, 3.5rem);
+  min-block-size: var(--opus-dashboard-navbar-height, calc(var(--opus-control-height-sm) + 2 * var(--opus-space-sm)));
   box-sizing: border-box;
-  padding: var(--opus-space-sm) var(--opus-dashboard-bar-padding-inline, var(--opus-space-xl));
+  padding: var(--opus-space-sm) var(--opus-dashboard-bar-padding-inline, var(--opus-panel-padding));
 }
 
 .opus-dashboard-navbar__title {
-  font-weight: var(--opus-font-weight-bold);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 /* A heading passed to the title slot takes the title's type and spacing. */

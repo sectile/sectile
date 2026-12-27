@@ -1,5 +1,5 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot, type CheckboxTreeItemSlotProps } from '@sectile/vue/checkbox-tree'
-import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewItemSlotProps, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
+import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewItemSlotProps, type TreeViewRootSlotProps, type TreeViewSelectionMode } from '@sectile/vue/tree-view'
 import { computed, defineComponent, h, mergeProps, shallowRef, type Component, type VNodeChild } from 'vue'
 import { controlFlag } from '../shared/control.attributes'
 import type { FormControlProps } from '../shared/control.attributes'
@@ -28,16 +28,12 @@ type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => inf
     : Root
   : Root
 
+type InstanceOf<Root> = Root extends abstract new (...args: never[]) => (infer Instance extends { $props: object }) ? Instance : never
 /** Types the `item` slot by the nodes it is given, so it keeps the fields the application added to them. */
-type WithTreeItems<Root, State> = Root extends abstract new (...args: never[]) => infer Instance
-  ? Instance extends { $props: infer Props }
-    ? new <Item extends LabeledTreeNode = LabeledTreeNode>(props: Omit<Props, 'nodes'> & { nodes: readonly Item[] }) =>
-      Omit<Instance, '$props' | '$slots'> & {
-        $props: Omit<Props, 'nodes'> & { nodes: readonly Item[] }
-        $slots: { item?(state: TreeItemSlotProps<Item> & State): VNodeChild }
-      }
-    : Root
-  : Root
+type WithTreeItems<Instance extends { $props: object }, Item extends LabeledTreeNode, State> = Omit<Instance, '$props' | '$slots'> & {
+  $props: Omit<Instance['$props'], 'nodes'> & { nodes: readonly Item[] }
+  $slots: { item?(state: TreeItemSlotProps<Item> & State): VNodeChild }
+}
 
 function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeViewRoot>(
   name: string,
@@ -96,12 +92,14 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
   }) as unknown as LabeledTreeRoot<Root>
 }
 
+type CheckboxTreeInstance<Item extends LabeledTreeNode> =
+  WithTreeItems<InstanceOf<LabeledTreeRoot<typeof CheckboxTreeRoot>>, Item, Pick<CheckboxTreeItemSlotProps, 'checked'>>
 export const CheckboxTreeComposition = createTreeChoice('UICheckboxTree', CheckboxTreeRoot, {
   item: CheckboxTreeItem,
   group: UICheckboxTreeGroup,
   disclosure: CheckboxTreeDisclosure,
   beforeLabel: () => h(UICheckboxBox),
-}) as unknown as WithTreeItems<LabeledTreeRoot<typeof CheckboxTreeRoot>, Pick<CheckboxTreeItemSlotProps, 'checked'>>
+}) as unknown as new <Item extends LabeledTreeNode = LabeledTreeNode>(props: CheckboxTreeInstance<Item>['$props']) => CheckboxTreeInstance<Item>
 
 const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoice('UITreeView', TreeViewRoot, {
   item: TreeViewItem,
@@ -109,5 +107,8 @@ const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoi
   disclosure: TreeViewDisclosure,
 })
 const treeViewPolicyProps = { eligible: true } as const
+// The selection mode decides the type of the value: one value or null, or a list.
+type TreeViewInstance<Item extends LabeledTreeNode, Mode extends TreeViewSelectionMode> = WithTreeItems<
+  InstanceOf<WithPolicyProps<LabeledTreeRoot<typeof TreeViewRoot<Mode>>, typeof treeViewPolicyProps>>, Item, Pick<TreeViewItemSlotProps, 'selected'>>
 export const UITreeView = withPolicyProps(TreeViewComposition, treeViewPolicyProps, ['element', 'focus']) as unknown as
-  WithTreeItems<WithPolicyProps<typeof TreeViewComposition, typeof treeViewPolicyProps>, Pick<TreeViewItemSlotProps, 'selected'>>
+  new <Item extends LabeledTreeNode = LabeledTreeNode, Mode extends TreeViewSelectionMode = 'single'>(props: TreeViewInstance<Item, Mode>['$props']) => TreeViewInstance<Item, Mode>

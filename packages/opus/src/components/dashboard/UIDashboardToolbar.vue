@@ -19,9 +19,9 @@ defineProps<{ label?: string }>()
 
 <style scoped>
 .opus-dashboard-toolbar {
-  padding: var(--opus-space-sm) var(--opus-dashboard-bar-padding-inline, var(--opus-space-xl));
+  padding: var(--opus-space-sm) var(--opus-dashboard-bar-padding-inline, var(--opus-panel-padding));
   border-block-start: 1px solid var(--opus-color-divider);
-  background: var(--opus-dashboard-toolbar-background, var(--opus-color-surface-muted));
+  background: var(--opus-dashboard-toolbar-background, transparent);
 }
 
 .opus-dashboard-toolbar__controls {

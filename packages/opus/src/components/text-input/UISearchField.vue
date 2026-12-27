@@ -4,7 +4,7 @@ import { SearchField, type SearchFieldProps, type SearchFieldSearchDetails } fro
 import { useTemplateRef, type Component } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
 import UISpinner from '../progress/UISpinner.vue'
-import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { provideNativeTextMessages, textElementIn, useFieldText } from './text-field.composition'
@@ -56,9 +56,8 @@ defineExpose<ClearableInputFieldExpose>({
 })
 
 function fieldBindings(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, ...inputAttrs } = attrs
   return {
-    ...inputAttrs,
+    ...innerAttrs(attrs),
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, disabled, readonly, required }),
     'onUpdate:modelValue': (next: string) => emit('update:modelValue', next),

@@ -6,7 +6,7 @@ import {
 } from '@sectile/vue/password-field'
 import { useTemplateRef, type Component } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
-import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useFormFieldLabel } from '../shared/field-label'
 import { useMessages } from '../shared/opus.messages'
@@ -57,9 +57,8 @@ defineExpose<InputFieldExpose>({
 })
 
 function inputBindings(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, ...inputAttrs } = attrs
   return {
-    ...inputAttrs,
+    ...innerAttrs(attrs),
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, required }),
     // The browser's own reveal control in Edge would sit next to the toggle.

@@ -61,11 +61,11 @@ const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => 
 
 .opus-ruler[data-orientation="horizontal"] {
   inline-size: 100%;
-  min-block-size: var(--opus-ruler-size, 1.5rem);
+  min-block-size: var(--opus-ruler-size, var(--opus-control-height-xs));
 }
 
 .opus-ruler[data-orientation="vertical"] {
-  inline-size: var(--opus-ruler-size, 1.5rem);
+  inline-size: var(--opus-ruler-size, var(--opus-control-height-xs));
   aspect-ratio: 1 / 8;
 }
 

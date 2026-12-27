@@ -36,7 +36,7 @@ const field = useNativeInputFormControl(input, {
 .opus-grid-editor {
   border: 0;
   border-radius: var(--opus-radius-sm);
-  background: var(--opus-input-state-surface, var(--opus-color-surface));
+  background: var(--opus-input-state-surface, var(--opus-color-raised));
   color: var(--opus-input-state-ink, var(--opus-color-text));
   font: inherit;
 }

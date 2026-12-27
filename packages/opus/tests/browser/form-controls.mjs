@@ -35,6 +35,7 @@ export const controls = {
   'checkbox': [Checkbox],
   'switch': [Switch],
   'radio-group': [RadioGroup, { options }],
+  'radio-group-segmented': [RadioGroup, { options, variant: 'segmented' }],
   'rating': [Rating, { options }],
   'listbox': [Listbox, { options }],
   'listbox-multiple': [Listbox, { options, selectionMode: 'multiple' }],

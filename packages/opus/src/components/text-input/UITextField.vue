@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Value extends string | number = string">
 import { TextField, type TextFieldProps } from '@sectile/vue/text'
 import { computed, useTemplateRef, type Component } from 'vue'
-import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ClearableProps } from '../clear/clearable'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { provideNativeTextMessages, textElementIn, useFieldText } from './text-field.composition'
@@ -53,9 +53,8 @@ const growth = computed(() => fieldProps.multiline && maxRows !== undefined
   ? { '--opus-text-rows': rows ?? 2, '--opus-text-max-rows': Math.max(maxRows, rows ?? 2) } : undefined)
 
 function inputBindings(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, ...inputAttrs } = attrs
   return {
-    ...inputAttrs,
+    ...innerAttrs(attrs),
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
     ...(fieldProps.multiline && maxRows !== undefined ? { 'data-opus-text-grows': '' } : {}),

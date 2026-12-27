@@ -118,7 +118,7 @@ async function run(id: string) {
   .opus-tabular-export__outcome {
     min-inline-size: 0;
     color: var(--opus-color-text-muted);
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
     overflow-wrap: anywhere;
   }
 

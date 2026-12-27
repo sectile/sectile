@@ -13,7 +13,7 @@ defineTheme({
     },
     radius: { sm: '0.25rem', '2xs': '1px', panel: '1rem' },
     space: { md: '0.625rem' },
-    fontSize: { bodySm: '0.8rem' },
+    fontSize: { caption: '0.8rem', title: '1.125rem' },
     control: { height: { sm: '2rem' } },
   },
 })
@@ -38,8 +38,11 @@ defineTheme({ tokens: { color: '#fff' } })
 defineTheme({ tokens: { radius: { sm: '#fff' } } })
 // @ts-expect-error a color token rejects a color name
 defineTheme({ tokens: { color: { accent: 'red' } } })
+defineTheme({ tokens: { motion: { fast: '0s', standard: '180ms', easeOut: 'linear', easeSpring: 'cubic-bezier(0.2, 0.8, 0.2, 1)' } } })
+// @ts-expect-error a time token rejects a length
+defineTheme({ tokens: { motion: { fast: '1px' } } })
 // @ts-expect-error a token without a theme path
-defineTheme({ tokens: { motion: { fast: '1ms' } } })
+defineTheme({ tokens: { layer: { floating: '1' } } })
 // @ts-expect-error an unknown color scheme
 defineTheme({ colorScheme: 'auto' })
 

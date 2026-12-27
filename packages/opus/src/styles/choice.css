@@ -1,7 +1,15 @@
+.opus-choice, :where([data-scope="checkbox-group"][data-part="item"]) {
+  /* A box and a ring are as large as the icon of the control and their border. A mark can be higher than a line. */
+  --opus-choice-mark-size: calc(var(--opus-control-size-icon) + 2px);
+
+  padding-block: max(0px, calc((var(--opus-control-size-height) - max(1.5 * var(--opus-control-size-font), var(--opus-choice-mark-size))) / 2 - 1px));
+}
+
 .opus-choice {
   display: flex;
   box-sizing: border-box;
   align-items: center;
+  justify-content: start;
   gap: var(--opus-space-sm);
   inline-size: fit-content;
   max-inline-size: 100%;
@@ -17,28 +25,48 @@
   cursor: var(--opus-input-state-cursor, pointer);
 }
 
-.opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
-  inline-size: 100%;
-  border-color: var(--opus-color-divider);
-  background: var(--opus-color-surface);
-}
-
-@media (hover: hover) {
-  .opus-choice:enabled:hover:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) {
-    background: var(--opus-color-surface-hover);
-  }
-}
-
-.opus-choice[data-variant="card"]:where([role="radio"], [role="switch"])[aria-checked="true"]:not(:where(
-  :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
-)) {
-  border-color: var(--opus-color-accent-line);
-  background: var(--opus-color-accent-soft);
-}
-
 .opus-choice:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
+}
+
+/* Without a frame a choice starts at its mark or its text, in line with the fields and the text around it. The pointer
+   answers on the mark, and the focus ring stands outside. */
+:is(.opus-choice:not([data-variant="card"]), [data-scope="checkbox-group"][data-part="item"]) {
+  padding-inline: 0;
+  border-inline-width: 0;
+
+  &:focus-visible { outline-offset: var(--opus-space-2xs); }
+
+  &:active:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) { --opus-choice-mark-fill: var(--opus-color-raised-active); }
+
+  @media (hover: hover) {
+    &:hover:not(:active, :--opus-feedback-suppressed, [aria-readonly="true"] *) { --opus-choice-mark-fill: var(--opus-color-raised-hover); }
+  }
+}
+
+.opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
+  inline-size: 100%;
+  border-color: var(--opus-color-border);
+  background: var(--opus-color-raised);
+  box-shadow: var(--opus-shadow-raised);
+}
+
+@media (hover: hover) {
+  .opus-choice[data-variant="card"]:enabled:hover:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) {
+    background: var(--opus-color-raised-hover);
+  }
+}
+
+.opus-choice[data-variant="card"]:enabled:active:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) {
+  background: var(--opus-color-raised-active);
+}
+
+.opus-choice[data-variant="card"][role="radio"][aria-checked="true"]:not(:where(
+  :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
+)) {
+  border-color: var(--opus-color-accent-line);
+  background: color-mix(in srgb, var(--opus-color-accent) 4%, var(--opus-color-raised));
 }
 
 .opus-choice__mark {
@@ -59,7 +87,7 @@
 }
 
 .opus-choice__label {
-  font-weight: var(--opus-font-weight-semibold);
+  font-weight: var(--opus-font-weight-medium);
 }
 
 .opus-choice__description {
@@ -68,25 +96,18 @@
 }
 
 :where([data-scope="checkbox-group"][data-part="root"]) {
+  --opus-preferred-width: 14rem;
+
   box-sizing: border-box;
-  display: grid;
-  gap: var(--opus-space-2xs);
-  inline-size: min(var(--opus-available-inline-size), 14rem);
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  contain: inline-size;
-  contain-intrinsic-inline-size: calc(14rem - 2 * (var(--opus-space-xs) + 1px));
+  row-gap: var(--opus-space-2xs);
   margin: 0;
-  padding: var(--opus-space-xs);
-  border: 1px solid var(--opus-refused-line, var(--opus-color-border));
-  border-radius: var(--opus-radius-md);
-  background-color: var(--opus-color-surface);
+  padding: 0;
+  border: 0;
 
   > legend {
-    margin-inline-start: var(--opus-space-xs);
-    padding-inline: var(--opus-space-xs);
-    font-size: var(--opus-font-size-body-sm);
-    font-weight: var(--opus-font-weight-semibold);
+    padding: 0;
+    font-size: var(--opus-font-size-body);
+    font-weight: var(--opus-font-weight-medium);
   }
 }
 
@@ -98,29 +119,50 @@
   gap: var(--opus-space-sm);
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-xs) var(--opus-space-sm);
   border: 0;
-  border-radius: var(--opus-radius-sm);
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
   color: var(--opus-color-text);
   font-size: var(--opus-control-size-font);
+  font-weight: var(--opus-font-weight-medium);
   text-align: start;
   cursor: var(--opus-input-state-cursor, pointer);
+}
 
-  @media (hover: hover) {
-    &:hover:not(:--opus-feedback-suppressed) {
-      background: var(--opus-color-surface-hover);
+/* The choices of a table's popup are the rows of it, as those of a menu: they fill the width, which their texts set, and the
+   whole row answers the pointer. */
+:is(.opus-tabular-filter-popover, .opus-tabular-visibility-popover) :is(
+  .opus-radio-group > .opus-radio-group__options[aria-orientation="vertical"], [data-scope="checkbox-group"][data-part="root"]
+) {
+  --opus-preferred-width: 0px;
+
+  inline-size: 100%;
+
+  > :is(.opus-choice, [data-scope="checkbox-group"][data-part="item"]) {
+    contain: none;
+    inline-size: 100%;
+    padding-inline: var(--opus-space-sm) var(--opus-space-lg);
+    border-radius: var(--opus-radius-sm);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+
+    &:focus-visible { outline-offset: var(--opus-focus-ring-offset); }
+
+    &:not([aria-disabled="true"], [aria-readonly="true"], :disabled, [aria-readonly="true"] *) {
+      &[aria-checked="true"] { background: var(--opus-color-selected); }
+      &:active:not(:--opus-feedback-suppressed) { background: var(--opus-color-surface-active); }
+
+      @media (hover: hover) {
+        &:hover:not(:active, :--opus-feedback-suppressed) { background: var(--opus-color-surface-hover); }
+      }
     }
   }
+}
 
-  &:active:not(:--opus-feedback-suppressed) {
-    background: var(--opus-color-surface-active);
-  }
-
-  > :where([data-part="indicator"]:not([hidden])) {
-    display: flex;
-    flex: none;
-  }
+/* A box in a line of text would take the height of that line. */
+:where(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"]) > :where([data-part="indicator"]:not([hidden])) {
+  display: flex;
+  flex: none;
 }
 
 :is(.opus-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
@@ -132,9 +174,13 @@
 :is(.opus-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
   [aria-readonly="true"], [aria-readonly="true"] *
 ):where(:not(:disabled, [aria-disabled="true"], [aria-disabled="true"] *)) {
-  background: var(--opus-input-state-surface);
+  /* Only a card has a ground. Without a frame the mark alone shows the state. */
+  --opus-choice-mark-fill: var(--opus-input-state-surface);
+
   color: var(--opus-input-state-ink, var(--opus-color-text));
   cursor: var(--opus-input-state-cursor);
+
+  &:where([data-variant="card"]) { background: var(--opus-input-state-surface); }
 }
 
 :where([data-scope="checkbox-tree"][data-part="disclosure"]:enabled:not([aria-disabled="true"])) {

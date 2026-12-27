@@ -74,7 +74,7 @@ const { valueKind = 'other' } = defineProps<{
 }
 
 .opus-tabular-column-action__priority {
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }

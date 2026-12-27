@@ -49,7 +49,7 @@ test('local data renders sort, filter and menu actions on each header and projec
     }),
   }))
   assert.match(html, /data-opus-tabular-lines="grid"/)
-  assert.match(html, /data-opus-tabular-density="compact"/)
+  assert.match(html, /<div[^>]*data-part="root"[^>]*data-opus-density="compact"|data-opus-density="compact"[^>]*data-part="root"/)
   assert.match(html, /data-opus-tabular-striped/)
   assert.match(html, /data-opus-tabular-framed="false"/)
   assert.match(html, /aria-label="Sort by Name"/)
@@ -62,7 +62,7 @@ test('local data renders sort, filter and menu actions on each header and projec
 
 test('the layout attributes stay off the root at their defaults', async () => {
   const html = await renderToString(createSSRApp({ render: () => h(DataTable, { data, label: 'People' }) }))
-  assert.doesNotMatch(html, /data-opus-tabular-(lines|density|striped|framed)/)
+  assert.doesNotMatch(html, /data-opus-(tabular-(lines|striped|framed)|density)/)
 })
 
 test('a single selection draws radios and a multiple selection draws checkboxes, in a table and in a grid', async () => {
@@ -152,7 +152,7 @@ test('the export menu renders a trigger and the copy button renders its live reg
 /** The Opus attributes of each element of a part, in document order, as `name=value` lists. */
 function presentation(html, part) {
   return Array.from(html.matchAll(new RegExp(`<[a-z]+ [^>]*data-part="${part}"[^>]*>`, 'g')), ([tag]) =>
-    Array.from(tag.matchAll(/(data-opus-(?:tabular-[a-z]+|tree-column))(?:="([^"]*)")?/g), ([, name, value]) => `${name}=${value ?? ''}`))
+    Array.from(tag.matchAll(/(data-opus-(?:tabular-[a-z]+|tree-column|density))(?:="([^"]*)")?/g), ([, name, value]) => `${name}=${value ?? ''}`))
 }
 
 const vueSuites = {
@@ -190,7 +190,7 @@ for (const [name, use, create] of [
     assert.deepEqual(presentation(html, 'column-header'), expected)
     assert.deepEqual(presentation(html, 'cell'), expected)
     assert.deepEqual(presentation(html, 'root')[0]?.sort(), [
-      'data-opus-tabular-density=compact', 'data-opus-tabular-framed=false', 'data-opus-tabular-lines=grid', 'data-opus-tabular-overflow=wrap', 'data-opus-tabular-striped=',
+      'data-opus-density=compact', 'data-opus-tabular-framed=false', 'data-opus-tabular-lines=grid', 'data-opus-tabular-overflow=wrap', 'data-opus-tabular-striped=',
     ])
     assert.doesNotMatch(html, / (lines|framed|density|striped|overflow)=/, 'the root props do not reach the element as attributes of their own')
   })

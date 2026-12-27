@@ -31,7 +31,8 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disa
   label?: string
   hint?: string
   pickerLabel?: string
-  variant?: 'compact' | 'card'
+  /** `field` is one line with the height of the other controls, `card` an area to drop files on. */
+  variant?: 'field' | 'card'
   preview?: boolean
   size?: ControlSize
   accept?: string
@@ -41,7 +42,7 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disa
   maxTotalSize?: number
   maxAcceptCodeUnits?: number
   maxMetadataCodeUnits?: number
-}>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: 'compact', size: 'md', clearable: true })
+}>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: 'field', size: 'md', clearable: true })
 
 const emit = defineEmits<FileInputEvents>()
 
@@ -126,7 +127,7 @@ function hideLeavingSection(element: Element) {
 
 /** One field in a line picks the files. It holds the one file, or the number of several, which the list below names. */
 function hasField() {
-  return props.variant === 'compact' && !slots.picker
+  return props.variant === 'field' && !slots.picker
 }
 
 function hasPicker(state: FileInputSlotProps) {

@@ -82,7 +82,7 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   contain: inline-size;
-  contain-intrinsic-inline-size: calc(var(--opus-temporal-frame-width) - 2 * var(--opus-inset-distance));
+  contain-intrinsic-inline-size: calc(min(var(--opus-temporal-frame-width), 100cqi) - 2 * var(--opus-inset-distance));
 
   > :not([hidden], [data-opus-overlay-positioner], output) { grid-row: 1; }
 
@@ -364,7 +364,7 @@
 
       > .opus-time-picker-column__viewport.opus-scroll-fade {
         inline-size: 100%;
-        font-size: var(--opus-font-size-lg);
+        font-size: var(--opus-font-size-title);
       }
     }
   }
@@ -382,7 +382,7 @@
   padding-block-start: var(--opus-space-md);
 
   strong {
-    font-weight: var(--opus-font-weight-semibold);
+    font-weight: var(--opus-font-weight-medium);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -429,9 +429,9 @@
 }
 
 .opus-time-picker-column {
-  --opus-own-frame-radius: var(--opus-radius-sm);
+  --opus-own-frame-radius: var(--opus-radius-lg);
   --opus-time-picker-list-height: min(10rem, 42dvh);
-  --opus-time-picker-option-block-size: 2rem;
+  --opus-time-picker-option-block-size: var(--opus-control-height-sm);
   /* The widest value an option shows, in the option font. */
   --opus-time-picker-value-inline-size: 2ch;
 
@@ -462,7 +462,7 @@
        column wraps the options, so the value sits evenly inset. The units resolve in the option font. */
     inline-size: calc(var(--opus-time-picker-value-inline-size) + var(--opus-time-picker-option-block-size) - 1cap);
     min-block-size: 0;
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
     font-weight: var(--opus-font-weight-medium);
   }
 
@@ -511,10 +511,10 @@
 
 .opus-time-picker-column__label {
   display: grid;
-  min-block-size: 1.5rem;
+  min-block-size: var(--opus-control-height-xs);
   place-items: center;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   line-height: 1.2;
   text-align: center;
 }

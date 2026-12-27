@@ -199,9 +199,9 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
   align-items: center;
   gap: var(--opus-space-sm);
   padding: var(--opus-space-xs) var(--opus-space-sm);
-  border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-radius-md);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-raised);
   color: var(--opus-color-text);
   box-shadow: var(--opus-shadow-elevated);
 }

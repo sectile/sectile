@@ -7,7 +7,7 @@ import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
-import { definedProps, useInputState } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { provideOverlaySheet } from '../overlay/overlay-sheet'
@@ -161,7 +161,7 @@ provide(selectKey, {
 </script>
 
 <template>
-  <div class="opus-select">
+  <div class="opus-select" :class="$attrs.class" :style="$attrs.style">
     <SelectRoot
       ref="root"
       v-slot="state"
@@ -185,7 +185,7 @@ provide(selectKey, {
       @update:model-value="selection.set"
       @update:highlighted-value="emit('update:highlightedValue', $event)"
     >
-      <UISelectTrigger v-bind="$attrs" :variant="variant">
+      <UISelectTrigger v-bind="innerAttrs($attrs)" :variant="variant">
         <template v-if="$slots['value']" #value="state">
           <slot name="value" :value="state.value" :option="(state.option as Option | undefined)" />
         </template>

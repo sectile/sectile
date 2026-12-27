@@ -54,7 +54,7 @@ function imageAttrs(attrs: Record<string, unknown>) {
   display: inline-grid;
   overflow: hidden;
   max-inline-size: 100%;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   background: var(--opus-color-surface-muted);
 }
 

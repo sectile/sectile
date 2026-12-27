@@ -34,7 +34,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
   children(parent: ID | null): readonly ID[]
   isBranch?(id: ID): boolean
   beforeLabel?(id: ID): VNodeChild
-  afterLabel?(id: ID): VNodeChild
+  afterLabel?(id: ID, state: TreeViewItemSlotProps): VNodeChild
 }, parent: ID | null = null): VNode[] {
   return options.children(parent).flatMap(id => {
     const label = options.label(id)
@@ -48,7 +48,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
       options.beforeLabel?.(id),
       branch && icon && h(UIItemIcon, { icon }),
       options.renderLabel?.(id, label, state) ?? label,
-      options.afterLabel?.(id),
+      options.afterLabel?.(id, state),
     ] })
     if (!branch) return [row]
     return [row, h(options.group, { key: `group:${id}`, for: id, unmountOnExit: options.unmountOnExit },

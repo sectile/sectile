@@ -26,7 +26,8 @@
   [data-scope="tags-input"][data-part="item"],
   :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"],
     [data-scope="combobox"], [data-scope="listbox"], [data-scope="cascade-select"], [data-scope="cascade-list"],
-    [data-scope="checkbox-group"], [data-scope="toggle-group"])[data-part="item"],
+    [data-scope="checkbox-group"])[data-part="item"],
+  [data-opus-segment],
   [data-scope="context-menu"][data-part="trigger"],
   [data-scope="toolbar"][data-part="item"],
   .opus-stepper__step,
@@ -52,23 +53,19 @@
 }
 
 :where([data-scope="window-splitter"][data-part="handle"]) {
-  --opus-icon-size: 0.875rem;
+  --opus-icon-size: var(--opus-icon-size-sm);
 }
 
 :where(.opus-button__content, .opus-input__slot) {
   --opus-icon-size: var(--opus-control-size-icon);
 }
 
-:where([data-scope="toast"][data-part="close"]) {
-  --opus-icon-size: 1rem;
+:where([data-scope="toast"][data-part="close"], .opus-reorder-blocked, [data-scope="toast"][data-part="root"]) {
+  --opus-icon-size: var(--opus-icon-size-md);
 }
 
 :where(.opus-image__fallback) {
-  --opus-icon-size: 1.5rem;
-}
-
-:where(.opus-reorder-blocked, [data-scope="toast"][data-part="root"]) {
-  --opus-icon-size: 1.125rem;
+  --opus-icon-size: calc(var(--opus-icon-size-lg) + var(--opus-space-xs));
 }
 
 :where(.opus-select-item__indicator, :where([data-scope="select"], [data-scope="listbox"])[data-part="item-indicator"]) {
@@ -91,10 +88,10 @@
 
 .opus-opening-trigger:has(.opus-inset-icon) {
   --opus-icon-frame-size: calc(var(--opus-control-size-height) -
-    2 * (var(--opus-frame-padding) + var(--opus-opening-trigger-border, var(--opus-frame-border-width))));
+    2 * (var(--opus-control-size-inset) + var(--opus-opening-trigger-border, var(--opus-frame-border-width))));
 
-  padding-block: var(--opus-frame-padding);
-  padding-inline-end: var(--opus-frame-padding);
+  padding-block: var(--opus-control-size-inset);
+  padding-inline-end: var(--opus-control-size-inset);
 }
 
 .opus-opening-trigger .opus-button__icon:has(> .opus-inset-icon) {
@@ -110,6 +107,6 @@
 :where(.opus-popup-trigger, .opus-tree-select-field, .opus-clearable-control--trigger) {
   --opus-icon-frame-glyph: var(--opus-control-size-icon);
   --opus-field-end-inset: var(--opus-inset-distance);
-  --opus-field-icon-gap: var(--opus-frame-padding);
+  --opus-field-icon-gap: var(--opus-control-size-inset);
   --opus-field-secondary-icon-inset: calc(var(--opus-field-end-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
 }

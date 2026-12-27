@@ -1,14 +1,14 @@
 :where([data-scope="window-splitter"][data-part="root"]) {
   --opus-split-ratio: var(--sectile-window-splitter-percentage, 50%);
-  --opus-split-hit-size: 1.5rem;
+  --opus-split-hit-size: var(--opus-control-height-xs);
 
   display: grid;
   grid-template-columns: minmax(0, var(--opus-split-ratio)) minmax(0, 1fr);
   align-items: stretch;
   min-inline-size: 0;
   overflow: clip;
-  border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-radius-md);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
   background: var(--opus-color-surface);
 }
 

@@ -1,5 +1,6 @@
 import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
 import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/form-boundary'
+import { templateScope } from '@sectile/vue/primitive'
 import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell, DatePickerMonthList,
   DatePickerClose, DatePickerOverlay, DatePickerPortal,
@@ -120,11 +121,12 @@ export type CalendarFormComponent<Root, Extra = object> = Root extends abstract 
     : Root
   : Root
 
-// A picker root renders no element, so what a caller sets on the component goes to the element it draws.
+// A picker root renders no element, so what a caller sets on the component goes to the element it draws, with the scope of
+// the caller's styles.
 const isElementAttribute = (key: string) => key === 'class' || key === 'style' || key.startsWith('data-') || key.startsWith('aria-')
 
 function elementAttributes(attrs: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(attrs).filter(([key]) => isElementAttribute(key)))
+  return { ...Object.fromEntries(Object.entries(attrs).filter(([key]) => isElementAttribute(key))), ...templateScope() }
 }
 
 function selectedDate(value: Value | undefined): DateValue | undefined {

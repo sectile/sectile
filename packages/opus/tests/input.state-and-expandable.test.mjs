@@ -96,14 +96,14 @@ test('read-only file controls keep names and focus while disabled actions cannot
 
 test('single-file clear buttons use the supplied accessible name in both layouts', async () => {
   const file = new File(['memo'], 'memo.txt')
-  for (const variant of ['compact', 'card']) {
+  for (const variant of ['field', 'card']) {
     const html = await render(FileInput, { variant, defaultValue: [file], clearLabel: '첨부 지우기' })
     const clearButton = renderedElements(html).find(({ tag, attrs }) => tag === 'button' && attrs.get('aria-label') === '첨부 지우기')
     assert.ok(clearButton, `The ${variant} layout uses clearLabel on its clear button`)
   }
 })
 
-test('a compact file input draws the same field for one file and for several', async () => {
+test('a file input draws the same field for one file and for several', async () => {
   const files = ['a.txt', 'b.txt'].map(name => new File([name], name))
   /** The elements of the field, without the icons and the text of the value, which differ. */
   const field = async (props) => {
@@ -122,7 +122,7 @@ test('a compact file input draws the same field for one file and for several', a
 test('several files are cleared in the picker, which a read-only card replaces with their number', async () => {
   const files = ['a.txt', 'b.txt'].map(name => new File([name], name))
   const within = (element, name) => !!element && (element.attrs.get('class')?.split(' ').includes(name) || within(element.parent, name))
-  for (const [variant, frame] of [['compact', 'opus-file-row'], ['card', 'opus-file-input__card']]) {
+  for (const [variant, frame] of [['field', 'opus-file-row'],['card', 'opus-file-input__card']]) {
     const elements = renderedElements(await render(FileInput, { variant, multiple: true, defaultValue: files, clearLabel: '첨부 지우기' }))
     const named = elements.filter(({ attrs }) => attrs.get('aria-label') === '첨부 지우기')
     assert.equal(named.length, 1, `One button of the ${variant} layout has the label for all files`)

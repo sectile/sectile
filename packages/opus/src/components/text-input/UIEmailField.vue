@@ -2,7 +2,7 @@
 import { EmailField, type EmailFieldIssue, type EmailFieldProps } from '@sectile/vue/email-field'
 import { useTemplateRef, type Component } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
-import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { textElementIn, useFieldText, useIssueMessages } from './text-field.composition'
 import type { ClearableInputFieldExpose } from './text-input.contracts'
@@ -48,11 +48,10 @@ defineExpose<ClearableInputFieldExpose>({
 })
 
 function fieldBindings(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, ...inputAttrs } = attrs
   return {
     // An email address is left-to-right text, also in a right-to-left page.
     dir: 'ltr',
-    ...inputAttrs,
+    ...innerAttrs(attrs),
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, disabled, readonly, required }),
     'messages': messages.value,

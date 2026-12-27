@@ -51,7 +51,7 @@ test('a timer shows the days of a longer time in the locale of the app', async (
 test('inactive panel bodies stay mounted by default and opt out with unmount-on-exit', async () => {
   const items = ['active', 'inactive']
   const panels = [
-    [Accordion, { items, defaultValue: ['active'] }, { panel: ({ item }) => `body:${item.value}` }],
+    [Accordion, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
     [Tabs, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
     [UIStepper, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
     [Carousel, { slides: items, defaultValue: 'active' }, { slide: ({ slide }) => `body:${slide.id}` }],

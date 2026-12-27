@@ -16,6 +16,7 @@ The stylesheet supports Chrome and Edge 111, Firefox 114, and Safari and iOS 16.
 - **Ready to use**: styled components on top of Sectile's accessible behavior.
 - **Themes from one color**: `createTheme('#f5c518')` gives a theme whose text is readable in light and dark. Other values, such as a surface or a radius, go in its second argument.
 - **Design tokens**: `--opus-*` properties, `opus-*` classes, and custom themes with `defineTheme`, which derives hover, soft and selected colors from a base color and ships light, dark and system schemes.
+- **Three densities**: `compact` for a tool that a person works in all day, `comfortable` by default, and `spacious` for a page to read or to buy from. A theme sets the heights, the spaces, the corners and the text sizes together, and a nested theme sets them for one area.
 - **Icons**: replace the icons Opus draws, by purpose, with `AppProvider`'s `icons`.
 - **Framework integrations**: a Nuxt module, a Vite plugin, and Vue plugins.
 - **Localization**: English by default, with a Korean locale included.
@@ -54,7 +55,7 @@ the module name of a `VueComponentRegistration` augmentation, to `@sectile/opus/
 
 | Area | Entries |
 | --- | --- |
-| Actions and display | `button`, `badge`, `card`, `image`, `lightbox`, `progress`, `status-bar` |
+| Actions and display | `button`, `kbd`, `badge`, `avatar`, `card`, `image`, `lightbox`, `progress`, `status-bar` |
 | Input | `form`, `text-input`, `select`, `selection`, `slider`, `tags-input`, `color-picker`, `file`, `temporal` |
 | Data | `collection`, `hierarchical`, `reorder`, `tabular`, `chart`, `description-list`, `virtual` |
 | Navigation and overlays | `navigation`, `menu`, `overlay`, `disclosure` |

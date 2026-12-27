@@ -2,10 +2,11 @@
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from '@sectile/vue/radio-group'
 import { computed, useId } from 'vue'
 import { provideRequiredMessage } from '../form/required-message'
-import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useSelectionOptions, type SelectionOption } from './selection-options'
 import UIItemIcon from '../shared/UIItemIcon.vue'
-import { choiceRecipe, type ControlSize } from '../shared/control.style'
+import { choiceRecipe, controlRecipe, type ControlSize } from '../shared/control.style'
+import { UISelectionThumb } from './selection-thumb'
 
 export interface RadioGroupOption extends SelectionOption {}
 
@@ -16,7 +17,7 @@ const {
   options,
   size,
   variant = 'plain',
-  orientation = 'vertical',
+  orientation,
   disabled = undefined,
   readonly = undefined,
   required = undefined,
@@ -25,68 +26,84 @@ const {
   label?: string
   options: readonly RadioGroupOption[]
   size?: ControlSize
-  variant?: 'plain' | 'card'
+  /** `segmented` puts a few short choices side by side in one frame, without their descriptions. */
+  variant?: 'plain' | 'card' | 'segmented'
+  /** Segments stand side by side, and other choices under each other. */
   orientation?: 'horizontal' | 'vertical'
-  modelValue?: string
-  defaultValue?: string
+  modelValue?: string | null
+  defaultValue?: string | null
   disabled?: boolean
   readonly?: boolean
 }>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 defineSlots<{
   label?(): unknown
   'option-label'?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown
 }>()
 const id = useId()
 provideRequiredMessage(messages => messages.requiredChoice)
-const recipe = computed(() => choiceRecipe({ appearance: variant, size }))
+const recipe = computed(() => choiceRecipe({ appearance: variant === 'card' ? 'card' : 'plain', size }))
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 const { values, disabledValues } = useSelectionOptions(() => options)
 </script>
 
 <template>
-  <div class="opus-radio-group">
+  <div class="opus-radio-group" :class="$attrs.class" :style="$attrs.style">
     <span v-if="label || $slots['label']" :id="`${id}-label`" class="opus-radio-group__label"><slot name="label">{{ label }}</slot></span>
     <RadioGroupRoot
       v-bind="definedProps({
-        ...$attrs,
+        ...innerAttrs($attrs),
         ...controlProps,
         disabled,
         readonly,
         required: state.required.value && state.editable.value,
         'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots['label'] ? `${id}-label` : undefined),
+        ...(variant === 'segmented' ? controlRecipe({ size }).root : {}),
       })"
-      class="opus-radio-group__options"
+      :class="variant === 'segmented' ? 'opus-segmented' : 'opus-radio-group__options'"
       :items="values"
       :disabled-items="disabledValues"
-      :orientation="orientation"
+      :orientation="orientation ?? (variant === 'segmented' ? 'horizontal' : 'vertical')"
       @update:model-value="emit('update:modelValue', $event)"
+      v-slot="{ value }"
     >
-      <RadioGroupItem
-        v-for="(option, index) in options"
-        :key="option.value"
-        v-bind="recipe.root"
-        :value="option.value"
-        :aria-labelledby="`${id}-${index}-label`"
-        :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
-        v-slot="state"
-      >
-        <span class="opus-radio-group__ring" aria-hidden="true">
-          <span v-bind="recipe.mark" class="opus-radio-group__dot" />
-        </span>
-        <UIItemIcon v-if="option.icon" :icon="option.icon" />
-        <span class="opus-choice__copy">
-          <span :id="`${id}-${index}-label`" class="opus-choice__label">
-            <slot name="option-label" v-bind="state" :option="option">{{ option.label }}</slot>
+      <template v-if="variant === 'segmented'">
+        <RadioGroupItem v-for="option in options" :key="option.value" :value="option.value" :data-opus-segment="option.value" v-slot="state">
+          <span class="opus-segmented-label">
+            <UIItemIcon v-if="option.icon" :icon="option.icon" />
+            <span><slot name="option-label" v-bind="state" :option="option">{{ option.label }}</slot></span>
           </span>
-          <span
-            v-if="option.description"
-            :id="`${id}-${index}-description`"
-            class="opus-choice__description"
-          >{{ option.description }}</span>
-        </span>
-      </RadioGroupItem>
+        </RadioGroupItem>
+        <!-- The thumb draws the labels again to color them as it passes, which it cannot do for content of the application. -->
+        <UISelectionThumb v-if="!$slots['option-label']" :items="options" :value="value" />
+      </template>
+      <template v-else>
+        <RadioGroupItem
+          v-for="(option, index) in options"
+          :key="option.value"
+          v-bind="recipe.root"
+          :value="option.value"
+          :aria-labelledby="`${id}-${index}-label`"
+          :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
+          v-slot="state"
+        >
+          <span class="opus-radio-group__ring" aria-hidden="true">
+            <span v-bind="recipe.mark" class="opus-radio-group__dot" />
+          </span>
+          <UIItemIcon v-if="option.icon" :icon="option.icon" />
+          <span class="opus-choice__copy">
+            <span :id="`${id}-${index}-label`" class="opus-choice__label">
+              <slot name="option-label" v-bind="state" :option="option">{{ option.label }}</slot>
+            </span>
+            <span
+              v-if="option.description"
+              :id="`${id}-${index}-description`"
+              class="opus-choice__description"
+            >{{ option.description }}</span>
+          </span>
+        </RadioGroupItem>
+      </template>
     </RadioGroupRoot>
   </div>
 </template>
@@ -100,7 +117,8 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 }
 
 .opus-radio-group__label {
-  font-weight: var(--opus-font-weight-semibold);
+  font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -108,12 +126,17 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--opus-space-2xs);
   min-inline-size: 0;
+
+  &:has(> .opus-choice[data-variant="card"]) { gap: var(--opus-space-sm); }
 }
 
 .opus-radio-group :deep(.opus-radio-group__options[aria-orientation="horizontal"]) {
   flex-flow: row wrap;
+  column-gap: var(--opus-space-lg);
+
+  &:has(> .opus-choice[data-variant="card"]) { column-gap: var(--opus-space-sm); }
 }
 
 .opus-radio-group :deep(.opus-radio-group__options[aria-orientation="horizontal"] > .opus-choice[data-variant="card"]) {
@@ -134,7 +157,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   block-size: var(--opus-choice-box-size);
   border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-radio-ring-color));
   border-radius: 50%;
-  background-color: var(--opus-color-surface);
+  background-color: var(--opus-choice-mark-fill, var(--opus-color-raised));
 }
 
 .opus-radio-group__dot {

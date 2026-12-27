@@ -14,7 +14,7 @@ export function renderSegmentLabel({ label, icon }: Segment) {
 export const UISelectionThumb = defineComponent({
   props: {
     items: { type: Array as PropType<readonly Segment[]>, required: true },
-    value: String,
+    value: { type: String as PropType<string | null>, default: null },
   },
   setup(props) {
     const layer = shallowRef<HTMLElement>()
@@ -24,7 +24,7 @@ export const UISelectionThumb = defineComponent({
       slides: boolean
       labels: { item: Segment; left: number; top: number; width: number; height: number }[]
     }>()
-    let placed: { value: string | undefined; clip: string; slides: boolean } | undefined
+    let placed: { value: string | null; clip: string; slides: boolean } | undefined
     const resize = createResizeTargets(measure)
 
     function measure() {

@@ -16,7 +16,7 @@ const props = defineProps<{
   listProps: Record<string, unknown>
   items: readonly Tab[]
   /** The selected tab, which its moving copy marks while the tabs are reordered. */
-  active: string
+  active: string | null
   orientation: 'horizontal' | 'vertical'
   disabledItems: readonly string[]
   /** A disabled or read-only tabs keeps its order. */

@@ -5,7 +5,7 @@ import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { clearMessages } from '../clear/clear.messages'
-import { definedProps, useInputState } from '../shared/control.attributes'
+import { definedProps, innerAttrs, useInputState } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import { fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useNumberFormat, type NumberFormat } from './number-format'
@@ -43,7 +43,7 @@ defineExpose<NumberFieldExpose>({
 })
 
 function inputBindings(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, 'aria-describedby': describedBy, ...inputAttrs } = attrs
+  const { 'aria-describedby': describedBy, ...inputAttrs } = innerAttrs(attrs)
   return {
     ...inputAttrs,
     ...definedProps({

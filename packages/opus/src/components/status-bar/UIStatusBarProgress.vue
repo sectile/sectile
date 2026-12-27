@@ -20,14 +20,9 @@ defineProps<{
 <style scoped>
 .opus-status-bar-progress {
   --opus-progress-height: 0.2rem;
+  --opus-preferred-width: 10rem;
 
-  display: grid;
-  gap: var(--opus-space-2xs);
-  inline-size: min(var(--opus-available-inline-size), 10rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 10rem;
+  row-gap: var(--opus-space-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -38,7 +33,7 @@ defineProps<{
   gap: var(--opus-space-xs);
   min-inline-size: 0;
   margin: 0;
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .opus-status-bar-progress__label {

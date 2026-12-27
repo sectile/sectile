@@ -1,15 +1,8 @@
 .opus-file-input {
-  --opus-file-input-width: 22rem;
+  --opus-preferred-width: 22rem;
 
   position: relative;
-  display: grid;
   inline-size: 100%;
-  min-inline-size: 0;
-
-  @supports (contain-intrinsic-inline-size: 1px) {
-    contain: inline-size;
-    contain-intrinsic-inline-size: var(--opus-file-input-width);
-  }
 }
 
 .opus-file-input > :is(.opus-file-input__hint, .opus-file-input__summary):not(.opus-file-input__native + *) {
@@ -17,8 +10,7 @@
 }
 
 .opus-file-input[data-file-field] {
-  inline-size: min(var(--opus-available-inline-size), var(--opus-file-input-width));
-  max-inline-size: 100%;
+  inline-size: min(100%, var(--opus-preferred-width));
 }
 
 /* A picker of Opus shows by itself that it takes the files. A custom one leaves it to the whole input. */
@@ -39,9 +31,9 @@
   gap: var(--opus-space-xs);
   padding-inline: var(--opus-space-xs);
   border-radius: var(--opus-control-size-radius);
-  background: var(--opus-color-selected-active);
+  background: linear-gradient(var(--opus-color-selected-active) 0 0) var(--opus-color-raised);
   color: var(--opus-color-text);
-  font: var(--opus-font-weight-semibold) var(--opus-font-size-body-sm)/var(--opus-line-height-body) var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-font-size-body)/var(--opus-line-height-body) var(--opus-font-sans);
   overflow-wrap: anywhere;
   text-align: center;
   pointer-events: none;
@@ -58,7 +50,7 @@
   block-size: 100%;
   border: 0;
   /* It covers the card inside its border, so its focus ring follows the card's inner corners. */
-  border-radius: calc(var(--opus-inset-radius) + var(--opus-frame-padding));
+  border-radius: calc(var(--opus-inset-radius) + var(--opus-control-size-inset));
   padding: 0;
   background: transparent;
 }
@@ -111,7 +103,7 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 
-  > strong { font-weight: var(--opus-font-weight-semibold); }
+  > strong { font-weight: var(--opus-font-weight-medium); }
 }
 
 .opus-file-input__picker:enabled:not([aria-disabled="true"], [data-opus-readonly]) {
@@ -120,17 +112,17 @@
 
 @media (hover: hover) {
   .opus-file-input__picker:enabled:hover:where(:not([aria-disabled="true"], [data-opus-readonly], [data-dragging], [aria-invalid="true"])) {
-    background-color: var(--opus-color-surface-hover);
+    background-color: var(--opus-color-raised-hover);
   }
 }
 
 .opus-file-input__picker:enabled:active:where(:not([aria-disabled="true"], [data-opus-readonly], [data-dragging], [aria-invalid="true"])) {
-  background-color: var(--opus-color-surface-active);
+  background-color: var(--opus-color-raised-active);
 }
 
 .opus-file-input__picker[data-dragging] {
   border-color: var(--opus-color-accent-line);
-  background-color: var(--opus-color-selected-active);
+  background-color: var(--opus-color-raised-active);
 }
 
 .opus-file-input__picker:is([data-has-files], [aria-invalid="true"], :disabled):where(:not([data-dragging])) {
@@ -143,7 +135,7 @@
 
 .opus-file-input__picker[aria-invalid="true"]:where(:not([data-dragging], :disabled)) {
   border-color: var(--opus-color-danger-line);
-  background-color: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
+  background-color: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-raised));
 }
 
 .opus-file-input__mark {
@@ -177,7 +169,7 @@
 .opus-file-input__error {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font: var(--opus-font-weight-regular) var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-sans);
+  font: var(--opus-font-weight-regular) var(--opus-font-size-caption)/var(--opus-line-height-body) var(--opus-font-sans);
   overflow-wrap: anywhere;
 }
 
@@ -214,7 +206,7 @@
   margin-block-start: var(--opus-space-sm);
   padding: var(--opus-space-xs) var(--opus-space-sm);
   border-radius: var(--opus-radius-md);
-  background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
+  background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-raised));
   color: var(--opus-color-danger-ink);
 }
 

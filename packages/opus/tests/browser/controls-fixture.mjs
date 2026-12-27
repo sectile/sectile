@@ -15,9 +15,10 @@ const slots = { panel: ({ item }) => `Text of ${item.label}` }
 const choices = {
   'accordion': [Accordion, { items: options }, false],
   'tabs': [Tabs, { items: options }, false],
-  'toggle-group': [ToggleGroup, { options }, true],
+  'toggle-group': [ToggleGroup, { options }, false],
   'toggle-group-multiple': [ToggleGroup, { options, selectionMode: 'multiple' }, true],
   'radio-group': [RadioGroup, { options }, false],
+  'radio-group-segmented': [RadioGroup, { options, variant: 'segmented' }, false],
   'listbox': [Listbox, { options }, false],
   'listbox-multiple': [Listbox, { options, selectionMode: 'multiple' }, true],
   'checkbox-group': [CheckboxGroup, { options }, true],

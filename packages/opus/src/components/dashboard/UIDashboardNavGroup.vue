@@ -24,11 +24,11 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 
 <style scoped>
 .opus-dashboard-nav-group__label {
-  margin: 0 0 0.375rem;
-  padding-inline: var(--opus-control-padding-inline);
-  color: var(--opus-color-accent-ink);
-  font-size: var(--opus-font-size-body-sm);
-  font-weight: var(--opus-font-weight-bold);
+  margin: 0 0 var(--opus-space-xs);
+  padding-inline: var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-caption);
+  font-weight: var(--opus-font-weight-medium);
   overflow-wrap: anywhere;
 }
 

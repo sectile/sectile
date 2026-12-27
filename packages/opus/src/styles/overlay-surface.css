@@ -17,9 +17,9 @@
     [data-scope$="-picker"][data-part="content"], [data-scope="toast"][data-part="root"]) {
     box-sizing: border-box;
     overflow: auto;
-    border: 1px solid var(--opus-color-border);
+    border: 1px solid var(--opus-color-divider);
     border-radius: var(--opus-panel-radius);
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     color: var(--opus-color-text);
     box-shadow: var(--opus-shadow-elevated);
     transition: opacity var(--opus-motion-standard) var(--opus-ease-out), scale var(--opus-motion-standard) var(--opus-ease-out);
@@ -95,8 +95,8 @@
 }
 
 [data-opus-overlay-positioner].opus-sheet-panel {
-  --opus-overlay-frame-padding: var(--opus-space-xl);
-  --opus-overlay-frame-inset: var(--opus-space-xl);
+  --opus-overlay-frame-padding: var(--opus-panel-padding);
+  --opus-overlay-frame-inset: var(--opus-panel-padding);
 }
 
 [data-opus-overlay-positioner] > .opus-overlay-part-frame:has(> [data-part="arrow"], [data-part="sub-content"][data-state]:not([hidden])) {
@@ -229,8 +229,8 @@
       --opus-panel-edge-right: 0px;
       --opus-panel-available-width: 100%;
       --opus-sheet-radius: var(--opus-popup-radius, var(--opus-panel-radius));
-      --opus-sheet-padding-left: calc(var(--opus-space-xl) + env(safe-area-inset-left, 0px));
-      --opus-sheet-padding-right: calc(var(--opus-space-xl) + env(safe-area-inset-right, 0px));
+      --opus-sheet-padding-left: calc(var(--opus-panel-padding) + env(safe-area-inset-left, 0px));
+      --opus-sheet-padding-right: calc(var(--opus-panel-padding) + env(safe-area-inset-right, 0px));
 
       border-radius: var(--opus-overlay-frame-radius);
 
@@ -241,15 +241,15 @@
     &[data-side="bottom"] {
       --opus-panel-edge-bottom: 0px;
       --opus-overlay-frame-radius: var(--opus-sheet-radius) var(--opus-sheet-radius) 0 0;
-      --opus-overlay-frame-padding: var(--opus-space-xl) var(--opus-sheet-padding-right)
-        calc(var(--opus-space-xl) + env(safe-area-inset-bottom, 0px)) var(--opus-sheet-padding-left);
+      --opus-overlay-frame-padding: var(--opus-panel-padding) var(--opus-sheet-padding-right)
+        calc(var(--opus-panel-padding) + env(safe-area-inset-bottom, 0px)) var(--opus-sheet-padding-left);
     }
 
     &[data-side="top"] {
       --opus-panel-edge-top: 0px;
       --opus-overlay-frame-radius: 0 0 var(--opus-sheet-radius) var(--opus-sheet-radius);
-      --opus-overlay-frame-padding: calc(var(--opus-space-xl) + env(safe-area-inset-top, 0px))
-        var(--opus-sheet-padding-right) var(--opus-space-xl) var(--opus-sheet-padding-left);
+      --opus-overlay-frame-padding: calc(var(--opus-panel-padding) + env(safe-area-inset-top, 0px))
+        var(--opus-sheet-padding-right) var(--opus-panel-padding) var(--opus-sheet-padding-left);
     }
 
     &:is([data-side="left"], [data-side="right"]) {
@@ -263,11 +263,8 @@
   }
 }
 
-/* The controls in the corner of a panel stand one inset from its edges, and their corners follow the panel's. */
-:where(.opus-dialog-panel, .opus-sheet-bar) {
-  --opus-corner-inset: var(--opus-space-sm);
-  --opus-corner-radius: max(0px, calc(var(--opus-sheet-radius, var(--opus-panel-radius)) - var(--opus-corner-inset) - var(--opus-frame-border-width)));
-}
+/* The controls in the corner of a panel stand one inset from its edges. */
+:where(.opus-dialog-panel, .opus-sheet-bar) { --opus-corner-inset: var(--opus-space-sm); }
 
 /* A sheet has no anchor to point at. */
 [data-placement="edge"] [data-part="arrow"] { display: none; }
@@ -329,8 +326,8 @@
   max-inline-size: 100%;
   max-block-size: min(38rem, 85dvh);
   overflow: clip;
-  border: 1px solid var(--opus-color-border);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-elevated);
 
   &:has([data-part="sub-content"][data-state]:not([hidden])) { overflow: visible; }
@@ -434,7 +431,7 @@
 
 :where(.opus-sheet-panel)[data-side="left"] {
   > .opus-overlay-part-frame:has(> .opus-overlay-panel-sections > [data-part="handle"][data-scope="drawer"]) {
-    --opus-overlay-frame-padding: var(--opus-space-xl) 2.5rem var(--opus-space-xl) var(--opus-space-xl);
+    --opus-overlay-frame-padding: var(--opus-panel-padding) 2.5rem var(--opus-panel-padding) var(--opus-panel-padding);
   }
 
   > [data-part="handle"][data-scope="drawer"],
@@ -445,7 +442,7 @@
 
 :where(.opus-sheet-panel)[data-side="right"] {
   > .opus-overlay-part-frame:has(> .opus-overlay-panel-sections > [data-part="handle"][data-scope="drawer"]) {
-    --opus-overlay-frame-padding: var(--opus-space-xl) var(--opus-space-xl) var(--opus-space-xl) 2.5rem;
+    --opus-overlay-frame-padding: var(--opus-panel-padding) var(--opus-panel-padding) var(--opus-panel-padding) 2.5rem;
   }
 
   > [data-part="handle"][data-scope="drawer"],
@@ -508,7 +505,7 @@
   padding-inline-start: var(--opus-space-md);
   border-radius: var(--opus-toast-radius, var(--opus-radius-md));
   box-shadow: var(--opus-shadow-elevated);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   line-height: 1.45;
   overflow: hidden;
   opacity: 1;
@@ -640,7 +637,7 @@
   overflow-wrap: anywhere;
 }
 
-[data-scope="toast"][data-part="title"] { font-weight: var(--opus-font-weight-bold); }
+[data-scope="toast"][data-part="title"] { font-weight: var(--opus-font-weight-semibold); }
 [data-scope="toast"][data-part="description"] { color: var(--opus-color-text-muted); }
 [data-scope="toast"][data-part="root"] > :where(div, [data-part="title"]) { min-inline-size: 0; }
 
@@ -648,8 +645,8 @@
   --opus-control-size-radius: max(0px, calc(var(--opus-toast-radius, var(--opus-radius-md)) - var(--opus-toast-padding, var(--opus-space-xs)) - 1px));
 
   flex: none;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
+  min-inline-size: var(--opus-control-height-sm);
+  min-block-size: var(--opus-control-height-sm);
   margin-inline-start: auto;
   padding: 0 var(--opus-space-xs);
   border: 0;
@@ -712,7 +709,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--opus-color-border);
+    background: var(--opus-color-divider);
     /* The base reaches past the edge so the return overshoot leaves no gap. */
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 9C4 9 5 7 6.8 4.2Q9 .6 11.2 4.2C13 7 14 9 18 9V11H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     transform: translateY(var(--opus-arrow-tuck));
@@ -721,7 +718,7 @@
   }
 
   &::after {
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     transform: translateY(calc(var(--opus-arrow-tuck) + 1px));
   }
 

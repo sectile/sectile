@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="ID extends string = string, Item extends LabeledTreeNode<ID> = LabeledTreeNode<ID>">
+<script setup lang="ts" generic="ID extends string = string, Item extends LabeledTreeNode<ID> = LabeledTreeNode<ID>, Mode extends TreeSelectSelectionMode = 'single'">
 import { defineComponentHandlers } from '../../component-handlers'
 import { createTextMatcher } from '@sectile/core/text-match'
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
@@ -13,6 +13,7 @@ import {
   type TreeSelectRootProps,
   type TreeSelectRootSlotProps,
   type TreeSelectSearchRequest,
+  type TreeSelectSelectionMode,
   type TreeSelectSlots,
 } from '@sectile/vue/tree-select'
 import { computed, getCurrentInstance, h, useSlots, useTemplateRef } from 'vue'
@@ -33,7 +34,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent)
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'
+const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID, Mode>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'
   | 'position' | 'avoidCollisions' | 'flip' | 'shift' | 'closeOnEscape' | 'closeOnInteractOutside' | 'closeOnFocusLeave'> & ClearableProps & {
   open?: boolean | undefined
   position?: boolean | undefined
@@ -70,8 +71,8 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
   required: undefined,
   closeOnSelect: undefined,
 })
-const emit = defineEmits<TreeSelectEmits<ID>>()
-defineSlots<TreeSelectSlots<ID> & {
+const emit = defineEmits<TreeSelectEmits<ID, Mode>>()
+defineSlots<TreeSelectSlots<ID, Mode> & {
   item?(state: TreeItemSlotProps<Item> & { readonly selected: boolean }): unknown
   empty?(state: { inputValue: string }): unknown
 }>()
@@ -79,16 +80,21 @@ const slots = useSlots()
 const instance = getCurrentInstance()
 const byID = computed(() => new Map(props.nodes.map(node => [node.id, node])))
 const labelFor = (id: ID) => byID.value.get(id)?.label ?? id
-const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(', ')
+/** One choice is an ID or null, several are a list. */
+type Value = TreeSelectRootSlotProps<ID, Mode>['value']
+const chosenIDs = (value: Value): readonly ID[] => [(value || []) as ID | readonly ID[]].flat() as ID[]
+const selectedLabel = (value: Value) => chosenIDs(value).map(labelFor).join(', ')
+const labelOf = (value: Value) => chosenIDs(value).length ? (props.selectedLabel ?? selectedLabel)(value as NonNullable<Value>) || null : null
+const none = () => (props.selectionMode === 'multiple' ? [] : null) as Value
 const fieldDefaults = useFormFieldDefaults()
 const messages = useMessages('hierarchical', hierarchicalMessages)
 provideRequiredMessage(formMessages => props.selectionMode === 'multiple' ? formMessages.requiredSelection : formMessages.requiredChoice)
 const { required, editable } = useInputState(props)
 
-const selection = useControlValue(
-  () => props.modelValue,
-  props.defaultValue ?? [],
-  value => emit('update:modelValue', value),
+const selection = useControlValue<Value>(
+  () => props.modelValue as Value | undefined,
+  (props.defaultValue ?? none()) as Value,
+  value => emit('update:modelValue', value as TreeSelectEmits<ID, Mode>['update:modelValue'][0]),
 )
 const search = useControlValue(
   () => props.inputValue,
@@ -113,7 +119,7 @@ const rootProps = computed(() => {
     matches: matches.value,
     policies: definedProps({ eligible, selectable, closeOnSelect }),
     required: props.required !== undefined || fieldDefaults ? required.value && editable.value : undefined,
-  }) as TreeSelectRootProps<ID>
+  }) as TreeSelectRootProps<ID, Mode>
 })
 
 function inputAttrs(attrs: Record<string, unknown>) {
@@ -137,9 +143,9 @@ provideClearable({
   label: () => props.clearLabel,
   disabled: () => props.disabled,
   readonly: () => props.readonly,
-  hasValue: () => selection.value.value.length > 0 || search.value.value !== '',
+  hasValue: () => chosenIDs(selection.value.value).length > 0 || search.value.value !== '',
   clear() {
-    if (selection.value.value.length) selection.set([])
+    if (chosenIDs(selection.value.value).length) selection.set(none())
     if (search.value.value !== '') search.set('')
     if (popup.value.value) popup.set(false)
   },
@@ -185,7 +191,7 @@ const treeHandlers = defineComponentHandlers(TreeSelectRoot, {
   openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
 
-function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
+function Rows({ state }: { state: TreeSelectRootSlotProps<ID, Mode> }) {
   return renderTreeChoiceRows({
     item: TreeSelectItem,
     group: UITreeSelectGroup,
@@ -197,8 +203,8 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
     isBranch: state.isBranch,
-    afterLabel: id => h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
-      state.value.includes(id) ? [h(SelectedIcon)] : []),
+    afterLabel: (_id, { selected }) => h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
+      selected ? [h(SelectedIcon)] : []),
   })
 }
 
@@ -232,7 +238,7 @@ defineExpose({
         :size="props.size"
         :variant="props.variant"
         :placeholder="props.placeholder ?? messages.searchOrSelect"
-        :selection="state.value.length ? (props.selectedLabel ?? selectedLabel)(state.value) || null : null"
+        :selection="labelOf(state.value)"
       />
       <HostPortal :disabled="!props.portal">
         <TreeSelectPopup v-bind="controlRecipe({ size: props.size }).root">

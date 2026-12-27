@@ -47,7 +47,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 
 <style>
 .opus-dialog-panel:not([hidden]) {
-  --opus-dialog-padding: var(--opus-panel-radius);
+  --opus-dialog-padding: var(--opus-panel-padding);
 
   display: flex;
   flex-direction: column;
@@ -74,8 +74,8 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 
 .opus-dialog-panel[data-placement] > .opus-dialog__surface {
   border-radius: inherit;
-  background: var(--opus-color-surface);
-  outline: 1px solid var(--opus-color-border);
+  background: var(--opus-color-raised);
+  outline: 1px solid var(--opus-color-divider);
   box-shadow: var(--opus-shadow-elevated);
 }
 
@@ -137,9 +137,9 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   inline-size: max-content;
   max-inline-size: calc(100dvw - 6rem);
   padding: var(--opus-space-xs);
-  border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-control-radius);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
+  background: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-elevated);
 }
 
@@ -179,7 +179,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   min-inline-size: 0;
   max-inline-size: 100%;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 
@@ -192,5 +192,8 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   min-inline-size: 0;
   max-inline-size: 100%;
   margin-inline-start: auto;
+
+  /* A button that fills its place has the whole width of the panel. */
+  &:has(> [data-block="true"]) { flex: 1 1 100%; }
 }
 </style>

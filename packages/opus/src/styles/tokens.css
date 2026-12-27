@@ -8,9 +8,43 @@
     box-shadow var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-/* The width a control with a preferred width gives way to: `inline-size: min(var(--opus-available-inline-size), W)`.
-   Its container's, where a contained control can state its preferred width as its content size. Safari before 17
-   cannot, and would size the control by nothing in a container that fits its content, so there it is the viewport's. */
+/*
+ * A control that stacks its parts and has a preferred width states it as `--opus-preferred-width`, less the padding and
+ * border in `--opus-preferred-frame`. It is that wide where there is room and as wide as its container otherwise, and an
+ * application can give it another width. The first column asks for the width and shrinks to nothing, so neither a grid cell
+ * nor an element that an application puts around the control grows for it. The second column is for a control that is wider
+ * than it asks. The parts ask for nothing themselves, so a long text does not widen a popover.
+ */
+@property --opus-preferred-width { syntax: "*"; inherits: false; }
+@property --opus-preferred-frame { syntax: "*"; inherits: false; }
+
+:where([data-scope="accordion"][data-part="root"], [data-scope="checkbox-group"][data-part="root"],
+  :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]:not([data-orientation="vertical"]),
+  :is([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="root"],
+  :is([data-scope="meter"], [data-scope="meter-group"], [data-scope="feed"], [data-scope="color-picker"], [data-scope="quantity-field"])[data-part="root"],
+  .opus-disclosure[data-variant="outline"]:has(> .opus-disclosure-trigger),
+  .opus-stepper, .opus-file-input, .opus-pagination--default, .opus-status-bar-progress
+) {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--opus-preferred-width) - var(--opus-preferred-frame, 0px))) minmax(0, 1fr);
+  column-gap: 0;
+  inline-size: min(100%, var(--opus-preferred-width));
+  min-inline-size: 0;
+  max-inline-size: 100%;
+
+  > :where(*) {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    contain: inline-size;
+  }
+}
+
+/*
+ * A control that lays out its parts in columns of its own is contained and states its preferred width as the size of its
+ * content, at most that of its container: `contain-intrinsic-inline-size: min(W, 100cqi)`. It takes this width at most, too.
+ * Safari before 17 knows no such size and would show nothing in a container that fits its content, so there it is the
+ * viewport's.
+ */
 :root { --opus-available-inline-size: 100vi; }
 
 @supports (contain-intrinsic-inline-size: 1px) {
@@ -19,7 +53,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-opus-theme] {
-    --opus-color-surface-floating: var(--opus-color-surface-muted);
+    --opus-color-surface-floating: var(--opus-color-raised);
     --opus-floating-surface-filter: none;
   }
 }
@@ -27,12 +61,15 @@
 /*
  * The size of a control. `md` is the default and is written here alone: at the root, so that every style reads these
  * properties without a value of its own, and on each control, so that one inside another keeps its own size.
- * `check:styles` rejects a second default.
+ * `check:styles` rejects a second default. The density of the theme sets the heights, spaces, corners and text sizes; the
+ * padding above and below is what the height leaves beside one line, so no line makes a control higher than its size.
  */
-:where(:root, [data-opus-theme], [data-opus-control-size]) {
+:where(:root, [data-opus-theme], [data-opus-density], [data-opus-control-size]) {
   --opus-control-size-height: var(--opus-control-height-md);
-  --opus-control-size-padding-block: 0.375rem;
+  --opus-control-size-padding-block: max(0px, calc((var(--opus-control-size-height) - 1.5 * var(--opus-control-size-font)) / 2 - var(--opus-frame-border-width)));
   --opus-control-size-padding-inline: var(--opus-space-lg);
+  /* From the frame of a control to a button, a chip or a mark in it. With it above and below, one line of text fits every size. */
+  --opus-control-size-inset: var(--opus-frame-padding);
   --opus-control-size-font: var(--opus-font-size-body);
   --opus-control-size-radius: var(--opus-radius-lg);
 }
@@ -42,41 +79,37 @@
   input[data-scope="combobox"][data-part="input"],
   input[data-scope="tree-select"][data-part="input"]
 ) {
-  --opus-control-size-icon: 1.125rem;
+  --opus-control-size-icon: var(--opus-icon-size-md);
 
   padding: var(--opus-control-size-padding-block) var(--opus-control-size-padding-inline);
 }
 
 :where([data-opus-control-size="xs"]) {
   --opus-control-size-height: var(--opus-control-height-xs);
-  --opus-control-size-padding-block: var(--opus-space-2xs);
   --opus-control-size-padding-inline: var(--opus-space-sm);
-  --opus-control-size-font: var(--opus-font-size-metadata);
-  --opus-control-size-icon: 0.875rem;
+  --opus-control-size-inset: min(var(--opus-frame-padding), var(--opus-space-2xs));
+  --opus-control-size-font: var(--opus-font-size-caption);
+  --opus-control-size-icon: var(--opus-icon-size-sm);
   --opus-control-size-radius: var(--opus-radius-sm);
 }
 
 :where([data-opus-control-size="sm"]) {
   --opus-control-size-height: var(--opus-control-height-sm);
   --opus-control-size-padding-inline: var(--opus-space-md);
-  --opus-control-size-font: var(--opus-font-size-body-sm);
-  --opus-control-size-icon: 1rem;
   --opus-control-size-radius: var(--opus-radius-md);
 }
 
 :where([data-opus-control-size="lg"]) {
   --opus-control-size-height: var(--opus-control-height-lg);
   --opus-control-size-padding-inline: var(--opus-space-xl);
-  --opus-control-size-font: 1rem;
-  --opus-control-size-icon: 1.25rem;
+  --opus-control-size-icon: var(--opus-icon-size-lg);
 }
 
 :where([data-opus-control-size="xl"]) {
   --opus-control-size-height: var(--opus-control-height-xl);
-  --opus-control-size-padding-block: var(--opus-space-md);
   --opus-control-size-padding-inline: var(--opus-space-2xl);
-  --opus-control-size-font: var(--opus-font-size-lg);
-  --opus-control-size-icon: 1.5rem;
+  --opus-control-size-font: var(--opus-font-size-title);
+  --opus-control-size-icon: var(--opus-icon-size-lg);
 }
 
 :where([data-opus-control-shape="square"]) {
@@ -98,7 +131,7 @@
 :where(.opus-inset-frame, .opus-clearable-control, .opus-tree-select-field, .opus-popup-trigger,
   .opus-tags-input__chip, .opus-number-control, .opus-quantity-control, .opus-color-sample,
   [data-scope="editable"][data-part="area"],
-  [data-scope="toggle-group"][data-part="root"], .opus-tabs__bar[data-variant="soft"] .opus-tabs__strip,
+  .opus-segmented, .opus-tabs__bar[data-variant="soft"] .opus-tabs__strip,
   .opus-select-content, .opus-navigation-popover,
   :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
   :is([data-scope="navigation-menu"], [data-scope="menu"])[data-part="sub-content"],
@@ -107,7 +140,7 @@
   [data-scope="spin-button"][data-part="root"],
   :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]
 ) {
-  --opus-inset-distance: calc(var(--opus-own-frame-padding, var(--opus-frame-padding)) + var(--opus-own-frame-border-width, var(--opus-frame-border-width)));
+  --opus-inset-distance: calc(var(--opus-own-frame-padding, var(--opus-control-size-inset)) + var(--opus-own-frame-border-width, var(--opus-frame-border-width)));
   --opus-inset-icon-size: var(--opus-control-size-icon);
   --opus-inset-size: calc(var(--opus-control-size-height) - 2 * var(--opus-inset-distance));
 

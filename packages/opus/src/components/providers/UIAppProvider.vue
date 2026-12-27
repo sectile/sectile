@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HostProviderProps } from '@sectile/vue/host-provider'
 import type { ToastProviderProps } from '@sectile/vue/toast'
-import type { ThemeDefinition } from '../../styles/theme.runtime'
+import { useThemeScope, type ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
 import type { ScreenOptions } from '../overlay/overlay-sheet'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
@@ -62,6 +62,8 @@ const confirmLabels = useMessages('confirm', confirmMessages, messages)
 const enclosingIcons = inject(iconOverrides, undefined)
 provide(iconOverrides, computed(() => enclosingIcons?.value || props.icons ? { ...enclosingIcons?.value, ...props.icons } : undefined))
 provideScreens(() => props.screens)
+// The outermost provider holds the page, so it also draws the ground of the page.
+const holdsPage = useThemeScope() === undefined
 const temporalOptions = computed(() => {
   const locale = configuredLocale.value
   const temporal = props.temporal
@@ -76,7 +78,7 @@ defineSlots<{
 
 <template>
   <HostProvider v-bind="host">
-    <UIThemeProvider v-bind="$attrs" :theme="theme">
+    <UIThemeProvider :data-opus-app="holdsPage || undefined" v-bind="$attrs" :theme="theme">
       <UITemporalProvider v-bind="temporalOptions">
         <ToastProvider v-bind="toast?.provider" v-slot="{ toasts }">
           <UIConfirmProvider>
@@ -103,3 +105,13 @@ defineSlots<{
     </UIThemeProvider>
   </HostProvider>
 </template>
+
+<style>
+/* The ground of the page, which tells it from the areas and the cards on it. A ThemeProvider draws none, because it can stand
+   around a part of a page. */
+:where([data-opus-app]) {
+  display: flow-root;
+  min-block-size: 100dvh;
+  background: var(--opus-color-canvas);
+}
+</style>

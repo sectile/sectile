@@ -17,6 +17,9 @@
   --opus-button-border: transparent;
   --opus-button-hover: var(--opus-button-tone-hover);
   --opus-button-pressed: var(--opus-button-tone-active);
+  /* A key hint takes the ink of the button, on every fill. */
+  --opus-kbd-fill: color-mix(in srgb, currentColor 12%, transparent);
+  --opus-kbd-ink: currentColor;
 
   box-sizing: border-box;
   display: inline-flex;
@@ -28,7 +31,7 @@
   border-radius: var(--opus-control-size-radius);
   background: var(--opus-button-fill);
   color: var(--opus-button-ink);
-  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -39,9 +42,9 @@
   --opus-button-tone-on: var(--opus-color-surface);
   --opus-button-tone-hover: color-mix(in srgb, var(--opus-color-text) 86%, var(--opus-color-surface));
   --opus-button-tone-active: color-mix(in srgb, var(--opus-color-text) 72%, var(--opus-color-surface));
-  --opus-button-tone-soft: var(--opus-color-surface-muted);
-  --opus-button-tone-soft-hover: color-mix(in srgb, var(--opus-color-text) 17%, var(--opus-color-surface));
-  --opus-button-tone-soft-active: color-mix(in srgb, var(--opus-color-text) 24%, var(--opus-color-surface));
+  --opus-button-tone-soft: var(--opus-color-fill);
+  --opus-button-tone-soft-hover: color-mix(in srgb, var(--opus-color-text) 15%, transparent);
+  --opus-button-tone-soft-active: color-mix(in srgb, var(--opus-color-text) 20%, transparent);
   --opus-button-tone-ink: var(--opus-color-text);
   --opus-button-tone-ink-hover: var(--opus-color-text);
 }
@@ -87,12 +90,8 @@
   inline-size: 100%;
 }
 
+/* A button with an icon alone has the corner of its size, as one with a text has. A place such as a field sets its own. */
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-control-shape="square"] {
-  border-radius: var(--opus-button-icon-radius, 50%);
-}
-
-/* A place that sets the icon button radius, such as a field's inset actions, sets it for a square icon button too. */
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-icon-button-shape="square"] {
   border-radius: var(--opus-button-icon-radius, var(--opus-control-size-radius));
 }
 
@@ -118,8 +117,8 @@
 /* A tone given to an outline or ghost button colors its ink, and its hover and pressed fills follow it. */
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone]:is([data-variant="outline"], [data-variant="ghost"]) {
   --opus-button-ink: var(--opus-button-tone-ink);
-  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 10%, var(--opus-color-surface));
-  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 16%, var(--opus-color-surface));
+  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 10%, transparent);
+  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 16%, transparent);
 }
 
 /* A tint that grows under the pointer or while pressed takes a stronger ink with it, so the text on it stays readable. */
@@ -133,13 +132,20 @@
   }
 }
 
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone][data-variant="outline"] {
-  --opus-button-border: color-mix(in srgb, var(--opus-button-tone-ink) 45%, var(--opus-color-surface));
+/* An outline button stands on its layer like a field, so it covers what is below in every state. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="outline"] {
+  --opus-button-fill: var(--opus-color-raised);
+  --opus-button-hover: var(--opus-color-raised-hover);
+  --opus-button-pressed: var(--opus-color-raised-active);
+  --opus-button-border: var(--opus-color-border);
+
+  box-shadow: var(--opus-shadow-raised);
 }
 
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="outline"] {
-  --opus-button-fill: var(--opus-color-surface);
-  --opus-button-border: var(--opus-color-border);
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone][data-variant="outline"] {
+  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 10%, var(--opus-color-raised));
+  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 16%, var(--opus-color-raised));
+  --opus-button-border: color-mix(in srgb, var(--opus-button-tone-ink) 45%, var(--opus-color-surface));
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="ghost"] {
@@ -255,12 +261,17 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"] {
-  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
-  padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-sm)) var(--opus-control-padding-inline);
+  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-sm));
+  padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-2xs)) var(--opus-space-sm);
   border: 0;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
   text-align: start;
+}
+
+/* The current one of a list of places. An item of a sidebar marks its whole row instead. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"][aria-current]:not([aria-current="false"], [data-opus-button-active]) {
+  background: var(--opus-color-selected);
 }
 
 [data-opus-button-layout="navigation"] [data-opus-style-role="button"][data-opus-style-slot="content"] {
@@ -270,11 +281,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-active] {
-  --opus-button-ink: var(--opus-color-accent-ink);
-}
-
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="neutral-icon"] {
-  --opus-button-icon-radius: var(--opus-control-size-radius);
+  --opus-button-ink: var(--opus-color-text);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="field-action"] {
@@ -287,8 +294,8 @@
   padding: 0;
 
   &[aria-expanded="true"]:not(:--opus-feedback-suppressed) {
-    --opus-button-fill: var(--opus-color-accent-soft);
-    --opus-button-ink: var(--opus-color-accent-ink);
+    --opus-button-fill: var(--opus-color-selected);
+    --opus-button-ink: var(--opus-color-text);
     --opus-button-hover: var(--opus-color-selected-hover);
     --opus-button-pressed: var(--opus-color-selected-active);
   }
@@ -315,10 +322,9 @@
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="status-bar"] {
   --opus-control-size-height: var(--opus-control-height-xs);
-  --opus-control-size-padding-block: 0.125rem;
   --opus-control-size-radius: var(--opus-radius-sm);
-  --opus-control-size-font: var(--opus-font-size-metadata);
-  --opus-control-size-icon: 0.9rem;
+  --opus-control-size-font: var(--opus-font-size-caption);
+  --opus-control-size-icon: var(--opus-icon-size-sm);
   --opus-button-icon-radius: var(--opus-radius-sm);
 
   font-variant-numeric: tabular-nums;
@@ -340,8 +346,9 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="surface"] {
-  --opus-button-fill: var(--opus-color-surface);
-  --opus-control-size-radius: var(--opus-corner-radius);
+  --opus-button-fill: var(--opus-color-raised);
+  --opus-button-hover: var(--opus-color-raised-hover);
+  --opus-button-pressed: var(--opus-color-raised-active);
 }
 
 [data-opus-button-context="row-picker"] [data-opus-style-role="button"][data-opus-style-slot="root"],
@@ -449,7 +456,7 @@
 
 [data-opus-style-role="choice-row"][data-opus-style-slot="description"] {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 [data-opus-style-role="choice-row"][data-opus-style-slot="leading"] {
@@ -464,7 +471,7 @@
   box-sizing: border-box;
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-panel-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
   color: var(--opus-color-text);
   box-shadow: var(--opus-shadow-elevated);
 }

@@ -186,16 +186,16 @@ defineExpose({
   flex-direction: column;
   min-inline-size: 0;
   padding: var(--opus-transfer-pane-padding);
-  border: 1px solid var(--opus-refused-line, var(--opus-color-border));
+  border: 1px solid var(--opus-refused-line, var(--opus-color-divider));
   border-radius: var(--opus-transfer-pane-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-input-state-surface, var(--opus-color-raised));
 }
 
 .opus-transfer__title {
   padding: var(--opus-space-sm);
   border-block-end: 1px solid var(--opus-color-divider);
   font-size: var(--opus-control-size-font);
-  font-weight: var(--opus-font-weight-semibold);
+  font-weight: var(--opus-font-weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -215,16 +215,12 @@ defineExpose({
 .opus-transfer__item {
   box-sizing: border-box;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-sm);
+  padding: var(--opus-control-size-inset) var(--opus-space-sm);
   border-radius: inherit;
   font-size: var(--opus-control-size-font);
+  align-content: center;
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-
-  /* One line of text fits the height of the row; more lines keep the padding. */
-  @supports (block-size: 1lh) {
-    padding-block: clamp(0px, (var(--opus-control-size-height) - 1lh) / 2, var(--opus-space-sm));
-  }
 }
 
 .opus-transfer__item[data-highlighted]:not(:--opus-feedback-suppressed) {
@@ -238,14 +234,14 @@ defineExpose({
 }
 
 .opus-transfer__item[aria-selected="true"] {
-  background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent-ink);
+  background: var(--opus-color-selected);
+  color: var(--opus-color-text);
 }
 
 .opus-transfer__empty {
   padding: var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .opus-transfer__actions,

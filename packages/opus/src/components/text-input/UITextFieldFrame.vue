@@ -67,7 +67,7 @@ function focusFromFrame(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: var(--opus-space-sm);
-  padding-block: var(--opus-frame-padding);
+  padding-block: var(--opus-control-size-inset);
 }
 
 .opus-input--with-slots:has(> textarea) {
@@ -75,15 +75,15 @@ function focusFromFrame(event: MouseEvent) {
 }
 
 .opus-input--with-slots:has(> .opus-input__slot--leading > :is(button, .opus-button)) {
-  padding-inline-start: var(--opus-frame-padding);
+  padding-inline-start: var(--opus-control-size-inset);
 }
 
 .opus-input--with-slots:has(> .opus-input__slot--trailing > :is(button, .opus-button)) {
-  padding-inline-end: var(--opus-frame-padding);
+  padding-inline-end: var(--opus-control-size-inset);
 }
 
 .opus-input--with-slots:has(> .opus-clear-button):not(:has(> .opus-input__slot--trailing)) {
-  padding-inline-end: var(--opus-frame-padding);
+  padding-inline-end: var(--opus-control-size-inset);
 }
 
 .opus-input__slot {

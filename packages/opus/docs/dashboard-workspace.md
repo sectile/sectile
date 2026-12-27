@@ -11,10 +11,29 @@ and its editing tools.
 | Canvas | Placement, panning, zooming, and fitting of the artwork in `UICanvasViewport` | Artwork size, coordinate units, per-document view state, pointer policy |
 | Rulers | Single-axis scale of `UIRuler`, and the two rulers and grid of the canvas | Coordinates, units, and intervals to show |
 
+## Three screens to start from
+
+The documentation has three screens made of public components alone, which
+`scripts/browser/docs-screens.mjs` checks in two engines, wide and narrow.
+
+| Screen | Density | What it shows |
+| --- | --- | --- |
+| Settings of an application | `compact` | Navigation with a search, rows of `UIFormField layout="row"`, cards to choose from, shortcuts with `UIKbd` |
+| Editor of documents | `compact` | A tree of files, tabs that close, a palette of commands, an assistant in the inspector, a status bar |
+| Page of a product | `spacious` | Pictures, choices in cards, a price that follows them, a cart in a drawer |
+
+A `ThemeProvider` around one area gives it another density, so a compact sidebar
+can stand beside a comfortable page.
+
 ## Connecting the layout
 
 - Put the application's global navigation in the outer sidebar, and navigation
   within the page in the `sidebar` slot of `UIDashboardPanel`.
+- Mark the current place with `current` on a `UIDashboardNavItem`, or with
+  `aria-current` on a `UIButton layout="navigation"` in a list of your own. Its
+  ground is neutral, so the accent stays with the main action of the page.
+- A `UIScrollArea` that fills a panel takes `:framed="false"`, because the panel
+  has the frame.
 - Bind the open documents and the selected ID to the `items` and `v-model` of
   `UITabs reorderable`. Put the editor in `#panel`, the new-tab button in
   `#end`, and a close button in `#tab-end`.

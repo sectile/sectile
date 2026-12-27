@@ -11,6 +11,8 @@ export interface NavigationMessages {
   readonly previousPage: string
   readonly nextPage: string
   readonly lastPage: string
+  /** Name of the breadcrumb landmark. */
+  readonly breadcrumb: string
   /** Name of a navigation menu shown as a popover without a label. */
   readonly menu: string
   /** Stepper action that returns to the previous step. */
@@ -28,6 +30,7 @@ export const navigationMessages: NavigationMessages = {
   previousPage: 'Previous page',
   nextPage: 'Next page',
   lastPage: 'Last page',
+  breadcrumb: 'Breadcrumb',
   menu: 'Navigation menu',
   previousStep: 'Previous',
   nextStep: 'Next',
@@ -42,6 +45,7 @@ export const navigationMessagesKo: NavigationMessages = {
   previousPage: '이전 페이지',
   nextPage: '다음 페이지',
   lastPage: '마지막 페이지',
+  breadcrumb: '현재 위치',
   menu: '탐색 메뉴',
   previousStep: '이전',
   nextStep: '다음',

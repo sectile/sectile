@@ -24,14 +24,14 @@
     inline-size: min(27rem, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 2rem));
     block-size: fit-content;
     max-block-size: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem);
-    padding: var(--opus-space-xl);
+    padding: var(--opus-panel-padding);
   }
 
   :where([data-placement="edge"]:not([data-part="overlay"])) {
     position: fixed;
     inset: auto 0 0;
     max-block-size: min(38rem, 85dvh);
-    padding: var(--opus-space-xl);
+    padding: var(--opus-panel-padding);
     overscroll-behavior: contain;
 
     &:where([data-side="left"]) {
@@ -54,21 +54,21 @@
   :where([data-scope="tooltip"][data-part="content"]) {
     padding: var(--opus-space-xs) var(--opus-space-sm);
     border-radius: var(--opus-radius-sm);
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     color: var(--opus-color-text);
-    font-size: var(--opus-font-size-metadata);
+    font-size: var(--opus-font-size-caption);
   }
 
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"]):where([data-part="title"]) {
     margin: 0;
-    font-size: var(--opus-font-size-lg);
-    font-weight: var(--opus-font-weight-bold);
+    font-size: var(--opus-font-size-title);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"]):where([data-part="description"]) {
     margin: var(--opus-space-sm) 0 var(--opus-space-md);
     color: var(--opus-color-text-muted);
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
   }
 
   :where([data-scope="drawer"][data-part="handle"]) {

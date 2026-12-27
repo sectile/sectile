@@ -66,7 +66,7 @@ test('required composite controls validate the whole value and serialize only th
 })
 
 test('pressed toggle group items and toggle buttons are command state and submit no form value', async () => {
-  const elements = await render(UIToggleGroup, { options, modelValue: ['design'] })
+  const elements = await render(UIToggleGroup, { options, modelValue: 'design' })
   assert.deepEqual(inputsNamed(elements), [])
   assert.ok(!elements.some(({ tag, attrs }) => tag === 'select' && attrs.has('required')))
   const pressed = await render(UIToggleButton, { defaultValue: true }, () => 'Notify')
@@ -102,7 +102,7 @@ test('readonly composite values remain successful controls and disabled values a
 })
 
 test('search, inline and cell editors connect the visible or native control to field metadata', async () => {
-  const tree = await render(UITreeSelect, { nodes, defaultValue: ['design'] })
+  const tree = await render(UITreeSelect, { nodes, defaultValue: 'design' })
   const label = tree.find(({ tag, text }) => tag === 'label' && text.includes('Selection'))
   assert.ok(label?.attrs.get('for'))
   const editor = tree.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === label.attrs.get('for'))

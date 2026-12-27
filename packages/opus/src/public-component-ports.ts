@@ -41,6 +41,8 @@ const directPorts = {
   AppProvider: { host: ['prop:host', 'prop:theme', 'prop:temporal', 'slot:default'], overlay: ['prop:confirm', 'slot:confirm'], status: ['prop:toast'] },
   AsyncAction: { action: ['prop:work', 'slot:default'] },
   AsyncContent: { data: ['prop:source', 'prop:query', 'prop:state', 'prop:empty', 'slot:default', 'slot:loading', 'slot:empty', 'slot:error'] },
+  Avatar: { status: ['prop:src', 'prop:name'] },
+  Breadcrumb: { collection: ['prop:items', 'slot:item'] },
   Button: { action: buttonAction },
   IconButton: { action: buttonAction },
   IntervalActionButton: { action: ['prop:action', 'prop:run', 'prop:onClick'] },

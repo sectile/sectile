@@ -2,10 +2,11 @@
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
   AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
-  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField,
-  TimeRangeField, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
+  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField, ThemeProvider,
+  TimeRangeField, Timer, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
+import { CanvasViewport } from '@sectile/opus/canvas'
 import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowRef } from 'vue'
@@ -61,9 +62,18 @@ const filling = {
   'combobox': () => h(Combobox, { label, options, placeholder: long }),
   'combobox-value': () => h(Combobox, { label, options: [{ value: 'a', label: long }], modelValue: 'a', clearable: true }),
   'tree-select': () => h(TreeSelect, { label, nodes, placeholder: long }),
-  'tree-select-value': () => h(TreeSelect, { label, nodes: longNodes, modelValue: [long], clearable: true }),
+  'tree-select-value': () => h(TreeSelect, { label, nodes: longNodes, modelValue: long, clearable: true }),
   'cascade-select': () => h(CascadeSelect, { label, nodes, placeholder: long }),
   'cascade-select-value': () => h(CascadeSelect, { label, nodes: longNodes, modelValue: long, clearable: true }),
+}
+
+/** Sized controls without a frame. What they show starts where the text above and below them starts. */
+const frameless = ['Avatar', 'Breadcrumb', 'Checkbox', 'CheckboxGroup', 'MultiThumbSlider', 'RadioGroup', 'Rating', 'Slider', 'Switch']
+
+/** Frames around more than a row that take no size, with a part inside each. */
+const framed = {
+  'Calendar': [() => h(Calendar, { label }), '[role="grid"]'],
+  'CanvasViewport': [() => h(CanvasViewport, { width: 100, height: 50 }, () => 'Sheet'), '.opus-canvas-viewport > *'],
 }
 
 /** Containers that hold the content of an application. */
@@ -92,7 +102,7 @@ const marks = {
     const rule = document.querySelector('.opus-tabs__indicator'), tab = document.querySelector('[role="tab"][aria-selected="true"]')
     return rule?.offsetWidth ? Math.abs(rule.offsetLeft - tab.offsetLeft) + Math.abs(rule.offsetWidth - tab.offsetWidth) : null
   }],
-  'toggle-group': [value => h(ToggleGroup, { label, options: steps, modelValue: [value] }), () => {
+  'toggle-group': [value => h(ToggleGroup, { label, options: steps, modelValue: value }), () => {
     const thumb = document.querySelector('.opus-selection-thumb[data-active]'), segment = document.querySelector('[data-opus-segment][data-state="on"]')
     if (!thumb?.offsetWidth) return null
     const [top, right = top, , left = right] = getComputedStyle(thumb).clipPath.match(/[\d.]+(?=px)/g).map(Number)
@@ -175,11 +185,37 @@ const box = (element) => {
   return { left, right, top, bottom }
 }
 
+const hasFrame = (element) => {
+  const { borderBlockStartWidth, borderBlockStartColor } = getComputedStyle(element)
+  return borderBlockStartWidth !== '0px' && !/^(rgba\(.*, 0\)|transparent)$/.test(borderBlockStartColor)
+}
+
+let pressed = []
+const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+/** The mean of the channels of what shows behind the content of an element, with every ground and ink below it. */
+const lightnessOf = (element) => {
+  const layers = []
+  for (let at = element; at; at = at.parentElement) {
+    const { backgroundColor, backgroundImage } = getComputedStyle(at)
+    // An ink over a ground is a gradient of one color.
+    layers.unshift(backgroundColor, /^linear-gradient\((\w+\([^)]*\))/.exec(backgroundImage)?.[1] ?? 'transparent')
+  }
+  paint.fillStyle = 'rgb(255 255 255)'
+  paint.fillRect(0, 0, 1, 1)
+  for (const color of layers) {
+    paint.fillStyle = color
+    paint.fillRect(0, 0, 1, 1)
+  }
+  const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data
+  return (red + green + blue) / 3
+}
+
 window.opusLayout = {
   controls: Object.keys(preferred),
   filling: Object.keys(filling),
   containers: Object.keys(containers),
   sized: Object.keys(sized),
+  framed: Object.keys(framed),
   withoutDefault: Object.keys(withoutDefault),
   panels: Object.keys(panels),
   /** How far the body of a panel stands from both sides of the surface, and its width, before and after it scrolls. */
@@ -193,6 +229,60 @@ window.opusLayout = {
       const inner = box(block)
       const viewport = block.closest('.opus-scroll-area__viewport')
       measured.push({ start: inner.left - left, end: right - inner.right, width: block.offsetWidth, scrolls: viewport.scrollHeight > viewport.clientHeight })
+    }
+    return measured
+  },
+  frameless,
+  /** How far the first thing that a control without a frame shows is from the start of its place, and what an avatar shows from its middle. */
+  async edges(name, size) {
+    const subject = await mount(() => sized[name][0]({ size }), 'inline-size: 480px')
+    await frames()
+    const control = subject.firstElementChild, { left, right } = box(control)
+    const seen = [...control.querySelectorAll('*')].filter((element) => {
+      const { backgroundColor, borderInlineStartWidth, visibility } = getComputedStyle(element)
+      return visibility === 'visible' && (['svg', 'img'].includes(element.localName) || backgroundColor !== 'rgba(0, 0, 0, 0)' || borderInlineStartWidth !== '0px')
+    }).map(box)
+    for (const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT); texts.nextNode();) {
+      const range = document.createRange()
+      range.selectNodeContents(texts.currentNode)
+      seen.push(box(range))
+    }
+    // A name for a screen reader alone is a pixel wide.
+    const shown = seen.filter(part => part.right - part.left > 1)
+    const start = Math.min(...shown.map(part => part.left)), end = Math.max(...shown.map(part => part.right))
+    return name === 'Avatar' ? (start + end) / 2 - (left + right) / 2 : start - box(subject).left
+  },
+  /** What a control without a frame paints behind its row while it is read-only. */
+  async grounds(name) {
+    const subject = await mount(() => sized[name][0]({ readonly: true }), 'inline-size: 480px')
+    const { offsetHeight } = document.querySelector(sized[name][1])
+    return [...subject.querySelectorAll('*')].filter(element => element.offsetHeight >= offsetHeight && getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)')
+      .map(element => element.className || element.localName)
+  },
+  pressable: [...Object.keys(sized), 'Timer'],
+  /** Draws a control and tells where the parts are that take a press. */
+  async parts(name) {
+    await mount(() => name === 'Timer' ? h(Timer, { label }) : sized[name][0]({}), 'inline-size: 480px')
+    await frames()
+    pressed = [...document.querySelectorAll('button, a, [role="option"], [role="tab"], [role="menuitem"], [role="treeitem"], [role="radio"]')]
+      .filter(element => element.offsetHeight > 1 && !element.disabled).slice(0, 4)
+    return pressed.map((element) => { const { left, right, top, bottom } = box(element); return { x: (left + right) / 2, y: (top + bottom) / 2 } })
+  },
+  /** How light the ground is behind each layer of a part, from the page up. */
+  async lightness(index) {
+    await frames()
+    return [pressed[index], ...pressed[index].querySelectorAll('span')].map(lightnessOf)
+  },
+  /** The corners of a control at each size:of its row, or of the outermost frame around that, and whether the frame holds more than the row. */
+  async corners(name, sizes, density) {
+    const [render, row] = sized[name] ?? framed[name], measured = []
+    for (const size of sizes) {
+      await mount(() => h(ThemeProvider, { theme: { density } }, () => render({ size })), 'inline-size: 700px')
+      const part = document.querySelector(row), around = [part]
+      for (let parent = part.parentElement; parent && parent.id !== 'subject' && parent !== document.body; parent = parent.parentElement) around.push(parent)
+      const outer = around.findLast(hasFrame) ?? part, style = getComputedStyle(outer)
+      const corners = ['borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius'].map(corner => Number.parseFloat(style[corner]))
+      measured.push({ corners: [...new Set(corners)], holds: outer.offsetHeight > part.offsetHeight })
     }
     return measured
   },
@@ -341,12 +431,13 @@ window.opusLayout = {
     }
     return measured
   },
-  /** The height of one row of a control at each size, or without one where the size is null. */
-  async heights(name, sizes) {
+  /** The height of one row of a control at each size, or without one where the size is null, on a page without a density or in a theme with one. */
+  async heights(name, sizes, density) {
     const [render, row] = sized[name] ?? withoutDefault[name]
     const measured = []
     for (const size of sizes) {
-      await mount(() => render(size === null ? {} : { size }), 'inline-size: 700px')
+      const control = () => render(size === null ? {} : { size })
+      await mount(() => density ? h(ThemeProvider, { theme: { density } }, control) : control(), 'inline-size: 700px')
       // An opening popup is drawn a little smaller, which its layout does not show.
       measured.push(document.querySelector(row)?.offsetHeight)
     }
@@ -355,8 +446,9 @@ window.opusLayout = {
   /** What the texts of a control have from the page around it instead of the theme. */
   async foreignText(name) {
     const [render, row] = sized[name]
-    await mount(() => render({}), 'inline-size: 700px')
-    return foreignText([document.querySelector(row).closest('[data-opus-control-size]')])
+    const subject = await mount(() => render({}), 'inline-size: 700px')
+    // The whole control with its label, and the list that it opens elsewhere.
+    return foreignText([subject.firstElementChild, document.querySelector(row).closest('[data-opus-control-size]')])
   },
   /** Every header and body cell of a table with groups and pinned columns, at both ends of its scroll. */
   async columns(kind, change, direction) {

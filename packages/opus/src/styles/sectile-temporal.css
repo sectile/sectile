@@ -83,8 +83,7 @@
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-in-range] {
-      background: var(--opus-color-accent-soft);
-      color: var(--opus-color-accent-ink);
+      background: var(--opus-color-selected);
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-selected] {
@@ -142,7 +141,7 @@
     display: grid;
     place-content: center;
     min-inline-size: 0;
-    min-block-size: var(--opus-calendar-weekday-height, 1.5rem);
+    min-block-size: var(--opus-calendar-weekday-height, var(--opus-control-height-xs));
     color: var(--opus-color-text-muted);
     font-size: var(--opus-font-size-caption);
     text-align: center;
@@ -197,7 +196,7 @@
     padding-inline: var(--opus-space-xs);
     color: var(--opus-color-text);
     font-size: var(--opus-font-size-caption);
-    font-weight: var(--opus-font-weight-semibold);
+    font-weight: var(--opus-font-weight-medium);
     text-align: start;
   }
 
@@ -216,18 +215,17 @@
     min-inline-size: 0;
     max-inline-size: 100%;
     contain: inline-size;
-    contain-intrinsic-inline-size: calc(var(--opus-calendar-width, 20rem) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
+    contain-intrinsic-inline-size: calc(min(var(--opus-calendar-width, 20rem), 100cqi) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
     padding: var(--opus-space-sm);
     border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
-    border-radius: var(--opus-radius-md);
-    background: var(--opus-color-surface);
+    border-radius: var(--opus-radius-lg);
+    background: var(--opus-color-raised);
   }
 
   :where([data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"], [data-scope^="month-"][data-scope$="-picker"],
     [data-scope^="year-"][data-scope$="-picker"])[data-part="content"] {
     inline-size: min(var(--opus-calendar-width, 20rem), var(--sectile-position-available-width, calc(100vw - 1rem)));
     padding: var(--opus-space-sm);
-    border-radius: var(--opus-radius-md);
 
     &[data-state="closed"] {
       opacity: 0;
@@ -244,9 +242,9 @@
     min-inline-size: 0;
     max-inline-size: 100%;
     contain: inline-size;
-    contain-intrinsic-inline-size: calc(var(--opus-calendar-width, 20rem) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
+    contain-intrinsic-inline-size: calc(min(var(--opus-calendar-width, 20rem), 100cqi) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
     border-color: var(--opus-refused-line, var(--opus-color-border));
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     box-shadow: none;
     opacity: 1;
   }
@@ -286,7 +284,7 @@
 
     &, & > :where([role="row"]), & :where(.opus-calendar-list [role="row"]) {
       > :where([data-in-range]:not([aria-disabled="true"])) {
-        border-radius: var(--opus-control-radius);
+        border-radius: var(--opus-radius-sm);
       }
 
       > :where([data-in-range]:not([aria-disabled="true"]) + [data-in-range]:not([aria-disabled="true"], :nth-child(7n + 1), [data-sectile-picker-month], [data-sectile-picker-year])),
@@ -311,12 +309,12 @@
       }
 
       > [data-opus-range-anchor]:not([aria-disabled="true"]) {
-        border-radius: var(--opus-control-radius);
+        border-radius: var(--opus-radius-sm);
       }
     }
 
     &[data-opus-range-draft] :where([data-in-range]):not([data-opus-range-anchor], [aria-disabled="true"]) {
-      background: var(--opus-color-surface-muted);
+      background: var(--opus-color-surface-hover);
       color: var(--opus-color-text-muted);
 
       &:focus-visible { outline-color: var(--opus-color-focus); }

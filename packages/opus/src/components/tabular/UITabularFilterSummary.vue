@@ -166,7 +166,7 @@ async function removeAt(index: number | null) {
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
     overflow: hidden;
   }
 

@@ -121,6 +121,6 @@ defineExpose<{
   justify-content: space-between;
   gap: var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 </style>

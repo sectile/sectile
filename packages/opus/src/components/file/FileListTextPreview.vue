@@ -151,7 +151,7 @@ function searchKey(event: KeyboardEvent) {
   min-inline-size: 4ch;
   padding-inline-end: var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -160,7 +160,7 @@ function searchKey(event: KeyboardEvent) {
 .opus-file-list-text-preview__text {
   margin: 0;
   font-family: var(--opus-font-mono);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   white-space: pre;
 }
 
@@ -178,6 +178,6 @@ function searchKey(event: KeyboardEvent) {
 .opus-file-list-text-preview__status {
   margin-block: 0 var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

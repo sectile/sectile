@@ -23,12 +23,12 @@ defineSlots<{
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 2rem;
+  min-block-size: calc(var(--opus-control-height-xs) + 2 * var(--opus-space-2xs) + 1px);
   padding: var(--opus-space-2xs) var(--opus-space-sm);
   border-block-start: 1px solid var(--opus-color-divider);
   background: inherit;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 

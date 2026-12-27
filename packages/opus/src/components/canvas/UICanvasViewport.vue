@@ -131,7 +131,7 @@ const sheetStyle = computed(() => {
 
 <style scoped>
 .opus-canvas-viewport {
-  --opus-canvas-viewport-gutter: var(--opus-ruler-size, 1.5rem);
+  --opus-canvas-viewport-gutter: var(--opus-ruler-size, var(--opus-control-height-xs));
 
   display: grid;
   grid-template: var(--opus-canvas-viewport-gutter) minmax(0, 1fr) auto / var(--opus-canvas-viewport-gutter) minmax(0, 1fr);
@@ -141,7 +141,7 @@ const sheetStyle = computed(() => {
   min-block-size: 0;
   overflow: clip;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-md);
+  border-radius: var(--opus-radius-lg);
 }
 
 .opus-canvas-viewport[data-hide-rulers] { --opus-canvas-viewport-gutter: 0px; }
@@ -159,7 +159,7 @@ const sheetStyle = computed(() => {
   min-inline-size: 0;
   min-block-size: 0;
   overflow: clip;
-  background: var(--opus-color-surface-muted);
+  background: var(--opus-color-surface);
 }
 
 .opus-canvas-viewport__corner {
@@ -204,7 +204,7 @@ const sheetStyle = computed(() => {
   min-block-size: 0;
   aspect-ratio: var(--opus-canvas-viewport-aspect-ratio);
   overflow: clip;
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-canvas-viewport[data-fill] > .opus-canvas-viewport__area {
@@ -218,7 +218,7 @@ const sheetStyle = computed(() => {
   cursor: grab;
 }
 
-.opus-canvas-viewport[data-interactive]:not([data-fill]) > .opus-canvas-viewport__area { background: var(--opus-color-surface-muted); }
+.opus-canvas-viewport[data-interactive]:not([data-fill]) > .opus-canvas-viewport__area { background: var(--opus-color-canvas); }
 .opus-canvas-viewport[data-interactive] > .opus-canvas-viewport__area[data-panning] { cursor: grabbing; }
 
 .opus-canvas-viewport__area:focus-visible {
@@ -242,7 +242,7 @@ const sheetStyle = computed(() => {
   block-size: var(--opus-canvas-viewport-sheet-height, 100%);
   border-radius: var(--opus-radius-2xs);
   outline: 1px solid var(--opus-color-divider);
-  background-color: var(--opus-color-surface);
+  background-color: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-elevated);
 }
 

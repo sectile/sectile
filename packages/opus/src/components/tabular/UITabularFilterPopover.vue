@@ -94,14 +94,13 @@ watchEffect(onCleanup => {
 
 .opus-tabular-filter-popover {
   --opus-popup-padding: var(--opus-space-sm);
-  --opus-popup-radius: var(--opus-radius-md);
 
   max-block-size: min(18rem, 70dvh, var(--sectile-position-available-height, 100dvh));
 }
 
 .opus-tabular-filter-popover[data-calendar] {
   inline-size: fit-content;
-  min-inline-size: min(18rem, calc(100vw - 2rem));
+  min-inline-size: min(18rem, calc(100vw - 2 * var(--opus-space-lg)));
   max-block-size: min(32rem, 90dvh, var(--sectile-position-available-height, 100dvh));
 }
 
@@ -109,53 +108,9 @@ watchEffect(onCleanup => {
   margin: 0;
   padding-inline: var(--opus-space-sm);
   color: var(--opus-color-text);
-  font-size: var(--opus-font-size-body-sm);
-  font-weight: var(--opus-font-weight-bold);
+  font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
-}
-
-.opus-tabular-filter-popover :is(
-  .opus-radio-group > .opus-radio-group__options[aria-orientation="vertical"],
-  [data-scope="checkbox-group"][data-part="root"]
-) {
-  gap: var(--opus-space-2xs);
-  inline-size: 100%;
-  contain: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-
-  > :is(.opus-choice, [data-scope="checkbox-group"][data-part="item"]) {
-    justify-content: flex-start;
-    inline-size: 100%;
-    min-block-size: var(--opus-control-height-sm);
-    padding-block: var(--opus-space-xs);
-    padding-inline: var(--opus-space-sm) var(--opus-space-lg);
-    border-radius: var(--opus-radius-sm);
-    font-size: var(--opus-font-size-body-sm);
-    font-weight: var(--opus-font-weight-medium);
-    line-height: var(--opus-line-height-body);
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-
-    &[aria-checked="true"]:not(:disabled, [aria-disabled="true"], [aria-readonly="true"], [aria-readonly="true"] *) {
-      background: var(--opus-color-selected);
-    }
-
-    &:focus-visible {
-      outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-      outline-offset: var(--opus-focus-ring-offset);
-    }
-
-    :is(.opus-radio-group__ring, .opus-checkbox__box) {
-      inline-size: 1rem;
-      block-size: 1rem;
-    }
-
-    .opus-choice__label {
-      font-weight: inherit;
-    }
-  }
 }
 
 .opus-tabular-filter-popover [data-part="filter-control"] {

@@ -9,6 +9,11 @@ export type WithControlSize<Control> = Control extends abstract new (...args: ne
     ? new () => Omit<Instance, '$props'> & { $props: Omit<Props, 'size'> & { size?: ControlSize } }
     : Control
   : Control
+export type WithVariant<Control, Variant extends string> = Control extends new () => infer Instance
+  ? Instance extends { $props: infer Props }
+    ? new () => Omit<Instance, '$props'> & { $props: Props & { variant?: Variant } }
+    : Control
+  : Control
 export const controlSizeProp = String as PropType<ControlSize>
 const variants = ['outline', 'soft'] as const
 /** How the frame of a field looks: with a line, or filled and without one. */
@@ -68,6 +73,16 @@ export const fieldFrameRecipe = defineRecipe({
   slots: { root: {} },
   variants: { size: controlSize, appearance: fieldAppearance },
   defaults: { size: 'md', appearance: 'outline' },
+})
+
+const sliderVariants = ['plain', 'outline'] as const
+/** How a slider looks: a rail alone, or a rail in the frame of a field. */
+export type SliderVariant = (typeof sliderVariants)[number]
+export const sliderVariantProp = String as PropType<SliderVariant>
+export const sliderRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { size: controlSize, appearance: attributeVariants('root', ['data-variant'], sliderVariants) },
+  defaults: { size: 'md', appearance: 'plain' },
 })
 
 export const choiceRecipe = defineRecipe({

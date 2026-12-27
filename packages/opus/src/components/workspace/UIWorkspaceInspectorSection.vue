@@ -22,8 +22,8 @@ defineSlots<{ default(): VNodeChild }>()
 
 .opus-workspace-inspector-section h3 {
   margin: 0;
-  font-size: var(--opus-font-size-body-sm);
-  font-weight: var(--opus-font-weight-bold);
+  font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 </style>

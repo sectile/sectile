@@ -169,16 +169,21 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__entry {
-  --opus-dashboard-nav-media-size: calc(var(--opus-control-height-sm) * 2 / 3);
+  --opus-dashboard-nav-media-size: var(--opus-icon-size-md);
 
   display: flex;
   align-items: center;
   gap: var(--opus-space-2xs);
 }
 
+/* A picture, such as the logo of a team, needs more room than an icon. */
+.opus-dashboard-nav-item__entry:has(.opus-dashboard-nav-item__media :is(img, video)) {
+  --opus-dashboard-nav-media-size: var(--opus-icon-size-lg);
+}
+
 .opus-dashboard-nav-item__entry,
 .opus-dashboard-nav-item__row {
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   background-color: transparent;
 }
 
@@ -196,9 +201,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 .opus-dashboard-nav-item[data-active] > .opus-dashboard-nav-item__entry,
 .opus-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
-  --opus-dashboard-nav-chevron-color: var(--opus-color-accent-ink);
-
-  background-color: var(--opus-color-accent-soft);
+  background-color: var(--opus-color-selected);
 }
 
 .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
@@ -238,8 +241,8 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__initials {
-  font-size: var(--opus-font-size-metadata);
-  font-weight: var(--opus-font-weight-bold);
+  font-size: var(--opus-font-size-caption);
+  font-weight: var(--opus-font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -261,7 +264,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 .opus-dashboard-nav-item__description {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-weight: var(--opus-font-weight-regular);
   visibility: var(--opus-dashboard-nav-detail, hidden);
 }
@@ -301,8 +304,8 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 @container opus-dashboard (inline-size > 42rem) {
   .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry > .opus-dashboard-nav-item__action {
-    padding-inline-start: var(--opus-space-lg);
-    transition: padding-inline-start var(--opus-motion-standard) var(--opus-ease-out);
+    padding-inline-start: var(--opus-space-sm);
+    transition:padding-inline-start var(--opus-motion-standard) var(--opus-ease-out);
   }
 
   .opus-dashboard-nav-item__label {
@@ -343,23 +346,24 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__toggle {
-  color: var(--opus-dashboard-nav-chevron-color, var(--opus-color-text));
+  color: var(--opus-color-text);
 }
 
 :slotted(:is(a, button)) {
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  gap: 0.625rem;
-  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+  gap: var(--opus-space-sm);
+  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-sm));
   inline-size: 100%;
-  padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-sm)) var(--opus-control-padding-inline);
+  padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-2xs)) var(--opus-space-sm);
   border: 0;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   background: transparent;
   color: var(--opus-color-text);
   font: inherit;
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
+  font-weight: var(--opus-font-weight-medium);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -377,9 +381,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 :slotted(:is(a, button):where([aria-current]:not([aria-current="false"]))) {
-  background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent-ink);
-  font-weight: var(--opus-font-weight-bold);
+  background: var(--opus-color-selected);
 }
 
 .opus-dashboard-nav-item__row :slotted(:is(a, button)) {
@@ -398,14 +400,11 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__children {
-  --opus-dashboard-nav-item-height: var(--opus-control-height-sm);
-  --opus-dashboard-nav-item-padding-block: var(--opus-space-xs);
-  --opus-dashboard-nav-item-font-size: var(--opus-font-size-body-sm);
-
   display: grid;
   gap: var(--opus-space-2xs);
-  margin-block: var(--opus-space-2xs) 0.375rem;
-  margin-inline: var(--opus-control-padding-inline) 0;
+  margin-block: var(--opus-space-2xs) var(--opus-space-xs);
+  /* The guide line stands under the middle of the icon above it. */
+  margin-inline: calc(var(--opus-space-sm) + var(--opus-icon-size-md) / 2) 0;
   padding: 0;
   padding-inline-start: var(--opus-space-xs);
   border-inline-start: 1px solid var(--opus-color-divider);

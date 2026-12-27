@@ -41,5 +41,5 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 
-  &:where(strong) { font-weight: var(--opus-font-weight-bold); }
+  &:where(strong) { font-weight: var(--opus-font-weight-semibold); }
 }

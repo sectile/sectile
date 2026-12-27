@@ -12,7 +12,7 @@ defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()
       <h2>{{ title }}</h2>
       <slot name="header" />
     </header>
-    <UIScrollArea class="opus-workspace-inspector__scroll" :label="title" fade>
+    <UIScrollArea class="opus-workspace-inspector__scroll" :label="title" :framed="false" fade>
       <div class="opus-workspace-inspector__body"><slot /></div>
     </UIScrollArea>
   </div>
@@ -36,23 +36,18 @@ defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()
 .opus-workspace-inspector__header h2 {
   margin: 0;
   font-size: var(--opus-font-size-body);
-  font-weight: var(--opus-font-weight-bold);
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
-.opus-workspace-inspector__scroll {
-  --opus-scroll-area-max-height: none;
-  --opus-scroll-area-border: 0;
-  --opus-scroll-area-radius: 0;
-  --opus-scroll-area-background: transparent;
-
-  flex: 1 1 auto;
-}
+.opus-workspace-inspector__scroll { flex: 1 1 auto; }
 
 .opus-workspace-inspector__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-lg);
   padding: var(--opus-space-sm) var(--opus-space-md) var(--opus-space-md);
+  /* The room for the scrollbar is a part of the inset, so the fields end where the header above them ends. */
+  padding-inline-end: max(0px, calc(var(--opus-space-md) - var(--opus-scroll-gutter)));
 }
 </style>

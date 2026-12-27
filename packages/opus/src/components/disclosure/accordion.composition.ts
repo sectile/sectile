@@ -1,17 +1,19 @@
-import { AccordionHeader, AccordionItem, AccordionRoot } from '@sectile/vue/accordion'
+import { AccordionHeader, AccordionItem, AccordionRoot, type AccordionType } from '@sectile/vue/accordion'
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import UIAccordionContent from './UIAccordionContent.vue'
 import UIAccordionTrigger from './UIAccordionTrigger.vue'
 
 type Section = { value: string; label: string; description?: string; disabled?: boolean; icon?: Component }
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
-type AccordionInstance = InstanceType<typeof AccordionRoot>
-type ComposedAccordion = new () => Omit<AccordionInstance, '$props' | '$slots'> & {
-  $props: Omit<AccordionInstance['$props'], 'items' | 'asChild'> & {
-    items: readonly (string | Section)[]
-    headingLevel?: HeadingLevel
-    unmountOnExit?: boolean
-  }
+type AccordionInstance<Type extends AccordionType> = InstanceType<typeof AccordionRoot<Type>>
+type AccordionProps<Type extends AccordionType> = Omit<AccordionInstance<Type>['$props'], 'items' | 'asChild'> & {
+  items: readonly (string | Section)[]
+  headingLevel?: HeadingLevel
+  unmountOnExit?: boolean
+}
+// The type decides the value: the open section or null, or a list.
+type ComposedAccordion = new <Type extends AccordionType = 'single'>(props: AccordionProps<Type>) => Omit<AccordionInstance<Type>, '$props' | '$slots'> & {
+  $props: AccordionProps<Type>
   $slots: { panel?(state: { item: Section }): VNodeChild }
 }
 

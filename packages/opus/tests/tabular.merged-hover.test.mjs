@@ -17,8 +17,8 @@ test('a merged group paints the rows the table marks, and selected wins over hov
   assert.ok(start > 0 && section.length > 0, 'the group rules are in the merged cell section')
   const rules = Array.from(section.matchAll(/:where\(&\[([\w-]+)\]\) \{\s*&, & > :is\(\[rowspan\], \[data-row-span\]\)\[data-part="cell"\] \{ background: var\((--[\w-]+)\); \}/g), match => [match[1], match[2]])
   assert.deepEqual(rules, [
-    ['data-opus-span-highlight', '--opus-color-surface-hover'],
-    ['data-span-active', '--opus-color-accent-soft'],
+    ['data-opus-span-highlight', '--opus-tabular-hover'],
+    ['data-span-active', '--opus-tabular-selected'],
   ])
   assert.doesNotMatch(section, /:has\(|:hover|:focus/)
 })
@@ -84,8 +84,8 @@ test('a group clears when its row leaves the table without an event, and when th
 })
 
 test('a merged cell keeps the plain surface at rest and the pointer on it no longer excludes its row', () => {
-  assert.match(css, /\[data-scope="data-table"\]\):where\(\[data-part="cell"\]\)\[rowspan\]:not\(\[rowspan="1"\]\) \{\s*background: var\(--opus-color-surface\);/)
-  assert.match(css, /\[data-part="cell"\]\)\[data-row-span\] \{[^}]*background: var\(--opus-color-surface\);/)
+  assert.match(css, /\[data-scope="data-table"\]\):where\(\[data-part="cell"\]\)\[rowspan\]:not\(\[rowspan="1"\]\) \{\s*background: var\(--opus-color-raised\);/)
+  assert.match(css, /\[data-part="cell"\]\)\[data-row-span\] \{[^}]*background: var\(--opus-color-raised\);/)
   assert.doesNotMatch(css, /:has\(> :is\(\[data-row-span\], \[rowspan\]:not\(\[rowspan="1"\]\)\):hover\)/)
 })
 

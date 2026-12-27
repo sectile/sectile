@@ -136,10 +136,21 @@ defineSlots<{
 
 <style scoped>
 .opus-file-upload {
-  inline-size: min(var(--opus-available-inline-size), 22rem);
+  grid-template-rows: minmax(0, 1fr) 0;
+  inline-size: min(100%, 22rem);
   max-inline-size: 100%;
+
+  /* The row has columns of its own, so an empty line below them asks for the preferred width and shrinks to nothing. */
+  &::after {
+    display: grid;
+    grid-area: 2 / 1 / auto / -1;
+    grid-template-columns: minmax(0, calc(22rem - 2 * var(--opus-inset-distance)));
+    content: "";
+  }
+}
+
+.opus-file-upload > :deep(.opus-file-row__details) {
   contain: inline-size;
-  contain-intrinsic-inline-size: calc(22rem - 2 * var(--opus-inset-distance));
 }
 
 .opus-file-upload__progress {

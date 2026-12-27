@@ -83,11 +83,11 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 
 /*
  * A container query cannot read a custom property but measures `em` and `lh` on its container. The text and the line
- * of this box are therefore the text and the height of a button, and one set of steps serves every size and theme.
+ * of the strip are therefore the text and the height of a button, and one set of steps serves every size and theme.
  *
  * A button is as wide as it is high. A page number is as wide as its digits, each up to 0.74em, and 0.75rem of
  * padding, so one of four digits takes max(1lh, 2.96em + 0.75rem). The widest strip has the four buttons, the first
- * page, two ellipses, the current page between its siblings and the last page, and that is the width of this box.
+ * page, two ellipses, the current page between its siblings and the last page, and that is the width it asks for.
  * Every step below leaves room for what the step before it keeps with one sibling on each side. A strip that is still
  * too wide scrolls.
  *
@@ -95,37 +95,44 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
  * tests/pagination.fit.test.mjs derives the same widths and checks these steps.
  */
 .opus-pagination--default {
-  --opus-pagination-width: 30rem;
+  --opus-preferred-width: 30rem;
 
-  container: opus-pagination / inline-size;
-  inline-size: min(var(--opus-available-inline-size), var(--opus-pagination-width));
-  max-inline-size: 100%;
-  contain-intrinsic-inline-size: var(--opus-pagination-width);
   font-size: var(--opus-control-size-font);
   line-height: var(--opus-control-size-height);
 
   @supports (inline-size: 1lh) {
-    --opus-pagination-width: calc(7lh + (2 + 2 * var(--opus-pagination-siblings, 1)) * (max(1lh, 2.96em + 0.75rem) + 0.125rem) + 1rem);
+    --opus-preferred-width: calc(7lh + (2 + 2 * var(--opus-pagination-siblings, 1)) * (max(1lh, 2.96em + 0.75rem) + 0.125rem) + 1rem);
   }
 }
 
-.opus-pagination,
+.opus-pagination:not(.opus-pagination--default),
 .opus-pagination__strip {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--opus-space-2xs);
   max-inline-size: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 
+.opus-pagination:not(.opus-pagination--default) {
+  gap: var(--opus-space-2xs);
+}
+
 .opus-pagination__strip {
   position: relative;
   isolation: isolate;
-  inline-size: 100%;
+  container: opus-pagination / inline-size;
   justify-content: safe center;
+}
+
+.opus-pagination__strip > * {
   line-height: var(--opus-line-height-body);
+}
+
+/* The space between the items is theirs, because a query cannot change the gap of its own container. */
+.opus-pagination__strip > :not(.opus-pagination__thumb, .opus-pagination__thumb + *, .opus-pagination__departing) {
+  margin-inline-start: var(--opus-pagination-gap, var(--opus-space-2xs));
 }
 
 .opus-pagination__thumb,
@@ -200,8 +207,8 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 }
 
 @container opus-pagination (inline-size < calc(7lh + 4 * max(1lh, 2.96em + 0.75rem) + 1.25rem)) {
-  .opus-pagination__strip {
-    gap: 0;
+  .opus-pagination__strip > * {
+    --opus-pagination-gap: 0px;
   }
 
   .opus-pagination__strip > .opus-pagination__edge.opus-button {

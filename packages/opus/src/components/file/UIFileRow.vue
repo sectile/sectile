@@ -83,7 +83,7 @@ watchEffect((onCleanup) => {
   column-gap: var(--opus-space-sm);
   min-inline-size: 0;
   block-size: var(--opus-control-size-height);
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-control-size-inset);
 }
 
 @media (hover: hover) {
@@ -137,7 +137,7 @@ watchEffect((onCleanup) => {
 .opus-file-row__details small,
 .opus-file-row__details :slotted(small) {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

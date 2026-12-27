@@ -92,7 +92,7 @@ test('a transition or animation takes its length from the motion tokens', () => 
 test('only a theme sets a theme token, and a frame states its own geometry beside it', () => {
   const source = `:root, [data-opus-theme] { --opus-motion-fast: 0ms !important; }
   .panel { --opus-frame-padding: 8px; }
-  .panel { &[data-size="xs"] { --opus-control-radius: 0px; } }
+  .panel { &[data-size="xs"] { --opus-radius-lg: 0px; } }
   .panel { --opus-own-frame-padding: 8px; --opus-panel-gutter: 8px; }`
   const issues = checkStyleSource(source, 'frame.css', { library: true })
   assert.deepEqual(issues.filter(issue => issue.rule === 'theme-token').map(({ line }) => line), [2, 3])
@@ -101,25 +101,46 @@ test('only a theme sets a theme token, and a frame states its own geometry besid
 
 test('the size of a control has one default and its heights one scale', () => {
   const issues = checkStyleSource(`.a { min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm)); }
-  .b { font: 500 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans); }
+  .b { font: 500 var(--opus-control-size-font, var(--opus-font-size-body))/1.35 var(--opus-font-sans); }
   .c { min-block-size: 2.75rem; }
   .d { --opus-row-height: calc(2.25rem + 2px); }
   .e { min-block-size: var(--opus-row-height, 2.75rem); }
   .f { min-block-size: var(--opus-control-size-height); padding-inline: var(--opus-control-size-padding-inline); }
   .g { inline-size: var(--opus-control-size-icon, 1rem); }
-  .h { block-size: 1.75rem; min-inline-size: 3rem; }`, 'size.css', { library: true })
+  .h { block-size: 1.75rem; min-inline-size: 5rem; }`, 'size.css', { library: true })
   // An icon stands outside a control too, and a mark that is no control may happen to be as high as one.
   assert.deepEqual(issues.filter(issue => issue.rule === 'control-size').map(({ line }) => line), [1, 2, 3, 4, 5])
   assert.equal(checkStyleSource('.a { min-block-size: 2.75rem; }', 'app.css').length, 0)
 })
 
-test('a text takes one of the four weights of the theme', () => {
+test('a text takes one of the four sizes of the theme', () => {
+  const source = `.a { font-size: 0.8125rem; }
+  .b { font: var(--opus-font-weight-medium) 13px/1.35 var(--opus-font-sans); }
+  .c { font-size: var(--opus-font-size-caption); }
+  .d { font-size: max(16px, 1em); }
+  .e { font: var(--opus-font-weight-medium) calc(1.5 * var(--opus-font-size-heading))/1.15 var(--opus-font-sans); }
+  .f { font-size: 0.75em; }`
+  assert.deepEqual(checkStyleSource(source, 'text.css', { library: true }).filter(issue => issue.rule === 'font-size').map(({ line }) => line), [1, 2])
+  assert.equal(checkStyleSource('.a { font-size: 0.8125rem; }', 'app.css').length, 0)
+})
+
+test('the padding of a control never adds to the height of its size', () => {
+  const source = `.a { min-block-size: var(--opus-control-size-height); padding: var(--opus-space-xs) var(--opus-space-md); }
+  .b { min-block-size: var(--opus-option-row-height); padding-block: var(--opus-space-2xs); }
+  .c { min-block-size: var(--opus-control-size-height); padding: 0 var(--opus-space-md) var(--opus-space-xs); }
+  .d { min-block-size: var(--opus-control-size-height); padding: var(--opus-control-size-inset) var(--opus-space-md); }
+  .e { min-block-size: 0; padding: var(--opus-space-xs); }
+  .f { min-block-size: var(--opus-control-size-height); padding-block: min(var(--opus-space-sm), var(--opus-control-size-padding-block)); }`
+  assert.deepEqual(checkStyleSource(source, 'row.css', { library: true }).filter(issue => issue.rule === 'control-size').map(({ line }) => line), [1, 2, 3])
+})
+
+test('a text takes one of the three weights of the theme', () => {
   const source = `.a { font-weight: 600; }
   .b { font: 500 1rem/1.35 var(--opus-font-sans); }
   .c { font-weight: bold; }
   .d { font: 1rem/1.35 var(--opus-font-sans); }
   .e { font: var(--opus-font-weight-medium) 1rem/1.35 var(--opus-font-sans); }
-  .f { font-weight: var(--opus-font-weight-bold); }
+  .f { font-weight: var(--opus-font-weight-semibold); }
   .g { font: inherit; font-weight: inherit; }`
   const lines = options => checkStyleSource(source, 'weight.css', options).filter(issue => issue.rule === 'font-weight').map(({ line }) => line)
   assert.deepEqual(lines({ library: true }), [1, 2, 3, 4])
@@ -141,8 +162,9 @@ test('a preferred width is written so that a grid track can shrink the element',
   .e { inline-size: calc(var(--text) + 1rem); max-inline-size: 100%; }
   .f { inline-size: 1rem; }
   .g { inline-size: min(100%, 22rem); contain: inline-size; contain-intrinsic-inline-size: 22rem; }
-  .h { inline-size: min(var(--opus-available-inline-size), 22rem); contain: inline-size; contain-intrinsic-inline-size: 22rem; }`, 'width.css', { library: true })
-  assert.deepEqual(issues.filter(issue => issue.rule === 'preferred-width').map(({ line }) => line), [1, 2, 7])
+  .h { inline-size: min(var(--opus-available-inline-size), 22rem); contain: inline-size; contain-intrinsic-inline-size: min(22rem, 100cqi); }
+  .i { inline-size: min(var(--opus-available-inline-size), 22rem); contain: inline-size; contain-intrinsic-inline-size: 22rem; }`, 'width.css', { library: true })
+  assert.deepEqual(issues.filter(issue => issue.rule === 'preferred-width').map(({ line }) => line), [1, 2, 7, 7, 9])
   for (const options of [{}, { library: true, componentAppearanceClasses: new Set(['opus-button']) }]) {
     assert.deepEqual(checkStyleSource('.a { inline-size: 22rem; max-inline-size: 100%; }', 'width.css', options), [], 'an application lays out its own elements')
   }

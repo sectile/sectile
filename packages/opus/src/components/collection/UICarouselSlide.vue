@@ -55,12 +55,16 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   gap: var(--opus-space-xs);
   padding: var(--opus-space-md);
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-md);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface-readonly);
   overflow-wrap: anywhere;
   transition: opacity var(--opus-motion-standard) var(--opus-ease-out);
 
-  > strong { font-weight: var(--opus-font-weight-bold); }
+  > strong { font-weight: var(--opus-font-weight-semibold); }
+
+  /* A picture that is all there is fills the slide. */
+  &:has(> .opus-image:only-child) { padding: 0; }
+  > .opus-image:only-child { border-radius: max(0px, calc(var(--opus-radius-lg) - 1px)); }
 }
 
 [data-scope="carousel"][data-part="slide"][data-state="inactive"] {
@@ -100,7 +104,7 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   min-inline-size: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   background: transparent;
 }
 

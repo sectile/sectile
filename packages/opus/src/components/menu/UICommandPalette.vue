@@ -6,10 +6,12 @@ import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from
 import { isCompositionKey } from '../../utils/composition-key'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIButton from '../button/UIButton.vue'
+import { outerAttrs } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { useShortcuts } from '../headless/keyboard-shortcuts'
+import UIKbd from '../kbd/UIKbd.vue'
 import UISpinner from '../progress/UISpinner.vue'
 import UITextField from '../text-input/UITextField.vue'
 import type { TextFieldExpose } from '../text-input/text-input.contracts'
@@ -191,7 +193,7 @@ function retrySearch(retry?: () => unknown) {
     :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit === true"
     @update:open="setOpen" @open-change-request="emit('openChangeRequest', $event)" @after-close="emit('afterClose')">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
-    <div ref="palette" v-bind="{ ...$attrs, ...controlRecipe({ size }).root }" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }">
+    <div ref="palette" v-bind="{ ...$attrs, ...outerAttrs($attrs), ...controlRecipe({ size }).root }" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }">
       <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="SearchIcon" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
@@ -230,13 +232,13 @@ function retrySearch(retry?: () => unknown) {
       </div>
       <slot name="footer" :item="highlighted?.item" :invoke="invokeHighlighted" :close="dialog ? close : undefined">
         <div v-if="dialog" class="opus-command-palette__footer">
-          <span class="opus-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> {{ messages.navigate }}</span>
+          <span class="opus-command-palette__hint" aria-hidden="true"><UIKbd shortcut="ArrowUp" /><UIKbd shortcut="ArrowDown" /> {{ messages.navigate }}</span>
           <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!highlighted" @click="invokeHighlighted">
-            {{ messages.open }} <kbd data-symbol aria-hidden="true">↵</kbd>
+            {{ messages.open }} <UIKbd shortcut="Enter" aria-hidden="true" />
           </UIButton>
           <DialogClose as-child>
             <UIButton class="opus-command-palette__action" size="sm" variant="ghost">
-              {{ messages.close }} <kbd v-if="closeOnEscape" aria-hidden="true">Esc</kbd>
+              {{ messages.close }} <UIKbd v-if="closeOnEscape" shortcut="Escape" aria-hidden="true" />
             </UIButton>
           </DialogClose>
         </div>
@@ -247,7 +249,7 @@ function retrySearch(retry?: () => unknown) {
 
 <style scoped>
 .opus-command-palette {
-  --opus-command-palette-label-height: 2rem;
+  --opus-command-palette-label-height: var(--opus-control-height-sm);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -258,6 +260,8 @@ function retrySearch(retry?: () => unknown) {
 }
 
 .opus-command-palette--dialog {
+  --opus-command-palette-ground: var(--opus-color-raised);
+
   grid-template-rows: auto minmax(0, auto);
   gap: var(--opus-command-palette-gap, var(--opus-command-palette-dialog-gap, var(--opus-space-md)));
   min-block-size: 0;
@@ -312,9 +316,9 @@ function retrySearch(retry?: () => unknown) {
   align-content: center;
   padding: var(--opus-space-xs) var(--opus-command-palette-padding-inline, var(--opus-space-md));
   color: var(--opus-color-text-muted);
-  background: var(--opus-color-surface);
-  font-size: var(--opus-font-size-body-sm);
-  font-weight: var(--opus-font-weight-bold);
+  background: var(--opus-command-palette-ground, var(--opus-color-surface));
+  font-size: var(--opus-font-size-caption);
+  font-weight: var(--opus-font-weight-medium);
 }
 
 .opus-command-palette__option,
@@ -327,7 +331,7 @@ function retrySearch(retry?: () => unknown) {
   /* One line of text fits the height of the row at every size; more lines keep the padding. */
   padding: min(var(--opus-space-sm), var(--opus-control-size-padding-block)) var(--opus-command-palette-padding-inline, var(--opus-space-md));
   border: var(--opus-frame-border-width) solid transparent;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-control-size-radius);
   color: var(--opus-color-text);
   font-size: var(--opus-control-size-font);
   cursor: pointer;
@@ -341,7 +345,7 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette__icon {
   --opus-icon-size: var(--opus-control-size-icon);
 
-  color: var(--opus-color-accent-ink);
+  color: var(--opus-color-text-muted);
 }
 
 .opus-command-palette__item-text {
@@ -353,14 +357,14 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette__detail {
   max-inline-size: min(13ch, 40%);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   text-align: end;
 }
 
 .opus-command-palette__item-description,
 .opus-command-palette__status {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .opus-command-palette__item-description {
@@ -383,8 +387,6 @@ function retrySearch(retry?: () => unknown) {
 }
 
 .opus-command-palette__footer {
-  --opus-command-palette-key-size: calc(var(--opus-space-lg) + var(--opus-space-xs));
-
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -394,7 +396,7 @@ function retrySearch(retry?: () => unknown) {
   box-sizing: border-box;
   max-inline-size: 100%;
   padding: var(--opus-space-2xs) var(--opus-space-xs);
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
   border-radius: var(--opus-radius-full);
   background: var(--opus-color-surface-floating);
   backdrop-filter: var(--opus-floating-surface-filter);
@@ -402,6 +404,7 @@ function retrySearch(retry?: () => unknown) {
 }
 
 .opus-command-palette__action {
+  --opus-control-size-font: var(--opus-font-size-caption);
   --opus-control-size-height: calc(var(--opus-control-height-sm) - 3 * var(--opus-space-2xs));
   --opus-control-size-radius: var(--opus-radius-full);
   --opus-control-size-padding-block: 0;
@@ -416,7 +419,7 @@ function retrySearch(retry?: () => unknown) {
   gap: var(--opus-space-xs);
   padding-inline: var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 @media (width <= 36rem), (height <= 36rem) and (pointer: coarse) {
@@ -431,26 +434,5 @@ function retrySearch(retry?: () => unknown) {
   }
 
   .opus-command-palette__hint { display: none; }
-}
-
-.opus-command-palette__footer kbd {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  box-sizing: border-box;
-  min-inline-size: calc(var(--opus-command-palette-key-size) + var(--opus-space-sm));
-  block-size: var(--opus-command-palette-key-size);
-  padding-inline: var(--opus-space-2xs);
-  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-xs);
-  color: var(--opus-color-text-muted);
-  font: var(--opus-font-weight-regular) var(--opus-font-size-caption) / 1 var(--opus-font-mono);
-}
-
-.opus-command-palette__footer kbd[data-symbol] {
-  min-inline-size: 0;
-  inline-size: var(--opus-command-palette-key-size);
-  padding-inline: 0;
-  font: var(--opus-font-weight-regular) var(--opus-font-size-body) / 1 var(--opus-font-sans);
 }
 </style>

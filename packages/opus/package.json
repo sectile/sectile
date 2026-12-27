@@ -57,6 +57,11 @@
       "import": "./dist/exports/async-content.js",
       "default": "./dist/exports/async-content.js"
     },
+    "./avatar": {
+      "types": "./dist/exports/avatar.d.ts",
+      "import": "./dist/exports/avatar.js",
+      "default": "./dist/exports/avatar.js"
+    },
     "./badge": {
       "types": "./dist/exports/badge.d.ts",
       "import": "./dist/exports/badge.js",
@@ -141,6 +146,11 @@
       "types": "./dist/exports/image.d.ts",
       "import": "./dist/exports/image.js",
       "default": "./dist/exports/image.js"
+    },
+    "./kbd": {
+      "types": "./dist/exports/kbd.d.ts",
+      "import": "./dist/exports/kbd.js",
+      "default": "./dist/exports/kbd.js"
     },
     "./lightbox": {
       "types": "./dist/exports/lightbox.d.ts",

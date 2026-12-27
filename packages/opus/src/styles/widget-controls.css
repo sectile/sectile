@@ -5,7 +5,7 @@
 }
 
 :where([data-scope="editable"][data-part="area"]) {
-  --opus-editable-action-size: 1.5rem;
+  --opus-editable-action-size: var(--opus-control-height-xs);
 
   position: relative;
   display: inline-grid;
@@ -97,8 +97,8 @@
 }
 
 :where([data-scope="editable"]:is([data-part="submit-trigger"], [data-part="cancel-trigger"])) {
-  min-inline-size: var(--opus-editable-action-size, 1.5rem);
-  min-block-size: var(--opus-editable-action-size, 1.5rem);
+  min-inline-size: var(--opus-editable-action-size, var(--opus-control-height-xs));
+  min-block-size: var(--opus-editable-action-size, var(--opus-control-height-xs));
   padding: 0 var(--opus-space-2xs);
   border: 0;
   background: transparent;
@@ -117,8 +117,8 @@
 }
 
 :where([data-scope="editable"]:is([data-part="submit-trigger"], [data-part="cancel-trigger"])).opus-button {
-  --opus-control-size-height: 1.5rem;
-  --opus-control-size-icon: 0.875rem;
+  --opus-control-size-height: var(--opus-control-height-xs);
+  --opus-control-size-icon: var(--opus-icon-size-sm);
   --opus-control-size-padding-inline: 0;
   --opus-control-size-padding-block: 0;
 }
@@ -140,27 +140,31 @@
   outline-offset: var(--opus-focus-ring-offset);
 }
 
+/* The marks of a rating read as one row, so the room around each is what a target of 24 pixels needs. The row takes the room
+   before its first mark and after its last one from what is around it: a rating has no frame, and starts at its first mark. */
 :where(.opus-rating) {
+  --opus-rating-room: max(var(--opus-space-2xs), calc((1.5rem - var(--opus-control-size-icon)) / 2));
+
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
   min-inline-size: 0;
-  max-inline-size: 100%;
-  gap: var(--opus-space-2xs);
+  max-inline-size: calc(100% + 2 * var(--opus-rating-room));
+  margin-inline: calc(-1 * var(--opus-rating-room));
   padding: 0;
 }
 
 :where(.opus-rating__item) {
   display: grid;
-  flex: 0 1 var(--opus-control-size-height);
+  flex: 0 1 auto;
   place-items: center;
   align-self: center;
+  inline-size: calc(var(--opus-control-size-icon) + 2 * var(--opus-rating-room));
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height);
-  aspect-ratio: 1;
-  padding: var(--opus-space-xs);
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text-muted);
   font-size: var(--opus-control-size-font);
@@ -207,13 +211,9 @@
 }
 
 :where(.opus-stepper) {
-  display: grid;
-  gap: var(--opus-space-md);
-  inline-size: min(var(--opus-available-inline-size), 35rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 35rem;
+  --opus-preferred-width: 35rem;
+
+  row-gap: var(--opus-space-md);
   align-items: start;
 }
 
@@ -234,7 +234,7 @@
   /* The number grows with the size and never more than one row of that size, so a vertical step is one row high. A
      horizontal step has its label under the number and is taller. */
   --opus-step-mark-size: min(var(--opus-control-size-icon) + 0.625rem,
-    var(--opus-control-size-height) - 2 * var(--opus-space-xs));
+    var(--opus-control-size-height) - 2 * var(--opus-control-size-inset));
 
   position: relative;
   display: grid;
@@ -242,9 +242,9 @@
   gap: var(--opus-space-xs);
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-xs) var(--opus-space-2xs);
+  padding: var(--opus-control-size-inset) var(--opus-space-2xs);
   border: 0;
-  border-radius: var(--opus-radius-sm);
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
   color: var(--opus-color-text-muted);
   font-size: var(--opus-control-size-font);
@@ -261,7 +261,7 @@
   aspect-ratio: 1;
   border: 1px solid var(--opus-color-border-strong);
   border-radius: 50%;
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
   content: counter(opus-step) / "";
 }
 
@@ -321,8 +321,8 @@
   align-content: start;
   padding: var(--opus-space-md);
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-control-radius);
-  background-color: var(--opus-color-surface);
+  border-radius: var(--opus-panel-radius);
+  background-color: var(--opus-color-raised);
 }
 
 :where(.opus-stepper__content) > :where(p) {
@@ -340,14 +340,10 @@
 }
 
 :where([data-scope="color-picker"][data-part="root"]) {
+  --opus-preferred-width: 19rem;
+
   box-sizing: border-box;
-  display: grid;
-  gap: var(--opus-space-sm);
-  inline-size: min(var(--opus-available-inline-size), 19rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 19rem;
+  row-gap: var(--opus-space-sm);
   padding: 0;
   font-size: var(--opus-control-size-font);
 }
@@ -399,7 +395,7 @@
 :where([data-scope="color-picker"][data-part="native-input"]) {
   inline-size: 100%;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-xs);
+  padding: var(--opus-control-size-inset);
   cursor: pointer;
 }
 
@@ -416,7 +412,7 @@
   gap: 0;
   border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-color-channel {
@@ -478,10 +474,10 @@
 
 .opus-color-sample:has(> input) {
   gap: var(--opus-space-xs);
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-control-size-inset);
   border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-color-sample > [data-part="swatch"] {
@@ -512,9 +508,8 @@
 }
 
 :where([data-scope="color-picker"][data-part="format-trigger"][aria-pressed="true"]) {
-  border-color: var(--opus-color-accent-line);
-  background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent-ink);
+  background: var(--opus-color-selected);
+  color: var(--opus-color-text);
 }
 
 :where([data-scope="color-picker"]:is([data-part="hue-slider"], [data-part="alpha-slider"])) {
@@ -533,7 +528,7 @@
     block-size: 1.125rem;
     border: 1px solid var(--opus-color-border-strong);
     border-radius: var(--opus-radius-xs);
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
   }
 
   &::-moz-range-thumb {
@@ -541,7 +536,7 @@
     block-size: 1rem;
     border: 1px solid var(--opus-color-border-strong);
     border-radius: var(--opus-radius-xs);
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
   }
 }
 
@@ -551,5 +546,5 @@
 
 :where([data-scope="color-picker"][data-part="alpha-slider"]) {
   background: linear-gradient(to right, transparent, var(--sectile-color-coordinate-color, var(--opus-color-accent))),
-    repeating-conic-gradient(var(--opus-color-border) 0% 25%, var(--opus-color-surface) 0% 50%) 0 / 0.6rem 0.6rem;
+    repeating-conic-gradient(var(--opus-color-border) 0% 25%, var(--opus-color-raised) 0% 50%) 0 / 0.6rem 0.6rem;
 }

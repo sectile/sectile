@@ -53,26 +53,34 @@ export const styleColorPairs = {
       ['color-on-success', 'color-success'], ['color-on-success', 'color-success-hover'], ['color-on-success', 'color-success-active'],
       ['color-on-warning', 'color-warning'], ['color-on-warning', 'color-warning-hover'], ['color-on-warning', 'color-warning-active'],
       ['color-on-danger', 'color-danger'], ['color-on-danger', 'color-danger-hover'], ['color-on-danger', 'color-danger-active']],
-    outline: [['color-text', 'color-surface'], ['color-text', 'color-surface-hover'], ['color-text', 'color-surface-active']],
+    outline: [['color-text', 'color-raised'], ['color-text', 'color-raised-hover'], ['color-text', 'color-raised-active']],
+    plain: [['color-text', 'color-surface-hover'], ['color-text', 'color-surface-active']],
     soft: [['color-accent-ink', 'color-accent-soft'], ['color-accent-ink-hover', 'color-accent-soft-hover'], ['color-accent-ink-hover', 'color-accent-soft-active'],
       ['color-success-ink', 'color-success-soft'], ['color-success-ink-hover', 'color-success-soft-hover'], ['color-success-ink-hover', 'color-success-soft-active'],
       ['color-warning-ink', 'color-warning-soft'], ['color-warning-ink-hover', 'color-warning-soft-hover'], ['color-warning-ink-hover', 'color-warning-soft-active'],
       ['color-danger-ink', 'color-danger-soft'], ['color-danger-ink-hover', 'color-danger-soft-hover'], ['color-danger-ink-hover', 'color-danger-soft-active']],
   },
   field: {
-    text: [['color-text', 'color-surface'], ['color-placeholder', 'color-surface'], ['color-danger-ink', 'color-surface']],
-    line: [['color-danger-line', 'color-surface']],
-    focus: [['color-focus', 'color-surface']],
+    text: [['color-text', 'color-raised'], ['color-text', 'color-fill'], ['color-text', 'color-surface-readonly'],
+      ['color-placeholder', 'color-raised'], ['color-placeholder', 'color-fill']],
   },
   'choice-row': {
-    text: [['color-text', 'color-surface'], ['color-text', 'color-surface-hover'], ['color-accent-ink', 'color-selected'],
-      ['color-accent-ink', 'color-selected-hover'], ['color-accent-ink', 'color-selected-active']],
-    line: [['color-accent-line', 'color-surface']],
+    text: [['color-text', 'color-surface-hover'], ['color-text-muted', 'color-surface-hover'],
+      ['color-text', 'color-selected'], ['color-text', 'color-selected-hover'], ['color-text', 'color-selected-active'],
+      ['color-text-muted', 'color-selected']],
   },
+  /** What stands on each layer, a popup and a dialog among them. */
   'overlay-surface': {
-    text: [['color-text', 'color-surface'], ['color-text-muted', 'color-surface'], ['color-accent-ink', 'color-surface'], ['color-accent-ink', 'color-surface-muted']],
+    text: /* @__PURE__ */ (['color-text', 'color-text-muted', 'color-accent-ink', 'color-success-ink', 'color-warning-ink', 'color-danger-ink'] as const)
+      .flatMap(name => [[name, 'color-canvas'], [name, 'color-surface'], [name, 'color-raised'], [name, 'color-surface-muted']] as const),
+    line: /* @__PURE__ */ (['color-accent-line', 'color-success-line', 'color-warning-line', 'color-danger-line'] as const)
+      .flatMap(name => [[name, 'color-canvas'], [name, 'color-surface'], [name, 'color-raised']] as const),
+    focus: [['color-focus', 'color-canvas'], ['color-focus', 'color-surface'], ['color-focus', 'color-raised']],
   },
 } as const
+
+/** The layers of a page, from the lowest to the highest. A translucent ground lies on one of them. */
+export const styleLayers = ['color-canvas', 'color-surface', 'color-raised'] as const
 
 export function roleAttributes<Role extends StyleRole>(role: Role, slot: StyleRoleSlot<Role>) {
   const entry = styleRoles[role][slot] as { class: string }

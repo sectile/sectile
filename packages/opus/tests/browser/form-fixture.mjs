@@ -166,7 +166,7 @@ window.opusForm = {
   async look(name, variant) {
     app?.unmount()
     const line = 'rgb(1, 2, 4)', fill = 'rgb(4, 2, 1)', theme = document.head.appendChild(document.createElement('style'))
-    theme.textContent = `:root, [data-opus-theme] { --opus-color-border: ${line} !important; --opus-color-surface-muted: ${fill} !important }`
+    theme.textContent = `:root, [data-opus-theme] { --opus-color-border: ${line} !important; --opus-color-fill: ${fill} !important }`
     const [component, props] = refusable[name]
     app = createApp({ render: () => h(AppProvider, null, () => h(component, { ...props, variant, 'aria-label': 'Label' })) })
     app.mount('#app')

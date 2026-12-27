@@ -91,11 +91,11 @@ test('the unit of a number and the description of a checkbox stand beside the me
 
 test('a TreeSelect shows the name of its choice, and the text of the search only while a person searches', async t => {
   const nodes = [{ id: 'team', parentID: null, label: 'Design' }, { id: 'brand', parentID: 'team', label: 'Brand' }]
-  const value = shallowRef([])
+  const value = shallowRef(null)
   const container = await mount(t, () => h(TreeSelect, { nodes, 'modelValue': value.value, 'onUpdate:modelValue': next => { value.value = next }, 'placeholder': 'Choose', 'portal': false }))
   const input = container.querySelector('input'), shown = container.querySelector('[data-part="value"]')
   assert.deepEqual([shown.hidden, input.placeholder, input.hasAttribute('aria-describedby')], [true, 'Choose', false])
-  value.value = ['brand']; await settle()
+  value.value = 'brand'; await settle()
   assert.deepEqual([shown.hidden, shown.textContent, input.placeholder], [false, 'Brand', 'Brand'])
   assert.equal(input.getAttribute('aria-describedby'), shown.id)
   input.focus(); await settle()

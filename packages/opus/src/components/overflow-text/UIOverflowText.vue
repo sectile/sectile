@@ -86,9 +86,9 @@ watch(panel, element => { if (element && root.value) placeWholeText(element, roo
   padding: var(--opus-space-2xs) var(--opus-space-xs);
   inset: 0 auto auto 0;
   overflow: visible;
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-radius-sm);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-elevated);
   color: var(--opus-color-text);
   overflow-wrap: anywhere;

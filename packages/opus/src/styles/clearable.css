@@ -1,6 +1,6 @@
 .opus-clear-button.opus-button {
-  --opus-control-size-height: var(--opus-clear-size, 2rem);
-  --opus-control-size-icon: var(--opus-inset-icon-size, 1rem);
+  --opus-control-size-height: var(--opus-clear-size, var(--opus-control-height-sm));
+  --opus-control-size-icon: var(--opus-inset-icon-size, var(--opus-icon-size-md));
   --opus-control-size-padding-block: 0;
   --opus-button-icon-radius: var(--opus-clear-radius, var(--opus-radius-sm));
 
@@ -17,7 +17,7 @@
   .opus-quantity-control,
   .opus-tree-select-field
 ) > .opus-clear-button {
-  --opus-clear-size: var(--opus-inset-size, 2rem);
+  --opus-clear-size: var(--opus-inset-size, var(--opus-control-height-sm));
   --opus-clear-radius: var(--opus-inset-radius, var(--opus-radius-sm));
 }
 
@@ -58,7 +58,7 @@
 }
 
 .opus-clearable-control--trigger:has(> .opus-clear-button) > .opus-popup-trigger:has(> .opus-popup-trigger__indicator) {
-  padding-inline-end: var(--opus-frame-padding);
+  padding-inline-end: var(--opus-control-size-inset);
 
   > .opus-popup-trigger__indicator {
     padding-inline-start: calc(var(--opus-inset-size) + var(--opus-field-icon-gap));
@@ -67,7 +67,7 @@
 
 :is(.opus-number-control, .opus-quantity-control):has(> .opus-clear-button) {
   align-items: center;
-  padding-inline-end: var(--opus-frame-padding);
+  padding-inline-end: var(--opus-control-size-inset);
 
   > .opus-numeric-unit { padding-inline-end: var(--opus-space-sm); }
 }

@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { HostPortal, HostProvider, ThemeProvider, defineTheme, measureThemeContrast } from '@sectile/opus'
+import { DescriptionList, HostPortal, HostProvider, ThemeProvider, defineTheme, measureThemeContrast } from '@sectile/opus'
 import { parse } from 'postcss'
 import { renderedElements } from './rendered.markup.mjs'
 
@@ -72,13 +72,30 @@ test('a theme has one value for both palettes or one for each', async () => {
     darkTokens: { color: { accent: { ink: '#ffd400' }, surface: '#101010' } },
   })
   assert.deepEqual(await scopeValues([theme], 'light'), {
-    'color-accent': '#ffd400', 'color-on-accent': '#171a1c', 'color-accent-ink': '#6b5900', 'space-md': '1rem', 'color-surface': '#F9FAFB',
+    'color-accent': '#ffd400', 'color-on-accent': '#171a1c', 'color-accent-ink': '#6b5900', 'space-md': '1rem', 'color-surface': '#F8F9FA',
   })
   assert.deepEqual(await scopeValues([theme], 'dark'), {
     'color-accent': '#ffd400', 'color-on-accent': '#171a1c', 'color-accent-ink': '#ffd400', 'space-md': '1rem', 'color-surface': '#101010',
   })
   assert.ok(Object.isFrozen(theme.darkTokens.color.accent))
   assert.throws(() => defineTheme({ darkTokens: { color: { sparkle: '#fff' } } }), /not configurable/)
+})
+
+test('a region with a density of its own leaves the sizes stated around it behind and keeps the corners', async () => {
+  const outer = defineTheme({ tokens: { radius: { lg: '0' }, space: { md: '2rem' }, control: { height: { md: '4rem' } } } })
+  assert.deepEqual(await scopeValues([outer, defineTheme({ density: 'compact' })], 'light'), { 'radius-lg': '0' })
+  const own = defineTheme({ density: 'compact', tokens: { space: { md: '1rem' } } })
+  assert.deepEqual(await scopeValues([outer, own], 'light'), { 'radius-lg': '0', 'space-md': '1rem' })
+  // A table and a list take a density without a theme.
+  const list = density => h(ThemeProvider, { theme: outer }, () => h(DescriptionList, { items: [], density }))
+  const attributes = async density => renderedElements(await renderToString(createSSRApp({ render: () => list(density) }))).find(({ tag }) => tag === 'dl').attrs
+  const compact = await attributes('compact')
+  assert.equal(compact.get('data-opus-density'), 'compact')
+  assert.match(compact.get('style'), /--opus-radius-lg:0/)
+  assert.doesNotMatch(compact.get('style'), /--opus-(?:space|control-height)/)
+  const usual = await attributes(undefined)
+  assert.equal(usual.has('data-opus-density'), false)
+  assert.doesNotMatch(usual.get('style') ?? '', /--opus-radius/)
 })
 
 test('a new role color leaves the steps of the enclosing theme behind', async () => {
@@ -107,7 +124,7 @@ test('every scope that sets a palette switches the values of a theme with it', a
   const seen = { light: 0, dark: 0 }
   css.walkDecls('--opus-color-surface', (declaration) => {
     const value = name => declaration.parent.nodes.findLast(node => node.prop === name)?.value.trim()
-    const dark = declaration.value.toLowerCase() === '#151b22'
+    const dark = declaration.value.toLowerCase() === '#161b21'
     seen[dark ? 'dark' : 'light']++
     assert.equal(value('--opus-when-light'), dark ? '' : 'initial', declaration.parent.selector)
     assert.equal(value('--opus-when-dark'), dark ? 'initial' : '', declaration.parent.selector)
@@ -146,17 +163,23 @@ test('the reduced-motion durations outrank the inline variables of a theme scope
   assert.match(css, /--opus-motion-standard:\s*0(?:ms|s)?\s*!important/)
 })
 
-test('control heights are one scale of five sizes, each themable and each with its own geometry', async () => {
+test('control heights are one scale of five sizes in each density, and a finger gets the largest one', async () => {
   const { styleTokens } = await import('@sectile/opus')
   const sizes = ['xs', 'sm', 'md', 'lg', 'xl']
-  const heights = sizes.map(size => styleTokens[`control-height-${size}`])
-  assert.deepEqual(heights.map(token => token.path), sizes.map(size => `control.height.${size}`))
-  const rem = value => Number.parseFloat(value)
-  for (let index = 1; index < heights.length; index++) {
-    assert.equal(rem(heights[index].defaultValue) - rem(heights[index - 1].defaultValue), 0.5, `${sizes[index]} is one step taller than ${sizes[index - 1]}`)
-  }
-  // The least target of WCAG 2.5.5 is 44 CSS px, so the size that a control has without one meets it.
-  assert.equal(rem(heights[2].defaultValue) * 16, 44)
+  assert.deepEqual(sizes.map(size => styleTokens[`control-height-${size}`].path), sizes.map(size => `control.height.${size}`))
+  const css = parse(await readFile(fileURLToPath(import.meta.resolve('@sectile/opus/styles.css')), 'utf8'))
+  const scales = {}
+  css.walkRules(/^(?::root,\s*)?\[data-opus-density/, ({ selector, nodes, parent }) => {
+    const name = parent.type === 'atrule' ? parent.params : /="?(\w+)/.exec(selector)[1]
+    const height = size => nodes.find(node => node.prop === `--opus-control-height-${size}`)
+    scales[name] = sizes.map(size => Number.parseFloat(height(size).value) * 16)
+  })
+  assert.deepEqual(scales, {
+    comfortable: [24, 32, 36, 40, 48], compact: [24, 26, 28, 32, 40], spacious: [28, 36, 44, 52, 60],
+    // The target that WCAG 2.5.5 asks for is 44 CSS px, and the size that a control has without one meets it.
+    '(pointer:coarse)': [28, 36, 44, 52, 60],
+  })
+  assert.deepEqual(sizes.map(size => Number.parseFloat(styleTokens[`control-height-${size}`].defaultValue) * 16), scales.comfortable)
   const theme = defineTheme({ tokens: { control: { height: { xs: '1.5rem', xl: '4.5rem' } } } })
   assert.deepEqual(theme.tokens.control.height, { xs: '1.5rem', xl: '4.5rem' })
   assert.throws(() => defineTheme({ tokens: { control: { heightSmall: '2rem' } } }), /not configurable/)

@@ -1,12 +1,8 @@
 @layer opus.sectile {
   :where([data-scope="feed"][data-part="root"]) {
-    display: grid;
-    gap: var(--opus-space-sm);
-    inline-size: min(var(--opus-available-inline-size), 30rem);
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    contain: inline-size;
-    contain-intrinsic-inline-size: 30rem;
+    --opus-preferred-width: 30rem;
+
+    row-gap: var(--opus-space-sm);
   }
 
   :where([data-scope="tabs"][data-part="content"]:not(.opus-stepper__content)) {
@@ -20,8 +16,8 @@
     gap: var(--opus-space-xs);
     padding: var(--opus-space-xs);
     border: 1px solid var(--opus-color-divider);
-    border-radius: var(--opus-control-radius);
-    background-color: var(--opus-color-surface);
+    border-radius: var(--opus-radius-lg);
+    background-color: var(--opus-color-raised);
   }
 
   :where([data-scope="transfer"]):where([data-part="root"], [data-part="content"]) {
@@ -34,8 +30,8 @@
   ):where([data-part="item"], [data-part="branch"], [data-part="option"], [role="option"], [role="menuitem"], [role="treeitem"]) {
     box-sizing: border-box;
     min-block-size: var(--opus-control-size-height);
-    padding: var(--opus-space-sm) var(--opus-control-padding-inline);
-    border-radius: var(--opus-control-radius);
+    padding: var(--opus-control-size-inset) var(--opus-control-padding-inline);
+    border-radius: var(--opus-popup-row-radius, var(--opus-radius-sm));
     overflow-wrap: anywhere;
   }
 
@@ -45,7 +41,7 @@
     contain: inline-size;
     padding: var(--opus-space-sm) var(--opus-control-padding-inline);
     color: var(--opus-color-text-muted);
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
     overflow-wrap: anywhere;
   }
 
@@ -58,9 +54,9 @@
     max-inline-size: 100%;
     gap: var(--opus-space-2xs);
     padding: var(--opus-space-xs);
-    border: 1px solid var(--opus-color-border);
-    border-radius: var(--opus-radius-md);
-    background-color: var(--opus-color-surface);
+    border: 1px solid var(--opus-color-divider);
+    border-radius: var(--opus-radius-lg);
+    background-color: var(--opus-color-raised);
 
     > :where(*) {
       max-inline-size: 100%;
@@ -75,19 +71,19 @@
   :where([data-scope="toolbar"][data-part="item"]) {
     padding-inline: var(--opus-space-sm);
     border-color: transparent;
-    border-radius: var(--opus-radius-sm);
+    /* The corner of an item follows that of the bar around it. */
+    border-radius: max(0px, calc(var(--opus-radius-lg) - var(--opus-space-xs) - 1px));
     background: transparent;
     font-size: var(--opus-control-size-font);
   }
 
   :where([data-scope="toolbar"][data-part="item"][aria-pressed="true"]) {
-    background: var(--opus-color-accent-soft);
-    border-color: var(--opus-color-border);
+    background: var(--opus-color-selected);
   }
 
   @media (hover: hover) {
     :where([data-scope="toolbar"][data-part="item"]):hover:not(:active, :--opus-feedback-suppressed) {
-      background-image: linear-gradient(var(--opus-color-hover-shade), var(--opus-color-hover-shade));
+      background-image: linear-gradient(var(--opus-color-surface-hover) 0 0);
     }
   }
 
@@ -118,10 +114,10 @@
 
   :where([data-scope="feed"][data-part="item"]) {
     min-inline-size: 0;
-    padding: var(--opus-space-md);
-    border: 1px solid var(--opus-color-border);
-    border-radius: var(--opus-radius-md);
-    background: var(--opus-color-surface);
+    padding: var(--opus-panel-padding);
+    border: 1px solid var(--opus-color-divider);
+    border-radius: var(--opus-panel-radius);
+    background: var(--opus-color-raised);
     overflow-wrap: anywhere;
   }
 
@@ -149,7 +145,7 @@
     min-inline-size: 0;
     color: var(--opus-color-text);
     font-size: var(--opus-font-size-body);
-    font-weight: var(--opus-font-weight-bold);
+    font-weight: var(--opus-font-weight-semibold);
     line-height: 1.4;
   }
 
@@ -168,11 +164,11 @@
   }
 
   :where(.opus-feed-entry > p) {
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
   }
 
   :where(.opus-feed-entry > small) {
-    font-size: var(--opus-font-size-metadata);
+    font-size: var(--opus-font-size-caption);
   }
 
   :where([data-scope="feed"][data-part="item"]) :where(p, small, time) {

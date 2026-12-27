@@ -83,7 +83,7 @@ const dashboardRecipe = defineRecipe({
 }
 
 .opus-dashboard {
-  --opus-dashboard-rail-surface: color-mix(in srgb, var(--opus-color-surface-muted) 94%, var(--opus-color-text));
+  --opus-dashboard-rail-surface: var(--opus-color-canvas);
 
   container: opus-dashboard / inline-size;
   isolation: isolate;
@@ -96,7 +96,7 @@ const dashboardRecipe = defineRecipe({
   --opus-dashboard-available-height: var(--opus-dashboard-height, 100dvh);
   --opus-dashboard-frame-offset: initial;
   --opus-dashboard-stacked: 0;
-  --opus-dashboard-sidebar-rail-width: var(--opus-dashboard-sidebar-collapsed-width, calc(var(--opus-control-height-md) + 2 * var(--opus-space-md)));
+  --opus-dashboard-sidebar-rail-width: var(--opus-dashboard-sidebar-collapsed-width, calc(var(--opus-control-height-sm) + 2 * var(--opus-space-md)));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);

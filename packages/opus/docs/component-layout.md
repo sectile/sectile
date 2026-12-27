@@ -1,10 +1,25 @@
 # Shared component styles
 
-- Use `--opus-color-surface` (`#F9FAFB`) for the base surface. Unselected items
-  use `--opus-color-surface-hover` and `--opus-color-surface-active` for hover and
-  press. A selected item keeps its background and radius while it is hovered or
-  pressed, and keyboard focus shows as an outline. Set the background and radius
+- There are three layers, each lighter than the one below in both palettes.
+  `--opus-color-canvas` is the page, which `UIAppProvider` draws.
+  `--opus-color-surface` is an area on it, such as a sidebar or a panel of a
+  dashboard. `--opus-color-raised` is what stands on an area or floats over it: a
+  card, a field, an outline button, a menu, a dialog. A sunken place, such as the
+  ground of a segmented control or a stage, takes `--opus-color-surface-muted`,
+  which is darker than the layer it lies in.
+- `--opus-color-border` frames a control. `--opus-color-divider` frames a
+  container and separates its content. A raised part on a page has
+  `--opus-shadow-raised`, and one that floats has `--opus-shadow-elevated`.
+- States are ink over whatever lies below, so they look the same on every layer:
+  `--opus-color-surface-hover`, `--opus-color-surface-active` and
+  `--opus-color-selected`, which has steps of its own for hover and press. A
+  raised part covers what is below it and takes `--opus-color-raised-hover` and
+  `-active`. Keyboard focus shows as an outline. Set the background and radius
   together on the element that draws the surface.
+- A place that is current or chosen in a list, a tree, a menu or a navigation is
+  neutral. The accent marks a value that is checked: a checkbox, a radio, a
+  switch, a chosen card, the chosen day of a calendar, the filled part of a
+  slider. In a row of tabs or segments the others have the muted text color.
 - Inline SVG icons in a control use the size the component sets. To change an
   icon, pass a component that renders the SVG. The status, clear, and move icons
   in a TagsInput chip follow the chip's font size.
@@ -39,22 +54,17 @@
   replaces. `tests/form.control-list.test.mjs` tells which controls are such a
   field, and the browser check draws each in both looks, with a refusal too.
 - A control with a preferred width keeps it wherever there is room and takes a
-  narrower width from its container, a grid track of `auto` included. Write
-  `inline-size: min(var(--opus-available-inline-size), W)` with
-  `min-inline-size: 0`, `max-inline-size: 100%`, `contain: inline-size` and
-  `contain-intrinsic-inline-size` of `W` less the control's own frame. A fixed
-  `inline-size` with `max-inline-size: 100%` widens the track instead, and a
-  plain `min(100%, W)` leaves the control without a width in Safari before 17,
-  which has no `contain-intrinsic-inline-size`; `check:styles` reports both.
-  There the control widens such a track. Whatever sizes the control by its
-  content sets `contain: none` with it: an application, or a variant that holds
-  more than the control does, such as a calendar with a time beside it. In
-  Firefox such a calendar widens an `auto` track that is narrower than the
-  calendar alone, and a PinInput one that is narrower than its fields. A native
-  text input in a frame has `inline-size: 100%`, which removes its own minimum
-  width. An element that an application wraps around a control keeps the
-  control's preferred width as its minimum, so in a grid or a flex row it needs
-  `min-inline-size: 0`.
+  narrower width from its container, a grid track of `auto` and an element that
+  an application puts around it included. A control that stacks its parts states
+  the width as `--opus-preferred-width`, less its padding and border in
+  `--opus-preferred-frame`, and joins the rule for it in `tokens.css`. That rule
+  makes a grid whose first column asks for the width and shrinks to nothing. A
+  control with columns of its own is contained and states
+  `contain-intrinsic-inline-size: min(W, 100cqi)` with
+  `inline-size: min(var(--opus-available-inline-size), W)`. A plain width widens
+  the track, which `check:styles` reports. An application gives such a control
+  another width with `inline-size`. A native text input in a frame has
+  `inline-size: 100%`, which removes its own minimum width.
 - A container with a slot states its column as `minmax(0, 1fr)`, so its content
   takes the width of the container instead of widening it. A row of actions
   wraps, and an action wider than the row narrows to it.
@@ -63,24 +73,44 @@
   rows of a list drawn in place and both orientations of a group; a horizontal
   Stepper is taller because its label stands under the number. Padding that
   would exceed the height gives way while the text is one line.
-- There are five sizes and one default. `xs`, `sm`, `md`, `lg` and `xl` are 1.75,
-  2.25, 2.75, 3.25 and 3.75rem high, 8px apart, and every control without a size
-  is `md`, which is the 44px that WCAG 2.5.5 asks of a target. `tokens.css`
-  states what a size sets, and the default once, at the root of the theme. A
-  style therefore reads `--opus-control-size-height`, `-font`, `-radius` and
-  `-padding-*` without a fallback, which would be a second default, and takes a
-  height from `--opus-control-height-*` instead of writing it out.
-  `check:styles` reports both. A component passes its `size` to
-  `controlRecipe({ size })` even where it is undefined. `--opus-control-size-icon`
-  may have a fallback, because an icon also stands outside a control.
+- There are five sizes and one default, `md`. The density of the theme says how
+  high they are, and sets the spaces, the corners and the four text sizes with
+  them. A density applies to a scope, so a compact sidebar can stand beside a
+  spacious page. When a finger is the main pointer, every density takes the heights
+  of the spacious one, whose `md` is the 44px that WCAG 2.5.5 asks of a target.
+
+  | Density | `xs`, `sm`, `md`, `lg`, `xl` | Caption, body, title, heading | Corners |
+  | --- | --- | --- | --- |
+  | `compact` | 24, 26, 28, 32, 40px | 12, 14, 16, 20px | 5, 6, 8, 8, 8px |
+  | `comfortable`, the default | 24, 32, 36, 40, 48px | 12, 14, 16, 20px | 6, 8, 10, 10, 10px |
+  | `spacious` | 28, 36, 44, 52, 60px | 14, 16, 20, 28px | 8, 12, 14, 14, 14px |
+
+- `tokens.css` states what a size sets, and the default once, at the root of the
+  theme. A style therefore reads `--opus-control-size-height`, `-font`, `-radius`
+  and `-padding-*` without a fallback, which would be a second default, and takes
+  a height from `--opus-control-height-*` instead of writing it out.
+  `check:styles` reports both, and a text size that is written out. A component
+  passes its `size` to `controlRecipe({ size })` even where it is undefined.
+  `--opus-control-size-icon` may have a fallback, because an icon also stands
+  outside a control.
 - Every exported control with a `size` has an entry in
   `tests/browser/sized-controls.mjs`, which the browser check measures at each
-  size and without one. `tests/control.size.test.mjs` compares the entries with
-  the published types. `Editable` alone has no default: without a size it is part
-  of the text around it. The `size` of a Sheet is its width, and the `density` of
-  a table is a property of the table that takes its rows from `sm` and `md`. A
-  SpinButton with `layout="field"` is higher than its size, because each of its
-  two stacked buttons is at least 24px high.
+  size and without one, for the height, the corners, the first edge and the
+  ground. `tests/control.size.test.mjs` compares the entries with the published
+  types. `Editable` alone has no default: without a size it is part of the text
+  around it. The `size` of a Sheet is its width. A `density` on a table or a
+  description list is that of the theme for this part alone. A SpinButton with
+  `layout="field"` is higher than its size, because each of its two stacked
+  buttons is at least 24px high.
+- One size has one corner. What stands in a frame has the corner of the frame
+  less the distance to it, which is `--opus-inset-radius`. A button with an icon
+  alone has the corner of its size, in the corner of a panel too, and only
+  `shape="circle"` is round. A frame that holds rows, such as a list, a tree or a
+  picture of a carousel, has the corner of the large sizes at every size.
+- A control without a frame has no padding and no ground, and its first mark
+  stands at the edge of its box, so a checkbox, a slider and a rating line up with
+  the text above them. A Slider takes `variant="outline"` where it needs a frame
+  like a field beside it.
 - An input never raises its control. A finger gets a text of at least 16px, and
   Firefox gives an input no line lower than its font asks for, so the line of a
   small input can be higher than the inside of its frame. An input that is its
@@ -90,13 +120,24 @@
   too.
 - The text of a control, and the label, the description and the message around it,
   have the font and the text color of the theme, which `native-controls.css`
-  states once. A part with another color states its own. The theme names four
-  weights. `--opus-font-weight-regular` is for descriptions,
-  `-medium` for values and the rows that offer one, `-semibold` for labels and
-  actions, and `-bold` for titles and what is current. An element that states a
-  size starts with the medium one. `check:styles` reports a weight that is written
-  out, and the browser check a text that has the font, a weight or the color of
-  the page.
+  states once. A part with another color states its own. The theme names three
+  weights. `--opus-font-weight-regular` is for text and descriptions, `-medium`
+  for values, labels and actions, and `-semibold` for titles and what is current.
+  An element that states a size starts with the medium one. `check:styles`
+  reports a weight that is written out, and the browser check a text that has the
+  font, a weight or the color of the page.
+- A text has one of four roles. `--opus-font-size-caption` stands beside the text,
+  `-body` is the text and the controls, `-title` names a container and `-heading`
+  a page. Only `xs` controls take the caption, and only `xl` ones the title.
+- The inset of a container is `--opus-panel-padding`, for a card, a dialog, a
+  drawer, a popover and a panel of a dashboard alike, and its corner
+  `--opus-panel-radius`.
+- `class` and `style` of an application land on the outermost element of a
+  control, together with the scope of the application's own styles. A component
+  with several roots, or one that draws its popup beside it, passes
+  `outerAttrs(attrs)` from `control.attributes.ts` to that element and
+  `innerAttrs(attrs)` to the input. The trigger stands for a menu that opens as a
+  popup. `tests/form.control-list.test.mjs` checks all controls.
 - An action inside a control, such as one that clears it, takes its size from the
   frame. A small action of a surface, such as the close button of a Dialog,
   states `sm`.
@@ -110,11 +151,13 @@
 - A menu or a listbox that is part of the page is as wide as its content where
   there is room, and its rows shorten their text only where there is none.
 - A scrollbar takes its room from the padding of the surface it scrolls. The
-  body of a Dialog, Drawer, Sheet or Popover has the same inset on both sides
-  and keeps its width when it starts to scroll. `useScrollGutter()` measures the
-  scrollbar of the platform into `--opus-scroll-gutter`, which is 0 for one that
-  lies over the content. The rows of a long select make room for the scrollbar
-  instead. A ScrollArea of an application keeps that room free at all times.
+  body of a Dialog, Drawer, Sheet or Popover, a sidebar, an inspector and a panel
+  of a dashboard have the same inset on both sides and keep their width when they
+  start to scroll. `useScrollGutter()` measures the scrollbar of the platform into
+  `--opus-scroll-gutter`, which is 0 for one that lies over the content. The rows
+  of a long select make room for the scrollbar instead. A ScrollArea of an
+  application keeps that room free at all times. It has the frame of a container,
+  and `:framed="false"` leaves it out where the area fills a panel that has one.
 - Interactions with the same role share an effect, duration, and easing.
   Disclosure, Accordion, TreeView, CheckboxTree, and TreeSelect use one height
   transition and its motion tokens to expand and collapse. Reversing direction
@@ -318,8 +361,8 @@ the button.
 
 | Empty value | Components |
 | --- | --- |
-| `null` | Select, Combobox, CascadeSelect, NumberField, QuantityField, TelField, date and time fields, and popup pickers |
-| `[]` | TreeSelect, FileInput |
+| `null` | Select, Combobox, CascadeSelect, TreeSelect with one choice, NumberField, QuantityField, TelField, date and time fields, and popup pickers |
+| `[]` | TreeSelect with several choices, FileInput |
 | `""` | TextField, EmailField, URLField, SearchField (clearable by default) |
 
 The clear button uses the control's default border and background. In a picker,
@@ -327,9 +370,9 @@ the clear button sits next to the open button. A custom trigger without a defaul
 layout can compose `UIFieldClear`.
 
 FileInput shows its clear button by default, which `:clearable="false"` hides.
-The button stands in the picker that holds the value: at the end of the compact
-field, in the corner of the card, and in the head of the list below a custom
-picker. The compact field is the same for one file and for several. With
+The button stands in the picker that holds the value: at the end of the field, in
+the corner of the card, and in the head of the list below a custom picker. The
+field (`variant="field"`) is the same for one file and for several. With
 `multiple` it holds the number of files, and the list below names them, each
 with a button that removes it. Only the picker has a frame. The files are plain
 lines in the columns of the picker, so all of these buttons stand in one column.

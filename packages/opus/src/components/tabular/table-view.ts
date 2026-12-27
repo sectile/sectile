@@ -1,6 +1,7 @@
 import type { TabularCellRecord, TabularQueryValue, TabularRowSelection, TabularWireValue } from '@sectile/tabular'
 import { getTabularCellValue } from '@sectile/tabular/model'
 import { computed, defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
+import type { Density } from '../../styles/theme.runtime'
 import { useMessages } from '../shared/opus.messages'
 import { filterKindOf, type TableCell, type TableColumn, type TableColumns, type TableRow, type WireCells } from './table-columns'
 import { readColumnPartitions, readFilters, SELECTION_COLUMN, type TabularFilterController, type TabularProjectionController } from './tabular.query'
@@ -32,8 +33,8 @@ export interface TableViewProps<Cells extends WireCells<Cells>> {
   lines?: 'rows' | 'columns' | 'grid' | 'none' | undefined
   /** Draws the table's outer border and rounded corners; defaults to true. */
   framed?: boolean | undefined
-  /** Sets the height and padding of the rows: `comfortable` (the default) or `compact`. */
-  density?: 'comfortable' | 'compact' | undefined
+  /** Sets the density of the table, its rows and its controls, where it is another one than that of the theme. */
+  density?: Density | undefined
   /** Tints every other row, which helps the eye follow a wide row. */
   striped?: boolean | undefined
   /** The default for every column: `ellipsis` (the default) cuts off text that does not fit; `wrap` lets it use more lines. */

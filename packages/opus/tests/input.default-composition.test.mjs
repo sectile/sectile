@@ -54,7 +54,7 @@ test('quantity defaults render the input and unit, and allow custom unit present
 test('simple choice roots render their options and preserve disabled choices', async () => {
   const options = [{ value: 'email', label: '이메일' }, { value: 'sms', label: '문자', disabled: true }]
   for (const component of [UICheckboxGroup, UIListbox, UIToggleGroup]) {
-    const defaultValue = component === UIListbox ? 'email' : ['email']
+    const defaultValue = component === UICheckboxGroup ? ['email'] : 'email'
     const html = await render(component, { options, defaultValue })
     assert.match(html, /이메일/)
     assert.match(html, /문자/)

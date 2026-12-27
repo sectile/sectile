@@ -3,10 +3,11 @@ import type { ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import type { MenuButtonRootExpose } from '@sectile/vue/menu-button'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
-import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
+import { controlFlag, hasCustomControlContent, innerAttrs, outerAttrs } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
 import { useMessages } from '../shared/opus.messages'
+import UIKbd from '../kbd/UIKbd.vue'
 import { policyBindings, type DirectPolicyProps } from '../shared/policy-props'
 import { menuSizeKey, useMenuSize } from './menu.context'
 import { menuMessages } from './menu.messages'
@@ -33,6 +34,7 @@ export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
 
 type Command = MenuRootProps['items'][number] & {
   readonly label?: string
+  /** The keys that run the command, written as for `useShortcuts` (`Mod+K`) and shown by the names of the platform. */
   readonly shortcut?: string
   readonly icon?: Component
   readonly tone?: 'danger'
@@ -130,7 +132,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               checked: item.checked, radio: item.radio === true,
               ...(parts.menubar && !item.to && !item.href ? { as: 'button' } : {}),
-            }, () => [display(item.id), item.shortcut && h('kbd', item.shortcut)])]
+            }, () => [display(item.id), item.shortcut && h(UIKbd, { shortcut: item.shortcut })])]
             if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
             return nodes
           })
@@ -148,9 +150,12 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         }
 
         const textValue = attrs['textValue'] ?? attrs['text-value'] ?? display
-        const { 'text-value': _textValue, ...bindings } = attrs
+        const { 'text-value': _textValue, ...bindings } = popup ? innerAttrs(attrs) : attrs
+        // The trigger is all that a popup menu draws in the page.
+        const outer = popup && outerAttrs(attrs)
         const render = (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
+              ...outer,
               asChild: Boolean(slots['trigger']),
               ref: (instance: Element | ComponentPublicInstance | null) => actions.setTrigger(
                 anchorElement(instance), parts.trigger === UIMenuButtonTrigger && !slots['trigger'],

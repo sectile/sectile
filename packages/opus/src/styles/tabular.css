@@ -7,14 +7,19 @@
     [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="root"]) {
     --opus-tabular-cell-padding: var(--opus-control-padding-inline);
     --opus-tabular-cell-height: var(--opus-control-height-md);
-    --opus-tabular-cell-padding-block: var(--opus-space-sm);
+    /* The height of a row centers its line of text, so a cell keeps only the room beside a control in it. */
+    --opus-tabular-cell-padding-block: min(var(--opus-frame-padding), calc((var(--opus-tabular-cell-height) - var(--opus-control-height-xs)) / 2 - 1px));
     --opus-tabular-header-height: var(--opus-control-height-sm);
     --opus-tabular-action-size: var(--opus-control-height-xs);
-    --opus-tabular-line: color-mix(in srgb, var(--opus-color-divider) 65%, var(--opus-color-surface));
+    --opus-tabular-line: color-mix(in srgb, var(--opus-color-divider) 65%, var(--opus-color-raised));
     /* Pin edges and the sticky header edge, which must stay readable over scrolled content. */
     --opus-tabular-line-strong: var(--opus-color-border);
     --opus-tabular-header: var(--opus-color-surface-readonly);
-    --opus-tabular-pin-shadow-color: color-mix(in srgb, var(--opus-color-text) 14%, transparent);
+    /* The states of a row, over its own ground: a pinned cell takes them from the row, so scrolled cells must not show
+       through. */
+    --opus-tabular-hover: linear-gradient(var(--opus-color-surface-hover) 0 0) var(--opus-color-raised);
+    --opus-tabular-selected: linear-gradient(var(--opus-color-selected) 0 0) var(--opus-color-raised);
+    --opus-tabular-pin-shadow-color:color-mix(in srgb, var(--opus-color-text) 14%, transparent);
     /* The lines between cells; `data-opus-tabular-lines` redraws them. */
     --opus-tabular-row-line: 1px solid var(--opus-tabular-line);
     --opus-tabular-column-line: none;
@@ -30,10 +35,10 @@
     inline-size: 100%;
     min-inline-size: 0;
     border: 1px solid var(--opus-color-divider);
-    border-radius: var(--opus-tabular-radius, var(--opus-radius-md));
+    border-radius: var(--opus-tabular-radius, var(--opus-radius-lg));
     overflow: clip;
-    background: var(--opus-color-surface);
-    font-size: var(--opus-font-size-body-sm);
+    background: var(--opus-color-raised);
+    font-size: var(--opus-font-size-body);
     line-height: var(--opus-line-height-body);
   }
 
@@ -53,6 +58,8 @@
     --opus-tabular-text-overflow: clip;
     --opus-tabular-cell-max: none;
     --opus-tabular-cell-min: 0;
+    /* Several lines keep the room above and below that one line has. */
+    --opus-tabular-cell-padding-block: calc((var(--opus-tabular-cell-height) - var(--opus-line-height-body) * var(--opus-font-size-body)) / 2 - 1px);
   }
 
   :where([data-part="cell"], [data-part="column-header"])[data-opus-tabular-overflow="ellipsis"] {
@@ -60,12 +67,6 @@
     --opus-tabular-text-overflow: ellipsis;
     --opus-tabular-cell-max: 0;
     --opus-tabular-cell-min: var(--opus-tabular-ellipsis-min, 6rem);
-  }
-
-  :where([data-opus-tabular-density="compact"][data-part="root"]) {
-    --opus-tabular-cell-height: var(--opus-control-height-sm);
-    --opus-tabular-cell-padding: var(--opus-space-sm);
-    --opus-tabular-cell-padding-block: var(--opus-space-xs);
   }
 
   /*
@@ -99,8 +100,8 @@
     overflow: auto;
     max-inline-size: 100%;
     border: 1px solid var(--opus-color-divider);
-    border-radius: var(--opus-tabular-radius, var(--opus-radius-md));
-    background: var(--opus-color-surface);
+    border-radius: var(--opus-tabular-radius, var(--opus-radius-lg));
+    background: var(--opus-color-raised);
     overscroll-behavior-inline: contain;
   }
 
@@ -199,7 +200,7 @@
   }
 
   :where([data-opus-tabular-primary]) {
-    font-weight: var(--opus-font-weight-bold);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   /*
@@ -213,20 +214,20 @@
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"],
     [data-scope="grid"], [data-scope="tree-grid"]):where([data-part="row"]) {
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
 
     &:where(:not([data-scope="grid"]):focus-within) {
-      background: var(--opus-color-surface-hover);
+      background: var(--opus-tabular-hover);
     }
 
     @media (hover: hover) {
       &:where(:hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
-        background: var(--opus-color-surface-hover);
+        background: var(--opus-tabular-hover);
       }
     }
 
     &:where([aria-selected="true"], [data-selected]) {
-      background: var(--opus-color-accent-soft);
+      background: var(--opus-tabular-selected);
     }
   }
 
@@ -238,25 +239,25 @@
 
   @media (hover: hover) {
     :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
-      background: var(--opus-color-surface-hover);
+      background: var(--opus-tabular-hover);
     }
   }
 
   :where([data-scope="tree-grid"], [data-scope="data-tree-grid"]):where([data-part="row"][aria-expanded])
     :where([data-part="cell"]:first-child) {
-    font-weight: var(--opus-font-weight-bold);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   :where([data-scope="grid"][data-part="cell"]) {
     @media (hover: hover) {
       &:where(:hover:not(:--opus-feedback-suppressed)) {
-        background: var(--opus-color-surface-hover);
+        background: var(--opus-tabular-hover);
       }
     }
 
     &:where([aria-selected="true"]) {
-      background: var(--opus-color-selected);
-      color: var(--opus-color-accent-ink);
+      background: var(--opus-tabular-selected);
+      color: var(--opus-color-text);
     }
   }
 
@@ -273,7 +274,7 @@
       inset: var(--opus-space-xs);
       border: 1px solid var(--opus-color-focus);
       /* A corner cell's ring sits inside the 1px frame border and its own inset. */
-      border-radius: max(0px, calc(var(--opus-tabular-radius, var(--opus-radius-md)) - var(--opus-space-xs) - 1px));
+      border-radius: max(0px, calc(var(--opus-tabular-radius, var(--opus-radius-lg)) - var(--opus-space-xs) - 1px));
       pointer-events: none;
       content: "";
 
@@ -284,7 +285,7 @@
 
   /* The cursor cell; the host marks it with `data-current`, never `aria-current`. */
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"][data-current] {
-    background: var(--opus-color-accent-soft);
+    background: var(--opus-tabular-selected);
   }
 
   /* A disabled row keeps its place in the reading order but reads as unavailable. */
@@ -334,7 +335,7 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 4;
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
   }
 
   /* The body writes the real block size of the header, which several header rows or a wrapped title make taller than one row. */
@@ -398,7 +399,7 @@
    */
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
     :where([data-part="cell"]):where([data-state="save-failed"]) {
-    background-color: color-mix(in srgb, var(--opus-color-danger) 6%, var(--opus-color-surface));
+    background-color: color-mix(in srgb, var(--opus-color-danger) 6%, var(--opus-color-raised));
     outline: 1px solid color-mix(in srgb, var(--opus-color-danger-line) 55%, transparent);
     outline-offset: -1px;
   }
@@ -488,9 +489,12 @@
     min-inline-size: 0;
   }
 
-  /* The title takes what the buttons leave and is cut off there, so a header is one line of one height. */
+  /*
+   * The title is cut off where it leaves no room for the buttons, so a header is one line of one height. The buttons
+   * stand beside the title: at the far edge of a wide column they would seem to belong to the next one.
+   */
   .opus-tabular-heading__label {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: var(--opus-tabular-text-overflow, ellipsis);
@@ -516,6 +520,7 @@
   }
 
   :where([data-opus-tabular-align="center"]) > .opus-tabular-heading > .opus-tabular-heading__label {
+    flex-grow: 1;
     text-align: center;
   }
 
@@ -664,10 +669,10 @@
       padding: var(--opus-space-xs) var(--opus-tabular-cell-padding);
       border: 0;
       border-radius: var(--opus-radius-sm);
-      background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
-      box-shadow: var(--opus-shadow-sm, 0 2px 6px rgb(0 0 0 / 12%));
+      background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-raised));
+      box-shadow: var(--opus-shadow-elevated);
       color: var(--opus-color-danger-ink);
-      font-size: var(--opus-font-size-metadata);
+      font-size: var(--opus-font-size-caption);
       white-space: normal;
       pointer-events: none;
     }
@@ -676,7 +681,7 @@
     &:where(.opus-tabular-editor__error) :where(.opus-button) {
       --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-sm));
       --opus-control-size-padding-block: 0px;
-      --opus-control-size-font: var(--opus-font-size-metadata);
+      --opus-control-size-font: var(--opus-font-size-caption);
     }
 
     /* The reason a save failed stays out of sight until the cell is pointed at, focused or the cursor's. */
@@ -732,8 +737,8 @@
       border-block-end: var(--opus-tabular-header-line);
       background: var(--opus-tabular-header);
       color: var(--opus-color-text-muted);
-      font-size: var(--opus-font-size-metadata);
-      font-weight: var(--opus-font-weight-bold);
+      font-size: var(--opus-font-size-caption);
+      font-weight: var(--opus-font-weight-semibold);
     }
 
     /* A header holds its resize handle; a pinned one is already positioned by its pin. */
@@ -812,12 +817,12 @@
       user-select: none;
 
       &:active:not(:--opus-feedback-suppressed) {
-        background-image: linear-gradient(var(--opus-color-press-shade), var(--opus-color-press-shade));
+        background-image: linear-gradient(var(--opus-color-surface-active) 0 0);
       }
 
       @media (hover: hover) {
         &:hover:not(:active, :--opus-feedback-suppressed) {
-          background-image: linear-gradient(var(--opus-color-hover-shade), var(--opus-color-hover-shade));
+          background-image: linear-gradient(var(--opus-color-surface-hover) 0 0);
         }
       }
     }
@@ -846,7 +851,7 @@
       position: relative;
       z-index: 5;
       transform: translateX(var(--sectile-reorder-dx, 0px));
-      background-color: var(--opus-color-surface);
+      background-color: var(--opus-color-raised);
       box-shadow: var(--opus-shadow-elevated);
       cursor: grabbing;
       transition: none;
@@ -1122,8 +1127,8 @@
 
   /* The group-by toggle reads as pressed while its column groups the rows. */
   :where([data-part="group-trigger"][aria-pressed="true"]) {
-    background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent-ink);
+    background: var(--opus-color-selected);
+    color: var(--opus-color-text);
   }
 
   /*
@@ -1156,7 +1161,7 @@
 
   /* The cursor stop of a grid detail, drawn as a cell's is. */
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"][data-current] {
-    background: var(--opus-color-accent-soft);
+    background: var(--opus-tabular-selected);
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"]:focus-visible {
@@ -1185,7 +1190,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
   }
 
   .opus-tabular-group-path__label {
@@ -1285,7 +1290,7 @@
    * grid, its own selected state still show on it.
    */
   :where([data-scope="data-table"]):where([data-part="cell"])[rowspan]:not([rowspan="1"]) {
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
@@ -1295,7 +1300,7 @@
     block-size: calc(var(--opus-tabular-cell-height) * var(--opus-tabular-row-span));
     /* The rows below keep their own height; the owner only paints over them. */
     margin-block-end: calc(var(--opus-tabular-cell-height) * (1 - var(--opus-tabular-row-span)));
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     border-inline-start: 1px solid var(--opus-tabular-line);
   }
 
@@ -1342,13 +1347,13 @@
    */
   :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
     :where(&[data-opus-span-highlight]) {
-      &, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      &, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-tabular-hover); }
     }
   }
 
   :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
     :where(&[data-span-active]) {
-      &, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+      &, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-tabular-selected); }
     }
   }
 
@@ -1379,13 +1384,29 @@
 
 /*
  * An Opus control in a body cell fits the row instead of stretching it: its height is the room a cell
- * leaves inside its padding and its row line (31px in a comfortable row, 27px in a compact one), never
- * below the 24px minimum target of WCAG 2.5.8. The size the control asks for (`sm`, `md`, `lg`) still picks
+ * leaves inside its padding and its row line, never below the smallest control, which keeps the 24px target
+ * of WCAG 2.5.8. The size the control asks for (`sm`, `md`, `lg`) still picks
  * its font, icon and radius; only the height and the vertical padding come from the cell. This sits outside
  * the layer because the size variables it replaces are set unlayered (`tokens.css`).
  */
 :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
   [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"] [data-opus-control-size] {
-  --opus-control-size-height: max(1.5rem, calc(var(--opus-tabular-cell-height) - 2 * var(--opus-tabular-cell-padding-block) - 1px));
+  --opus-control-size-height: max(var(--opus-control-height-xs), calc(var(--opus-tabular-cell-height) - 2 * var(--opus-tabular-cell-padding-block) - 1px));
   --opus-control-size-padding-block: 0px;
+}
+
+/* A ghost button that is all a cell holds has no frame, so its text stands in line with the texts of the column. What it
+   shows under the pointer reaches into the padding of the cell. */
+:where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
+  [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]
+  :where([data-opus-style-role="button"][data-variant="ghost"]:only-child:not([data-opus-control-shape], [data-opus-icon-button-shape])) {
+  margin-inline: calc(-1 * (var(--opus-control-size-padding-inline) + var(--opus-frame-border-width)));
+}
+
+/* A narrow column cuts such a text off at its end, as it does the others, and not at both sides. */
+:where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
+  [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]
+  [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="ghost"]:only-child:not([data-opus-control-shape], [data-opus-icon-button-shape]) {
+  max-inline-size: none;
+  justify-content: flex-start;
 }

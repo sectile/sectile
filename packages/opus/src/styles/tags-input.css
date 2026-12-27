@@ -1,5 +1,5 @@
 .opus-tags-input {
-  --opus-tag-inset: var(--opus-own-frame-padding, var(--opus-frame-padding));
+  --opus-tag-inset: var(--opus-control-size-inset);
   --opus-tag-height: var(--opus-inset-size);
   --opus-tag-radius: var(--opus-inset-radius);
   --opus-tag-font: var(--opus-control-size-font);
@@ -11,12 +11,6 @@
   inline-size: 100%;
   min-inline-size: 0;
   padding: var(--opus-tag-inset);
-
-  /* The smallest field leaves too little height for a tag inside the usual inset. */
-  &[data-opus-control-size="xs"] {
-    --opus-own-frame-padding: var(--opus-space-2xs);
-    --opus-tag-line-height: 1.2;
-  }
 }
 
 .opus-tags-input__chips {
@@ -86,11 +80,14 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-own-frame-padding);
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  padding: 0 var(--opus-own-frame-padding);
+  /* Forced colors draw the edge of a chip, whose fill they replace. */
+  border: var(--opus-frame-border-width) solid transparent;
   border-radius: var(--opus-own-frame-radius);
-  background: var(--opus-tags-input-chip-background, var(--opus-color-surface-active));
-  font: var(--opus-font-weight-semibold) var(--opus-tag-font, var(--opus-control-size-font))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
+  background: var(--opus-tags-input-chip-background, var(--opus-color-fill));
+  font: var(--opus-font-weight-medium) var(--opus-tag-font, var(--opus-control-size-font))/1.35 var(--opus-font-sans);
+  /* One line never makes the chip higher than the field leaves it. */
+  line-height: min(1.35em, calc(var(--opus-control-size-height) - 2 * var(--opus-frame-border-width)));
 }
 
 .opus-tags-input__chip-content {
@@ -121,6 +118,8 @@
 
 .opus-tags-input [data-scope="tags-input"][data-part="input"] {
   flex: 1 1 8rem;
+  /* The basis counts. An input that has no width of its own asks for twenty characters, also in a narrow column. */
+  inline-size: 100%;
   min-inline-size: min(8rem, 100%);
   min-block-size: var(--opus-tag-height);
   margin-block: var(--opus-inset-line-margin);

@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
 import { useId } from 'vue'
-import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { useRegionDensity, type Density } from '../../styles/theme.runtime'
 import type { DescriptionItem, DescriptionListSlots } from './description-list.contracts'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   items: readonly Item[]
-  density?: 'comfortable' | 'compact'
+  /** The density of the list where it is another one than that of the theme. */
+  density?: Density
   emptyValue?: string
   layout?: 'inline' | 'stacked'
   labelWidth?: string
@@ -14,7 +15,6 @@ withDefaults(defineProps<{
   dividers?: boolean
   columns?: 1 | 2 | 3 | 4
 }>(), {
-  density: 'comfortable',
   emptyValue: '—',
   layout: 'inline',
   align: 'center',
@@ -23,6 +23,7 @@ withDefaults(defineProps<{
 
 const slots = defineSlots<DescriptionListSlots<NoInfer<Item>>>()
 const listId = useId()
+const region = useRegionDensity(() => props.density)
 
 function describeRows(items: readonly Item[]) {
   return items.map(item => {
@@ -39,15 +40,10 @@ function describeRows(items: readonly Item[]) {
     }
   })
 }
-
-const listRecipe = defineRecipe({
-  slots: { root: { class: 'opus-description-list' } },
-  variants: { density: attributeVariants('root', ['data-density'], ['comfortable', 'compact']) },
-})
 </script>
 
 <template>
-  <dl v-bind="listRecipe({ density }).root" :data-layout="layout"
+  <dl v-bind="region" class="opus-description-list" :data-layout="layout"
     :data-content-label-width="labelWidth === 'content' || undefined"
     :data-multiple-columns="layout === 'stacked' && columns > 1 || undefined"
     :data-dividers="dividers || undefined"
@@ -70,7 +66,7 @@ const listRecipe = defineRecipe({
         <slot :name="valueSlot" :item="item" :id="inputId">
           <slot name="value" :item="item" :id="inputId">
             <span class="opus-control-text opus-description-list__text" :class="{ 'opus-description-list__empty': item.value == null }"
-              :data-opus-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
+              data-opus-control-size="md">{{ item.value ?? emptyValue }}</span>
           </slot>
         </slot>
       </dd>
@@ -80,8 +76,6 @@ const listRecipe = defineRecipe({
 
 <style scoped>
 .opus-description-list {
-  --opus-description-density-height: var(--opus-control-height-md);
-  --opus-description-density-spacing: var(--opus-space-xs);
   --opus-description-default-divider-width: 0px;
   --opus-description-prop-columns: initial;
   --opus-description-value-align: initial;
@@ -93,13 +87,8 @@ const listRecipe = defineRecipe({
   min-inline-size: 0;
   margin: 0;
   color: var(--opus-color-text);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   line-height: var(--opus-line-height-body);
-}
-
-.opus-description-list[data-density="compact"] {
-  --opus-description-density-height: 1lh;
-  --opus-description-density-spacing: var(--opus-space-2xs);
 }
 
 .opus-description-list[data-dividers] {
@@ -110,11 +99,11 @@ const listRecipe = defineRecipe({
   display: grid;
   grid-template-columns: var(--opus-description-prop-columns, var(--opus-description-label-width, minmax(0, 32%)) minmax(0, 1fr));
   align-items: var(--opus-description-align);
-  gap: var(--opus-description-label-gap, var(--opus-description-density-spacing)) var(--opus-description-label-gap, var(--opus-space-md));
+  gap: var(--opus-description-label-gap, var(--opus-space-2xs)) var(--opus-description-label-gap, var(--opus-space-md));
   box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: var(--opus-description-row-height, var(--opus-description-density-height));
-  padding-block: var(--opus-description-row-padding, var(--opus-description-density-spacing));
+  min-block-size: var(--opus-description-row-height, var(--opus-control-height-md));
+  padding-block: var(--opus-description-row-padding, var(--opus-space-2xs));
   overflow-wrap: anywhere;
 }
 
@@ -182,11 +171,6 @@ const listRecipe = defineRecipe({
   min-block-size: var(--opus-description-row-height, var(--opus-control-size-height));
   padding-inline: 0;
   border-inline: 0;
-}
-
-.opus-description-list[data-density="compact"] > .opus-description-list__row > dd > .opus-description-list__text {
-  min-block-size: var(--opus-description-row-height, 1lh);
-  padding-block: 0;
 }
 
 .opus-description-list[data-layout="stacked"] > .opus-description-list__row > dd > .opus-description-list__text {

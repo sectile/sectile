@@ -13,8 +13,8 @@
   )
 )) {
   --opus-field-border: var(--opus-color-border);
-  --opus-field-surface: var(--opus-color-surface);
-  --opus-field-shadow: none;
+  --opus-field-surface: var(--opus-color-raised);
+  --opus-field-shadow: var(--opus-shadow-raised);
   --opus-field-outline: none;
 
   box-sizing: border-box;
@@ -40,7 +40,8 @@
 
   &[data-variant="soft"] {
     --opus-field-border: transparent;
-    --opus-field-surface: var(--opus-color-surface-muted);
+    --opus-field-surface: var(--opus-color-fill);
+    --opus-field-shadow: none;
   }
 
   &:is([data-opus-input-state="readonly"], [data-opus-readonly], [readonly], [aria-readonly="true"], [data-readonly],
@@ -48,6 +49,7 @@
   ) {
     --opus-field-border: var(--opus-color-border);
     --opus-field-surface: var(--opus-input-state-surface, var(--opus-color-surface-readonly));
+    --opus-field-shadow: none;
     caret-color: transparent;
     cursor: var(--opus-input-state-cursor, default);
   }
@@ -120,11 +122,13 @@
 /* The same look for a field that has no framed input: a number with its unit or buttons, and the cells of a code. */
 :where(.opus-number-control, .opus-quantity-control, [data-scope="spin-button"][data-part="root"], [data-scope="pin-input"][data-part="root"])[data-variant] {
   --opus-field-border: var(--opus-color-border);
-  --opus-field-surface: var(--opus-color-surface);
+  --opus-field-surface: var(--opus-color-raised);
+  --opus-field-shadow: var(--opus-shadow-raised);
 
   &[data-variant="soft"] {
     --opus-field-border: transparent;
-    --opus-field-surface: var(--opus-color-surface-muted);
+    --opus-field-surface: var(--opus-color-fill);
+    --opus-field-shadow: none;
   }
 }
 
@@ -164,7 +168,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 }
 
 .opus-field-control.opus-temporal-field {
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-control-size-inset);
 
   &.opus-temporal-field--with-output:has(> output) { padding: 0 var(--opus-inset-distance); }
 
@@ -208,7 +212,8 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   padding: 0;
   border: var(--opus-frame-border-width) solid var(--opus-field-border, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
-  background: var(--opus-field-surface, var(--opus-color-surface));
+  background: var(--opus-field-surface, var(--opus-color-raised));
+  box-shadow: var(--opus-field-shadow, var(--opus-shadow-raised));
   color: var(--opus-color-text);
   font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
@@ -222,6 +227,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
   &:is([data-opus-input-state="readonly"], [data-readonly], :has(input[readonly])) {
     background: var(--opus-input-state-surface, var(--opus-color-surface-readonly));
+    box-shadow: none;
     cursor: default;
   }
 
@@ -285,10 +291,10 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
   inline-size: min(var(--opus-available-inline-size), 14rem);
   contain: inline-size;
-  contain-intrinsic-inline-size: calc(14rem - var(--opus-number-frame));
+  contain-intrinsic-inline-size: calc(min(14rem, 100cqi) - var(--opus-number-frame));
 
   &:has(> .opus-clear-button) {
-    --opus-number-frame: calc(2 * var(--opus-frame-border-width) + var(--opus-frame-padding));
+    --opus-number-frame: calc(2 * var(--opus-frame-border-width) + var(--opus-control-size-inset));
   }
 
   > .opus-numeric-unit {
@@ -302,8 +308,8 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
 :where([data-scope="spin-button"][data-part="root"]) {
   &:has(> [data-part="increment"], > [data-part="decrement"]) {
-    gap: var(--opus-frame-padding);
-    padding: var(--opus-frame-padding);
+    gap: var(--opus-control-size-inset);
+    padding: var(--opus-control-size-inset);
   }
 
   /* Holding a button repeats its step, so a long touch neither selects text nor opens a callout. */
@@ -389,13 +395,10 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 }
 
 :where([data-scope="quantity-field"][data-part="root"]) {
+  --opus-preferred-width: 16rem;
+
   display: inline-grid;
-  gap: var(--opus-space-xs);
-  inline-size: min(var(--opus-available-inline-size), 16rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 16rem;
+  row-gap: var(--opus-space-xs);
 }
 
 :where(.opus-numeric-unit) {
@@ -414,7 +417,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 .opus-quantity-control > :where(.opus-select) {
   flex: none;
   align-self: center;
-  margin-inline-end: var(--opus-frame-padding);
+  margin-inline-end: var(--opus-control-size-inset);
 }
 
 .opus-quantity-control .opus-select-trigger {
@@ -424,23 +427,23 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   padding-inline: var(--opus-space-md);
   border: 0;
   border-radius: var(--opus-inset-radius);
-  background: var(--opus-color-surface-muted);
+  background: var(--opus-color-fill);
   box-shadow: none;
 }
 
 .opus-quantity-control .opus-select-trigger:has(> .opus-popup-trigger__indicator) {
-  --opus-icon-frame-size: calc(var(--opus-inset-size) - 2 * var(--opus-frame-padding));
-  padding-inline-end: var(--opus-frame-padding);
+  --opus-icon-frame-size: calc(var(--opus-inset-size) - 2 * var(--opus-control-size-inset));
+  padding-inline-end: var(--opus-control-size-inset);
 }
 
 @media (hover: hover) {
   .opus-quantity-control .opus-select-trigger:hover:enabled:not([data-opus-readonly], [aria-disabled="true"]) {
-    background: var(--opus-color-surface-hover);
+    background: color-mix(in srgb, var(--opus-color-text) 15%, transparent);
   }
 }
 
 .opus-quantity-control .opus-select-trigger:active:enabled:not([data-opus-readonly]) {
-  background: var(--opus-color-surface-active);
+  background: color-mix(in srgb, var(--opus-color-text) 20%, transparent);
 }
 
 .opus-quantity-control .opus-select-trigger:focus-visible {
@@ -449,7 +452,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
 :where([data-scope="quantity-field"][data-part="value"]) {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 /*

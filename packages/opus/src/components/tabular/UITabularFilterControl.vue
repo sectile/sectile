@@ -130,8 +130,8 @@ const choiceOptions = computed(() => [{ value: anyValue.value, label: messages.v
       @search="textWrite.flush()"
       @blur="textWrite.flush()"
     />
-    <UIRadioGroup v-else-if="kind === 'choice'" v-model="choice" :options="choiceOptions" :aria-label="label" />
-    <UICheckboxGroup v-else-if="kind === 'multiple'" v-model="choices" :options="options" :aria-label="label" />
+    <UIRadioGroup v-else-if="kind === 'choice'" size="sm" v-model="choice" :options="choiceOptions" :aria-label="label" />
+    <UICheckboxGroup v-else-if="kind === 'multiple'" size="sm" v-model="choices" :options="options" :aria-label="label" />
     <UISwitch v-else-if="kind === 'toggle'" v-model="toggled" :label="label" />
     <UITabularFilterDateRange v-else-if="kind === 'number' && granularity === 'year'" :label="label" years granularity="year"
       :min="range.min" :max="range.max" @range="setRange" />

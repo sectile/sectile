@@ -132,9 +132,9 @@ defineExpose({
   justify-self: center;
   margin-block-start: var(--opus-space-xs);
   padding: var(--opus-space-xs) var(--opus-space-sm);
-  border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-radius-md);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-elevated);
 }
 

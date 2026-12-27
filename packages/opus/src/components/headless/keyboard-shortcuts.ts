@@ -29,7 +29,8 @@ export interface ShortcutsOptions {
 const handledKeydowns = new WeakSet<Event>()
 const modifierNames = new Set(['alt', 'ctrl', 'meta', 'mod', 'primary', 'shift'])
 
-function parseShortcut(shortcut: string) {
+/** The keys of a shortcut, or nothing when the text is not one. */
+export function readShortcut(shortcut: string) {
   const parts = shortcut.toLowerCase().split('+').map(part => part.trim())
   const key = parts.pop() ?? ''
   const physical = key.startsWith('code:')
@@ -41,9 +42,7 @@ function parseShortcut(shortcut: string) {
   const meta = modifiers.has('meta')
   if (!value || /\s/.test(value) || physical && !/^[a-z][a-z0-9]*$/.test(value)
     || modifiers.size !== parts.length || [...modifiers].some(part => !modifierNames.has(part))
-    || mod && primary || (mod || primary) && (ctrl || meta)) {
-    throw new TypeError(`Invalid keyboard shortcut: ${shortcut}`)
-  }
+    || mod && primary || (mod || primary) && (ctrl || meta)) return undefined
 
   return {
     key: key === 'space' ? ' ' : key === 'plus' ? '+' : value,
@@ -57,7 +56,13 @@ function parseShortcut(shortcut: string) {
   }
 }
 
-function defaultPrimaryModifier(target: ShortcutTarget): PrimaryModifier {
+function parseShortcut(shortcut: string) {
+  const keys = readShortcut(shortcut)
+  if (!keys) throw new TypeError(`Invalid keyboard shortcut: ${shortcut}`)
+  return keys
+}
+
+export function platformPrimaryModifier(target: ShortcutTarget): PrimaryModifier {
   const view = 'navigator' in target ? target : ('defaultView' in target ? target : target.ownerDocument).defaultView
   return /^(Mac|iPad|iPhone|iPod)/.test(view?.navigator.platform ?? '') ? 'meta' : 'ctrl'
 }
@@ -95,7 +100,7 @@ export function useShortcuts(shortcuts: MaybeRefOrGetter<Shortcuts>, { target, p
     const code = event.code?.toLowerCase()
     for (const shortcut of bindings.value) {
       if (shortcut.key !== (shortcut.physical ? code : key) || shortcut.alt !== event.altKey || shortcut.shift !== event.shiftKey) continue
-      const primary = shortcut.primary ? toValue(primaryModifier) ?? defaultPrimaryModifier(element) : undefined
+      const primary = shortcut.primary ? toValue(primaryModifier) ?? platformPrimaryModifier(element) : undefined
       const modifiersMatch = shortcut.mod
         ? event.ctrlKey !== event.metaKey
         : (shortcut.ctrl || primary === 'ctrl') === event.ctrlKey && (shortcut.meta || primary === 'meta') === event.metaKey

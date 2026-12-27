@@ -17,7 +17,7 @@ import { navigationMessages } from './navigation.messages'
 type StepperActionSlotProps = { readonly targetValue: string | null }
 
 interface StepperContext {
-  value(): string
+  value(): string | null
   blocked(): boolean
   items(): readonly string[]
   disabledItems(): readonly string[]
@@ -33,8 +33,8 @@ const StepperRoot = defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
-    modelValue: { type: String, default: undefined },
-    defaultValue: { type: String, default: '' },
+    modelValue: { type: String as PropType<string | null>, default: undefined },
+    defaultValue: { type: String as PropType<string | null>, default: null },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: Boolean,
     readonly: Boolean,
@@ -42,17 +42,17 @@ const StepperRoot = defineComponent({
     as: { type: [String, Object, Function] as PropType<string | Component>, default: 'div' },
   },
   emits: {
-    'update:modelValue': (_value: string) => true,
+    'update:modelValue': (_value: string | null) => true,
     activate: (_value: string) => true,
   },
   slots: Object as SlotsType<{ default: (props: TabsRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const controlled = props.modelValue !== undefined
-    const current = shallowRef(controlled ? props.modelValue! : props.defaultValue
-      || props.items.find(item => !props.disabledItems.includes(item)) || '')
+    const current = shallowRef(props.modelValue !== undefined ? props.modelValue : props.defaultValue
+      || (props.items.find(item => !props.disabledItems.includes(item)) ?? null))
     watch(() => props.modelValue, value => { if (value !== undefined) current.value = value })
     const root = shallowRef<ComponentPublicInstance>()
-    const update = (value: string) => {
+    const update = (value: string | null) => {
       if (!controlled) current.value = value
       emit('update:modelValue', value)
     }
@@ -238,6 +238,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             // Tabs in either orientation are drawn by one bar; the orientation only sets the axis it runs along.
             const barred = parts.bar
             const orientation = bindings['orientation'] === 'vertical' ? 'vertical' : 'horizontal'
+            const reached = state.value === null ? -1 : values.indexOf(state.value)
             // Wrapped rows are held apart by a break after each tab, which the strip switches on where a row ends.
             const rowBreaks = barred && props.overflow === 'wrap'
             const tabState = (item: TabbedItem): TabState =>
@@ -245,7 +246,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             const trigger = (item: TabbedItem) => h(parts.trigger, {
               key: item.value, value: item.value,
               // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
-              'data-opus-complete': parts.actions && values.indexOf(item.value) < values.indexOf(state.value) ? '' : undefined,
+              'data-opus-complete': parts.actions && values.indexOf(item.value) < reached ? '' : undefined,
               ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
             }, () => slots.tab
               ? slots.tab(tabState(item))

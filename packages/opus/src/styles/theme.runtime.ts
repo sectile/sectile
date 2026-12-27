@@ -1,4 +1,4 @@
-import { inject, type CSSProperties, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, type CSSProperties, type InjectionKey, type Ref } from 'vue'
 import { styleTokens, type StyleToken, type StyleTokenName, type ThemePathKinds } from './style-metadata'
 
 type Color = StyleToken<'color'> | `#${string}` | `rgb(${string})` | `rgba(${string})` | `hsl(${string})`
@@ -6,10 +6,14 @@ type Color = StyleToken<'color'> | `#${string}` | `rgb(${string})` | `rgba(${str
   | `color-mix(${string})` | `light-dark(${string})` | `var(--${string})` | 'transparent' | 'currentColor'
 type Length = StyleToken<'length'> | '0' | `${number}${'px' | 'rem' | 'em' | '%' | 'vw' | 'vh'}`
   | `calc(${string})` | `min(${string})` | `max(${string})` | `clamp(${string})` | `var(--${string})`
-type ThemeValues = { color: Color; length: Length; font: string; number: `${number}`; shadow: string }
+type Time = StyleToken<'time'> | `${number}${'ms' | 's'}` | `calc(${string})` | `var(--${string})`
+type Easing = StyleToken<'easing'> | 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out'
+  | `cubic-bezier(${string})` | `linear(${string})` | `steps(${string})` | `var(--${string})`
+/** One entry for each kind of a token with a theme path; a kind without one does not compile. */
+type ThemeValues = { color: Color; length: Length; font: string; number: `${number}`; shadow: string; time: Time; easing: Easing }
 
 type ThemePath = keyof ThemePathKinds & string
-type Value<Path extends ThemePath> = ThemePathKinds[Path] extends keyof ThemeValues ? ThemeValues[ThemePathKinds[Path]] : never
+type Value<Path extends ThemePath> = ThemeValues[ThemePathKinds[Path]]
 type TopKey = ThemePath extends infer Path ? Path extends `${infer Head}.${string}` ? Head : Path : never
 type ChildKey<Prefix extends string> = ThemePath extends infer Path
   ? Path extends `${Prefix}.${infer Rest}` ? Rest extends `${infer Head}.${string}` ? Head : Rest : never
@@ -29,8 +33,19 @@ export type ThemeOverrides = { readonly [Key in TopKey]?: Node<Key> }
 /** `light` and `dark` pin the palette; `system` follows the operating system, which is also the default. */
 export type ColorScheme = 'light' | 'dark' | 'system'
 
+/**
+ * How much room a screen gives its content. `comfortable` is the default. `compact` suits an editor or a tool with much on
+ * the screen: it takes room from controls and spaces and keeps the size of the text. `spacious` suits a storefront.
+ */
+export type Density = 'compact' | 'comfortable' | 'spacious'
+
 export interface ThemeDefinition {
   readonly colorScheme?: ColorScheme | undefined
+  /**
+   * The heights, spaces, corners and text sizes of the theme. A nested `ThemeProvider` can state another one for its
+   * region. What `tokens` states counts before the density.
+   */
+  readonly density?: Density | undefined
   /** Values for both palettes. */
   readonly tokens?: ThemeOverrides | undefined
   /** Values that replace those of `tokens` where the palette is dark. A role color set here derives its own steps. */
@@ -127,6 +142,8 @@ export interface ThemeScope {
   readonly id: string
   /** The scheme in effect: this scope's own, else the nearest enclosing one. */
   readonly scheme: Readonly<Ref<ColorScheme | undefined>>
+  /** The density in effect: this scope's own, else the nearest enclosing one. */
+  readonly density: Readonly<Ref<Density | undefined>>
   readonly palettes: Readonly<Ref<ThemePalettes>>
   /** The theme variables of `palettes`. */
   readonly style: Readonly<Ref<CSSProperties>>
@@ -136,6 +153,16 @@ export const themeScope: InjectionKey<ThemeScope> = Symbol('SectileOpusTheme')
 
 export function useThemeScope() {
   return inject(themeScope, undefined)
+}
+
+/** What gives a region without a theme of its own another density. The corners that a theme states stay, as in a theme. */
+export function useRegionDensity(density: () => Density | undefined) {
+  const scope = useThemeScope()
+  return computed(() => {
+    const value = density()
+    const corners = value && Object.fromEntries(Object.entries(scope?.style.value ?? {}).filter(([name]) => name.includes('radius')))
+    return value ? { 'data-opus-density': value, style: corners } : {}
+  })
 }
 
 /** The values that a theme itself gives each palette. A color that `darkTokens` changes leaves its steps in `tokens` behind. */
@@ -149,9 +176,14 @@ export function statedPalettes(theme: ThemeDefinition | undefined): ThemePalette
   return { light, dark: Object.assign(dark, own) }
 }
 
+const sized = /^(?:control-height-|font-size-|space-|(?:frame|panel)-padding$)/
+
 export function themePalettes(theme: ThemeDefinition | undefined, parent?: ThemePalettes): ThemePalettes {
   const { light, dark } = statedPalettes(theme)
-  return { light: overlay(parent?.light, light, 'light'), dark: overlay(parent?.dark, dark, 'dark') }
+  // A region with a density of its own leaves the sizes stated around it behind. The corners are the look of the theme.
+  const around = (values: PaletteValues | undefined): PaletteValues | undefined => values && theme?.density
+    ? Object.fromEntries(Object.entries(values).filter(([name]) => !sized.test(name))) : values
+  return { light: overlay(around(parent?.light), light, 'light'), dark: overlay(around(parent?.dark), dark, 'dark') }
 }
 
 /**

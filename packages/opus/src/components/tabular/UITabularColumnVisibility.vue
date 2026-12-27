@@ -55,7 +55,7 @@ function update(next: readonly string[] | undefined) {
       <UIPopoverContent class="opus-tabular-visibility-popover" panel-width="16rem">
         <UIPopoverTitle class="opus-tabular-visibility-popover__title">{{ name }}</UIPopoverTitle>
         <MountOnce :ready="state.open">
-          <UICheckboxGroup :model-value="model" :options="options" :aria-label="name"
+          <UICheckboxGroup size="sm" :model-value="model" :options="options" :aria-label="name"
             @update:model-value="update"
           />
         </MountOnce>
@@ -72,7 +72,6 @@ function update(next: readonly string[] | undefined) {
 
   .opus-tabular-visibility-popover {
     --opus-popup-padding: var(--opus-space-sm);
-    --opus-popup-radius: var(--opus-radius-md);
 
     max-block-size: min(20rem, 70dvh, var(--sectile-position-available-height, 100dvh));
   }
@@ -81,36 +80,9 @@ function update(next: readonly string[] | undefined) {
     margin: 0;
     padding-inline: var(--opus-space-sm);
     color: var(--opus-color-text);
-    font-size: var(--opus-font-size-body-sm);
-    font-weight: var(--opus-font-weight-bold);
+    font-size: var(--opus-font-size-body);
+    font-weight: var(--opus-font-weight-semibold);
     overflow-wrap: anywhere;
-  }
-
-  .opus-tabular-visibility-popover [data-scope="checkbox-group"][data-part="root"] {
-    gap: var(--opus-space-2xs);
-    inline-size: 100%;
-    contain: none;
-    padding: 0;
-    border: 0;
-    background: transparent;
-
-    > [data-scope="checkbox-group"][data-part="item"] {
-      justify-content: flex-start;
-      inline-size: 100%;
-      min-block-size: var(--opus-control-height-sm);
-      padding-block: var(--opus-space-xs);
-      padding-inline: var(--opus-space-sm) var(--opus-space-lg);
-      border-radius: var(--opus-radius-sm);
-      font-size: var(--opus-font-size-body-sm);
-      font-weight: var(--opus-font-weight-medium);
-      line-height: var(--opus-line-height-body);
-      overflow-wrap: anywhere;
-
-      &:focus-visible {
-        outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-        outline-offset: var(--opus-focus-ring-offset);
-      }
-    }
   }
 }
 </style>

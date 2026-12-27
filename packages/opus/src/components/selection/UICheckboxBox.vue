@@ -20,7 +20,7 @@ const { mark } = choiceRecipe()
 <style scoped>
 .opus-checkbox__box {
   /* As large as the icon of the control and its border, and as in the default size outside a control. */
-  --opus-choice-box-size: calc(var(--opus-control-size-icon, 1.125rem) + 0.125rem);
+  --opus-choice-box-size: calc(var(--opus-control-size-icon, var(--opus-icon-size-md)) + 0.125rem);
 
   position: relative;
   display: inline-grid;
@@ -31,7 +31,7 @@ const { mark } = choiceRecipe()
   block-size: var(--opus-choice-box-size);
   border: 1px solid var(--opus-refused-line, var(--opus-color-border-strong));
   border-radius: var(--opus-radius-xs);
-  background: var(--opus-color-surface);
+  background: var(--opus-choice-mark-fill, var(--opus-color-raised));
   color: var(--opus-color-on-accent);
   vertical-align: middle;
 }
@@ -40,6 +40,12 @@ const { mark } = choiceRecipe()
 .opus-checkbox__box:has(> .opus-checkbox__control:is(:checked, :indeterminate, [aria-checked="true"], [aria-checked="mixed"])) {
   border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-color-accent);
+}
+
+/* Read-only keeps the mark and gives up the fill, which asks for a press. */
+:is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-readonly="true"], [aria-readonly="true"] *):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box {
+  background: var(--opus-choice-mark-fill, var(--opus-color-raised));
+  color: var(--opus-color-accent-line);
 }
 
 .opus-checkbox__box > :slotted(.opus-checkbox__control) {
@@ -63,7 +69,7 @@ const { mark } = choiceRecipe()
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
   border-color: var(--opus-refused-line, var(--opus-color-border-strong));
   border-radius: 50%;
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) > .opus-checkbox__marks {
@@ -86,7 +92,7 @@ const { mark } = choiceRecipe()
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
   border-color: var(--opus-refused-line, var(--opus-color-accent-line));
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"]))::after {

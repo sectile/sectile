@@ -91,7 +91,7 @@ function fail(error: unknown, reason: 'no-cell' | 'clipboard') {
   .opus-tabular-copy__outcome {
     min-inline-size: 0;
     color: var(--opus-color-text-muted);
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
     overflow-wrap: anywhere;
   }
 

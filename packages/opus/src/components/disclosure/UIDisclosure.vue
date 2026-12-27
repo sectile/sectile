@@ -32,21 +32,14 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>()
 
 <style scoped>
 .opus-disclosure[data-variant="outline"] {
-  --opus-expandable-radius: var(--opus-radius-md);
+  --opus-expandable-radius: var(--opus-radius-lg);
+  --opus-preferred-width: 26rem;
+  --opus-preferred-frame: 2px;
 
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-expandable-radius);
 }
 
 :where(.opus-disclosure[data-variant="outline"]) {
-  background-color: var(--opus-color-surface);
-}
-
-.opus-disclosure[data-variant="outline"]:has(> :deep(.opus-disclosure-trigger)) {
-  inline-size: min(var(--opus-available-inline-size), 26rem);
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  contain: inline-size;
-  contain-intrinsic-inline-size: calc(26rem - 2px);
-}
-</style>
+  background-color: var(--opus-color-raised);
+}</style>

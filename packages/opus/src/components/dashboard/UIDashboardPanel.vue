@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, type VNodeChild } from 'vue'
+import { computed, useTemplateRef, type VNodeChild } from 'vue'
+import { useScrollGutter } from '../scroll/scroll-gutter'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 
 const panelRecipe = defineRecipe({
@@ -39,6 +40,8 @@ const styles = computed(() => panelRecipe({
   footer: props.floatingFooter ? 'floating' : undefined,
   scrolling: props.scrollLabel ? 'body' : undefined,
 }))
+const body = useTemplateRef<HTMLElement>('body')
+const gutter = useScrollGutter(() => props.scrollLabel ? body.value : null)
 </script>
 
 <template>
@@ -50,7 +53,7 @@ const styles = computed(() => panelRecipe({
     <div v-if="$slots['sidebar']" class="opus-dashboard-panel__sidebar">
       <slot name="sidebar" />
     </div>
-    <div class="opus-dashboard-panel__body" :class="{ 'opus-scrollbar': scrollLabel }"
+    <div ref="body" class="opus-dashboard-panel__body" :class="{ 'opus-scrollbar': scrollLabel }" :style="scrollLabel ? gutter : undefined"
       :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
     </div>
@@ -74,7 +77,8 @@ const styles = computed(() => panelRecipe({
 }
 
 .opus-dashboard-panel[data-variant="subtle"] {
-  --opus-dashboard-panel-surface: var(--opus-color-surface-muted);
+  /* A header that stays at the top covers what scrolls below it, so the sunken ground has an opaque one under it. */
+  --opus-dashboard-panel-surface: linear-gradient(var(--opus-color-surface-muted) 0 0) var(--opus-color-surface);
 
   border-radius: var(--opus-panel-radius);
 }
@@ -92,6 +96,8 @@ const styles = computed(() => panelRecipe({
     min-block-size: 0;
     overflow: auto;
     scrollbar-gutter: stable;
+    /* The room for the scrollbar is a part of the inset, so both sides look the same. */
+    padding-inline-end: max(0px, calc(var(--opus-dashboard-panel-padding, var(--opus-panel-padding)) - var(--opus-scroll-gutter)));
   }
 
   > .opus-dashboard-panel__body:focus-visible {
@@ -112,10 +118,8 @@ const styles = computed(() => panelRecipe({
 }
 
 .opus-dashboard-panel__sidebar {
-  --opus-dashboard-sidebar-default-background: var(--opus-color-surface-muted);
+  --opus-dashboard-sidebar-default-background: var(--opus-color-canvas);
   --opus-dashboard-sidebar-default-divider: var(--opus-color-divider);
-  --opus-dashboard-nav-hover-background: var(--opus-color-hover-shade);
-  --opus-dashboard-nav-press-background: var(--opus-color-press-shade);
 
   grid-area: 3 / 1 / 4 / 2;
   min-inline-size: 0;
@@ -148,7 +152,7 @@ const styles = computed(() => panelRecipe({
 
 .opus-dashboard-panel__body,
 .opus-dashboard-panel__footer {
-  padding: var(--opus-dashboard-panel-padding, var(--opus-space-xl));
+  padding: var(--opus-dashboard-panel-padding, var(--opus-panel-padding));
 }
 
 .opus-dashboard-panel__footer {
@@ -163,8 +167,8 @@ const styles = computed(() => panelRecipe({
   margin: var(--opus-space-md);
   margin-inline-start: auto;
   padding: var(--opus-space-sm) var(--opus-space-md);
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-radius-md);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
   background: var(--opus-color-surface-floating);
   backdrop-filter: var(--opus-floating-surface-filter);
   box-shadow: var(--opus-shadow-elevated);

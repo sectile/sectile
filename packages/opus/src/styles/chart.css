@@ -13,8 +13,8 @@
     --opus-chart-series-5: var(--opus-color-chart-series-5);
     --opus-chart-series-6: var(--opus-color-chart-series-6);
     /* Magnitude reads along one hue, from a surface tint to a deep step toward the text color. */
-    --opus-chart-heatmap-low: color-mix(in oklab, var(--opus-color-surface), var(--opus-color-chart-series-1) 10%);
-    --opus-chart-heatmap-mid: color-mix(in oklab, var(--opus-color-surface), var(--opus-color-chart-series-1) 62%);
+    --opus-chart-heatmap-low: color-mix(in oklab, var(--opus-color-raised), var(--opus-color-chart-series-1) 10%);
+    --opus-chart-heatmap-mid: color-mix(in oklab, var(--opus-color-raised), var(--opus-color-chart-series-1) 62%);
     --opus-chart-heatmap-high: color-mix(in oklab, var(--opus-color-chart-series-1), var(--opus-color-text) 32%);
     --opus-chart-rise: var(--opus-color-chart-rise);
     --opus-chart-fall: var(--opus-color-danger);
@@ -92,7 +92,7 @@
     padding-inline: var(--opus-space-xs);
     color: var(--opus-chart-label);
     font-size: var(--opus-chart-tick-size);
-    font-weight: var(--opus-font-weight-semibold);
+    font-weight: var(--opus-font-weight-medium);
     overflow-wrap: anywhere;
   }
 
@@ -138,7 +138,7 @@
   :where(.opus-chart-view-hint) {
     margin: 0;
     color: var(--opus-chart-label);
-    font-size: var(--opus-font-size-body-sm);
+    font-size: var(--opus-font-size-body);
   }
 
   :where(.opus-chart-plot__controls) {
@@ -216,7 +216,7 @@
     padding: var(--opus-space-2xs);
     border: 1px solid var(--opus-color-divider);
     border-radius: var(--opus-radius-sm);
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
     pointer-events: auto;
   }
 
@@ -299,7 +299,7 @@
     margin: 0;
     padding: 0;
     color: var(--opus-chart-label);
-    font-size: var(--opus-font-size-metadata);
+    font-size: var(--opus-font-size-caption);
     font-variant-numeric: tabular-nums;
   }
 
@@ -319,7 +319,7 @@
     place-content: center;
     gap: var(--opus-space-xs);
     color: var(--opus-chart-label);
-    font-size: var(--opus-font-size-metadata);
+    font-size: var(--opus-font-size-caption);
     text-align: center;
     pointer-events: none;
   }
@@ -350,8 +350,8 @@
 
   :where(.opus-chart-center strong) {
     color: var(--opus-color-text);
-    font-size: 1.875rem;
-    font-weight: var(--opus-font-weight-bold);
+    font-size: calc(1.5 * var(--opus-font-size-heading));
+    font-weight: var(--opus-font-weight-semibold);
     letter-spacing: -0.035em;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -370,7 +370,7 @@
 
   :where(.opus-chart-legend strong) {
     color: var(--opus-color-text);
-    font-weight: var(--opus-font-weight-bold);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   :where(.opus-chart-legend__swatch) {
@@ -387,7 +387,7 @@
 
   :where(.opus-chart-scale-legend__ramp) {
     flex: 0 1 7rem;
-    min-inline-size: 3rem;
+    min-inline-size: 3.5rem;
     block-size: var(--opus-space-sm);
     border-radius: var(--opus-radius-full);
     background: linear-gradient(to right in oklab, var(--opus-chart-heatmap-low), var(--opus-chart-heatmap-mid), var(--opus-chart-heatmap-high));
@@ -401,7 +401,7 @@
     width: 0;
     height: 0;
     color: var(--opus-chart-tooltip-color, var(--opus-color-text));
-    font-size: var(--opus-font-size-metadata);
+    font-size: var(--opus-font-size-caption);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
     opacity: 0;
@@ -415,7 +415,7 @@
   :where(.opus-chart-tooltip > .opus-overlay-motion-frame) {
     overflow: hidden;
     border-radius: var(--opus-chart-tooltip-radius, var(--opus-radius-sm));
-    background: var(--opus-chart-tooltip-background, color-mix(in srgb, var(--opus-color-surface) 92%, transparent));
+    background: var(--opus-chart-tooltip-background, color-mix(in srgb, var(--opus-color-raised) 92%, transparent));
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--opus-chart-tooltip-border, var(--opus-color-border)) 55%, transparent),
       var(--opus-shadow-elevated);
@@ -448,7 +448,7 @@
   }
 
   :where(.opus-chart-tooltip__title, .opus-chart-tooltip__value strong) {
-    font-weight: var(--opus-font-weight-bold);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   :where(.opus-chart-tooltip__title) {

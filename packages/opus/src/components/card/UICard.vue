@@ -12,6 +12,8 @@ const titleText = computed(() => props.title?.trim())
 const descriptionText = computed(() => props.description?.trim())
 
 defineSlots<{
+  /** A picture over the whole width, above the title. */
+  media?(): VNodeChild
   actions?(): VNodeChild
   default?(): VNodeChild
   footer?(): VNodeChild
@@ -20,6 +22,7 @@ defineSlots<{
 
 <template>
   <component :is="as" class="opus-card">
+    <div v-if="$slots['media']" class="opus-card__media"><slot name="media" /></div>
     <div v-if="titleText || descriptionText || $slots['actions']" class="opus-card__header">
       <div v-if="titleText || descriptionText" class="opus-card__heading">
         <component :is="`h${headingLevel}`" v-if="titleText" class="opus-card__title">{{ titleText }}</component>
@@ -27,15 +30,15 @@ defineSlots<{
       </div>
       <div v-if="$slots['actions']" class="opus-card__actions"><slot name="actions" /></div>
     </div>
-    <div class="opus-card__body"><slot /></div>
+    <div v-if="$slots['default']" class="opus-card__body"><slot /></div>
     <div v-if="$slots['footer']" class="opus-card__footer"><slot name="footer" /></div>
   </component>
 </template>
 
 <style scoped>
 .opus-card {
-  --_ui-card-padding-block: var(--opus-card-padding-block, var(--opus-space-md));
-  --_ui-card-padding-inline: var(--opus-card-padding-inline, var(--opus-space-md));
+  --_ui-card-padding-block: var(--opus-card-padding-block, var(--opus-panel-padding));
+  --_ui-card-padding-inline: var(--opus-card-padding-inline, var(--opus-panel-padding));
   --_ui-card-outer-radius: var(--opus-card-outer-radius, var(--opus-panel-radius));
   --opus-card-inner-radius:
     max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width) - var(--_ui-card-padding-inline))) /
@@ -50,7 +53,29 @@ defineSlots<{
   padding: var(--_ui-card-padding-block) var(--_ui-card-padding-inline);
   border: var(--opus-frame-border-width) solid var(--opus-color-divider);
   border-radius: var(--_ui-card-outer-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
+  box-shadow: var(--opus-shadow-raised);
+}
+
+.opus-card__media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: calc(-1 * var(--_ui-card-padding-block)) calc(-1 * var(--_ui-card-padding-inline)) 0;
+  overflow: hidden;
+  border-start-start-radius: max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width)));
+  border-start-end-radius: max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width)));
+}
+
+/* The card has the corners, so what fills the place has none. The card is named so that this rule beats that of a component, in any order. */
+.opus-card > .opus-card__media > :slotted(*) {
+  inline-size: 100%;
+  border-radius: 0;
+}
+
+.opus-card__media:last-child {
+  margin-block-end: calc(-1 * var(--_ui-card-padding-block));
+  border-end-start-radius: max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width)));
+  border-end-end-radius: max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width)));
 }
 
 .opus-card__header,
@@ -81,13 +106,13 @@ defineSlots<{
 }
 
 .opus-card__title {
-  font-size: var(--opus-font-size-body);
-  font-weight: var(--opus-font-weight-bold);
+  font-size: var(--opus-font-size-title);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-card__description {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .opus-card__actions {

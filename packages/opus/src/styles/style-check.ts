@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { parse as parseVue } from 'vue/compiler-sfc'
 import { parse as parseCss, type Rule } from 'postcss'
 import parseValue from 'postcss-value-parser'
-import { styleTokens, type StyleTokenKind } from './style-metadata.ts'
+import { densities, styleTokens, type StyleTokenKind } from './style-metadata.ts'
 import { styleRoles, type StyleRole } from './style-roles.ts'
 
 export interface StyleDiagnostic {
@@ -34,9 +34,11 @@ const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|f
 const appearanceVariable = /^--opus-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/
 
 /** What tokens.css states for every control. An icon also stands outside a control, where it has a size of its own. */
-const controlSizeProperty = /^--opus-control-size-(?:height|font|radius|padding-(?:block|inline))$/
-const controlHeights = new Map<string, string>(Object.values(styleTokens)
-  .filter(token => token.variable.startsWith('--opus-control-height-')).map(token => [token.defaultValue, token.variable]))
+const controlSizeProperty = /^--opus-control-size-(?:height|font|radius|inset|padding-(?:block|inline))$/
+/** The heights of every density. The usual one comes last, so that a value it has too is named after it. */
+const controlHeights = new Map<string, string>([...Object.values(densities).flatMap(density => Object.entries(density) as [string, string][]),
+  ...Object.entries(styleTokens).map(([name, token]): [string, string] => [name, token.defaultValue])]
+  .filter(([name]) => name.startsWith('control-height-')).map(([name, height]) => [height, `--opus-${name}`]))
 const heightProperty = /^(?:--opus-[\w-]*(?:height|size)|min-(?:block|inline)-size)$/
 
 /** A role color that fills an area. A theme can make it so bright that a text or an edge in it is not seen. */
@@ -198,12 +200,16 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             node.type === 'decl' && node.prop.toLowerCase() === name && matches(node.value.trim())) ?? false
           // A percentage maximum does not lower the least width an auto grid track gives the element, so the pair overflows it.
           if (/^(?:[\d.]+(?:rem|em|px|ch)|var\([^%]*\))$/i.test(value.trim()) && beside('max-inline-size', text => text === '100%')) {
-            at('preferred-width', `inline-size: ${value} cannot shrink in a grid track. Write min(var(--opus-available-inline-size), ${value}) with min-inline-size: 0, contain: inline-size and contain-intrinsic-inline-size, so that it keeps its width where there is room.`)
+            at('preferred-width', `inline-size: ${value} cannot shrink in a grid track. A control that stacks its parts sets --opus-preferred-width and joins the rule for it in tokens.css.`)
           }
           // Safari before 17 contains the size without the stated one, so a container that fits its content gives it no width.
           if (/^min\(\s*100%/i.test(value.trim()) && beside('contain-intrinsic-inline-size', () => true)) {
             at('preferred-width', `inline-size: ${value} is no width in Safari before 17, which has no contain-intrinsic-inline-size. Write var(--opus-available-inline-size) in place of 100%.`)
           }
+        }
+        // The stated size of a contained element is also its least one, so an element around it cannot be narrower.
+        if (options.library && !appearanceClasses && prop === 'contain-intrinsic-inline-size' && !value.includes('100cqi')) {
+          at('preferred-width', `${prop}: ${value} makes a narrow column as wide as this. Write min(${value}, 100cqi), or set --opus-preferred-width where the parts are stacked.`)
         }
         if (options.library && /^(?:transition|animation)(?:-duration)?$/.test(prop)) {
           const literal = findMotionLiteral(parseValue(value).nodes, prop.endsWith('-duration'))
@@ -242,10 +248,25 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             }
           })
         }
-        // Four weights tell a text from another. A number written out stays behind when a theme changes them.
+        // Three weights tell a text from another. A number written out stays behind when a theme changes them.
         if (options.library && !appearanceClasses && (prop === 'font' || prop === 'font-weight')
           && !/^(?:inherit|unset|var\(--opus-font-weight-[a-z]+\)(?:\s|$))/i.test(value.trim())) {
-          at('font-weight', `${prop}: ${value} writes a weight of its own. Start with var(--opus-font-weight-regular), -medium, -semibold or -bold, or inherit it.`)
+          at('font-weight', `${prop}: ${value} writes a weight of its own. Start with var(--opus-font-weight-regular), -medium or -semibold, or inherit it.`)
+        }
+        // The size of a text says what the text is, and the density sets it. A length of its own is none of the four.
+        if (options.library && !appearanceClasses && (prop === 'font' || prop === 'font-size')
+          && parsedValue.nodes.some(node => node.type === 'word' && /^[\d.]+(?:rem|px|pt)$/i.test(node.value))) {
+          at('font-size', `${prop}: ${value} writes a text size of its own. Take var(--opus-font-size-caption), -body, -title or -heading, or var(--opus-control-size-font) in a control.`)
+        }
+        // The height of a row comes from its size. A padding from the scale of spaces makes it higher than that when its text grows.
+        const beside = declaration.parent?.nodes ?? []
+        if (options.library && !appearanceClasses && /^padding(?:-block(?:-start|-end)?)?$/.test(prop)
+          && beside.some(node => node.type === 'decl' && node.prop === 'min-block-size' && /--opus-(?:control-size|option-row)-height/.test(node.value))) {
+          const words = parsedValue.nodes.filter(node => node.type !== 'space' && node.type !== 'comment').map(node => parseValue.stringify(node))
+          const above = prop === 'padding' ? [words[0], words[2]] : words
+          if (above.some(word => /^var\(--opus-space-/.test(word ?? ''))) {
+            at('control-size', `${prop}: ${value} adds to the height of the size. Above and below take var(--opus-control-size-inset).`)
+          }
         }
         // One rule colors the hint of every control. A second one leaves the controls that it does not name behind.
         if (options.library && !appearanceClasses && value.includes('--opus-color-placeholder')

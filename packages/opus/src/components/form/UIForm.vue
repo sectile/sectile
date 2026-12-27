@@ -49,7 +49,7 @@ defineSlots<{
 
 .opus-form > :deep([data-scope="form"][data-part="configuration-message"]) {
   color: var(--opus-color-danger-ink);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 </style>

@@ -1,19 +1,17 @@
-:where([data-scope="tree-view"][data-part="root"], [data-scope="checkbox-tree"][data-part="root"]) {
-  box-sizing: border-box;
-  inline-size: min(var(--opus-available-inline-size), 22rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: calc(22rem - 2 * (var(--opus-space-xs) + var(--opus-frame-border-width)));
-  display: grid;
-  padding: var(--opus-space-xs);
-  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-divider));
-  border-radius: var(--opus-control-radius);
-  font-size: var(--opus-control-size-font);
+/* The rows of a framed list take the corner of its frame, less the room between them, as those of a popup do. */
+:where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="cascade-list"])[data-part="root"] {
+  --opus-popup-row-radius: max(0px, calc(var(--opus-radius-lg) - var(--opus-space-xs) - var(--opus-frame-border-width)));
 }
 
-:where([data-scope="tree-view"][data-part="root"]) {
-  border-radius: calc(var(--opus-radius-sm) + var(--opus-space-xs) + var(--opus-frame-border-width));
+:where([data-scope="tree-view"][data-part="root"], [data-scope="checkbox-tree"][data-part="root"]) {
+  --opus-preferred-width: 22rem;
+  --opus-preferred-frame: calc(2 * (var(--opus-space-xs) + var(--opus-frame-border-width)));
+
+  box-sizing: border-box;
+  padding: var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-divider));
+  border-radius: var(--opus-radius-lg);
+  font-size: var(--opus-control-size-font);
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="item"] {
@@ -22,17 +20,17 @@
   gap: var(--opus-space-sm);
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-frame-padding);
-  border-radius: var(--opus-radius-sm);
+  padding: var(--opus-control-size-inset);
+  border-radius: var(--opus-popup-row-radius, var(--opus-radius-sm));
   overflow-wrap: normal;
 }
 
 :where([data-scope="tree-view"])[data-part="item"] {
-  padding-inline-end: max(var(--opus-frame-padding), calc((var(--opus-control-size-height) - var(--opus-icon-size, 1rem)) / 2));
+  padding-inline-end: max(var(--opus-control-size-inset), calc((var(--opus-control-size-height) - var(--opus-icon-size, 1rem)) / 2));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="item"] {
-  --opus-tree-leading-size: calc(var(--opus-control-size-height) - 2 * var(--opus-frame-padding));
+  --opus-tree-leading-size: calc(var(--opus-control-size-height) - 2 * var(--opus-control-size-inset));
 }
 
 .opus-tree-item__leaf {
@@ -61,23 +59,25 @@
 :where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="group"] :where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
   inline-size: 0.75rem;
   align-self: center;
-  margin-inline: calc(-1 * (var(--opus-space-xs) + var(--opus-frame-padding))) 0;
+  margin-inline: calc(-1 * (var(--opus-space-xs) + var(--opus-control-size-inset))) 0;
   border-block-start: 1px solid var(--opus-color-divider);
 }
 
 /* The branch toggle and the leaf slot hug the icon, so nested rows indent by less, and fit in a row of the size. */
 :where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] {
   --opus-tree-leading-size: min(var(--opus-control-size-icon, 1rem) + 2 * var(--opus-space-xs),
-    var(--opus-control-size-height) - 2 * var(--opus-frame-padding));
+    var(--opus-control-size-height) - 2 * var(--opus-control-size-inset));
 }
 
-/* A flush tree sits in a column of its own and drops the standalone frame. */
+/* A flush tree sits in a column of its own and drops the standalone frame with its ground. */
 [data-scope="tree-view"][data-part="root"][data-flush],
 [data-scope="checkbox-tree"][data-part="root"][data-flush] {
+  --opus-popup-row-radius: var(--opus-radius-sm);
+
   inline-size: 100%;
-  contain: none;
   border: 0;
   border-radius: 0;
+  background: transparent;
 }
 
 :where([data-scope="checkbox-tree"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
@@ -165,8 +165,8 @@
 }
 
 :where([data-scope="tree-view"])[data-part="item"]:where([aria-selected="true"]) {
-  background-color: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent-ink);
+  background-color: var(--opus-color-selected);
+  color: var(--opus-color-text);
 }
 
 :where([data-scope="tree-select"])[data-part="root"] {
@@ -234,16 +234,26 @@
   flex-wrap: wrap;
   align-items: stretch;
   gap: 0;
-  inline-size: min(var(--opus-available-inline-size), 32rem);
+  inline-size: min(100%, 32rem);
   min-inline-size: 0;
   max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: calc(32rem - 2px);
   box-sizing: border-box;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--opus-refused-line, var(--opus-color-divider));
-  border-radius: var(--opus-radius-md);
+  border-radius: var(--opus-radius-lg);
+
+  > :where(*) {
+    contain: inline-size;
+  }
+
+  /* The columns share a line, so an empty line below them asks for the preferred width and shrinks to nothing. */
+  &::after {
+    display: grid;
+    flex: 0 1 100%;
+    grid-template-columns: minmax(0, calc(32rem - 2px));
+    content: "";
+  }
 }
 
 :where([data-scope="cascade-list"])[data-part="value"] {
@@ -257,7 +267,7 @@
   padding: var(--opus-space-sm) var(--opus-space-md);
   border-block-end: 1px solid var(--opus-color-divider);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 
@@ -282,7 +292,7 @@
   gap: var(--opus-space-sm);
   min-inline-size: 0;
   min-block-size: var(--opus-option-row-height);
-  padding: var(--opus-frame-padding) var(--opus-space-sm);
+  padding: var(--opus-control-size-inset) var(--opus-space-sm);
   font-size: var(--opus-option-row-font);
   overflow-wrap: anywhere;
   cursor: pointer;

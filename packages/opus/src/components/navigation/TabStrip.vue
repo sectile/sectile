@@ -21,7 +21,7 @@ const props = defineProps<{
   variant: TabsVariant
   scrollButtons: boolean
   /** Value of the selected tab, which the strip keeps in view. */
-  active: string
+  active: string | null
   /** The tab values in order, joined, so the strip arranges and marks again when tabs come, go or move. */
   order: string
   size?: ControlSize | undefined

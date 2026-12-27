@@ -12,14 +12,15 @@ import {
 } from '@sectile/core/color'
 import { formatColorText, parseColorText } from '@sectile/core/color-text'
 import { styleTokens, type StyleTokenName } from './style-metadata'
-import { contrastPairs, paletteColors } from './theme-contrast'
+import { styleLayers } from './style-roles'
+import { contrastPairs, layeredContrast, paletteColors } from './theme-contrast'
 import { defineTheme, initialValue, statedPalettes, type ThemeDefinition, type ThemeOverrides } from './theme.runtime'
 
 /**
  * Why a palette fills with another color than the main one. `limit`: it is darker than the text of the light palette or
  * lighter than the one of the dark palette. `neutral`: a gray that would sink into the surface turns into the color of
- * the text. `surface`: it moved until it stands out from the surface. `label`: it moved until a light label, or the one
- * that the application wrote, is read on it.
+ * the text. `surface`: it moved until it stands out from the surface. `label`: it moved until a label, or the one that the
+ * application wrote, is read on it.
  */
 export type ThemeColorChange = 'limit' | 'neutral' | 'surface' | 'label'
 export type ThemeStatusRole = 'success' | 'warning' | 'danger'
@@ -93,10 +94,15 @@ function solve(from: string, direction: 'darker' | 'lighter', fits: (color: stri
 /** Derives the values of one palette. Those in `written` stay, and the others are solved against them. */
 function createPalette(main: string, { lightness, chroma, hue }: OklchColor, palette: Palette, written: Values) {
   const colorsOf = (values: Values) => paletteColors({ light: values, dark: values }, palette)
-  // A variable of the page and a translucent color have no value here. They are kept, and what is derived does not count with them.
+  // A variable of the page has no value here, nor has a translucent color where the default covers what is below. They are
+  // kept, and what is derived does not count with them.
   const known: Values = {}
   const color = colorsOf({ 'color-accent': main, ...written })
-  for (const name of Object.keys(written) as StyleTokenName[]) if (color(name)?.alpha === 1) known[name] = written[name]!
+  const usual = colorsOf({})
+  for (const name of Object.keys(written) as StyleTokenName[]) {
+    const alpha = color(name)?.alpha
+    if (alpha === 1 || alpha !== undefined && usual(name)!.alpha < 1) known[name] = written[name]!
+  }
   const own = (name: StyleTokenName) => known[name] === undefined ? undefined : write(color(name)!)
 
   // A gray has no hue of its own, so its surfaces take the cool one of the default theme.
@@ -111,12 +117,21 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
   const surface = ownSurface ?? (light ? shade(0.985, 0.004 * tint, tone) : shade(0.219, 0.007 * tint, tone))
   const ink = light ? shade(0.215, 0.012 * tint, tone) : shade(0.959, 0.008 * tint, tone)
   const text = ownText ?? ink
+  // On a surface of the other kind the defaults of the other palette are read, the status colors among them.
+  const kind = light ? 'light' : 'dark'
+  const defaults: Values = {}
+  if (kind !== palette) for (const name of Object.keys(styleTokens) as StyleTokenName[]) {
+    if (styleTokens[name].path && styleTokens[name].darkValue) defaults[name] = initialValue(name, kind)
+  }
+  const ground = colorsOf({ ...defaults, 'color-surface': surface, 'color-text': text, ...known })
+  const layers = styleLayers.map(name => write(ground(name)!))
 
   const changes: ThemeColorChange[] = []
   const ownFill = own('color-accent')
   let fill = ownFill ?? main
-  // A bright area on a light surface is seen by its hue and by the line around it. A dark one on a dark surface sinks.
-  const seen = (area: string) => light ? distance(area, surface) >= SEEN : contrast(area, surface) >= MARK
+  // A bright area on a light layer is seen by its hue and by the line around it. A dark one on a dark layer sinks.
+  const seen = (area: string) => layers.every(layer => light ? distance(area, layer) >= SEEN : contrast(area, layer) >= MARK)
+  const marked = (area: string) => layers.every(layer => contrast(area, layer) >= MARK)
   if (!ownFill) {
     const limit = oklch(ink).lightness
     if (light ? lightness < limit : lightness > limit) {
@@ -124,7 +139,7 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
       if (fill !== main) changes.push('limit')
     }
     const gray = chroma < 0.02 || lightness < 0.3 && chroma < 0.06
-    if (gray && contrast(fill, surface) < MARK) {
+    if (gray && !marked(fill)) {
       fill = text
       changes.push('neutral')
     } else {
@@ -138,15 +153,17 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
 
   const ownLabel = own('color-on-accent')
   const label = ownLabel ?? labels.light
-  const legible = (area: string) => contrast(label, area) >= TEXT
+  const under = (name: string) => solve(fill, isBright(name) ? 'darker' : 'lighter', area => contrast(name, area) >= TEXT)
   let on = ownLabel ?? labels.dark
-  if (legible(fill)) on = label
+  if (contrast(label, fill) >= TEXT) on = label
   else if (!ownFill) {
-    const moved = solve(fill, isBright(label) ? 'darker' : 'lighter', legible)
+    let moved = under(label)
     // Without a written label a dark one can take the place of the light one, so the color moves only a little.
-    if (moved && (ownLabel || Math.abs(oklch(fill).lightness - oklch(moved).lightness) <= SAME && seen(moved))) {
+    if (moved && (ownLabel || Math.abs(oklch(fill).lightness - oklch(moved).lightness) <= SAME && seen(moved))) on = label
+    // A color that just stands out from the layers can lie between the two labels, where neither is read.
+    else moved = under(on)
+    if (moved && moved !== fill) {
       fill = moved
-      on = label
       changes.push('label')
     }
   }
@@ -166,15 +183,9 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
 
   const [hover, active] = statesOf(fill, on)
   const values: Values = {
-    'color-surface': surface, 'color-text': text, 'color-accent': fill, 'color-on-accent': on,
-    'color-accent-hover': hover, 'color-accent-active': active,
+    ...defaults, 'color-surface': surface, 'color-text': text, 'color-accent': fill, 'color-on-accent': on,
+    'color-accent-hover': hover, 'color-accent-active': active, ...known,
   }
-  // On a surface of the other kind the defaults of the other palette are read, the status colors among them.
-  const kind = light ? 'light' : 'dark'
-  if (kind !== palette) for (const name of Object.keys(styleTokens) as StyleTokenName[]) {
-    if (styleTokens[name].path && styleTokens[name].darkValue) values[name] ??= initialValue(name, kind)
-  }
-  Object.assign(values, known)
   const set = (name: StyleTokenName, value: string) => { if (!(name in written)) values[name] = value }
   const hex = (name: StyleTokenName) => write(colorsOf(values)(name)!)
 
@@ -182,7 +193,7 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
   const share = (name: StyleTokenName, candidate?: string) => {
     const colors = colorsOf(candidate ? { ...values, [name]: candidate } : values)
     return Math.min(...contrastPairs.filter(pair => pair.foreground === name)
-      .map(({ background, required }) => srgbContrastRatio(colors(name)!, colors(background)!) / required))
+      .map(({ background, required }) => layeredContrast(colors, name, background)! / required))
   }
   const best = (name: StyleTokenName, candidates: readonly string[]) => candidates.reduce((one, other) => share(name, other) > share(name, one) ? other : one)
   const ends = [labels.light, labels.dark]
@@ -209,7 +220,7 @@ function createPalette(main: string, { lightness, chroma, hue }: OklchColor, pal
   const foregrounds = new Set(contrastPairs.map(pair => pair.foreground).filter(name => name !== 'color-accent-line' && !name.startsWith('color-on-')))
   foregrounds.forEach(ensure)
   // An edge keeps the main color where it is seen, also when a text in it could not be read.
-  if (values['color-accent-ink'] && contrast(fill, surface) >= MARK) set('color-accent-line', fill)
+  if (values['color-accent-ink'] && marked(fill)) set('color-accent-line', fill)
   ensure('color-accent-line')
   const colors = colorsOf(values)
   return { values: { ...values, ...written }, changes, fill, statuses: statusRoles.map(role => ({ role, color: write(colors(`color-${role}`)!) })) }

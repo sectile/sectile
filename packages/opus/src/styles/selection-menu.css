@@ -13,7 +13,8 @@
   --opus-popup-max-height: var(--sectile-position-available-height, 70dvh);
   --opus-popup-radius: var(--opus-radius-lg);
   --opus-own-frame-radius: var(--opus-popup-radius);
-  --opus-popup-padding: var(--opus-frame-padding);
+  --opus-popup-padding: var(--opus-space-xs);
+  --opus-own-frame-padding: var(--opus-popup-padding);
   --opus-popup-row-radius: max(0px, calc(var(--opus-popup-radius) - var(--opus-popup-padding) - var(--opus-frame-border-width)));
 
   box-sizing: border-box;
@@ -21,9 +22,9 @@
   min-inline-size: var(--opus-popup-min-width, var(--opus-popup-anchor-width));
   max-inline-size: min(var(--opus-popup-available-width), var(--opus-popup-max-width, 25rem));
   padding: var(--opus-popup-padding);
-  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-divider));
   border-radius: var(--opus-popup-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
   color: var(--opus-color-text);
   font-family: var(--opus-font-sans);
 }
@@ -105,9 +106,9 @@
   min-inline-size: 0;
   min-block-size: var(--opus-option-row-height);
   inline-size: 100%;
-  padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+  padding: var(--opus-control-size-inset) var(--opus-control-padding-inline);
   border: 0;
-  border-radius: var(--opus-popup-row-radius, var(--opus-control-radius));
+  border-radius: var(--opus-popup-row-radius, var(--opus-radius-sm));
   background: transparent;
   color: inherit;
   font: var(--opus-font-weight-medium) var(--opus-option-row-font)/1.35 var(--opus-font-sans);
@@ -143,12 +144,10 @@
 
   &:is([data-opus-selected="true"], :where([data-scope="listbox"], [data-opus-style-role="choice-row"])[aria-selected="true"]) {
     background: var(--opus-color-selected);
-    color: var(--opus-color-accent-ink);
   }
 
   &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"]):is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not([aria-disabled="true"]) {
-    background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent-ink);
+    background: var(--opus-color-selected);
   }
 
   &:focus-visible {
@@ -160,21 +159,11 @@
     cursor: var(--opus-input-state-cursor, not-allowed);
   }
 
-  > kbd {
-    flex: none;
+  > .opus-kbd {
     margin-inline-start: auto;
-    color: var(--opus-color-text-muted);
   }
 
-  > kbd {
-    padding: var(--opus-space-2xs) var(--opus-space-xs);
-    border-radius: var(--opus-radius-xs);
-    background: var(--opus-color-surface-muted);
-    font: var(--opus-font-weight-regular) var(--opus-font-size-metadata)/1 var(--opus-font-mono);
-    white-space: nowrap;
-  }
-
-  &:is(:disabled, [aria-disabled="true"], [data-disabled]) > kbd {
+  &:is(:disabled, [aria-disabled="true"], [data-disabled]) > .opus-kbd {
     color: inherit;
   }
 }
@@ -187,12 +176,12 @@
   [data-scope="navigation-menu"][data-part="sub-content"] [data-scope="navigation-menu"][data-part="item"],
   :is([data-scope="cascade-list"], [data-scope="cascade-select"])[data-part="item"]
 ) {
-  --opus-icon-frame-size: calc(var(--opus-option-row-height) - 2 * var(--opus-frame-padding));
+  --opus-icon-frame-size: calc(var(--opus-option-row-height) - 2 * var(--opus-control-size-inset));
   --opus-icon-frame-glyph: var(--opus-control-size-icon);
 
   &:has(> :is(.opus-select-item__indicator, .opus-option-indicator, .opus-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"])) {
-    padding-block: var(--opus-frame-padding);
-    padding-inline-end: var(--opus-frame-padding);
+    padding-block: var(--opus-control-size-inset);
+    padding-inline-end: var(--opus-control-size-inset);
   }
 
   > :is(.opus-select-item__indicator, .opus-option-indicator, .opus-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"]) {
@@ -215,7 +204,7 @@
 
 :where([data-scope="tree-select"][data-part="item"]) {
   gap: var(--opus-space-sm);
-  padding: var(--opus-frame-padding);
+  padding: var(--opus-control-size-inset);
 }
 
 :where([data-scope="tree-select"][data-part="group"]) {
@@ -293,34 +282,33 @@
   border-block-start: 1px solid var(--opus-color-divider);
 }
 
-:where([data-scope="menubar"][data-part="root"], [data-scope="toggle-group"][data-part="root"]) {
-  --opus-segmented-radius: var(--opus-radius-md);
-  --opus-segmented-padding: var(--opus-space-xs);
-
+/* A menu bar is a row of buttons, as high as the other controls of its size, and has no frame. */
+:where([data-scope="menubar"][data-part="root"]) {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--opus-segmented-padding);
-  padding: var(--opus-segmented-padding);
-  border-radius: var(--opus-segmented-radius);
-  background: var(--opus-color-surface-muted);
+  gap: var(--opus-space-2xs);
 }
 
-:where([data-scope="toggle-group"][data-part="root"]) {
-  --opus-own-frame-radius: var(--opus-segmented-radius);
-  --opus-segmented-padding: var(--opus-frame-padding);
+/* One value of a few, or some pressed buttons of a few, side by side in one frame: a radio group or a toggle group. */
+:where(.opus-segmented) {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--opus-control-size-inset);
   inline-size: fit-content;
   max-inline-size: 100%;
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  background: var(--opus-color-surface);
+  padding: var(--opus-control-size-inset);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, transparent);
+  border-radius: var(--opus-control-size-radius);
+  background: var(--opus-color-surface-muted);
 
   --opus-segment-height: var(--opus-inset-size);
 
-  &[data-orientation="vertical"] {
+  &:is([data-orientation="vertical"], [aria-orientation="vertical"]) {
     /* Stacked segments are not bound by the height of one row, so they stay large enough to press. */
-    --opus-segment-height: max(1.5rem, var(--opus-inset-size));
+    --opus-segment-height: max(var(--opus-control-height-xs), var(--opus-inset-size));
 
     flex-direction: column;
     align-items: stretch;
@@ -328,7 +316,7 @@
 }
 
 :where([data-scope="menubar"][data-part="root"] > [data-part="item"]) {
-  border-radius: calc(var(--opus-segmented-radius) - var(--opus-segmented-padding));
+  border-radius: var(--opus-control-size-radius);
 }
 
 :where([data-scope="tabs"][data-part="root"]:not(.opus-stepper)) {
@@ -382,13 +370,13 @@
   gap: var(--opus-space-xs);
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+  padding: var(--opus-control-size-inset) var(--opus-control-padding-inline);
   border: 0 solid transparent;
-  /* A tab sits in no frame, so it takes one radius wherever it is; the soft tray, which is a frame, insets it. */
-  border-radius: var(--opus-radius-sm);
+  /* A tab sits in no frame, so it takes the corner of its size; the soft tray, which is a frame, insets it. */
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
   color: var(--opus-color-text-muted);
-  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
@@ -409,7 +397,7 @@
 
   &[aria-selected="true"] {
     border-color: var(--opus-color-accent-line);
-    color: var(--opus-color-accent-ink);
+    color: var(--opus-color-text);
   }
 
   /* The ring stays inside the tab so a scrolling strip does not clip it. */
@@ -445,7 +433,10 @@
 
 /* The tab bar holds the tab list between the start content and the end content. */
 .opus-tabs__bar {
-  --opus-tabs-fade-size: 2rem;
+  /* How far a tab fades at an edge that has more tabs behind it, and how much of the edge a scroll button takes. The tabs
+     under the button are out of sight, so it needs no ground of its own on any layer. */
+  --opus-tabs-fade-length: 2rem;
+  --opus-tabs-navigator-size: 0px;
 
   display: flex;
   align-items: stretch;
@@ -485,7 +476,13 @@
   @media (forced-colors: active) { border-block-end: 1px solid CanvasText; }
 }
 
+.opus-tabs__strip:has(> .opus-tabs__navigator) {
+  --opus-tabs-fade-length: 1rem;
+  --opus-tabs-navigator-size: calc(var(--opus-control-size-height) - 0.375rem);
+}
+
 .opus-tabs__viewport {
+  --opus-tabs-fade-size: calc(var(--opus-tabs-navigator-size) + var(--opus-tabs-fade-length));
   --opus-tabs-fade-left: 0px;
   --opus-tabs-fade-right: 0px;
 
@@ -500,8 +497,9 @@
   &::-webkit-scrollbar { display: none; }
   /* Only a strip that overflows fades, so the others paint no mask. */
   &:is([data-fade-left], [data-fade-right]) {
-    mask-image: linear-gradient(to right, transparent, #000 var(--opus-tabs-fade-left),
-      #000 calc(100% - var(--opus-tabs-fade-right)), transparent);
+    mask-image: linear-gradient(to right,
+      transparent calc(var(--opus-tabs-fade-left) - var(--opus-tabs-fade-length)), #000 var(--opus-tabs-fade-left),
+      #000 calc(100% - var(--opus-tabs-fade-right)), transparent calc(100% - var(--opus-tabs-fade-right) + var(--opus-tabs-fade-length)));
   }
   &[data-fade-left] { --opus-tabs-fade-left: var(--opus-tabs-fade-size); }
   &[data-fade-right] { --opus-tabs-fade-right: var(--opus-tabs-fade-size); }
@@ -591,7 +589,7 @@
 
 .opus-tabs__preview[data-selected] {
   border-color: var(--opus-color-accent-line);
-  color: var(--opus-color-accent-ink);
+  color: var(--opus-color-text);
 }
 
 .opus-tabs__reorder { display: block; min-inline-size: 0; }
@@ -602,7 +600,7 @@
 
 /* The lifted copy is shaped like a tab, so it only needs a trigger's size and no group frame. */
 .opus-tabs__lift.opus-reorder-lift {
-  --opus-reorder-lift-radius: var(--opus-radius-sm);
+  --opus-reorder-lift-radius: var(--opus-control-size-radius);
 
   gap: 0;
   min-block-size: 0;
@@ -626,12 +624,12 @@
 /* Shown in place of the bar's panels when no tab is open. */
 .opus-tabs__empty { min-inline-size: 0; color: inherit; }
 
-/* Soft: the tabs sit in one rounded muted tray, and the selected tab is a rounded chip of the surface colour inside it. There is
+/* Soft: the tabs sit in one rounded sunken tray, and the selected tab is a raised chip inside it. There is
    no rule, as soft fields and buttons have no outline either. */
 .opus-tabs__bar[data-variant="soft"] {
   /* The tray is a frame: the chips inside take its radius less its padding. */
   .opus-tabs__strip {
-    --opus-own-frame-radius: var(--opus-radius-md);
+    --opus-own-frame-radius: var(--opus-control-size-radius);
     --opus-own-frame-padding: var(--opus-space-2xs);
     --opus-own-frame-border-width: 0px;
 
@@ -660,12 +658,7 @@
   }
 
   :is([data-scope="tabs"][data-part="trigger"][aria-selected="true"], .opus-tabs__preview[data-selected]) {
-    background: var(--opus-color-surface);
-  }
-
-  .opus-tabs__navigator::before {
-    background: var(--opus-color-surface-muted);
-    box-shadow: 0 0 0.75rem 0.5rem var(--opus-color-surface-muted);
+    background: var(--opus-color-raised);
   }
 }
 
@@ -704,6 +697,8 @@
     }
   }
 
+  .opus-tabs__strip:has(> .opus-tabs__navigator) { --opus-tabs-navigator-size: calc(var(--opus-control-height-xs) + 0.125rem); }
+
   .opus-tabs__viewport {
     --opus-tabs-fade-top: 0px;
     --opus-tabs-fade-bottom: 0px;
@@ -716,8 +711,9 @@
     scroll-padding-block: var(--opus-tabs-fade-size);
 
     &:is([data-fade-top], [data-fade-bottom]) {
-      mask-image: linear-gradient(to bottom, transparent, #000 var(--opus-tabs-fade-top),
-        #000 calc(100% - var(--opus-tabs-fade-bottom)), transparent);
+      mask-image: linear-gradient(to bottom,
+        transparent calc(var(--opus-tabs-fade-top) - var(--opus-tabs-fade-length)), #000 var(--opus-tabs-fade-top),
+        #000 calc(100% - var(--opus-tabs-fade-bottom)), transparent calc(100% - var(--opus-tabs-fade-bottom) + var(--opus-tabs-fade-length)));
     }
 
     &[data-fade-top] { --opus-tabs-fade-top: var(--opus-tabs-fade-size); }
@@ -799,14 +795,12 @@
   &[data-edge="start"] { inset-inline-start: 0.125rem; }
   &[data-edge="end"] { inset-inline-end: 0.125rem; }
 
-  /* The chip is drawn behind the arrow, so the tabs underneath fade out instead of showing through. */
+  /* The tabs below are faded out, so the button has no ground of its own on any layer. */
   &::before {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: var(--opus-radius-sm);
-    background: var(--opus-color-surface);
-    box-shadow: 0 0 0.75rem 0.5rem var(--opus-color-surface);
+    border-radius: var(--opus-control-size-radius);
   }
 
   & > svg {
@@ -826,56 +820,48 @@
     &:hover::before { background: var(--opus-color-surface-hover); }
   }
 }
-:where([data-scope="toggle-group"][data-part="item"]) {
+:where([data-opus-segment]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--opus-space-xs);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
   min-inline-size: 0;
   min-block-size: var(--opus-segment-height);
   /* One line of text, 1.35em high, fits the height of the segment; more lines keep the padding. */
   padding: clamp(0px, (var(--opus-segment-height) - 1.35em) / 2, var(--opus-space-xs)) var(--opus-control-padding-inline);
   border: 0;
-  border-radius: calc(var(--opus-segmented-radius) - var(--opus-segmented-padding));
+  border-radius: var(--opus-inset-radius);
   background: transparent;
-  color: var(--opus-color-text);
-  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  /* The text of the others steps back, as in a row of tabs, so the chosen one stands out on every layer. */
+  color: var(--opus-color-text-muted);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  line-height: min(1.35em, var(--opus-segment-height));
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
+  &:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--opus-color-text); }
+
   /* Forced colours draw the pressed state at once. */
   @media (forced-colors: active) { transition: none; }
-
-  &:where([data-scope="toggle-group"]) {
-    column-gap: var(--opus-space-sm);
-  }
-
-  &:is([aria-selected="true"], [aria-pressed="true"]) {
-    background: var(--opus-color-accent);
-    color: var(--opus-color-on-accent);
-  }
 
   &:focus-visible {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
     outline-offset: var(--opus-focus-ring-offset);
   }
 
-  &:is([aria-selected="true"], [aria-pressed="true"]):focus-visible {
-    outline-color: var(--opus-color-on-accent);
-  }
-
-  &:is(:disabled, [aria-disabled="true"]):not([aria-selected="true"], [aria-pressed="true"]) {
+  &:is(:disabled, [aria-disabled="true"]):not([aria-checked="true"], [aria-pressed="true"]) {
     cursor: not-allowed;
   }
 
   @media (hover: hover) {
     &:hover:not(:--opus-feedback-suppressed) {
       background: var(--opus-color-surface-hover);
+      color: var(--opus-color-text);
     }
   }
 
   @media (forced-colors: active) {
-    &:is([aria-selected="true"], [aria-pressed="true"]) {
+    &:is([aria-checked="true"], [aria-pressed="true"]) {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
@@ -885,23 +871,20 @@
 }
 
 @media (forced-colors: none) {
-  :where([data-scope="toggle-group"][data-part="item"]) {
+  :where([data-opus-segment]) {
     border-radius: var(--opus-inset-radius);
 
-    &:is([aria-pressed="true"], [aria-selected="true"]) {
-      background: var(--opus-segmented-item-fill, var(--opus-color-selected));
-      color: var(--opus-segmented-item-ink, var(--opus-color-accent-ink));
-      outline-color: var(--opus-color-focus);
+    &:is([aria-checked="true"], [aria-pressed="true"]) {
+      background: var(--opus-segmented-item-fill, var(--opus-color-raised));
     }
   }
 
-  :where([data-scope="toggle-group"][data-part="item"]):active:not(:--opus-feedback-suppressed) {
+  :where([data-opus-segment]):active:not(:--opus-feedback-suppressed) {
     background: var(--opus-color-surface-active);
   }
 
   :where(:has(> .opus-selection-thumb[data-active])) > [data-opus-segment] {
     --opus-segmented-item-fill: transparent;
-    --opus-segmented-item-ink: var(--opus-color-text);
 
     &:focus-visible {
       position: relative;
@@ -937,9 +920,9 @@
   z-index: 1;
   inset: 0;
   pointer-events: none;
-  background: var(--opus-color-selected);
-  color: var(--opus-color-accent-ink);
-  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  background: var(--opus-color-raised);
+  color: var(--opus-color-text);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   &[data-animated] { transition: clip-path var(--opus-motion-standard) var(--opus-ease-out); }
 }
@@ -962,11 +945,11 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: var(--opus-control-size-height);
-  padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+  padding: var(--opus-control-size-inset) var(--opus-control-padding-inline);
   border: 0;
   background: transparent;
   color: var(--opus-color-text);
-  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: pointer;
 
@@ -1019,8 +1002,8 @@
 }
 
 .opus-popup-trigger:has(> .opus-popup-trigger__indicator) {
-  padding-block: var(--opus-frame-padding);
-  padding-inline-end: var(--opus-frame-padding);
+  padding-block: var(--opus-control-size-inset);
+  padding-inline-end: var(--opus-control-size-inset);
 }
 
 :where([data-scope="context-menu"][data-part="trigger"]:not(button, a)) {
@@ -1033,7 +1016,7 @@
   border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface-muted);
   color: var(--opus-color-text);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   cursor: context-menu;
 }
 

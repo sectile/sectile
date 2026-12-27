@@ -470,7 +470,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
           </header>
           <figure v-if="current && hasOpened" class="opus-lightbox__figure">
             <div class="opus-lightbox__figure-content">
-              <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="opus-lightbox__strip"
+              <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="opus-lightbox__strip" :framed="false"
                 scrollbar="hidden" :tabindex="-1" fade>
                 <div class="opus-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? messages.thumbnails">
                   <button v-for="(item, position) in items" :key="item.id" class="opus-lightbox__choice" type="button"
@@ -541,7 +541,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   display: grid;
   min-inline-size: 0;
   padding: 0;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-md);
   color: var(--opus-color-text);
   font: inherit;
   text-align: start;
@@ -549,8 +549,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 }
 
 .opus-lightbox__trigger {
-  border: 1px solid var(--opus-color-border);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-raised);
 }
 
 .opus-lightbox__cover {
@@ -568,7 +568,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 @media (hover: hover) {
   .opus-lightbox__trigger:hover:not(:--opus-feedback-suppressed) {
     border-color: var(--opus-color-border-hover);
-    background: var(--opus-color-surface-hover);
+    background: var(--opus-color-raised-hover);
   }
 }
 
@@ -596,7 +596,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   padding: clamp(0.625rem, 2vw, var(--opus-space-xl));
   border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-panel-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
   color: var(--opus-color-text);
   box-shadow: var(--opus-shadow-elevated);
 }
@@ -633,7 +633,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 .opus-lightbox__counter,
 .opus-lightbox__caption p {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .opus-lightbox__counter {
@@ -744,7 +744,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 
 .opus-lightbox__navigation .opus-lightbox__arrow {
   border-color: var(--opus-color-divider);
-  background-color: color-mix(in srgb, var(--opus-color-surface) 88%, transparent);
+  background-color: var(--opus-color-surface-floating);
   pointer-events: auto;
 }
 
@@ -779,14 +779,10 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 }
 
 .opus-lightbox__caption strong {
-  font-weight: var(--opus-font-weight-bold);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-lightbox__strip {
-  --opus-scroll-area-max-height: none;
-  --opus-scroll-area-border: 0;
-  --opus-scroll-area-radius: 0;
-  --opus-scroll-area-background: transparent;
   --opus-scroll-area-overscroll: contain;
   --opus-scroll-fade-size: var(--opus-space-md);
 

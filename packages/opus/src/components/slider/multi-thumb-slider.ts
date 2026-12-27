@@ -5,10 +5,10 @@ import {
 } from '@sectile/vue/multi-thumb-slider'
 import { defineComponent, h, type PropType } from 'vue'
 import { hasCustomControlContent, useReadingDirection } from '../shared/control.attributes'
-import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
+import { controlSizeProp, sliderRecipe, sliderVariantProp, type SliderVariant, type WithControlSize, type WithVariant } from '../shared/control.style'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 
-type SizedMultiThumbSlider = WithControlSize<typeof MultiThumbSliderRoot>
+type SizedMultiThumbSlider = WithVariant<WithControlSize<typeof MultiThumbSliderRoot>, SliderVariant>
 
 const MultiThumbSliderComposition = defineComponent({
   name: 'UIMultiThumbSlider',
@@ -18,6 +18,7 @@ const MultiThumbSliderComposition = defineComponent({
     thumbs: { type: Array as PropType<MultiThumbSliderRootProps['thumbs']>, required: true },
     direction: String as PropType<MultiThumbSliderRootProps['direction']>,
     size: controlSizeProp,
+    variant: sliderVariantProp,
     policies: Object as PropType<MultiThumbSliderRootProps['policies']>,
     getThumbLabel: Function as PropType<MultiThumbSliderRootProps['getThumbLabel']>,
     formatValue: Function as PropType<MultiThumbSliderRootProps['formatValue']>,
@@ -31,7 +32,7 @@ const MultiThumbSliderComposition = defineComponent({
       const direction = readDirection()
       return h(MultiThumbSliderRoot, {
         ...attrs,
-        ...controlRecipe({ size: props.size }).root,
+        ...sliderRecipe({ size: props.size, appearance: props.variant }).root,
         direction,
         dir: direction,
         thumbs: props.thumbs,

@@ -87,7 +87,7 @@
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
   button[data-scope][data-part]:not(.opus-button, .opus-popup-trigger, .opus-select-trigger, .opus-choice,
-    .opus-rating__item, [data-scope="toggle-group"], [data-scope="tabs"]:not(.opus-stepper__step), [data-scope="toolbar"],
+    .opus-rating__item, [data-opus-segment], [data-scope="tabs"]:not(.opus-stepper__step), [data-scope="toolbar"],
     [data-scope="checkbox-group"][data-part="item"], [data-scope="spin-button"], [data-scope="tags-input"],
     [data-scope$="-reorder"][data-part="item"]),
   [data-scope="editable"][data-part="preview"],
@@ -95,26 +95,35 @@
   [data-scope="tree-view"][role="treeitem"],
   [data-scope="checkbox-tree"][role="treeitem"],
   :is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-grid"])[role="gridcell"]
-):active:not(:--opus-feedback-suppressed),
-.opus-choice:enabled:active:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) {
-  background-image: linear-gradient(var(--opus-color-press-shade), var(--opus-color-press-shade));
+):active:not(:--opus-feedback-suppressed) {
+  background-image: linear-gradient(var(--opus-color-surface-active) 0 0);
 }
 
+/* A slider takes the height of its size, so it stands in a row of controls. By default it is a rail that starts at its edge;
+   the outline variant puts the rail in the frame of a field. */
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"] {
   --opus-slider-track-size: var(--opus-control-size-height);
-  --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
-  display: grid;
+  --opus-slider-rail-thickness: var(--opus-space-xs);
+  --opus-slider-thumb-size: var(--opus-control-size-icon, var(--opus-icon-size-md));
+  --opus-slider-thumb-radius: 50%;
+  --opus-slider-edge: calc(var(--opus-slider-thumb-size) / 2);
+  --opus-slider-rail-edge: calc(-1 * var(--opus-slider-edge));
+  --opus-preferred-width: 18rem;
+
   align-content: center;
-  gap: var(--opus-space-sm);
-  inline-size: min(var(--opus-available-inline-size), 18rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 18rem;
+  row-gap: var(--opus-space-sm);
   min-block-size: var(--opus-slider-track-size);
+  font-size: var(--opus-control-size-font);
 
   &:where([data-opus-control-size]) {
     padding: 0;
+  }
+
+  &:where([data-variant="outline"]) {
+    --opus-slider-thumb-size: var(--opus-inset-size);
+    --opus-slider-thumb-radius: var(--opus-inset-radius);
+    --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
+    --opus-slider-rail-edge: calc((var(--opus-slider-track-size) - var(--opus-slider-rail-thickness)) / 2 - var(--opus-slider-edge));
   }
 }
 
@@ -133,9 +142,7 @@
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"] {
-  --opus-slider-rail-thickness: var(--opus-space-sm);
   --opus-slider-rail-inset: calc((var(--opus-slider-track-size) - var(--opus-slider-rail-thickness)) / 2);
-  --opus-slider-rail-edge: calc(var(--opus-slider-rail-inset) - var(--opus-slider-edge));
 
   position: relative;
   block-size: var(--opus-slider-track-size);
@@ -143,12 +150,13 @@
   border-radius: var(--opus-control-size-radius);
   background: transparent;
 
-  &::before {
+  :where([data-variant="outline"]) > &::before {
     position: absolute;
     inset: 0 calc(-1 * var(--opus-slider-edge));
     border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
     border-radius: inherit;
-    background: var(--opus-color-surface);
+    background: var(--opus-color-raised);
+    box-shadow: var(--opus-shadow-raised);
     content: "";
   }
 
@@ -157,7 +165,7 @@
     inset-block: var(--opus-slider-rail-inset);
     inset-inline: var(--opus-slider-rail-edge);
     border-radius: var(--opus-slider-rail-thickness);
-    background: var(--opus-color-surface-muted);
+    background: var(--opus-color-rail);
     pointer-events: none;
     content: "";
   }
@@ -169,10 +177,7 @@
     inset-block: var(--opus-slider-rail-inset);
     inset-inline-start: var(--opus-slider-range-origin);
     border-radius: var(--opus-slider-rail-thickness);
-    background: color-mix(in srgb, var(--opus-color-accent-line) 38%, var(--opus-color-surface));
     pointer-events: none;
-
-    @media (forced-colors: active) { background: Highlight; }
   }
 }
 
@@ -182,16 +187,19 @@
   z-index: 2;
   inset-block-start: 50%;
   inset-inline-start: var(--sectile-thumb-percentage, var(--sectile-slider-percentage, 0%));
-  inline-size: var(--opus-inset-size);
-  block-size: var(--opus-inset-size);
+  inline-size: var(--opus-slider-thumb-size);
+  block-size: var(--opus-slider-thumb-size);
   min-inline-size: 0;
   min-block-size: 0;
   padding: 0;
-  border: 1px solid var(--opus-color-accent-line);
-  border-radius: var(--opus-inset-radius);
-  background: var(--opus-color-surface);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-accent-line));
+  border-radius: var(--opus-slider-thumb-radius);
+  background: var(--opus-color-thumb);
   transform: translate(calc(-50% * var(--opus-direction)), -50%);
   touch-action: none;
+
+  /* There the frame shows that the value was refused. */
+  :where([data-variant="outline"]) > * > & { border-color: var(--opus-color-accent-line); }
 
   &:focus-visible {
     z-index: 3;
@@ -204,14 +212,14 @@
 
     @media (hover: hover) {
       &:hover {
-        background-color: var(--opus-color-accent-soft);
+        background-color: color-mix(in srgb, var(--opus-color-accent) 12%, var(--opus-color-thumb));
         box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
       }
     }
 
     &:active {
       z-index: 3;
-      background-color: var(--opus-color-selected-active);
+      background-color: color-mix(in srgb, var(--opus-color-accent) 24%, var(--opus-color-thumb));
       box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
       cursor: grabbing;
 
@@ -228,11 +236,11 @@
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"][data-orientation="vertical"] {
+  display: grid;
   justify-items: center;
-  gap: var(--opus-space-sm);
   inline-size: max-content;
   min-inline-size: var(--opus-slider-track-size);
-  contain: none;
+  max-inline-size: 100%;
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"][data-orientation="vertical"] {
@@ -283,7 +291,7 @@
     [data-scope="tree-view"][role="treeitem"],
     [data-scope="checkbox-tree"][role="treeitem"]
   ):hover:not(:active, :--opus-feedback-suppressed) {
-    background-image: linear-gradient(var(--opus-color-hover-shade), var(--opus-color-hover-shade));
+    background-image: linear-gradient(var(--opus-color-surface-hover) 0 0);
   }
 
   :where(

@@ -73,7 +73,7 @@ const workspaceRecipe = defineRecipe({
 
 .opus-workspace__status {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .opus-workspace__status:has(> .opus-status-bar:only-child) { padding: 0; }
@@ -115,7 +115,7 @@ const workspaceRecipe = defineRecipe({
 
 .opus-workspace__stage {
   grid-column: 2;
-  background: var(--opus-workspace-stage-background, var(--opus-color-surface-muted));
+  background: var(--opus-workspace-stage-background, var(--opus-color-canvas));
   overscroll-behavior: contain;
 }
 
@@ -125,8 +125,8 @@ const workspaceRecipe = defineRecipe({
     box-sizing: border-box;
     max-inline-size: calc(100% - 2 * var(--opus-space-md));
     margin: var(--opus-space-md);
-    border: var(--opus-frame-border-width) solid var(--opus-color-border);
-    border-radius: var(--opus-radius-md);
+    border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+    border-radius: var(--opus-panel-radius);
     background: var(--opus-color-surface-floating);
     backdrop-filter: var(--opus-floating-surface-filter);
     box-shadow: var(--opus-shadow-elevated);

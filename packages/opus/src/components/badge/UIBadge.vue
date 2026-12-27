@@ -27,12 +27,14 @@ const badgeRecipe = defineRecipe({
 
 <style scoped>
 .opus-badge {
-  --opus-badge-fill: color-mix(in srgb, var(--opus-color-text-muted) 10%, var(--opus-color-surface));
+  --opus-badge-fill: var(--opus-color-fill);
   --opus-badge-ink: var(--opus-color-text-muted);
 
   display: inline-flex;
   box-sizing: border-box;
   block-size: calc(1lh + 2 * var(--opus-space-2xs));
+  /* A grid or a column would stretch a badge into a bar. */
+  inline-size: fit-content;
   min-inline-size: 0;
   max-inline-size: 100%;
   align-items: center;
@@ -41,8 +43,8 @@ const badgeRecipe = defineRecipe({
   border-radius: var(--opus-radius-sm);
   background: var(--opus-badge-fill);
   color: var(--opus-badge-ink);
-  font-size: var(--opus-font-size-metadata);
-  font-weight: var(--opus-font-weight-semibold);
+  font-size: var(--opus-font-size-caption);
+  font-weight: var(--opus-font-weight-medium);
   line-height: var(--opus-line-height-body);
 }
 

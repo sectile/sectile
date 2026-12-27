@@ -93,7 +93,7 @@ test('rendered markup only uses class names and data attributes its own selectio
     [['Rating'], Rating, { label: 'Satisfaction', options: ['1', '2', '3'].map(value => ({ value, label: value })) }],
     [['Select'], Select, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] }],
     [['Tabs'], Tabs, { items, defaultValue: 'first' }, { panel: ({ item }) => item.value }],
-    [['Accordion'], Accordion, { items, defaultValue: ['first'] }, { panel: ({ item }) => item.value }],
+    [['Accordion'], Accordion, { items, defaultValue: 'first' }, { panel: ({ item }) => item.value }],
     [['Carousel'], Carousel, { slides: items, defaultValue: 'first' }, { slide: ({ slide }) => slide.id }],
     [['NavigationMenu'], NavigationMenu, {
       label: 'Main navigation', presentation: 'popover', current: 'home',

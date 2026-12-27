@@ -42,6 +42,7 @@ for (const [name, component, props, key] of [
   ['Tabs', Tabs, { items: list, defaultValue: 'a' }, 'ArrowRight'],
   ['ToggleGroup', ToggleGroup, { options: list }, 'ArrowRight'],
   ['RadioGroup', RadioGroup, { options: list, defaultValue: 'a' }, 'ArrowDown'],
+  ['RadioGroup of segments', RadioGroup, { options: list, defaultValue: 'a', variant: 'segmented' }, 'ArrowRight'],
   ['Listbox', Listbox, { options: list, defaultValue: 'a' }, 'ArrowDown'],
 ]) {
   test(`a disabled option of ${name} is neither chosen with a click nor reached with a key`, async t => {
@@ -61,8 +62,14 @@ for (const [name, component, props, key] of [
 
 test('one mark moves between the options of a ToggleGroup only while it holds one of them', async t => {
   for (const [selectionMode, marks] of [[undefined, 1], ['single', 1], ['multiple', 0]]) {
-    const { container } = await mount(t, () => h(ToggleGroup, { options: list, defaultValue: ['a'], ...(selectionMode && { selectionMode }) }))
+    const { container } = await mount(t, () => h(ToggleGroup, { options: list, defaultValue: selectionMode === 'multiple' ? ['a'] : 'a', ...(selectionMode && { selectionMode }) }))
     assert.equal(container.querySelectorAll('.opus-selection-thumb').length, marks, selectionMode)
+  }
+  // The thumb copies the labels, and it cannot copy what the application draws.
+  for (const [slots, marks] of [[undefined, 1], [{ 'option-label': ({ option }) => option.label }, 0]]) {
+    const { container } = await mount(t, () => h(RadioGroup, { variant: 'segmented', options: list, defaultValue: 'a' }, slots))
+    assert.equal(container.querySelectorAll('.opus-selection-thumb').length, marks)
+    assert.equal(container.querySelector('[role="radiogroup"]').getAttribute('aria-orientation'), 'horizontal')
   }
 })
 

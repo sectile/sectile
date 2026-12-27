@@ -29,8 +29,10 @@ const props = withDefaults(defineProps<{
   scrollbar?: 'thin' | 'native' | 'hidden'
   fade?: boolean | readonly ScrollEdge[]
   sticky?: readonly (HTMLElement | null)[]
+  /** False for an area that fills a pane: it has no border of its own, and the pane sets its height. */
+  framed?: boolean
   tabindex?: number
-}>(), { axis: 'vertical', scrollbar: 'thin', fade: false, tabindex: 0 })
+}>(), { axis: 'vertical', scrollbar: 'thin', fade: false, framed: true, tabindex: 0 })
 const styles = computed(() => scrollAreaRecipe({ axis: props.axis, scrollbar: props.scrollbar }))
 
 defineSlots<{
@@ -68,7 +70,7 @@ defineExpose({ ...controller, controller })
 </script>
 
 <template>
-  <div v-bind="styles.root" :style="gutter" :data-scrolling="isScrolling || undefined">
+  <div v-bind="styles.root" :style="gutter" :data-framed="framed ? undefined : 'false'" :data-scrolling="isScrolling || undefined">
     <div class="opus-scroll-area__frame">
       <div v-if="$slots['header']" class="opus-scroll-area__header">
         <slot name="header" v-bind="slotState" />
@@ -110,10 +112,17 @@ defineExpose({ ...controller, controller })
   flex: 1 1 auto;
   box-sizing: border-box;
   max-block-size: var(--opus-scroll-area-max-height, 20rem);
-  border: var(--opus-scroll-area-border, 1px solid var(--opus-color-border));
+  border: var(--opus-scroll-area-border, 1px solid var(--opus-color-divider));
   border-radius: var(--opus-scroll-area-radius, var(--opus-radius-lg));
   overflow: clip;
-  background: var(--opus-scroll-area-background, var(--opus-color-surface));
+  background: var(--opus-scroll-area-background, transparent);
+}
+
+.opus-scroll-area[data-framed="false"] {
+  --opus-scroll-area-border: 0;
+  --opus-scroll-area-radius: 0;
+
+  > .opus-scroll-area__frame { max-block-size: var(--opus-scroll-area-max-height, none); }
 }
 
 .opus-scroll-area__header,

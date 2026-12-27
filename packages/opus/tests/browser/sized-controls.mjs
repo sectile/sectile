@@ -1,11 +1,11 @@
 // Every exported control with a `size`: how to draw it with one, and the element that is as high as the size.
 // tests/control.size.test.mjs compares the names with the published types, so that a new control cannot be left out.
 import {
-  Button, Carousel, CarouselNext, CarouselPrevious, CascadeSelect, Checkbox, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette,
+  Avatar, Breadcrumb, Button, Carousel, CarouselNext, CarouselPrevious, CascadeSelect, Checkbox, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette,
   ContextMenu, DateField, DateRangeField, DateTimeField, DateTimeRangeField, Disclosure, DisclosureTrigger, Editable, EmailField, FileInput,
   FileUpload, FileUploadQueue, Form, FormReset, FormSubmit, IconButton, IntervalActionButton, Listbox, Menu, MenuButton, MenuButtonTrigger, Menubar,
   MultiThumbSlider, NavigationMenu, NumberField, Pagination, PaginationFirst, PaginationLast, PasswordField, PinInput, QuantityField, RadioGroup,
-  Rating, SearchField, Select, Slider, SpinButton, Stepper, Switch, Tabs, TagsInput, TelField, TextField, TimeField, TimeRangeField, ToggleButton,
+  Rating, SearchField, Select, Skeleton, Slider, SpinButton, Stepper, Switch, Tabs, TagsInput, TelField, TextField, TimeField, TimeRangeField, ToggleButton,
   ToggleGroup, Toolbar, ToolbarItem, Transfer, TreeSelect, TreeView, URLField,
 } from '@sectile/opus'
 import { h } from 'vue'
@@ -28,7 +28,10 @@ const field = '.opus-field-control'
 
 /** A name is that of the export, and what is measured of it where a control has a list of its own too. */
 export const sized = {
+  'Avatar': [draw(Avatar, { name: 'Alpha Beta' }), '.opus-avatar'],
+  'Breadcrumb': [draw(Breadcrumb, { items: links }), '.opus-breadcrumb__place'],
   'Button': [draw(Button, {}, text), 'button'],
+  'Button with an icon alone': [draw(Button, { icon, label }), 'button'],
   'CarouselNext': [within(Carousel, { label, slides }, CarouselNext, {}, null), 'button'],
   'CarouselPrevious': [within(Carousel, { label, slides }, CarouselPrevious, {}, null), 'button'],
   'CascadeSelect': [draw(CascadeSelect, { label, nodes }), 'button'],
@@ -42,7 +45,7 @@ export const sized = {
   'Combobox rows': [draw(Combobox, { ...shown, label, options }), '[role="option"]'],
   'CommandPalette': [draw(CommandPalette, { inline: true, label, groups }), field],
   'CommandPalette rows': [draw(CommandPalette, { inline: true, label, groups }), '[role="option"]'],
-  'ContextMenu': [draw(ContextMenu, { ...shown, label, items: nodes }, { trigger: () => h('button', 'Text') }), '[role="menuitem"]'],
+  'ContextMenu': [draw(ContextMenu, { ...shown, label, items: nodes }, { trigger: () => h(Button, null, text) }), '[role="menuitem"]'],
   'DateField': [draw(DateField, { label, picker: true }), field],
   'DateRangeField': [draw(DateRangeField, { label, picker: true }), field],
   'DateTimeField': [draw(DateTimeField, { label, picker: true }), field],
@@ -75,8 +78,11 @@ export const sized = {
   'PinInput': [draw(PinInput, { label, length: 2 }), 'input'],
   'QuantityField': [draw(QuantityField, { label, unit: 'metre', unitSystem: 'metric', modelValue: { value: '1', unit: 'metre' } }), '.opus-quantity-control'],
   'RadioGroup': [draw(RadioGroup, { label, options }), '[data-part="item"]'],
+  'RadioGroup of segments': [draw(RadioGroup, { label, options, variant: 'segmented' }), '.opus-segmented'],
   'Rating': [draw(Rating, { label, options }), '.opus-rating__item'],
   'SearchField': [draw(SearchField, { label }), field],
+  'Skeleton': [draw(Skeleton, { shape: 'block' }), '.opus-skeleton'],
+  'Skeleton of an avatar': [draw(Skeleton, { shape: 'circle' }), '.opus-skeleton'],
   'Select': [draw(Select, { label, options }), 'button'],
   'Select rows': [draw(Select, { ...shown, label, options }), '[role="option"]'],
   'Slider': [draw(Slider, { label }), '[data-part="root"]'],
@@ -90,6 +96,7 @@ export const sized = {
   'TimeField': [draw(TimeField, { label, picker: true }), field],
   'TimeRangeField': [draw(TimeRangeField, { label, picker: true }), field],
   'ToggleButton': [draw(ToggleButton, {}, text), 'button'],
+  'ToggleButton with an icon alone': [draw(ToggleButton, { icon, label }), 'button'],
   'ToggleGroup': [draw(ToggleGroup, { label, options }), '[data-part="root"]'],
   'ToolbarItem': [within(Toolbar, { label, items: ['a'] }, ToolbarItem, { value: 'a' }), '[data-part="item"]'],
   'Transfer': [draw(Transfer, lists), '[role="option"]'],

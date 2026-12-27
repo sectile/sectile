@@ -1,5 +1,6 @@
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
 import { useHostDirection, type HostDirection } from '@sectile/vue/host-provider'
+import { templateScope } from '@sectile/vue/primitive'
 import { computed, type Slots } from 'vue'
 import { inputStateRecipe } from './control.style'
 
@@ -21,6 +22,23 @@ type DefinedProps<Props> = { [Key in keyof Props]?: Exclude<Props[Key], undefine
  */
 export function definedProps<Props extends object>(props: Props): DefinedProps<Props> {
   return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as DefinedProps<Props>
+}
+
+/**
+ * What goes to the part inside a control. The `class` and `style` of an application go to the outermost element, which is
+ * the one that its layout sizes and the one that Vue marks with the scope of its styles.
+ */
+export function innerAttrs(attrs: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const { class: _class, style: _style, ...inner } = attrs
+  return inner
+}
+
+/**
+ * What goes to the outermost element of a control that Vue does not mark, because the component renders something else
+ * beside or around it, such as a popup. Read it while the component renders.
+ */
+export function outerAttrs(attrs: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return { class: attrs['class'], style: attrs['style'], ...templateScope() }
 }
 
 /**

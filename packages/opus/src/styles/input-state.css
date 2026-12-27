@@ -41,7 +41,7 @@
    color. A frame keeps it from what it holds, so a refused group is not red in every choice, and a popup is no part of
    the line. Forced colors keep the lines of the system, and there the message of the field tells it alone. */
 :where(
-  :is([data-scope="checkbox-group"], [data-scope="checkbox-tree"], [data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"],
+  :is([data-scope="checkbox-tree"], [data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"],
   .opus-calendar-surface, .opus-time-picker-column, .opus-transfer__pane, .opus-color-channels, .opus-color-sample
 ) > *,
 :where([role="dialog"]) {
@@ -67,7 +67,7 @@
 /* Keep value targets visually locked while disclosure and calendar navigation stay available. */
 :where([data-scope="transfer"][data-part="item"], [data-scope="listbox"][data-part="item"],
   [data-scope="cascade-list"][data-part="item"], [data-scope="tree-view"][data-part="item"],
-  [data-scope="toggle-group"][data-part="item"],
+  [data-opus-segment],
   .opus-rating__item, [data-scope="color-picker"][data-part="area"],
   [data-scope="color-picker"][data-part="native-input"], [data-scope="editable"][data-part="preview"],
   [data-scope="slider"][data-part="track"], [data-scope="multi-thumb-slider"][data-part="track"],
@@ -82,13 +82,12 @@
   outline-offset: var(--opus-focus-ring-offset);
 }
 
-:where([data-scope="color-picker"], [data-scope="listbox"], [data-scope="cascade-list"],
-  [data-scope="transfer"], .opus-rating, [data-scope="toggle-group"]
+/* A frame gets the read-only ground. A control without one, such as a rating or a choice, shows the state in its marks. */
+:where([data-scope="listbox"], [data-scope="cascade-list"], [data-scope="tree-view"], [data-scope="checkbox-tree"], .opus-segmented
 )[data-part="root"]:where([aria-readonly="true"], [data-readonly]):where(:not([aria-disabled="true"], [data-disabled])) {
-  border-radius: var(--opus-control-radius);
   background-color: var(--opus-input-state-surface);
 }
 
-:where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"]::before {
-  background: var(--opus-input-state-surface, var(--opus-color-surface));
+:where([data-scope="slider"], [data-scope="multi-thumb-slider"]):where([data-variant="outline"] > *)[data-part="track"]::before {
+  background: var(--opus-input-state-surface, var(--opus-color-raised));
 }

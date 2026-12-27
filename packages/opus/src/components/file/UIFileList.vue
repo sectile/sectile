@@ -209,7 +209,7 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
   padding: var(--opus-own-frame-padding);
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   border-radius: var(--opus-own-frame-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
 }
 
 .opus-file-list__thumbnail {
@@ -258,7 +258,7 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 
 .opus-file-list__name {
   color: var(--opus-color-text);
-  font-weight: var(--opus-font-weight-semibold);
+  font-weight: var(--opus-font-weight-medium);
 }
 
 .opus-file-list__metadata,
@@ -272,7 +272,7 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 .opus-file-list__metadata,
 .opus-file-list__empty {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 

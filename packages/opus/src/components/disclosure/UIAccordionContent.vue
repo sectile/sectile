@@ -25,24 +25,20 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 
 <style>
 [data-scope="accordion"][data-part="root"] {
-  display: grid;
-  gap: var(--opus-space-xs);
-  inline-size: min(var(--opus-available-inline-size), 28rem);
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 28rem;
+  --opus-preferred-width: 28rem;
+
+  row-gap: var(--opus-space-xs);
 }
 
 [data-scope="accordion"][data-part="item"] {
-  --opus-expandable-radius: var(--opus-radius-md);
+  --opus-expandable-radius: var(--opus-radius-lg);
 
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-expandable-radius);
 }
 
 :where([data-scope="accordion"][data-part="item"]) {
-  background-color: var(--opus-color-surface);
+  background-color: var(--opus-color-raised);
 }
 
 [data-scope="accordion"][data-part="header"] {

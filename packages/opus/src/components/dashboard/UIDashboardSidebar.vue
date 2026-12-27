@@ -151,7 +151,7 @@ function onNavigationClick(event: MouseEvent) {
     </div>
     <UIDisclosureContent v-bind="sidebarRecipe({ header: $slots['navigation-header'] ? 'present' : undefined }).content" flush>
       <nav :id="navigationId" ref="navigation" class="opus-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
-        <UIScrollArea ref="navigationScroll" class="opus-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
+        <UIScrollArea ref="navigationScroll" class="opus-dashboard-sidebar__navigation-scroll" :framed="false" :fade="fade" :tabindex="-1">
           <template v-if="$slots['navigation-header']" #header>
             <div class="opus-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
               <div class="opus-dashboard-sidebar__slot-clip">
@@ -196,11 +196,12 @@ function onNavigationClick(event: MouseEvent) {
   box-sizing: border-box;
   block-size: 100%;
   border-inline-end: 1px solid var(--opus-dashboard-sidebar-divider, var(--opus-dashboard-sidebar-default-divider, var(--opus-color-divider)));
-  background: var(--opus-dashboard-sidebar-background, var(--opus-dashboard-sidebar-default-background, var(--opus-color-surface)));
+  background: var(--opus-dashboard-sidebar-background, var(--opus-dashboard-sidebar-default-background, var(--opus-color-canvas)));
 }
 
 .opus-dashboard-sidebar__header {
-  padding: var(--opus-space-xl) var(--opus-space-lg) var(--opus-space-lg);
+  /* Its text starts where the icons of the navigation below start. */
+  padding: var(--opus-space-lg) calc(var(--opus-space-md) + var(--opus-space-sm)) var(--opus-space-sm);
   overflow-wrap: anywhere;
 }
 
@@ -225,10 +226,6 @@ function onNavigationClick(event: MouseEvent) {
 }
 
 .opus-dashboard-sidebar__navigation-scroll {
-  --opus-scroll-area-max-height: none;
-  --opus-scroll-area-border: 0;
-  --opus-scroll-area-radius: 0;
-  --opus-scroll-area-background: transparent;
   --opus-scroll-area-overscroll: contain;
   flex: 1 1 auto;
   min-block-size: 0;
@@ -237,8 +234,10 @@ function onNavigationClick(event: MouseEvent) {
 .opus-dashboard-sidebar__navigation-items {
   display: flex;
   flex-direction: column;
-  gap: var(--opus-space-2xl);
+  gap: var(--opus-space-lg);
   padding: var(--opus-space-md);
+  /* The room for the scrollbar is a part of the inset, so the items end where the header above them ends. */
+  padding-inline-end: max(0px, calc(var(--opus-space-md) - var(--opus-scroll-gutter)));
 }
 
 .opus-dashboard-sidebar__content[data-has-header] .opus-dashboard-sidebar__navigation-items {
@@ -246,7 +245,7 @@ function onNavigationClick(event: MouseEvent) {
 }
 
 .opus-dashboard-sidebar__footer {
-  padding: 0.875rem var(--opus-space-lg);
+  padding: var(--opus-space-md);
   border-block-start: 1px solid var(--opus-color-divider);
   overflow-wrap: anywhere;
 }
@@ -299,10 +298,10 @@ function onNavigationClick(event: MouseEvent) {
   /* The toggle has the footprint of a navigation item on the rail and stands at the start in both states, so it stays under
    * the pointer while the sidebar folds and unfolds. The header row's push to the end does not apply here. */
   .opus-dashboard-sidebar .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
-    inline-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+    inline-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-sm));
     /* The divider of the sidebar takes a pixel of the rail, which must not narrow the button and move its icon. */
     max-inline-size: none;
-    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-sm));
     margin-inline-start: 0;
   }
 

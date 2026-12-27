@@ -1,5 +1,6 @@
 import { compositeControlCapabilities, provideFormControlOwner, useFormControl, type FormSubmissionRegistration } from '@sectile/vue/form'
-import { h, mergeProps, onMounted, onUpdated, shallowRef, type VNodeChild } from 'vue'
+import { templateScope } from '@sectile/vue/primitive'
+import { cloneVNode, h, isVNode, mergeProps, onMounted, onUpdated, shallowRef, type VNodeChild } from 'vue'
 import { useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import { formMessages } from './form.messages'
@@ -65,7 +66,9 @@ export function useCompositeValueForm(props: Props, options: {
 
     const values = options.values()
     const complete = options.complete?.() ?? values.length > 0
-    return [control, h('select', {
+    // Vue marks no root where several stand side by side.
+    const scope = templateScope()
+    return [scope && isVNode(control) ? cloneVNode(control, scope) : control, h('select', {
       ref: (element: unknown) => {
         constraint.value = element instanceof HTMLSelectElement ? element : undefined
         syncNativeConstraint()

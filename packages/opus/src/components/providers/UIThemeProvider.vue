@@ -10,7 +10,10 @@ const ThemePortalBoundary = defineComponent({
     const scope = useThemeScope()
     const direction = useHostDirection()
     return () => scope
-      ? h('div', { class: 'opus-theme-portal', 'data-opus-theme': scope.id, 'data-opus-color-scheme': scope.scheme.value, dir: direction.value, style: scope.style.value }, slots['default']?.())
+      ? h('div', {
+          class: 'opus-theme-portal', 'data-opus-theme': scope.id, 'data-opus-color-scheme': scope.scheme.value, 'data-opus-density': scope.density.value,
+          dir: direction.value, style: scope.style.value,
+        }, slots['default']?.())
       : slots['default']?.()
   },
 })
@@ -31,16 +34,23 @@ defineSlots<{ default?(): unknown }>()
 const parent = useThemeScope()
 const id = useId()
 const scheme = computed(() => props.theme?.colorScheme ?? parent?.scheme.value)
+const density = computed(() => props.theme?.density ?? parent?.density.value)
 const palettes = computed(() => themePalettes(props.theme, parent?.palettes.value))
 const style = computed(() => themeStyle(palettes.value))
-provide(themeScope, { id, scheme, palettes, style })
+provide(themeScope, { id, scheme, density, palettes, style })
 provideHostPortal(ThemePortalBoundary)
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :data-opus-theme="id" :data-opus-color-scheme="props.theme?.colorScheme" :style="style"><slot /></Primitive>
+  <Primitive :as="as" :as-child="asChild" :data-opus-theme="id" :data-opus-color-scheme="props.theme?.colorScheme" :data-opus-density="props.theme?.density" :style="style"><slot /></Primitive>
 </template>
 
 <style>
+/* A scope states its text again, because a color, a font and a size that are inherited keep the values of the scope around it. */
+:where([data-opus-theme]) {
+  color: var(--opus-color-text);
+  font: var(--opus-font-weight-regular) var(--opus-font-size-body)/var(--opus-line-height-body) var(--opus-font-sans);
+}
+
 .opus-theme-portal { display: contents; }
 </style>

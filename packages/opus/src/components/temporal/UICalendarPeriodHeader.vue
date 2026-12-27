@@ -160,7 +160,7 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
 .opus-calendar-period {
   --opus-calendar-cell-height: var(--opus-control-height-sm);
   --opus-calendar-grid-gap: var(--opus-space-2xs);
-  --opus-calendar-weekday-height: 1.5rem;
+  --opus-calendar-weekday-height: var(--opus-control-height-xs);
   --opus-calendar-period-gap: var(--opus-space-sm);
   --opus-calendar-period-body: calc(5 * var(--opus-calendar-cell-height) + 3 * var(--opus-calendar-grid-gap) + var(--opus-calendar-period-gap));
 

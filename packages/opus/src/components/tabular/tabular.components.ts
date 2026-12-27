@@ -7,19 +7,20 @@ import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
+import { useRegionDensity, type Density } from '../../styles/theme.runtime'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
 import { readSort, registerFilterRoot, type TabularFilterController } from './tabular.query'
 import { announceSelection, tabularMessages, type TabularMessages, type TabularSelectionAnnouncement } from './tabular.messages'
 /**
  * The presentation props of a styled root: `lines` draws the lines between `rows` (the default), `columns`, both
- * (`grid`) or `none`; `framed` set to false removes the outer border; `density` `compact` tightens the cells;
- * `striped` shades every other row; `overflow` `wrap` lets every cell wrap its text.
+ * (`grid`) or `none`; `framed` set to false removes the outer border; `density` sets the density of the table where it
+ * is another one than that of the theme; `striped` shades every other row; `overflow` `wrap` lets every cell wrap its text.
  */
 interface TabularRootPresentationProps {
   readonly lines?: 'rows' | 'columns' | 'grid' | 'none' | undefined
   readonly framed?: boolean | undefined
-  readonly density?: 'comfortable' | 'compact' | undefined
+  readonly density?: Density | undefined
   readonly striped?: boolean | undefined
   readonly overflow?: 'ellipsis' | 'wrap' | undefined
 }
@@ -150,8 +151,8 @@ function warnAboutSpanHeights(root: unknown) {
 /**
  * The root keeps a polite live region unless the author supplies their own `announce`. It also projects the
  * presentation props to attributes: `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the
- * default), `-framed="false"`, `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep
- * one line and cut off long text with an ellipsis unless a table or a column asks to wrap).
+ * default), `-framed="false"`, `-striped` and `-overflow="wrap"` (cells and headers keep one line and cut off long
+ * text with an ellipsis unless a table or a column asks to wrap). `data-opus-density` is the attribute of the theme.
  *
  * A template ref on the styled root reaches exactly what the root it styles exposes, read from that root as it
  * stands, so a table has no cursor methods to focus or reveal with and the two cannot drift apart.
@@ -172,7 +173,7 @@ function styleRoot<Part extends Component>(Root: Part): WithRootPresentation<Par
     props: {
       lines: String as PropType<'rows' | 'columns' | 'grid' | 'none'>,
       framed: { type: Boolean, default: undefined },
-      density: String as PropType<'comfortable' | 'compact'>,
+      density: String as PropType<Density>,
       striped: { type: Boolean, default: undefined },
       overflow: String as PropType<'ellipsis' | 'wrap'>,
     },
@@ -202,17 +203,17 @@ function styleRoot<Part extends Component>(Root: Part): WithRootPresentation<Par
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
       const announceCommitFailure = ({ count }: { readonly count: number }) => messages.value.commitFailed({ count })
       const announceEditReverted = () => messages.value.editReverted
-      return () => h(Root, {
+      const density = useRegionDensity(() => props.density)
+      return () => h(Root, mergeProps(density.value, {
         ref: root,
         announce, announceColumnMove, announceCommitFailure, announceEditReverted,
         announceSelection: (announcement: TabularSelectionAnnouncement) => announceSelection(messages.value, announcement),
         ...props.lines === undefined || props.lines === 'rows' ? {} : { 'data-opus-tabular-lines': props.lines },
         ...props.framed === false ? { 'data-opus-tabular-framed': 'false' } : {},
-        ...props.density === 'compact' ? { 'data-opus-tabular-density': 'compact' } : {},
         ...props.striped ? { 'data-opus-tabular-striped': '' } : {},
         ...props.overflow === 'wrap' ? { 'data-opus-tabular-overflow': 'wrap' } : {},
         ...attrs,
-      }, slots)
+      }), slots)
     },
   }) as unknown as WithRootPresentation<Part>
 }

@@ -20,8 +20,8 @@
 :where(.opus-field-layout, .opus-field) :where(label, legend),
 :where(.opus-field-label, label.opus-field) {
   color: var(--opus-color-text);
-  font-size: var(--opus-font-size-body-sm);
-  font-weight: var(--opus-font-weight-semibold);
+  font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-medium);
   line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
@@ -37,7 +37,7 @@
 /* The container hides its fields from content sizing, so a content-sized popover would shrink to its padding.
    Request the width where the label column appears; the popover's maximum width still limits it. */
 :where([data-scope="popover"][data-part="content"]:not([data-panel-width])) .opus-form[data-layout="horizontal"] {
-  contain-intrinsic-inline-size: 36rem;
+  contain-intrinsic-inline-size: min(36rem, 100cqi);
 }
 
 /* A form's own buttons keep their width and sit under the fields they act on, not across the form. */
@@ -118,7 +118,7 @@
   padding-block-start: var(--opus-space-sm);
   border-block-start: 1px solid var(--opus-color-divider);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }

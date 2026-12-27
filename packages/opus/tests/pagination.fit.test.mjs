@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { styleTokens } from '@sectile/opus'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'postcss'
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8')
@@ -10,12 +10,17 @@ const style = parse(source.match(/<style[^>]*>([\s\S]*)<\/style>/u)[1])
 
 const rem = 16
 const px = value => Number.parseFloat(value) * rem
-// The height of a button is a theme token and the text of a size is what tokens.css states for it. A four-digit page
+// The density gives the height of a button and its text, and tokens.css names the text of a size. A four-digit page
 // measured 52.97px, 55.75px and 58.53px in Chromium at 14, 15 and 16px, so a digit is up to 0.74em wide (the widest of
 // the digits 5000 to 9999) and a page button pads 0.375rem on each side.
-const fonts = { xs: 0.8125, sm: 0.875, md: 0.9375, lg: 1, xl: 1.125 }
-const sizes = Object.fromEntries(Object.entries(fonts).map(([size, font]) =>
-  [size, { button: px(styleTokens[`control-height-${size}`].defaultValue), font: font * rem }]))
+const texts = { xs: 'caption', sm: 'body', md: 'body', lg: 'body', xl: 'title' }
+const sizes = {}
+parse(await readFile(fileURLToPath(import.meta.resolve('@sectile/opus/styles.css')), 'utf8')).walkRules(/^\[data-opus-density="?\w+"?\]$/u, ({ selector, nodes }) => {
+  const values = Object.fromEntries(nodes.map(({ prop, value }) => [prop, value]))
+  for (const [size, text] of Object.entries(texts)) {
+    sizes[`${size} in ${selector}`] = { button: px(values[`--opus-control-height-${size}`]), font: px(values[`--opus-font-size-${text}`]) }
+  }
+})
 const pageWidth = ({ button, font }, digits) => Math.max(button, digits * 0.74 * font + 0.75 * rem)
 const gapOf = 0.125 * rem
 const MOST_DIGITS = 4
@@ -34,13 +39,13 @@ const steps = []
 style.walkAtRules('container', atRule => {
   const step = { limit: /inline-size < (.+)\)$/u.exec(atRule.params)[1], gap: undefined, hidden: [] }
   atRule.walkRules(rule => rule.walkDecls(decl => {
-    if (decl.prop === 'gap') step.gap = decl.value
+    if (decl.prop === '--opus-pagination-gap') step.gap = decl.value
     if (decl.prop === 'display' && decl.value === 'none') step.hidden.push(rule.selector)
   }))
   steps.push(step)
 })
 let fullWidth
-style.walkDecls('--opus-pagination-width', decl => { if (decl.value.includes('lh')) fullWidth = decl.value })
+style.walkDecls('--opus-preferred-width', decl => { if (decl.value.includes('lh')) fullWidth = decl.value })
 
 /**
  * The strips a pagination of `digits` digits in its last page can show, as widths. It is either the first pages, an
@@ -50,7 +55,7 @@ style.walkDecls('--opus-pagination-width', decl => { if (decl.value.includes('lh
 function stripWidths(size, width, digits, siblings = 1) {
   const active = steps.filter(step => width < lengthOf(step.limit, size))
   const hides = part => active.some(step => step.hidden.some(selector => selector.includes(part)))
-  const gap = active.some(step => step.gap === '0') ? 0 : gapOf
+  const gap = active.some(step => step.gap === '0px') ? 0 : gapOf
   const controls = hides('__edge') ? 2 : 4
   const ellipsis = hides('__ellipsis') ? 0 : 1
   const few = pageWidth(size, 1), many = pageWidth(size, digits), around = 2 * siblings + 1
@@ -68,11 +73,11 @@ function stripWidths(size, width, digits, siblings = 1) {
 
 test('the text of the box that the steps are measured on is the text and the height of a button', async () => {
   const tokens = await read('../src/styles/tokens.css')
-  for (const [size, font] of Object.entries(fonts)) {
-    const name = size === 'md' ? ':where\\(:root, \\[data-opus-theme\\], \\[data-opus-control-size\\]\\)' : `:where\\(\\[data-opus-control-size="${size}"\\]\\)`
-    const value = new RegExp(`${name} \\{[^}]*--opus-control-size-font: ([^;]+);`, 'u').exec(tokens)?.[1]
-    const token = /^var\(--opus-(.+)\)$/u.exec(value ?? '')?.[1]
-    assert.equal(Number.parseFloat(token === undefined ? value : styleTokens[token].defaultValue), font, `the text of ${size}`)
+  assert.equal(Object.keys(sizes).length, 15)
+  const usual = /:where\(:root, [^{]*\) \{[^}]*--opus-control-size-font: ([^;]+);/u.exec(tokens)?.[1]
+  for (const [size, text] of Object.entries(texts)) {
+    const own = new RegExp(`:where\\(\\[data-opus-control-size="${size}"\\]\\) \\{[^}]*--opus-control-size-font: ([^;]+);`, 'u').exec(tokens)?.[1]
+    assert.equal(own ?? usual, `var(--opus-font-size-${text})`, `the text of ${size}`)
   }
   const box = new Map()
   style.walkRules('.opus-pagination--default', rule => { for (const node of rule.nodes) if (node.type === 'decl') box.set(node.prop, node.value) })
@@ -82,7 +87,7 @@ test('the text of the box that the steps are measured on is the text and the hei
 
 test('three steps hide the edges, the ellipsis and then every page but the current one', () => {
   assert.equal(steps.length, 3)
-  assert.equal(steps[0].gap, '0')
+  assert.equal(steps[0].gap, '0px')
   assert.match(steps[0].hidden.join(), /__edge/u)
   assert.match(steps[1].hidden.join(), /__ellipsis/u)
   assert.match(steps[2].hidden.join(), /:not\(\[aria-current="page"\]\)/u)

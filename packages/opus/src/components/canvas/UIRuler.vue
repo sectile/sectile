@@ -24,7 +24,7 @@ const unitId = useId()
   user-select: none;
 }
 
-.opus-ruler-scale[data-orientation="vertical"] { inline-size: var(--opus-ruler-size, 1.5rem); }
+.opus-ruler-scale[data-orientation="vertical"] { inline-size: var(--opus-ruler-size, var(--opus-control-height-xs)); }
 
 .opus-ruler-scale__unit {
   justify-self: start;
