@@ -33,7 +33,7 @@ const context = new Proxy({}, {
     if (key === 'measureText') return text => ({ width: text.length * 6 })
     if (key === 'createLinearGradient') return () => ({ addColorStop: noop })
     if (key === 'clearRect') return () => { painted.length = 0 }
-    if (key === 'roundRect') return (x, y, width, height) => { painted.push({ x, y, width, height }) }
+    if (key === 'roundRect' || key === 'rect') return (x, y, width, height) => { painted.push({ x, y, width, height }) }
     return noop
   },
 })
@@ -163,6 +163,42 @@ test('the legend of a heatmap shows the values of the data', async t => {
   // Reduced cells are drawn with single precision, whose stray digits stay out of the legend.
   await set({ data: [{ id: 1, x: 'a', y: 'r', value: 0.1 }, { id: 2, x: 'b', y: 'r', value: 0.3 }], reduction: 'mean' })
   assert.deepEqual(ends(), ['0.1', '0.3'])
+})
+
+test('candles stand one step apart whatever days lie between them, or as far apart as their dates', async t => {
+  // The candles of Friday and of Monday to Thursday, the last of them after a holiday.
+  const candles = dates => dates.map(at => ({ date: Date.UTC(2026, 8, 4 + at), open: 4, high: 8, low: 2, close: 6 }))
+  const styles = { candle: { widthRatio: 0.5, maxWidth: 1_000 } }
+  const { set, options } = await mount(t, CandlestickChart, { data: candles([0, 3, 4, 5, 7]), styles })
+  const read = () => {
+    const bodies = painted.filter(({ height }) => height > 0).toSorted((first, second) => first.x - second.x)
+    const centers = bodies.map(({ x, width }) => x + width / 2)
+    const near = value => Math.round(value * 10) / 10
+    return { steps: centers.slice(1).map((center, index) => near(center - centers[index])), widths: [...new Set(bodies.map(({ width }) => near(width)))] }
+  }
+  const even = read()
+  assert.equal(new Set(even.steps).size, 1, even.steps.join())
+  assert.equal(even.widths.length, 1)
+  assert.equal(even.widths[0], even.steps[0] / 2)
+  // Another candle and the end of the oldest one change no distance, on whichever weekday the window begins and ends.
+  for (const dates of [[3, 4, 5, 7, 10], [4, 5, 7, 10, 11]]) {
+    await set({ data: candles(dates) })
+    assert.deepEqual(read(), even)
+  }
+  // A range of dates shows the candles in it, one step apart as well.
+  await set({ xAxis: { domain: { kind: 'temporal', minimum: Date.UTC(2026, 8, 7), maximum: new Date(Date.UTC(2026, 8, 14)) } }, data: candles([0, 3, 4, 5, 7, 10, 11]) })
+  assert.equal(options(), 5)
+  assert.deepEqual(read(), even)
+
+  // As far apart as their dates, a weekend takes the room of two more days, and the ends keep the room of one.
+  const time = async dates => { await set({ spacing: 'time', xAxis: undefined, data: candles(dates) }); return read() }
+  const [first, second] = [await time([0, 3, 4, 5, 6]), await time([3, 4, 5, 6, 7])]
+  assert.deepEqual(first.steps.map(step => Math.round(step / first.steps[1] * 10) / 10), [3, 1, 1, 1])
+  assert.ok(Math.abs(first.widths[0] - first.steps[1] / 2) < 0.2)
+  assert.equal(first.widths.length, 1)
+  assert.equal(new Set(second.steps).size, 1)
+  // Seven days of room before and five after, in the same plot.
+  assert.ok(Math.abs(first.steps[1] * 7 - second.steps[0] * 5) < 1, `${first.steps} ${second.steps}`)
 })
 
 test('a pointer finds a bar exactly where it is painted', async t => {

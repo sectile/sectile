@@ -124,6 +124,33 @@ test('a tooltip writes a moment with what tells it from the others of its axis',
     ['1/5', '1/5', '1/7'])
 })
 
+test('a tooltip writes temporal categories as the moments they are', t => {
+  const titles = moments => {
+    const controller = createChartController({ definition: {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal' }, { id: 'y', orientation: 'y', scale: 'linear' },
+      ] },
+      layers: [{ id: 'sales', kind: 'line', xAxis: 'x', yAxis: 'y', data: moments.map((when, index) => ({ id: index, x: Date.parse(when), y: index })) }],
+    } })
+    t.after(() => controller.dispose())
+    const result = controller.project({ viewport: { width: 600, height: 260 } })
+    assert.ok(result.ok)
+    const scope = { controller, projection: result.value, definition: controller.getDefinition() }
+    const shared = createSharedChartTooltip(scope)
+    return moments.map((_, id) => {
+      // A tick is written for its axis alone, so its text does not name the moment.
+      const { title } = resolveChartTooltip(scope, id, () => 'tick').datum
+      assert.equal(shared.byID.get(id).datum.title, title)
+      return title
+    })
+  }
+  assert.deepEqual(titles(['2026-09-04T00:00Z', '2026-09-07T00:00Z']), ['9/4', '9/7'])
+  assert.deepEqual(titles(['2025-12-31T00:00Z', '2026-01-02T00:00Z']), ['12/31/2025', '1/2/2026'])
+  assert.deepEqual(titles(['2026-09-04T00:00Z']), ['9/4'])
+  assert.deepEqual(titles(['2026-09-04T09:30Z', '2026-09-04T09:35Z']), ['09:30:00 AM', '09:35:00 AM'])
+  assert.deepEqual(titles(['2026-09-04T15:55Z', '2026-09-07T09:30Z']), ['9/4, 03:55 PM', '9/7, 09:30 AM'])
+})
+
 test('a bar tooltip measures the painted bar inside its slot and honors bar width styles', t => {
   const controller = createChartController({ definition: {
     coordinate: { kind: 'cartesian', axes: [

@@ -4,7 +4,7 @@ import { ChartCandlestick, ChartCartesian, ChartXAxis, ChartYAxis } from '@secti
 import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions } from './cartesian-series'
 import { chartMessages } from './chart.messages'
-import { chartDayData, useChartFormats } from './chart-format'
+import { chartDay, chartDayData, useChartFormats } from './chart-format'
 import { chartNumber, chartTime, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
@@ -14,8 +14,10 @@ const props = withDefaults(defineProps<DataChartProps<'candle'> & {
   data: readonly Candle[]
   xAxis?: ChartAxisOptions
   yAxis?: ChartAxisOptions
+  /** Whether candles stand one step apart, without room for days that have none, or as far apart as their dates. */
+  spacing?: 'even' | 'time'
   legend?: boolean
-}>(), { tooltip: false, legend: true })
+}>(), { tooltip: false, spacing: 'even', legend: true })
 defineSlots<ChartTooltipSlots>()
 
 const fields = ['open', 'high', 'low', 'close'] as const
@@ -34,16 +36,28 @@ const candles = computed(() => {
   }
   return byDate
 })
-const rows = computed(() => [...candles.value.values()].sort((a, b) => a.date - b.date))
-const timeDomain = computed(() => {
+/** The dates a time axis is asked to show. */
+const range = computed(() => typeof props.xAxis?.domain === 'object' && props.xAxis.domain.kind === 'temporal' ? props.xAxis.domain : undefined)
+const rows = computed(() => {
+  const sorted = [...candles.value.values()].sort((a, b) => a.date - b.date)
+  if (props.spacing === 'time' || !range.value) return sorted
+  const { minimum, maximum } = range.value
+  return sorted.filter(({ date }) => date >= Number(minimum) && date <= Number(maximum))
+})
+const dateAxis = computed(() => {
+  if (props.spacing !== 'time') {
+    return { ...props.xAxis, scale: 'categorical' as const, categories: 'temporal' as const, ...(range.value ? { domain: 'auto' as const } : {}) }
+  }
   const first = rows.value.at(0)
   const last = rows.value.at(-1)
-  if (!first || !last) return
-  const next = rows.value[1]
-  const previous = rows.value.at(-2)
-  const left = next ? (next.date - first.date) / 2 : 43_200_000
-  const right = previous ? (last.date - previous.date) / 2 : 43_200_000
-  return { kind: 'temporal' as const, minimum: first.date - left, maximum: last.date + right }
+  if (!first || !last) return { ...props.xAxis, scale: 'temporal' as const }
+  // The outermost candles get the room that every candle has, so the domain moves as steadily as the dates do.
+  let distance = rows.value.length > 1 ? Number.POSITIVE_INFINITY : chartDay
+  for (const [index, { date }] of rows.value.entries()) if (index > 0) distance = Math.min(distance, date - rows.value[index - 1]!.date)
+  return {
+    domain: { kind: 'temporal' as const, minimum: first.date - distance / 2, maximum: last.date + distance / 2 },
+    ...props.xAxis, scale: 'temporal' as const,
+  }
 })
 const legendItems = computed(() => [
   { label: messages.value.rise, color: props.styles?.candle?.fill ?? 'var(--opus-chart-rise)' },
@@ -74,7 +88,7 @@ function candleLabel(id: ChartID) {
   <UIDataChartFrame :label :datum-label="candleLabel" :styles :animate :tooltip="tooltip ? 'shared' : false">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
-      <ChartXAxis v-bind="timeDomain === undefined ? xAxis : { domain: timeDomain, ...xAxis }" id="date" field="date" scale="temporal" />
+      <ChartXAxis v-bind="dateAxis" id="date" field="date" />
       <ChartYAxis v-bind="yAxis" id="price" scale="linear" />
       <ChartCandlestick id="candles" :data="rows" :label="messages.price" :body x-axis="date" y-axis="price" :getID="candleID" />
     </ChartCartesian>

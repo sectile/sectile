@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "86053e8d96127523797aeaf6fb1be8e042fad6d8cf1b13695fb05f675bb74e39",
+  "fingerprint": "4bd6a02a0504b587c49df9291ef899e5525b9fa3923a250a96f00e6325777d86",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -291,7 +291,7 @@
     },
     {
       "path": "dist/components/chart/UICandlestickChart.vue.d.ts",
-      "sha256": "492a53492bda6625bb47b598cb4936ac45d1c60ed8fd3a9fa389861b1668bdbd"
+      "sha256": "92fdd51b838e25b3d631e5c4d351eecac7d6d226c1f937cff9fe34d6991e1f7c"
     },
     {
       "path": "dist/components/chart/UIChartCenter.vue.d.ts",

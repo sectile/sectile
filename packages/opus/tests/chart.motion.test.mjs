@@ -675,6 +675,26 @@ test('axis labels follow the provided temporal locale and time zone', t => {
   assert.equal(canvas.labels.has(clockLabel), false)
 })
 
+test('an axis writes temporal categories as dates, with the year where they cross one', t => {
+  const day = 86_400_000
+  const labelsOf = (moments, formatTick) => {
+    const [projection] = projections(t, {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal' }, { id: 'y', orientation: 'y', scale: 'linear', ticks: 2 },
+      ] },
+      layers: [{ id: 'readings', kind: 'line', data: moments.map((x, id) => ({ id, x, y: 1 })), xAxis: 'x', yAxis: 'y' }],
+    })
+    const canvas = canvasRenderer(t, { formatting: { locale: 'en-US', timeZone: 'UTC' }, ...(formatTick ? { formatTick } : {}) })
+    canvas.renderer.render(projection)
+    canvas.renderer.paintPending()
+    return [...canvas.labels].filter(([, at]) => at >= projection.layout.plot.x).map(([label]) => label)
+  }
+  const friday = Date.UTC(2026, 8, 4)
+  assert.deepEqual(labelsOf([friday, friday + 3 * day, friday + 4 * day]), ['9/4', '9/7', '9/8'])
+  assert.deepEqual(labelsOf([Date.UTC(2025, 11, 31), Date.UTC(2026, 0, 2)]), ['12/31/2025', '1/2/2026'])
+  assert.deepEqual(labelsOf([friday, friday + 1_800_000].map(moment => moment + 9 * 3_600_000)), ['09:00 AM', '09:30 AM'])
+})
+
 test('no two ticks of an axis read the same', t => {
   const labelsOf = (x, y, first, last) => {
     const [projection] = projections(t, {

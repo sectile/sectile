@@ -1,6 +1,6 @@
 import type { ChartAggregateRepresentative } from '@sectile/chart/contract'
 import { clampRect } from '@sectile/core/geometry'
-import type { ChartAxisLayout } from '@sectile/chart/layout'
+import { chartMomentExtent, type ChartAxisLayout } from '@sectile/chart/layout'
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model'
 import {
   CHART_ARC_STRIDE,
@@ -256,9 +256,10 @@ function showsDays(scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
 
 /** Writes a moment with the year and the time it takes to tell it from the others on its axis. */
 function momentText(formats: ChartFormats, value: number, axis: ChartAxisLayout, isDays: () => boolean) {
-  const { minimum, maximum } = axis.descriptor.geometryDomain
+  const { minimum, maximum } = chartMomentExtent(axis) ?? axis.descriptor.geometryDomain
   const time = value % 1_000 !== 0 ? 'millisecond' : value % 60_000 !== 0 ? 'second' : 'minute'
-  if (maximum - minimum < chartDay) return formats.moment({ date: false, clock: time === 'minute' ? 'second' : time }).format(value)
+  // A single category covers no time at all, so only its data tells whether it is a day.
+  if (maximum - minimum < chartDay && (maximum > minimum || !isDays())) return formats.moment({ date: false, clock: time === 'minute' ? 'second' : time }).format(value)
   const year = formats.date('year')
   return formats.moment({ year: year.format(minimum) !== year.format(maximum), date: true, clock: isDays() ? null : time }).format(value)
 }
@@ -268,7 +269,7 @@ function valueText(scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   return (value: AxisValue, axis?: ChartAxisLayout, number: 'exact' | 'rounded' = 'exact') => {
     if (value === null) return null
     if (typeof value === 'string') return value
-    if (axis?.axis.scale === 'temporal') return momentText(formats, value, axis, () => showsDays(scope, axis, formats))
+    if (axis && chartMomentExtent(axis)) return momentText(formats, value, axis, () => showsDays(scope, axis, formats))
     const formatted = formats.number(number).format(value)
     return axis?.axis.unit ? `${formatted} ${axis.axis.unit}` : formatted
   }
@@ -406,8 +407,11 @@ function tooltipMark(
   }
 
   const number = info || details ? 'exact' : 'rounded'
-  const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || write(x, xAxis) : write(x, xAxis, number)
-  const yLabel = y !== null && yAxis?.axis.scale === 'categorical' ? formatTick?.(y, yAxis.axis) || write(y, yAxis) : write(y, yAxis, number)
+  // The text of a tick names a category, while a moment is written whole.
+  const named = (at: AxisValue, axis: ChartAxisLayout | undefined) => at !== null && axis?.axis.scale === 'categorical' && axis.axis.categories === undefined
+    ? formatTick?.(at, axis.axis) || write(at, axis) : write(at, axis, number)
+  const xLabel = named(x, xAxis)
+  const yLabel = named(y, yAxis)
   const title = details?.title ?? (info?.kind === 'interval' ? yLabel ?? label : batch.type === 'cell'
     ? [xLabel, yLabel].filter(Boolean).join(', ') || label
     : (horizontalBar ? yLabel : xLabel) ?? label)
@@ -631,7 +635,7 @@ export function createSharedChartTooltip(
       group: { ids: group.ids, position, horizontal, guide: group.guide, ...(group.markers.length ? { markers: group.markers } : {}) },
       datum: {
         ...group.first.datum,
-        title: (typeof value === 'number' && groupAxis.axis.scale === 'temporal'
+        title: (typeof value === 'number' && chartMomentExtent(groupAxis)
           ? momentText(text.formats, value, groupAxis, groupsAreDays) : write(value, groupAxis)) ?? String(value),
         items: [...group.items.values()].sort((a, b) => a.colorIndex - b.colorIndex),
       },

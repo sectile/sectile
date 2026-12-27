@@ -1,4 +1,4 @@
-import { chartTickPrecision, type ChartAxisLayout, type ChartPlotRect } from '@sectile/chart/layout'
+import { chartMomentExtent, chartTickPrecision, type ChartAxisLayout, type ChartPlotRect } from '@sectile/chart/layout'
 import type { ChartCommand, ChartState } from '@sectile/chart/interaction'
 import { getChartDatumInfo } from '@sectile/chart/model'
 import {
@@ -292,7 +292,7 @@ function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis
 /** Writes ticks as finely as the distance between them asks for, in the app's temporal locale and zone. */
 function tickLabels({ axis, descriptor, ticks, precision = chartTickPrecision({ axis, descriptor }, ticks) }: ChartFramePlotLayout['axes'][number], formats: ChartFormats) {
   if (precision?.kind === 'temporal') {
-    const { minimum, maximum } = descriptor.geometryDomain
+    const { minimum, maximum } = chartMomentExtent({ axis, descriptor }) ?? descriptor.geometryDomain
     const year = formats.date('year')
     const moment = formats.moment({ ...precision, year: precision.date && year.format(minimum) !== year.format(maximum) })
     return { full: (value: number) => moment.format(value) }
@@ -463,7 +463,7 @@ function paintAxes(
     const right = !horizontal && axis.side === 'right'
     const axisX = right ? plot.x + plot.width : plot.x
     const tickDirection = right ? 1 : -1
-    const categorical = axis.scale === 'categorical'
+    const categorical = axis.scale === 'categorical' && axis.categories === undefined
     const labelWidth = horizontal ? Math.min(120, viewport.width - 2 * edge)
       : (right ? viewport.width - axisX : axisX) - tickGap - edge
     const order = [...ticks].sort((first, second) => (second.opacity ?? 1) - (first.opacity ?? 1) || first.position - second.position)
