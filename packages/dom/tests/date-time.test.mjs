@@ -501,7 +501,7 @@ test('locale half-day input exposes editable period while native input remains I
   const native = createTimeField({ input: nativeInput, defaultValue: createTimeValue(15, 24), native: true, format })
   try {
     assert.equal(input.value, `03:24${format.literals[2]}PM`)
-    assert.equal(getTimeFieldPlaceholder(format), `hh:mm${format.literals[2]}AM/PM`)
+    assert.equal(getTimeFieldPlaceholder(format), `hh:mm${format.literals[2]}AM`, 'the hint has one day period, as a value does')
     assert.equal(input.inputMode, 'text')
     input.setSelectionRange(input.value.length - 2, input.value.length)
     input.emit('keydown', keyboard('ArrowUp'))
@@ -562,7 +562,7 @@ test('locale date-time placeholder composes owners while native mode retains ISO
   const field = createDateTimeField({ input, defaultValue: value, format })
   const native = createDateTimeField({ input: nativeInput, defaultValue: value, native: true, format })
   try {
-    assert.equal(input.placeholder, getDateTimeFieldPlaceholder(format)); assert.match(input.placeholder, /AM\/PM/u)
+    assert.equal(input.placeholder, getDateTimeFieldPlaceholder(format)); assert.match(input.placeholder, /mm\sAM$/u)
     input.setSelectionRange(input.value.length - 2, input.value.length); input.emit('keydown', keyboard('ArrowUp'))
     assert.equal(field.getValue().time.hour, 3); assert.deepEqual(field.getValue().date, value.date)
     assert.match(input.value, /AM$/u)

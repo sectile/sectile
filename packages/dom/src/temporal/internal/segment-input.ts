@@ -197,8 +197,8 @@ export abstract class DOMSegmentInput<Value, Format, Controller extends SegmentI
   protected override shown(): string | null { return this.input.type === 'hidden' ? this.getSubmittedText() : null }
 
   protected describe(): FormControlIssueDetails {
-    const { policies, native, format, granularity } = this.controller.configuration, { write, placeholder } = this.#kind
-    return draftDetails(policies, (bound) => write(bound, format, granularity), native === true ? '' : placeholder(format, granularity))
+    const { policies, native, format, granularity } = this.controller.configuration, { write, pattern } = this.#kind
+    return draftDetails(policies, (bound) => write(bound, format, granularity), native === true ? '' : pattern(format, granularity))
   }
 
   protected override project(): void {

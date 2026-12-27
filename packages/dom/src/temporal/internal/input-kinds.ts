@@ -9,6 +9,8 @@ export interface InputKind<Value, Format> {
   /** The keys that a screen keyboard offers. */
   readonly inputMode: (format?: Format) => 'numeric' | 'text'
   readonly placeholder: (format?: Format, granularity?: DateFieldGranularity) => string
+  /** The placeholder with everything that a person can type in place of its parts, for a message about a refused text. */
+  readonly pattern: (format?: Format, granularity?: DateFieldGranularity) => string
   /** Without a format this is ISO 8601, which forms read. */
   readonly write: (value: Value, format?: Format, granularity?: DateFieldGranularity) => string
 }
@@ -17,6 +19,7 @@ export const dateInput: InputKind<DateValue, DateFieldFormat> = {
   native: 'date',
   inputMode: () => 'numeric',
   placeholder: getDateFieldPlaceholder,
+  pattern: getDateFieldPlaceholder,
   write: formatDateFieldValue,
 }
 
@@ -24,6 +27,7 @@ export const timeInput: InputKind<TimeValue, TimeFieldFormat> = {
   native: 'time',
   inputMode: (format) => format?.dayPeriods === undefined ? 'numeric' : 'text',
   placeholder: getTimeFieldPlaceholder,
+  pattern: (format) => timePattern(format, format?.dayPeriods?.join('/')),
   write: formatTimeFieldValue,
 }
 
@@ -31,6 +35,7 @@ export const dateTimeInput: InputKind<DateTimeValue, DateTimeFieldFormat> = {
   native: 'datetime-local',
   inputMode: () => 'text',
   placeholder: getDateTimeFieldPlaceholder,
+  pattern: (format) => dateTimePattern(format, timeInput.pattern),
   write: formatDateTimeFieldValue,
 }
 
@@ -43,19 +48,26 @@ export function getDateFieldPlaceholder(format?: DateFieldFormat, granularity: D
   return format.order.reduce((text, part, index) => text + labels[part] + format.literals[index + 1], format.literals[0])
 }
 
-/** The pattern that a time field asks for, such as `HH:mm`. */
+/** The pattern that a time field asks for, such as `HH:mm` or `hh:mm AM`. Like a value it has one day period, so both are as long. */
 export function getTimeFieldPlaceholder(format?: TimeFieldFormat): string {
+  return timePattern(format, format?.dayPeriods?.[0])
+}
+
+function timePattern(format: TimeFieldFormat | undefined, dayPeriod = ''): string {
   if (format === undefined) return 'HH:mm'
   const labels = {
-    hour: format.hourCycle === 'h11' || format.hourCycle === 'h12' ? 'hh' : 'HH', minute: 'mm', second: 'ss', millisecond: 'SSS',
-    dayPeriod: format.dayPeriods?.join('/') ?? '',
+    hour: format.hourCycle === 'h11' || format.hourCycle === 'h12' ? 'hh' : 'HH', minute: 'mm', second: 'ss', millisecond: 'SSS', dayPeriod,
   }
   return format.order.reduce((text, part, index) => text + labels[part] + format.literals[index + 1], format.literals[0]!)
 }
 
 /** The pattern that a date-time field asks for, such as `YYYY-MM-DDTHH:mm`. */
 export function getDateTimeFieldPlaceholder(format?: DateTimeFieldFormat): string {
+  return dateTimePattern(format, getTimeFieldPlaceholder)
+}
+
+function dateTimePattern(format: DateTimeFieldFormat | undefined, timeOf: (format: TimeFieldFormat) => string): string {
   if (format === undefined) return 'YYYY-MM-DDTHH:mm'
-  const date = getDateFieldPlaceholder(format.date), time = getTimeFieldPlaceholder(format.time)
+  const date = getDateFieldPlaceholder(format.date), time = timeOf(format.time)
   return format.order[0] === 'date' ? date + format.separator + time : time + format.separator + date
 }
