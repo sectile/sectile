@@ -1,9 +1,9 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
-  AlertDialog, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
+  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
   Pagination, PinInput, Popover, QuantityField, Rating, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TextField,
-  TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, createDataGridComponents,
+  TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
 import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
@@ -81,9 +81,31 @@ const sized = {
 }
 
 /** Surfaces whose body scrolls, open, with the content of an application in them. */
-const panel = (component, props) => body => h(component, { title: label, ...shown, ...props }, { body })
+const panel = (component, props) => (body, state) => h(component, { title: label, ...shown, ...props, ...state }, { body })
+/** A panel that its button opens and that keeps its content while it is closed. */
+const closed = { defaultOpen: false, triggerLabel: 'Open' }
 const panels = {
   'alert-dialog': panel(AlertDialog), 'dialog': panel(Dialog), 'drawer': panel(Drawer, { side: 'right' }), 'popover': panel(Popover), 'sheet': panel(Sheet),
+}
+
+const steps = ['a', 'b', 'c'].map(value => ({ value, label: `${label} ${value}` }))
+const slides = [{ id: 'a', title: 'Short' }, { id: 'c', title: 'Long', description: 'Some words. '.repeat(60) }]
+/** Components that mark the selected part: how to draw one with a value, and how far the mark is from that part. */
+const marks = {
+  'tabs': [value => h(Tabs, { label, items: steps, modelValue: value }), () => {
+    const rule = document.querySelector('.opus-tabs__indicator'), tab = document.querySelector('[role="tab"][aria-selected="true"]')
+    return rule?.offsetWidth ? Math.abs(rule.offsetLeft - tab.offsetLeft) + Math.abs(rule.offsetWidth - tab.offsetWidth) : null
+  }],
+  'toggle-group': [value => h(ToggleGroup, { label, options: steps, modelValue: [value] }), () => {
+    const thumb = document.querySelector('.opus-selection-thumb[data-active]'), segment = document.querySelector('[data-opus-segment][data-state="on"]')
+    if (!thumb?.offsetWidth) return null
+    const [top, right = top, , left = right] = getComputedStyle(thumb).clipPath.match(/[\d.]+(?=px)/g).map(Number)
+    return Math.abs(left - segment.offsetLeft) + Math.abs(thumb.offsetWidth - left - right - segment.offsetWidth)
+  }],
+  'carousel': [value => h(Carousel, { label, slides, modelValue: value, unmountOnExit: true }), () => {
+    const viewport = document.querySelector('[data-opus-carousel-fit]'), slide = viewport?.querySelector('[data-part="slide"][data-state="active"]')
+    return slide?.offsetHeight ? Math.abs(viewport.offsetHeight - slide.offsetHeight) : null
+  }],
 }
 
 const sizes = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
@@ -175,6 +197,54 @@ window.opusLayout = {
       measured.push({ start: inner.left - left, end: right - inner.right, width: block.offsetWidth, scrolls: viewport.scrollHeight > viewport.clientHeight })
     }
     return measured
+  },
+  marks: Object.keys(marks),
+  /** How far the mark of a component is from the selected part in every frame: while a panel opens with it, in a narrower page, and after a new selection. */
+  async marked(name, place) {
+    const [draw, distance] = marks[name], value = shallowRef('c'), width = shallowRef('100%')
+    const body = () => h('div', { style: { width: width.value } }, [draw(value.value)])
+    await mount(() => place === 'page' ? body() : panels[place](body, closed), 'inline-size: 500px')
+    const measured = {}
+    if (place === 'page') {
+      await framesOf(200, distance)
+      width.value = '60%'
+      measured.narrower = await framesOf(300, distance)
+    } else {
+      document.querySelector('#subject button').click()
+      measured.opened = await framesOf(400, distance)
+    }
+    value.value = 'a'
+    return { ...measured, selected: await framesOf(500, distance) }
+  },
+  /** Where the first visible item of a virtual collection is before its dialog closes and when it is open again, how far rows are off each other, and the items that slid. */
+  async reopened(name) {
+    const items = Array.from({ length: 300 }, (_, id) => ({ id, text: 'Some words. '.repeat(id % 7 * 4 + 1) }))
+    const props = { items, label, 'getID': item => item.id, 'estimateItemSize': () => 40, 'data-opus-virtual-layout-motion': '', 'style': 'block-size: 300px' }
+    const slot = { item: ({ value }) => h('div', { 'data-item': value.id, 'style': 'padding: 8px' }, value.text) }
+    await mount(() => panels.dialog(() => name === 'grid' ? h(VirtualGrid, { ...props, minLaneSize: 120, maxLanes: 3 }, slot) : h(VirtualList, props, slot), closed))
+    let slid = 0
+    const count = event => { if (event.propertyName === 'transform' && event.target.dataset.part === 'item') slid += 1 }
+    document.addEventListener('transitionrun', count, true)
+    const wait = duration => framesOf(duration, () => null)
+    const items_ = () => [...document.querySelectorAll('[data-item]')].map(item => ({ id: item.dataset.item, ...box(item.closest('[data-part="item"]')) }))
+      .toSorted((left, right) => left.top - right.top || left.left - right.left)
+    const scroller = () => [...document.querySelectorAll('[data-scope="virtualizer"], [data-scope^="virtual-"]')].find(element => element.scrollHeight > element.clientHeight + 1000 && getComputedStyle(element).overflowY !== 'visible')
+    /** How far below the edge of the collection an item is, or the first visible one. */
+    const place = (id) => { const { top } = box(scroller()), item = items_().find(row => id === undefined ? row.bottom > top + 1 : row.id === id); return item && { id: item.id, at: item.top - top } }
+    const press = () => document.querySelector('#subject button').click()
+    press()
+    await wait(500)
+    scroller().scrollTop = 2000
+    await wait(300)
+    const before = place()
+    const rows = items_().filter(({ left }, _, all) => Math.abs(left - all[0].left) < 1)
+    const apart = rows.slice(1).map((row, index) => Math.abs(row.top - rows[index].bottom))
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await wait(400)
+    press()
+    await wait(500)
+    document.removeEventListener('transitionrun', count, true)
+    return { before, after: place(before.id), apart: name === 'grid' ? 0 : Math.max(...apart), slid }
   },
   /** The height and the padding of controls in the page and in the body of each panel. */
   async nested() {

@@ -10335,6 +10335,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./virtual:readLayoutSize",
+      "package": "dom",
+      "subpath": "./virtual",
+      "exportName": "readLayoutSize",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./virtual:virtualItemStyle",
       "package": "dom",
       "subpath": "./virtual",

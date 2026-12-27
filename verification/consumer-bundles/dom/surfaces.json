@@ -2111,6 +2111,7 @@
       "runtimeExports": [
         "createAxisMeasurementResolver",
         "createVirtualizer",
+        "readLayoutSize",
         "virtualItemStyle",
         "virtualSurfaceStyle"
       ],

@@ -989,7 +989,7 @@ test('DOM Virtual helpers stay below the connection and public facade', async ()
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
   for (const [entry, allowed] of [
     ['virtual.contracts', ['virtual-contracts']],
-    ['scroll-host', ['virtual-contracts', 'virtual-scroll-host']],
+    ['scroll-host', ['virtual-contracts', 'virtual-scroll-host', 'viewport']],
     ['virtual-viewport', ['virtual-viewport']],
     ['measurement', ['virtual-contracts', 'virtual-measurement']],
     ['virtual.style', ['virtual-contracts', 'virtual-style']],
@@ -1029,7 +1029,7 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
     ['projection', ['foundation', 'tabular-contracts', 'tabular-projection']],
     ['bindings/query-controls', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-query']],
     ['bindings/scope', ['tabular-scope']],
-    ['bindings/columns', ['foundation', 'tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns', 'tabular-column-layout', 'tabular-column-reorder'], ['controls']],
+    ['bindings/columns', ['foundation', 'tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns', 'tabular-column-layout', 'tabular-column-reorder', 'viewport'], ['controls']],
     ['bindings/editor', ['tabular-contracts', 'tabular-result', 'tabular-editor']],
     ['bindings/selection', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-selection']],
   ]

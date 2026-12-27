@@ -19,21 +19,21 @@ export function verifyOpusLayout(browser, aliases) {
   return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
-    const { controls, containers, sized, panels } = await first.evaluate(() => {
-      const { controls, containers, sized, panels } = window.opusLayout
-      return { controls, containers, sized, panels }
+    const { controls, containers, sized, panels, marks } = await first.evaluate(() => {
+      const { controls, containers, sized, panels, marks } = window.opusLayout
+      return { controls, containers, sized, panels, marks }
     })
     await first.close()
     const problems = (await Promise.all([
       measure(browser, url, async page => [
         ...await verifyWidths(page, controls), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
       ]),
-      measure(browser, url, page => verifyHeights(page, sized)),
-      measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page)]),
+      measure(browser, url, async page => [...await verifyHeights(page, sized), ...await verifyReopened(page)]),
+      measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
     assert.deepEqual(problems, [])
-    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, panels: panels.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
+    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, panels: panels.length, marks: marks.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
   })
 }
 
@@ -121,6 +121,31 @@ async function verifySurfaces(page) {
   // The panel of a menubar slides from one menu to the next.
   const { before: from, after: positions } = await page.evaluate(() => window.opusLayout.switched()), to = positions.at(-1)
   if (!(to > from + 40) || !positions.some(left => left > from + 4 && left < to - 4)) problems.push(`the panel of a menubar jumps from ${from} to ${to}: ${[...new Set(positions)].join(', ')}`)
+  return problems
+}
+
+/** A mark is on the selected part from the first frame on, however that part came to its place, and slides only to a new selection. */
+async function verifyMarks(page, names, panels) {
+  const problems = []
+  for (const name of names) for (const place of ['page', ...panels]) {
+    const { selected, ...still } = await page.evaluate(values => window.opusLayout.marked(...values), [name, place])
+    for (const [change, distances] of Object.entries(still)) {
+      if (distances.length === 0 || distances.some(distance => distance > 2)) problems.push(`the mark of ${name} in ${place}, ${change}, is off by ${distances.join(', ') || 'nothing, as it is not there'}`)
+    }
+    if (!selected.some(distance => distance > 4) || selected.at(-1) > 2) problems.push(`the mark of ${name} in ${place} does not slide to a new selection: ${selected.join(', ')}`)
+  }
+  return problems
+}
+
+/** A virtual collection keeps the place of the reader while its dialog is closed, and has the sizes its items have in the layout. */
+async function verifyReopened(page) {
+  const problems = []
+  for (const name of ['list', 'grid']) {
+    const { before, after, apart, slid } = await page.evaluate(value => window.opusLayout.reopened(value), name)
+    if (before.id === '0' || after === undefined || !near(before.at, after.at)) problems.push(`item ${before.id}, the first visible one of a ${name}, is at ${before.at}px, and at ${after?.at}px once its dialog opens again`)
+    if (apart > 0.05) problems.push(`the rows of a ${name} in a dialog are up to ${apart}px off each other`)
+    if (slid > 0) problems.push(`${slid} items of a ${name} slide although nothing rearranged them`)
+  }
   return problems
 }
 

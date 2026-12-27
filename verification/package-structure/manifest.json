@@ -2698,15 +2698,15 @@
           "allows": ["virtual-contracts"]
         },
         "virtual-scroll-host": {
-          "reason": "Physical element/document ownership, frame reads, scroll bounds and browser environment access.",
-          "allows": ["virtual-contracts", "virtual-scroll-host"]
+          "reason": "Physical element/document ownership, frame reads without the scale of a transform, scroll bounds, whether the surface has a box, and browser environment access.",
+          "allows": ["virtual-contracts", "virtual-scroll-host", "viewport"]
         },
         "virtual-viewport": {
           "reason": "Viewport inset normalization and equality over canonical Virtual geometry.",
           "allows": ["virtual-viewport"]
         },
         "virtual-measurement": {
-          "reason": "Axis measurement resolver over a supplied DOM element and canonical placement.",
+          "reason": "The size an element has in the layout, and the axis measurement resolver over it and a canonical placement.",
           "allows": ["virtual-contracts", "virtual-measurement"]
         },
         "virtual-style": {
@@ -2755,7 +2755,7 @@
         },
         "tabular-columns": {
           "reason": "Host-owned column sizes, resize-control bindings and the column surface that composes layout and reordering.",
-          "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "tabular-columns"]
+          "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "tabular-columns", "viewport"]
         },
         "tabular-column-layout": {
           "reason": "Column inline sizes, pinned offsets and scrolled-edge attributes written as root custom properties, with one resize observer and one scroll listener released at disposal.",
