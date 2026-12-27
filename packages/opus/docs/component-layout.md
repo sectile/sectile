@@ -89,12 +89,14 @@
   the padding of the frame. The browser check measures the sizes with a finger
   too.
 - The text of a control, and the label, the description and the message around it,
-  have the font of the theme, which `native-controls.css` states once. The theme
-  names four weights. `--opus-font-weight-regular` is for descriptions,
+  have the font and the text color of the theme, which `native-controls.css`
+  states once. A part with another color states its own. The theme names four
+  weights. `--opus-font-weight-regular` is for descriptions,
   `-medium` for values and the rows that offer one, `-semibold` for labels and
   actions, and `-bold` for titles and what is current. An element that states a
   size starts with the medium one. `check:styles` reports a weight that is written
-  out, and the browser check a text that has the font or a weight of the page.
+  out, and the browser check a text that has the font, a weight or the color of
+  the page.
 - An action inside a control, such as one that clears it, takes its size from the
   frame. A small action of a surface, such as the close button of a Dialog,
   states `sm`.
