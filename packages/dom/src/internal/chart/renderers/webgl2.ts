@@ -384,7 +384,10 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     } else reusedGeometryBuffer = true
     if (layer.colors !== colors) {
       if (colors === undefined) {
-        if (layer.colorBuffer !== undefined) gl.deleteBuffer(layer.colorBuffer)
+        if (layer.colorBuffer !== undefined) {
+          this.#releaseAttributes()
+          gl.deleteBuffer(layer.colorBuffer)
+        }
         layer.colorBuffer = undefined
       } else {
         const previous = layer.colors
@@ -558,8 +561,18 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     if (this.#bubbleProgram !== undefined) gl.deleteProgram(this.#bubbleProgram)
     gl.deleteBuffer(this.#quadBuffer)
   }
+  /**
+   * Call before a buffer is deleted. WebGL draws nothing at all while an enabled attribute lacks its buffer, also
+   * for a program that does not read it. Every draw enables the attributes it reads.
+   */
+  #releaseAttributes(): void {
+    const gl = this.#gl
+    const count = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number
+    for (let location = 0; location < count; location += 1) gl.disableVertexAttribArray(location)
+  }
 
   #deleteLayer(layer: RetainedLayer): void {
+    this.#releaseAttributes()
     this.#gl.deleteBuffer(layer.buffer)
     if (layer.colorBuffer !== undefined) this.#gl.deleteBuffer(layer.colorBuffer)
     if (layer.indexBuffer !== undefined) this.#gl.deleteBuffer(layer.indexBuffer)

@@ -29,6 +29,7 @@ function fixture() {
 
 function webglFixture() {
   const calls = []
+  const uploads = []
   const shaderSources = []
   let resource = 0
   const failure = { kind: null, at: 0 }
@@ -85,24 +86,48 @@ function webglFixture() {
       totals.buffers.created += 1
       return { id: ++resource }
     },
-    deleteBuffer: () => { totals.buffers.deleted += 1; calls.push(['deleteBuffer']) },
-    bindBuffer() {},
+    deleteBuffer: (buffer) => {
+      totals.buffers.deleted += 1
+      calls.push(['deleteBuffer'])
+      for (const attribute of attributes.values()) if (attribute.buffer === buffer) attribute.buffer = null
+    },
+    bindBuffer: (target, buffer) => { if (target === gl.ARRAY_BUFFER) arrayBuffer = buffer },
     bufferData: (_target, data) => {
       if (shouldFail('buffer-upload')) throw new Error('synthetic buffer upload failure')
       calls.push(['bufferData', data.byteLength])
+      uploads.push(data.slice())
     },
     bufferSubData: (_target, offset, data) => calls.push(['bufferSubData', offset, data.byteLength]),
-    viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFuncSeparate() {},
+    SCISSOR_TEST: 19,
+    viewport() {}, clearColor() {}, clear() {}, blendFuncSeparate() {},
+    enable: capability => calls.push(['enable', capability]), disable: capability => calls.push(['disable', capability]),
+    scissor: (...args) => calls.push(['scissor', ...args]),
     useProgram() {}, getUniformLocation: (_program, name) => name,
     uniform1f: (...args) => calls.push(['uniform1f', ...args]), uniform2f() {},
     uniform4f: (...args) => calls.push(['uniform4f', ...args]),
     getAttribLocation: (_program, name) => ({ aPosition: 0, aCorner: 1, aRectangle: 2, aArc: 3, aColor: 4, aStart: 5, aEnd: 6 })[name],
-    enableVertexAttribArray() {}, disableVertexAttribArray() {}, vertexAttrib4f() {},
-    vertexAttribPointer() {}, vertexAttribDivisor() {}, lineWidth: (...args) => calls.push(['lineWidth', ...args]),
-    drawArrays: (...args) => calls.push(['drawArrays', ...args]),
-    drawArraysInstanced: (...args) => calls.push(['drawArraysInstanced', ...args]),
-    drawElements: (...args) => calls.push(['drawElements', ...args]),
+    MAX_VERTEX_ATTRIBS: 20,
+    getParameter: name => name === 20 ? 16 : null,
+    enableVertexAttribArray: location => { attributeAt(location).enabled = true },
+    disableVertexAttribArray: location => { attributeAt(location).enabled = false },
+    vertexAttrib4f() {},
+    vertexAttribPointer: location => { attributeAt(location).buffer = arrayBuffer },
+    vertexAttribDivisor() {}, lineWidth: (...args) => calls.push(['lineWidth', ...args]),
+    drawArrays: (...args) => draw('drawArrays', args),
+    drawArraysInstanced: (...args) => draw('drawArraysInstanced', args),
+    drawElements: (...args) => draw('drawElements', args),
     flush: () => calls.push(['flush']),
+  }
+  let arrayBuffer = null
+  const attributes = new Map()
+  const attributeAt = (location) => {
+    if (!attributes.has(location)) attributes.set(location, { enabled: false, buffer: null })
+    return attributes.get(location)
+  }
+  // WebGL draws nothing while any enabled attribute lacks a buffer, whether or not the program reads it.
+  const draw = (name, args) => {
+    for (const [location, { enabled, buffer }] of attributes) assert.ok(!enabled || buffer !== null, `${name} with attribute ${location} enabled and no buffer`)
+    calls.push([name, ...args])
   }
   for (const method of ['bindBuffer', 'useProgram', 'uniform2f', 'getAttribLocation',
     'enableVertexAttribArray', 'disableVertexAttribArray', 'vertexAttrib4f',
@@ -123,7 +148,7 @@ function webglFixture() {
     },
     removeEventListener: (...args) => calls.push(['removeEventListener', ...args]),
   }
-  return { calls, canvas, setFailure, resourceCounts, shaderSources }
+  return { calls, canvas, setFailure, resourceCounts, shaderSources, uploads }
 }
 
 const revision = Object.freeze({ identity: 0, order: 0, value: 0, geometry: 0, aggregate: 0, style: 0, level: 0 })
