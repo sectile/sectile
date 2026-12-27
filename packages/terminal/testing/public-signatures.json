@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "46ef476090215d91d3681e7976c92fff497c28283b73c2a008eea67c6d81ec4a",
+  "fingerprint": "75b8571be7c9a988cb2d0f7441c9aa88a2d3a0489b1dc2e78948432ed2e86638",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "d748d9c722ed120b93a80345f275fe874acdc51c8881dd3154d092abbbfc3ab5"
+      "sha256": "0dc9057e3f46d13c894b53ad6d9a0276641cb700a624557ecb732cd5cb2cf53b"
     },
     {
       "path": "dist/keyboard.d.ts",

@@ -514,6 +514,7 @@ export type {
   TimeRangeFieldValueChangeHandler,
 } from './temporal/time-range-field.js'
 export type {
+  TimerAction,
   TimerCompleteHandler,
   TimerRunningChangeCause,
   TimerRunningChangeHandler,

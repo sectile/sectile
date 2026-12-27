@@ -39,7 +39,10 @@ export function checkComponentPackageModel(contract, model) {
     if (model.forbiddenImports.some((prefix) => specifier === prefix || specifier.startsWith(`${prefix}/`))) {
       issues.push(`forbidden import: ${specifier}`)
     }
-    if (specifier.includes('/src/') || specifier.includes('/internal/')) issues.push(`deep import forbidden: ${specifier}`)
+    // A declaration beside the entry belongs to the same package. The rule is about the insides of another one.
+    if (!specifier.startsWith('./') && (specifier.includes('/src/') || specifier.includes('/internal/'))) {
+      issues.push(`deep import forbidden: ${specifier}`)
+    }
   }
   return Object.freeze(issues)
 }

@@ -22,7 +22,7 @@ test('component API checker accepts an exact package model', () => {
     runtime: [...contract.runtime],
     types: [...contract.types],
     rootExports: [],
-    imports: ['./result.js'],
+    imports: ['./result.js', './internal/kernel/machine.js'],
     forbiddenImports: manifest.forbiddenImports.core,
     hasDefault: false,
     hasWildcard: false,
@@ -36,7 +36,7 @@ test('component API checker reports missing extra default deep and cross-layer e
     runtime: contract.runtime.slice(1),
     types: [...contract.types, 'MeterController'],
     rootExports: [],
-    imports: ['@sectile/terminal/meter', '@sectile/dom/src/internal/meter.js'],
+    imports: ['@sectile/terminal/meter', '@sectile/dom/src/internal/meter.js', '../../dom/dist/internal/meter.js'],
     forbiddenImports: manifest.forbiddenImports.vue,
     hasDefault: true,
     hasWildcard: true,
@@ -48,5 +48,6 @@ test('component API checker reports missing extra default deep and cross-layer e
   assert.ok(issues.includes('wildcard export is forbidden'))
   assert.ok(issues.includes('forbidden import: @sectile/terminal/meter'))
   assert.ok(issues.includes('deep import forbidden: @sectile/dom/src/internal/meter.js'))
+  assert.ok(issues.includes('deep import forbidden: ../../dom/dist/internal/meter.js'))
   assert.ok(issues.includes('root export missing: MeterRoot'))
 })
