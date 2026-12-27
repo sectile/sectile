@@ -3,11 +3,11 @@ export const orientations = ['horizontal', 'vertical'] as const
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 const thumbs = ['시작값', '끝값']
 
-const values = ref(['120', '340'])
+const values = defineModel<readonly string[]>('values', { default: () => ['120', '340'] })
 
 const { orientation = 'horizontal', rightToLeft = false } = defineProps<{ orientation?: string | null; rightToLeft?: boolean }>()
 

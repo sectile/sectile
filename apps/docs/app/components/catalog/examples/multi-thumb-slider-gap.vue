@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import Example from '../sources/multi-thumb-slider-gap.vue'
 
-const thumbs = ['최소 가격', '최대 가격']
-const values = ref(['120', '340'])
+const values = ref<readonly string[]>(['120', '340'])
 </script>
 
 <template>
-  <UIMultiThumbSlider v-model="values" :thumbs="thumbs" :min-gap="3" :get-thumb-label="thumb => thumb" label="가격 범위" min="50" max="500" step="10" />
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:values="values" />
+    <template #footer><output>가격 범위 <strong>{{ values.join(' – ') }}</strong></output></template>
+  </InternalExample>
 </template>
