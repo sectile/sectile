@@ -132,6 +132,8 @@ function draw() {
 
 A frame has the fields of a projection and says with `progress` how far it has come. Draw its `batches` in their order, whose colors you multiply by `batchOpacity` and by the `markOpacity` of each mark, and clip them to the plot. Its axis ticks may have an `opacity`. `getChartFrameDatumID`, `getChartFrameLayerID` and `getChartFrameDefinition` give the record, the layer and the definition of a mark, also while it leaves. Read what a mark means, such as its role in a waterfall, from that definition.
 
+Place names and guides from the frame as well, not from the projection, or they arrive before the marks they belong to. The names of tiles, slices, and nodes follow from the geometry of their marks in `batches`. The spokes and ticks in `radialGuides` turn with the series of a radar chart, and one that joins or leaves has an `opacity`. A slice or a treemap tile that joins opens between its neighbors, and one that leaves closes there. The `holders` of a tile batch say which tile lies around each one.
+
 A candle that changes direction closes at its open and grows on the other side of it. A bar does the same at zero, and a bar of a waterfall at the balance it starts from. While that happens, `turning` tells by index whether the mark rises at the moment. Use it for the color.
 
 Every frame of one motion writes the same typed arrays, so draw a frame before you ask for the next one. Use the projection, not a frame, for hit tests and descriptions.

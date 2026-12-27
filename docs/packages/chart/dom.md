@@ -105,7 +105,7 @@ By default, the chart leaves wheel scrolling to the page and disables drag, pinc
 
 ## Move marks to their new places
 
-By default a change of data or range shows at once. Pass a motion planner to move the marks, the axis ticks, and the hover and selection indicators there instead.
+By default a change of data or range shows at once. Pass a motion planner to move the marks, the axis ticks, the spokes of a radar with their names, and the hover and selection indicators there instead.
 
 ```ts
 import { createChartMotionPlanner } from '@sectile/chart/motion'

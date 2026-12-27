@@ -103,7 +103,7 @@ const renderer = createChartRenderer(canvas, {
 
 ## 바뀐 자리로 표시 옮기기
 
-기본값에서는 데이터나 표시 범위가 바뀌면 새 모습이 바로 나타납니다. 모션 플래너를 전달하면 데이터 표시, 축 눈금, 포인터와 선택 표시가 새 자리로 움직입니다.
+기본값에서는 데이터나 표시 범위가 바뀌면 새 모습이 바로 나타납니다. 모션 플래너를 전달하면 데이터 표시, 축 눈금, 레이더 축과 그 이름, 포인터와 선택 표시가 새 자리로 움직입니다.
 
 ```ts
 import { createChartMotionPlanner } from '@sectile/chart/motion'
