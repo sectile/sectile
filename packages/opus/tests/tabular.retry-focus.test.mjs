@@ -171,7 +171,7 @@ async function mountWatched(t, { use, create, source, header = true, nested = fa
   return {
     container, observers, headerKey, heights,
     // What the browser does when a header leaves the page or changes size: it tells the observer that watches it.
-    notify() { for (const observer of observers.filter(observer => observer.live)) observer.callback() },
+    notify() { for (const observer of observers.filter(observer => observer.live)) observer.callback([]) },
     controller: () => controller,
     live: () => observers.filter(observer => observer.live).length,
     notice: () => container.querySelector('[data-opus-tabular-status]'),

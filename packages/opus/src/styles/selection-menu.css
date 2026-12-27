@@ -947,13 +947,11 @@
   background: var(--opus-color-selected);
   color: var(--opus-color-accent);
   font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
-  transition: clip-path var(--opus-motion-standard) var(--opus-ease-out);
+
+  &[data-animated] { transition: clip-path var(--opus-motion-standard) var(--opus-ease-out); }
 }
 
-.opus-selection-thumb:not([data-active]) {
-  visibility: hidden;
-  transition: none;
-}
+.opus-selection-thumb:not([data-active]) { visibility: hidden; }
 
 .opus-selection-thumb__label {
   position: absolute;

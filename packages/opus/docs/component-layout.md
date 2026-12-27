@@ -193,6 +193,12 @@ sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does t
 opening of a sheet flush with the top or bottom of the screen, which would otherwise show
 a gap there. Such a sheet leaves without fading and gathers speed, so its move stays in view.
 
+A mark that Opus measures, such as the rule of tabs, the thumb of a segmented control or
+the height of a carousel, slides only to a new selection. When the selected part moves for
+another reason, as when a dialog shows it, the container gets narrower or a label grows,
+the mark is in its new place in the same frame. The measuring component sets
+`data-animated` for a selection, and the stylesheet has the transition on that attribute.
+
 A calendar grid that shows an earlier or later week, month, year or list of years turns its
 page: the old one slides out and the new one follows it from that side, whichever input moved
 it, while the names of the weekdays stay (`calendar-page.motion.ts`). The new page is there at

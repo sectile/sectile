@@ -20,8 +20,11 @@ export const UISelectionThumb = defineComponent({
     const layer = shallowRef<HTMLElement>()
     const layout = shallowRef<{
       clip: string
+      /** Only a new selection slides the thumb. A segment that moves for another reason takes it along at once. */
+      slides: boolean
       labels: { item: Segment; left: number; top: number; width: number; height: number }[]
     }>()
+    let placed: { value: string | undefined; clip: string; slides: boolean } | undefined
     const resize = createResizeTargets(measure)
 
     function measure() {
@@ -40,6 +43,7 @@ export const UISelectionThumb = defineComponent({
       const bounds = element.getBoundingClientRect()
       const selected = segments.find(segment => segment.dataset['opusSegment'] === value)
       if (!selected || !bounds.width || !bounds.height) {
+        placed = undefined
         layout.value = undefined
         return
       }
@@ -63,8 +67,12 @@ export const UISelectionThumb = defineComponent({
       const active = position(selected)
       const byValue = new Map(items.map(item => [item.value, item]))
       const insets = [active.top, width - active.left - active.width, height - active.top - active.height, active.left]
+      const clip = `inset(${insets.map(inset => `${Math.max(0, inset)}px`).join(' ')} round var(--opus-inset-radius))`
+      const slides = placed !== undefined && (placed.clip === clip ? placed.slides : placed.value !== value)
+      placed = { value, clip, slides }
       layout.value = {
-        clip: `inset(${insets.map(inset => `${Math.max(0, inset)}px`).join(' ')} round var(--opus-inset-radius))`,
+        clip,
+        slides,
         labels: segments.flatMap((segment, index) => {
           const item = byValue.get(segment.dataset['opusSegment'] ?? '')
           const label = labels[index]
@@ -82,6 +90,7 @@ export const UISelectionThumb = defineComponent({
       'aria-hidden': 'true',
       inert: true,
       'data-active': layout.value ? '' : undefined,
+      'data-animated': layout.value?.slides || undefined,
       style: { clipPath: layout.value?.clip },
     }, layout.value?.labels.map(({ item, left, top, width, height }) => h('span', {
       key: item.value,

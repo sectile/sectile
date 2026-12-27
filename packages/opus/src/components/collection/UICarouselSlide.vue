@@ -34,7 +34,8 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 
 [data-opus-carousel-fit] {
   block-size: var(--opus-carousel-block-size, auto);
-  transition: block-size var(--opus-motion-standard) var(--opus-ease-out);
+
+  &[data-animated] { transition: block-size var(--opus-motion-standard) var(--opus-ease-out); }
 
   > [data-part="track"] > [data-part="slide"] {
     align-self: start;

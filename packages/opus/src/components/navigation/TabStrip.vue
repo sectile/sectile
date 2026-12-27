@@ -98,6 +98,11 @@ function tabList() {
   return viewport.value?.querySelector<HTMLElement>('[data-part="list"]') ?? null
 }
 
+/** What flows and wraps in a list: its tabs, or the items that hold a tab with content beside it (a close button). */
+function flowItems(list: HTMLElement) {
+  return Array.from(list.querySelectorAll<HTMLElement>(':scope > [role="tab"], :scope > .opus-tabs__item'))
+}
+
 /**
  * Wrapped tabs form rows. The row holding the selected tab goes last, next to the panel, and each row keeps its tabs:
  * the rows are measured in their natural order, then `order` and a forced break after every row but the last hold them.
@@ -105,8 +110,7 @@ function tabList() {
 function arrange() {
   const list = tabList()
   if (!list) return
-  // A tab with content beside it (a close button) sits in an item, and the item is what flows and wraps.
-  const tabs = Array.from(list.querySelectorAll<HTMLElement>(':scope > [role="tab"], :scope > .opus-tabs__item'))
+  const tabs = flowItems(list)
   const breakAfter = (tab: HTMLElement) => {
     const next = tab.nextElementSibling
     return next instanceof HTMLElement && next.classList.contains('opus-tabs__break') ? next : null
@@ -152,10 +156,22 @@ function arrange() {
  * Until it is measured, the selected tab draws its own underline.
  */
 const mark = shallowRef<{ left: number; top: number; width: number; height: number } | null>(null)
+// Only a new selection slides the rule. When its tab moves for another reason, the rule is at the new place at once.
 const animated = ref(false)
-const resize = createResizeTargets(place)
+const resize = createResizeTargets(() => {
+  // The first rows are there with the strip. Later ones, as after a label that grows, change the height the observer
+  // has just told, so they wait for the next frame.
+  if (wraps.value && mark.value) arranging ??= requestAnimationFrame(() => {
+    arranging = undefined
+    arrange()
+    place(false)
+  })
+  else arrange()
+  place(false)
+})
+let arranging: number | undefined
 
-function place() {
+function place(slides: boolean) {
   const list = tabList()
   const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
   // The rule spans the whole item, so content beside the tab (a close button) sits over the rule too.
@@ -165,26 +181,30 @@ function place() {
     resize.disconnect()
     return
   }
-  resize.setTargets([viewport.value, list, selected])
+  // A tab that changes its size moves the ones after it, which keep theirs.
+  resize.setTargets([viewport.value, list, ...flowItems(list)])
+  // Closed overlays keep a strip without a layout. Its rule has no place until the strip shows again.
+  if (!selected.offsetWidth) {
+    mark.value = null
+    return
+  }
   // The rule runs along the selected tab's edge toward the panel: its bottom in a horizontal strip, its end in a vertical one.
   const next = vertical.value
     ? { left: 0, top: selected.offsetTop, width: 0, height: selected.offsetHeight }
     : { left: selected.offsetLeft, top: selected.offsetTop + selected.offsetHeight, width: selected.offsetWidth, height: 0 }
   const current = mark.value
-  if (!current || current.left !== next.left || current.top !== next.top || current.width !== next.width || current.height !== next.height) mark.value = next
+  if (current && current.left === next.left && current.top === next.top && current.width === next.width && current.height === next.height) return
+  animated.value = slides && current !== null
+  mark.value = next
 }
 
 function update() {
   reveal()
   arrange()
-  place()
+  place(true)
 }
 
-onMounted(() => {
-  update()
-  // The first placement must not slide in from nowhere.
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { animated.value = true })
-})
+onMounted(update)
 watch(() => props.active, update, { flush: 'post' })
 
 /*
@@ -236,13 +256,14 @@ function onFocusOut(event: FocusEvent) {
 
 onBeforeUnmount(() => {
   resize.disconnect()
+  if (arranging !== undefined) cancelAnimationFrame(arranging)
   stopWatching()
 })
 
 // Distribution and a new order move the tabs without resizing them, so no size observer would notice either.
-watch([() => props.orientation, () => props.overflow, () => props.distribute, () => props.order, () => area.state.value.width], () => {
+watch([() => props.orientation, () => props.overflow, () => props.distribute, () => props.order], () => {
   arrange()
-  place()
+  place(false)
 }, { flush: 'post' })
 </script>
 

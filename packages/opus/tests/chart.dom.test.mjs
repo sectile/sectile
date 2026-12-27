@@ -155,9 +155,12 @@ test('a histogram shows every value whatever the width of its bins', async t => 
 })
 
 test('the legend of a heatmap shows the values of the data', async t => {
-  const { container, set } = await mount(t, HeatmapChart, {
-    data: [{ id: 1, x: 'a', y: 'r', value: 4.2 }, { id: 2, x: 'b', y: 'r', value: 0.1 }, { id: 3, x: 'c', y: 'r', value: 1_234_567.89 }],
-  })
+  const data = [{ id: 1, x: 'a', y: 'r', value: 4.2 }, { id: 2, x: 'b', y: 'r', value: 0.1 }, { id: 3, x: 'c', y: 'r', value: 1_234_567.89 }]
+  // Nothing is drawn on the server or in a closed dialog, and the legend has the values already.
+  const { renderToString } = await import('vue/server-renderer')
+  const [legend] = (await renderToString(h(HeatmapChart, { label: 'Chart', data }))).match(/<div class="opus-chart-scale-legend".*?<\/div>/su)
+  assert.deepEqual([...legend.matchAll(/<span>([\d.,]+)<\/span>/gu)].map(([, end]) => end), ['0.1', '1,234,567.89'])
+  const { container, set } = await mount(t, HeatmapChart, { data })
   const ends = () => Array.from(container.querySelectorAll('.opus-chart-scale-legend > span:not([aria-hidden])')).slice(1).map(end => end.textContent)
   assert.deepEqual(ends(), ['0.1', '1,234,567.89'])
   // Reduced cells are drawn with single precision, whose stray digits stay out of the legend.

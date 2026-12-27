@@ -106,7 +106,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :where([data-opus-virtual-layout-motion]) :where([data-virtual-layout][data-part="item"]) {
+  /* Only a change of the list slides its items. An item that appears, or that a measured size moves while the reader
+     scrolls, is in its place at once. */
+  :where([data-opus-virtual-layout-motion]) :where([data-virtual-rearranged] [data-virtual-layout][data-part="item"]) {
     transition: transform var(--opus-motion-standard) var(--opus-ease-out);
   }
 

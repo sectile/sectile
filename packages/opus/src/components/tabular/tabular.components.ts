@@ -262,11 +262,13 @@ function headerOf(element: Element): Element | null {
  * stylesheet's one-row offset applies until the body renders again.
  */
 function followHeader(element: HTMLElement, header: Element, lost: () => void): () => void {
-  const write = () => element.style.setProperty('--opus-tabular-notice-top', `${header.getBoundingClientRect().height}px`)
+  // The entry tells the size in the layout. The one on the screen is smaller while a dialog around the table opens.
+  const write = (entry?: ResizeObserverEntry) => element.style.setProperty('--opus-tabular-notice-top',
+    `${entry?.borderBoxSize?.[0]?.blockSize ?? header.getBoundingClientRect().height}px`)
   write()
   const stop = () => element.style.removeProperty('--opus-tabular-notice-top')
   if (typeof ResizeObserver === 'undefined') return stop
-  const observer = new ResizeObserver(() => { if (header.isConnected) write(); else lost() })
+  const observer = new ResizeObserver(([entry]) => { if (header.isConnected) write(entry); else lost() })
   observer.observe(header)
   return () => { observer.disconnect(); stop() }
 }

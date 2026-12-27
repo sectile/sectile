@@ -35,8 +35,18 @@ const { rows, datumLabel } = useChartRows(props, row => {
 const orderedRows = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }))
 const values = computed(() => new Map<ChartID, number>(rows.value.map(row => [row.id, row.value])))
 const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>()
+/** What the legend tells while nothing is drawn, as on the server or in a closed dialog. Reduced cells have no value then. */
+const undrawn = computed(() => {
+  let minimum = Infinity
+  let maximum = -Infinity
+  if (!props.reduction) for (const { value } of rows.value) {
+    minimum = Math.min(minimum, value)
+    maximum = Math.max(maximum, value)
+  }
+  return minimum === Infinity ? { minimum: 0, maximum: 0 } : { minimum, maximum }
+})
 function range(projection: ChartProjection | null) {
-  if (!projection) return { minimum: 0, maximum: 0 }
+  if (!projection?.batches.some(batch => batch.type === 'cell' && batch.identityIndices.length)) return undrawn.value
   const cached = ranges.get(projection)
   if (cached) return cached
   let minimum = Infinity
@@ -52,7 +62,7 @@ function range(projection: ChartProjection | null) {
       maximum = Math.max(maximum, value)
     }
   }
-  const result = minimum === Infinity ? { minimum: 0, maximum: 0 } : { minimum, maximum }
+  const result = { minimum, maximum }
   ranges.set(projection, result)
   return result
 }

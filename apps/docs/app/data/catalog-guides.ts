@@ -2893,7 +2893,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'Grid estimate-item-size': partApiNote('VirtualGrid', 'estimate-item-size', { description: '각 항목의 높이를 추정하는 함수입니다.', example: 'virtual-grid-row-heights' }),
       'Grid defer-initial-layout': partApiNote('VirtualGrid', 'defer-initial-layout', '마운트 후 첫 배치를 계산합니다. 크기 정책에 필요한 측정용 항목은 먼저 렌더링할 수 있습니다.'),
       'Grid scrollToID()': partApiNote('VirtualGrid', 'scrollToID()', { description: '항목의 현재 행과 열 위치를 계산해 스크롤합니다.', example: 'virtual-grid-jump' }),
-      'data-opus-virtual-layout-motion': guideTopic({ description: '같은 항목이 열이나 위치를 바꿀 때 배치 전환을 적용합니다.', example: 'virtual-grid-responsive' }),
+      'data-opus-virtual-layout-motion': guideTopic({ description: '같은 항목이 열이나 위치를 바꿀 때 배치 전환을 적용합니다. 항목이 처음 나타날 때와 스크롤하는 동안에는 바로 제자리에 놓입니다.', example: 'virtual-grid-responsive' }),
       'data-opus-virtual-current': guideTopic({ description: '`item-attributes`에서 이 속성을 반환한 항목을 테두리와 배경으로 강조합니다. 보이는 모양만 바꾸므로 선택 상태는 항목 안의 토글 버튼처럼 컨트롤의 상태로 함께 알립니다.', example: 'virtual-grid-selection' }),
       'Grid #item': partApiNote('VirtualGrid', '#item', { description: '항목 값과 행 및 열 위치를 받습니다.', example: 'virtual-grid-basic' }),
       'Masonry initial-viewport': partApiNote('VirtualMasonry', 'initial-viewport', { description: '실제 측정 전에 사용할 영역입니다. 열 간격을 담을 폭이 충분해지면 첫 배치를 계산합니다.', example: 'virtual-masonry-basic' }),
