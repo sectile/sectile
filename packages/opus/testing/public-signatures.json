@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "0045c0b5465f1a73cad4484c49b03f515038f1999a5a76fd9d801ff074d05572",
+  "fingerprint": "61437eea33eee3e057765ef504da7b63817e1b7ddcf4c9e7a4b375d8ebe53bf2",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -695,7 +695,7 @@
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
-      "sha256": "254c3af610b46cc31e2bec8293e595fd1d3da269f54c79bf351c511ed055f89a"
+      "sha256": "16b9b2d6733cad56cc169e6cbf952aac2dfeb8c9d31d18c1449e07e79e0571b2"
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
@@ -715,7 +715,7 @@
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "c26bc231f171ddd332ee469a9802a764907875f004eb9397d63cd501cbf80c68"
+      "sha256": "0ab05753f53c47d7c84366ad20f83b18ce168c6d5ba820aed696161a33d0b52e"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
-      "sha256": "c50fd0a75728fa577fb309cb795441182359a13887f0cf715d7dc4dfe87a5b6a"
+      "sha256": "ecc7cdd1ec413a3352f2cd0339e7faf50385b455035a85e0120e7fc34b881082"
     },
     {
       "path": "dist/components/navigation/anchor.d.ts",
@@ -739,7 +739,7 @@
     },
     {
       "path": "dist/components/navigation/navigation-menu.d.ts",
-      "sha256": "20526c47c17d2e62cb7302505081ca88270ebe8c35cd38370883dff99ca113bf"
+      "sha256": "0309e6ab275fe2f9417655dd55033c58bad2e12dc14d604b153f01e0c9c6279f"
     },
     {
       "path": "dist/components/navigation/navigation.messages.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/components/navigation/pagination.parts.d.ts",
-      "sha256": "5de6218e912ea8aebaf4f118e1331434df21d2ea5c6d5f3d3e97310297a2d7fd"
+      "sha256": "245569894cf043f5ff35bdb46f088ee8c6862dd9f705c85a528d7e298f26a7e9"
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
@@ -1527,7 +1527,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "5ef00063c7b8213a4b9c198c0e3a2b9ff2fd1354a4e2d230d2fd45566855f063"
+      "sha256": "c806e80a6ef49a4d2e18a5e83d441ed63c6154bc85dc9347773faf31726cfc5f"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",

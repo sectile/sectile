@@ -2,13 +2,13 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 774; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 52 |
+| bounded-small | 53 |
 | migration-required | 139 |
 | result-proportional | 285 |
 | reuse | 297 |
@@ -21,7 +21,7 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 100 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 18 |
-| raw-full-domain-scan | 529 |
+| raw-full-domain-scan | 530 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 20 |
 
@@ -97,7 +97,7 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:66` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/cascade-select.composition.ts:48` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:56` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:90` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:92` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
