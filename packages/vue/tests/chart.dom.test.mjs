@@ -27,6 +27,7 @@ browserWindow.HTMLElement.prototype.getBoundingClientRect = () => ({
 const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { createChartController } = await import('@sectile/chart/controller')
+const { createChartMotionPlanner } = await import('@sectile/chart/motion')
 const {
   ChartAxisView,
   ChartCartesian,
@@ -543,6 +544,34 @@ test('ChartRoot surfaces later DOM projection failures through its existing onEr
 
   app.unmount()
   host.remove()
+})
+
+test('ChartRoot moves its marks with the motion planner of its DOM options', async (t) => {
+  const data = shallowRef([{ id: 1, x: 0, y: 1 }, { id: 2, x: 10, y: 2 }])
+  const frames = []
+  const host = document.createElement('div')
+  document.body.append(host)
+  const dom = { renderer: mockRenderer(frames), motion: createChartMotionPlanner({ duration: 200 }) }
+  const app = createApp({ render: () => h(ChartRoot, { dom }, () => [
+    h(ChartCartesian, null, () => [
+      h(ChartXAxis, { id: 'x', scale: 'linear' }),
+      h(ChartYAxis, { id: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } }),
+      h(ChartScatter, { id: 'series', data: data.value, xAxis: 'x', yAxis: 'y' }),
+    ]),
+    h(ChartPlot, null, () => h(ChartRenderer)),
+  ]) })
+  t.after(() => { app.unmount(); host.remove() })
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.equal(frames.length, 1)
+  data.value = [{ id: 1, x: 0, y: 8 }, { id: 2, x: 10, y: 9 }]
+  await nextTick(); await nextTick()
+  const deadline = Date.now() + 2_000
+  while ((frames.length < 2 || frames.at(-1).progress !== undefined) && Date.now() < deadline) {
+    await new Promise(resolve => browserWindow.requestAnimationFrame(resolve))
+  }
+  assert.ok(frames[1].progress < 1, 'the marks pass between the two projections')
+  assert.equal(frames.at(-1).progress, undefined)
 })
 
 test('granular provider selectors publish only their selected changes and release on unmount', async () => {

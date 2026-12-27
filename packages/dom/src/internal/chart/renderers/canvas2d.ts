@@ -2,13 +2,14 @@ import type { ChartAxisLayout } from '@sectile/chart/layout'
 import type { Result } from '@sectile/core/result'
 import { invalidRenderer } from '../chart.result.js'
 import { normalizeRenderStyle } from '../chart.style.js'
-import { chartPaintBatches, polygonPaint } from './batches.js'
+import { chartPaintBatches, movingClip, polygonPaint, polygonRuns } from './batches.js'
 import type {
   ChartDataBatch,
   ChartDataGeometry,
   ChartProjection,
   ChartProjectionBatch,
 } from '@sectile/chart/projection'
+import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/motion'
 import type {
   ChartRenderer,
   ChartRenderStyle,
@@ -40,7 +41,7 @@ export class Canvas2DChartRenderer implements ChartRenderer {
     return { ok: true, value: changed }
   }
 
-  public render(projection: ChartProjection, batches?: readonly ChartProjectionBatch[]): void {
+  public render(projection: ChartFrame, batches?: readonly ChartProjectionBatch[]): void {
     if (!this.#active) return
     const context = this.#context
     const ratio = projection.viewport.devicePixelRatio ?? 1
@@ -49,17 +50,28 @@ export class Canvas2DChartRenderer implements ChartRenderer {
     context.fillStyle = rgba(this.#style.color)
     context.strokeStyle = context.fillStyle
     context.lineWidth = this.#style.lineWidth
-    const ordered = chartPaintBatches(projection, batches)
+    const ordered = chartPaintBatches(projection, batches, this.#style.color)
     const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? [])
+    const clip = movingClip(projection, this.#style)
     let uploadedBytes = 0
-    for (const entry of ordered) {
-      if (entry.kind === 'data') {
-        uploadedBytes += dataBatchBytes(entry.batch)
-        drawDataBatch(context, entry.batch, axes, projection, this.#style)
-      } else {
-        uploadedBytes += batchBytes(entry.batch)
-        drawScreenBatch(context, entry.batch, this.#style.pointRadius, this.#style.color)
+    if (clip !== undefined) context.save()
+    try {
+      if (clip !== undefined) {
+        context.beginPath()
+        context.rect(clip.x, clip.y, clip.width, clip.height)
+        context.clip()
       }
+      for (const entry of ordered) {
+        if (entry.kind === 'data') {
+          uploadedBytes += dataBatchBytes(entry.batch)
+          drawDataBatch(context, entry.batch, axes, projection, this.#style)
+        } else {
+          uploadedBytes += batchBytes(entry.batch)
+          drawScreenBatch(context, entry.batch, this.#style.pointRadius, this.#style.color)
+        }
+      }
+    } finally {
+      if (clip !== undefined) context.restore()
     }
     this.#diagnostics = Object.freeze({ mode: 'canvas2d', uploadedBytes, drawCalls: ordered.length, liveResources: 1 })
   }
@@ -161,7 +173,7 @@ function drawDataArcs(
 
 function drawScreenBatch(
   context: CanvasRenderingContext2D,
-  batch: ChartProjectionBatch,
+  batch: ChartFrameBatch,
   pointRadius: number,
   fallback: readonly number[],
 ): void {
@@ -214,18 +226,20 @@ function drawScreenBatch(
       context.stroke()
     }
   } else if (batch.type === 'polygon') {
-    context.fillStyle = rgba(polygonPaint(batch, fallback))
-    context.beginPath()
-    for (let index = 0; index < batch.triangles.length; index += 3) {
-      const first = (batch.triangles[index] as number) * 2
-      const second = (batch.triangles[index + 1] as number) * 2
-      const third = (batch.triangles[index + 2] as number) * 2
-      context.moveTo(batch.positions[first] as number, batch.positions[first + 1] as number)
-      context.lineTo(batch.positions[second] as number, batch.positions[second + 1] as number)
-      context.lineTo(batch.positions[third] as number, batch.positions[third + 1] as number)
-      context.closePath()
+    for (const run of polygonRuns(batch)) {
+      context.fillStyle = rgba(polygonPaint(batch, fallback, run.opacity))
+      context.beginPath()
+      for (let index = run.start * 3; index < run.end * 3; index += 3) {
+        const first = (batch.triangles[index] as number) * 2
+        const second = (batch.triangles[index + 1] as number) * 2
+        const third = (batch.triangles[index + 2] as number) * 2
+        context.moveTo(batch.positions[first] as number, batch.positions[first + 1] as number)
+        context.lineTo(batch.positions[second] as number, batch.positions[second + 1] as number)
+        context.lineTo(batch.positions[third] as number, batch.positions[third + 1] as number)
+        context.closePath()
+      }
+      context.fill()
     }
-    context.fill()
   } else if (batch.type === 'rectangle') {
     drawScreenRectangles(context, batch.rectangles, 4, batch.colors, fallback)
   } else if (batch.type === 'cell') {
@@ -289,7 +303,8 @@ function batchBytes(batch: ChartProjectionBatch): number {
   const colors = batch.colors?.byteLength ?? 0
   if (batch.type === 'point') return batch.positions.byteLength + (batch.radii?.byteLength ?? 0) + colors
   if (batch.type === 'polyline') return batch.positions.byteLength + batch.offsets.byteLength + colors
-    + (batch.draw === undefined ? 0 : batch.draw.segments.byteLength + batch.draw.endpoints.byteLength + (batch.draw.colors?.byteLength ?? 0))
+    + (batch.draw === undefined ? 0 : batch.draw.segments.byteLength + batch.draw.endpoints.byteLength
+      + (batch.draw.colors?.byteLength ?? 0) + (batch.draw.roles?.byteLength ?? 0))
   if (batch.type === 'rectangle') return batch.rectangles.byteLength + colors
   if (batch.type === 'cell') return batch.cells.byteLength + colors
   if (batch.type === 'polygon') return batch.positions.byteLength + batch.triangles.byteLength + colors

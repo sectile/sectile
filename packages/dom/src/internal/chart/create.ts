@@ -91,6 +91,7 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
     if (!navigation.ok) return navigation
     const overlay = normalizeOverlay(options.overlay)
     if (!overlay.ok) return overlay
+    if (options.motion !== undefined && typeof options.motion !== 'function') return invalidRenderer('DOM Chart motion must be a motion planner.')
     const rendererResult = borrowedRenderer
       ? { ok: true as const, value: options.renderer as ChartRenderer }
       : tryCreateChartRenderer(options.canvas, { mode: options.renderer ?? 'auto',

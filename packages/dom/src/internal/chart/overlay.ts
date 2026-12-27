@@ -1,6 +1,7 @@
 import type { StableID } from '@sectile/core'
 import type { ChartState } from '@sectile/chart/interaction'
-import { chartTickPrecision, type ChartAxisLayout, type ChartPlotLayout, type ChartTickPrecision } from '@sectile/chart/layout'
+import { chartTickPrecision, type ChartAxisLayout, type ChartTickPrecision } from '@sectile/chart/layout'
+import type { ChartFrame, ChartFrameAxisLayout, ChartFramePlotLayout, ChartFrameTick } from '@sectile/chart/motion'
 import { getChartDataBatch, type ChartProjection, type ChartRadialGuideLayout } from '@sectile/chart/projection'
 import type { DOMChartOverlayOptions } from './chart.contracts.js'
 
@@ -30,8 +31,8 @@ export class ChartOverlay<ID extends StableID> {
   #placement: OverlayPlacement | undefined
   #width = 0
   #height = 0
-  #gridLayout: ChartPlotLayout<ID> | undefined
-  #axesLayout: ChartPlotLayout<ID> | undefined
+  #gridLayout: ChartFramePlotLayout | undefined
+  #axesLayout: ChartFramePlotLayout | undefined
   #radialGrid: ChartRadialGuideLayout<ID> | undefined
   #radialAxes: ChartRadialGuideLayout<ID> | undefined
   #legend: readonly LegendItem[] = []
@@ -73,10 +74,10 @@ export class ChartOverlay<ID extends StableID> {
     this.#placement = placement
   }
 
-  public render(projection: ChartProjection<ID>, state: ChartState<ID>, placement: OverlayPlacement): void {
+  /** Draws what belongs to a projection where the marks and ticks of `frame` are, which may still be on their way. */
+  public render(projection: ChartProjection<ID>, state: ChartState<ID>, frame: ChartFrame = projection): void {
     if (!this.#active) return
     const { width, height } = projection.viewport
-    this.synchronizeViewport(placement)
     if (this.#width !== width || this.#height !== height) {
       this.#svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
       if (this.#width !== width) this.#svg.setAttribute('width', String(width))
@@ -84,17 +85,18 @@ export class ChartOverlay<ID extends StableID> {
       this.#width = width
       this.#height = height
     }
-    const { layout, radialGuides } = projection
+    const { radialGuides } = projection
+    const { layout } = frame
     if (this.#owners.grid === 'dom') {
       if (!sameGuideLayout(this.#gridLayout, layout, false) || !sameRadialGuideLayout(this.#radialGrid, radialGuides, false)) {
-        this.#replaceGroup('grid', this.#buildGuides(layout, radialGuides, 'grid'))
+        this.#replaceGroup('grid', this.#buildGuides(projection, layout, 'grid'))
       }
       this.#gridLayout = layout
       this.#radialGrid = radialGuides
     }
     if (this.#owners.axes === 'dom') {
       if (!sameGuideLayout(this.#axesLayout, layout, true) || !sameRadialGuideLayout(this.#radialAxes, radialGuides, true)) {
-        this.#replaceGroup('axes', this.#buildGuides(layout, radialGuides, 'axes'))
+        this.#replaceGroup('axes', this.#buildGuides(projection, layout, 'axes'))
       }
       this.#axesLayout = layout
       this.#radialAxes = radialGuides
@@ -107,7 +109,7 @@ export class ChartOverlay<ID extends StableID> {
         this.#legendWidth = width
       }
     }
-    this.#markerIndex.update(projection)
+    this.#markerIndex.update(frame)
     const markers = interactionMarks(projection, state, this.#markerIndex)
     if (!sameTuples(this.#markers, markers)) {
       const document = this.#root.ownerDocument
@@ -118,14 +120,15 @@ export class ChartOverlay<ID extends StableID> {
     }
   }
 
-  #buildGuides(layout: ChartPlotLayout<ID> | undefined, radial: ChartRadialGuideLayout<ID> | undefined,
-    name: 'grid' | 'axes',
-  ): DocumentFragment | null {
+  #buildGuides(projection: ChartProjection<ID>, layout: ChartFramePlotLayout | undefined, name: 'grid' | 'axes'): DocumentFragment | null {
+    const { radialGuides: radial } = projection
     if (radial === undefined && layout === undefined) return null
     const document = this.#root.ownerDocument
     const fragment = document.createDocumentFragment()
     if (radial !== undefined) appendRadialGuides(document, fragment, name, radial)
-    else if (layout !== undefined) for (const axis of layout.axes) appendAxis(document, fragment, name, axis, layout.plot)
+    else if (layout !== undefined) layout.axes.forEach((axis, index) => {
+      appendAxis(document, fragment, name, { axis, rest: projection.layout?.axes[index]?.ticks ?? axis.ticks, plot: layout.plot })
+    })
     return fragment
   }
 
@@ -165,16 +168,20 @@ export class ChartOverlay<ID extends StableID> {
 type Location = readonly [batch: number, index: number]
 
 class MarkerIndex<ID extends StableID> {
-  #projection: ChartProjection<ID> | null = null
+  #projection: ChartFrame | null = null
   #locations: Map<ID, Location[]> | null = null
 
-  public update(projection: ChartProjection<ID>): void {
+  /** The frame the locations point into. */
+  public get frame(): ChartFrame | null { return this.#projection }
+
+  public update(projection: ChartFrame): void {
     const previous = this.#projection
     if (previous === projection) return
     if (previous?.identities !== projection.identities || previous.batches.length !== projection.batches.length
       || !previous.batches.every((batch, index) => {
         const next = projection.batches[index]
         return batch.identityIndices === next?.identityIndices && batch.representatives === next.representatives
+          && (batch.departing === undefined) === (next.departing === undefined)
           && (batch.type !== 'polygon' || (next.type === 'polygon' && batch.hit === next.hit && batch.otherIdentityIndices === next.otherIdentityIndices))
       })) this.#locations = null
     this.#projection = projection
@@ -185,11 +192,14 @@ class MarkerIndex<ID extends StableID> {
       const locations = new Map<ID, Location[]>()
       const projection = this.#projection
       projection?.batches.forEach((batch, batchIndex) => {
-        if (batch.type === 'polygon' && batch.hit === 'radial') return
+        // A mark that leaves is no longer a datum a person can point at.
+        if (batch.departing !== undefined || (batch.type === 'polygon' && batch.hit === 'radial')) return
+        const identities = projection.identities as readonly ID[]
         for (let index = 0; index < batch.identityIndices.length; index += 1) {
-          const representative = batch.representatives?.[index]
-          const datum = representative?.kind === 'datum' ? representative.id as ID
-            : projection.identities[batch.identityIndices[index] as number]
+          const identity = batch.identityIndices[index] as number
+          // A line that slides with its axis keeps points of its past in front, out of step with its representatives.
+          const representative = projection.progress === undefined ? batch.representatives?.[index] : undefined
+          const datum = representative?.kind === 'datum' ? representative.id as ID : identities[identity]
           if (datum === undefined) continue
           const location: Location = [batchIndex, index]
           const add = (id: ID): void => {
@@ -199,7 +209,7 @@ class MarkerIndex<ID extends StableID> {
           }
           add(datum)
           if (batch.type === 'polygon' && batch.otherIdentityIndices !== undefined) {
-            const other = projection.identities[batch.otherIdentityIndices[index] as number]
+            const other = identities[batch.otherIdentityIndices[index] as number]
             if (other !== undefined && other !== datum) add(other)
           }
         }
@@ -256,9 +266,10 @@ function interactionMarks<ID extends StableID>(
   if (state.cursor !== null && state.cursor !== state.activeDatum && !selected.has(state.cursor)) add(state.cursor, 'cursor')
   candidates.sort(([a], [b]) => a[0] - b[0] || a[1] - b[1])
   const limit = marks.length + MAXIMUM_INTERACTION_MARKS
+  const frame: ChartFrame = index.frame ?? projection
   for (const [[batchIndex, primitive], kind] of candidates) {
-    const batch = projection.batches[batchIndex] as ChartProjection['batches'][number]
-    const colors = batch.colors ?? getChartDataBatch(projection, batch)?.colors
+    const batch = frame.batches[batchIndex] as ChartProjection['batches'][number]
+    const colors = batch.colors ?? (frame.progress === undefined ? getChartDataBatch(projection, batch)?.colors : undefined)
     const mark = interactionMarker(batch, primitive, kind, colors)
     if (mark !== null) marks.push(mark)
     if (marks.length >= limit) break
@@ -394,7 +405,7 @@ function interactionRect(document: Document, x: number, y: number, width: number
   return rect
 }
 
-function sameGuideLayout(previous: ChartPlotLayout | undefined, next: ChartPlotLayout | undefined, labels: boolean): boolean {
+function sameGuideLayout(previous: ChartFramePlotLayout | undefined, next: ChartFramePlotLayout | undefined, labels: boolean): boolean {
   if (previous === next) return true
   if (previous === undefined || next === undefined || previous.axes.length !== next.axes.length) return false
   const { plot: a } = previous
@@ -409,7 +420,8 @@ function sameGuideLayout(previous: ChartPlotLayout | undefined, next: ChartPlotL
     const otherTicks = sampledTicks(other.ticks, MAXIMUM_OVERLAY_TICKS)
     return ticks.length === otherTicks.length && ticks.every((tick, index) => {
       const candidate = otherTicks[index]
-      return candidate !== undefined && tick.position === candidate.position && (!labels || tick.value === candidate.value)
+      return candidate !== undefined && tick.position === candidate.position && (tick.opacity ?? 1) === (candidate.opacity ?? 1)
+        && (!labels || tick.value === candidate.value)
     })
   })
 }
@@ -460,8 +472,12 @@ function appendAxis(
   document: Document,
   fragment: DocumentFragment,
   name: 'grid' | 'axes',
-  axis: ChartAxisLayout,
-  plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  { axis, rest, plot }: {
+    readonly axis: ChartFrameAxisLayout
+    /** The ticks the axis comes to rest with. */
+    readonly rest: readonly ChartFrameTick[]
+    readonly plot: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+  },
 ): void {
   const horizontal = axis.axis.orientation === 'x'
   const right = axis.axis.side === 'right'
@@ -472,17 +488,26 @@ function appendAxis(
       horizontal ? plot.x + plot.width : edge, plot.y + plot.height, 'axis-baseline'))
   }
   const ticks = sampledTicks(axis.ticks, MAXIMUM_OVERLAY_TICKS)
-  const precision = name === 'axes' ? chartTickPrecision(axis, ticks) : null
-  for (let tickIndex = 0; tickIndex < ticks.length; tickIndex += 1) {
-    const tick = ticks[tickIndex]
-    if (tick === undefined) continue
-    const position = tick.position
+  const precision = name === 'grid' ? null : axis.precision === undefined ? chartTickPrecision(axis, ticks) : axis.precision
+  const restTicks = axis.ticks === rest ? ticks : sampledTicks(rest, MAXIMUM_OVERLAY_TICKS)
+  const first = restTicks[0]?.value
+  const last = restTicks[restTicks.length - 1]?.value
+  const start = horizontal ? plot.x : plot.y
+  const end = start + (horizontal ? plot.width : plot.height)
+  for (const tick of ticks) {
+    const { position, opacity } = tick
+    // A tick on its way can still lie beyond the plot, or not have appeared yet.
+    if (opacity !== undefined && (opacity <= 0 || position < start - 0.5 || position > end + 0.5)) continue
+    const append = (element: SVGElement): void => {
+      if (opacity !== undefined && opacity < 1) element.setAttribute('opacity', String(opacity))
+      fragment.append(element)
+    }
     if (name === 'grid') {
-      fragment.append(svgLine(document, horizontal ? position : plot.x, horizontal ? plot.y : position,
+      append(svgLine(document, horizontal ? position : plot.x, horizontal ? plot.y : position,
         horizontal ? position : plot.x + plot.width, horizontal ? plot.y + plot.height : position, 'grid-line'))
       continue
     }
-    fragment.append(svgLine(document,
+    append(svgLine(document,
       horizontal ? position : edge + direction * 4,
       horizontal ? plot.y + plot.height : position,
       horizontal ? position : edge,
@@ -493,9 +518,9 @@ function appendAxis(
     value.setAttribute('x', String(horizontal ? position : edge + direction * 8))
     value.setAttribute('y', String(horizontal ? plot.y + plot.height + 16 : position + 4))
     value.setAttribute('text-anchor', horizontal
-      ? tickIndex === 0 ? 'start' : tickIndex === ticks.length - 1 ? 'end' : 'middle'
+      ? tick.value === first ? 'start' : tick.value === last ? 'end' : 'middle'
       : right ? 'start' : 'end')
-    fragment.append(value)
+    append(value)
   }
   if (name === 'grid') return
   const labelText = axisLabel(axis)
@@ -569,13 +594,11 @@ function sameTuples<T extends readonly unknown[]>(previous: readonly T[], next: 
   })
 }
 
-function sampledTicks(ticks: readonly unknown[], maximum: number): readonly { readonly value: number | string; readonly position: number }[] {
-  if (ticks.length <= maximum) return ticks as readonly { readonly value: number | string; readonly position: number }[]
+function sampledTicks(ticks: readonly ChartFrameTick[], maximum: number): readonly ChartFrameTick[] {
+  if (ticks.length <= maximum) return ticks
   const step = Math.ceil(ticks.length / maximum)
-  const output: { readonly value: number | string; readonly position: number }[] = []
-  for (let index = 0; index < ticks.length && output.length < maximum; index += step) {
-    output.push(ticks[index] as { readonly value: number | string; readonly position: number })
-  }
+  const output: ChartFrameTick[] = []
+  for (let index = 0; index < ticks.length && output.length < maximum; index += step) output.push(ticks[index] as ChartFrameTick)
   return output
 }
 

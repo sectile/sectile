@@ -1,11 +1,13 @@
 import {
+  createChartRenderer,
   createDOMChart,
   normalizeDOMChartNavigation,
   tryCreateDOMChart,
   tryNormalizeDOMChartNavigation,
 } from '@sectile/dom/chart'
+import { createChartMotionPlanner } from '@sectile/chart/motion'
 import type { ChartError, ChartErrorCode } from '@sectile/chart/result'
-import type { DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions, DOMChartPointerNavigation } from '@sectile/dom/chart'
+import type { ChartRenderer, DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions, DOMChartPointerNavigation } from '@sectile/dom/chart'
 
 declare const options: DOMChartOptions<1 | '1'>
 declare const connection: DOMChartConnection<1 | '1'>
@@ -31,6 +33,18 @@ const overlay: DOMChartOverlayOptions = { axes: 'renderer', grid: 'dom', legend:
 createDOMChart({ ...options, overlay })
 // @ts-expect-error Overlay owners are DOM or the renderer.
 createDOMChart({ ...options, overlay: { axes: 'external' } })
+const motion = createChartMotionPlanner({ duration: kind => kind === 'categories' ? 320 : 220 })
+createDOMChart({ ...options, motion })
+// @ts-expect-error A motion is a planner, not a duration.
+createDOMChart({ ...options, motion: 220 })
+const renderer: ChartRenderer = {
+  ...createChartRenderer(options.canvas),
+  render(frame) {
+    frame.progress satisfies number | undefined
+    for (const batch of frame.batches) batch.batchOpacity satisfies number | undefined
+  },
+}
+createDOMChart({ ...options, renderer })
 const changed = connection.setRenderStyle({ color: [0.1, 0.2, 0.3, 1], pointRadius: 3, lineWidth: 2 })
 if (changed.ok) changed.value satisfies boolean
 // @ts-expect-error RGBA paint requires four channels.

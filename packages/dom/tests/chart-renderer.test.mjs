@@ -309,6 +309,84 @@ test('Canvas2D and WebGL2 draw one filled screen batch before the accelerated li
   assertBalancedResources(webgl.resourceCounts(), 'polygon resources')
 })
 
+test('a frame on its way draws its own pixels and opacity inside the plot on Canvas2D and WebGL2', () => {
+  const target = projection()
+  const rectangles = new Float32Array([10, 10, 10, 20, 30, 10, 10, 20])
+  const polygon = { type: 'polygon', layerIndex: 1, positions: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10]), triangles: new Uint32Array([0, 1, 2, 0, 2, 3, 1, 2, 3]),
+    identityIndices: new Uint32Array([0, 0, 0]), colors: blue, opacity: 0.5, batchOpacity: 0.5, markOpacity: new Float32Array([1, 1, 0.5]) }
+  const bars = { type: 'rectangle', layerIndex: 0, rectangles, identityIndices: new Uint32Array([0, 1]), colors: new Uint8Array([...red, ...blue]),
+    batchOpacity: 0.5, markOpacity: new Float32Array([1, 0.5]) }
+  const leaving = { ...bars, departing: { layerID: 'old', ids: [1, 2] }, batchOpacity: 0.25, colors: undefined, markOpacity: undefined }
+  const frame = { ...target, viewport: { width: 100, height: 80, devicePixelRatio: 2 }, progress: 0.5,
+    layout: { ...target.layout, plot: { x: 20, y: 10, width: 70, height: 60 } }, batches: [bars, leaving, polygon],
+    dataBatches: [{ ...target.dataBatches[2], layerIndex: 0, screenBatchIndex: 0 }] }
+  const style = { color: [0, 1, 0, 1], pointRadius: 4, lineWidth: 2 }
+
+  const canvas = fixture()
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d', style })
+  canvas2d.render(frame)
+  const drawn = canvas.calls.filter(([name]) => ['save', 'rect', 'clip', 'fillRect', 'fill', 'restore'].includes(name))
+  assert.deepEqual(drawn.slice(0, 3), [['save'], ['rect', 16, 6, 78, 68], ['clip']])
+  assert.deepEqual(drawn.at(-1), ['restore'])
+  assert.deepEqual(drawn.filter(([name]) => name === 'fillRect').map(([, x]) => x), [10, 30, 10, 30], 'the pixels of the frame, not the data of its target')
+  assert.equal(drawn.filter(([name]) => name === 'fill').length, 2, 'one fill for each opacity')
+  const alphas = canvas.calls.filter(([name]) => name === 'set:fillStyle').map(([, value]) => Number(value.match(/([\d.]+)\)$/u)[1])).slice(-6)
+  for (const [index, alpha] of [0.5, 0.25, 0.25, 0.25, 0.25, 0.125].entries()) assert.ok(Math.abs(alphas[index] - alpha) < 0.01, `${index}: ${alphas[index]}`)
+
+  const webgl = webglFixture()
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2', style })
+  webgl2.render(frame)
+  assert.deepEqual(webgl.calls.filter(([name, value]) => name === 'scissor' || ((name === 'enable' || name === 'disable') && value === 19)),
+    [['enable', 19], ['scissor', 32, 12, 156, 136], ['disable', 19]])
+  assert.deepEqual(webgl.calls.filter(([name]) => name === 'drawElements'), [['drawElements', 16, 6, 18, 0], ['drawElements', 16, 3, 18, 24]])
+  assert.equal(webgl2.getDiagnostics().liveResources > 0, true)
+  // The next frame writes the same arrays, and the frame at rest may hold the numbers of the last one.
+  rectangles[0] = 14
+  webgl2.render({ ...frame, progress: 0.6 })
+  assert.equal(webgl2.getDiagnostics().uploadedBytes > 0, true)
+  webgl.calls.length = 0
+  const rest = { ...frame, progress: undefined, layout: target.layout, batches: [{ ...bars, batchOpacity: undefined, markOpacity: undefined }], dataBatches: [] }
+  webgl2.render(rest)
+  assert.equal(webgl.calls.some(([name]) => name === 'bufferData'), true)
+  assert.equal(webgl.calls.some(([name]) => name === 'scissor'), false)
+  webgl2.render(rest)
+  assert.equal(webgl2.getDiagnostics().uploadedBytes, 0)
+  canvas2d.disconnect(); webgl2.disconnect()
+  assertBalancedResources(webgl.resourceCounts(), 'moving frame resources')
+})
+
+test('the wicks of a candle on its way are as opaque as the candle on Canvas2D and WebGL2', () => {
+  const target = projection()
+  const wicks = { type: 'polyline', layerIndex: 0, part: 1, hit: 'segment', positions: new Float32Array([20, 30, 60, 30]), offsets: new Uint32Array([0]),
+    identityIndices: new Uint32Array([0, 1]), batchOpacity: 0.5, markOpacity: new Float32Array([1, 0.5]),
+    draw: { segments: new Float32Array([20, 20, 20, 30, 60, 20, 60, 30, 60, 40, 60, 50]), endpoints: new Uint32Array([0, 0, 1, 1, 1, 1]), roles: new Uint8Array([2, 2, 1]),
+      colors: new Uint8Array([...red, ...red, ...red]) } }
+  const frame = { ...target, progress: 0.5, batches: [wicks], dataBatches: [] }
+  const canvas = fixture()
+  const canvas2d = createChartRenderer(canvas.canvas, { mode: 'canvas2d' })
+  canvas2d.render(frame)
+  const alphas = canvas.calls.filter(([name]) => name === 'set:strokeStyle').map(([, value]) => Number(value.match(/([\d.]+)\)$/u)[1])).slice(-2)
+  for (const [index, alpha] of [0.5, 0.25].entries()) assert.ok(Math.abs(alphas[index] - alpha) < 0.01, `${index}: ${alphas}`)
+  const webgl = webglFixture()
+  const webgl2 = createChartRenderer(webgl.canvas, { mode: 'webgl2' })
+  webgl2.render(frame)
+  const colors = webgl.uploads.find(data => data instanceof Uint8Array && data.length === 12)
+  assert.deepEqual([3, 7, 11].map(index => colors[index]), [128, 64, 64])
+  canvas2d.disconnect(); webgl2.disconnect()
+})
+
+test('a WebGL2 frame on its way that cannot be drawn leaves the whole canvas open for the next one', () => {
+  const target = projection()
+  const frame = { ...target, progress: 0.5, batches: [{ type: 'rectangle', layerIndex: 9, rectangles: new Float32Array([1, 1, 2, 2]), identityIndices: new Uint32Array([0]) }] }
+  const webgl = webglFixture()
+  const renderer = createChartRenderer(webgl.canvas, { mode: 'webgl2' })
+  webgl.setFailure('buffer-upload', 1)
+  assert.throws(() => renderer.render(frame), /synthetic buffer upload failure/u)
+  assert.deepEqual(webgl.calls.filter(([name]) => name === 'disable').at(-1), ['disable', 19])
+  webgl.setFailure()
+  renderer.disconnect()
+})
+
 test('sized points use clipped CSS radii on Canvas2D and instanced WebGL2 circles', () => {
   const frame = projection()
   frame.batches = [{ type: 'point', layerIndex: 0, positions: new Float32Array([5, 10, 40, 35]),

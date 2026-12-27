@@ -2,6 +2,7 @@ import type { Result, StableID } from '@sectile/core'
 import { SectileResultError } from '@sectile/core/result'
 import { chartSelectionContains, type ChartCommand, type ChartSelection } from '@sectile/chart/interaction'
 import type { ChartController } from '@sectile/chart/controller'
+import type { ChartFrame } from '@sectile/chart/motion'
 import type { ChartProjection, ChartViewport } from '@sectile/chart/projection'
 import { hitTestChartProjection } from '@sectile/chart/query'
 import type {
@@ -18,6 +19,7 @@ import type {
   NormalizedChartRenderPolicy,
 } from './chart.contracts.js'
 import { ChartNavigationAdapter } from './chart.navigation.js'
+import { ChartMotionPlayer } from './motion-player.js'
 import { ChartOverlay } from './overlay.js'
 import { invalidRenderer } from './chart.result.js'
 import { stableIDElementToken } from '../../identity.js'
@@ -58,6 +60,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #live: HTMLDivElement
   readonly #overlay: ChartOverlay<ID>
   readonly #navigation: ChartNavigationAdapter<ID>
+  readonly #player: ChartMotionPlayer<ID> | undefined
   readonly #nodes = new Map<ID, HTMLElement>()
   readonly #rootAttributes: AttributeSnapshot
   readonly #canvasAttributes: AttributeSnapshot
@@ -78,6 +81,8 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   #describedToken: string | null = null
   #describedOption: HTMLElement | null = null
   #frame = 0
+  /** Whether the next frame reads the chart again. Otherwise it only draws the next picture of a motion. */
+  #refreshPending = false
   #renderScale: number
   #pendingPointer: { readonly clientX: number; readonly clientY: number } | null = null
   #active = true
@@ -102,6 +107,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#accessibilityLimit = accessibilityLimit
     this.#view = view
     this.#renderScale = policy.maximumRenderScale
+    this.#player = options.motion === undefined ? undefined : new ChartMotionPlayer(options.motion, options.controller, view)
     try {
       this.#rootAttributes = snapshotAttributes(options.root, ['role', 'tabindex', 'aria-label'])
       this.#canvasAttributes = snapshotAttributes(options.canvas, ['aria-hidden'])
@@ -225,7 +231,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       const result = setter.call(this.#renderer, style); if (!result.ok) return result
       this.#paintPending ||= result.value
       if (this.#paintPending && this.#projection !== null) {
-        this.#renderer.render(this.#projection)
+        this.#renderer.render(this.#player?.frame(this.#projection) ?? this.#projection)
         this.#paintPending = false
       }
       return result
@@ -242,6 +248,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   }
 
   #refresh(geometry: ChartElementGeometry, explicit: boolean, refreshLabels = false): void {
+    this.#refreshPending = false
     const ratio = Math.max(0.25, Math.min(8, this.#view.devicePixelRatio || 1)) * this.#renderScale
     const { width, height } = geometry
     // A chart without a box, such as one in a dialog that is still closed, is drawn when it gets one.
@@ -263,6 +270,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       if (this.#projection === null || this.#options.onProjectionError === undefined) {
         throw new SectileResultError(projected.error)
       }
+      if (this.#player?.moving) this.#requestFrame()
       this.#options.onProjectionError(projected.error)
       return
     }
@@ -283,7 +291,13 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       if (failure !== undefined) throw failure[0]
       return
     }
-    this.#paintPending ||= previous !== projected.value || (!this.#ownsRenderer && explicit)
+    this.#paintPending ||= previous !== projected.value || (!this.#ownsRenderer && explicit) || this.#player?.moving === true
+    let frame: ChartFrame = projected.value
+    try {
+      this.#player?.follow(previous, projected.value, this.#navigation.getPointerNavigation() !== null)
+      frame = this.#player?.frame(projected.value) ?? projected.value
+      if (this.#player?.moving) this.#requestFrame()
+    } catch (error) { failure ??= [error] }
     try {
       const canvas = this.#options.canvas
       const pixelWidth = Math.max(1, Math.round(width * ratio))
@@ -294,19 +308,22 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
         if (canvas.height !== pixelHeight) canvas.height = pixelHeight
       }
       if (this.#paintPending) {
-        this.#renderer.render(projected.value)
+        this.#renderer.render(frame)
         this.#paintPending = false
       }
     } catch (error) { failure ??= [error] }
-    try { this.#overlay.render(projected.value, this.controller.getSnapshot().state, geometry) }
-    catch (error) { failure ??= [error] }
+    try {
+      this.#overlay.synchronizeViewport(geometry)
+      this.#overlay.render(projected.value, this.controller.getSnapshot().state, frame)
+    } catch (error) { failure ??= [error] }
     try { this.#navigation.refreshCapabilities(projected.value) }
     catch (error) { failure ??= [error] }
     try { this.#refreshAccessibility(undefined, refreshLabels) }
     catch (error) { failure ??= [error] }
     try {
       const elapsed = this.#view.performance.now() - startedAt
-      if (this.#policy.type === 'adaptive' && this.#adaptScale(elapsed)) this.#schedule()
+      // Another scale is another viewport, which a motion cannot cross. It waits for the end.
+      if (this.#policy.type === 'adaptive' && !this.#player?.moving && this.#adaptScale(elapsed)) this.#schedule()
     } catch (error) { failure ??= [error] }
     try { this.#options.onProjectionChange?.(projected.value) }
     catch (error) { failure ??= [error] }
@@ -319,6 +336,12 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     let failure: readonly [unknown] | undefined
     try { this.#refresh(this.#readGeometry(), true) }
     catch (error) { failure ??= [error] }
+    if (this.#player?.moving) {
+      if (this.#frame !== 0 && !this.#refreshPending) { this.#view.cancelAnimationFrame(this.#frame); this.#frame = 0 }
+      this.#player.stop()
+      try { this.#playFrame() }
+      catch (error) { failure ??= [error] }
+    }
     try { this.#renderer.flush() }
     catch (error) { failure ??= [error] }
     if (failure !== undefined) throw failure[0]
@@ -329,6 +352,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#active = false
     if (this.#frame !== 0) this.#view.cancelAnimationFrame(this.#frame)
     this.#frame = 0
+    this.#player?.stop()
     this.#pendingPointer = null
     this.#resizeObserver?.disconnect()
     this.#unsubscribe()
@@ -358,6 +382,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
 
   readonly #handleCommand = (command: ChartCommand<ID>): void => {
     if (!this.#active) return
+    this.#player?.observe(command)
     let failure: readonly [unknown] | undefined
     if (command.type === 'render-requested') {
       try { if (!this.#handlingPointer || command.generation !== this.#projection?.generation) this.#schedule() }
@@ -418,6 +443,11 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   }
 
   #schedule(): void {
+    this.#refreshPending = true
+    this.#requestFrame()
+  }
+
+  #requestFrame(): void {
     if (!this.#active || this.#frame !== 0) return
     this.#frame = this.#view.requestAnimationFrame(this.#runFrame)
   }
@@ -425,7 +455,31 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #runFrame = (): void => {
     if (!this.#active) return
     this.#frame = 0
-    this.#refresh(this.#readGeometry(), false)
+    if (this.#refreshPending) this.#refresh(this.#readGeometry(), false)
+    else this.#playFrame()
+  }
+
+  /** Draws the next picture of a motion without reading the chart or the page again. */
+  #playFrame(): void {
+    const projection = this.#projection
+    if (projection === null || this.#player === undefined) return
+    let failure: readonly [unknown] | undefined
+    const startedAt = this.#view.performance.now()
+    const frame = this.#player.frame(projection)
+    try {
+      this.#renderer.render(frame)
+      this.#paintPending = false
+    } catch (error) {
+      failure = [error]
+      this.#paintPending = true
+      this.#player.stop()
+    }
+    try { this.#overlay.render(projection, this.controller.getSnapshot().state, frame) }
+    catch (error) { failure ??= [error] }
+    if (this.#player.moving) this.#requestFrame()
+    else if (this.#policy.type === 'adaptive' && failure === undefined
+      && this.#adaptScale(this.#view.performance.now() - startedAt)) this.#schedule()
+    if (failure !== undefined) throw failure[0]
   }
 
   #hitAt(clientX: number, clientY: number): ID | null {

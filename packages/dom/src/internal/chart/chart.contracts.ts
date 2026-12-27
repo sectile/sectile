@@ -1,6 +1,7 @@
 import type { Result, StableID } from '@sectile/core'
 import type { ChartController } from '@sectile/chart/controller'
 import type { ChartCommand } from '@sectile/chart/interaction'
+import type { ChartFrame, ChartMotionPlanner } from '@sectile/chart/motion'
 import type { ChartProjection, ChartProjectionBatch, ChartViewport } from '@sectile/chart/projection'
 import type { ChartError } from '@sectile/chart/result'
 
@@ -86,7 +87,11 @@ export interface ChartRenderer {
   readonly capabilities: ChartRendererCapabilities
   /** Replaces fallback paint; datum colors remain authoritative. Does not draw. */
   setStyle?(style: ChartRenderStyle): Result<boolean>
-  render(projection: ChartProjection, batches?: readonly ChartProjectionBatch[]): void
+  /**
+   * Draws a projection, or a frame of a motion on its way to one. Such a frame has a `progress`, and its batches may
+   * carry a `batchOpacity` and a `markOpacity` to draw with.
+   */
+  render(projection: ChartFrame, batches?: readonly ChartProjectionBatch[]): void
   getDiagnostics(): ChartRendererDiagnostics
   flush(): void
   disconnect(): void
@@ -124,6 +129,11 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
   readonly onProjectionError?: (error: ChartError) => void
   readonly onPointerNavigationChange?: (navigation: DOMChartPointerNavigation<ID> | null) => void
   readonly navigation?: DOMChartNavigation<ID>
+  /**
+   * Moves the marks and axes from one projection to the next, such as `createChartMotionPlanner({ duration: 240 })`.
+   * Without it a change shows at once, as it does for a person who asks for reduced motion.
+   */
+  readonly motion?: ChartMotionPlanner
 }
 
 export interface DOMChartLifecycleDiagnostics {
@@ -152,6 +162,7 @@ export interface DOMChartConnection<ID extends StableID = StableID> {
    */
   setCursorDescription(elementID?: string): Result<void>
   refresh(): void
+  /** Draws what is pending now. A motion on its way ends at its target. */
   flush(): void
   disconnect(): void
 }

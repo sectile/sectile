@@ -2,12 +2,13 @@ import type { ChartAxisLayout } from '@sectile/chart/layout'
 import type { Result } from '@sectile/core/result'
 import { invalidRenderer } from '../chart.result.js'
 import { normalizeRenderStyle } from '../chart.style.js'
-import { chartPaintBatches, polygonPaint } from './batches.js'
+import { chartPaintBatches, isMovingFrame, movingClip, polygonPaint, polygonRuns } from './batches.js'
 import type {
   ChartDataBatch,
   ChartProjection,
   ChartProjectionBatch,
 } from '@sectile/chart/projection'
+import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/motion'
 import type {
   ChartRenderer,
   ChartRenderStyle,
@@ -193,6 +194,8 @@ const PARTIAL_UPLOAD_MAXIMUM_RATIO = 0.25
 
 interface RetainedLayer {
   readonly buffer: WebGLBuffer
+  /** Uploaded from a frame on its way. The next frame writes the same arrays, so comparing them would find no change. */
+  moving: boolean
   source: object
   data: Float32Array
   colors: Uint8Array | undefined
@@ -225,7 +228,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
   #diagnostics: ChartRendererDiagnostics = Object.freeze({ mode: 'webgl2', uploadedBytes: 0, drawCalls: 0, liveResources: 0 })
   #active = true
   #lost = false
-  #lastFrame: { readonly projection: ChartProjection; readonly subset: readonly ChartProjectionBatch[] | undefined } | null = null
+  #lastFrame: { readonly projection: ChartFrame; readonly subset: readonly ChartProjectionBatch[] | undefined } | null = null
 
   readonly #onContextLost = (event: Event): void => {
     event.preventDefault()
@@ -279,7 +282,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     return { ok: true, value: changed }
   }
 
-  public render(projection: ChartProjection, batches?: readonly ChartProjectionBatch[]): void {
+  public render(projection: ChartFrame, batches?: readonly ChartProjectionBatch[]): void {
     if (!this.#active) return
     this.#lastFrame = { projection, subset: batches === undefined ? undefined : [...batches] }
     if (this.#lost) return
@@ -296,23 +299,39 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     let partialUploads = 0
     let reusedGeometryBuffers = 0
     const axes = new Map(projection.layout?.axes.map((axis) => [axis.axis.id, axis]) ?? [])
-    for (const entry of chartPaintBatches(projection, batches)) {
-      const batch = entry.batch
-      const part = entry.kind === 'data' ? entry.part : batch.part ?? 0
-      const key = part === 0 ? batch.layerIndex : `${batch.layerIndex}:${part}`
-      activeLayers.add(key)
-      const retained = entry.kind === 'data'
-        ? this.#retain(key, entry.batch.geometry, () => toFloat32(entry.batch), batch.colors)
-        : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection),
-          entry.batch.type === 'polyline' && entry.batch.draw !== undefined ? entry.batch.draw.colors
-            : entry.batch.type === 'polygon' ? undefined : batch.colors,
-          entry.batch.type === 'polygon' ? entry.batch.triangles : undefined)
-      uploadedBytes += retained.uploadedBytes
-      fullUploads += retained.fullUploads
-      partialUploads += retained.partialUploads
-      reusedGeometryBuffers += retained.reusedGeometryBuffer ? 1 : 0
-      drawCalls += entry.kind === 'data' ? this.#drawDataBatch(entry.batch, retained.layer, axes, projection)
-        : this.#drawScreenBatch(entry.batch, retained.layer, projection)
+    const moving = isMovingFrame(projection)
+    const clip = movingClip(projection, this.#style)
+    if (clip !== undefined) {
+      const ratio = projection.viewport.devicePixelRatio ?? 1
+      gl.enable(gl.SCISSOR_TEST)
+      gl.scissor(Math.floor(clip.x * ratio), Math.floor((projection.viewport.height - clip.y - clip.height) * ratio),
+        Math.ceil(clip.width * ratio), Math.ceil(clip.height * ratio))
+    }
+    try {
+      for (const [position, entry] of chartPaintBatches(projection, batches, this.#style.color).entries()) {
+        const batch = entry.batch
+        const part = entry.kind === 'data' ? entry.part : batch.part ?? 0
+        // A leaving batch shares the layer and the part of the one that takes its place.
+        const key = entry.kind === 'screen' && entry.batch.departing !== undefined ? `leaving:${position}`
+          : part === 0 ? batch.layerIndex : `${batch.layerIndex}:${part}`
+        activeLayers.add(key)
+        const retained = entry.kind === 'data'
+          ? this.#retain(key, entry.batch.geometry, () => toFloat32(entry.batch), { moving, colors: batch.colors })
+          : this.#retain(key, entry.batch, () => convertScreenBatch(entry.batch, projection), {
+            moving,
+            colors: entry.batch.type === 'polyline' && entry.batch.draw !== undefined ? entry.batch.draw.colors
+              : entry.batch.type === 'polygon' ? undefined : batch.colors,
+            indices: entry.batch.type === 'polygon' ? entry.batch.triangles : undefined,
+          })
+        uploadedBytes += retained.uploadedBytes
+        fullUploads += retained.fullUploads
+        partialUploads += retained.partialUploads
+        reusedGeometryBuffers += retained.reusedGeometryBuffer ? 1 : 0
+        drawCalls += entry.kind === 'data' ? this.#drawDataBatch(entry.batch, retained.layer, axes, projection)
+          : this.#drawScreenBatch(entry.batch, retained.layer, projection)
+      }
+    } finally {
+      if (clip !== undefined) gl.disable(gl.SCISSOR_TEST)
     }
     for (const [layerIndex, layer] of this.#layers) {
       if (activeLayers.has(layerIndex)) continue
@@ -348,8 +367,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     layerIndex: LayerPart,
     source: object,
     convert: () => Float32Array,
-    colors: Uint8Array | undefined,
-    indices?: Uint32Array,
+    { moving, colors, indices }: { readonly moving: boolean; readonly colors: Uint8Array | undefined; readonly indices?: Uint32Array | undefined },
   ): {
     readonly layer: RetainedLayer
     readonly uploadedBytes: number
@@ -365,17 +383,18 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     let reusedGeometryBuffer = false
     if (layer === undefined) {
       const converted = convert()
-      layer = { buffer: requiredBuffer(gl), source, data: converted, colors: undefined, colorBuffer: undefined, indices: undefined, indexBuffer: undefined }
+      layer = { buffer: requiredBuffer(gl), moving, source, data: converted, colors: undefined, colorBuffer: undefined, indices: undefined, indexBuffer: undefined }
       this.#layers.set(layerIndex, layer)
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer)
       gl.bufferData(gl.ARRAY_BUFFER, converted, gl.STATIC_DRAW)
       uploadedBytes += converted.byteLength
       fullUploads += 1
-    } else if (layer.source !== source) {
+    } else if (layer.source !== source || moving || layer.moving) {
       const converted = convert()
       layer.source = source
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer)
-      const upload = updateBuffer(gl, layer.data, converted)
+      const upload = moving || layer.moving ? fullBufferUpload(gl, converted) : updateBuffer(gl, layer.data, converted)
+      layer.moving = moving
       layer.data = converted
       uploadedBytes += upload.bytes
       fullUploads += upload.full ? 1 : 0
@@ -438,7 +457,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     return this.#drawRectangles(layer, layer.data.length / 4, projection, xUniforms, yUniforms)
   }
 
-  #drawScreenBatch(batch: ChartProjectionBatch, layer: RetainedLayer, projection: ChartProjection): number {
+  #drawScreenBatch(batch: ChartFrameBatch, layer: RetainedLayer, projection: ChartProjection): number {
     const x = identityAxis(projection.viewport.width)
     const y = identityAxis(projection.viewport.height)
     if (batch.type === 'point' && batch.radii !== undefined) {
@@ -461,12 +480,16 @@ export class WebGL2ChartRenderer implements ChartRenderer {
       const program = this.#polygonProgram ??= createProgram(gl, VERTEX_POLYGON, FRAGMENT_COLOR)
       gl.useProgram(program)
       bindViewport(gl, program, projection)
-      gl.uniform4f(gl.getUniformLocation(program, 'uPaint'), ...polygonPaint(batch, this.#style.color))
+      const paint = gl.getUniformLocation(program, 'uPaint')
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer)
       bindFloatAttribute(gl, program, 'aPosition', 2, 0)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.indexBuffer ?? null)
-      gl.drawElements(gl.TRIANGLES, batch.triangles.length, gl.UNSIGNED_INT, 0)
-      return batch.triangles.length === 0 ? 0 : 1
+      const runs = polygonRuns(batch)
+      for (const { start, end, opacity } of runs) {
+        gl.uniform4f(paint, ...polygonPaint(batch, this.#style.color, opacity))
+        gl.drawElements(gl.TRIANGLES, (end - start) * 3, gl.UNSIGNED_INT, start * 3 * Uint32Array.BYTES_PER_ELEMENT)
+      }
+      return runs.length
     }
     if (batch.type === 'polyline') return this.#drawLines(layer, batch.offsets, projection, x, y, batch.draw !== undefined)
     if (batch.type === 'rectangle' || batch.type === 'cell') return this.#drawRectangles(layer, layer.data.length / 4, projection, x, y)
@@ -561,6 +584,7 @@ export class WebGL2ChartRenderer implements ChartRenderer {
     if (this.#bubbleProgram !== undefined) gl.deleteProgram(this.#bubbleProgram)
     gl.deleteBuffer(this.#quadBuffer)
   }
+
   /**
    * Call before a buffer is deleted. WebGL draws nothing at all while an enabled attribute lacks its buffer, also
    * for a program that does not read it. Every draw enables the attributes it reads.
