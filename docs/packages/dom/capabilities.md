@@ -772,8 +772,12 @@ the place with `allowed: false`.
 
 The position of the pointer decides the drop place, whatever element holds the
 pointer capture, also inside a shadow tree. A list takes the nearest item. A tree
-takes the item or drop target under the pointer, or else the nearest item; columns
-take no place where nothing of them lies under the pointer.
+and columns take the item or drop target under the pointer, or else the nearest
+item, so an item that is carried out of the list, tree or board keeps the last
+place there. For a card, the nearest column decides first. A drop target with a
+`beforeID`, and one that holds none of the items of its `parentID`, such as an empty
+column, is a place itself. One without a `beforeID` that holds them, such as the
+body of a column, is only the area around them, and the nearest item in it decides.
 
 With an `activationDistance`, a press starts a drag once it has travelled that far
 along the axis, and a still press stays a click. A touch or pen press that first

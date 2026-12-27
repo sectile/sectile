@@ -1094,6 +1094,111 @@ test('a board in a shadow root asks its own tree what is under the pointer', () 
   board.owner.disconnect()
 })
 
+/** Elements with boxes `[left, top, width, height]`, of which the last one under a point is hit. A row of `null` is not displayed. */
+function drawnPage(root, drawn) {
+  for (const [element, box] of drawn) {
+    const [left, top, width, height] = box ?? [0, 0, 0, 0]
+    element.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height })
+  }
+  root.ownerDocument = { elementFromPoint: (x, y) => drawn.findLast(([, box]) => box && x >= box[0] && x < box[0] + box[2] && y >= box[1] && y < box[1] + box[3])?.[0] ?? null }
+  /** Where the item would go from each point, as its parent and the item it would stand before; null leaves it where it is. */
+  return (owner, source, points) => {
+    root.emit('pointerdown', pointer(source, 1, 0))
+    const places = points.map(([clientX, clientY]) => {
+      root.emit('pointermove', { ...pointer(root, 1, clientY), clientX })
+      const { target, allowed } = owner.getInteractionSnapshot()
+      return target && [target.parentID, target.beforeID, ...allowed ? [] : ['refused']]
+    })
+    root.emit('pointercancel', pointer(root, 1, 0))
+    return places
+  }
+}
+
+test('a board of one column takes the place that a list takes from every point', () => {
+  let seed = 7
+  const random = limit => { seed = (seed * 48271) % 2147483647; return seed % limit }
+  for (let round = 0; round < 60; round++) {
+    const ids = Array.from({ length: 2 + random(6) }, (_, index) => `item-${index}`), rows = ids.map(() => new FakeElement()), boxes = []
+    for (const [index] of ids.entries()) boxes.push([108, index === 0 ? 108 : boxes[index - 1][1] + boxes[index - 1][3] + random(12), 200, 20 + random(60)])
+    const { [1]: lastTop, [3]: lastHeight } = boxes.at(-1), lane = new FakeElement(), source = random(ids.length)
+    const points = Array.from({ length: 40 }, () => [random(420), random(lastTop + lastHeight + 200)])
+    const places = ['list', 'group', 'lane'].map((kind) => {
+      const root = new FakeElement()
+      lane.parentElement = root
+      for (const row of rows) row.parentElement = kind === 'list' ? root : lane
+      const drag = drawnPage(root, [[root, [90, 90, 236, lastTop + lastHeight - 72]], [lane, [100, 100, 216, lastTop + lastHeight - 92]], ...rows.map((row, index) => [row, boxes[index]])])
+      const owner = kind === 'list' ? createReorder({ root, ids })
+        : createReorder({ root, layout: 'columns', nodes: [{ id: 'column', parentID: null }, ...ids.map(id => ({ id, parentID: 'column' }))] })
+      rows.forEach((row, index) => owner.setItemAttributes(row, ids[index]))
+      if (kind === 'lane') owner.setDropTarget(lane, { parentID: 'column' })
+      const result = drag(owner, rows[source], points).map(place => place && place[1])
+      owner.disconnect()
+      return result
+    })
+    assert.deepEqual(places[1], places[0], `round ${round} without a drop target`)
+    assert.deepEqual(places[2], places[0], `round ${round} with one around the cards`)
+  }
+})
+
+test('a card that is carried past the end of its column, or out of the board, stays where it went last', () => {
+  // Two lanes of 100 px with 8 px around and between their cards, an empty one, and one that is not displayed.
+  const root = new FakeElement(), lanes = new Map(), rows = new Map()
+  const nodes = [...['todo', 'doing', 'done', 'hidden'].map(id => ({ id, parentID: null })), { id: 'a', parentID: 'todo' }, { id: 'b', parentID: 'todo' }, { id: 'c', parentID: 'todo' }, { id: 'd', parentID: 'doing' }, { id: 'e', parentID: 'hidden' }]
+  for (const { id, parentID } of nodes) {
+    const element = new FakeElement(); (parentID === null ? lanes : rows).set(id, element)
+    element.parentElement = parentID === null ? root : lanes.get(parentID)
+  }
+  const drag = drawnPage(root, [[root, [300, 100, 340, 200]], [lanes.get('todo'), [300, 100, 100, 92]], [lanes.get('doing'), [420, 100, 100, 36]], [lanes.get('done'), [540, 100, 100, 200]], [lanes.get('hidden'), null],
+    [rows.get('a'), [308, 108, 84, 20]], [rows.get('b'), [308, 136, 84, 20]], [rows.get('c'), [308, 164, 84, 20]], [rows.get('d'), [428, 108, 84, 20]], [rows.get('e'), null]])
+  const points = {
+    'the gap before the last card': [350, 160], 'the space beside a card': [396, 178], 'below the lane': [350, 250], 'far below': [350, 900], 'far above': [350, 0], 'left of the board': [2, 180],
+    'nearer to the first lane': [406, 150], 'nearer to the second lane': [414, 150], 'below the second lane': [450, 900], 'an empty lane': [560, 250], 'below the empty lane': [560, 900], 'right of the board': [2000, 110],
+  }
+  const expected = [['todo', 'c'], ['todo', null], ['todo', null], ['todo', null], null, ['todo', null], ['todo', 'c'], ['doing', null], ['doing', null], ['done', null], ['done', null], ['done', null]]
+  for (const areas of ['drop targets', 'columns as items']) {
+    const owner = createReorder({ root, nodes, layout: 'columns' })
+    for (const [id, row] of rows) owner.setItemAttributes(row, id)
+    for (const [id, lane] of lanes) if (areas === 'drop targets') owner.setDropTarget(lane, { parentID: id }); else owner.setItemAttributes(lane, id)
+    const places = drag(owner, rows.get('a'), Object.values(points))
+    assert.deepEqual(Object.fromEntries(Object.keys(points).map((name, index) => [name, places[index]])), Object.fromEntries(Object.keys(points).map((name, index) => [name, expected[index]])), areas)
+    owner.disconnect()
+  }
+})
+
+test('a refused column stays refused outside the board, and a column that is carried out goes beside the nearest one', () => {
+  const root = new FakeElement(), lanes = ['left', 'middle', 'right'].map(() => new FakeElement()), card = new FakeElement()
+  for (const lane of lanes) lane.parentElement = root
+  card.parentElement = lanes[0]
+  const nodes = [{ id: 'left', parentID: null }, { id: 'middle', parentID: null }, { id: 'right', parentID: null }, { id: 'card', parentID: 'left' }]
+  const drag = drawnPage(root, [[root, [0, 0, 340, 100]], ...lanes.map((lane, index) => [lane, [index * 120, 0, 100, 100 + index * 60]]), [card, [10, 10, 80, 20]]])
+  for (const areas of ['drop targets', 'columns as items']) {
+    const owner = createReorder({ root, nodes, layout: 'columns', policies: { canMove: ({ parentID }) => parentID !== 'right' } })
+    owner.setItemAttributes(card, 'card')
+    lanes.forEach((lane, index) => areas === 'drop targets' ? owner.setDropTarget(lane, { parentID: nodes[index].id }) : owner.setItemAttributes(lane, nodes[index].id))
+    assert.deepEqual(drag(owner, card, [[290, 500], [170, 500]]), [['right', null, 'refused'], ['middle', null]], areas)
+    if (areas === 'columns as items') {
+      // Below its own column, between two columns, below the short one in the middle, and right of the board.
+      assert.deepEqual(drag(owner, lanes[0], [[50, 500], [106, 40], [230, 50], [130, 400], [900, 40]]), [null, null, [null, 'right'], [null, 'middle'], [null, null]])
+    }
+    owner.disconnect()
+  }
+})
+
+test('the gap between the items of a drop target in a tree is no place at its end', () => {
+  const root = new FakeElement(), area = new FakeElement(), rows = [new FakeElement(), new FakeElement(), new FakeElement()]
+  area.parentElement = root
+  for (const row of rows) row.parentElement = area
+  const drag = drawnPage(root, [[root, [0, 0, 100, 200]], [area, [0, 0, 100, 160]], ...rows.map((row, index) => [row, [8, 8 + index * 28, 84, 20]])])
+  const owner = createReorder({ root, nodes: ['a', 'b', 'c'].map(id => ({ id, parentID: null })) })
+  rows.forEach((row, index) => owner.setItemAttributes(row, 'abc'[index]))
+  owner.setDropTarget(area, { parentID: null })
+  assert.deepEqual(drag(owner, rows[0], [[50, 60], [50, 150]]), [[null, 'c'], [null, null]])
+  // One that names the item it stands before keeps its word.
+  owner.setDropTarget(area, { parentID: null, beforeID: 'c' })
+  assert.deepEqual(drag(owner, rows[0], [[50, 60], [50, 150]]), [[null, 'c'], [null, 'c']])
+  owner.disconnect()
+})
+
 test('a drop that changes nothing is cancelled and not reported as a proposal that waits', () => {
   for (const controlled of [false, true]) {
     const root = new FakeElement(), ids = ['a', 'b', 'c'], items = ids.map((_, index) => new FakeElement(index * 40)), changes = []

@@ -834,7 +834,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
   protected acceptsItem(_id: ID): boolean { return true }
   /** The root captures the pointer, so an event names the root: only the position tells where the pointer is. */
   protected resolveDrop(event: PointerLocation): DropTarget<ID> | null {
-    const id = this.nearest(event)
+    const id = this.nearest(event, this.elements)
     return id === null ? null : this.itemTarget(id, event)
   }
   /** Which half of an item the pointer is over. In a right-to-left row the right half comes first. */
@@ -871,20 +871,18 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
     return isFixedItem(item) && !lifted ? null : this.allowedOrigin(target, item, handleOnly)
   }
 
-  private nearest(event: PointerLocation): ID | null {
-    const horizontal = this.orientation === 'horizontal'
-    const along = horizontal ? event.clientX : event.clientY, across = horizontal ? event.clientY : event.clientX
-    // Items that wrap onto several lines share an axis but not a line: the pointer's line decides first, then the place along it.
-    let nearest: { readonly id: ID; readonly lane: number; readonly distance: number } | null = null
-    for (const [id, element] of this.elements) {
-      const rect = this.rectOf(element)
-      const start = horizontal ? rect.top : rect.left, size = horizontal ? rect.height : rect.width
-      const lane = Math.max(start - across, across - (start + size), 0)
-      const midpoint = horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2
-      const distance = Math.abs(along - midpoint)
-      if (nearest === null || lane < nearest.lane - 0.5 || (lane <= nearest.lane + 0.5 && distance < nearest.distance)) nearest = { id, lane, distance }
+  /** What stands nearest to the pointer. Boxes that wrap onto several lines share an axis but not a line, so the line of the pointer decides first. */
+  protected nearest<Place>(event: PointerLocation, boxes: Iterable<readonly [Place, HTMLElement]>): Place | null {
+    let nearest: { readonly place: Place; readonly lane: number; readonly distance: number } | null = null
+    for (const [place, element] of boxes) {
+      const { left, top, width, height } = this.rectOf(element)
+      // What is not displayed has no box and stands nowhere.
+      if (width === 0 && height === 0) continue
+      const x = Math.max(left - event.clientX, event.clientX - left - width, 0), y = Math.max(top - event.clientY, event.clientY - top - height, 0)
+      const lane = this.orientation === 'horizontal' ? y : x, distance = this.orientation === 'horizontal' ? x : y
+      if (nearest === null || lane < nearest.lane - 0.5 || (lane <= nearest.lane + 0.5 && distance < nearest.distance)) nearest = { place, lane, distance }
     }
-    return nearest?.id ?? null
+    return nearest?.place ?? null
   }
 
   #startPointerDrag(id: ID, item: HTMLElement, origin: HTMLElement, pointerID: number, x: number, y: number): void {
@@ -1243,13 +1241,51 @@ class DOMTreeReorder<ID extends StableID, Node extends TreeNodeInput<ID>>
     const zone = inside ? findDelegatedIdentity(hit, root, this.#targetOwners) ?? this.#targets.get(root) ?? null : null
     const tree = getTreeReorderHierarchy(this.getSnapshot().state), leadID = this.leadID
     if (columns && leadID !== null && tree.parentOf(leadID) === null) {
-      const column = id === null ? zone?.parentID ?? null : tree.parentOf(id) ?? id
-      return column === null ? zone : this.itemTarget(column, event, 'horizontal', this.elements.get(column) ?? zone?.element)
+      const column = id !== null ? tree.parentOf(id) ?? id : zone !== null ? zone.parentID : this.nearest(event, this.#columnBoxes(tree))
+      return column === null ? zone : this.itemTarget(column, event, 'horizontal', this.elements.get(column) ?? (zone ?? this.#targetIn(column))?.element)
     }
-    if (zone !== null && (id === null || !zone.element.contains(this.elements.get(id) ?? null))) return zone
-    if (id !== null) return this.itemTarget(id, event)
-    // Between the items of a tree the nearest one counts. Between the columns of a board there is no place for a card.
-    return columns ? null : super.resolveDrop(event)
+    const over = zone !== null && (id === null || !zone.element.contains(this.elements.get(id) ?? null)) ? zone : id === null ? null : this.itemTarget(id, event)
+    if (over?.kind === 'position') return this.#placeIn(over.parentID, event, tree, over)
+    if (!columns) return over ?? super.resolveDrop(event)
+    if (over !== null && tree.parentOf(over.id) !== null) return over
+    // A card that is carried out of the board stays in the nearest column, as an item stays in its list.
+    const column = over === null ? this.nearest(event, this.#columnBoxes(tree)) : over.id
+    return column === null ? null : this.#placeIn(column, event, tree, over)
+  }
+  /**
+   * The place among the items of a parent for a pointer over none of them. A drop target that states its `beforeID`, and
+   * one or a column that holds none of the items, is a place itself. The area around the items is none, so the nearest
+   * one counts there, as in a list.
+   */
+  #placeIn(parentID: ID | null, event: PointerLocation, tree: Tree<ID>, over: DropTarget<ID> | null): DropTarget<ID> | null {
+    if (over?.kind === 'position') {
+      if (over.beforeID !== null) return over
+      // A drop target in an item tells the place of that item, as the last cell of a grid does.
+      const owner = this.resolveTarget(over.element)
+      if (owner !== null && tree.parentOf(owner) === parentID) return over
+    }
+    const areas = new Set<HTMLElement>(), items: [ID, HTMLElement][] = [], targets: [PositionTarget<ID>, HTMLElement][] = []
+    for (const id of (parentID === null ? tree.roots : tree.childrenOf(parentID))?.ids ?? []) {
+      const item = this.elements.get(id)
+      if (item === undefined) continue
+      items.push([id, item])
+      for (let area = item.parentElement; area !== null && !areas.has(area); area = area === this.root ? null : area.parentElement) areas.add(area)
+    }
+    const area = over === null ? null : over.kind === 'position' ? over.element : this.elements.get(over.id)!
+    if (area !== null && !areas.has(area)) return over
+    for (const target of this.#targets.values()) if (target.parentID === parentID && !areas.has(target.element)) targets.push([target, target.element])
+    const place = this.nearest<ID | PositionTarget<ID>>(event, [...targets, ...items])
+    return place === null ? parentID === null ? null : { kind: 'item', id: parentID, before: false }
+      : typeof place === 'object' ? place : this.itemTarget(place, event)
+  }
+  /** Everything that tells where a column is: its own element, its cards and its drop targets. */
+  *#columnBoxes(tree: Tree<ID>): Iterable<readonly [ID, HTMLElement]> {
+    for (const [id, element] of this.elements) yield [tree.parentOf(id) ?? id, element]
+    for (const { parentID, element } of this.#targets.values()) if (parentID !== null) yield [parentID, element]
+  }
+  #targetIn(column: ID): PositionTarget<ID> | undefined {
+    for (const target of this.#targets.values()) if (target.parentID === column) return target
+    return undefined
   }
   public override disconnect(): void {
     retireTreeScope(this.#scope); this.#targets.clear(); this.#targetOwners = new WeakMap()
