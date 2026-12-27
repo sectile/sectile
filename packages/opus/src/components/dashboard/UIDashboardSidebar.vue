@@ -293,25 +293,16 @@ function onNavigationClick(event: MouseEvent) {
   .opus-dashboard-sidebar__bottom {
     display: flex;
     flex: none;
-    justify-content: flex-end;
     padding: var(--opus-space-sm) var(--opus-space-md);
   }
 
-  /* On the rail the toggle takes the footprint of a navigation item, so its gaps to the rail edges match the items' and the header's. */
-  .opus-dashboard-sidebar[data-collapsed] .opus-dashboard-sidebar__bottom {
-    justify-content: center;
-  }
-
-  /* A fixed square, not the row's width: the collapsed state applies at once while the rail is still wide, and a button that
-   * fills the row would swell to the old width before shrinking with the rail. */
-  .opus-dashboard-sidebar[data-collapsed] .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
-    flex: none;
-    inline-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
-    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
-  }
-
-  /* The row aligns its button itself, so the header row's push to the end must not apply here. */
+  /* The toggle has the footprint of a navigation item on the rail and stands at the start in both states, so it stays under
+   * the pointer while the sidebar folds and unfolds. The header row's push to the end does not apply here. */
   .opus-dashboard-sidebar .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
+    inline-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+    /* The divider of the sidebar takes a pixel of the rail, which must not narrow the button and move its icon. */
+    max-inline-size: none;
+    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
     margin-inline-start: 0;
   }
 
@@ -370,15 +361,6 @@ function onNavigationClick(event: MouseEvent) {
     grid-template-rows: 1fr;
     opacity: 1;
     visibility: visible;
-  }
-
-  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__bottom {
-    justify-content: center;
-  }
-
-  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
-    flex: 1;
-    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
   }
 }
 
