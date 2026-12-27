@@ -1,6 +1,6 @@
 // Lists that are dragged with a real pointer: rows that are also buttons, a row that keeps its place, and lists that scroll.
 import {
-  ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TagsInput, TreeReorder, TreeReorderItem,
+  ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TagsInput, TreeReorder, TreeReorderDropTarget, TreeReorderItem,
   createDataTableComponents, createTabularSource, useDataTable,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
@@ -46,6 +46,24 @@ function board() {
       id: side, key: side, style: block({ width: '200px', height: '200px', overflowY: 'auto' }),
     }, [h(ReorderGroup, { parentID: side, interaction, getPreviewState }, () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, () => id)))])),
     h(ReorderFeedback, { interaction }),
+  ] })
+}
+
+/** Cards that show their number, in columns with a gap between and around the cards. The second column is empty. */
+function numbered({ target }) {
+  items = shallowRef([{ id: 'left', parentID: null }, { id: 'right', parentID: null }, ...rows(4).map(id => ({ id, parentID: 'left' }))])
+  const card = ({ id, position }) => h('span', { 'data-number': position }, `${position} ${id}`)
+  const cards = (side, { getChildren, interaction, getPreviewState }) => [h(ReorderGroup, { parentID: side, interaction, getPreviewState, style: { display: 'grid', gap: '12px' } }, {
+    default: () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, { default: ({ position }) => card({ id, position }) })),
+    preview: card,
+  })]
+  return () => h(TreeReorder, {
+    'nodes': items.value, 'onUpdate:nodes': (next) => { items.value = next }, 'layout': 'columns', 'label': 'Board', 'style': { display: 'flex', gap: '40px', alignItems: 'start' },
+  }, { default: scope => [
+    ...['left', 'right'].map(side => h(target ? TreeReorderDropTarget : 'div', {
+      ...target && { parentID: side }, id: side, key: side, style: block({ width: '200px', padding: '12px' }),
+    }, () => cards(side, scope))),
+    h(ReorderFeedback, { interaction: scope.interaction, getPreviewState: scope.getPreviewState }, { lift: card }),
   ] })
 }
 
@@ -100,7 +118,7 @@ window.opusReorder = {
     app?.unmount()
     clicks = []
     window.scrollTo(0, 0)
-    app = createApp({ setup: () => ({ list, board, styled, tabs, table }[kind](options ?? {})) })
+    app = createApp({ setup: () => ({ list, board, numbered, styled, tabs, table }[kind](options ?? {})) })
     app.mount('#app')
     await nextTick()
   },

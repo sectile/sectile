@@ -1,13 +1,15 @@
 <script setup lang="ts" generic="ID extends string">
 import { getTreeReorderHierarchy, type TreeReorderState } from '@sectile/core/reorder'
-import type { ReorderInteractionSnapshot as ReorderInteraction, ReorderRootSlotProps, TreeReorderRootSlotProps } from '@sectile/vue/reorder'
+import type { ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/vue/reorder'
 import { computed, mergeProps, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { getTreePosition, type ReorderPreviewResult } from './reorder-preview'
 import { ReorderTransitionGroup } from './reorder-transition-group'
 
 defineOptions({ inheritAttrs: false })
 
-type PreviewItem = { id: ID; level: number }
+/** `position` counts the siblings from 1, as in the scope of an item. During a move it is the place the move leads to. */
+type PreviewItem = { id: ID; level: number; position: number }
 const reorderGroupRecipe = defineRecipe({
   slots: { shell: { class: 'opus-reorder-group-shell' }, group: { class: 'opus-reorder-group' } },
   variants: {
@@ -26,9 +28,7 @@ const props = withDefaults(defineProps<{
   framed?: boolean
   minRows?: number
   interaction?: ReorderInteraction<ID>
-  getPreviewState?: () => ReturnType<
-    ReorderRootSlotProps<NoInfer<ID>>['getPreviewState'] | TreeReorderRootSlotProps<NoInfer<ID>>['getPreviewState']
-  >
+  getPreviewState?: () => ReorderPreviewResult<NoInfer<ID>>
 }>(), { as: 'div', layout: 'list', minRows: 2 })
 const styles = computed(() => reorderGroupRecipe({ layout: props.layout, frame: props.framed ? 'outlined' : undefined }))
 const groupRole = computed(() => ['div', 'ol', 'ul'].includes(props.as) ? 'presentation' : undefined)
@@ -102,9 +102,9 @@ function readTreeItems(state: TreeReorderState<ID>): PreviewItem[] {
   const tree = getTreeReorderHierarchy(state)
   if (props.parentID !== undefined) {
     const siblings = props.parentID === null ? tree.roots : tree.childrenOf(props.parentID)
-    return (siblings?.ids ?? []).map((id) => ({ id, level: 1 }))
+    return (siblings?.ids ?? []).map((id, index) => ({ id, level: 1, position: index + 1 }))
   }
-  return tree.preorder().ids.map((id) => ({ id, level: (tree.depthOf(id) ?? 0) + 1 }))
+  return tree.preorder().ids.map((id) => ({ id, level: (tree.depthOf(id) ?? 0) + 1, position: getTreePosition(tree, id) }))
 }
 
 const treeItems = computed(() => props.treeNodes ? readTreeItems({ nodes: props.treeNodes }) : [])
@@ -112,13 +112,13 @@ const treeItems = computed(() => props.treeNodes ? readTreeItems({ nodes: props.
 function readPreviewItems(): PreviewItem[] {
   const state = previewState.value
   if (!state) return []
-  if ('ids' in state) return state.ids.map((id) => ({ id, level: 1 }))
+  if ('ids' in state) return state.ids.map((id, index) => ({ id, level: 1, position: index + 1 }))
   return readTreeItems(state)
 }
 
 const previewItems = computed<PreviewItem[]>((previous) => {
   const items = readPreviewItems()
-  // Pointer coordinates can change without changing the projected order.
+  // Pointer coordinates can change without changing the projected order. The order and the levels settle the positions.
   if (previous?.length === items.length && previous.every((item, index) =>
     item.id === items[index]?.id && item.level === items[index]?.level,
   )) return previous

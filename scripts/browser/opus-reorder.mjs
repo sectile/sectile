@@ -7,7 +7,7 @@ export function verifyOpusReorder(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openReorder(browser, url)).close()
     // One after the other: the pages of a Firefox process share the pointer capture, so drags at the same time end each other's.
-    const scenarios = [lifted, press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs, scrollTable, scrollPage, scrollWheel, scrollHeading, scrollOff], problems = []
+    const scenarios = [lifted, press, fixed, numbered, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs, scrollTable, scrollPage, scrollWheel, scrollHeading, scrollOff], problems = []
     const page = await openReorder(browser, url)
     page.on('pageerror', error => problems.push(error.message))
     for (const run of scenarios) await run(page).catch(error => problems.push(`${run.name}: ${error.message}`))
@@ -165,6 +165,41 @@ async function scrollStops(page) {
   await rests('after Escape')
   await page.mouse.up()
   assert.equal((await read(page)).order[1], 'r1', 'a cancelled drag keeps the order')
+}
+
+/**
+ * A card keeps the last place when it is carried past the end of its column or out of the board, and takes the nearest
+ * one in the gaps. The numbers in the list and on the card under the pointer follow the place that the move leads to.
+ */
+async function numbered(page) {
+  for (const target of [false, true]) {
+    await mount(page, 'numbered', { target })
+    const what = target ? 'columns that are drop targets' : 'columns without an element'
+    const shown = () => page.evaluate(async () => {
+      // The copy under the pointer is drawn in the next frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const column = side => [...document.querySelectorAll(`#${side} .opus-reorder-projected-item:not(.opus-reorder-leave-active) [data-number]`)].map(item => item.textContent)
+      return { left: column('left'), right: column('right'), lift: document.querySelector('.opus-reorder-lift [data-number]')?.textContent }
+    })
+    const cards = await Promise.all(['r0', 'r1', 'r2', 'r3'].map(id => page.locator(`[data-value="${id}"]`).boundingBox()))
+    const right = await page.locator('#right').boundingBox(), left = await page.locator('#left').boundingBox()
+    const x = left.x + left.width / 2
+    await drag(page, page.locator('[data-value="r0"]'), [0, 12])
+    const at = async (x, y, steps = 1) => { await page.mouse.move(x, y, { steps }); return shown() }
+    const last = { left: ['1 r1', '2 r2', '3 r3', '4 r0'], right: [], lift: '4 r0' }, second = { left: ['1 r1', '2 r0', '3 r2', '4 r3'], right: [], lift: '2 r0' }
+    assert.deepEqual(await at(x, cards[1].y + cards[1].height + 3), second, `${what}: the gap below the second card`)
+    assert.deepEqual(await at(left.x + 3, cards[2].y + 3), second, `${what}: the space beside the third card`)
+    assert.deepEqual(await at(x, 690), last, `${what}: far below at once`)
+    assert.deepEqual(await at(x, left.y + left.height + 20, 3), last, `${what}: just below`)
+    if (target) {
+      const other = { left: ['1 r1', '2 r2', '3 r3'], right: ['1 r0'], lift: '1 r0' }
+      assert.deepEqual(await at(right.x + 20, right.y + 8), other, 'an empty column')
+      assert.deepEqual(await at(right.x + right.width + 100, 600, 3), other, 'out of the board from an empty column')
+    }
+    await at(x, 690)
+    await page.mouse.up()
+    assert.deepEqual((await read(page)).order, ['left', 'right', 'r1', 'r2', 'r3', 'r0'], `${what}: the drop`)
+  }
 }
 
 /** Every column scrolls while the pointer is at its edge, and only that one. */

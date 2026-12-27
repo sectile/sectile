@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "39e527b8e98c1b67dbb5681f5cb7576d0d8e5121fd50b079e84f2a9a75faa7ec",
+  "fingerprint": "cc805849d404095b7323aa81eedd7f442c4e16623296fc568e68d6e9e6dd404f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -871,7 +871,7 @@
     },
     {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
-      "sha256": "4f707cc079b4654856996e736c8d87cd5c99315f115dccef47a11ab885c7042c"
+      "sha256": "b6f168512564ac39d72fc31bf6a2788eaedfd44aa7e8073df4a78a0615fb9747"
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
@@ -879,7 +879,7 @@
     },
     {
       "path": "dist/components/reorder/UIReorderGroup.vue.d.ts",
-      "sha256": "40b81f2db16b03a510732e5b21de9a38d68ddfb012a2731ca239de21248a08ba"
+      "sha256": "7aca61725088c33ac46adae15ba41da0fb19f74bd2673b6ecfb211ba56d885a0"
     },
     {
       "path": "dist/components/reorder/UISequenceReorder.vue.d.ts",
@@ -896,6 +896,10 @@
     {
       "path": "dist/components/reorder/reorder-item.d.ts",
       "sha256": "fa8db84f151754dcd8bebeedea195a04dd5c60e738e7addf6aff5b8b1b8c36e7"
+    },
+    {
+      "path": "dist/components/reorder/reorder-preview.d.ts",
+      "sha256": "d11031210334cac4d5a31b20c98cd67992de439d9c66f2a582349b8e3e182a9e"
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",

@@ -3,6 +3,7 @@ import { BlockedIcon } from '../shared/icons'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import type { ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/vue/reorder'
+import { getReorderPosition, type ReorderPreviewResult } from './reorder-preview'
 
 const props = defineProps<{
   interaction: ReorderInteraction<ID>
@@ -13,9 +14,12 @@ const props = defineProps<{
    */
   liftProperties?: readonly string[]
   pointerOrigin?: { x: number; y: number } | undefined
+  /** The function of the root's slot. The copy under the pointer learns the place that the move leads to from it. */
+  getPreviewState?: () => ReorderPreviewResult<NoInfer<ID>>
 }>()
 
-type LiftItem = { id: ID; label: string; count: number }
+/** `position` counts the siblings from 1, as in the scope of an item. Without `getPreviewState` it is undefined. */
+type LiftItem = { id: ID; label: string; count: number; position: number | undefined }
 
 defineSlots<{
   lift?(props: LiftItem): unknown
@@ -92,9 +96,11 @@ function syncFeedback() {
     // The look of the item as it was picked up; from then on it is dimmed as the source.
     if (!grab) surroundings.value = surroundingsOf(style)
     grab ??= { x: origin.x - rect.left, y: origin.y - rect.top }
+    const preview = props.getPreviewState?.()
     lift.value = {
       id: sourceID,
       count: moving.size,
+      position: preview?.ok ? getReorderPosition(preview.value, sourceID) : lift.value?.position,
       label: lift.value?.id === sourceID ? lift.value.label : (active.getAttribute('aria-label') ?? active.innerText.trim()),
       style: {
         ...bounds(rect, clientPoint.x - grab.x, clientPoint.y - grab.y),
@@ -177,9 +183,9 @@ onBeforeUnmount(() => {
       <Transition name="opus-reorder-feedback" appear>
         <div v-if="lift" class="opus-reorder-lift" :class="liftClass" :style="lift.style" aria-hidden="true" inert>
           <span v-if="$slots['lift-handle']" class="opus-reorder-handle-visual">
-            <slot name="lift-handle" :id="lift.id" :label="lift.label" :count="lift.count" />
+            <slot name="lift-handle" :id="lift.id" :label="lift.label" :count="lift.count" :position="lift.position" />
           </span>
-          <slot name="lift" :id="lift.id" :label="lift.label" :count="lift.count"><span>{{ lift.label }}</span></slot>
+          <slot name="lift" :id="lift.id" :label="lift.label" :count="lift.count" :position="lift.position"><span>{{ lift.label }}</span></slot>
           <span v-if="lift.count > 1" class="opus-reorder-lift-count">{{ lift.count }}</span>
         </div>
       </Transition>
