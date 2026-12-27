@@ -119,6 +119,10 @@
   in it, and its thumb keeps its size and its way. In a card the track of a Switch
   has the height of a button in a frame. The browser check compares the tallest
   ground or frame that shows with the height of the size.
+- A control draws no line of its own beside its row, because it would not line up
+  with the others then. A Slider and a MultiThumbSlider show no text of their
+  values: a thumb tells its value to assistive technology, and the application
+  shows the values of the model where it has room.
 - An input never raises its control. A finger gets a text of at least 16px, and
   Firefox gives an input no line lower than its font asks for, so the line of a
   small input can be higher than the inside of its frame. An input that is its

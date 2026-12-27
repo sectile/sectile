@@ -16,7 +16,8 @@ test('slider roots supply default handles and allow a custom composition', async
   assert.deepEqual(handles(single).map(({ attrs }) => attrs.get('aria-valuenow')), ['40'])
   const range = await render(MultiThumbSlider, { thumbs: ['low', 'high'], defaultValue: ['20', '80'] })
   assert.deepEqual(handles(range).map(({ attrs }) => attrs.get('aria-valuenow')), ['20', '80'])
-  assert.equal(renderedElements(range).find(({ tag }) => tag === 'output')?.text, '20 – 80')
+  // A text of the values would make the slider higher than its size, and the thumbs tell them already.
+  assert.deepEqual([single, range].map(html => renderedElements(html).filter(({ text }) => text !== '')), [[], []])
   const composed = await render(Slider, {}, () => h('span', 'custom slider'))
   assert.match(composed, /custom slider/)
   assert.equal(handles(composed).length, 0)

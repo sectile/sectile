@@ -1,7 +1,6 @@
 import {
   MultiThumbSliderRange, MultiThumbSliderRoot, MultiThumbSliderThumb, MultiThumbSliderTrack,
   type MultiThumbSliderRootProps,
-  type MultiThumbSliderRootSlotProps,
 } from '@sectile/vue/multi-thumb-slider'
 import { defineComponent, h, type PropType } from 'vue'
 import { hasCustomControlContent, useReadingDirection } from '../shared/control.attributes'
@@ -40,13 +39,10 @@ const MultiThumbSliderComposition = defineComponent({
         ...(props.getThumbLabel ? { getThumbLabel } : {}),
         ...(props.formatValue ? { formatValue } : {}),
       }, hasCustomControlContent(attrs, slots) ? slots : {
-        default: (state: MultiThumbSliderRootSlotProps) => [
-          h(MultiThumbSliderTrack, null, () => [
-            h(MultiThumbSliderRange),
-            ...props.thumbs.map(value => h(MultiThumbSliderThumb, { key: value, value })),
-          ]),
-          h('output', state.values.map((value, index) => formatValue(value, props.thumbs[index]!)).join(' – ')),
-        ],
+        default: () => h(MultiThumbSliderTrack, null, () => [
+          h(MultiThumbSliderRange),
+          ...props.thumbs.map(value => h(MultiThumbSliderThumb, { key: value, value })),
+        ]),
       })
     }
   },

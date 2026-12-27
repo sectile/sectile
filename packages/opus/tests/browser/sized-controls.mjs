@@ -65,8 +65,8 @@ export const sized = {
   'MenuButton rows': [draw(MenuButton, { ...shown, label, items: nodes }), '[role="menuitem"]'],
   'MenuButtonTrigger': [within(MenuButton, { label, items: nodes }, MenuButtonTrigger), 'button'],
   'Menubar': [draw(Menubar, { label, items: nodes }), '[data-part="root"] > [data-part="item"]'],
-  // The values stand in a line of their own under the track.
-  'MultiThumbSlider': [draw(MultiThumbSlider, { label, thumbs: ['a', 'b'], min: '0', max: '9', step: '1', modelValue: ['1', '2'] }), '[data-part="track"]'],
+  // The filled part starts with the rail, so that it tells where the slider starts.
+  'MultiThumbSlider': [draw(MultiThumbSlider, { label, thumbs: ['a', 'b'], min: '0', max: '9', step: '1', modelValue: ['0', '2'] }), '[data-part="root"]'],
   'NavigationMenu': [draw(NavigationMenu, { label, items: links }), '[data-part="item"]'],
   'NavigationMenu in a rail': [draw(NavigationMenu, { label, presentation: 'popover', items: links }), '.opus-navigation-rail [data-part="item"], .opus-navigation-rail a'],
   'NumberField': [draw(NumberField, { label, modelValue: '1' }), '.opus-number-control'],
