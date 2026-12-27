@@ -1,9 +1,9 @@
 import { PinInputInput, PinInputRoot, type PinInputRootSlotProps } from '@sectile/vue/pin-input'
-import { defineComponent, h, type InputHTMLAttributes, type PropType, type VNode } from 'vue'
+import { defineComponent, h, mergeProps, type InputHTMLAttributes, type PropType, type VNode } from 'vue'
 import { withControlModel } from '../clear/clearable.composition'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { usesAsChild, useInputState } from '../shared/control.attributes'
-import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { controlSizeProp, fieldFrameRecipe, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
 import { useMessages } from '../shared/opus.messages'
 import { textInputMessages, type TextInputMessages } from './text-input.messages'
@@ -13,6 +13,7 @@ type PinInputComponent = new () => Omit<PinInputInstance, '$props' | '$emit'> & 
   $props: PinInputInstance['$props'] & {
     placeholder?: string
     size?: ControlSize
+    variant?: FieldVariant
     inputmode?: InputMode
   }
   $emit: InstanceType<typeof PinInputComposition>['$emit']
@@ -28,6 +29,7 @@ const PinInputComposition = defineComponent({
   props: {
     placeholder: { type: String, default: '◦' },
     size: controlSizeProp,
+    variant: fieldVariantProp,
     inputmode: { type: String as PropType<InputMode>, default: 'numeric' },
     length: { type: Number, default: 6 },
     modelValue: String,
@@ -56,9 +58,15 @@ const PinInputComposition = defineComponent({
       count: number; name: string; placeholder: string; inputmode: InputMode; cell: TextInputMessages['pinCell']; cells: VNode[]
     } | undefined
 
+    /** The name of the code, which its cells repeat. */
+    function nameOf(): string {
+      const own = attrs['label'] ?? attrs['aria-label']
+      return typeof own === 'string' ? own : messages.value.pinCode
+    }
+
     function defaultCells() {
       const count = props.length
-      const name = typeof attrs['label'] === 'string' ? attrs['label'] : messages.value.pinCode
+      const name = nameOf()
       const { placeholder, inputmode } = props
       const cell = messages.value.pinCell
       // Keep the cells stable when the slot state changes.
@@ -78,7 +86,8 @@ const PinInputComposition = defineComponent({
     return () => {
       const bindings = {
         ...attrs,
-        ...controlRecipe({ size: props.size }).root,
+        label: nameOf(),
+        ...fieldFrameRecipe({ size: props.size, appearance: props.variant }).root,
         ...stateAttrs.value,
         ...(props.modelValue === undefined ? {} : { modelValue: props.modelValue }),
         length: props.length,
@@ -88,8 +97,8 @@ const PinInputComposition = defineComponent({
         'onUpdate:modelValue': (value: string) => emit('update:modelValue', value),
         onComplete: (value: string) => emit('complete', value),
       }
-      if (usesAsChild(attrs)) return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, slots))
-      return renderForm(metadata => h(PinInputRoot, { ...metadata, ...bindings }, {
+      if (usesAsChild(attrs)) return renderForm(metadata => h(PinInputRoot, mergeProps(bindings, metadata), slots))
+      return renderForm(metadata => h(PinInputRoot, mergeProps(bindings, metadata), {
         default: (state: PinInputRootSlotProps) => slots['default']?.(state) ?? defaultCells(),
       }))
     }

@@ -62,7 +62,7 @@
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"]):where([data-part="title"]) {
     margin: 0;
     font-size: var(--opus-font-size-lg);
-    font-weight: 680;
+    font-weight: var(--opus-font-weight-bold);
   }
 
   :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"]):where([data-part="description"]) {

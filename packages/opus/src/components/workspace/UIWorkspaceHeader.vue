@@ -34,6 +34,7 @@ defineSlots<{ leading?(): VNodeChild; trailing?(): VNodeChild }>()
 
 .opus-workspace-header__title {
   font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-bold);
   overflow-wrap: anywhere;
 }
 </style>

@@ -247,7 +247,7 @@
 }
 
 :where(.opus-reorder-group[data-opus-reorder-hierarchy]) > :where([aria-level="1"], [data-opus-reorder-level="1"]) {
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
 }
 
 :where(.opus-reorder-group[data-opus-reorder-hierarchy]) > :where([aria-level]:not([aria-level="1"]), [data-opus-reorder-level]:not([data-opus-reorder-level="1"])) {

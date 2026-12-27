@@ -85,7 +85,7 @@
     background: var(--opus-color-surface-readonly);
     color: var(--opus-color-text-muted);
     font-size: var(--opus-font-size-metadata);
-    font-weight: 650;
+    font-weight: var(--opus-font-weight-bold);
   }
 
   :where([data-opus-virtual-scrollport-title], [data-scope="virtualizer"][data-part="header"]) {

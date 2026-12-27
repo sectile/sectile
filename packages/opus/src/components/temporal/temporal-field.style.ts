@@ -1,5 +1,5 @@
 import { defineStyleRecipe } from '../../styles/style-recipe'
-import type { ControlSize } from '../shared/control.style'
+import type { ControlSize, FieldVariant } from '../shared/control.style'
 
 const temporalFieldRecipe = defineStyleRecipe({
   slots: {
@@ -19,6 +19,10 @@ const temporalFieldRecipe = defineStyleRecipe({
       lg: { frame: { size: 'lg' } },
       xl: { frame: { size: 'xl' } },
     },
+    look: {
+      outline: { frame: { appearance: 'outline' } },
+      soft: { frame: { appearance: 'soft' } },
+    },
     trigger: { inset: { trigger: { shape: 'square', appearance: 'ghost', buttonLayout: 'field-action' } } },
   },
   defaults: { layout: 'framed', size: 'md', trigger: 'inset' },
@@ -28,6 +32,6 @@ export const temporalEditorStyle = temporalFieldRecipe().editor
 export const temporalTriggerStyle = temporalFieldRecipe().trigger
 export const temporalTriggerIconStyle = temporalFieldRecipe().icon
 
-export function temporalFrameStyle(size?: ControlSize) {
-  return temporalFieldRecipe({ size: size ?? 'md' }).frame
+export function temporalFrameStyle({ size = 'md', variant = 'outline' }: { size?: ControlSize | undefined; variant?: FieldVariant | undefined }) {
+  return temporalFieldRecipe({ size, look: variant }).frame
 }

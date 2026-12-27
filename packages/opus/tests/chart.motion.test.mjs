@@ -150,7 +150,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
       addPath(path, transform) { customPoints.push({ path: path.path, transform }) }
     },
     getComputedStyle: () => ({
-      fontSize: '12px', fontFamily: 'sans-serif',
+      fontSize: '12px', fontWeight: '500', fontFamily: 'sans-serif',
       getPropertyValue: name => chartStyles?.().style[name] ?? (name === '--opus-chart-leave-duration' ? '140ms' : '220ms'),
     }),
   }

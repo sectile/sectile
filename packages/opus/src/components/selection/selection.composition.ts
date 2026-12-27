@@ -3,7 +3,7 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-grou
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot, type ListboxItemSlotProps } from '@sectile/vue/listbox'
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from '@sectile/vue/toggle-group'
-import { defineComponent, h, type Component, type PropType, type VNode, type VNodeChild } from 'vue'
+import { defineComponent, h, mergeProps, type Component, type PropType, type VNode, type VNodeChild } from 'vue'
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
@@ -71,12 +71,12 @@ function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option
         multiple: true,
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined
-      if (root === ListboxRoot) provideRequiredMessage(messages =>
-        (attrs['selectionMode'] ?? attrs['selection-mode']) === 'multiple' ? messages.requiredSelection : messages.requiredChoice)
+      const choosesMany = () => (attrs['selectionMode'] ?? attrs['selection-mode']) === 'multiple'
+      if (root === ListboxRoot) provideRequiredMessage(messages => choosesMany() ? messages.requiredSelection : messages.requiredChoice)
       return () => {
         const options = props.options
         const items = options.map(option => option.value)
-        // The root's highlight event reaches the author unchanged.
+        // The highlight model reaches the root unchanged.
         const bindings: Record<string, unknown> = {
           ...attrs,
           ...controlRecipe({ size: props.size }).root,
@@ -90,7 +90,7 @@ function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option
           const option = labels.get(value)
           return option ? [option] : []
         })
-        const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs['multiple'])
+        const hasThumb = root === ToggleGroupRoot && !choosesMany()
         const content = {
           default: (slot: ToggleGroupRootSlotProps) => {
             return [
@@ -114,7 +114,7 @@ function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option
         const { name: _name, form: _form, required: _required, ...visual } = bindings
         if (root === ToggleGroupRoot) return h(root as Component, visual, content)
         if (!renderForm) return h(root as Component, { ...bindings, required: state.required.value && state.editable.value }, content)
-        return renderForm(metadata => h(root as Component, { ...metadata, ...visual, disabled: metadata['disabled'], readonly: metadata['readonly'] }, content))
+        return renderForm(metadata => h(root as Component, mergeProps(visual, metadata), content))
       }
     },
   }) as unknown as WithOptions<Root>

@@ -43,8 +43,4 @@ const optionFor = (value: string | null) => options.value.find(option => option.
   align-items: center;
   gap: var(--opus-space-xs);
 }
-
-.opus-select-value[data-placeholder] {
-  color: var(--opus-color-placeholder);
-}
 </style>

@@ -13,8 +13,8 @@ import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
-import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
-import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { controlFlag, definedProps, inputStateAttrs, useInputState } from '../shared/control.attributes'
+import { controlRecipe, controlSizeProp, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { BranchIcon, SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { hierarchicalMessages } from './hierarchical.messages'
@@ -71,11 +71,21 @@ function useCascadeRequired(attrs: Record<string, unknown>) {
   })
 }
 
+/** The button is the control, so an ID, a name or a state that the author gives belongs to it and not to its frame. */
+function splitButtonAttrs(attrs: Readonly<Record<string, unknown>>): readonly [Record<string, unknown>, Record<string, unknown>] {
+  const button: Record<string, unknown> = {}, frame: Record<string, unknown> = {}
+  for (const name in attrs) (name === 'id' || name.startsWith('aria-') ? button : frame)[name] = attrs[name]
+  return [button, frame]
+}
+
 export const CascadeSelectComposition = defineComponent({
   name: 'UICascadeSelect',
   inheritAttrs: false,
-  __sectileFormLabelMode: 'labelledby',
-  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true }, sheet: { type: Boolean, default: undefined } },
+  __sectileFormLabelMode: (props: Readonly<Record<string, unknown>>) => controlFlag(props['inline']) === true ? 'labelledby' : 'for',
+  props: {
+    inline: Boolean, size: controlSizeProp, variant: fieldVariantProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true },
+    sheet: { type: Boolean, default: undefined },
+  },
   setup(props, { attrs, expose }) {
     const root = shallowRef<CascadeSelectRootExpose | null>(null)
     expose({ requestClose: (reason) => { root.value?.requestClose(reason) } } satisfies CascadeSelectRootExpose)
@@ -94,7 +104,7 @@ export const CascadeSelectComposition = defineComponent({
     provideRequiredMessage(formMessages => formMessages.requiredChoice)
     return () => {
       const { columnLabels, 'column-labels': columnLabelsKebab, placeholder, ...rootAttrs } = attrs
-      // The root's highlight event reaches the author unchanged.
+      // The highlight model reaches the root unchanged.
       const bindings = {
         ...rootAttrs,
         asChild: false,
@@ -111,7 +121,7 @@ export const CascadeSelectComposition = defineComponent({
         return h(CascadeListRoot as Component, { ...listBindings, ...sizeAttrs }, {
           default: (state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
-              h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs['label'] ?? '')),
+              h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? messages.value.selectItem)),
               h(UIFieldClear),
             ]),
             ...renderCascadeColumns(state, labelFor, labels, nodes, listParts),
@@ -121,13 +131,18 @@ export const CascadeSelectComposition = defineComponent({
 
       const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
       const labelledBy = attrs['aria-labelledby'] ?? (label ? labelID : undefined)
-      return h(CascadeSelectRoot as Component, mergeProps({ ...bindings, ref: root, unmountOnExit: props.unmountOnExit }, sheet.bindings()), {
+      const [buttonAttrs, frameAttrs] = splitButtonAttrs(bindings)
+      return h(CascadeSelectRoot as Component, mergeProps({ ...frameAttrs, ref: root, unmountOnExit: props.unmountOnExit }, sheet.bindings()), {
         default: sheet.slot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
-            'aria-label': label,
-            'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
-            'aria-description': state.readonly && !state.disabled ? messages.value.readOnly : undefined,
+            ...definedProps({
+              variant: props.variant,
+              ...buttonAttrs,
+              'aria-label': label,
+              'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
+              'aria-description': buttonAttrs['aria-description'] ?? (state.readonly && !state.disabled ? messages.value.readOnly : undefined),
+            }),
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => [
@@ -142,6 +157,8 @@ export const CascadeSelectComposition = defineComponent({
   },
 }) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & {
   inline?: boolean; placeholder?: string; portal?: boolean
+  /** The look of the field, which a list in place does not have. */
+  variant?: FieldVariant
   /** Presents the popup as a sheet at the bottom of a narrow screen. The app provider sets that width. */
   sheet?: boolean
 }>

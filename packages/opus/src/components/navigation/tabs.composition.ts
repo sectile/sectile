@@ -221,7 +221,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     setup(props, { attrs, slots }) {
       const messages = useMessages('navigation', navigationMessages)
       return () => {
-        // The root's highlight event stays in the bindings and reaches the author unchanged.
+        // The highlight model stays in the bindings and reaches the root unchanged.
         const { label, onReorderRequest: onReorder, ...bindings } = attrs
         const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
         const values = items.map(item => item.value)

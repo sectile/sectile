@@ -59,6 +59,13 @@ for (const [name, component, props, key] of [
   })
 }
 
+test('one mark moves between the options of a ToggleGroup only while it holds one of them', async t => {
+  for (const [selectionMode, marks] of [[undefined, 1], ['single', 1], ['multiple', 0]]) {
+    const { container } = await mount(t, () => h(ToggleGroup, { options: list, defaultValue: ['a'], ...(selectionMode && { selectionMode }) }))
+    assert.equal(container.querySelectorAll('.opus-selection-thumb').length, marks, selectionMode)
+  }
+})
+
 test('a Toolbar item that disables itself is passed over', async t => {
   const invoked = []
   const { container } = await mount(t, () => h(Toolbar, { items: ['a', 'b', 'c'], label: 'Tools', onInvoke: id => { invoked.push(id) } },

@@ -640,7 +640,7 @@
   overflow-wrap: anywhere;
 }
 
-[data-scope="toast"][data-part="title"] { font-weight: 650; }
+[data-scope="toast"][data-part="title"] { font-weight: var(--opus-font-weight-bold); }
 [data-scope="toast"][data-part="description"] { color: var(--opus-color-text-muted); }
 [data-scope="toast"][data-part="root"] > :where(div, [data-part="title"]) { min-inline-size: 0; }
 

@@ -24,7 +24,7 @@
   border-radius: var(--opus-control-size-radius);
   background: var(--opus-button-fill);
   color: var(--opus-button-ink);
-  font: 600 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;

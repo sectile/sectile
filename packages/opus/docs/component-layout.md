@@ -27,6 +27,17 @@
 - A control whose content changes lays out against the width its parent gives
   it. Compare the box dimensions before and after editing and before and after a
   step change, with short values, long values, and a narrow viewport.
+- A field for a text and a field that picks from a list, which are the text
+  fields, TagsInput, Select, Combobox, TreeSelect and CascadeSelect, fill their
+  place, so the fields of a form have one edge. In a row a picker is as wide as
+  its content and gives way to what stands beside it. `field-control.css` states
+  this once for the four pickers. A field for a number, a date or a time is as
+  wide as its value.
+- Every field with a frame takes `variant`, which is `outline` or `soft`. The
+  frame reads its line from `--opus-field-border` and its ground from
+  `--opus-field-surface`, which the look sets in `field-control.css` and a state
+  replaces. `tests/form.control-list.test.mjs` tells which controls are such a
+  field, and the browser check draws each in both looks, with a refusal too.
 - A control with a preferred width keeps it wherever there is room and takes a
   narrower width from its container, a grid track of `auto` included. Write
   `inline-size: min(var(--opus-available-inline-size), W)` with
@@ -77,9 +88,13 @@
   `margin-block: var(--opus-inset-line-margin)`, which lets the line reach into
   the padding of the frame. The browser check measures the sizes with a finger
   too.
-- The text of a control has the font of the theme, which `native-controls.css`
-  states once for every element that states a size. The browser check reports a
-  text that has the font of the page.
+- The text of a control, and the label, the description and the message around it,
+  have the font of the theme, which `native-controls.css` states once. The theme
+  names four weights. `--opus-font-weight-regular` is for descriptions,
+  `-medium` for values and the rows that offer one, `-semibold` for labels and
+  actions, and `-bold` for titles and what is current. An element that states a
+  size starts with the medium one. `check:styles` reports a weight that is written
+  out, and the browser check a text that has the font or a weight of the page.
 - An action inside a control, such as one that clears it, takes its size from the
   frame. A small action of a surface, such as the close button of a Dialog,
   states `sm`.

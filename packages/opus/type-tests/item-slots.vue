@@ -36,7 +36,7 @@ const events = [{ value: 'saved', label: 'Saved', at: 941 }]
     <template #value="{ option }">{{ option?.color.trim() }}</template>
     <template #option-leading="{ option, selected, disabled }">{{ option.color.trim() }} {{ [selected, disabled] satisfies boolean[] }}</template>
   </Select>
-  <Listbox :model-value="[]" :options="events" label="Events" selection-mode="single" @highlight="value => value?.trim()">
+  <Listbox :model-value="[]" :options="events" label="Events" selection-mode="single" @update:highlighted-value="value => value?.trim()">
     <template #option="{ option, selected, disabled }">{{ option.at.toFixed() }} {{ [selected, disabled] satisfies boolean[] }}</template>
   </Listbox>
   <Listbox :options="events" label="Events">

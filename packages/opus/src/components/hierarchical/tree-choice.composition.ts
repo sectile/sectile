@@ -1,6 +1,6 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot, type CheckboxTreeItemSlotProps } from '@sectile/vue/checkbox-tree'
 import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewItemSlotProps, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
-import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, shallowRef, type Component, type VNodeChild } from 'vue'
 import { controlFlag } from '../shared/control.attributes'
 import type { FormControlProps } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -90,9 +90,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         }
         if (!renderForm) return h(root as Component, { ...attrs, ...own, ref: handle }, content)
         const { name: _name, form: _form, required: _required, ...visual } = attrs
-        return renderForm(metadata => h(root as Component, {
-          ...metadata, ...visual, ...own, disabled: metadata['disabled'], readonly: metadata['readonly'], ref: handle,
-        }, content))
+        return renderForm(metadata => h(root as Component, mergeProps(visual, own, metadata, { ref: handle }), content))
       }
     },
   }) as unknown as LabeledTreeRoot<Root>

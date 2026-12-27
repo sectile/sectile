@@ -41,7 +41,7 @@ const badgeRecipe = defineRecipe({
   background: color-mix(in srgb, var(--opus-badge-color) 10%, var(--opus-color-surface));
   color: var(--opus-badge-color);
   font-size: var(--opus-font-size-metadata);
-  font-weight: 600;
+  font-weight: var(--opus-font-weight-semibold);
   line-height: var(--opus-line-height-body);
 }
 

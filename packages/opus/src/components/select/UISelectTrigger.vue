@@ -57,10 +57,3 @@ function triggerBindings(attrs: Record<string, unknown>) {
     </SelectTrigger>
   </UIControlClearFrame>
 </template>
-
-<style scoped>
-.opus-select-trigger {
-  inline-size: 100%;
-  min-inline-size: 4.75rem;
-}
-</style>

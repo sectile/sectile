@@ -59,7 +59,7 @@
 }
 
 .opus-choice__label {
-  font-weight: 600;
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-choice__description {
@@ -78,7 +78,7 @@
   contain-intrinsic-inline-size: calc(14rem - 2 * (var(--opus-space-xs) + 1px));
   margin: 0;
   padding: var(--opus-space-xs);
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-radius-md);
   background-color: var(--opus-color-surface);
 
@@ -86,7 +86,7 @@
     margin-inline-start: var(--opus-space-xs);
     padding-inline: var(--opus-space-xs);
     font-size: var(--opus-font-size-body-sm);
-    font-weight: 600;
+    font-weight: var(--opus-font-weight-semibold);
   }
 }
 

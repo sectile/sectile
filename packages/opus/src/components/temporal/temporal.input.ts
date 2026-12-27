@@ -44,16 +44,18 @@ function literalWidth(text: string) {
   }, 0)
 }
 
+// A field fits its value and the hint in the place of it, whose letters are wider than the digits: `YYYYMMDD` has 5.3 to
+// 5.8em in the fonts of the theme and of a system, and `HHmm` 3.2 to 3.5em.
 function dateTextWidth(format?: DateFieldFormat) {
-  return `calc(max(8ch, 5.2em) + ${literalWidth(format?.literals.join('') ?? '--')}em)`
+  return `calc(max(8ch, 5.8em) + ${literalWidth(format?.literals.join('') ?? '--')}em)`
 }
 
 function timeTextWidth(precision: TimeFieldPrecision, format: TimeFieldFormat | undefined) {
   const digits = { minute: 4, second: 6, millisecond: 9 }[(format?.precision ?? precision)]
   const separators = format?.literals.join('') ?? { minute: ':', second: '::', millisecond: '::.' }[precision]
-  // A value shows one day period, so the field fits the widest one.
+  // A value and a hint show one day period, so the field fits the widest one.
   const periodWidth = Math.max(0, ...(format?.dayPeriods ?? []).map(literalWidth))
-  const digitWidth = `max(${digits}ch, ${1.12 + digits * 0.54}em)`
+  const digitWidth = `max(${digits}ch, ${1.24 + digits * 0.57}em)`
   return `calc(${digitWidth} + ${literalWidth(separators) + periodWidth}em)`
 }
 

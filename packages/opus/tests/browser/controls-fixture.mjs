@@ -16,7 +16,7 @@ const choices = {
   'accordion': [Accordion, { items: options }, false],
   'tabs': [Tabs, { items: options }, false],
   'toggle-group': [ToggleGroup, { options }, true],
-  'toggle-group-multiple': [ToggleGroup, { options, multiple: true }, true],
+  'toggle-group-multiple': [ToggleGroup, { options, selectionMode: 'multiple' }, true],
   'radio-group': [RadioGroup, { options }, false],
   'listbox': [Listbox, { options }, false],
   'listbox-multiple': [Listbox, { options, selectionMode: 'multiple' }, true],
@@ -101,7 +101,7 @@ const controls = {
   'tree-grid': () => h(TreeGrid, {
     'rows': files.map(({ id, parentID }) => ({ id, parentID, cells: [`${id}:name`, `${id}:note`] })), 'label': 'Files',
     'getCellValue': id => names[id.split(':')[0]], 'setCellValue': (id, text) => { names[id.split(':')[0]] = text; changes.push(['text', text]) },
-    ...model('highlightedValue'), ...model('editMode'), ...model('expandedValue'), ...props.value,
+    ...model('highlightedValue'), ...model('editMode'), ...model('expandedValues'), ...props.value,
   }, ({ rows }) => rows.map(({ id, expandable }) => h(TreeGridRow, { key: id, value: id }, () => [
     h(TreeGridCell, { value: `${id}:name` }, () => [
       expandable && h(TreeGridDisclosure, { 'as': 'button', 'type': 'button', 'for': id, 'aria-label': `Open ${id}` }, () => '>'),
@@ -120,7 +120,7 @@ const controls = {
   'feed': () => h(Feed, {
     'label': 'News', 'start': 2, 'total': 6, 'items': news, ...props.value,
     'onRequestWindow': request => changes.push(['request', request.direction, request.anchor]),
-    'onHighlight': next => changes.push(['highlight', next]),
+    'onUpdate:highlightedValue': next => changes.push(['highlight', next]),
   }, () => [
     h(FeedLoadEarlier, null, () => 'Earlier'),
     (props.value.items ?? news).map(id => h(FeedItem, { 'key': id, 'value': id, 'aria-label': id }, () => [h('span', `Text ${id}`), h('button', { type: 'button' }, `Like ${id}`)])),

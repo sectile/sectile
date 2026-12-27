@@ -15,7 +15,7 @@ import { createUploadStatusObserver, type FileUploadFileChange, type FileUploadS
 import { useFileUploadField } from './file-upload.composition'
 import { fileMessages } from './file.messages'
 
-defineOptions({ __sectileFormLabelMode: 'labelledby' })
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 
 const props = withDefaults(defineProps<{
   file?: File | null
@@ -72,10 +72,10 @@ defineSlots<{
 </script>
 
 <template>
-  <UIFileRow ref="row" class="opus-file-upload" v-bind="{ ...field, ...stateAttrs }" :file="file" :size="size" preview
-    :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile"
-    role="group" :aria-label="messages.fileUpload" :aria-disabled="disabled || undefined"
-    :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
+  <UIFileRow ref="row" class="opus-file-upload" role="group" :aria-label="messages.fileUpload" :aria-disabled="disabled || undefined"
+    :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined"
+    v-bind="{ ...$attrs, ...field, ...stateAttrs }" :file="file" :size="size" preview
+    :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile">
     <UIFileInput v-if="props.file === undefined && !$slots['picker']" ref="fileInput" v-model="files" :disabled="disabled" :readonly="readonly">
       <FileInputInput hidden tabindex="-1" />
     </UIFileInput>

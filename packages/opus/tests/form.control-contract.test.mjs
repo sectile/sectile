@@ -106,7 +106,10 @@ test('search, inline and cell editors connect the visible or native control to f
   const label = tree.find(({ tag, text }) => tag === 'label' && text.includes('Selection'))
   assert.ok(label?.attrs.get('for'))
   const editor = tree.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === label.attrs.get('for'))
-  assert.deepEqual(new Set(editor?.attrs.get('aria-describedby')?.split(/\s+/)), new Set(['audit-description', 'audit-message']))
+  // The input holds the text of a search, so its description names the choice first.
+  const [choice, ...described] = editor.attrs.get('aria-describedby').split(/\s+/)
+  assert.equal(tree.find(({ attrs }) => attrs.get('id') === choice)?.attrs.get('data-part'), 'value')
+  assert.deepEqual(described, ['audit-description', 'audit-message'])
   assert.ok(tree.some(({ tag, attrs }) => tag === 'select' && attrs.get('name') === 'selection' && attrs.has('required')))
   // A grid editor edits a cell, so it renders inside one.
   const GridEditorInCell = props => h(UIGrid, { rows: [['a']], label: 'Cells' }, () => h(UIGridRow, null, () => h(UIGridCell, { value: 'a' }, () => h(UIGridEditor, props))))

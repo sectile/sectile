@@ -96,6 +96,26 @@ test('the size of a control has one default and its heights one scale', () => {
   assert.equal(checkStyleSource('.a { min-block-size: 2.75rem; }', 'app.css').length, 0)
 })
 
+test('a text takes one of the four weights of the theme', () => {
+  const source = `.a { font-weight: 600; }
+  .b { font: 500 1rem/1.35 var(--opus-font-sans); }
+  .c { font-weight: bold; }
+  .d { font: 1rem/1.35 var(--opus-font-sans); }
+  .e { font: var(--opus-font-weight-medium) 1rem/1.35 var(--opus-font-sans); }
+  .f { font-weight: var(--opus-font-weight-bold); }
+  .g { font: inherit; font-weight: inherit; }`
+  const lines = options => checkStyleSource(source, 'weight.css', options).filter(issue => issue.rule === 'font-weight').map(({ line }) => line)
+  assert.deepEqual(lines({ library: true }), [1, 2, 3, 4])
+  assert.deepEqual(lines({}), [])
+})
+
+test('one rule colors the hint of every control', () => {
+  const source = '.a::placeholder { color: var(--opus-color-placeholder); }', rules = (file, options) => checkStyleSource(source, file, options).map(issue => issue.rule)
+  assert.deepEqual(rules('src/styles/field-control.css', { library: true }), ['hint-color'])
+  assert.deepEqual(rules('src/styles/input-state.css', { library: true }), [])
+  assert.deepEqual(rules('app.css'), [])
+})
+
 test('a preferred width is written so that a grid track can shrink the element', () => {
   const issues = checkStyleSource(`.a { inline-size: 22rem; max-inline-size: 100%; }
   .b { inline-size: var(--opus-calendar-width, 20rem); max-inline-size: 100%; }

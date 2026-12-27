@@ -20,7 +20,7 @@
   box-sizing: border-box;
   min-block-size: var(--opus-control-size-height);
   color: var(--opus-color-text);
-  font: 500 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   /* An input centres its one line in its height, so a padding above and below could only raise it. */
   &:where(input) {
@@ -41,12 +41,6 @@
   &[data-variant="soft"] {
     --opus-field-border: transparent;
     --opus-field-surface: var(--opus-color-surface-muted);
-  }
-
-  &::placeholder,
-  & > :is(input, textarea)::placeholder {
-    color: var(--opus-color-placeholder);
-    opacity: 1;
   }
 
   &:is([data-opus-input-state="readonly"], [data-opus-readonly], [readonly], [aria-readonly="true"], [data-readonly],
@@ -80,7 +74,9 @@
     --opus-field-shadow: var(--opus-focus-ring);
   }
 
-  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input[aria-invalid="true"])) {
+  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input[aria-invalid="true"]),
+    :has([data-scope="file-input"][data-part="trigger"][aria-invalid="true"])
+  ) {
     --opus-field-border: var(--opus-color-danger);
 
     &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)) {
@@ -121,8 +117,29 @@
   }
 }
 
-:where([data-scope="combobox"][data-part="root"]) {
+/* The same look for a field that has no framed input: a number with its unit or buttons, and the cells of a code. */
+:where(.opus-number-control, .opus-quantity-control, [data-scope="spin-button"][data-part="root"], [data-scope="pin-input"][data-part="root"])[data-variant] {
+  --opus-field-border: var(--opus-color-border);
+  --opus-field-surface: var(--opus-color-surface);
+
+  &[data-variant="soft"] {
+    --opus-field-border: transparent;
+    --opus-field-surface: var(--opus-color-surface-muted);
+  }
+}
+
+/* A field that picks from a list fills its place, as a text field does. In a row it is as wide as its content. */
+:where(.opus-select, :is([data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="root"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:where(input:is([data-scope="combobox"], [data-scope="tree-select"])[data-part="input"],
+  .opus-popup-trigger:is([data-scope="select"], [data-scope="cascade-select"])[data-part="trigger"]) {
+  inline-size: 100%;
+  min-inline-size: min(100%, 4.75rem);
 }
 
 input.opus-temporal-input {
@@ -172,11 +189,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   inline-size: min(100%, 14rem);
   padding-inline: var(--opus-control-size-padding-inline);
   font-variant-numeric: tabular-nums;
-
-  &::placeholder {
-    color: var(--opus-color-placeholder);
-    opacity: 1;
-  }
 }
 
 :where(
@@ -194,11 +206,11 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   max-inline-size: 100%;
   min-block-size: var(--opus-number-extent);
   padding: 0;
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border: var(--opus-frame-border-width) solid var(--opus-field-border, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
-  background: var(--opus-color-surface);
+  background: var(--opus-field-surface, var(--opus-color-surface));
   color: var(--opus-color-text);
-  font: 500 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   &:has(:focus-visible) {
     border-color: var(--opus-color-focus);

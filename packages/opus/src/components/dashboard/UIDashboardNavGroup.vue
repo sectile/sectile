@@ -28,7 +28,7 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
   padding-inline: var(--opus-control-padding-inline);
   color: var(--opus-color-accent);
   font-size: var(--opus-font-size-body-sm);
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
   overflow-wrap: anywhere;
 }
 

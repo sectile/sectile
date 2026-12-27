@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import { TreeSelectInput } from '@sectile/vue/tree-select'
-import { computed } from 'vue'
+import { TreeSelectInput, TreeSelectValue } from '@sectile/vue/tree-select'
+import { computed, useId } from 'vue'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
-import { controlRecipe, type ControlSize } from '../shared/control.style'
-import { defineRecipe } from '../shared/recipe-variants'
+import { controlRecipe, fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: ControlSize | undefined }>()
+const props = defineProps<{ selection: string | null; placeholder: string; size?: ControlSize | undefined; variant?: FieldVariant | undefined }>()
 const sizeAttrs = computed(() => controlRecipe({ size: props.size }).root)
-
-const treeSelectFieldRecipe = defineRecipe({
-  slots: { root: { class: 'opus-tree-select-field' } },
-  variants: { selection: { hasValue: { root: { 'data-has-selection': 'true' } } } },
-})
+const inputAttrs = computed(() => fieldFrameRecipe({ size: props.size, appearance: props.variant }).root)
+const valueID = useId()
 </script>
 
 <template>
-  <div v-bind="{ ...treeSelectFieldRecipe({ selection: selected ? 'hasValue' : undefined }).root, ...sizeAttrs }">
-    <TreeSelectInput v-bind="{ ...$attrs, ...sizeAttrs }" :as-child="asChild"><slot /></TreeSelectInput>
-    <UIFieldClear v-if="!asChild" />
+  <div class="opus-tree-select-field" v-bind="sizeAttrs">
+    <!-- The input holds the text of the search. While a person searches, the choice stands where the hint would. -->
+    <TreeSelectInput
+      v-bind="{ ...$attrs, ...inputAttrs }"
+      :placeholder="selection ?? placeholder"
+      :aria-describedby="[$attrs['aria-describedby'], selection !== null && valueID].filter(Boolean).join(' ') || undefined"
+    />
+    <TreeSelectValue :id="valueID" class="opus-tree-select-value" />
+    <UIFieldClear />
     <UIOpeningIcon class="opus-tree-select-field__indicator" />
   </div>
 </template>

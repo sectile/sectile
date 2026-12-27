@@ -34,6 +34,19 @@ Input APIs, including required values and submission, are described in the
   [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls)
 - When both states are set, disabled wins. Tree and calendar navigation that
   does not change the value, such as expanding, still works while read-only.
+- A refused control, one with a problem in its field, shows one line in the
+  danger color: its frame, the box of a checkbox, the ring of each radio, the
+  outline of the stars, or the line under text that is edited in place. A group
+  shows it on its own frame and not in every choice, and an open popup does not
+  repeat it. The part that takes the focus, or the group with a role around it,
+  carries `aria-invalid`, the name and the message of the field. A part without a
+  role never carries them, because a screen reader does not read them there.
+  Forced colors keep the colors of the system, so there the message tells it.
+- A hint stands in the place of a value, as a `placeholder` or as the text of a
+  part that shows the value, and has one color in every control. A date or time
+  field is wide enough for its hint as well as for its value. The hint of a
+  12-hour time has one day period, `hh:mm AM`, because a value has one; the
+  message about a refused text names both.
 
 `useInputState` in `src/components/shared/control.attributes.ts` lets a new
 input inherit the form's state and provides whether it is editable together with
@@ -41,7 +54,11 @@ input inherit the form's state and provides whether it is editable together with
 and Sectile's state attributes to the same read-only surface and cursor tokens and
 fades disabled controls. A
 selected value keeps its check mark or selection highlight apart from the state
-surface.
+surface. The same file sets `--opus-refused-line` from `aria-invalid`, and a style
+that draws the line of a control reads it before its own color:
+`border-color: var(--opus-refused-line, var(--opus-color-border))`. It also colors
+every hint. A part that shows one without the `data-placeholder` of Sectile takes
+the `opus-placeholder` class, and `check:styles` reports the color anywhere else.
 
 | Controls | Where the state applies |
 | --- | --- |
@@ -63,6 +80,10 @@ outer list first appears therefore renders at its real height from the start.
   retrying a failed file, and reset after completion.
 - Representative native and custom inputs: state attributes, focus, the value
   after clicks and key presses, background, and cursor.
+- Every exported control with `required` has an entry in
+  `tests/browser/form-controls.mjs`. The browser check refuses each one and looks
+  for its line and for what the focused part says.
+  `tests/form.control-list.test.mjs` compares the entries with the published types.
 - Code blocks, Disclosure, Accordion, CheckboxTree, TreeView, and TreeSelect:
   the initial open state and later toggles.
 - Public value and selection controls in their default, read-only, and disabled

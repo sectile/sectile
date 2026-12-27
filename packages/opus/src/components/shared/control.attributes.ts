@@ -23,6 +23,21 @@ export function definedProps<Props extends object>(props: Props): DefinedProps<P
   return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as DefinedProps<Props>
 }
 
+/**
+ * What a reader hears of a control belongs to its input. The element around the input has no role, so a name or a
+ * description there would not be read.
+ */
+export function splitSpokenAttrs(attrs: Readonly<Record<string, unknown>>) {
+  const spoken: Record<string, unknown> = {}, rest: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(attrs)) (name.startsWith('aria-') ? spoken : rest)[name] = value
+  return { spoken, rest }
+}
+
+/** The attributes of a control with several parts to reach. It is a group once the page names or describes it. */
+export function groupAttrs(attrs: Readonly<Record<string, unknown>>) {
+  return 'aria-label' in attrs || 'aria-labelledby' in attrs || 'aria-describedby' in attrs ? { role: 'group', ...attrs } : attrs
+}
+
 export function controlFlag(value: unknown): boolean | undefined {
   return value === '' || value === true ? true : value === false ? false : undefined
 }

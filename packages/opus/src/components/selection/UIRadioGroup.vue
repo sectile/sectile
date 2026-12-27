@@ -36,7 +36,7 @@ const {
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{
   label?(): unknown
-  optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown
+  'option-label'?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown
 }>()
 const id = useId()
 provideRequiredMessage(messages => messages.requiredChoice)
@@ -78,7 +78,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
         <UIItemIcon v-if="option.icon" :icon="option.icon" />
         <span class="opus-choice__copy">
           <span :id="`${id}-${index}-label`" class="opus-choice__label">
-            <slot name="optionLabel" v-bind="state" :option="option">{{ option.label }}</slot>
+            <slot name="option-label" v-bind="state" :option="option">{{ option.label }}</slot>
           </span>
           <span
             v-if="option.description"
@@ -97,11 +97,10 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-sm);
   min-inline-size: 0;
-  font-family: var(--opus-font-sans);
 }
 
 .opus-radio-group__label {
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -133,7 +132,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   box-sizing: border-box;
   inline-size: var(--opus-choice-box-size);
   block-size: var(--opus-choice-box-size);
-  border: var(--opus-frame-border-width) solid var(--opus-radio-ring-color);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-radio-ring-color));
   border-radius: 50%;
   background-color: var(--opus-color-surface);
 }
@@ -146,7 +145,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 }
 
 .opus-choice[aria-checked="true"] .opus-radio-group__ring {
-  border-color: var(--opus-radio-dot-color);
+  border-color: var(--opus-refused-line, var(--opus-radio-dot-color));
 }
 
 .opus-choice[aria-checked="true"] .opus-radio-group__dot {

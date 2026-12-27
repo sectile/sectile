@@ -7,7 +7,7 @@
   contain-intrinsic-inline-size: calc(22rem - 2 * (var(--opus-space-xs) + var(--opus-frame-border-width)));
   display: grid;
   padding: var(--opus-space-xs);
-  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-divider));
   border-radius: var(--opus-control-radius);
   font-size: var(--opus-control-size-font);
 }
@@ -170,27 +170,45 @@
 }
 
 :where([data-scope="tree-select"])[data-part="root"] {
-  display: grid;
   gap: var(--opus-space-xs);
-  inline-size: min(var(--opus-available-inline-size), 22rem);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  contain: inline-size;
-  contain-intrinsic-inline-size: 22rem;
 }
 
 .opus-tree-select-field {
+  --opus-tree-select-text-end: var(--opus-field-secondary-icon-inset);
+
   position: relative;
   min-inline-size: 0;
   padding: 0;
 
-  > input {
-    inline-size: 100%;
-    padding-inline-end: var(--opus-field-secondary-icon-inset);
+  &:has(> .opus-clear-button) {
+    --opus-tree-select-text-end: calc(var(--opus-field-secondary-icon-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
   }
 
-  &:has(> .opus-clear-button) > input {
-    padding-inline-end: calc(var(--opus-field-secondary-icon-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
+  > input {
+    padding-inline-end: var(--opus-tree-select-text-end);
+  }
+
+  /* The name of the choice covers the text of the search. An indent hides that text in forced colors too. */
+  > input[data-display="selection"] {
+    text-indent: -9999px;
+  }
+
+  > .opus-tree-select-value {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(var(--opus-frame-border-width) + var(--opus-control-size-padding-inline))
+      calc(var(--opus-frame-border-width) + var(--opus-tree-select-text-end));
+    align-content: center;
+    overflow: hidden;
+    color: var(--opus-color-text);
+    font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  > input:disabled ~ .opus-tree-select-value {
+    opacity: 0.5;
   }
 
   > .opus-tree-select-field__indicator {
@@ -199,10 +217,6 @@
     inset-inline-end: var(--opus-field-end-inset);
     translate: 0 -50%;
     color: var(--opus-color-text-muted);
-  }
-
-  &[data-has-selection] input::placeholder {
-    color: var(--opus-color-text);
   }
 
   &:has(> input[aria-expanded="true"]) .opus-opening-chevron {
@@ -228,7 +242,7 @@
   box-sizing: border-box;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--opus-color-divider);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-divider));
   border-radius: var(--opus-radius-md);
 }
 

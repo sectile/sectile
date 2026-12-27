@@ -19,8 +19,8 @@ import { computed, getCurrentInstance, h, useSlots, useTemplateRef } from 'vue'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
-import { definedProps, useInputState } from '../shared/control.attributes'
-import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { definedProps, splitSpokenAttrs, useInputState } from '../shared/control.attributes'
+import { controlRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { hierarchicalMessages } from './hierarchical.messages'
@@ -49,6 +49,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
   nodes: readonly (TreeSelectRootProps<ID>['nodes'][number] & LabeledTreeNode<ID> & Item)[]
   placeholder?: string
   size?: ControlSize
+  variant?: FieldVariant
   eligible?: (id: NoInfer<ID>) => boolean
   selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean
   closeOnSelect?: boolean | undefined
@@ -72,7 +73,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
 const emit = defineEmits<TreeSelectEmits<ID>>()
 defineSlots<TreeSelectSlots<ID> & {
   item?(state: TreeItemSlotProps<Item> & { readonly selected: boolean }): unknown
-  empty?(state: { query: string }): unknown
+  empty?(state: { inputValue: string }): unknown
 }>()
 const slots = useSlots()
 const instance = getCurrentInstance()
@@ -90,12 +91,12 @@ const selection = useControlValue(
   value => emit('update:modelValue', value),
 )
 const search = useControlValue(
-  () => props.query,
-  props.defaultQuery ?? '',
-  value => emit('update:query', value),
+  () => props.inputValue,
+  props.defaultInputValue ?? '',
+  value => emit('update:inputValue', value),
 )
 
-/** The nodes whose label matches the query. An author who searches, or who renders the rows, answers it instead. */
+/** The nodes whose label matches the text. An author who searches, or who renders the rows, answers it instead. */
 const matches = computed(() => {
   const listeners = instance?.vnode.props
   if (props.matches !== undefined || props.results !== undefined || search.value.value === ''
@@ -105,7 +106,7 @@ const matches = computed(() => {
 })
 
 const rootProps = computed(() => {
-  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size,
+  const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size, variant: _variant,
     portal: _portal, eligible, selectable, closeOnSelect, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
@@ -117,20 +118,16 @@ const rootProps = computed(() => {
 
 function inputAttrs(attrs: Record<string, unknown>) {
   return definedProps({
+    ...splitSpokenAttrs(attrs).spoken,
     id: attrs['id'],
     // TreeSelectInput applies the root label itself.
     'aria-label': attrs['aria-label'] ?? (fieldDefaults ? undefined : messages.value.search),
-    'aria-labelledby': attrs['aria-labelledby'],
-    'aria-describedby': attrs['aria-describedby'],
-    'aria-errormessage': attrs['aria-errormessage'],
-    'aria-invalid': attrs['aria-invalid'],
   })
 }
 
 function rootAttrs(attrs: Record<string, unknown>) {
   if (slots['default'] || props.asChild) return attrs
-  const { id, 'aria-label': _label, 'aria-labelledby': _labelledBy, 'aria-describedby': _describedBy,
-    'aria-errormessage': _errorMessage, 'aria-invalid': _invalid, ...root } = attrs
+  const { id: _id, ...root } = splitSpokenAttrs(attrs).rest
   return root
 }
 const popup = useControlValue(() => props.open, props.defaultOpen ?? false, open => emit('update:open', open))
@@ -220,12 +217,12 @@ defineExpose({
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"
-    :query="search.value.value"
+    :input-value="search.value.value"
     :open="popup.value.value"
     @update:model-value="selection.set"
     @update:expanded-values="emit('update:expandedValues', $event)"
     @update:highlighted-value="emit('update:highlightedValue', $event)"
-    @update:query="search.set"
+    @update:input-value="search.set"
     @click="openFromInput"
   >
     <slot v-if="$slots['default'] || props.asChild" v-bind="state" />
@@ -233,14 +230,15 @@ defineExpose({
       <UITreeSelectField
         v-bind="inputAttrs($attrs)"
         :size="props.size"
+        :variant="props.variant"
         :placeholder="props.placeholder ?? messages.searchOrSelect"
-        :selected="state.value.length > 0"
+        :selection="state.value.length ? (props.selectedLabel ?? selectedLabel)(state.value) || null : null"
       />
       <HostPortal :disabled="!props.portal">
         <TreeSelectPopup v-bind="controlRecipe({ size: props.size }).root">
           <Rows v-if="state.getChildren(null).length" :state="state" />
-          <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
-            <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>
+          <div v-else-if="!state.pending && (state.inputValue || $slots['empty'])" role="status">
+            <slot name="empty" :input-value="state.inputValue"><p>{{ messages.noResults }}</p></slot>
           </div>
         </TreeSelectPopup>
       </HostPortal>

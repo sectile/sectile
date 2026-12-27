@@ -29,7 +29,7 @@ const { mark } = choiceRecipe()
   box-sizing: border-box;
   inline-size: var(--opus-choice-box-size);
   block-size: var(--opus-choice-box-size);
-  border: 1px solid var(--opus-color-border-strong);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-border-strong));
   border-radius: var(--opus-radius-xs);
   background: var(--opus-color-surface);
   color: var(--opus-color-on-accent);
@@ -38,7 +38,7 @@ const { mark } = choiceRecipe()
 
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box,
 .opus-checkbox__box:has(> .opus-checkbox__control:is(:checked, :indeterminate, [aria-checked="true"], [aria-checked="mixed"])) {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-refused-line, var(--opus-color-accent));
   background: var(--opus-color-accent);
 }
 
@@ -61,7 +61,7 @@ const { mark } = choiceRecipe()
 /* A control that holds one choice among several is a radio: a ring with a dot instead of a filled box with a mark. */
 /* A radio group with nothing chosen is `:indeterminate`, which must not fill the ring like a mixed checkbox. */
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
-  border-color: var(--opus-color-border-strong);
+  border-color: var(--opus-refused-line, var(--opus-color-border-strong));
   border-radius: 50%;
   background: var(--opus-color-surface);
 }
@@ -85,7 +85,7 @@ const { mark } = choiceRecipe()
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-refused-line, var(--opus-color-accent));
   background: var(--opus-color-surface);
 }
 

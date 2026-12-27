@@ -120,7 +120,7 @@ async function announce(change: TagsInputChange) {
   <FormValue v-slot="bindings">
     <TagsInputRoot
       ref="rootRef"
-      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers, nudgeAttributes())"
+      v-bind="mergeProps(rootProps, $attrs, bindings, { policies, label: label ?? $attrs['aria-label'] }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers, nudgeAttributes())"
       v-slot="state"
       :data-overflow="overflow"
       :data-full="full || undefined"
@@ -145,7 +145,7 @@ async function announce(change: TagsInputChange) {
       <TagsInputInput
         :placeholder="placeholder ?? messages.placeholder"
         :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
-        :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
+        :aria-describedby="bindings['aria-describedby'] ?? $attrs['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
         :aria-disabled="(full && draft.value.value === '') || undefined"
         @beforeinput="refuse"

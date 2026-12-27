@@ -39,7 +39,7 @@ defineSlots<{
 }
 
 .opus-dashboard-navbar__title {
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
 }
 
 /* A heading passed to the title slot takes the title's type and spacing. */

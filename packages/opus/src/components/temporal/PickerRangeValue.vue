@@ -20,14 +20,14 @@ defineProps<{
 
 <template>
   <span v-bind="rangeValueRecipe({ layout }).root" role="status">
-    <UIOverflowText v-if="!start && !end && placeholder !== undefined" class="opus-picker-range-value__placeholder"
+    <UIOverflowText v-if="!start && !end && placeholder !== undefined" class="opus-placeholder"
       data-whole :text="placeholder" />
     <template v-else>
       <UIOverflowText v-if="start"><time :datetime="start.datetime">{{ start.label }}</time></UIOverflowText>
-      <UIOverflowText v-else class="opus-picker-range-value__placeholder" :text="startPlaceholder" />
+      <UIOverflowText v-else class="opus-placeholder" :text="startPlaceholder" />
       <span class="opus-picker-range-value__separator" aria-hidden="true" />
       <UIOverflowText v-if="end"><time :datetime="end.datetime">{{ end.label }}</time></UIOverflowText>
-      <UIOverflowText v-else class="opus-picker-range-value__placeholder" :text="endPlaceholder" />
+      <UIOverflowText v-else class="opus-placeholder" :text="endPlaceholder" />
     </template>
   </span>
 </template>
@@ -55,11 +55,7 @@ defineProps<{
   background: var(--opus-color-text-muted);
 }
 
-.opus-picker-range-value__placeholder {
-  color: var(--opus-color-placeholder);
-}
-
-.opus-picker-range-value__placeholder[data-whole] {
+.opus-picker-range-value > [data-whole] {
   grid-column: 1 / -1;
 }
 

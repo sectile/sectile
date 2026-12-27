@@ -110,7 +110,7 @@ watchEffect(onCleanup => {
   padding-inline: var(--opus-space-sm);
   color: var(--opus-color-text);
   font-size: var(--opus-font-size-body-sm);
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -133,7 +133,7 @@ watchEffect(onCleanup => {
     padding-inline: var(--opus-space-sm) var(--opus-space-lg);
     border-radius: var(--opus-radius-sm);
     font-size: var(--opus-font-size-body-sm);
-    font-weight: 500;
+    font-weight: var(--opus-font-weight-medium);
     line-height: var(--opus-line-height-body);
     word-break: keep-all;
     overflow-wrap: anywhere;

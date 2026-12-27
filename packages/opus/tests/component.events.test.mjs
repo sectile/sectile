@@ -166,7 +166,7 @@ test('the command input handles navigation and selection outside IME composition
     render: () => h(CommandPalette, {
       inline: true,
       groups: [{ id: 'commands', label: 'Commands', items: [{ id: 'open', label: 'Open' }, { id: 'save', label: 'Save' }] }],
-      onSelect: item => selected.push(item.id),
+      onInvoke: item => selected.push(item.id),
     }),
   })
   app.mount(createNode())
@@ -377,7 +377,7 @@ test('VirtualMasonry keeps its default lanes during measurement and exposes expl
   assert.equal(typeof masonry.value.repack().ok, 'boolean')
 })
 
-test('Tabs passes the root highlight event through after initialization and reconciliation', async (t) => {
+test('Tabs passes the highlight of the root through after initialization and reconciliation', async (t) => {
   const items = shallowRef(['first', 'second'])
   const highlighted = []
   const target = createNode()
@@ -385,7 +385,7 @@ test('Tabs passes the root highlight event through after initialization and reco
     render: () => h(Tabs, {
       items: items.value,
       defaultValue: 'first',
-      onHighlight: value => highlighted.push(value),
+      'onUpdate:highlightedValue': value => highlighted.push(value),
     }),
   })
   t.after(() => app.unmount())

@@ -15,7 +15,7 @@ import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-ra
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { computed, defineComponent, h, mergeProps, onUpdated, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
-import { controlSizeProp, type ControlSize } from '../shared/control.style'
+import { controlSizeProp, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { describedLabel, provideCalendarDayLabel, useWeekdayName, withCalendarDayLabel } from './calendar-day'
@@ -84,7 +84,7 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
 }
 
 export type CalendarPickerOptions = {
-  picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean
+  picker?: boolean; portal?: boolean; size?: ControlSize; variant?: FieldVariant; unmountOnExit?: boolean
   /**
    * Presents the picker as a sheet at the bottom of a narrow screen. The app provider sets that width. A calendar does
    * this unless it is `false`; a time picker does it when it is set.
@@ -185,6 +185,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       sheet: { type: Boolean, default: true },
       unmountOnExit: Boolean,
       size: controlSizeProp,
+      variant: fieldVariantProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
       cellDescription: Function as PropType<CalendarCellDescription>,
       paging: String as PropType<CalendarPaging>,
@@ -465,7 +466,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           }, { calendar: () => calendar(state, labels), footer: () => footer(state) })
           : h(PickerPopup, surface, () => [calendar(state, labels), footer(state)])
         return [
-          h(anchor, mergeProps({ size: props.size }, inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), () => [
+          h(anchor, mergeProps({ size: props.size, variant: props.variant }, inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), () => [
             renderPickerInputs(),
             value,
             canOpen && h(UIDatePickerTrigger, { ref: trigger, label: triggerLabel }),

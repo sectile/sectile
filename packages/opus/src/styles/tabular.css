@@ -199,7 +199,7 @@
   }
 
   :where([data-opus-tabular-primary]) {
-    font-weight: 650;
+    font-weight: var(--opus-font-weight-bold);
   }
 
   /*
@@ -244,7 +244,7 @@
 
   :where([data-scope="tree-grid"], [data-scope="data-tree-grid"]):where([data-part="row"][aria-expanded])
     :where([data-part="cell"]:first-child) {
-    font-weight: 650;
+    font-weight: var(--opus-font-weight-bold);
   }
 
   :where([data-scope="grid"][data-part="cell"]) {
@@ -733,7 +733,7 @@
       background: var(--opus-tabular-header);
       color: var(--opus-color-text-muted);
       font-size: var(--opus-font-size-metadata);
-      font-weight: 650;
+      font-weight: var(--opus-font-weight-bold);
     }
 
     /* A header holds its resize handle; a pinned one is already positioned by its pin. */

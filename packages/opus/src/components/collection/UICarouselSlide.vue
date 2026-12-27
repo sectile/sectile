@@ -59,6 +59,8 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   background: var(--opus-color-surface-readonly);
   overflow-wrap: anywhere;
   transition: opacity var(--opus-motion-standard) var(--opus-ease-out);
+
+  > strong { font-weight: var(--opus-font-weight-bold); }
 }
 
 [data-scope="carousel"][data-part="slide"][data-state="inactive"] {

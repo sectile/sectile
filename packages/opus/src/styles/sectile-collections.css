@@ -149,7 +149,7 @@
     min-inline-size: 0;
     color: var(--opus-color-text);
     font-size: var(--opus-font-size-body);
-    font-weight: 650;
+    font-weight: var(--opus-font-weight-bold);
     line-height: 1.4;
   }
 

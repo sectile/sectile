@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { FormControlPreparation } from '@sectile/vue/form'
 import { Primitive } from '@sectile/vue/primitive'
-import { computed, shallowRef } from 'vue'
+import { computed, mergeProps, shallowRef } from 'vue'
 import { definedProps } from '../shared/control.attributes'
 import { useFormControl, type FormControlFlags } from './form-control'
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   disabled?: boolean | undefined
   readonly?: boolean | undefined
@@ -41,7 +42,7 @@ const bindings = computed(() => definedProps({
 </script>
 
 <template>
-  <Primitive as-child :element-ref="setElement" v-bind="bindings">
+  <Primitive as-child :element-ref="setElement" v-bind="mergeProps($attrs, bindings)">
     <slot v-bind="flags" />
   </Primitive>
 </template>

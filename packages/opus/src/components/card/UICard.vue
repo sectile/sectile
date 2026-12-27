@@ -82,7 +82,7 @@ defineSlots<{
 
 .opus-card__title {
   font-size: var(--opus-font-size-body);
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
 }
 
 .opus-card__description {

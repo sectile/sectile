@@ -146,7 +146,7 @@
   &::before {
     position: absolute;
     inset: 0 calc(-1 * var(--opus-slider-edge));
-    border: var(--opus-frame-border-width) solid var(--opus-color-border);
+    border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
     border-radius: inherit;
     background: var(--opus-color-surface);
     content: "";

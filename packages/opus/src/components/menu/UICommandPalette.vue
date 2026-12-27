@@ -55,7 +55,7 @@ const props = withDefaults(defineProps<{
 })
 const query = defineModel<string>({ default: '' })
 const emit = defineEmits<{
-  select: [item: Item]
+  invoke: [item: Item]
   'update:open': [open: boolean]
   /** A request to open or close the dialog, before it is applied; `cancel()` refuses it. */
   openChangeRequest: [details: PopupOpenChangeRequestDetails]
@@ -64,8 +64,9 @@ const emit = defineEmits<{
 const slots = defineSlots<{
   trigger?(scope: { open: boolean }): unknown
   item?(scope: { item: Item; highlighted: boolean }): unknown
-  option?(scope: { item: Item; bindings: HTMLAttributes; select(): void }): unknown
-  footer?(scope: { selected: Item | undefined; select(): void; close?: (() => void) | undefined }): unknown
+  option?(scope: { item: Item; bindings: HTMLAttributes; invoke(): void }): unknown
+  /** `item` is the highlighted one, or undefined while there is no result. */
+  footer?(scope: { item: Item | undefined; invoke(): void; close?: (() => void) | undefined }): unknown
 }>()
 
 const messages = useMessages('menu', menuMessages)
@@ -89,7 +90,7 @@ const inputElement = computed(() => {
   const element = search.value?.element
   return element && element instanceof HTMLInputElement ? element : undefined
 })
-const selected = computed(() => options.value.find(option => option.id === activeOption.value) ?? options.value[0])
+const highlighted = computed(() => options.value.find(option => option.id === activeOption.value) ?? options.value[0])
 const failures = computed(() => results.value.filter(group => group.retry))
 const pending = computed(() => results.value.some(group => group.status === 'pending'))
 const frame = useTemplateRef<InstanceType<typeof CommandPaletteFrame>>('frame')
@@ -119,9 +120,9 @@ useShortcuts(() => props.shortcut ? { [props.shortcut]: {
 })
 
 function move(event: KeyboardEvent, direction: -1 | 1) {
-  if (isCompositionKey(event) || !selected.value) return
+  if (isCompositionKey(event) || !highlighted.value) return
   event.preventDefault()
-  const current = options.value.indexOf(selected.value)
+  const current = options.value.indexOf(highlighted.value)
   const movement = navigation.value.move(current, direction, 'wrap')
   const next = options.value[movement.kind === 'found' ? movement.id : current]!
   activeOption.value = next.id
@@ -131,13 +132,13 @@ function move(event: KeyboardEvent, direction: -1 | 1) {
 }
 
 function choose(event: KeyboardEvent) {
-  if (isCompositionKey(event) || !selected.value) return
+  if (isCompositionKey(event) || !highlighted.value) return
   event.preventDefault()
-  selectActive()
+  invokeHighlighted()
 }
 
-function selectActive() {
-  const option = selected.value
+function invokeHighlighted() {
+  const option = highlighted.value
   if (!option) return
   if (option.item.href && !slots.option) {
     const link = viewport.value?.ownerDocument.getElementById(option.id)
@@ -146,7 +147,7 @@ function selectActive() {
       return
     }
   }
-  selectItem(option.item)
+  invokeItem(option.item)
 }
 
 /** The footer's own close button asks as the built-in one does. */
@@ -154,14 +155,14 @@ function close() {
   requestClose('close-button')
 }
 
-function selectItem(item: Item) {
-  emit('select', item)
+function invokeItem(item: Item) {
+  emit('invoke', item)
   requestClose('select')
 }
 
 function onOptionClick(event: MouseEvent, item: Item) {
   if (item.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
-  selectItem(item)
+  invokeItem(item)
 }
 
 function optionBindings(group: string, item: Item): HTMLAttributes {
@@ -171,7 +172,7 @@ function optionBindings(group: string, item: Item): HTMLAttributes {
     class: 'opus-command-palette__option',
     role: 'option',
     tabindex: -1,
-    'aria-selected': id === selected.value?.id,
+    'aria-selected': id === highlighted.value?.id,
     onPointermove: () => { activeOption.value = id },
     onMousedown(event) {
       if (event.button === 0) event.preventDefault()
@@ -194,7 +195,7 @@ function retrySearch(retry?: () => unknown) {
       <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="SearchIcon" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
-        :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
+        :aria-controls="list" :aria-expanded="active" :aria-activedescendant="highlighted?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
       <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar" :style="gutter">
         <div class="opus-command-palette__viewport-content" :data-empty="!options.length || undefined">
@@ -203,10 +204,10 @@ function retrySearch(retry?: () => unknown) {
               role="group" :aria-label="group.label">
               <div class="opus-command-palette__label" aria-hidden="true">{{ group.label }}</div>
               <template v-for="item in group.items" :key="item.id">
-                <slot name="option" :item :bindings="optionBindings(group.id, item)" :select="() => selectItem(item)">
+                <slot name="option" :item :bindings="optionBindings(group.id, item)" :invoke="() => invokeItem(item)">
                   <component :is="item.href ? CommandPaletteLink : 'div'" v-bind="optionBindings(group.id, item)" :href="item.href || undefined"
                     @click="onOptionClick($event, item)">
-                    <slot name="item" :item :highlighted="optionId(group.id, item) === selected?.id">
+                    <slot name="item" :item :highlighted="optionId(group.id, item) === highlighted?.id">
                       <UIItemIcon v-if="item.icon" :icon="item.icon" class="opus-command-palette__icon" />
                       <span class="opus-command-palette__item-text">
                         <span>{{ item.label }}</span>
@@ -227,10 +228,10 @@ function retrySearch(retry?: () => unknown) {
           </div>
         </div>
       </div>
-      <slot name="footer" :selected="selected?.item" :select="selectActive" :close="dialog ? close : undefined">
+      <slot name="footer" :item="highlighted?.item" :invoke="invokeHighlighted" :close="dialog ? close : undefined">
         <div v-if="dialog" class="opus-command-palette__footer">
           <span class="opus-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> {{ messages.navigate }}</span>
-          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!selected" @click="selectActive">
+          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!highlighted" @click="invokeHighlighted">
             {{ messages.open }} <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
           <DialogClose as-child>
@@ -313,7 +314,7 @@ function retrySearch(retry?: () => unknown) {
   color: var(--opus-color-text-muted);
   background: var(--opus-color-surface);
   font-size: var(--opus-font-size-body-sm);
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
 }
 
 .opus-command-palette__option,
@@ -406,7 +407,7 @@ function retrySearch(retry?: () => unknown) {
   --opus-control-size-padding-block: 0;
   --opus-control-size-padding-inline: var(--opus-space-sm);
 
-  font-weight: 500;
+  font-weight: var(--opus-font-weight-medium);
 }
 
 .opus-command-palette__hint {
@@ -443,13 +444,13 @@ function retrySearch(retry?: () => unknown) {
   border: var(--opus-frame-border-width) solid var(--opus-color-divider);
   border-radius: var(--opus-radius-xs);
   color: var(--opus-color-text-muted);
-  font: var(--opus-font-size-caption) / 1 var(--opus-font-mono);
+  font: var(--opus-font-weight-regular) var(--opus-font-size-caption) / 1 var(--opus-font-mono);
 }
 
 .opus-command-palette__footer kbd[data-symbol] {
   min-inline-size: 0;
   inline-size: var(--opus-command-palette-key-size);
   padding-inline: 0;
-  font: 400 var(--opus-font-size-body) / 1 var(--opus-font-sans);
+  font: var(--opus-font-weight-regular) var(--opus-font-size-body) / 1 var(--opus-font-sans);
 }
 </style>

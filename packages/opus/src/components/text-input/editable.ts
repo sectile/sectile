@@ -10,7 +10,7 @@ import {
   type EditableRootSlotProps,
 } from '@sectile/vue/editable'
 import { defineComponent, h, useId, type PropType } from 'vue'
-import { definedProps, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, splitSpokenAttrs, type FormControlProps } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { messageText, useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
@@ -62,9 +62,11 @@ const EditableComposition = defineComponent({
     return () => {
       const { showActions, policies, invalidMessage, size, ...inputProps } = props
       const labels = messages.value
+      const { spoken: { 'aria-label': name, 'aria-labelledby': labelledBy, ...said }, rest } = splitSpokenAttrs(attrs)
       return h(EditableRoot, {
         as: 'span',
-        ...attrs,
+        ...rest,
+        ...definedProps({ label: (rest['label'] ?? name) as string | undefined }),
         asChild: false,
         ...definedProps({ name: props.name, required: props.required, policies }),
       }, {
@@ -77,9 +79,12 @@ const EditableComposition = defineComponent({
                 type: 'button',
                 disabled: state.disabled,
                 'data-placeholder': !state.value && !!props.placeholder || undefined,
-                'aria-description': state.readonly && !state.disabled ? labels.readonly : undefined,
+                ...said,
+                ...(state.readonly && !state.disabled ? { 'aria-description': labels.readonly } : {}),
               }, () => state.value || props.placeholder || labels.edit),
               h(EditableInput, {
+                ...said,
+                ...definedProps({ 'aria-labelledby': labelledBy }),
                 ...definedProps(inputProps),
                 ...(invalid ? { 'aria-invalid': true, 'aria-errormessage': messageID } : {}),
                 onInvalid: focusInvalidPreview,

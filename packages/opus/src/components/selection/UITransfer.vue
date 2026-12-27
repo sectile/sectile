@@ -16,7 +16,7 @@ import { computed, useTemplateRef, type Component } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { provideRequiredMessage } from '../form/required-message'
-import { definedProps, useInputState } from '../shared/control.attributes'
+import { definedProps, groupAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
@@ -107,7 +107,7 @@ defineExpose({
 <template>
   <TransferRoot
     ref="root"
-    v-bind="{ ...$attrs, ...rootProps }"
+    v-bind="{ ...groupAttrs($attrs), ...rootProps }"
     :class="transferRecipe({ composition: $slots['default'] ? undefined : 'default' }).root.class"
     v-slot="state"
     @update:nodes="emit('update:nodes', $event)"
@@ -186,7 +186,7 @@ defineExpose({
   flex-direction: column;
   min-inline-size: 0;
   padding: var(--opus-transfer-pane-padding);
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-transfer-pane-radius);
   background: var(--opus-color-surface);
 }
@@ -195,6 +195,7 @@ defineExpose({
   padding: var(--opus-space-sm);
   border-block-end: 1px solid var(--opus-color-divider);
   font-size: var(--opus-control-size-font);
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 

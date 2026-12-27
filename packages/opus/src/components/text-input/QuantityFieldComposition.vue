@@ -11,8 +11,8 @@ import {
 } from '@sectile/vue/quantity-field'
 import { computed, defineComponent, h, type Component } from 'vue'
 import UIFieldClear from '../clear/UIFieldClear.vue'
-import { definedProps } from '../shared/control.attributes'
-import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { definedProps, splitSpokenAttrs } from '../shared/control.attributes'
+import { fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UISelect from '../select/UISelect.vue'
 import { useNumberFormat, type NumberFormat } from './number-format'
@@ -42,6 +42,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' |
   required?: boolean | undefined
   placeholder?: string
   size?: ControlSize
+  variant?: FieldVariant
   displayUnits?: readonly string[]
 }>(), { disabled: undefined, readonly: undefined, required: undefined })
 
@@ -99,7 +100,7 @@ function unitSymbol(unit: string) {
 
 <template>
   <QuantityFieldRoot
-    v-bind="{ ...$attrs, ...definedProps({
+    v-bind="{ ...(usesDefaultContent ? splitSpokenAttrs($attrs).rest : $attrs), ...definedProps({
       disabled, readonly,
       ...(!usesDefaultContent ? { id, name, form, required, placeholder } : {}),
     }), ...definedProps({ as, modelValue, defaultValue, displayUnit, defaultDisplayUnit, label }) }"
@@ -111,13 +112,15 @@ function unitSymbol(unit: string) {
     @commit="emit('commit', $event)"
   >
     <slot v-bind="state">
-      <div v-if="!asChild" class="opus-quantity-control" v-bind="controlRecipe({ size }).root">
-        <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder })" />
+      <div v-if="!asChild" class="opus-quantity-control" v-bind="fieldFrameRecipe({ size, appearance: variant }).root">
+        <QuantityFieldInput
+          v-bind="{ ...splitSpokenAttrs($attrs).spoken, ...definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder }) }"
+        />
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions(state.displayUnit).length > 1"
           :unit="state.displayUnit"
           :size="size"
-          :aria-label="messages.displayUnit(label)"
+          :aria-label="messages.displayUnit(label ?? ($attrs['aria-label'] as string | undefined))"
           :disabled="state.disabled"
           @update:model-value="state.setDisplayUnit($event)"
         />

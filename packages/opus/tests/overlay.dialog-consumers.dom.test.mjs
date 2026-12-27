@@ -54,7 +54,7 @@ async function mount(t, component, options = {}) {
       },
       'onUpdate:open': open => { log.push(`open:${open}`) },
       onAfterClose: () => { log.push('after-close') },
-      onSelect: item => { log.push(`select:${item.id}`) },
+      onInvoke: item => { log.push(`invoke:${item.id}`) },
       ...(typeof props.props === 'function' ? props.props(log) : props),
     }, slots),
   })
@@ -202,7 +202,7 @@ test('command palette: choosing an item closes with select, and a refusal keeps 
   log.length = 0
   panel().querySelector('[role="option"]').click()
   await settle()
-  assert.deepEqual(log, ['select:zoom', 'request:select'])
+  assert.deepEqual(log, ['invoke:zoom', 'request:select'])
   assert.equal(query.value, 'zo')
   assert.equal(shown(), true)
 
@@ -210,7 +210,7 @@ test('command palette: choosing an item closes with select, and a refusal keeps 
   log.length = 0
   panel().querySelector('[role="option"]').click()
   await settle(60)
-  assert.deepEqual(log, ['select:zoom', 'request:select', 'open:false', 'after-close'])
+  assert.deepEqual(log, ['invoke:zoom', 'request:select', 'open:false', 'after-close'])
   assert.equal(query.value, '')
 })
 
@@ -248,6 +248,6 @@ test('command palette: inline, it is part of the page and has nothing to close',
   container.querySelector('[role="option"]').click()
   instance.value.requestClose()
   await settle()
-  assert.deepEqual(log, ['select:zoom'])
+  assert.deepEqual(log, ['invoke:zoom'])
   assert.equal([...container.querySelectorAll('button')].some(button => button.textContent.includes('Close')), false)
 })

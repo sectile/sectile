@@ -21,13 +21,13 @@
 :where(.opus-field-label, label.opus-field) {
   color: var(--opus-color-text);
   font-size: var(--opus-font-size-body-sm);
-  font-weight: 600;
+  font-weight: var(--opus-font-weight-semibold);
   line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
 
 :where(label.opus-field, .opus-field-layout label) > :is(input, textarea, select):not(.opus-field-control) {
-  font: 500 var(--opus-font-size-body)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-font-size-body)/1.35 var(--opus-font-sans);
 }
 
 .opus-form[data-layout="horizontal"] {

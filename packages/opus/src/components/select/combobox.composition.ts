@@ -10,9 +10,9 @@ import { createSearchMatch } from '../../utils/search-text'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
 import { provideRequiredMessage } from '../form/required-message'
-import { controlFlag, definedProps } from '../shared/control.attributes'
+import { controlFlag, definedProps, splitSpokenAttrs } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
-import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { controlRecipe, controlSizeProp, fieldFrameRecipe, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
@@ -26,8 +26,8 @@ const Suggestions = withAnimatedOverlayPart(ComboboxContent)
 type Instance = InstanceType<typeof ComboboxRoot>
 type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
-type DefaultProps = ClearableProps & { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; portal?: boolean }
-type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
+type DefaultProps = ClearableProps & { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; variant?: FieldVariant; matches?: ComboboxMatches; portal?: boolean }
+type ComboboxSlots = { editor?(state: { size: ControlSize; variant: FieldVariant }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
   $props: Omit<Instance['$props'], 'items' | 'disabledItems' | 'asChild'>
     & DefaultProps & { options: readonly ComboboxOption[] }
@@ -42,6 +42,7 @@ export const ComboboxComposition = defineComponent({
     placeholder: String, emptyLabel: String,
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
     size: controlSizeProp,
+    variant: fieldVariantProp,
     modelValue: String as PropType<ComboboxRootProps['modelValue']>,
     defaultValue: String as PropType<ComboboxRootProps['defaultValue']>,
     inputValue: String,
@@ -110,9 +111,10 @@ export const ComboboxComposition = defineComponent({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       })
       const sizeAttrs = controlRecipe({ size: props.size }).root
-      // The root's highlight event reaches the author unchanged.
+      const { spoken, rest } = splitSpokenAttrs(attrs)
+      // The highlight model reaches the root unchanged.
       return h(root, {
-        ...attrs,
+        ...rest,
         ...textBindings(),
         ref: rootRef,
         modelValue: selection.value.value,
@@ -129,6 +131,7 @@ export const ComboboxComposition = defineComponent({
       }, {
         default: (state: ComboboxRootSlotProps) => {
           const editorAttrs = {
+            ...spoken,
             ...sizeAttrs,
             onClick(event: MouseEvent) {
               if (event.defaultPrevented || state.disabled || state.open) return
@@ -137,8 +140,8 @@ export const ComboboxComposition = defineComponent({
             },
           }
           return [
-            slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md' }))
-              : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
+            slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md', variant: props.variant ?? 'outline' }))
+              : h(SearchInput, { ...input, ...editorAttrs, ...fieldFrameRecipe({ size: props.size, appearance: props.variant }).root, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
             // An inline list is part of the content around it.
             h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, sizeAttrs, () => [
               h(ComboboxResults, null, {

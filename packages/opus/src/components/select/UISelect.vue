@@ -24,7 +24,7 @@ type SelectPosition = Pick<SelectRootProps,
 >
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
-  'modelValue' | 'defaultValue' | 'defaultOpen' |
+  'modelValue' | 'defaultValue' | 'highlightedValue' | 'defaultHighlightedValue' | 'defaultOpen' |
   'formOptions' | 'renderedItems' | 'textValue' | 'typeahead' | 'unmountOnExit' | 'name' | 'form'
 > & SelectPosition & ClearableProps & {
   open?: boolean | undefined
@@ -69,7 +69,7 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
   'openChangeRequest': [details: PopupOpenChangeRequestDetails]
   'afterClose': []
-  'highlight': [value: string | null]
+  'update:highlightedValue': [value: string | null]
 }>()
 defineSlots<{
   value?(state: { value: string | null; option: Option | undefined }): unknown
@@ -168,7 +168,7 @@ provide(selectKey, {
       v-bind="mergeProps({
         ...positioning,
         ...definedProps({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
-        ...definedProps({ label: ariaLabel ?? label, defaultValue, formOptions, typeahead }),
+        ...definedProps({ label: ariaLabel ?? label, defaultValue, highlightedValue, defaultHighlightedValue, formOptions, typeahead }),
         ...rootHandlers,
       }, overlaySheet.bindings())"
       :items="values"
@@ -183,7 +183,7 @@ provide(selectKey, {
       :close-on-focus-leave="closeOnFocusLeave"
       :policies="policies"
       @update:model-value="selection.set"
-      @highlight="emit('highlight', $event)"
+      @update:highlighted-value="emit('update:highlightedValue', $event)"
     >
       <UISelectTrigger v-bind="$attrs" :variant="variant">
         <template v-if="$slots['value']" #value="state">
@@ -200,12 +200,3 @@ provide(selectKey, {
     </SelectRoot>
   </div>
 </template>
-
-<style scoped>
-.opus-select {
-  display: inline-grid;
-  gap: var(--opus-space-sm);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-</style>

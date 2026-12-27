@@ -78,17 +78,17 @@ test('custom formats reach the SSR input values and placeholders of fields and p
   }))
 
   assertInput(html, 'date', '22/08/2026', 'DD/MM/YYYY')
-  assertInput(html, 'time', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
-  assertInput(html, 'appointment', '05.30.12 PM, 22/08/2026', 'hh.mm.ss AM/PM, DD/MM/YYYY')
+  assertInput(html, 'time', '05.30.12,345 PM', 'hh.mm.ss,SSS AM')
+  assertInput(html, 'appointment', '05.30.12 PM, 22/08/2026', 'hh.mm.ss AM, DD/MM/YYYY')
   assertInput(html, 'range-start', '22/08/2026', 'DD/MM/YYYY')
   assertInput(html, 'range-end', '25/08/2026', 'DD/MM/YYYY')
   assertPickerInput(html, 'precise-picker', 'date-input', '22/08/2026', 'DD/MM/YYYY')
-  assertPickerInput(html, 'precise-picker', 'time-input', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
-  assertPickerInput(html, 'minute-picker', 'time-input', '05.30 PM', 'hh.mm AM/PM')
-  assertInput(html, 'time-range-start', '09.30 AM', 'hh.mm AM/PM')
-  assertInput(html, 'time-range-end', '05.30 PM', 'hh.mm AM/PM')
-  assertInput(html, 'time-range-end-seconds', '05.30.12 PM', 'hh.mm.ss AM/PM')
-  assertInput(html, 'time-picker', '05.30.12 PM', 'hh.mm.ss AM/PM')
+  assertPickerInput(html, 'precise-picker', 'time-input', '05.30.12,345 PM', 'hh.mm.ss,SSS AM')
+  assertPickerInput(html, 'minute-picker', 'time-input', '05.30 PM', 'hh.mm AM')
+  assertInput(html, 'time-range-start', '09.30 AM', 'hh.mm AM')
+  assertInput(html, 'time-range-end', '05.30 PM', 'hh.mm AM')
+  assertInput(html, 'time-range-end-seconds', '05.30.12 PM', 'hh.mm.ss AM')
+  assertInput(html, 'time-picker', '05.30.12 PM', 'hh.mm.ss AM')
   assertInput(html, 'nested-date', '22-08-2026', 'DD-MM-YYYY')
 })
 
@@ -105,10 +105,10 @@ test('split date-time ranges use the requested time precision and inherit the in
     ]),
   }))
 
-  assertPickerInput(html, 'minute-range', 'start-time-input', '09.30 AM', 'hh.mm AM/PM')
-  assertPickerInput(html, 'minute-range', 'end-time-input', '05.30 PM', 'hh.mm AM/PM')
-  assertInput(html, 'nested-time', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
-  assertPickerInput(html, 'precise-range', 'end-time-input', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
+  assertPickerInput(html, 'minute-range', 'start-time-input', '09.30 AM', 'hh.mm AM')
+  assertPickerInput(html, 'minute-range', 'end-time-input', '05.30 PM', 'hh.mm AM')
+  assertInput(html, 'nested-time', '05.30.12,345 PM', 'hh.mm.ss,SSS AM')
+  assertPickerInput(html, 'precise-range', 'end-time-input', '05.30.12,345 PM', 'hh.mm.ss,SSS AM')
 })
 
 test('picker fields leave their open state to the picker, which closes it when a form is reset', async () => {
@@ -131,8 +131,8 @@ test('a time range picker renders both formatted lists when open', async () => {
     ]),
   }))
 
-  assertPickerInput(html, 'time-range-picker', 'start-input', '09.30 AM', 'hh.mm AM/PM')
-  assertPickerInput(html, 'time-range-picker', 'end-input', '05.30 PM', 'hh.mm AM/PM')
+  assertPickerInput(html, 'time-range-picker', 'start-input', '09.30 AM', 'hh.mm AM')
+  assertPickerInput(html, 'time-range-picker', 'end-input', '05.30 PM', 'hh.mm AM')
   assert.match(html, /aria-expanded="true"/)
   assert.equal((html.match(/<[^>]+(?=[^>]*role="listbox")(?=[^>]*aria-label="AM \/ PM")[^>]*>/g) ?? []).length, 2)
   const closedPicker = html.match(/<section id="closed-time-range-picker">([\s\S]*?)<\/section>/)?.[1]

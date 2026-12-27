@@ -24,6 +24,36 @@
   opacity: 0.5;
 }
 
+/* A hint stands where the value of a control will be, in an input or in a part that shows the value. This is the one
+   place that colors it, which `check:styles` enforces; a part that Sectile does not mark carries `opus-placeholder`. */
+:where([data-scope][data-part], .opus-field-control, .opus-input__control)::placeholder {
+  color: var(--opus-color-placeholder);
+  opacity: 1;
+}
+
+[data-placeholder]:where([data-scope][data-part]),
+.opus-placeholder {
+  color: var(--opus-color-placeholder);
+}
+
+/* A refused control shows one line in the danger color. The control carries the mark, while the line belongs to it, to a
+   part in it or to the frame around it, so the color reaches the line as a variable that each line asks for before its own
+   color. A frame keeps it from what it holds, so a refused group is not red in every choice, and a popup is no part of
+   the line. Forced colors keep the lines of the system, and there the message of the field tells it alone. */
+:where(
+  :is([data-scope="checkbox-group"], [data-scope="checkbox-tree"], [data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"],
+  .opus-calendar-surface, .opus-time-picker-column, .opus-transfer__pane, .opus-color-channels, .opus-color-sample
+) > *,
+:where([role="dialog"]) {
+  --opus-refused-line: initial;
+}
+
+@media (forced-colors: none) {
+  :where([aria-invalid="true"], :is(.opus-transfer__pane, .opus-checkbox__box, [data-scope="slider"][data-part="track"]):has(> [aria-invalid="true"])) {
+    --opus-refused-line: var(--opus-color-danger);
+  }
+}
+
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
   .opus-field-control, .opus-input__control, .opus-anchor
 ):is(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state], [aria-readonly="true"], [data-readonly], [data-opus-readonly], [readonly]) {

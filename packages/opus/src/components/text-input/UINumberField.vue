@@ -7,16 +7,16 @@ import type { ClearableProps } from '../clear/clearable'
 import { clearMessages } from '../clear/clear.messages'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
-import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useNumberFormat, type NumberFormat } from './number-format'
 import { provideNumberIssues } from './text-field.composition'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
 
 type Evaluate = NonNullable<NonNullable<NumberFieldProps['policies']>['evaluator']>['evaluate']
-const { unit, size, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined, min, max, evaluate, format, ...fieldProps } =
+const { unit, size, variant, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined, min, max, evaluate, format, ...fieldProps } =
   defineProps<Omit<NumberFieldProps, 'policies'> & ClearableProps & {
-    unit?: string; size?: ControlSize; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate; format?: NumberFormat
+    unit?: string; size?: ControlSize; variant?: FieldVariant; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate; format?: NumberFormat
   }>()
 const numberFormat = useNumberFormat(() => format)
 const policies = computed(() => definedProps({ min, max, evaluator: evaluate ? { evaluate } : undefined, format: numberFormat.value }))
@@ -74,7 +74,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 <template>
   <span
     class="opus-number-control"
-    v-bind="{ ...state.attrs.value, ...controlRecipe({ size }).root }"
+    v-bind="{ ...state.attrs.value, ...fieldFrameRecipe({ size, appearance: variant }).root }"
     :class="$attrs.class"
     :style="$attrs.style"
     :data-pointer-focus="pointerFocus || undefined"

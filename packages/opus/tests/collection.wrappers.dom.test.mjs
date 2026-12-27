@@ -76,7 +76,7 @@ const shown = () => [...document.querySelectorAll('[data-scope="tree-select"][ro
 
 test('the search a tree select does itself follows its nodes and their labels', async t => {
   const nodes = shallowRef(treeNodes)
-  const { errors } = await mount(t, () => h(TreeSelect, { nodes: nodes.value, query: 'guide', open: true, portal: false, 'aria-label': 'Files' }))
+  const { errors } = await mount(t, () => h(TreeSelect, { nodes: nodes.value, inputValue: 'guide', open: true, portal: false, 'aria-label': 'Files' }))
   const before = shown()
   assert.equal(before.length, 2, 'the branch of the match shows with it')
   nodes.value = [...treeNodes, { id: 'tour', parentID: 'music', label: 'Tour guide' }]; await settle()
@@ -89,7 +89,7 @@ test('the search a tree select does itself follows its nodes and their labels', 
 test('a tree select leaves the search to an author who listens for it', async t => {
   const requests = [], root = ref()
   const { errors } = await mount(t, () => h(TreeSelect, {
-    ref: root, nodes: treeNodes, query: 'guide', open: true, portal: false, 'aria-label': 'Files', onSearch: request => { requests.push(request) },
+    ref: root, nodes: treeNodes, inputValue: 'guide', open: true, portal: false, 'aria-label': 'Files', onSearch: request => { requests.push(request) },
   }))
   assert.deepEqual(requests.map(({ query }) => query), ['guide'])
   assert.equal(root.value.resolveSearch(requests[0], ['music']), true)

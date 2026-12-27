@@ -13,9 +13,18 @@
     letter-spacing: inherit;
   }
 
-  /* The text of every control has the font of the theme, so a page with a font of its own does not mix the two. */
-  :where([data-opus-control-size]) {
+  /* The text of every control, and what Opus writes around one, has the font of the theme, so a page with a font of its own
+     does not mix the two. */
+  :where([data-opus-control-size], .opus-field, .opus-field-label, .opus-calendar-weekday, .opus-time-picker-column__label,
+    .opus-radio-group, .opus-file-upload-queue
+  ) {
     font-family: var(--opus-font-sans);
+    font-weight: var(--opus-font-weight-regular);
+  }
+
+  /* A value and the rows that offer one have one weight. A label, an action and a title state their own. */
+  :where([data-opus-control-size]) {
+    font-weight: var(--opus-font-weight-medium);
   }
 
   :where(button, input[type="search"]):where(

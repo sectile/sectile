@@ -75,7 +75,7 @@ const trimmed = {
   SearchField: (text, change) => h(SearchField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
   Combobox: (text, change) => h(Combobox, { options: [{ value: 'ny', label: 'New York' }], inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }),
   TagsInput: (text, change) => h(TagsInput, { inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }),
-  TreeSelect: (text, change) => h(TreeSelect, { nodes: [{ id: 'ny', parentID: null, label: 'New York' }], query: text, queryModifiers: { trim: true }, 'onUpdate:query': change }),
+  TreeSelect: (text, change) => h(TreeSelect, { nodes: [{ id: 'ny', parentID: null, label: 'New York' }], inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }),
 }
 for (const [name, render] of Object.entries(trimmed)) test(`${name} takes a space between two words under a trimmed model`, async t => {
   const text = ref('')

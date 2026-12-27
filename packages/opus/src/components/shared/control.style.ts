@@ -10,8 +10,13 @@ export type WithControlSize<Control> = Control extends abstract new (...args: ne
     : Control
   : Control
 export const controlSizeProp = String as PropType<ControlSize>
+const variants = ['outline', 'soft'] as const
+/** How the frame of a field looks: with a line, or filled and without one. */
+export type FieldVariant = (typeof variants)[number]
+export const fieldVariantProp = String as PropType<FieldVariant>
 const controlSize = attributeVariants('root', ['data-opus-control-size'], sizes)
 const fieldSize = attributeVariants('root', ['data-opus-control-size', 'data-size'], sizes)
+const fieldAppearance = attributeVariants('root', ['data-variant'], variants)
 
 export const controlRecipe = defineRecipe({
   slots: { root: {} }, variants: { size: controlSize }, defaults: { size: 'md' },
@@ -46,7 +51,7 @@ export const fieldRecipe = defineRecipe({
   slots: { root: roleAttributes('field', 'root') },
   variants: {
     size: fieldSize,
-    appearance: attributeVariants('root', ['data-variant'], ['outline', 'soft']),
+    appearance: fieldAppearance,
     clear: { enabled: { root: { 'data-clearable': 'true' } } },
     layout: {
       input: { root: { class: fieldLayoutClasses.input } },
@@ -55,6 +60,13 @@ export const fieldRecipe = defineRecipe({
       tags: { root: { class: fieldLayoutClasses.tags } },
     },
   },
+  defaults: { size: 'md', appearance: 'outline' },
+})
+
+/** A field whose frame is a part of its own, such as the cells of a code or the row of a number and its buttons. */
+export const fieldFrameRecipe = defineRecipe({
+  slots: { root: {} },
+  variants: { size: controlSize, appearance: fieldAppearance },
   defaults: { size: 'md', appearance: 'outline' },
 })
 

@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<
     modelValue?: boolean | undefined
     disabled?: boolean | undefined
     readonly?: boolean | undefined
-  } & Pick<UIButtonProps, 'size' | 'variant' | 'label' | 'icon' | 'trailingIcon' | 'layout'>
+  } & Pick<UIButtonProps, 'size' | 'variant' | 'label' | 'icon' | 'trailingIcon' | 'layout' | 'block'>
 >(), { modelValue: undefined, disabled: undefined, readonly: undefined })
 const emit = defineEmits<{ 'update:modelValue': [pressed: boolean] }>()
 defineSlots<{
@@ -31,7 +31,7 @@ defineSlots<{
     @update:model-value="emit('update:modelValue', $event)"
   >
     <UIButton v-bind="interactionStyleAttributes({ ...state, selected: state.pressed })"
-      :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon" :layout="layout">
+      :size="size" :variant="variant" :label="label" :icon="icon" :trailing-icon="trailingIcon" :layout="layout" :block="block">
       <template v-if="$slots['leading']" #leading><slot name="leading" v-bind="state" /></template>
       <slot v-bind="state" />
       <template v-if="$slots['trailing']" #trailing><slot name="trailing" v-bind="state" /></template>

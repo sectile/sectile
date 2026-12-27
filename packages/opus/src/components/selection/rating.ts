@@ -54,6 +54,11 @@ export const UIRating = defineComponent({
     }
   },
 }) as unknown as new () => Omit<RatingInstance, '$props' | '$slots'> & {
-  $props: Omit<RatingInstance['$props'], 'items' | 'disabledItems' | 'asChild' | 'orientation' | 'onHighlight'>
-    & { options: readonly RatingOption[]; label?: string; icon?: Component; size?: ControlSize }
+  $props: Omit<RatingInstance['$props'], 'items' | 'disabledItems' | 'asChild' | 'orientation'
+    | 'highlightedValue' | 'defaultHighlightedValue' | 'onUpdate:highlightedValue'> & {
+    options: readonly RatingOption[]
+    label?: string
+    icon?: Component
+    size?: ControlSize
+  }
 }

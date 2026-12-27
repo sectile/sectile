@@ -11,7 +11,7 @@ import type { FileUploadQueueItemStatusChange } from './file-upload.events'
 import { useFileUploadField } from './file-upload.composition'
 import { fileMessages } from './file.messages'
 
-defineOptions({ __sectileFormLabelMode: 'labelledby' })
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[]
@@ -73,8 +73,9 @@ defineExpose<{
 </script>
 
 <template>
-  <div ref="root" class="opus-file-upload-queue" v-bind="{ ...field, ...stateAttrs }" role="group" :aria-label="label ?? messages.queue"
-    :aria-disabled="disabled || undefined" :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
+  <div ref="root" class="opus-file-upload-queue" role="group" :aria-label="label ?? messages.queue"
+    :aria-disabled="disabled || undefined" :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined"
+    v-bind="{ ...$attrs, ...field, ...stateAttrs }">
     <ul class="opus-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"
         :size="size"
@@ -104,7 +105,6 @@ defineExpose<{
 
 .opus-file-upload-queue {
   inline-size: min(100%, 24rem);
-  font-family: var(--opus-font-sans);
 }
 
 .opus-file-upload-queue__items {

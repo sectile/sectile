@@ -237,6 +237,16 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             }
           })
         }
+        // Four weights tell a text from another. A number written out stays behind when a theme changes them.
+        if (options.library && !appearanceClasses && (prop === 'font' || prop === 'font-weight')
+          && !/^(?:inherit|unset|var\(--opus-font-weight-[a-z]+\)(?:\s|$))/i.test(value.trim())) {
+          at('font-weight', `${prop}: ${value} writes a weight of its own. Start with var(--opus-font-weight-regular), -medium, -semibold or -bold, or inherit it.`)
+        }
+        // One rule colors the hint of every control. A second one leaves the controls that it does not name behind.
+        if (options.library && !appearanceClasses && value.includes('--opus-color-placeholder')
+          && !file.replaceAll('\\', '/').endsWith('styles/input-state.css')) {
+          at('hint-color', 'input-state.css colors every hint. Remove this, and give a part that Sectile does not mark the opus-placeholder class.')
+        }
         let usesPublicToken = false
         parsedValue.walk((node, index, siblings) => {
           if (node.type !== 'function') return

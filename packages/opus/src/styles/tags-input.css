@@ -90,7 +90,7 @@
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   border-radius: var(--opus-own-frame-radius);
   background: var(--opus-tags-input-chip-background, var(--opus-color-surface-active));
-  font: 600 var(--opus-tag-font, var(--opus-control-size-font))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
+  font: var(--opus-font-weight-semibold) var(--opus-tag-font, var(--opus-control-size-font))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
 }
 
 .opus-tags-input__chip-content {

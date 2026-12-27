@@ -22,6 +22,12 @@ const definitions = {
   'font-size-body-sm': ['length', '0.875rem', true, 'fontSize.bodySm'],
   'font-size-body': ['length', '0.9375rem', true, 'fontSize.body'],
   'font-size-lg': ['length', '1.125rem', true, 'fontSize.lg'],
+  // Descriptions take the regular weight, values and the rows of a list the medium one, labels and actions the semibold
+  // one, titles and what is current the bold one.
+  'font-weight-regular': ['number', '400', true, 'fontWeight.regular'],
+  'font-weight-medium': ['number', '500', true, 'fontWeight.medium'],
+  'font-weight-semibold': ['number', '600', true, 'fontWeight.semibold'],
+  'font-weight-bold': ['number', '650', true, 'fontWeight.bold'],
   'line-height-body': ['number', '1.5', true, 'lineHeight.body'],
   'color-accent': ['color', '#5046fa', true, 'color.accent', '#a8a3ff'],
   'color-accent-hover': ['color', accentHover, true, 'color.accent.hover'],

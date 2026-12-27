@@ -19,7 +19,7 @@ const selected = computed(() => value ? format(value, granularity) : undefined)
 <template>
   <span class="opus-picker-value" role="status">
     <time v-if="selected" :datetime="selected.datetime">{{ selected.label }}</time>
-    <span v-else class="opus-picker-value__placeholder">{{ placeholder ?? messages.datePlaceholder }}</span>
+    <span v-else class="opus-placeholder">{{ placeholder ?? messages.datePlaceholder }}</span>
   </span>
 </template>
 
@@ -33,6 +33,4 @@ const selected = computed(() => value ? format(value, granularity) : undefined)
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-
-.opus-picker-value__placeholder { color: var(--opus-color-placeholder); }
 </style>

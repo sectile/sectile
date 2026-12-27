@@ -778,6 +778,10 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   margin: 0;
 }
 
+.opus-lightbox__caption strong {
+  font-weight: var(--opus-font-weight-bold);
+}
+
 .opus-lightbox__strip {
   --opus-scroll-area-max-height: none;
   --opus-scroll-area-border: 0;

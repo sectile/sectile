@@ -14,7 +14,7 @@ import UIButton from '../button/UIButton.vue'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
-import { definedProps, inputStateAttrs } from '../shared/control.attributes'
+import { definedProps, groupAttrs, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { AttachIcon, DropIcon, ErrorIcon, NextIcon, SuccessIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
@@ -146,7 +146,7 @@ defineExpose<FileInputExpose>({
 </script>
 
 <template>
-  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...$attrs, policy }" v-slot="state"
+  <FileInputRoot ref="picker" v-bind="{ ...rootProps, ...groupAttrs($attrs), policy }" v-slot="state"
     @update:model-value="emit('update:modelValue', $event)"
     @change="(files, source) => emit('change', files, source)"
     @drag-change="(dragging, cause) => emit('dragChange', dragging, cause)"

@@ -34,7 +34,7 @@
 }
 
 .opus-anchor[aria-current]:not([aria-current="false"], [aria-disabled="true"]) {
-  font-weight: 650;
+  font-weight: var(--opus-font-weight-bold);
   text-decoration-color: currentColor;
 }
 

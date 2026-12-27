@@ -258,7 +258,7 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 
 .opus-file-list__name {
   color: var(--opus-color-text);
-  font-weight: 600;
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-file-list__metadata,

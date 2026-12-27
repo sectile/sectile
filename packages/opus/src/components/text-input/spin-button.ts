@@ -1,9 +1,9 @@
 import { DecreaseIcon, DownIcon, IncreaseIcon, UpIcon } from '../shared/icons'
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from '@sectile/vue/spin-button'
 import { defineComponent, h, type Component, type PropType } from 'vue'
-import { definedProps, hasCustomControlContent } from '../shared/control.attributes'
+import { definedProps, hasCustomControlContent, splitSpokenAttrs } from '../shared/control.attributes'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
-import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { controlSizeProp, fieldFrameRecipe, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { provideNumberIssues } from './text-field.composition'
@@ -18,6 +18,7 @@ type DefaultProps = {
   placeholder?: string
   unit?: string
   size?: ControlSize
+  variant?: FieldVariant
   layout?: 'stepper' | 'field'
 }
 const spinRecipe = defineRecipe({
@@ -35,6 +36,7 @@ const SpinButtonComposition = defineComponent({
     placeholder: String,
     unit: String,
     size: controlSizeProp,
+    variant: fieldVariantProp,
     layout: String as PropType<DefaultProps['layout']>,
   },
   setup(props, { attrs, slots }) {
@@ -42,17 +44,18 @@ const SpinButtonComposition = defineComponent({
     provideNumberIssues()
     return () => {
       const root: Component = SpinButtonRoot
-      const { id, name, form, required, placeholder, unit, size, layout } = props
-      const bindings = { ...attrs, ...controlRecipe({ size }).root, ...spinRecipe({ layout }).root }
+      const { id, name, form, required, placeholder, unit, size, variant, layout } = props
+      const bindings = { ...attrs, ...fieldFrameRecipe({ size, appearance: variant }).root, ...spinRecipe({ layout }).root }
       if (hasCustomControlContent(attrs, slots)) {
         return h(root, { ...bindings, id, name, form, required }, slots)
       }
       const field = (layout ?? attrs['data-layout']) === 'field'
-      const label = typeof attrs['label'] === 'string' ? attrs['label'] : undefined
-      return h(root, bindings, {
+      const { spoken, rest } = splitSpokenAttrs(bindings)
+      const own = attrs['label'] ?? attrs['aria-label'], label = typeof own === 'string' ? own : undefined
+      return h(root, rest, {
         default: () => {
           const input = h('span', { class: 'opus-numeric-value' }, [
-            h(SpinButtonInput, definedProps({ id, name, form, required, placeholder })),
+            h(SpinButtonInput, { ...spoken, ...definedProps({ id, name, form, required, placeholder }) }),
             unit ? h('span', { class: 'opus-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
           ])
           const increase = h(SpinButtonIncrement, { label: messages.value.increase(label) },

@@ -49,7 +49,7 @@ watchEffect((onCleanup) => {
       <slot v-else name="icon"><TextFileIcon /></slot>
     </span>
     <div class="opus-file-row__details">
-      <strong :title="file?.name">
+      <strong :title="file?.name" :class="{ 'opus-placeholder': !file }">
         <UIOverflowText :text="$slots['name'] ? undefined : name" :preserve-extension="!!file" :trigger="row">
           <template v-if="$slots['name']" #default><slot name="name">{{ name }}</slot></template>
         </UIOverflowText>
@@ -122,7 +122,6 @@ watchEffect((onCleanup) => {
 
 .opus-file-row__details strong {
   min-inline-size: 0;
-  color: var(--opus-color-text);
   font-weight: inherit;
 }
 
@@ -132,10 +131,6 @@ watchEffect((onCleanup) => {
   font-size: var(--opus-font-size-metadata);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.opus-file-row[data-empty] .opus-file-row__details strong {
-  color: var(--opus-color-placeholder);
 }
 
 .opus-file-row__actions {

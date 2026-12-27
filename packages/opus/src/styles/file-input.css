@@ -41,7 +41,7 @@
   border-radius: inherit;
   background: var(--opus-color-selected-active);
   color: var(--opus-color-text);
-  font: 600 var(--opus-font-size-body-sm)/var(--opus-line-height-body) var(--opus-font-sans);
+  font: var(--opus-font-weight-semibold) var(--opus-font-size-body-sm)/var(--opus-line-height-body) var(--opus-font-sans);
   overflow-wrap: anywhere;
   text-align: center;
   pointer-events: none;
@@ -102,10 +102,12 @@
   justify-items: center;
   gap: var(--opus-space-sm);
   padding: calc(2 * var(--opus-space-md) + 2px);
-  font: 500 var(--opus-control-size-font)/var(--opus-line-height-body) var(--opus-font-sans);
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/var(--opus-line-height-body) var(--opus-font-sans);
   text-align: center;
   overflow-wrap: anywhere;
   pointer-events: none;
+
+  > strong { font-weight: var(--opus-font-weight-semibold); }
 }
 
 .opus-file-input__picker:enabled:not([aria-disabled="true"], [data-opus-readonly]) {
@@ -172,7 +174,7 @@
 .opus-file-input__error {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font: 500 var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-sans);
+  font: var(--opus-font-weight-regular) var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-sans);
   overflow-wrap: anywhere;
 }
 

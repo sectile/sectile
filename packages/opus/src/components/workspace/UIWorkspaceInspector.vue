@@ -36,6 +36,7 @@ defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()
 .opus-workspace-inspector__header h2 {
   margin: 0;
   font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-bold);
   overflow-wrap: anywhere;
 }
 

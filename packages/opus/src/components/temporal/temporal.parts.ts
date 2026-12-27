@@ -11,7 +11,7 @@ import {
 } from '@sectile/vue/temporal/date-range-picker'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
 import { hasCustomControlContent } from '../shared/control.attributes'
-import { controlSizeProp } from '../shared/control.style'
+import { controlSizeProp, fieldVariantProp } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { withClearableControl } from '../clear/clearable.composition'
 import { temporalFrameStyle, temporalTriggerIconStyle, temporalTriggerStyle } from './temporal-field.style'
@@ -76,9 +76,9 @@ export function withTemporalPickerAnchor<Part extends Component>(part: Part): Pa
   const anchor = withClearableControl(part, 'anchor')
   return defineComponent({
     inheritAttrs: false,
-    props: { size: controlSizeProp },
+    props: { size: controlSizeProp, variant: fieldVariantProp },
     setup(props, { attrs, slots }) {
-      return () => h(anchor, mergeProps(temporalFrameStyle(props.size), attrs), slots)
+      return () => h(anchor, mergeProps(temporalFrameStyle(props), attrs), slots)
     },
   }) as unknown as Part
 }

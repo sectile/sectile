@@ -4,7 +4,8 @@ import { checkStyleSource, type StyleCheckOptions } from '../src/styles/style-ch
 const roleOwners: Record<string, StyleCheckOptions['roleOwner']> = {
   'src/styles/roles.css': true,
   'src/styles/input-state.css': (selector, property) =>
-    property === 'cursor' && selector.startsWith(':where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state]'),
+    property === 'cursor' && selector.startsWith(':where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state]')
+    || ['color', 'opacity'].includes(property) && selector.endsWith('::placeholder'),
   'src/styles/selection-menu.css': (_selector, property, roles) =>
     !property.startsWith('--opus-button-') && roles.length > 0
     && roles.every(role => role === 'selection-panel' || role === 'choice-row'),

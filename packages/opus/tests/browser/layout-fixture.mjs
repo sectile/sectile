@@ -2,7 +2,7 @@
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
   AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
-  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TextField,
+  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField,
   TimeRangeField, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
@@ -10,6 +10,7 @@ import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { sized, withoutDefault } from './sized-controls.mjs'
+import { foreignText } from './theme-text.mjs'
 
 const label = 'Label'
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
@@ -46,6 +47,23 @@ const preferred = {
   'time-range-field': () => h(TimeRangeField, { label }),
   'tree-select': () => h(TreeSelect, { label, nodes }),
   'tree-view': () => h(TreeView, { label, nodes }),
+}
+
+const long = 'A rather long text that no narrow place can show in one line'
+const longNodes = [{ id: long, label: long, parentID: null }]
+/** Fields that are as wide as their place, each empty with a long hint, and the pickers with a long value too. */
+const filling = {
+  'text-field': () => h(TextField, { label, placeholder: long }),
+  'search-field': () => h(SearchField, { label, placeholder: long }),
+  'tags-input': () => h(TagsInput, { label, placeholder: long }),
+  'select': () => h(Select, { label, options, placeholder: long }),
+  'select-value': () => h(Select, { label, options: [{ value: 'a', label: long }], modelValue: 'a', clearable: true }),
+  'combobox': () => h(Combobox, { label, options, placeholder: long }),
+  'combobox-value': () => h(Combobox, { label, options: [{ value: 'a', label: long }], modelValue: 'a', clearable: true }),
+  'tree-select': () => h(TreeSelect, { label, nodes, placeholder: long }),
+  'tree-select-value': () => h(TreeSelect, { label, nodes: longNodes, modelValue: [long], clearable: true }),
+  'cascade-select': () => h(CascadeSelect, { label, nodes, placeholder: long }),
+  'cascade-select-value': () => h(CascadeSelect, { label, nodes: longNodes, modelValue: long, clearable: true }),
 }
 
 /** Containers that hold the content of an application. */
@@ -159,6 +177,7 @@ const box = (element) => {
 
 window.opusLayout = {
   controls: Object.keys(preferred),
+  filling: Object.keys(filling),
   containers: Object.keys(containers),
   sized: Object.keys(sized),
   withoutDefault: Object.keys(withoutDefault),
@@ -297,6 +316,16 @@ window.opusLayout = {
     }
     return measured
   },
+  /** The box of a field in a wide place, in a narrow one, and in a row beside a button. */
+  async filled(name) {
+    const measured = {}
+    for (const [place, style] of Object.entries({ room: 'inline-size: 700px', narrow: 'inline-size: 160px', row: 'display: flex; inline-size: 1100px' })) {
+      const subject = await mount(filling[name], style), { width, height } = subject.firstElementChild.getBoundingClientRect()
+      const inside = [subject.firstElementChild, ...subject.firstElementChild.querySelectorAll('*')].filter(element => element.checkVisibility() && !element.closest('[aria-hidden="true"]'))
+      measured[place] = { width, height, right: Math.max(...inside.map(element => element.getBoundingClientRect().right)) - subject.getBoundingClientRect().left }
+    }
+    return measured
+  },
   /** The height of one row of a control at each size, or without one where the size is null. */
   async heights(name, sizes) {
     const [render, row] = sized[name] ?? withoutDefault[name]
@@ -308,16 +337,11 @@ window.opusLayout = {
     }
     return measured
   },
-  /** The texts of a control that have the font of the page around it. */
-  async pageText(name) {
+  /** What the texts of a control have from the page around it instead of the theme. */
+  async foreignText(name) {
     const [render, row] = sized[name]
-    document.body.style.fontFamily = 'page'
     await mount(() => render({}), 'inline-size: 700px')
-    const control = document.querySelector(row).closest('[data-opus-control-size]')
-    const texts = [control, ...control.querySelectorAll('*')].filter(element => getComputedStyle(element).fontFamily === 'page'
-      && (element.matches('input:not([type="file"]), textarea') ||[...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim() !== '')))
-    document.body.style.fontFamily = ''
-    return texts.map(element => `${element.localName} ${element.textContent}`)
+    return foreignText([document.querySelector(row).closest('[data-opus-control-size]')])
   },
   /** Every header and body cell of a table with groups and pinned columns, at both ends of its scroll. */
   async columns(kind, change, direction) {

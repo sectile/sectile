@@ -80,8 +80,13 @@
   box-shadow: inset 0 -2px var(--opus-color-focus);
 }
 
-:where([data-scope="editable"][data-part="input"])[aria-invalid="true"]:focus {
-  box-shadow: inset 0 -2px var(--opus-color-danger);
+/* Text that is edited in place has no frame, so its line is under it. */
+:where([data-scope="editable"]:is([data-part="preview"], [data-part="input"]))[aria-invalid="true"] {
+  box-shadow: inset 0 -1px var(--opus-color-danger);
+
+  &:is(:focus-visible, input:focus, textarea:focus) {
+    box-shadow: inset 0 -2px var(--opus-color-danger);
+  }
 }
 
 .opus-editable__message {
@@ -125,14 +130,6 @@
 
 [data-scope="editable"]:is([data-part="submit-trigger"], [data-part="cancel-trigger"])[hidden] {
   display: none;
-}
-
-:where([data-scope="editable"][data-part="preview"][data-placeholder]),
-:where([data-scope="editable"][data-part="input"], [data-scope="pin-input"][data-part="input"],
-  [data-scope="color-picker"][data-part="text-input"], [data-scope="grid"][data-part="editor"]
-)::placeholder {
-  color: var(--opus-color-placeholder);
-  opacity: 1;
 }
 
 :where(.opus-stepper__step,
@@ -179,6 +176,7 @@
   max-inline-size: 100%;
   overflow: visible;
   fill: transparent;
+  stroke: var(--opus-refused-line, currentColor);
   transition: var(--opus-transition-feedback), fill var(--opus-motion-standard) var(--opus-ease-out),
     scale var(--opus-motion-fast) var(--opus-ease-out);
 }
@@ -413,7 +411,7 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 0;
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-surface);
 }
@@ -478,7 +476,7 @@
 .opus-color-sample:has(> input) {
   gap: var(--opus-space-xs);
   padding: var(--opus-frame-padding);
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-surface);
 }

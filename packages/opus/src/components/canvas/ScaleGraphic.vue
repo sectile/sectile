@@ -124,6 +124,6 @@ const hiddenLabels = useRulerLabels(root, labels)
 .opus-scale-graphic__mark[data-major] { stroke: currentColor; }
 .opus-scale-graphic__origin,
 .opus-scale-graphic__label { fill: currentColor; }
-.opus-scale-graphic__label[data-axis-name] { font-weight: 600; }
+.opus-scale-graphic__label[data-axis-name] { font-weight: var(--opus-font-weight-semibold); }
 .opus-scale-graphic__label[data-hidden] { visibility: hidden; }
 </style>

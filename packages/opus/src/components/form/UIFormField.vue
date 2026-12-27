@@ -68,6 +68,6 @@ const nativeMessages: NonNullable<FormFieldProps['messages']> = (issue, details)
 .opus-form-field__required {
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-metadata);
-  font-weight: normal;
+  font-weight: var(--opus-font-weight-regular);
 }
 </style>

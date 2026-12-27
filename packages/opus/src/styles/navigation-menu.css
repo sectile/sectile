@@ -35,7 +35,7 @@
       border-radius: var(--opus-control-radius);
       background: transparent;
       color: var(--opus-color-text);
-      font: 550 var(--opus-control-size-font)/1.4 var(--opus-font-sans);
+      font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.4 var(--opus-font-sans);
       text-align: start;
       text-decoration: none;
       overflow-wrap: anywhere;
@@ -89,7 +89,7 @@
       margin-block-start: var(--opus-space-2xs);
       color: var(--opus-color-text-muted);
       font-size: var(--opus-font-size-metadata);
-      font-weight: 400;
+      font-weight: var(--opus-font-weight-regular);
     }
 
     &[data-part="sub-content"] {
@@ -198,6 +198,7 @@
   padding: var(--opus-space-xs) var(--opus-space-sm);
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-metadata);
+  font-weight: var(--opus-font-weight-bold);
 }
 
 .opus-navigation-popover__links {
@@ -221,7 +222,7 @@
   border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text);
-  font: 550 var(--opus-control-size-font)/1.4 var(--opus-font-sans);
+  font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.4 var(--opus-font-sans);
   text-align: start;
   text-decoration: none;
 

@@ -43,7 +43,7 @@ defineExpose({
       ...$attrs, policies,
       ...definedProps({
         as, direction, label, layout, orientation, roleDescription, getSourceIDs,
-        keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
+        selectionMode, keyboardMode: keyboardMode ?? (selectionMode === 'multiple' ? 'preview' : undefined),
       }),
     }"
     :nodes="nodes"
@@ -53,7 +53,6 @@ defineExpose({
     :handle-only="handleOnly"
     :edge-scroll="edgeScroll"
     :readonly="readonly"
-    :multiple="props.multiple"
     :selected="selected"
     @update:selected="selected = $event"
     @update:nodes="emit('update:nodes', $event)"

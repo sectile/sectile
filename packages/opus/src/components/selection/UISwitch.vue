@@ -98,7 +98,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   block-size: var(--opus-switch-thumb-size);
   margin-inline-start: auto;
   padding: var(--opus-switch-track-padding);
-  border: 1px solid var(--opus-color-border-strong);
+  border: 1px solid var(--opus-refused-line, var(--opus-color-border-strong));
   border-radius: var(--opus-switch-track-radius);
   background: var(--opus-color-surface-muted);
 }
@@ -117,7 +117,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__track {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-refused-line, var(--opus-color-accent));
   background: var(--opus-switch-checked-fill);
 }
 

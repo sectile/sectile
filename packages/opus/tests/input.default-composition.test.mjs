@@ -41,7 +41,7 @@ test('quantity defaults render the input and unit, and allow custom unit present
   })
   assert.match(standard, /<input[^>]+name="length"[^>]+value="1.25"/)
   assert.match(standard, />m<\/span>/)
-  assert.match(standard, /class="opus-quantity-control" data-opus-control-size="md">(?:(?!<\/div>)[\s\S])*aria-label="Clear quantity"/)
+  assert.match(standard, /class="opus-quantity-control" data-opus-control-size="md" data-variant="outline">(?:(?!<\/div>)[\s\S])*aria-label="Clear quantity"/)
   const convertible = await render(UIQuantityField, { ...props, defaultDisplayUnit: 'centimetre', displayUnits: ['centimetre', 'metre'] })
   assert.match(convertible, /<input[^>]+value="125"/)
   assert.match(convertible, /aria-label="길이 display unit"/)

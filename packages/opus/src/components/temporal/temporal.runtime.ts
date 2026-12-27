@@ -41,7 +41,7 @@ import { provideOverlaySheet } from '../overlay/overlay-sheet'
 import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 import { PopoverPanel } from '../overlay/popover-panel'
 import { controlFlag, definedProps } from '../shared/control.attributes'
-import { controlSizeProp, type WithControlSize } from '../shared/control.style'
+import { controlSizeProp, fieldVariantProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
@@ -261,7 +261,7 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
   __sectileFormLabelMode: (props: Readonly<Record<string, unknown>>) => controlFlag(props['inline']) === true ? 'labelledby' : 'for',
   props: {
     id: String, inline: Boolean, picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true },
-    size: controlSizeProp, format: Object as PropType<TimeFieldFormat>, sheet: { type: Boolean, default: undefined },
+    size: controlSizeProp, variant: fieldVariantProp, format: Object as PropType<TimeFieldFormat>, sheet: { type: Boolean, default: undefined },
   },
   setup(props, { attrs, expose }) {
     const sheet = provideOverlaySheet({
@@ -288,7 +288,7 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
     } satisfies TimePickerExpose)
 
     function renderPicker(bindings: Record<string, unknown>) {
-      return h(TimePickerRoot, mergeProps(props.inline ? {} : temporalFrameStyle(props.size), {
+      return h(TimePickerRoot, mergeProps(props.inline ? {} : temporalFrameStyle(props), {
         ...bindings,
         asChild: false,
         id: props.inline ? props.id : undefined,
@@ -315,6 +315,8 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
       if (!props.inline) return renderPicker(attrs)
       const { name, form, required, disabled, readonly, ...visual } = attrs
       return h(InlineTimeField, definedProps({
+        // What the time says of itself goes along, so that the field around it adds to it.
+        ...Object.fromEntries(Object.entries(visual).filter(([key]) => key.startsWith('aria-'))),
         name: name as string | undefined, form: form as string | undefined, required: controlFlag(required),
         disabled: controlFlag(disabled), readonly: controlFlag(readonly),
         value: attrs['modelValue'] as TimeValue | null, precision: attrs['precision'] as TimeFieldPrecision | undefined,
@@ -426,7 +428,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
   props: {
-    picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true }, size: controlSizeProp,
+    picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true }, size: controlSizeProp, variant: fieldVariantProp,
     open: { type: Boolean, default: undefined }, defaultOpen: Boolean,
     closeOnEscape: { type: Boolean, default: true }, closeOnInteractOutside: { type: Boolean, default: true },
     closeOnFocusLeave: { type: Boolean, default: true }, sheet: { type: Boolean, default: undefined },
@@ -480,7 +482,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
       })
     }
 
-    return () => h(TimeRangeEditor, mergeProps(temporalFrameStyle(props.size), {
+    return () => h(TimeRangeEditor, mergeProps(temporalFrameStyle(props), {
       class: 'opus-temporal-field--with-output',
     }, {
       ...omitComponentListeners(attrs, 'onOpenChangeRequest', 'onAfterClose'),

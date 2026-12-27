@@ -90,7 +90,7 @@ export const UIFeed = defineComponent({
     return () => {
       const items = props.items.map(item => typeof item === 'string' ? { id: item, title: item } : item)
       const ids = items.map(item => item.id)
-      // Every other prop, and the root's highlight and request events, reach the root unchanged.
+      // Everything else, as the highlight model and the request events, reaches the root unchanged.
       const bindings = { ...attrs, items: ids, scrollport: props.scrollport, ref: instance }
       if (slots['default'] || usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
 
