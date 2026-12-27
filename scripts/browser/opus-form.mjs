@@ -29,22 +29,35 @@ const TYPED = {
   'date-time-range': [['2026-01-02', '09:30', '2026-01-05', '10:30'], ['2026-01-02', '09:30', '2026-01-05', '10:30']],
 }
 const KOREAN = /[가-힣]/
+/** Controls whose empty state has no text in the place of a value. */
+const HINTLESS = [
+  'checkbox', 'switch', 'radio-group', 'rating', 'listbox', 'listbox-multiple', 'checkbox-group', 'checkbox-tree', 'transfer', 'file-card', 'time-list',
+  'calendar', 'calendar-weeks', 'calendar-months', 'range-calendar', 'range-calendar-weeks', 'range-calendar-years', 'native',
+]
 
 export function verifyOpusForm(browser, aliases) {
   return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openForm(browser, url)
-    const { controls, typed } = await first.evaluate(() => ({ controls: window.opusForm.controls, typed: window.opusForm.typed }))
+    await first.waitForLoadState('networkidle')
+    const { controls, refusable, fields, typed } = await first.evaluate(() => {
+      const { controls, refusable, fields, typed } = window.opusForm
+      return { controls, refusable, fields, typed }
+    })
     await first.close()
     assert.deepEqual(typed, Object.keys(TYPED))
     const problems = (await Promise.all([
       onPage(browser, url, page => verifyFields(page, controls)),
+      onPage(browser, url, async page => [
+        ...await verifyRefused(page, refusable), ...await verifyRefused(page, fields, { variant: 'soft' }), ...await verifyLooks(page, fields),
+        ...await verifyText(page, refusable), ...await verifyHints(page, controls, 'en-US'), ...await verifyHints(page, controls, 'ko-KR'),
+      ]),
       onPage(browser, url, async page => [...await verifyBubbles(page), ...await verifyNumbers(page)]),
       onPage(browser, url, page => verifyTyped(page, false)),
       onPage(browser, url, page => verifyTyped(page, true)),
     ])).flat()
     assert.deepEqual(problems, [])
-    return [{ id: 'opus-form', controls: controls.length, bubbles: Object.keys(FILLS).length, typed: typed.length, result: 'passed' }]
+    return [{ id: 'opus-form', controls: controls.length, refused: refusable.length, bubbles: Object.keys(FILLS).length, typed: typed.length, result: 'passed' }]
   })
 }
 
@@ -55,7 +68,6 @@ async function openForm(browser, url) {
   await page.goto(`${url}/form`)
   await page.waitForFunction(() => window.opusForm !== undefined, null, { timeout: 20000 })
     .catch(() => { throw new Error(`Opus form fixture did not load: ${errors.join('; ')}`) })
-  await page.waitForLoadState('networkidle')
   return page
 }
 
@@ -80,6 +92,54 @@ async function verifyFields(page, controls) {
       .then(handle => handle.jsonValue(), () => read(page))
     if (!KOREAN.test(state.shown) || !state.focused || state.submits > 0) problems.push(`${name} in a FormField: ${JSON.stringify(state)}`)
   }
+  return problems
+}
+
+/** Every control with a problem shows a line in the danger color, and tells it where the focus is. */
+async function verifyRefused(page, names, look) {
+  const problems = []
+  for (const name of names) {
+    const { before, after, told } = await page.evaluate(([control, props]) => window.opusForm.refused(control, props), [name, look])
+    if (before.length > 0) problems.push(`${name} has the line of a refusal without a problem: ${before.join(', ')}`)
+    if (after.length === 0) problems.push(`${name} shows no line although its value is refused`)
+    if (!told) problems.push(`${name} does not tell that its value is refused where the focus is`)
+  }
+  return problems
+}
+
+/** Every field has a line as an outline, and is filled without one as `soft`. */
+async function verifyLooks(page, fields) {
+  const problems = []
+  for (const name of fields) {
+    const [outline, soft] = await page.evaluate(async field => [await window.opusForm.look(field, 'outline'), await window.opusForm.look(field, 'soft')], name)
+    if (outline.lined === 0 || outline.filled > 0 || soft.lined > 0 || soft.filled === 0) problems.push(`${name} looks as an outline like ${JSON.stringify(outline)} and soft like ${JSON.stringify(soft)}`)
+  }
+  return problems
+}
+
+/** The texts of every control and of the field around it have the font and the weights of the theme. */
+async function verifyText(page, names) {
+  const problems = []
+  for (const name of names) {
+    for (const text of await page.evaluate(control => window.opusForm.foreignText(control), name)) problems.push(`${name} in a FormField has ${text}`)
+  }
+  return problems
+}
+
+/** The hint of every empty control has one color, and its place is wide enough for it at every size. */
+async function verifyHints(page, names, locale) {
+  const problems = [], none = new Set(names)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  for (const name of names.filter(name => name !== 'native')) {
+    for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
+      for (const { text, colored, cut } of await page.evaluate(options => window.opusForm.hints(...options), [name, locale, size])) {
+        none.delete(name)
+        if (!colored) problems.push(`${name} in ${locale} colors its hint ${text} on its own`)
+        if (cut > 0.5) problems.push(`${name} in ${locale} at ${size} cuts ${cut.toFixed(1)}px from its hint ${text}`)
+      }
+    }
+  }
+  if ([...none].sort().join() !== [...HINTLESS].sort().join()) problems.push(`Controls without a hint: ${[...none].join(', ')}`)
   return problems
 }
 

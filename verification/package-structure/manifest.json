@@ -5015,6 +5015,14 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/internal/descriptions.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/internal/highlight.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/internal/edit-hold.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -5098,6 +5106,10 @@
           "kind": "owner"
         },
         "src/form/control.ts": {
+          "role": "form-control",
+          "kind": "owner"
+        },
+        "src/form/value-button.ts": {
           "role": "form-control",
           "kind": "owner"
         },

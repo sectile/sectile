@@ -28,7 +28,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The controller of the combobox brings them to 376,848 bytes (docs/engineering/package-boundary.md).
   // The steps of a reorder and the record types of its tree bring them to 380,447 bytes
   // (docs/engineering/package-boundary.md).
-  core: { declarations: 393_000, sourceMaps: 570_000 },
+  // The highlight that an owner holds and the selection mode of a toggle group bring them to 393,170 bytes
+  // (docs/engineering/package-boundary.md).
+  core: { declarations: 396_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).

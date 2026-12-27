@@ -139,7 +139,7 @@ function stepsOn(page) {
 
 /** Trees, grids and a feed. A control that the page changes leaves the focus where the person is. */
 async function verifyCollections(page, { press, button, text, change, show, check }) {
-  const grid = () => show('tree-grid', { highlightedValue: 'guide:name', editMode: 'navigation', expandedValue: ['docs'] })
+  const grid = () => show('tree-grid', { highlightedValue: 'guide:name', editMode: 'navigation', expandedValues: ['docs'] })
   /** Opens the name of a row with the button in its cell and types another one. */
   const rename = async (id, name) => {
     await grid()
@@ -154,7 +154,7 @@ async function verifyCollections(page, { press, button, text, change, show, chec
   await change({ highlightedValue: 'music:note' })
   await check('the page moves the cursor', { focus: 'before', changes: [] })
   await change({ highlightedValue: 'guide:name' })
-  await change({ expandedValue: [] })
+  await change({ expandedValues: [] })
   await check('the page closes the row of the cursor', { focus: 'before', highlightedValue: 'docs:name', changes: [['highlightedValue', 'docs:name']] })
   await press('Tab', 'F2', 'ControlOrMeta+a')
   await page.keyboard.type('Papers')
@@ -173,7 +173,7 @@ async function verifyCollections(page, { press, button, text, change, show, chec
   await check('a press on a button in another cell', { ...saved, focus: 'button Mark tour', highlightedValue: 'tour:note' })
   await rename('guide', 'Manual')
   await button('Open docs').click()
-  await check('a press that hides the cell', { ...saved, focus: 'gridcell > Documents', highlightedValue: 'docs:name', expandedValue: [] })
+  await check('a press that hides the cell', { ...saved, focus: 'gridcell > Documents', highlightedValue: 'docs:name', expandedValues: [] })
   await rename('guide', 'Manual')
   await button('Rename tour').click()
   await check('the edit of another cell', { focus: 'textbox New name of tour', editMode: 'editing', highlightedValue: 'tour:name', names: saved.names })
@@ -190,7 +190,7 @@ async function verifyCollections(page, { press, button, text, change, show, chec
   await text('Note music').click()
   await check('a refused text and a press on another cell', { ...open, focus: 'textbox New name of guide' })
   await button('Open docs').click()
-  await check('a refused text and a press that hides the cell', { ...open, focus: 'textbox New name of guide', expandedValue: ['docs'] })
+  await check('a refused text and a press that hides the cell', { ...open, focus: 'textbox New name of guide', expandedValues: ['docs'] })
   await button('Mark tour').click()
   await check('a refused text and a press on a button', { ...open, focus: 'button Mark tour', changes: [['mark', 'tour']] })
   await page.locator('#after').click()

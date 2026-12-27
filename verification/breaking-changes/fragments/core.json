@@ -495,9 +495,9 @@
       "id": "WI-002:stable-id-toggle-group",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-group" },
-      "symbols": ["StableID declaration closure", "ToggleGroupPolicies"],
+      "symbols": ["StableID declaration closure", "ToggleGroupPolicies", "ToggleGroupPolicies.multiple", "createToggleGroupState", "invalid-toggle-group-multiple"],
       "replacement": { "package": "@sectile/core", "subpath": "./toggle-group" },
-      "removalReason": "A toggle group refuses the events of a list, such as select-all and clear, with invalid-toggle-group-event; send press for one item. Its policies have no selectOnActivate. deselectable false keeps the last pressed item in both modes."
+      "removalReason": "selectionMode, single or multiple, takes the place of the boolean multiple in the policies and in createToggleGroupState, and another value is refused with invalid-selection-mode in place of invalid-toggle-group-multiple. A toggle group refuses the events of a list, such as select-all and clear, with invalid-toggle-group-event; send press for one item. Its policies have no selectOnActivate. deselectable false keeps the last pressed item in both modes."
     },
     {
       "id": "WI-002:stable-id-toolbar",

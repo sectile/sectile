@@ -19,6 +19,25 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 one rule for what differs between components
+
+Controls of the same kind told a refusal, drew a frame, took their width and named their
+props in different ways. Each of these has one owner now: the line of a refused field and
+its two looks are style rules of Opus, the button that holds a value and its label are a
+module of Vue, and the highlighted item has the same three members in every collection.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 608,441 → 609,141 | 1,483,757 → 1,486,151 | 0.16% |
+| DOM | 1,317,979 → 1,319,995 | 3,165,006 → 3,169,771 | 0.15% |
+| Vue | 945,769 → 957,286 | 2,858,980 → 2,893,683 | 1.21% |
+| Opus | 1,417,923 → 1,420,305 | 3,916,960 → 3,927,244 | 0.26% |
+
+Vue grows because an application can hold the highlight of nine more controls. No bundle
+leaves its budget; `@sectile/vue/listbox` grows most, by 563 bytes or 2.7% with gzip. The
+absolute ceiling of Core's declarations moves from 393,000 to 396,000 bytes for a measured
+393,170.
+
 ## December 2026 findings that needed no new owner
 
 The last findings of the review of Core were repaired where they stood. Core loses two

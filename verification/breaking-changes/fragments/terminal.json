@@ -78,9 +78,9 @@
       "id": "terminal-choice-toggle-group",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-group" },
-      "symbols": ["ToggleGroupOptions", "ToggleGroupConnection.syncControlledValues"],
+      "symbols": ["ToggleGroupOptions", "ToggleGroupConnection.syncControlledValues", "ToggleGroupOptions.multiple"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./toggle-group" },
-      "removalReason": "The options no longer extend those of a listbox, so typeahead is gone and the events are those of a toggle group: send press in place of toggle or activate. deselectable false keeps the last pressed item in both modes."
+      "removalReason": "Give selectionMode, single or multiple, in place of the boolean multiple. The options no longer extend those of a listbox, so typeahead is gone and the events are those of a toggle group: send press in place of toggle or activate. deselectable false keeps the last pressed item in both modes."
     },
     {
       "id": "terminal-choice-toolbar",
@@ -313,9 +313,9 @@
       "id": "WI-008:tree-grid-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-grid" },
-      "symbols": ["TreeGrid controller declaration closure", "TreeGridConnectionOptions.getCellValue", "TreeGridConnectionOptions.setCellValue", "TreeGridConnectionOptions.disabled", "TreeGridConnectionOptions.readOnly", "TreeGridConnectionCellValueResolver", "TreeGridConnectionCellValueSetter", "edit during an edit"],
+      "symbols": ["TreeGrid controller declaration closure", "expandedValue", "defaultExpandedValue", "onExpandedValueChange", "TreeGridConnectionOptions.getCellValue", "TreeGridConnectionOptions.setCellValue", "TreeGridConnectionOptions.disabled", "TreeGridConnectionOptions.readOnly", "TreeGridConnectionCellValueResolver", "TreeGridConnectionCellValueSetter", "edit during an edit"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./tree-grid" },
-      "removalReason": "The controller owns the texts and the interaction: give getCellValue, setCellValue, disabled and readOnly to createTreeGridController, whose handler types are TreeGridControllerCellValueResolver and TreeGridControllerCellValueSetter. createTreeGrid takes them as before. A grid that nobody edits may leave the texts out. The edit key does nothing during an edit. Home and End go to the ends of the row, and with ctrl to those of the grid."
+      "removalReason": "The open rows are expandedValues, defaultExpandedValues and onExpandedValuesChange in place of expandedValue, defaultExpandedValue and onExpandedValueChange, and the handler type is TreeGridControllerExpandedValuesChangeHandler. The controller owns the texts and the interaction: give getCellValue, setCellValue, disabled and readOnly to createTreeGridController, whose handler types are TreeGridControllerCellValueResolver and TreeGridControllerCellValueSetter. createTreeGrid takes them as before. A grid that nobody edits may leave the texts out. The edit key does nothing during an edit. Home and End go to the ends of the row, and with ctrl to those of the grid."
     },
     {
       "id": "WI-008:tree-view-semantic-controller-closure",

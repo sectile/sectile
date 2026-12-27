@@ -4125,6 +4125,11 @@
     },
     {
       "source": "src/toggle-group.ts",
+      "target": "src/internal/state/selection.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-group.ts",
       "target": "src/result.ts",
       "kind": "import"
     },
@@ -5475,6 +5480,7 @@
         "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/state/cursor.state.ts",
+        "src/internal/state/selection.state.ts",
         "src/internal/state/selection.state.ts",
         "src/result.ts",
         "src/shared.ts",

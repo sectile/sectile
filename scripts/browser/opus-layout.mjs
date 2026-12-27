@@ -19,18 +19,19 @@ export function verifyOpusLayout(browser, aliases) {
   return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
-    const { controls, containers, sized, withoutDefault, panels, marks } = await first.evaluate(() => {
-      const { controls, containers, sized, withoutDefault, panels, marks } = window.opusLayout
-      return { controls, containers, sized, withoutDefault, panels, marks }
+    await first.waitForLoadState('networkidle')
+    const { controls, filling, containers, sized, withoutDefault, panels, marks } = await first.evaluate(() => {
+      const { controls, filling, containers, sized, withoutDefault, panels, marks } = window.opusLayout
+      return { controls, filling, containers, sized, withoutDefault, panels, marks }
     })
     await first.close()
     const problems = (await Promise.all([
       measure(browser, url, async page => [
-        ...await verifyWidths(page, controls), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
+        ...await verifyWidths(page, controls), ...await verifyFilling(page, filling), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
       ]),
       measure(browser, url, async page => [
         ...await verifyHeights(page, sized, { none: HEIGHTS.md, ...HEIGHTS }), ...await verifyHeights(page, withoutDefault, HEIGHTS), ...await verifyReopened(page),
-        ...await verifyFonts(page, sized),
+        ...await verifyText(page, sized),
       ]),
       // A finger gets a text of at least 16px, which must not raise the smallest controls. Firefox has no such device here.
       ...browser.browserType().name() === 'firefox' ? [] : [measure(browser, url, page => verifyHeights(page, sized, HEIGHTS), { hasTouch: true, isMobile: true })],
@@ -49,7 +50,6 @@ async function openLayout(browser, url, device = {}) {
   await page.goto(`${url}/layout`)
   await page.waitForFunction(() => window.opusLayout !== undefined, null, { timeout: 20000 })
     .catch(() => { throw new Error(`Opus layout fixture did not load: ${errors.join('; ')}`) })
-  await page.waitForLoadState('networkidle')
   return page
 }
 
@@ -69,6 +69,18 @@ async function verifyWidths(page, names) {
     // The narrowest control, a date, is a little over 100 pixels.
     if (content < 100 || room < content - 1) problems.push(`${name} is ${content}px wide in a container that fits its content, ${room}px with room`)
     if (track > 201) problems.push(`${name} is ${track}px wide in a track of 200px`)
+  }
+  return problems
+}
+
+/** A field for a text or for a choice of a list fills its place, a narrow one too, and a picker leaves room for others in a row. */
+async function verifyFilling(page, names) {
+  const problems = []
+  for (const name of names) {
+    const { room, narrow, row } = await page.evaluate(control => window.opusLayout.filled(control), name)
+    if (Math.abs(room.width - 700) > 1) problems.push(`${name} is ${room.width}px wide in a place of 700px`)
+    if (Math.abs(narrow.width - 160) > 1 || narrow.right > 161) problems.push(`${name} is ${narrow.width}px wide in a place of 160px and what it holds ends at ${narrow.right}px`)
+    if (/select|combobox/.test(name) && row.width > 700) problems.push(`${name} is ${row.width}px wide in a row`)
   }
   return problems
 }
@@ -166,11 +178,11 @@ async function verifyHeights(page, names, expected) {
   return problems
 }
 
-/** The text of a control has the font of the theme, also on a page with a font of its own. */
-async function verifyFonts(page, names) {
+/** The text of a control has the font and the weights of the theme, also on a page with its own. */
+async function verifyText(page, names) {
   const problems = []
   for (const name of names) {
-    for (const text of await page.evaluate(control => window.opusLayout.pageText(control), name)) problems.push(`${name} has the font of the page in ${text}`)
+    for (const text of await page.evaluate(control => window.opusLayout.foreignText(control), name)) problems.push(`${name} has ${text}`)
   }
   return problems
 }

@@ -926,6 +926,7 @@ Its implementation is grouped under `packages/vue/src/form/`:
 form/
   form.contracts.ts     # public types and submission definitions
   control.ts            # optional control participation and capability constants
+  value-button.ts       # participation of a button whose text is the chosen value
   control-inventory.ts  # declared value-control participation inventory
   form.context.ts       # context keys and shallow subscription lifetimes
   root.ts               # one DOM Form connection and submission lifecycle

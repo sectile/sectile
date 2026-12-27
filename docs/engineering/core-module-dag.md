@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 145; edges: 797; public subpaths: 78; cycles: 0; upward edges: 0.
+Modules: 145; edges: 798; public subpaths: 78; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -114,7 +114,7 @@ Modules: 145; edges: 797; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./timer` | `src/timer.ts` | public | `src/adapter-runtime.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toast` | `src/toast.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/pause.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toggle-button` | `src/toggle-button.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/value-controller.ts` |
-| `./toggle-group` | `src/toggle-group.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/state/cursor.state.ts`, `src/internal/state/selection.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./toggle-group` | `src/toggle-group.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/state/cursor.state.ts`, `src/internal/state/selection.state.ts`, `src/internal/state/selection.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./toolbar` | `src/toolbar.ts` | public | `src/choice-controller.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tooltip` | `src/tooltip.ts` | public | `src/internal/state/open.state.ts`, `src/internal/state/open.state.ts`, `src/popup-controller.ts`, `src/shared.ts` |
 | `./transfer` | `src/transfer.ts` | public | `src/choice-controller.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/choice.state.ts`, `src/internal/state/cursor.state.ts`, `src/internal/state/selection.state.ts`, `src/owned-controller.ts`, `src/reorder.ts`, `src/result.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts`, `src/typeahead.ts` |
