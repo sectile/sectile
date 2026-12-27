@@ -388,7 +388,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     'default-value': note('v-model을 생략한 스위치의 최초 켜짐 상태입니다.', 'switch-default', 'false'),
     readonly: note('현재 상태를 읽을 수 있고 클릭과 <kbd>Space</kbd>로 전환되지 않습니다.', 'switch-example', 'false'),
     disabled: note('조작과 <kbd>Tab</kbd> 포커스를 비활성화합니다.', 'switch-example', 'false'),
-    size: note('트랙과 손잡이 크기를 함께 변경합니다.', 'switch-example', 'md'),
+    size: note('트랙과 손잡이 크기를 함께 변경합니다. 트랙의 높이는 같은 크기의 버튼과 같고, `card`에서는 카드 안에 맞춰 낮아집니다.', 'switch-example', 'md'),
     variant: note('모든 스타일에서 네모난 트랙과 손잡이를 사용합니다. `outline`은 테두리와 손잡이 색으로 상태를 구분하고, `card`는 라벨과 설명까지 하나의 카드로 묶습니다.', 'switch-card', 'plain'),
     icon: note('스위치 라벨 앞에 아이콘을 표시합니다.', 'switch-icon'),
     '#thumb': note('checked를 읽어 손잡이 안의 표시를 바꿉니다.', 'switch-thumb'),
