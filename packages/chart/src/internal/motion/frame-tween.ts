@@ -37,7 +37,6 @@ import {
   blendValues,
   carryBatch,
   carryColors,
-  closeArcs,
   copyColor,
   departingMarks,
   fadeBatch,
@@ -49,8 +48,12 @@ import {
   tweenPolygonMembership,
   unbrokenPath,
   withoutDraw,
+  type BatchOf,
   type BatchTween,
 } from './mark-tween.js'
+import { tweenRadial } from './radial-tween.js'
+import { tweenShares } from './share-tween.js'
+import { tweenTiles } from './tile-tween.js'
 import type { StableID } from '@sectile/core'
 import { rectanglesIntersect } from '@sectile/core/geometry'
 
@@ -126,11 +129,26 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     if (earlier.length > 1) exits.splice(exits.indexOf(earlier[0]!), 1)
     exits.push({ key, tween, ...place })
   }
+  const radial = tweenRadial(previous, next)
+  /** Fades a batch out where its axes or its spokes take it. */
+  const withdraw = (batch: ChartFrameBatch, departing = batch.departing): BatchTween => {
+    const series = radial?.series(batch, undefined)
+    return series ? (progress) => ({ ...series(progress), departing, batchOpacity: mix(batch.batchOpacity ?? 1, 0, progress) })
+      : carryBatch(fadeBatch(batch, 0, departing), batch, carry(previous, batch, false))
+  }
+  // Slices and tiles that still close make room for those of the next frame together with the ones that leave now.
+  const closing = new Map<string, ChartFrameBatch[]>()
+  const stillClosing = <Type extends 'arc' | 'rectangle'>(key: string, type: Type) =>
+    (closing.get(key) ?? []).filter((batch): batch is BatchOf<Type> => batch.type === type)
   let above = 0
   for (const [order, batch] of previous.batches.entries()) {
     const key = batchKey(previous, batch)
+    if (batch.departing && dividesWhole(batch) && nextPlaces.has(key) && dividesWhole(next.batches[nextPlaces.get(key)! - 1]!)) {
+      closing.set(key, [...closing.get(key) ?? [], batch])
+      continue
+    }
     if (batch.departing) {
-      keepExit(key, carryBatch(fadeBatch(batch, 0), batch, carry(previous, batch, false)), { above, order })
+      keepExit(key, withdraw(batch), { above, order })
       continue
     }
     previousBatches.set(key, batch)
@@ -145,7 +163,7 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
   })
   const retire = (key: string, batch: ChartFrameBatch, place?: ReturnType<typeof aboveOwnBatch>): void => {
     if ((batch.batchOpacity ?? 1) <= 0) return
-    keepExit(key, carryBatch(fadeBatch(batch, 0, departure(key, batch)), batch, carry(previous, batch, false)), place)
+    keepExit(key, withdraw(batch, departure(key, batch)), place)
   }
 
   let moves = false
@@ -181,6 +199,11 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     const batchID = batchKey(next, source)
     const previousSource = previousBatches.get(batchID)
     previousBatches.delete(batchID)
+    const series = radial?.series(previousSource, source)
+    if (series) {
+      moves = true
+      return resume(series, previousSource ? previousSource.batchOpacity : 0)
+    }
     // An unbroken segment list draws the same path as its points, so it can move like a plain line.
     const plainPath = source.type === 'polyline' && (!source.draw || unbrokenPath(source))
       && (previousSource?.type !== 'polyline' || !previousSource.draw || unbrokenPath(previousSource))
@@ -282,8 +305,14 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
       moves = true
       return fadeIn()
     }
+    // Slices and tiles divide one whole, so one that joins opens while the others make room.
+    const parts = batch.type === 'arc'
+      ? tweenShares(previous, { batch: previousBatch?.type === 'arc' ? previousBatch : undefined, closing: stillClosing(batchID, 'arc') }, next, batch)
+      : batch.type === 'rectangle' && batch.holders
+        ? tweenTiles(previous, { batch: previousBatch?.type === 'rectangle' ? previousBatch : undefined, closing: stillClosing(batchID, 'rectangle') }, next, batch)
+        : undefined
     const { key, stride, values: target } = geometry
-    const from = target.slice()
+    const from = parts?.opening ?? target.slice()
     const colors = previousBatch?.colors && batch.colors?.slice()
     const values = target.slice()
     // A bar grows from its zero, and a bar of a waterfall from the balance before it. That end stays when they turn.
@@ -361,13 +390,8 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
         const slot = index + categoryOffset
         ;[from[slot], from[slot + 2]] = enterCategory.span(target[slot]!, target[slot + 2]!)
         if (easeExistingBars) easedBarOffsets.push(offset)
-      } else if (batch.type === 'arc') {
-        // Slices share one whole, so a joining slice opens its share while the others make room.
+      } else if (parts) {
         moves = true
-        // It opens from where the slice before it ended, so the ring stays closed throughout.
-        const edge = anchor?.values[anchor.offset + 5] ?? target[index + 4]!
-        from[index + 4] = edge
-        from[index + 5] = edge
       } else {
         const fills = batch.type === 'cell'
         ;[from[index], from[index + 2]] = enter.x.span(target[index]!, target[index + 2]!, fills)
@@ -457,11 +481,13 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
         return markOpacity ? { ...drawn, markOpacity: markOpacity(progress) } : drawn
       }, priorColors, marks.colors))
     }
-    if (previousBatch && previous.generation !== next.generation) {
+    for (const { batch: left, tween } of parts?.leaving ?? []) {
+      const departing = left.departing ?? departure(batchID, left)
+      keepExit(batchID, (progress) => ({ ...tween(progress), departing }), aboveOwnBatch(batchID))
+    }
+    if (!parts && previousBatch && previous.generation !== next.generation) {
       const departing = departingMarks(previous, previousBatch, next, batch)
-      if (departing?.type === 'arc' && previousBatch.type === 'arc') {
-        keepExit(batchID, closeArcs(previous, previousBatch, next, batch, { ...departing, departing: departure(batchID, departing) }), aboveOwnBatch(batchID))
-      } else if (departing) retire(batchID, departing, aboveOwnBatch(batchID))
+      if (departing) retire(batchID, departing, aboveOwnBatch(batchID))
     }
     if (batch.type === 'polyline' && !previousBatch && batch.identityIndices.length) {
       moves = true
@@ -493,9 +519,15 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
   return (progress) => ({
     ...next,
     ...(layout && axes ? { layout: { ...layout, axes: axes.map((tween) => tween(progress)) } } : {}),
+    ...(radial ? { radialGuides: radial.guides(progress) } : {}),
     batches: drawn.map((tween) => tween(progress)),
     progress,
   })
+}
+
+/** Whether the marks of a batch divide a space between them, as slices and the tiles of a treemap do. */
+function dividesWhole(batch: ChartFrameBatch): boolean {
+  return batch.type === 'arc' || (batch.type === 'rectangle' && batch.holders !== undefined)
 }
 
 function batchKey(frame: ChartFrame, batch: ChartFrameBatch): string {

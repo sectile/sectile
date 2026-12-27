@@ -20,6 +20,10 @@ test('treemap partitions parents by checked weights and hits the deepest visible
   assert.deepEqual(shape(1), [0, 0, 200, 50])
   assert.deepEqual(shape(2), [0, 50, 200, 150])
   assert.deepEqual(shape(3), [200, 0, 300, 200])
+  assert.deepEqual(Array.from(batch.holders), [0, 0, 0, 3])
+  const [copy] = cloneChartProjection(frame).batches
+  assert.deepEqual(copy.holders, batch.holders)
+  assert.notEqual(copy.holders.buffer, batch.holders.buffer)
   assert.equal(hitTestChartProjection(frame, { x: 100, y: 100 })[0].id, 'a2')
   assert.deepEqual(tree.getPath('a2'), ['root', 'a', 'a2'])
   assert.equal(tree.getDatum('a').weight, 4)

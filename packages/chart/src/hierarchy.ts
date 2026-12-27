@@ -254,6 +254,11 @@ function prepareTreemap<ID extends StableID>(view: HierarchyView<ID>, accept: ()
     : { start: bounds.left, end: bounds.right, child: (left, right) => ({ ...bounds, left, right }) })
   if (!result.ok) return result
   const visible = result.value
+  const path: number[] = []
+  const holders = Uint32Array.from(visible, ({ depth }, index) => {
+    path[depth] = index
+    return path[depth - 1] ?? index
+  })
   return chartOK({
     identities: Object.freeze(visible.map((node) => node.id)),
     accept,
@@ -294,7 +299,7 @@ function prepareTreemap<ID extends StableID>(view: HierarchyView<ID>, accept: ()
         rectangles[index * 4 + 2] = width
         rectangles[index * 4 + 3] = height
       }
-      const batch: ChartRectangleBatch = Object.freeze({ type: 'rectangle', layerIndex: 0, hit: 'exact', rectangles, ...hierarchyMarks(visible.length) })
+      const batch: ChartRectangleBatch = Object.freeze({ type: 'rectangle', layerIndex: 0, hit: 'exact', rectangles, holders, ...hierarchyMarks(visible.length) })
       return chartOK({ profile: 'cartesian-segment', batches: Object.freeze(visible.length === 0 ? [] : [batch]),
         diagnostics: hierarchyDiagnostics(view, visible.length) })
     },

@@ -92,6 +92,8 @@ export interface ChartRectangleBatch extends ChartProjectionPart {
   readonly hit?: 'exact' | 'category-x' | 'category-y'
   readonly rectangles: Float32Array
   readonly identityIndices: Uint32Array
+  /** In a treemap, the identity index of the rectangle around each one, or its own where there is none. */
+  readonly holders?: Uint32Array
   readonly colors?: Uint8Array
   readonly representatives?: readonly ChartRepresentative[]
   readonly revision?: ChartBatchRevision
@@ -365,6 +367,7 @@ function cloneProjectionBatch(
       ...batch,
       rectangles: cloneFloat32Array(batch.rectangles, state),
       identityIndices: cloneUint32Array(batch.identityIndices, state),
+      ...(batch.holders === undefined ? {} : { holders: cloneUint32Array(batch.holders, state) }),
       ...(batch.colors === undefined ? {} : { colors: cloneUint8Array(batch.colors, state) }),
     })
   }

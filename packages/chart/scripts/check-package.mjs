@@ -33,8 +33,9 @@ for (const path of await files('dist')) {
 // under a press, and bins told apart by their index bring it to 352,891 bytes. The frames between two
 // projections, which every host shares and only `./motion` loads, bring it to 409,811 bytes.
 // Categories that are moments, with ticks on the calendar and a motion that keeps their slots apart,
-// bring it to 416,566 bytes.
-assert.ok(javascriptBytes < 418_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// bring it to 416,566 bytes. Spokes that turn, and slices and tiles that open and close between their
+// neighbors, bring it to 432,252 bytes, again only behind `./motion`.
+assert.ok(javascriptBytes < 434_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

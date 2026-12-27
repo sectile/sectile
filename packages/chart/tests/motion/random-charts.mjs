@@ -141,15 +141,18 @@ function flowDefinition(random) {
 }
 
 function radarDefinition(random) {
-  const spokes = ['speed', 'range', 'cost', 'weight', 'comfort'].slice(0, random.integer(3, 5)).map(id => ({ id, label: id }))
-  return { spokes, domain: { minimum: 0, maximum: 100 }, series: ['a', 'b', 'c'].slice(0, random.integer(1, 3)).map(id => ({
+  const names = ['speed', 'range', 'cost', 'weight', 'comfort', 'noise', 'reach']
+  const dropped = random.integer(0, 4)
+  while (names.length > 7 - dropped) names.splice(random.integer(0, names.length - 1), 1)
+  const spokes = names.map(id => ({ id, label: id }))
+  return { spokes, domain: { minimum: 0, maximum: random.pick([100, 100, 160]) }, series: ['a', 'b', 'c'].slice(0, random.integer(1, 3)).map(id => ({
     id, fill: id !== 'b', values: spokes.map(spoke => ({ id: `${id}:${spoke.id}`, spokeID: spoke.id, value: random.integer(0, 100) })) })) }
 }
 
 function hierarchyDefinition(random, layout) {
-  const groups = ['a', 'b', 'c', 'd'].filter((_, index) => index === 0 || random.chance(0.7))
-  return { layout, nodes: [{ id: 'root', parentID: null }, ...groups.flatMap(id => [{ id, parentID: 'root' },
-    ...Array.from({ length: random.integer(1, 4) }, (_, index) => ({ id: `${id}${index}`, parentID: id, weight: random.integer(1, 30) }))])] }
+  const some = values => values.filter((_, index) => index === values.length - 1 || random.chance(0.7))
+  return { layout, nodes: [{ id: 'root', parentID: null }, ...some(['a', 'b', 'c', 'd']).flatMap(id => [{ id, parentID: 'root' },
+    ...some([0, 1, 2, 3]).map(index => ({ id: `${id}${index}`, parentID: id, weight: random.integer(1, 30) }))])] }
 }
 
 function specialChart(create, define) {

@@ -278,51 +278,10 @@ export function departingMarks(previous: ChartFrame, before: ChartFrameBatch, ne
   }
   switch (before.type) {
     case 'point': return { ...before, ...metadata, positions: select(before.positions, CHART_POINT_STRIDE), ...(before.radii === undefined ? {} : { radii: select(before.radii, 1) }) }
-    case 'rectangle': return { ...before, ...metadata, rectangles: select(before.rectangles, CHART_RECTANGLE_STRIDE) }
+    case 'rectangle': return { ...before, ...metadata, rectangles: select(before.rectangles, CHART_RECTANGLE_STRIDE),
+      ...(before.holders === undefined ? {} : { holders: Uint32Array.from(indices, (index) => before.holders![index]!) }) }
     case 'cell': return { ...before, ...metadata, cells: select(before.cells, CHART_CELL_STRIDE) }
     case 'arc': return { ...before, ...metadata, arcs: select(before.arcs, CHART_ARC_STRIDE) }
-  }
-}
-
-/**
- * Closes the share of slices that left a whole: each one narrows to the edge where the slice
- * before it ends after the update, so the remaining slices never leave a gap or overlap it.
- */
-export function closeArcs(
-  previous: ChartFrame, before: BatchOf<'arc'>, next: ChartProjection, after: ChartProjectionBatch, departing: BatchOf<'arc'>,
-): BatchTween {
-  const target = after.type === 'arc' ? after.arcs : undefined
-  const kept = new Map<StableID | undefined, number>()
-  after.identityIndices.forEach((identity, index) => kept.set(next.identities[identity], index))
-  const origin = departing.arcs
-  const edges = new Float32Array(departing.identityIndices.length)
-  let edge: number | undefined
-  let row = 0
-  const leading: number[] = []
-  // Rows of `departing` follow the order of the slices that left `before`.
-  for (let index = 0; index < before.identityIndices.length && row < edges.length; index += 1) {
-    const keptIndex = target ? kept.get(getChartFrameDatumID(previous, before, index)) : undefined
-    if (keptIndex !== undefined) {
-      edge = target![keptIndex * CHART_ARC_STRIDE + 5]!
-      // Leading slices with no slice before them close onto the first remaining slice.
-      for (const pending of leading.splice(0)) edges[pending] = target![keptIndex * CHART_ARC_STRIDE + 4]!
-    } else {
-      if (edge === undefined) leading.push(row)
-      else edges[row] = edge
-      row += 1
-    }
-  }
-  for (const pending of leading) edges[pending] = origin[pending * CHART_ARC_STRIDE + 4]!
-  const arcs = new Float32Array(origin.length)
-  const frame = { ...departing, arcs }
-  return (progress) => {
-    arcs.set(origin)
-    for (let slice = 0; slice < edges.length; slice += 1) {
-      const offset = slice * CHART_ARC_STRIDE
-      arcs[offset + 4] = mix(origin[offset + 4]!, edges[slice]!, progress)
-      arcs[offset + 5] = mix(origin[offset + 5]!, edges[slice]!, progress)
-    }
-    return frame
   }
 }
 

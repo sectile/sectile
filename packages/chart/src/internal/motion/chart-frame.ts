@@ -2,12 +2,26 @@ import type { ChartTick } from '../../scale.js'
 import type { ChartDefinitionState } from '../definition/definition.contracts.js'
 import type { ChartAxisLayout, ChartPlotLayout } from '../layout/layout.contracts.js'
 import type { ChartTickPrecision } from '../layout/plot.js'
-import type { ChartProjection, ChartProjectionBatch } from '../projection/project.js'
+import type { ChartProjection, ChartProjectionBatch, ChartRadialGuideLayout } from '../projection/project.js'
 import type { StableID } from '@sectile/core'
 
-export interface ChartFrameTick extends ChartTick {
+export interface ChartFrameTick<Value extends number | string = number | string> extends ChartTick<Value> {
   /** How far the tick has appeared, from 0 to 1. A tick at rest leaves it out. */
   readonly opacity?: number
+}
+
+export type ChartFrameSpoke = ChartRadialGuideLayout['spokes'][number] & {
+  /** How far the spoke has appeared, from 0 to 1. A spoke at rest leaves it out. */
+  readonly opacity?: number
+}
+
+/**
+ * The spokes and rings of a radial chart. A spoke that joins or leaves ends inside the outer ring, on the line between
+ * its neighbors, so the rings through all spokes keep their shape.
+ */
+export interface ChartFrameRadialGuideLayout extends Omit<ChartRadialGuideLayout, 'spokes' | 'ticks'> {
+  readonly spokes: readonly ChartFrameSpoke[]
+  readonly ticks: readonly ChartFrameTick<number>[]
 }
 
 export interface ChartFrameAxisLayout extends Omit<ChartAxisLayout, 'ticks'> {
@@ -57,8 +71,9 @@ export type ChartFrameBatch = ChartProjectionBatch & {
  * A frame on the way is for drawing only. The next frame of the same motion writes its typed arrays again, and
  * hit tests, selection and descriptions belong to the projection it moves to.
  */
-export interface ChartFrame extends Omit<ChartProjection, 'layout' | 'batches'> {
+export interface ChartFrame extends Omit<ChartProjection, 'layout' | 'radialGuides' | 'batches'> {
   readonly layout?: ChartFramePlotLayout
+  readonly radialGuides?: ChartFrameRadialGuideLayout
   readonly batches: readonly ChartFrameBatch[]
   readonly definition?: ChartDefinitionState
   /** Names the layers of a projection that has neither a definition nor layer revisions. */

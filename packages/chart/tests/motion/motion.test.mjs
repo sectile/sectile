@@ -45,6 +45,70 @@ function assertWholeMarks(frame, message) {
   }
 }
 
+/** Every ring of a whole is closed: each slice starts where the one before it ends, all the way round. */
+function assertClosedRings(frame, message) {
+  const rings = new Map()
+  for (const { arcs } of frame.batches.filter(batch => batch.type === 'arc')) {
+    for (let offset = 0; offset < arcs.length; offset += 6) {
+      const [,, inner,, start, end] = arcs.subarray(offset, offset + 6)
+      const ring = [...rings.keys()].find(radius => Math.abs(radius - inner) < tolerance) ?? inner
+      rings.set(ring, [...rings.get(ring) ?? [], [start, end]])
+    }
+  }
+  for (const [ring, slices] of rings) {
+    slices.sort((first, second) => first[0] - second[0] || first[1] - second[1])
+    let edge = 0
+    for (const [start, end] of slices) {
+      assert.ok(Math.abs(start - edge) < 1e-3, `${message}: ring ${ring} is closed at ${edge}: ${JSON.stringify(slices)}`)
+      edge = end
+    }
+    assert.ok(Math.abs(edge - Math.PI * 2) < 1e-3, `${message}: ring ${ring} is closed at its end`)
+  }
+}
+
+/** The tiles of a treemap that are at one level, which the length of their ids tells, lie beside each other. */
+function assertTilesApart(frame, message) {
+  const tiles = frame.batches.filter(batch => batch.type === 'rectangle').flatMap(batch => Array.from(batch.identityIndices, (_, index) => {
+    const [x, y, width, height] = batch.rectangles.subarray(index * 4, index * 4 + 4)
+    return { id: String(getChartFrameDatumID(frame, batch, index)), left: x, top: y, right: x + width, bottom: y + height }
+  }))
+  for (const [index, tile] of tiles.entries()) {
+    for (const other of tiles.slice(index + 1)) {
+      if (tile.id.length !== other.id.length) continue
+      const [across, down] = [Math.min(tile.right, other.right) - Math.max(tile.left, other.left), Math.min(tile.bottom, other.bottom) - Math.max(tile.top, other.top)]
+      assert.ok(across < tolerance || down < tolerance, `${message}: ${tile.id} covers ${other.id} by ${across} x ${down}`)
+    }
+  }
+}
+
+/** The lines and areas of a radial chart lie on its spokes, which is where their names are. */
+function assertOnSpokes(frame, message) {
+  if (!frame.radialGuides) return
+  const { center, spokes } = frame.radialGuides
+  for (const batch of frame.batches) {
+    const [first, stride] = batch.type === 'polygon' ? [2, 6] : [0, 2]
+    assert.equal(batch.positions.length, spokes.length * stride, `${message}: ${batch.type} has a vertex on every spoke`)
+    spokes.forEach(({ x, y }, index) => {
+      const [across, down] = [batch.positions[first + index * stride] - center.x, batch.positions[first + index * stride + 1] - center.y]
+      assert.ok(Math.abs(across * y - down * x) < tolerance && across * x + down * y > -tolerance, `${message}: vertex ${index} of a ${batch.type} is on its spoke`)
+    })
+  }
+}
+
+/** The surface each visible series and the outer ring of a radial chart cover. */
+function radialSurfaces(frame) {
+  if (!frame.radialGuides) return []
+  const surface = points => points.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = points[(index + 1) % points.length]
+    return sum + (x * nextY - nextX * y) / 2
+  }, 0)
+  const { center, radius, spokes } = frame.radialGuides
+  return [surface(spokes.map(({ x, y }) => [x * radius, y * radius])), ...frame.batches
+    .filter(batch => batch.type === 'polyline' && (batch.batchOpacity ?? 1) > tolerance)
+    .map(({ positions }) => surface(Array.from({ length: positions.length / 2 }, (_, index) => [positions[index * 2] - center.x, positions[index * 2 + 1] - center.y])))
+    .sort((first, second) => first - second)]
+}
+
 /** What a person can see: where each mark is, its color and size and how opaque it is, by layer, part and datum. */
 function visibleMarks(frame) {
   const marks = new Map()
@@ -95,6 +159,10 @@ function assertSameMarks(actual, expected, projection, message) {
     assert.deepEqual(mark.color, other.color, `${message} ${id} color`)
   }
   assert.deepEqual(pathColors(actual), pathColors(expected), `${message} colors of paths`)
+  const [shapes, others] = [actual, expected].map(radialSurfaces)
+  assert.equal(shapes.length, others.length, `${message} series`)
+  // A spoke that has all but gone no longer bends the lines through its neighbors, so 1% of the outer ring may differ.
+  shapes.forEach((shape, index) => assert.ok(Math.abs(shape - others[index]) < others[0] * 0.01, `${message} surface ${index}: ${shape} ${others[index]}`))
 }
 
 /** The first color of each path and area that a person can see, by layer and part. */
@@ -145,9 +213,12 @@ for (const kind of Object.keys(chartKinds)) {
           interruptions += 1
           assertSameMarks(start, onScreen, previous, `${message} interrupted`)
         } else assertSameMarks(start, from, previous, `${message} start`)
-        for (const share of [0.2, 0.7]) {
+        for (const share of [0, 0.2, 0.7, 1]) {
           const between = motion.at(motion.start + (motion.end - motion.start) * share)
           assertWholeMarks(between, message)
+          assertClosedRings(between, `${message} at ${share}`)
+          assertOnSpokes(between, `${message} at ${share}`)
+          if (kind === 'treemap') assertTilesApart(between, `${message} at ${share}`)
           for (const batch of between.batches) {
             for (const key of [...geometryKeys, 'markOpacity', 'radii']) assert.ok(batch[key]?.every(Number.isFinite) ?? true, `${message} ${batch.type} ${key}`)
             assert.ok(batch.colors === undefined || batch.type === 'polygon' || batch.type === 'polyline' || batch.colors.length === batch.identityIndices.length * 4, `${message} colors`)

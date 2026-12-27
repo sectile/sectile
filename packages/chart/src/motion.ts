@@ -4,7 +4,9 @@ export type {
   ChartFrameBatch,
   ChartFrameDeparture,
   ChartFramePlotLayout,
+  ChartFrameRadialGuideLayout,
   ChartFrameRetainedMark,
+  ChartFrameSpoke,
   ChartFrameTick,
 } from './internal/motion/chart-frame.js'
 export { getChartFrameDatumID, getChartFrameDefinition, getChartFrameLayerID } from './internal/motion/chart-frame.js'
