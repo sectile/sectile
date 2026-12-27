@@ -4087,7 +4087,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/reorder.ts",
-      "line": 1146,
+      "line": 1144,
       "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",
