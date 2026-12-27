@@ -5,13 +5,24 @@ type TokenInfo = { readonly kind: string, readonly defaultValue: string, readonl
 export const tokenInfos = Object.entries(styleTokens as Record<string, TokenInfo>).map(([name, info]) => ({ name, ...info }))
 export const tokenInfoByVariable = new Map(tokenInfos.map(info => [info.variable, info]))
 
+/** The steps that every role color has, in the order that a reader meets them. */
+const roleNames = (role: string) => [
+  `color-${role}`, `color-${role}-hover`, `color-${role}-active`, `color-on-${role}`,
+  `color-${role}-soft`, `color-${role}-soft-hover`, `color-${role}-soft-active`,
+  `color-${role}-ink`, `color-${role}-ink-hover`, `color-${role}-line`,
+]
+const roleUses = (role: string, name: string, use: string) => Object.fromEntries(roleNames(role).map((token, index) => [token, [
+  use, `${name} 배경에 올린 포인터`, `${name} 배경을 누르는 중`, `${name} 배경 위의 글자`,
+  `${name} 색의 옅은 배경`, '옅은 배경에 올린 포인터', '옅은 배경을 누르는 중',
+  `${name} 색으로 쓴 글자`, '글자에 올린 포인터', `${name} 색의 선과 표시`,
+][index]!]))
+
 /** What each color is for, in the words a theme author looks for. */
 export const colorRoles: Readonly<Record<string, string>> = {
-  'color-accent': '주요 버튼, 선택, 링크',
-  'color-accent-hover': '강조 요소에 올린 포인터',
-  'color-accent-active': '강조 요소를 누르는 중',
-  'color-accent-soft': '강조 색의 옅은 배경',
-  'color-on-accent': '강조 배경 위의 글자',
+  ...roleUses('accent', '강조', '주요 버튼과 선택한 항목의 배경'),
+  ...roleUses('success', '성공', '성공을 알리는 배경'),
+  ...roleUses('warning', '주의', '확인이 필요함을 알리는 배경'),
+  ...roleUses('danger', '오류', '오류와 위험한 동작의 배경'),
   'color-focus': '키보드 포커스 링',
   'color-selected': '선택된 항목의 배경',
   'color-selected-hover': '선택된 항목에 올린 포인터',
@@ -30,21 +41,6 @@ export const colorRoles: Readonly<Record<string, string>> = {
   'color-border-hover': '포인터를 올린 테두리',
   'color-border-strong': '강조한 테두리',
   'color-divider': '목록과 영역 사이 구분선',
-  'color-success': '성공 상태',
-  'color-success-hover': '성공 요소에 올린 포인터',
-  'color-success-active': '성공 요소를 누르는 중',
-  'color-success-soft': '성공 안내의 배경',
-  'color-on-success': '성공 배경 위의 글자',
-  'color-warning': '주의 상태',
-  'color-warning-hover': '주의 요소에 올린 포인터',
-  'color-warning-active': '주의 요소를 누르는 중',
-  'color-warning-soft': '주의 안내의 배경',
-  'color-on-warning': '주의 배경 위의 글자',
-  'color-danger': '오류와 위험한 동작',
-  'color-danger-hover': '오류 요소에 올린 포인터',
-  'color-danger-active': '오류 요소를 누르는 중',
-  'color-danger-soft': '오류 안내의 배경',
-  'color-on-danger': '오류 배경 위의 글자',
   'color-chart-series-1': '차트 계열 1',
   'color-chart-series-2': '차트 계열 2',
   'color-chart-series-3': '차트 계열 3',
@@ -61,7 +57,7 @@ export const colorGroups = [
     id: 'accent',
     label: '강조',
     summary: '앱의 성격을 정하는 색입니다. 이 색 하나로 hover, 눌림, 선택, 포커스가 계산됩니다.',
-    names: ['color-accent', 'color-accent-hover', 'color-accent-active', 'color-accent-soft', 'color-on-accent', 'color-focus', 'color-selected', 'color-selected-hover', 'color-selected-active'],
+    names: [...roleNames('accent'), 'color-focus', 'color-selected', 'color-selected-hover', 'color-selected-active'],
   },
   {
     id: 'text',
@@ -85,19 +81,19 @@ export const colorGroups = [
     id: 'success',
     label: '성공',
     summary: '기준색 하나에서 단계가 계산됩니다. 경고와 오류도 같은 구성입니다.',
-    names: ['color-success', 'color-success-hover', 'color-success-active', 'color-success-soft', 'color-on-success'],
+    names: roleNames('success'),
   },
   {
     id: 'warning',
     label: '주의',
     summary: '확인이 필요한 상태입니다.',
-    names: ['color-warning', 'color-warning-hover', 'color-warning-active', 'color-warning-soft', 'color-on-warning'],
+    names: roleNames('warning'),
   },
   {
     id: 'danger',
     label: '오류',
     summary: '실패와 되돌릴 수 없는 동작입니다.',
-    names: ['color-danger', 'color-danger-hover', 'color-danger-active', 'color-danger-soft', 'color-on-danger'],
+    names: roleNames('danger'),
   },
   {
     id: 'data',

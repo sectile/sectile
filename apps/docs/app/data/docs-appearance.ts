@@ -43,9 +43,10 @@ export function docsTheme({ theme, accent, corners: radius, density }: InternalA
   return defineTheme({
     colorScheme: theme,
     tokens: {
-      ...(accent === 'default' ? {} : { color: { accent: accents[accent][theme] } }),
+      ...(accent === 'default' ? {} : { color: { accent: accents[accent].light } }),
       ...corners[radius],
       ...densities[density],
     },
+    ...(accent === 'default' ? {} : { darkTokens: { color: { accent: accents[accent].dark } } }),
   })
 }
