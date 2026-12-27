@@ -95,8 +95,19 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
                   <strong>{{ jobsById.get(id)?.title }}</strong><span>{{ jobsById.get(id)?.total }}장</span>
                 </span>
               </UISequenceReorderItem>
+              <template #preview="{ id }">
+                <span class="print-log__row">
+                  <strong>{{ jobsById.get(id)?.title }}</strong><span>{{ jobsById.get(id)?.total }}장</span>
+                </span>
+              </template>
             </UIReorderGroup>
-            <UIReorderFeedback :interaction="interaction" />
+            <UIReorderFeedback :interaction="interaction">
+              <template #lift="{ id }">
+                <span class="print-log__row">
+                  <strong>{{ jobsById.get(id)?.title }}</strong><span>{{ jobsById.get(id)?.total }}장</span>
+                </span>
+              </template>
+            </UIReorderFeedback>
           </UISequenceReorder>
           <p v-else class="print-empty">대기 중인 작업이 없습니다.</p>
         </section>

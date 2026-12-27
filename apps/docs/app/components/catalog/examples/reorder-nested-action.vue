@@ -30,7 +30,14 @@ function toggleFavorite(item: string) {
         </UIToggleButton>
       </template>
     </UIReorderGroup>
-    <UIReorderFeedback :interaction="interaction" />
+    <UIReorderFeedback :interaction="interaction">
+      <template #lift="{ id }">
+        <span>{{ id }}</span>
+        <UIToggleButton class="favorite" size="sm" variant="ghost" :label="`${id} 즐겨찾기`" :model-value="favorites.includes(id)" readonly>
+          <template #leading><Star :fill="favorites.includes(id) ? 'currentColor' : 'none'" /></template>
+        </UIToggleButton>
+      </template>
+    </UIReorderFeedback>
   </UISequenceReorder>
 </template>
 

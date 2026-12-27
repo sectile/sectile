@@ -34,6 +34,9 @@ const selected = defineModel<readonly string[]>('selected', { default: () => [] 
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction">
       <template #lift-handle><GripVertical aria-hidden="true" /></template>
+      <template #lift="{ id }">
+        <UICheckbox size="sm" :label="id" :model-value="selected.includes(id)" />
+      </template>
     </UIReorderFeedback>
   </UISequenceReorder>
 </template>

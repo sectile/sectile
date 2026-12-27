@@ -49,6 +49,9 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
     </div>
     <UIReorderFeedback :interaction="interaction">
       <template #lift-handle><GripVertical aria-hidden="true" /></template>
+      <template #lift="{ id }">
+        <UICheckbox size="sm" :label="id" :model-value="selected.includes(id)" />
+      </template>
     </UIReorderFeedback>
   </UITreeReorder>
 </template>

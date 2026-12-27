@@ -19,19 +19,21 @@ const items = ref<readonly string[]>(Object.keys(durations))
   >
     <div class="session-order">
       <UIReorderGroup as="ol" framed :interaction="interaction" :get-preview-state="getPreviewState">
-        <UISequenceReorderItem v-for="(id, index) in items" :key="id" :value="id" as="li">
-          <span class="session-order__position" aria-hidden="true">{{ index + 1 }}</span>
+        <UISequenceReorderItem v-for="id in items" :key="id" :value="id" as="li" v-slot="{ position }">
+          <span class="session-order__position" aria-hidden="true">{{ position }}</span>
           <strong>{{ id }}</strong>
           <span class="session-order__duration">{{ durations[id] }}분</span>
         </UISequenceReorderItem>
-        <template #preview="{ id }">
+        <template #preview="{ id, position }">
+          <span class="session-order__position">{{ position }}</span>
           <strong>{{ id }}</strong>
           <span class="session-order__duration">{{ durations[id] }}분</span>
         </template>
       </UIReorderGroup>
     </div>
-    <UIReorderFeedback :interaction="interaction">
-      <template #lift="{ id }">
+    <UIReorderFeedback :interaction="interaction" :get-preview-state="getPreviewState">
+      <template #lift="{ id, position }">
+        <span class="session-order__position">{{ position }}</span>
         <strong>{{ id }}</strong>
         <span class="session-order__duration">{{ durations[id] }}분</span>
       </template>
