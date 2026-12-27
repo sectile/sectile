@@ -28351,9 +28351,9 @@
       "source": "@sectile/opus/styles.css",
       "exportName": null,
       "platform": "browser",
-      "raw": 504087,
-      "gzip": 63000,
-      "brotli": 48442,
+      "raw": 504116,
+      "gzip": 63001,
+      "brotli": 48435,
       "modules": [
         "@sectile/opus/dist/styles.css"
       ],
@@ -28366,9 +28366,9 @@
       "source": "@sectile/opus/styles.css",
       "exportName": null,
       "platform": "browser",
-      "raw": 505336,
+      "raw": 505365,
       "gzip": 63397,
-      "brotli": 48488,
+      "brotli": 48500,
       "modules": [
         "@sectile/opus/dist/styles.css"
       ],
