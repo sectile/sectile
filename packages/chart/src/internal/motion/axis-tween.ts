@@ -1,3 +1,4 @@
+import type { ChartCategoricalDomain } from '../../scale.js'
 import type { ChartAxisLayout, ChartPlotRect, ResolvedChartAxis } from '../layout/layout.contracts.js'
 import { chartTickPrecision } from '../layout/plot.js'
 import type { ChartProjection } from '../projection/project.js'
@@ -6,11 +7,12 @@ import { mix } from './easing.js'
 
 export type AxisTween = (progress: number) => ChartFrameAxisLayout
 
+type ChartCategory = ChartCategoricalDomain['values'][number]
 type AxesOwner = Pick<ChartProjection, 'layout'>
 
 export function sameChartAxis(before: ResolvedChartAxis, axis: ResolvedChartAxis): boolean {
   if (before.id !== axis.id || before.orientation !== axis.orientation
-    || before.side !== axis.side || before.scale !== axis.scale || before.ticks !== axis.ticks) return false
+    || before.side !== axis.side || before.scale !== axis.scale || before.categories !== axis.categories || before.ticks !== axis.ticks) return false
   const oldDomain = before.domain
   const domain = axis.domain
   if (oldDomain === domain) return true
@@ -80,8 +82,8 @@ export function rollingAxis(previous: AxesOwner, next: AxesOwner): ResolvedChart
 /** Where a place on an axis lies in another picture of the same axis. */
 export interface AxisMap {
   at(position: number): number
-  /** The start and the size of what spans a part of the axis. */
-  span(start: number, size: number): readonly [start: number, size: number]
+  /** The start and the size of what spans a part of the axis. What fills the slots of categories is as wide as they are. */
+  span(start: number, size: number, fills?: boolean): readonly [start: number, size: number]
 }
 
 /** Both axes of a layer. */
@@ -89,39 +91,100 @@ export interface AxisMaps { readonly x: AxisMap; readonly y: AxisMap }
 
 export const stillAxis: AxisMap = { at: (position) => position, span: (start, size) => [start, size] }
 
-/** How the axis on screen differs from its scale, which is that of the target while the axis is on its way. */
+/** How a continuous axis on screen differs from its scale, which is that of the target while the axis is on its way. */
 function screenOffset(axis: ChartFrameAxisLayout): { readonly factor: number; readonly shift: number } {
   const still = { factor: 1, shift: 0 }
   if (axis.precision === undefined) return still
-  // Every value of a continuous axis moves along one straight line. Categories that join or leave go their own way.
-  const categorical = axis.axis.scale === 'categorical'
-  const ticks = categorical ? axis.ticks.filter((tick) => (tick.opacity ?? 1) === 1) : axis.ticks
-  const first = ticks[0]
-  const last = ticks[ticks.length - 1]
+  const first = axis.ticks[0]
+  const last = axis.ticks[axis.ticks.length - 1]
   const from = first && axis.scale.normalize(first.value)
   const to = last && axis.scale.normalize(last.value)
   if (first === undefined || last === undefined || from == null || to == null) return still
-  const factor = categorical || from === to ? 1 : (last.position - first.position) / (to - from)
+  const factor = from === to ? 1 : (last.position - first.position) / (to - from)
   return { factor, shift: first.position - from * factor }
 }
 
+function categoriesOf({ axis }: ChartFrameAxisLayout): readonly ChartCategory[] {
+  return axis.domain.kind === 'categorical' ? axis.domain.values : []
+}
+
+function slotOf(axis: ChartFrameAxisLayout): number {
+  const { start, end } = axis.descriptor.range
+  return axis.slot ?? (end - start) / Math.max(1, categoriesOf(axis).length)
+}
+
 /**
- * Carries what joins or leaves along with its axis. `travel` is how far a window of categories has moved, for the
- * categories that only one of the two pictures knows.
+ * Where categories belong on an axis that knows the places of some of them. The others stand between the nearest known
+ * ones, or beyond the outermost of them by the slots of the axis.
  */
-export function mapAxis(from: ChartFrameAxisLayout | undefined, to: ChartFrameAxisLayout | undefined, travel: number): AxisMap {
+function placeCategories(
+  categories: readonly ChartCategory[], axis: ChartFrameAxisLayout, known: ReadonlyMap<unknown, number>,
+): ReadonlyMap<ChartCategory, number> {
+  const places = new Map<ChartCategory, number>()
+  const slot = slotOf(axis)
+  let last = -1
+  let lastPlace = 0
+  for (let index = 0; index < categories.length; index += 1) {
+    const place = known.get(categories[index]!)
+    if (place === undefined) continue
+    for (let between = last + 1; between < index; between += 1) {
+      places.set(categories[between]!, last < 0 ? place - (index - between) * slot
+        : lastPlace + (place - lastPlace) * (between - last) / (index - last))
+    }
+    places.set(categories[index]!, place)
+    last = index
+    lastPlace = place
+  }
+  if (last >= 0) for (let index = last + 1; index < categories.length; index += 1) places.set(categories[index]!, lastPlace + (index - last) * slot)
+  return places
+}
+
+/** Where an axis shows its categories. While it is on its way, only its ticks tell. */
+function shownCategories(axis: ChartFrameAxisLayout): ReadonlyMap<ChartCategory, number> {
+  const categories = categoriesOf(axis)
+  if (axis.precision !== undefined) {
+    const places = placeCategories(categories, axis, new Map(axis.ticks.map((tick) => [tick.value, tick.position])))
+    if (places.size > 0) return places
+  }
+  return new Map(categories.map((category) => [category, axis.scale.normalize(category) ?? 0]))
+}
+
+/** Moves what stands at a category as far as that category goes, and what stands between two of them in between. */
+function mapCategories(from: ChartFrameAxisLayout, to: ChartFrameAxisLayout): AxisMap {
+  let steps: readonly { readonly place: number; readonly travel: number }[] | undefined
+  const at = (position: number): number => {
+    if (steps === undefined) {
+      const there = placeCategories(categoriesOf(from), to, shownCategories(to))
+      steps = [...shownCategories(from)].map(([category, place]) => ({ place, travel: (there.get(category) ?? place) - place }))
+        .sort((first, second) => first.place - second.place)
+    }
+    let low = 0
+    let high = steps.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (steps[middle]!.place < position) low = middle + 1
+      else high = middle
+    }
+    const before = steps[low - 1]
+    const after = steps[low]
+    if (before === undefined || after === undefined) return position + ((before ?? after)?.travel ?? 0)
+    return position + mix(before.travel, after.travel, (position - before.place) / (after.place - before.place))
+  }
+  return {
+    at,
+    span(start, size, fills = false) {
+      const there = fills ? size * slotOf(to) / slotOf(from) : size
+      return [at(start + size / 2) - there / 2, there]
+    },
+  }
+}
+
+/** Carries what joins or leaves along with its axis. */
+export function mapAxis(from: ChartFrameAxisLayout | undefined, to: ChartFrameAxisLayout | undefined): AxisMap {
   if (!from || !to || from.axis.scale !== to.axis.scale || from.axis.orientation !== to.axis.orientation) return stillAxis
+  if (from.axis.scale === 'categorical') return mapCategories(from, to)
   const before = screenOffset(from)
   const after = screenOffset(to)
-  if (from.axis.scale === 'categorical') {
-    const at = (position: number): number => {
-      const category = from.scale.invert(position - before.shift)
-      const old = category == null ? null : from.scale.normalize(category)
-      const current = category == null ? null : to.scale.normalize(category)
-      return old == null || current == null ? position + travel : position + current + after.shift - old - before.shift
-    }
-    return { at, span: (start, size) => [at(start + size / 2) - size / 2, size] }
-  }
   // Both scales place values, or their logarithms, on a straight line, so two places decide all others.
   const { start, end } = from.descriptor.range
   const place = (position: number): number => {
@@ -136,8 +199,10 @@ export function mapAxis(from: ChartFrameAxisLayout | undefined, to: ChartFrameAx
   return { at, span: (position, size) => [at(position), size * slope] }
 }
 
-export function tweenAxis(previous: ChartFrameAxisLayout, next: ChartAxisLayout, plot: ChartPlotRect, carryScroll: boolean): AxisTween {
-  const scroll = categoryTravel(previous, next, carryScroll)
+export function tweenAxis(previous: ChartFrameAxisLayout, next: ChartAxisLayout, plot: ChartPlotRect): AxisTween {
+  const categorical = previous.axis.scale === 'categorical' && next.axis.scale === 'categorical'
+  const join = categorical ? mapAxis(next, previous) : undefined
+  const leave = categorical ? mapAxis(previous, next) : undefined
   const { factor, shift } = previous.axis.scale === 'categorical' ? { factor: 1, shift: 0 } : screenOffset(previous)
   const previousByValue = new Map(previous.ticks.map((tick) => [tick.value, tick]))
   const nextValues = new Set(next.ticks.map((tick) => tick.value))
@@ -145,9 +210,8 @@ export function tweenAxis(previous: ChartFrameAxisLayout, next: ChartAxisLayout,
     const before = previousByValue.get(tick.value)
     return {
       value: tick.value,
-      from: before?.position ?? (scroll
-        ? tick.position + scroll
-        : (previous.scale.normalize(tick.value) ?? tick.position) * factor + shift),
+      from: before?.position ?? join?.at(tick.position)
+        ?? (previous.scale.normalize(tick.value) ?? tick.position) * factor + shift,
       to: tick.position,
       opacityFrom: before ? (before.opacity ?? 1) : 0,
       opacityTo: 1,
@@ -160,16 +224,18 @@ export function tweenAxis(previous: ChartFrameAxisLayout, next: ChartAxisLayout,
     .map((tick) => ({
       value: tick.value,
       from: tick.position,
-      to: scroll ? tick.position - scroll : next.scale.normalize(tick.value) ?? tick.position,
+      to: leave?.at(tick.position) ?? next.scale.normalize(tick.value) ?? tick.position,
       opacityFrom: tick.opacity ?? 1,
       opacityTo: 0,
     }))
   const moves = [...entering, ...exiting]
   const precision = chartTickPrecision(next, next.ticks)
+  const slots = categorical ? [slotOf(previous), slotOf(next)] as const : undefined
 
   return (progress) => ({
     ...next,
     precision,
+    ...(slots ? { slot: mix(slots[0], slots[1], progress) } : {}),
     ticks: moves.map((tick) => ({
       value: tick.value,
       position: mix(tick.from, tick.to, progress),

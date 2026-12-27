@@ -1,5 +1,6 @@
 import { unwrap } from '@sectile/core/result'
 import { chartFail, chartOK } from './internal/chart.result.js'
+import { clockSteps, day, momentTicks } from './internal/layout/moment-ticks.js'
 import { innerMultiples, niceMultiple, niceRank, wholeMultiple } from './internal/layout/nice.js'
 import type { ChartResult } from './result.js'
 
@@ -12,6 +13,8 @@ export interface ChartNumericDomain {
 
 export interface ChartCategoricalDomain<Value extends number | string = number | string> {
   readonly values: readonly Value[]
+  /** Says that the values are moments in the order of time, whose ticks follow the calendar. */
+  readonly categories?: 'temporal'
 }
 
 export interface ChartRange {
@@ -132,10 +135,14 @@ export function tryCreateCategoricalScale<Value extends number | string>(
   }
   const values: Value[] = []
   const indices = new Map<Value, number>()
+  const temporal = domain.categories === 'temporal'
   for (const value of domain.values) {
     const category = value as Value
     if (!validCategory(category) || indices.has(category)) {
       return invalidScale('Categorical scale values must be unique finite numbers or non-empty strings.')
+    }
+    if (temporal && (typeof category !== 'number' || (values.length > 0 && category <= (values.at(-1) as number)))) {
+      return invalidScale('Temporal categories must be increasing numbers.')
     }
     indices.set(category, values.length)
     values.push(category)
@@ -163,15 +170,14 @@ export function tryCreateCategoricalScale<Value extends number | string>(
       const checked = validateTickMaximum(maximum)
       if (!checked.ok) return checked
       if (maximum === 0) return chartOK(Object.freeze([]))
+      const tick = (index: number): ChartTick<Value> => Object.freeze({
+        value: frozenValues[index] as Value,
+        position: interpolate(frozenRange.start, frozenRange.end, (index + 0.5) / frozenValues.length),
+      })
+      if (temporal) return chartOK(Object.freeze(momentTicks(frozenValues as readonly number[], maximum).map(tick)))
       const step = Math.max(1, Math.ceil(frozenValues.length / maximum))
       const ticks: ChartTick<Value>[] = []
-      for (let index = 0; index < frozenValues.length && ticks.length < maximum; index += step) {
-        const value = frozenValues[index] as Value
-        ticks.push(Object.freeze({
-          value,
-          position: interpolate(frozenRange.start, frozenRange.end, (index + 0.5) / frozenValues.length),
-        }))
-      }
+      for (let index = 0; index < frozenValues.length && ticks.length < maximum; index += step) ticks.push(tick(index))
       return chartOK(Object.freeze(ticks))
     },
   }
@@ -389,14 +395,7 @@ function linearTicks(domain: ChartNumericDomain, range: ChartRange, maximum: num
   return uniformTicks(domain, range, maximum)
 }
 
-const second = 1_000, minute = 60 * second, hour = 60 * minute, day = 24 * hour
-const temporalTickSteps = [
-  1, 2, 5, 10, 20, 50, 100, 200, 500,
-  second, 2 * second, 5 * second, 10 * second, 15 * second, 30 * second,
-  minute, 2 * minute, 5 * minute, 10 * minute, 15 * minute, 30 * minute,
-  hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour,
-  day, 2 * day, 7 * day, 14 * day, 30 * day, 90 * day,
-]
+const temporalTickSteps = [...clockSteps, day, 2 * day, 7 * day, 14 * day, 30 * day, 90 * day]
 
 /**
  * Ticks on whole multiples of a clock step, so the marks stay on the same instants while the domain pans or zooms.

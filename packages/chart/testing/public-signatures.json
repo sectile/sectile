@@ -71,7 +71,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "548ff9e7dc974ee8ada300aa63fc3d56174912b44af9c702a2e6fbbbaa57e47f",
+  "fingerprint": "8a922287308c8909e6590eaec24e15548c7056d8028200d2d27904b56d39bce3",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "dist/contract.d.ts",
-      "sha256": "0b79bd2d67dc13dc7f10631826e5b4344293177313940cfa63b3ffece1977771"
+      "sha256": "8035205172aa381ac6f3248fc3db6ebb862ff15fd83d0142d97fed7d406a769f"
     },
     {
       "path": "dist/controller.d.ts",
@@ -107,7 +107,7 @@
     },
     {
       "path": "dist/internal/definition/definition.contracts.d.ts",
-      "sha256": "ba8f6f8153a84a50cc8bf0994b76588db732512f8c67253287694bb016da631b"
+      "sha256": "c31ce698f7672da6e92a71e8e9c6f77f16aaa51a142d501345bb0c03c801c458"
     },
     {
       "path": "dist/internal/definition/resolve.d.ts",
@@ -127,11 +127,11 @@
     },
     {
       "path": "dist/internal/layout/layout.contracts.d.ts",
-      "sha256": "92144568e2b1f11d9d36115b538c1b43872a4ccc6f8434d48e95203a60d4003d"
+      "sha256": "bf1d81c79340e50a6ec3179da165c0a53d09e48045aadef9115281dcb0b243ca"
     },
     {
       "path": "dist/internal/layout/plot.d.ts",
-      "sha256": "0b983841abf1bbfa41c7f640b52a7e303fbdd2bf1f56e314b9379f8395c716a5"
+      "sha256": "67899592d50ee3d8ccaec14ec90121096cfb62d827d819fb1043cf69cad16ff3"
     },
     {
       "path": "dist/internal/model/model.contracts.d.ts",
@@ -147,7 +147,7 @@
     },
     {
       "path": "dist/internal/motion/chart-frame.d.ts",
-      "sha256": "1a3db43b4e2868fd1c45539546f54284419f417880f937c83b92d0dfe671953c"
+      "sha256": "3310dbe2da3e9183e5cdd08d8d4da59644fad6443dbdd45ad478c62222f2d3fe"
     },
     {
       "path": "dist/internal/motion/easing.d.ts",
@@ -199,7 +199,7 @@
     },
     {
       "path": "dist/scale.d.ts",
-      "sha256": "0bc24a05b53b7b137ad172aa88375e694046416ec3ab8b6e982f56f02c92424e"
+      "sha256": "90a76252ef2e8f69a52d166e42bfdb256c29ebf394adc633023c3516e59e42c4"
     },
     {
       "path": "dist/view.d.ts",

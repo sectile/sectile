@@ -33,7 +33,8 @@ export interface ChartTemporalDomainInput {
 
 export interface ChartCategoricalDomainInput {
   readonly kind: 'categorical'
-  readonly values: readonly ChartCategory[]
+  /** The categories in their order. Dates are for an axis of temporal categories. */
+  readonly values: readonly (ChartCategory | Date)[]
 }
 
 export type ChartAxisDomainInput =
@@ -70,6 +71,11 @@ export interface ChartAxisDefinition<Datum = unknown, ID extends StableID = Stab
   readonly orientation: ChartAxisOrientation
   readonly side?: ChartAxisSide
   readonly scale: ChartScaleKind
+  /**
+   * Says that the categories of a categorical axis are moments. Each has the same room whatever time lies between them,
+   * as trading days without weekends do. Observed moments stand in the order of time, and ticks follow the calendar.
+   */
+  readonly categories?: 'temporal'
   readonly domain?: ChartAxisDomainInput
   readonly field?: string
   readonly getValue?: ChartAccessor<Datum, ChartAxisInputValue>
@@ -195,7 +201,10 @@ export interface ChartCandlestickLayerDefinition<Datum = unknown, ID extends Sta
   readonly getHigh?: ChartAccessor<Datum, number>
   readonly getLow?: ChartAccessor<Datum, number>
   readonly getClose?: ChartAccessor<Datum, number>
-  /** Body width: `ratio` of the distance to the nearer neighbor candle (default 0.64), at most `maximum` pixels (default 14). */
+  /**
+   * Width of every body: `ratio` of the smallest distance between two candles, or of one slot of a categorical axis
+   * (default 0.64), at most `maximum` pixels (default 14).
+   */
   readonly body?: { readonly ratio?: number; readonly maximum?: number }
 }
 
@@ -603,6 +612,9 @@ function tryNormalizeChartAxis<Datum, ID extends StableID>(
     return invalidAxis('Chart axis side must be left or right and applies to Y axes.')
   }
   if (!validScaleKind(axis.scale)) return invalidAxis('Chart axis scale kind is invalid.')
+  if (axis.categories !== undefined && (axis.categories !== 'temporal' || axis.scale !== 'categorical')) {
+    return invalidAxis('Chart axis categories must be temporal and apply to categorical axes.')
+  }
   if (axis.field !== undefined && !nonEmptyString(axis.field)) return invalidAxis('Chart axis field must be a non-empty string.')
   if (axis.getValue !== undefined && typeof axis.getValue !== 'function') return invalidAxis('Chart axis accessor must be a function.')
   if (axis.ticks !== undefined && (!nonNegativeSafeInteger(axis.ticks) || axis.ticks > 10_000)) {
@@ -610,12 +622,12 @@ function tryNormalizeChartAxis<Datum, ID extends StableID>(
   }
   if (axis.label !== undefined && typeof axis.label !== 'string') return invalidAxis('Chart axis label must be a string.')
   if (axis.unit !== undefined && !nonEmptyString(axis.unit)) return invalidAxis('Chart axis unit must be a non-empty UnitID.')
-  const domain = normalizeAxisDomain(axis.scale, axis.domain ?? 'auto')
+  const domain = normalizeAxisDomain(axis.scale, axis.domain ?? 'auto', axis.categories === 'temporal')
   if (!domain.ok) return domain
   return chartOK(Object.freeze({ ...axis, domain: domain.value }))
 }
 
-function normalizeAxisDomain(scale: ChartScaleKind, domain: ChartAxisDomainInput): ChartResult<ChartAxisDomain> {
+function normalizeAxisDomain(scale: ChartScaleKind, domain: ChartAxisDomainInput, moments: boolean): ChartResult<ChartAxisDomain> {
   if (domain === 'auto') return chartOK('auto')
   if (domain === null || typeof domain !== 'object') return invalidDomain('Chart axis domain is invalid.')
   if (scale === 'temporal') {
@@ -631,6 +643,15 @@ function normalizeAxisDomain(scale: ChartScaleKind, domain: ChartAxisDomainInput
   if (scale === 'categorical') {
     if (domain.kind !== 'categorical' || !Array.isArray(domain.values)) return invalidDomain('Categorical axes require a list of categories.')
     const values: ChartCategory[] = []
+    if (moments) {
+      for (const value of domain.values) {
+        const moment = tryNormalizeChartTemporalValue(value)
+        if (!moment.ok) return moment
+        if (values.length > 0 && moment.value <= (values.at(-1) as number)) return invalidDomain('Temporal categories must be increasing.')
+        values.push(moment.value)
+      }
+      return chartOK(Object.freeze({ kind: 'categorical', values: Object.freeze(values) }))
+    }
     const seen = new Set<ChartCategory>()
     for (const value of domain.values) {
       if (!validCategory(value) || seen.has(value)) return invalidDomain('Categorical axis values must be unique finite numbers or non-empty strings.')

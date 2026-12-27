@@ -84,6 +84,15 @@ const coordinate = normalizeChartCoordinate<RevenueDatum, number | string>({
 })
 void coordinate
 
+normalizeChartCoordinate({
+  kind: 'cartesian',
+  axes: [
+    { id: 'day', orientation: 'x', scale: 'categorical', categories: 'temporal', domain: { kind: 'categorical', values: [new Date(0), 1] } },
+    // @ts-expect-error Categories are moments or plain values.
+    { id: 'price', orientation: 'y', scale: 'categorical', categories: 'dates' },
+  ],
+})
+
 const temporalFromDate: number = normalizeChartTemporalValue(new Date(1))
 const temporalFromEpoch: number = normalizeChartTemporalValue(1)
 const inferredID: number = resolveChartIdentity(revenue[0]!)

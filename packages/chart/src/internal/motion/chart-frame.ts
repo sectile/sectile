@@ -14,6 +14,8 @@ export interface ChartFrameAxisLayout extends Omit<ChartAxisLayout, 'ticks'> {
   readonly ticks: readonly ChartFrameTick[]
   /** The precision of the ticks a motion ends at, since the ticks on their way lie at other distances. */
   readonly precision?: ChartTickPrecision | null
+  /** How much of the axis each category has while a motion changes how many there are. */
+  readonly slot?: number
 }
 
 export interface ChartFramePlotLayout extends Omit<ChartPlotLayout, 'axes'> {

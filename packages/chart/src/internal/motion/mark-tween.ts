@@ -70,9 +70,19 @@ export function carryBatch(tween: BatchTween, batch: ChartFrameBatch, axes: Axis
   const areas = (values: Float32Array, stride: number): (progress: number) => Float32Array => {
     const target = values.slice()
     for (let offset = 0; offset < values.length; offset += stride) {
-      const [left, width] = x.span(values[offset]!, values[offset + 2]!)
-      const [top, height] = y.span(values[offset + 1]!, values[offset + 3]!)
+      const [left, width] = x.span(values[offset]!, values[offset + 2]!, batch.type === 'cell')
+      const [top, height] = y.span(values[offset + 1]!, values[offset + 3]!, batch.type === 'cell')
       target.set([left, top, width, height], offset)
+    }
+    return blendValues(values, target)
+  }
+  // Both ends of a stroke belong to one mark, whose body keeps its size.
+  const strokes = (values: Float32Array): (progress: number) => Float32Array => {
+    const target = values.slice()
+    for (let offset = 0; offset < values.length; offset += 4) {
+      const [left, width] = x.span(values[offset]!, values[offset + 2]! - values[offset]!)
+      const [top, height] = y.span(values[offset + 1]!, values[offset + 3]! - values[offset + 1]!)
+      target.set([left, top, left + width, top + height], offset)
     }
     return blendValues(values, target)
   }
@@ -91,7 +101,7 @@ export function carryBatch(tween: BatchTween, batch: ChartFrameBatch, axes: Axis
   if (batch.type === 'polyline' && batch.draw?.roles) {
     const { draw } = batch
     const positions = points(batch.positions)
-    const segments = points(draw.segments)
+    const segments = strokes(draw.segments)
     return (progress) => ({ ...tween(progress), positions: positions(progress), draw: { ...draw, segments: segments(progress) } } as ChartFrameBatch)
   }
   return tween

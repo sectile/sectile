@@ -282,13 +282,13 @@ test('each candle is one datum whose body spans open to close and whose wicks re
   const [x, y] = frame.layout.axes
   const [body, wicks] = frame.batches
   const rectangle = (index) => Array.from(body.rectangles.slice(index * 4, index * 4 + 4))
-  // Bodies are half the distance to the nearer neighbor: 5 units apart for the first two, 8 for the last.
+  // Every body is half the smallest distance between two candles, the 5 units between the first two.
   const unit = x.scale.normalize(1) - x.scale.normalize(0)
   const [left, top, width, height] = rectangle(0)
   assert.ok(Math.abs(width - unit * 2.5) < 1e-3)
   assert.ok(Math.abs(left + width / 2 - x.scale.normalize(5)) < 1e-3)
   assert.ok(Math.abs(top - y.scale.normalize(12)) < 1e-3 && Math.abs(top + height - y.scale.normalize(8)) < 1e-3)
-  assert.ok(Math.abs(rectangle(2)[2] - unit * 4) < 1e-3)
+  assert.ok(Math.abs(rectangle(2)[2] - unit * 2.5) < 1e-3)
   assert.equal(rectangle(2)[3], 0)
   // The rising candle has two wicks, the falling one only a lower wick and the flat one none.
   assert.equal(wicks.draw.segments.length / 4, 3)
@@ -305,8 +305,30 @@ test('each candle is one datum whose body spans open to close and whose wicks re
     assert.throws(() => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], data }] }), message)
   }
   assert.throws(() => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], body: { ratio: 2 } }] }), /ratio/u)
-  assert.throws(() => createChartDefinition({ coordinate: { kind: 'cartesian', axes: [{ ...axes[0], scale: 'categorical' }, axes[1]] },
-    layers: definition.layers }), /linear or temporal/u)
+  assert.throws(() => createChartDefinition({ coordinate: { kind: 'cartesian', axes: [{ ...axes[0], scale: 'logarithmic' }, axes[1]] },
+    layers: definition.layers }), /linear, temporal or categorical/u)
+})
+
+test('candles on temporal categories stand one slot apart whatever time lies between them', () => {
+  const day = 86_400_000
+  const friday = Date.UTC(2026, 8, 4)
+  const project = (days, x = {}) => createChartProjection(createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal', ...x }, { ...axes[1] }] },
+    layers: [{ id: 'prices', kind: 'candlestick', xAxis: 'x', yAxis: 'y', body: { ratio: 0.5, maximum: 100 },
+      data: days.map((at) => ({ id: at, x: new Date(friday + at * day), open: 4, high: 8, low: 2, close: 6 })) }],
+  }), { viewport: { width: 500, height: 300 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } })
+  const bodies = (frame) => frame.batches[0].identityIndices.length === 0 ? []
+    : Array.from({ length: frame.batches[0].identityIndices.length }, (_, index) => {
+      const [left, , width] = frame.batches[0].rectangles.subarray(index * 4)
+      return [left + width / 2, width]
+    })
+  // Friday, Monday to Thursday, and again after a holiday.
+  assert.deepEqual(bodies(project([0, 3, 4, 5, 7])), [[50, 50], [150, 50], [250, 50], [350, 50], [450, 50]])
+  assert.deepEqual(bodies(project([3])), [[250, 100]])
+  // A domain can keep room for candles to come, and their absence changes no width.
+  const domain = { kind: 'categorical', values: [0, 3, 4, 5, 6].map((at) => new Date(friday + at * day)) }
+  assert.deepEqual(bodies(project([0, 5], { domain })), [[50, 50], [350, 50]])
+  assert.throws(() => project([3, 0]), /increase/u)
 })
 
 test('sized scatter uses CSS area, saturates, retains zero IDs and hits a disk across the plot edge', () => {

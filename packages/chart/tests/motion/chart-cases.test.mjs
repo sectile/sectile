@@ -267,6 +267,65 @@ test('a window of candles rolls on as one: new ones come in with the axis and ol
   assert.deepEqual([interrupted[1].x, interrupted[4].x, interrupted[10].x], [1, 4, 10])
 })
 
+/** Candles that each have a slot of a plot 1,000 wide, whatever time lies between them. */
+function datedChart(days) {
+  const chart = pricedChart(days.map(day => [day, 5, 9, 3, 8]))
+  const [, y] = chart.coordinate.axes
+  return { ...chart, coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal' }, y] } }
+}
+
+/** Where the candles of a frame stand, as [day, center, opacity] with the plot as 0 to 1,000. */
+function placeCandles(frame) {
+  const { x, width } = frame.layout.plot
+  const near = value => Math.round(value * 100) / 100
+  const batches = frame.batches.filter(batch => batch.type === 'rectangle')
+  return batches.flatMap(batch => Array.from(batch.identityIndices, (_, row) => [getChartFrameDatumID(frame, batch, row),
+    near((batch.rectangles[row * 4] + batch.rectangles[row * 4 + 2] / 2 - x) / width * 1000), near((batch.batchOpacity ?? 1) * (batch.markOpacity?.[row] ?? 1))]))
+    .sort((first, second) => first[1] - second[1])
+}
+
+test('a candle on temporal categories that joins or leaves keeps its distance from the others', (t) => {
+  // Two candles become four: the new ones come in from the right, each one slot of the narrowing axis further on.
+  const [two, four] = projections(t, datedChart([0, 3]), datedChart([0, 3, 4, 5]))
+  const grow = tweenBetween(two, four)
+  assert.deepEqual(placeCandles(grow(0)), [[0, 250, 1], [3, 750, 1], [4, 1250, 0], [5, 1750, 0]])
+  assert.deepEqual(placeCandles(grow(0.5)), [[0, 187.5, 1], [3, 562.5, 1], [4, 937.5, 0.5], [5, 1312.5, 0.5]])
+  assert.deepEqual(placeCandles(grow(1)), [[0, 125, 1], [3, 375, 1], [4, 625, 1], [5, 875, 1]])
+  // One that joins in between starts there and pushes its neighbors apart, and one that leaves lets them close up.
+  const [gap, filled] = projections(t, datedChart([0, 5]), datedChart([0, 3, 5]))
+  assert.deepEqual(placeCandles(tweenBetween(gap, filled)(0)), [[0, 250, 1], [3, 500, 0], [5, 750, 1]])
+  assert.deepEqual(placeCandles(tweenBetween(filled, gap)(0.5)).map(([day, x]) => [day, x]), [[0, 208.33], [3, 500], [5, 791.67]])
+  // A rolling window moves by one slot, over a weekend too.
+  const [before, after] = projections(t, datedChart([0, 1, 4, 5]), datedChart([1, 4, 5, 6]))
+  const roll = tweenBetween(before, after)
+  assert.deepEqual(placeCandles(roll(0)).filter(([, , opacity]) => opacity > 0), [[0, 125, 1], [1, 375, 1], [4, 625, 1], [5, 875, 1]])
+  assert.deepEqual(placeCandles(roll(1)).map(([day, x]) => [day, x]), [[0, -125], [1, 125], [4, 375], [5, 625], [6, 875]])
+  // The ticks go the same way as their candles, also after an interruption.
+  const motion = plan(before, after, { now: 0 })
+  const [, , grown] = projections(t, datedChart([0, 1, 4, 5]), datedChart([1, 4, 5, 6]), datedChart([1, 4, 5, 6, 7]))
+  const next = plan(after, grown, { now: 0.5, running: motion })
+  for (const share of [0, 0.3, 0.9]) {
+    const frame = next.at(next.start + (next.end - next.start) * share)
+    const { x, width } = frame.layout.plot
+    const ticks = new Map(frame.layout.axes[0].ticks.map(({ value, position }) => [value, (position - x) / width * 1000]))
+    for (const [day, center] of placeCandles(frame)) if (ticks.has(day)) assert.ok(Math.abs(ticks.get(day) - center) < 0.02, `${share}: ${day}`)
+  }
+  assert.deepEqual(placeCandles(next.at(next.start)).map(([day, x]) => [day, x]), [[0, 0], [1, 250], [4, 500], [5, 750], [6, 1000], [7, 1250]])
+})
+
+test('a heatmap column that is still appearing when the window rolls on carries on', (t) => {
+  const chart = columns => definition('heatmap', { scale: 'categorical' }, columns.map(column => ({ id: column, x: `c${column}`, y: 50, value: 1 })))
+  const [first, grown, rolled] = projections(t, chart([1, 2, 3]), chart([1, 2, 3, 4]), chart([2, 3, 4, 5]))
+  const motion = plan(first, grown, { now: 0 })
+  const shown = frame => new Map(Array.from(frame.batches[0].identityIndices, (_, row) => [getChartFrameDatumID(frame, frame.batches[0], row),
+    [Math.round(frame.batches[0].cells[row * 5]), frame.batches[0].markOpacity?.[row] ?? 1]]))
+  const next = plan(grown, rolled, { now: 0.4, running: motion })
+  const [before, after] = [shown(motion.at(0.4)), shown(next.at(0.4))]
+  for (const column of [1, 2, 3, 4]) assert.deepEqual(after.get(column), before.get(column))
+  assert.ok(before.get(4)[1] < 1)
+  assert.equal(shown(next.at(1.4 - 1e-9)).get(4)[1] > 0.99, true)
+})
+
 test('marks that join or leave follow a value axis that changes its domain', (t) => {
   const chart = (kind, ids, maximum) => ({
     coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } },

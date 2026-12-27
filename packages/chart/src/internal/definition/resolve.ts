@@ -305,7 +305,7 @@ function collectLayer<ID extends StableID>(
     const startSource = { ...(getStart === undefined ? { field: 'start' } : { getValue: getStart }), canonicalField: 'x', kind: 'temporal' } as const
     const endSource = { ...(getEnd === undefined ? { field: 'end' } : { getValue: getEnd }), canonicalField: 'x', kind: 'temporal' } as const
     const laneSource = { ...(getLane === undefined ? {} : { getValue: getLane }),
-      ...(getLane !== undefined ? {} : { field: yAxis.field ?? 'lane' }), canonicalField: 'y', kind: 'categorical' } as const
+      ...(getLane !== undefined ? {} : { field: yAxis.field ?? 'lane' }), canonicalField: 'y', kind: axisValueKind(yAxis) } as const
     for (let index = 0; index < size; index += 1) {
       const datum = data[index]
       const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
@@ -332,7 +332,7 @@ function collectLayer<ID extends StableID>(
     if (typeof openingValue !== 'number' || !Number.isFinite(openingValue)) return invalidDefinition('Waterfall opening value must be finite.')
     const readCategory = getCategory ?? xAxis.getValue
     const categorySource = { ...(readCategory === undefined ? { field: xAxis.field ?? 'category' } : { getValue: readCategory }),
-      canonicalField: 'x', kind: 'categorical' } as const
+      canonicalField: 'x', kind: axisValueKind(xAxis) } as const
     const roleSource = { ...(getRole === undefined ? { field: 'role' } : { getValue: getRole }), canonicalField: 'value', kind: 'categorical' } as const
     const deltaSource = { ...(getDelta === undefined ? { field: 'delta' } : { getValue: getDelta }), canonicalField: 'value', kind: 'numeric' } as const
     const seen = new Set<ChartAxisValue>()
@@ -427,8 +427,8 @@ function collectLayer<ID extends StableID>(
     return chartOK(Object.freeze(output))
   }
   if (kind === 'candlestick') {
-    if ((xAxis.scale !== 'linear' && xAxis.scale !== 'temporal') || yAxis.scale !== 'linear') {
-      return invalidDefinition('Candlesticks require a linear or temporal X axis and a linear Y axis.')
+    if (xAxis.scale === 'logarithmic' || yAxis.scale !== 'linear') {
+      return invalidDefinition('Candlesticks require a linear, temporal or categorical X axis and a linear Y axis.')
     }
     if (!validBody(layer.body)) {
       return invalidDefinition('Candlestick body ratio must be in (0, 1] and its maximum width finite and non-negative.')
@@ -437,15 +437,12 @@ function collectLayer<ID extends StableID>(
     const price = (getValue: ((datum: unknown) => number) | undefined, field: string) =>
       ({ ...(getValue === undefined ? { field } : { getValue }), canonicalField: 'y', kind: 'numeric' } as const)
     const sources = [price(layer.getOpen, 'open'), price(layer.getHigh, 'high'), price(layer.getLow, 'low'), price(layer.getClose, 'close')]
-    let previous = Number.NEGATIVE_INFINITY
     for (let index = 0; index < size; index++) {
       const datum = data[index]
       const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const x = tryResolveChartValue(datum, xSource)
       if (!x.ok) return x
-      if ((x.value as number) <= previous) return invalidDefinition('Candlestick X values must increase.')
-      previous = x.value as number
       const prices: number[] = []
       for (const source of sources) {
         const value = tryResolveChartValue(datum, source)
@@ -564,8 +561,13 @@ function axisValueSource<ID extends StableID>(
     ...(getValue === undefined ? {} : { getValue: getValue as (datum: unknown) => ChartAxisValue }),
     ...(getValue !== undefined || axis.field === undefined ? {} : { field: axis.field }),
     canonicalField,
-    kind: axis.scale === 'temporal' ? 'temporal' : axis.scale === 'categorical' ? 'categorical' : 'numeric',
+    kind: axisValueKind(axis),
   } as const
+}
+
+function axisValueKind<ID extends StableID>(axis: NormalizedChartAxisDefinition<unknown, ID>): 'numeric' | 'temporal' | 'categorical' {
+  if (axis.scale === 'temporal' || axis.categories === 'temporal') return 'temporal'
+  return axis.scale === 'categorical' ? 'categorical' : 'numeric'
 }
 
 function compileLayer<ID extends StableID>(
@@ -601,7 +603,14 @@ function compileLayer<ID extends StableID>(
       return Object.freeze({ id: datum.id, x1: x, y1: low, x2: x, y2: high })
     })
     if (data.some((datum) => datum.x1 === null)) return invalidDefinition('Candlestick X values must be finite.')
-    const candlestickBody = Object.freeze({ ratio: definition.body?.ratio ?? 0.64, maximum: definition.body?.maximum ?? 14 })
+    let spacing = Number.POSITIVE_INFINITY
+    for (let index = 1; index < data.length; index++) {
+      spacing = Math.min(spacing, (data[index]?.x1 as number) - (data[index - 1]?.x1 as number))
+    }
+    if (spacing <= 0) return invalidDefinition('Candlestick X values must increase.')
+    // Every category has a slot of its own, whether or not candles stand in the ones beside it.
+    if (xAxis.scale === 'categorical') spacing = 1
+    const candlestickBody = Object.freeze({ ratio: definition.body?.ratio ?? 0.64, maximum: definition.body?.maximum ?? 14, spacing })
     return chartOK({
       model: Object.freeze({ id: definition.id, profile: 'cartesian-segment', data: Object.freeze(data) }) as ChartLayer<ID>,
       layer: Object.freeze({ ...resolvedLayer(definition, 'cartesian-segment', 'exact'), candlestickBody }),
@@ -861,7 +870,7 @@ function sameDefinitionMetadata<ID extends StableID>(
     const a = left.axes[index] as ResolvedChartAxis<ID>
     const b = right.axes[index] as ResolvedChartAxis<ID>
     if (a.id !== b.id || a.orientation !== b.orientation || a.side !== b.side || a.scale !== b.scale || a.ticks !== b.ticks
-      || a.label !== b.label || a.unit !== b.unit || !sameAxisDomain(a.domain, b.domain)) return false
+      || a.categories !== b.categories || a.label !== b.label || a.unit !== b.unit || !sameAxisDomain(a.domain, b.domain)) return false
   }
   for (let index = 0; index < left.layers.length; index += 1) {
     const a = left.layers[index] as ResolvedChartLayer<ID>
@@ -871,6 +880,7 @@ function sameDefinitionMetadata<ID extends StableID>(
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
       || a.barSlot?.index !== b.barSlot?.index || a.barSlot?.count !== b.barSlot?.count
       || !sameBarBodies(a.barBodies, b.barBodies) || !sameBody(a.candlestickBody, b.candlestickBody)
+      || a.candlestickBody?.spacing !== b.candlestickBody?.spacing
       || !sameNumbers(a.lineRuns, b.lineRuns)
       || a.interpolation !== b.interpolation
       || a.sizing?.maximumRadius !== b.sizing?.maximumRadius || a.sizing?.domainMaximum !== b.sizing?.domainMaximum

@@ -6,7 +6,7 @@ import {
   type ChartProjection,
   type ChartProjectionBatch,
 } from '../projection/project.js'
-import type { ChartAxisLayout } from '../layout/layout.contracts.js'
+import type { ChartPlotRect } from '../layout/layout.contracts.js'
 import {
   categoryTravel,
   mapAxis,
@@ -95,7 +95,7 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
   const axes = layout?.axes.map((axis): AxisTween => {
     const old = oldAxes.get(axis.axis.id)
     return old && previousPlot && old.axis.orientation === axis.axis.orientation
-      ? tweenAxis(old, axis, previousPlot, axis.axis.id === scrollingAxisID)
+      ? tweenAxis(old, axis, previousPlot)
       : () => axis
   })
   /** How the axes of a layer carry what joins or leaves. Where several axes could be meant, nothing moves. */
@@ -110,9 +110,7 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
       }
       const before = find(previous)
       const after = find(next)
-      if (!before || !after) return stillAxis
-      const travel = categoryTravel(before, after as ChartAxisLayout, after.axis.id === scrollingAxisID)
-      return joins ? mapAxis(after, before, travel) : mapAxis(before, after, -travel)
+      return joins ? mapAxis(after, before) : mapAxis(before, after)
     }
     return { x: map('x', layer?.xAxis ?? data?.xAxisID), y: map('y', layer?.yAxis ?? data?.yAxisID) }
   }
@@ -371,8 +369,9 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
         from[index + 4] = edge
         from[index + 5] = edge
       } else {
-        ;[from[index], from[index + 2]] = enter.x.span(target[index]!, target[index + 2]!)
-        ;[from[index + 1], from[index + 3]] = enter.y.span(target[index + 1]!, target[index + 3]!)
+        const fills = batch.type === 'cell'
+        ;[from[index], from[index + 2]] = enter.x.span(target[index]!, target[index + 2]!, fills)
+        ;[from[index + 1], from[index + 3]] = enter.y.span(target[index + 1]!, target[index + 3]!, fills)
       }
     }
 
@@ -438,16 +437,24 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
       const cells = new Float32Array(target.length + leaving.length * CHART_CELL_STRIDE)
       const { marks, priorColors } = extendMarks(previous, previousBatch, { batch, leaving, colors })
       const drawn = { ...batch, ...marks, cells }
+      const leave = carry(previous, previousBatch, false)
+      const rows = leaving.map((origin, index) => {
+        const cell = previousBatch.cells.slice(origin * CHART_CELL_STRIDE, (origin + 1) * CHART_CELL_STRIDE)
+        const end = cell.slice()
+        ;[end[0], end[2]] = leave.x.span(cell[0]!, cell[2]!, true)
+        ;[end[1], end[3]] = leave.y.span(cell[1]!, cell[3]!, true)
+        return { offset: target.length + index * CHART_CELL_STRIDE, cell, end }
+      })
+      // A new cell that comes in through the edge of the plot need not appear.
+      const own = batch.identityIndices.length
+      const shares = Float32Array.from(marks.identityIndices, (_, item) => item >= own ? previousBatch.markOpacity?.[leaving[item - own]!] ?? 1
+        : opacity?.[item] || (isVisible(from, item * CHART_CELL_STRIDE, previousPlot) ? 0 : 1))
+      const markOpacity = shares.some((share) => share !== 1) ? blendValues(shares, shares.map((share, item) => item < own ? 1 : share)) : undefined
       moves = true
       return resumeOpacity(recolor((progress) => {
         interpolate(cells, progress)
-        for (const [item, origin] of leaving.entries()) {
-          const offset = target.length + item * CHART_CELL_STRIDE
-          cells.set(previousBatch.cells.subarray(origin * CHART_CELL_STRIDE, (origin + 1) * CHART_CELL_STRIDE), offset)
-          cells[offset]! -= scrollX * progress
-          cells[offset + 1]! -= scrollY * progress
-        }
-        return drawn
+        for (const { offset, cell, end } of rows) for (let place = 0; place < CHART_CELL_STRIDE; place += 1) cells[offset + place] = mix(cell[place]!, end[place]!, progress)
+        return markOpacity ? { ...drawn, markOpacity: markOpacity(progress) } : drawn
       }, priorColors, marks.colors))
     }
     if (previousBatch && previous.generation !== next.generation) {
@@ -516,11 +523,14 @@ function visibleLeavers(previous: ChartFrame, before: AreaBatch, next: ChartProj
   for (let index = 0; index < before.identityIndices.length; index += 1) {
     const id = getChartFrameDatumID(previous, before, index)
     if (id === undefined || active.has(id)) continue
-    const offset = index * stride
-    const area = { x: values[offset]!, y: values[offset + 1]!, width: values[offset + 2]!, height: values[offset + 3]! }
-    if (area.width > 0 && area.height > 0 && (!plot || rectanglesIntersect(area, plot))) rows.push(index)
+    if (isVisible(values, index * stride, plot)) rows.push(index)
   }
   return rows
+}
+
+function isVisible(values: Float32Array, offset: number, plot: ChartPlotRect | undefined): boolean {
+  const area = { x: values[offset]!, y: values[offset + 1]!, width: values[offset + 2]!, height: values[offset + 3]! }
+  return area.width > 0 && area.height > 0 && (!plot || rectanglesIntersect(area, plot))
 }
 
 /** Adds leaving rows behind the marks of a batch, so a reversal can resume them from the geometry on screen. */

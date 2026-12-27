@@ -15,6 +15,8 @@ export interface ResolvedChartAxis<ID extends StableID = StableID> {
   readonly orientation: ChartAxisOrientation
   readonly side?: ChartAxisSide
   readonly scale: ChartScaleKind
+  /** Set where the categories are moments, in milliseconds since the epoch and in the order of time. */
+  readonly categories?: 'temporal'
   readonly domain: ResolvedChartAxisDomain
   readonly ticks: number
   readonly label?: string

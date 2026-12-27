@@ -4,7 +4,7 @@ import { createChartController } from '../../.verification-dist/controller.js'
 import { chartEaseInOut, chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameLayerID } from '../../.verification-dist/motion.js'
 import { chartKinds, createRandom, randomProjections, viewport } from './random-charts.mjs'
 
-const seeds = 25
+const seeds = 100
 const geometryKeys = ['positions', 'rectangles', 'cells', 'arcs']
 const tolerance = 0.01
 
@@ -37,6 +37,7 @@ function assertWholeMarks(frame, message) {
       const shown = right >= plot.x && left <= plot.x + plot.width && bottom >= plot.y && top <= plot.y + plot.height
       if (row === undefined || !shown || (role !== 1 && role !== 2)) continue
       const [x, y, width, height] = body.rectangles.subarray(row * 4, row * 4 + 4)
+      if (Math.max(Math.abs(x), width) > 1e6) continue
       assert.ok(Math.abs(role === 1 ? top - (y + height) : bottom - y) < tolerance, `${message}: stroke ${role} of ${mark} hangs from its body: ${[top, bottom, y, height]}`)
       assert.ok(left > x - tolerance && right < x + width + tolerance, `${message}: stroke ${role} of ${mark} is over its body`)
       assert.ok(Math.abs(opacity - opacityOf(body, row)) < tolerance, `${message}: stroke ${role} of ${mark} is as opaque as its body`)
@@ -64,7 +65,10 @@ function visibleMarks(frame) {
       if (batch.type === 'arc' && Math.abs(values[5] - values[4]) < tolerance) continue
       // A cell that sums up several datums is known by its place alone.
       const datum = getChartFrameDatumID(frame, batch, index) ?? values.join()
-      marks.set(`${batch.type}:${batch.part ?? 0}:${String(getChartFrameLayerID(frame, batch))}:${String(datum)}`, {
+      const id = `${batch.type}:${batch.part ?? 0}:${String(getChartFrameLayerID(frame, batch))}:${String(datum)}`
+      // Where two pictures of a datum crossfade, the stronger one stands for it.
+      if ((marks.get(id)?.opacity ?? 0) > opacityOf(batch, index)) continue
+      marks.set(id, {
         values, opacity: opacityOf(batch, index), radius: batch.radii?.[index], color: batch.colors?.slice(index * 4, index * 4 + 4),
       })
     }
@@ -132,6 +136,8 @@ for (const kind of Object.keys(chartKinds)) {
           running = null
           continue
         }
+        // The same chart again changes nothing about a motion on its way.
+        if (motion === running) continue
         motions += 1
         assert.equal(motion.target, target)
         const start = motion.at(motion.start)

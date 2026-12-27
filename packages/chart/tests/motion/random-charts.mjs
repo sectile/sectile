@@ -45,10 +45,11 @@ function createWindow(random) {
 
 function position(scale, row) {
   if (scale === 'categorical') return `c${row}`
-  return scale === 'temporal' ? row * day : row
+  return scale === 'temporal' || scale === 'dates' ? row * day : row
 }
 
 function rollingDomain(random, scale, rows) {
+  if (scale === 'dates') return { scale: 'categorical', categories: 'temporal' }
   if (scale === 'categorical' || random.chance(0.3)) return { scale }
   const [minimum, maximum] = [rows[0], rows[0] + 10].map(row => position(scale, row))
   return { scale, domain: { kind: scale === 'temporal' ? 'temporal' : 'numeric', minimum, maximum } }
@@ -70,7 +71,7 @@ const cartesianCharts = {
 
 function cartesianChart(kind, random) {
   const window = createWindow(random)
-  const scale = kind === 'box' ? 'categorical' : random.pick(kind === 'candlestick' || kind === 'band' ? ['linear', 'temporal'] : ['linear', 'temporal', 'categorical'])
+  const scale = kind === 'box' ? 'categorical' : random.pick(kind === 'band' ? ['linear', 'temporal'] : ['linear', 'temporal', 'categorical', 'dates'])
   return () => {
     const rows = window()
     const layers = Array.from({ length: random.integer(1, 2) }, (_, index) => {

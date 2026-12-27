@@ -13,18 +13,18 @@ interface CandlestickParts {
 
 /**
  * Project candle bodies between open and close and wicks from the body to the high and low.
- * Candles are stored in increasing X order, so each body width follows its nearer neighbor.
+ * All bodies of a layer have one width, so a candle keeps its own when others come and go beside it.
  */
 export function projectCandlestickParts(
   layer: PackedChartLayer, prices: Float64Array, layerIndex: number, selected: Uint32Array, x: ChartAxisLayout, y: ChartAxisLayout,
-  body: { readonly ratio: number; readonly maximum: number },
+  body: { readonly ratio: number; readonly maximum: number; readonly spacing: number },
 ): ChartResult<CandlestickParts> {
   const plot = { x: x.descriptor.range.start, y: y.descriptor.range.end,
     width: x.descriptor.range.end - x.descriptor.range.start, height: y.descriptor.range.start - y.descriptor.range.end }
   const right = plot.x + plot.width
   const bottom = plot.y + plot.height
-  const size = layer.owner.size
-  const position = (source: number): number | null => x.geometryScale.normalize(readPackedLayerValue(layer.owner, source, 0))
+  const { minimum, maximum } = x.descriptor.geometryDomain
+  const width = Math.min(body.maximum, body.spacing / (maximum - minimum) * plot.width * body.ratio)
   const rectangles = new Float32Array(selected.length * 4)
   const bodyIDs = new Uint32Array(selected.length)
   const positions = new Float32Array(selected.length * 2)
@@ -43,9 +43,7 @@ export function projectCandlestickParts(
   }
   for (let index = 0; index < selected.length; index++) {
     const source = selected[index] as number
-    const center = position(source)
-    const before = source > 0 ? position(source - 1) : null
-    const after = source + 1 < size ? position(source + 1) : null
+    const center = x.geometryScale.normalize(readPackedLayerValue(layer.owner, source, 0))
     const at = source * 4
     const open = y.geometryScale.normalize(prices[at] as number)
     const high = y.geometryScale.normalize(prices[at + 1] as number)
@@ -55,8 +53,6 @@ export function projectCandlestickParts(
       || ![center, open, high, low, close].every(Number.isFinite)) {
       return chartFail('construction', 'chart-projection-invalid', 'Candlestick parts must project within finite geometry.')
     }
-    const spacing = Math.min(before === null ? Infinity : Math.abs(center - before), after === null ? Infinity : Math.abs(after - center))
-    const width = Math.min(body.maximum, spacing * body.ratio)
     // Screen Y grows downward, so the body top is the smaller of the projected open and close.
     const top = Math.min(open, close)
     const base = Math.max(open, close)

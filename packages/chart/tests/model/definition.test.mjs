@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createChartController } from '../../.verification-dist/controller.js'
 import { createChartDefinition, tryCreateChartDefinition, tryReplaceChartDefinition } from '../../.verification-dist/definition.js'
 import { createChartModel, getChartDatumInfo } from '../../.verification-dist/model.js'
-import { tryCreateChartPlotLayout } from '../../.verification-dist/layout.js'
+import { chartMomentExtent, chartTickPrecision, tryCreateChartPlotLayout } from '../../.verification-dist/layout.js'
 import { tryCreateChartProjection } from '../../.verification-dist/projection.js'
 import { hitTestChartProjection } from '../../.verification-dist/query.js'
 import { tryCreateLinearScale, tryCreateLogarithmicScale, tryCreateTemporalScale } from '../../.verification-dist/scale.js'
@@ -159,6 +159,51 @@ test('resolves Date and epoch values into identical Cartesian domains and geomet
   assert.deepEqual(dates.axes, epochs.axes)
   assert.deepEqual(dates.model.toModel(), epochs.model.toModel())
   assert.equal(dates.model.toModel().layers[0].data[1].x, 1_000)
+})
+
+test('temporal categories read Date and epoch values as the same moments and put them in order', () => {
+  const [monday, tuesday, friday] = [7, 8, 4].map((day) => Date.UTC(2026, 8, day))
+  const create = (moments, x = {}) => createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal', ...x }, { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: moments.map((values, index) => ({ id: index, kind: 'bar', xAxis: 'x', yAxis: 'y', placement: 'grouped',
+      data: values.map((moment) => ({ id: `${index}:${Number(moment)}`, x: moment, y: 1 })) })),
+  })
+  const dates = create([[new Date(monday), new Date(tuesday)], [new Date(friday)]])
+  const epochs = create([[monday, tuesday], [friday]])
+  // The second layer brings an earlier moment, which goes first.
+  assert.deepEqual(dates.axes[0].domain, { kind: 'categorical', values: [friday, monday, tuesday] })
+  assert.deepEqual(dates.axes, epochs.axes)
+  assert.deepEqual(dates.model.toModel(), epochs.model.toModel())
+  // A domain can keep a slot for a moment without data.
+  const declared = create([[monday]], { domain: { kind: 'categorical', values: [new Date(friday), monday] } })
+  assert.deepEqual(declared.axes[0].domain.values, [friday, monday])
+  assert.throws(() => create([[monday]], { domain: { kind: 'categorical', values: [monday, friday] } }), /increasing/u)
+  assert.throws(() => create([['Monday']]), /finite|Date/u)
+  assert.throws(() => create([[monday]], { categories: 'dates' }), /must be temporal/u)
+  assert.throws(() => create([[monday]], { scale: 'temporal' }), /categorical axes/u)
+  // The flag alone makes another axis, so nothing keeps the old one.
+  const chart = (x) => ({ coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical', ...x }, { id: 'y', orientation: 'y', scale: 'linear' }] },
+    layers: [{ id: 0, kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: monday, y: 1 }] }] })
+  const dated = tryReplaceChartDefinition(createChartDefinition(chart()), chart({ categories: 'temporal' }))
+  assert.equal(dated.ok && dated.value.axes[0].categories, 'temporal')
+})
+
+test('the ticks of temporal categories speak for days even where a weekend lies between them', () => {
+  const layout = (moments) => tryCreateChartPlotLayout(createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical', categories: 'temporal' }, { id: 'y', orientation: 'y', scale: 'linear' }] },
+    layers: [{ id: 'l', kind: 'bar', xAxis: 'x', yAxis: 'y', data: moments.map((x) => ({ id: x, x, y: 1 })) }],
+  }).axes, { width: 400, height: 240 }).value.axes[0]
+  const days = [4, 7, 8].map((day) => Date.UTC(2026, 8, day))
+  const daily = layout(days)
+  assert.deepEqual(chartMomentExtent(daily), { minimum: days[0], maximum: days[2] })
+  const day = { kind: 'temporal', date: true, clock: null }
+  assert.deepEqual(chartTickPrecision(daily, daily.ticks), day)
+  const one = layout(days.slice(0, 1))
+  assert.deepEqual(chartTickPrecision(one, one.ticks), day)
+  const minutes = layout([0, 5, 10].map((minute) => days[0] + 9 * 3_600_000 + minute * 60_000))
+  assert.deepEqual(chartTickPrecision(minutes, minutes.ticks), { kind: 'temporal', date: false, clock: 'minute' })
 })
 
 test('singleton automatic domains remain finite, increasing, and scale-valid at numeric boundaries', () => {

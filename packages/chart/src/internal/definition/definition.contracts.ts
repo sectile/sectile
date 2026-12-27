@@ -47,7 +47,8 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly interpolation?: 'step-after'
   readonly sizing?: Readonly<{ readonly maximumRadius: number; readonly domainMaximum: number; readonly largestRadius: number }>
   readonly heatmap?: ChartHeatmapGeometry
-  readonly candlestickBody?: Readonly<{ readonly ratio: number; readonly maximum: number }>
+  /** `spacing` is the smallest distance between two candles in units of the X axis, and one slot where it has categories. */
+  readonly candlestickBody?: Readonly<{ readonly ratio: number; readonly maximum: number; readonly spacing: number }>
 }
 
 export interface ChartDefinitionDiagnostics {

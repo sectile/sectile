@@ -135,8 +135,9 @@ function carryMark(source: Float32Array, target: Float32Array, at: number, { x, 
   target[at + X] = x.at(source[at + X]!)
   for (const place of [OPEN, CLOSE, Y, LOW, HIGH]) target[at + place] = y.at(source[at + place]!)
   for (let bar = at + BARS; bar < at + MARK; bar += BAR) {
-    target[bar] = x.at(source[bar]!)
-    target[bar + 1] = x.at(source[bar + 1]!)
+    const [start, size] = x.span(source[bar]!, source[bar + 1]! - source[bar]!)
+    target[bar] = start
+    target[bar + 1] = start + size
     target[bar + 2] = y.at(source[bar + 2]!)
   }
 }

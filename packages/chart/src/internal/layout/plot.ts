@@ -28,6 +28,7 @@ import type {
   ResolvedChartAxis,
   ResolvedChartAxisDomain,
 } from './layout.contracts.js'
+import { day, shortestDay } from './moment-ticks.js'
 import { MAXIMUM_EPOCH_MILLISECONDS, niceExtent } from './nice.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
@@ -56,39 +57,48 @@ export type ChartTickPrecision =
   }
   | {
     readonly kind: 'temporal'
-    /** Whether the day belongs to the text: the axis covers a day or more. */
+    /** Whether the day belongs to the text: the axis covers a day or more, or its ticks are days. */
     readonly date: boolean
     /** The finest clock part that tells ticks apart, or null while they are whole days from each other. */
     readonly clock: 'minute' | 'second' | 'millisecond' | null
   }
 
-const dayMilliseconds = 86_400_000
-
 /**
  * Reads the precision from the smallest step between ticks, or from the domain while there are fewer than two.
- * Null for categories, and for steps too small to be written out in twelve decimals.
+ * Null for categories that are no moments, and for steps too small to be written out in twelve decimals.
  */
 export function chartTickPrecision(
   axis: Pick<ChartAxisLayout, 'axis' | 'descriptor'>,
   ticks: readonly Pick<ChartTick, 'value'>[],
 ): ChartTickPrecision | null {
-  const { scale } = axis.axis
-  if (scale === 'categorical') return null
-  const { minimum, maximum } = axis.descriptor.geometryDomain
+  const { scale, categories } = axis.axis
+  const extent = chartMomentExtent(axis)
+  if (scale === 'categorical' && extent === null) return null
+  const { minimum, maximum } = extent ?? axis.descriptor.geometryDomain
   let step = maximum - minimum
   for (let index = 1; index < ticks.length; index += 1) {
     const distance = Math.abs(Number(ticks[index]?.value) - Number(ticks[index - 1]?.value))
     if (distance > 0 && distance < step) step = distance
   }
-  if (scale === 'temporal') {
+  if (extent !== null) {
+    // The ticks of a time axis lie on whole days. Categories lie on the days of the data, and one alone is told by its date.
+    const days = categories === 'temporal' ? step === 0 || step >= shortestDay : step >= day
     return Object.freeze({
       kind: 'temporal',
-      date: maximum - minimum >= dayMilliseconds,
-      clock: step >= dayMilliseconds ? null : step >= 60_000 ? 'minute' : step >= 1_000 ? 'second' : 'millisecond',
+      date: days || maximum - minimum >= day,
+      clock: days ? null : step >= 60_000 ? 'minute' : step >= 1_000 ? 'second' : 'millisecond',
     })
   }
   const fractionDigits = Math.max(0, 1 - Math.floor(Math.log10(step)))
   return fractionDigits <= 12 ? Object.freeze({ kind: 'number', step, fractionDigits }) : null
+}
+
+/** The first and the last moment in view on an axis of time or of temporal categories, and null on any other axis. */
+export function chartMomentExtent(axis: Pick<ChartAxisLayout, 'axis' | 'descriptor'>): Readonly<{ minimum: number; maximum: number }> | null {
+  const { scale, categories, domain } = axis.axis
+  if (scale === 'temporal') return axis.descriptor.geometryDomain
+  if (categories !== 'temporal' || domain.kind !== 'categorical' || domain.values.length === 0) return null
+  return { minimum: domain.values[0] as number, maximum: domain.values.at(-1) as number }
 }
 
 export function resolveChartAxes<Datum, ID extends StableID>(
@@ -122,6 +132,7 @@ export function tryResolveChartAxes<Datum, ID extends StableID>(
       orientation: axis.orientation,
       ...(axis.side === undefined ? {} : { side: axis.side }),
       scale: axis.scale,
+      ...(axis.categories === undefined ? {} : { categories: axis.categories }),
       domain: domain.value,
       ticks: axis.ticks ?? 0,
       ...(axis.label === undefined ? {} : { label: axis.label }),
@@ -265,6 +276,7 @@ function resolveAxisDomain<Datum, ID extends StableID>(
       if (!validCategory(value)) return invalidDomain(axis.id, 'Categorical axis observations must be finite numbers or non-empty strings.')
       if (!seen.has(value)) { seen.add(value); categories.push(value) }
     }
+    if (axis.categories === 'temporal') categories.sort((first, second) => (first as number) - (second as number))
     return chartOK(Object.freeze({ kind: 'categorical', values: Object.freeze(categories) }))
   }
   let minimum = Number.POSITIVE_INFINITY
@@ -304,7 +316,9 @@ function scaleFor<ID extends StableID>(
   axis: ResolvedChartAxis<ID>,
   range: ChartRange,
 ): ChartResult<ChartScale> {
-  if (axis.domain.kind === 'categorical') return tryCreateCategoricalScale({ values: axis.domain.values }, range)
+  if (axis.domain.kind === 'categorical') {
+    return tryCreateCategoricalScale({ values: axis.domain.values, ...(axis.categories === undefined ? {} : { categories: axis.categories }) }, range)
+  }
   const domain = { minimum: axis.domain.minimum, maximum: axis.domain.maximum }
   if (axis.scale === 'logarithmic') return tryCreateLogarithmicScale(domain, range)
   if (axis.scale === 'temporal') return tryCreateTemporalScale(domain, range)

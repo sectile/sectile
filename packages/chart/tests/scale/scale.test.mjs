@@ -176,6 +176,47 @@ test('categorical scale uses stable bands without conflating category values', (
   assert.equal(tryCreateCategoricalScale({ values: ['a', 'a'] }, { start: 0, end: 1 }).error.code, 'chart-scale-invalid')
 })
 
+const day = 86_400_000
+/** Monday to Friday from a Monday on, each at the midnight of a zone that many hours ahead of UTC. */
+const tradingDays = (count, zone = 0, holidays = []) => Array.from({ length: Math.ceil(count / 5) + holidays.length }, (_, week) =>
+  [0, 1, 2, 3, 4].map((weekday) => Date.UTC(2026, 7, 3 + week * 7 + weekday) - zone * 3_600_000)).flat()
+  .filter((_, index) => !holidays.includes(index)).slice(0, count)
+const ticksOf = (values, maximum) => createCategoricalScale({ values, categories: 'temporal' }, { start: 0, end: 1_000 })
+  .ticks(maximum).map(({ value }) => value)
+
+test('ticks of temporal categories stay on the same moments while a window of them rolls on', () => {
+  const sessions = tradingDays(30, -14.5).flatMap((open) => Array.from({ length: 13 }, (_, index) => open + index * 1_800_000))
+  const sets = [[tradingDays(260), 20], [tradingDays(260, 9), 20], [tradingDays(260, -5), 60], [tradingDays(260, 0, [24, 98, 151]), 20], [sessions, 26]]
+  for (const [moments, count] of sets) {
+    for (const maximum of [6, 10]) {
+      let before
+      for (let first = 0; first + count <= moments.length; first += 1) {
+        const window = moments.slice(first, first + count)
+        const ticks = ticksOf(window, maximum)
+        assert.ok(ticks.length >= 2 && ticks.length <= maximum, `${ticks.length} ticks of ${count}`)
+        assert.ok(ticks.every((tick) => window.includes(tick)))
+        // Only what enters or leaves at the edges changes. A holiday makes room for one more.
+        const kept = (all) => all.filter((tick) => tick > window[Math.ceil(count / maximum)] && tick < window.at(-1))
+        if (before) assert.deepEqual(kept(ticks), kept(before), `window ${first} of ${count} with ${maximum}`)
+        before = ticks
+      }
+    }
+  }
+})
+
+test('ticks of temporal categories follow the calendar and count only the weekdays that occur', () => {
+  const dates = (ticks, zone = 0) => ticks.map((tick) => new Date(tick + zone * 3_600_000).toISOString().slice(5, 10))
+  assert.deepEqual(dates(ticksOf(tradingDays(5), 6)), ['08-03', '08-04', '08-05', '08-06', '08-07'])
+  // Every other trading day passes over the weekend without a gap or a doubled step.
+  assert.deepEqual(dates(ticksOf(tradingDays(10), 6)), ['08-04', '08-06', '08-10', '08-12', '08-14'])
+  assert.deepEqual(dates(ticksOf(tradingDays(20), 4)), ['08-03', '08-10', '08-17', '08-24'])
+  assert.deepEqual(dates(ticksOf(tradingDays(20, 9), 4), 9), ['08-03', '08-10', '08-17', '08-24'])
+  assert.deepEqual(dates(ticksOf(tradingDays(130), 6)), ['09-01', '10-01', '11-02', '12-01', '01-01'])
+  assert.deepEqual(ticksOf([5], 6), [5])
+  assert.equal(tryCreateCategoricalScale({ values: [day, 0], categories: 'temporal' }, { start: 0, end: 1 }).error.code, 'chart-scale-invalid')
+  assert.equal(tryCreateCategoricalScale({ values: ['a'], categories: 'temporal' }, { start: 0, end: 1 }).error.code, 'chart-scale-invalid')
+})
+
 test('view transforms compose and invert without semantic drift', () => {
   const first = createChartViewTransform({ xScale: 2, xOffset: 3, yScale: 4, yOffset: -1 })
   const second = createChartViewTransform({ xScale: 0.5, xOffset: 7, yScale: 2, yOffset: 5 })
