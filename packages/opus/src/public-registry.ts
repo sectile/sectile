@@ -448,6 +448,7 @@ export const utilityNames = [
   'defineIcon',
   'defineStyleRecipe',
   'defineTheme',
+  'explainTheme',
   'exportDataGrid',
   'exportDataTable',
   'exportDataTreeGrid',

@@ -83,7 +83,7 @@ function stepsOf(name: StyleTokenName) {
   return result
 }
 
-const initialValue = (name: StyleTokenName, palette: keyof ThemePalettes): string =>
+export const initialValue = (name: StyleTokenName, palette: keyof ThemePalettes): string =>
   palette === 'dark' && styleTokens[name].darkValue || styleTokens[name].defaultValue
 
 /** Puts values over those of `base`. A color that changes leaves the steps of the old one behind. */
@@ -138,12 +138,20 @@ export function useThemeScope() {
   return inject(themeScope, undefined)
 }
 
+/** The values that a theme itself gives each palette. A color that `darkTokens` changes leaves its steps in `tokens` behind. */
+export function statedPalettes(theme: ThemeDefinition | undefined): ThemePalettes {
+  const light: Record<string, string> = {}
+  const own: Record<string, string> = {}
+  flatten(theme?.tokens, '', light, false)
+  flatten(theme?.darkTokens, '', own, false)
+  const dark = { ...light }
+  for (const name of Object.keys(own) as StyleTokenName[]) for (const step of stepsOf(name)) delete dark[step]
+  return { light, dark: Object.assign(dark, own) }
+}
+
 export function themePalettes(theme: ThemeDefinition | undefined, parent?: ThemePalettes): ThemePalettes {
-  const both = {}
-  const dark = {}
-  flatten(theme?.tokens, '', both, false)
-  flatten(theme?.darkTokens, '', dark, false)
-  return { light: overlay(parent?.light, both, 'light'), dark: overlay(overlay(parent?.dark, both, 'dark'), dark, 'dark') }
+  const { light, dark } = statedPalettes(theme)
+  return { light: overlay(parent?.light, light, 'light'), dark: overlay(parent?.dark, dark, 'dark') }
 }
 
 /**

@@ -3,7 +3,7 @@ import { Anchor, Button, Popover, ThemeProvider, createTheme } from '@sectile/op
 import '@sectile/opus/styles.css'
 import { createApp, h, shallowRef } from 'vue'
 
-const { theme } = createTheme('#f5c518')
+const theme = createTheme('#f5c518')
 const chosen = shallowRef({})
 
 const scope = (id, content) => h('div', { id, style: { padding: '12px', background: 'var(--opus-color-surface)' } }, [

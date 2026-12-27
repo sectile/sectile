@@ -43,9 +43,11 @@ function argumentsOf(text: string) {
   return [...list, text.slice(start).trim()]
 }
 
+let variables: Map<string, StyleTokenName> | undefined
+
 /** Reads the colors of one palette as the stylesheet derives them. */
 export function paletteColors(palettes: ThemePalettes, palette: keyof ThemePalettes) {
-  const names = new Map(Object.entries(styleTokens).map(([name, token]) => [token.variable as string, name as StyleTokenName]))
+  const names = variables ??= new Map(Object.entries(styleTokens).map(([name, token]) => [token.variable, name as StyleTokenName]))
   const known = new Map<StyleTokenName, SrgbColor | undefined>()
   const read = (text: string): SrgbColor | undefined => {
     const [, name, inside] = /^(var|color-mix)\((.*)\)$/s.exec(text) ?? []

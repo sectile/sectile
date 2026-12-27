@@ -1,4 +1,4 @@
-import { defineTheme, type ThemeOverrides } from '@sectile/opus'
+import { createTheme, defineTheme, explainTheme, type ThemeColorChange, type ThemeDefinition, type ThemeOverrides, type ThemeStatusRole } from '@sectile/opus'
 
 defineTheme({
   colorScheme: 'system',
@@ -42,3 +42,12 @@ defineTheme({ tokens: { color: { accent: 'red' } } })
 defineTheme({ tokens: { motion: { fast: '1ms' } } })
 // @ts-expect-error an unknown color scheme
 defineTheme({ colorScheme: 'auto' })
+
+const brand: ThemeDefinition = createTheme('#f5c518')
+createTheme('#f5c518', brand)
+createTheme('#f5c518', { colorScheme: 'dark', tokens: { radius: { sm: '0.25rem' } }, darkTokens: { color: { surface: '#1d1a12' } } })
+// @ts-expect-error the other values are those of a theme
+createTheme('#f5c518', { tokens: { colour: {} } })
+const changes: readonly ThemeColorChange[] = explainTheme('#f5c518', brand).changes.dark
+const similar: readonly ThemeStatusRole[] = explainTheme('#f5c518').similar
+void [changes, similar]

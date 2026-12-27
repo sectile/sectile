@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fff5da989f9d421fb68bdc0779a6b8ad72b94bdf26c044c0b43b0885427cc818",
+  "fingerprint": "78117d4379852bf7282a2ed5b3a6648921e3cea2e18d976d9009c5cc58d73cc0",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1487,7 +1487,7 @@
     },
     {
       "path": "dist/exports/theme.d.ts",
-      "sha256": "4d546898c9d8eba3ab91a1c94fc80b630cfd0095705150db9f24a59726641e83"
+      "sha256": "13bc1058cfd806db78f327b642dfdd5f1dfbc2fb6bdcfd6f06dada08e2795daf"
     },
     {
       "path": "dist/exports/utils.d.ts",
@@ -1519,7 +1519,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "08c49984a9a8f9fc74f06cece325b41bd87ca4abb57d45ec346285e965898f2d"
+      "sha256": "4451ee0b38a7e84fb2f543ce356ae504931f7668896e8bc7bde614f7a4bb3bce"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",
@@ -1547,11 +1547,11 @@
     },
     {
       "path": "dist/styles/theme-generator.d.ts",
-      "sha256": "bd39c18114cbd0f3e08f6b18fc95165d609234306e83ed0cb9b4676ba24e4f9c"
+      "sha256": "0d24574975c99dc726ac6a5cc85662a83e0f64a6a3762f6e2290be0e2e5660a2"
     },
     {
       "path": "dist/styles/theme.runtime.d.ts",
-      "sha256": "0c77702ac00434d59fbd2ef722376ee19bb4b7700aee01fe62bdd964699fd547"
+      "sha256": "409455a9545bad227105d76ffa637eeee1df901dbde4cc49fc4abed5ef326673"
     },
     {
       "path": "dist/utils/svg-images.d.ts",

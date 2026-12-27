@@ -209,8 +209,15 @@ or a mark that stands alone, and `on` lies on the fill. `ink` follows the base a
 used as text or as an edge, and a filled area with neither `on` text nor a `line`
 edge. `styleColorPairs` in `style-roles.ts` lists the colors that lie on one another;
 a new combination in the CSS adds its pair there, and a test measures all of them.
-`createTheme` makes a theme from one color with the same pairs, and
 `measureThemeContrast` measures any theme.
+
+`createTheme` makes a theme from one color with the same pairs. Its second argument is
+a definition as `defineTheme` takes it. A value written there is never changed; it is
+a ground for the derived ones, and a palette with a dark surface is solved as a dark
+one. A value that cannot be read outside the page, such as a variable or a translucent
+color, is kept, and the derived colors count with the default in its place.
+`explainTheme` takes the same arguments and tells why a fill moved. These functions
+hold the color math, so `defineTheme` and `ThemeProvider` do not import them.
 
 Color schemes are `light`, `dark` and `system`, and `system` is the default. The
 generated token stylesheet keeps the dark base colors in `style-metadata.ts`
