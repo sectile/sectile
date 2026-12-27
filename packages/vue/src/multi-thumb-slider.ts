@@ -171,12 +171,12 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
       },
     })
     return (): VNodeChild => {
-      const { values, percentages } = state.value
+      const { values, percentages, disabled, readonly } = state.value
       const style = Object.fromEntries(percentages.map((value, index) => [`--sectile-thumb-${index}-percentage`, `${value}%`]))
       const visual = h(Primitive, mergeProps(attrs, participation.controlProps.value, {
         as: props.as, asChild: props.asChild, elementRef: connected.setElement,
         role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }), 'data-scope': 'multi-thumb-slider', 'data-part': 'root',
-        'data-orientation': props.orientation, style,
+        'data-orientation': props.orientation, 'data-disabled': disabled ? '' : undefined, 'data-readonly': readonly ? '' : undefined, style,
       }), { default: () => slots['default']?.(state.value) })
       if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return visual
       return withSubmission(visual, ...values.map((value, index) => h('input', {
