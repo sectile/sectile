@@ -59,7 +59,7 @@ const definitions = {
   // A raised part covers what is below it, so its states are the ink laid over its own color.
   'color-raised-hover': ['color', mix('text', 4, 'raised'), true, 'color.surface.raised.hover', mix('text', 7, 'raised')],
   'color-raised-active': ['color', mix('text', 9, 'raised'), true, 'color.surface.raised.active', mix('text', 16, 'raised')],
-  // A sunken area, darker than the layer it lies in: the ground of a segmented control, a stage, the place of a picture.
+  // A sunken area, darker than the layer it lies in: the ground of a segmented control and of a slider, a stage, the place of a picture.
   'color-surface-muted': ['color', ink(6), true, 'color.surface.muted', 'rgb(2 3 4 / 32%)'],
   'color-surface-floating': ['color', 'color-mix(in srgb, var(--opus-color-raised) 80%, transparent)', true, 'color.surface.floating'],
   'floating-surface-filter': ['filter', 'blur(0.75rem)', false],
@@ -68,7 +68,7 @@ const definitions = {
   'color-surface-hover': ['color', ink(4), true, 'color.surface.hover', ink(7)],
   'color-surface-active': ['color', ink(9), true, 'color.surface.active', ink(16)],
   'color-fill': ['color', ink(8), true, 'color.fill', ink(11)],
-  // The part of a rail that a value has not reached, on every layer: a slider, a meter, a progress bar, a switch that is off.
+  // The part of a rail that a value has not reached, on every layer: a slider in a frame, a meter, a progress bar, a switch that is off.
   'color-rail': ['color', ink(16), true, 'color.rail'],
   // What slides in a rail is lighter than the rail in both modes, as everything that lies above something else.
   'color-thumb': ['color', 'var(--opus-color-raised)', true, 'color.thumb', mix('text', 84, 'surface')],

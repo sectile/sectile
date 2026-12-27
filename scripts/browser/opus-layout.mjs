@@ -15,7 +15,9 @@ const CORNERS = {
   spacious: { xs: 8, sm: 12, md: 14, lg: 14, xl: 14 },
 }
 /** An avatar is round, and the others have no ground of their own: only the text or the marks in them show. */
-const OWN_CORNERS = ['Avatar', 'Breadcrumb', 'Rating', 'Skeleton of an avatar', 'Slider']
+const OWN_CORNERS = ['Avatar', 'Breadcrumb', 'Rating', 'Skeleton of an avatar']
+/** A box, a ring or a number beside a text is about as large as the icon of the size. The ground or the frame of any other control has the whole height. */
+const MARKS = ['Checkbox', 'CheckboxGroup', 'CheckboxTree', 'RadioGroup', 'Stepper']
 const TOUCH = { hasTouch: true, isMobile: true }
 const GROUPS = { A: ['a1', 'a2'], Z: ['z1', 'z2'] }
 const SIZES = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
@@ -204,13 +206,16 @@ async function verifyReopened(page) {
   return problems
 }
 
+/** A control has the height of its size, and what it shows fills that height, so that all of a row look equally high. */
 async function verifyHeights(page, names, expected, density) {
   const problems = []
   const sizes = Object.keys(expected)
   for (const name of names) {
     const heights = await page.evaluate(values => window.opusLayout.heights(...values), [name, sizes.map(size => size === 'none' ? null : size), density])
     sizes.forEach((size, index) => {
-      if (!near(heights[index], expected[size])) problems.push(`${name} at the size ${size}${density ? ` in the density ${density}` : ''} is ${heights[index]}px high, not ${expected[size]}px`)
+      const { height, seen } = heights[index], at = `${name} at the size ${size}${density ? ` in the density ${density}` : ''}`
+      if (!near(height, expected[size])) problems.push(`${at} is ${height}px high, not ${expected[size]}px`)
+      if (seen > 0 && !MARKS.includes(name) && !near(seen, expected[size])) problems.push(`${at} takes ${height}px and shows ${seen}px of it`)
     })
   }
   return problems
@@ -223,8 +228,8 @@ async function verifyEdges(page, names) {
     const off = await page.evaluate(values => window.opusLayout.edges(...values), [name, size])
     if (!near(off, 0)) problems.push(`${name} at the size ${size} shows its content ${off}px from ${name === 'Avatar' ? 'its middle' : 'its start'}`)
   }
-  // The ground of an avatar is its picture.
-  for (const name of names.filter(name => name !== 'Avatar')) {
+  // The others show their value on a ground of their own.
+  for (const name of names.filter(name => !['Avatar', 'MultiThumbSlider', 'Slider', 'Switch'].includes(name))) {
     const painted = await page.evaluate(control => window.opusLayout.grounds(control), name)
     if (painted.length > 0) problems.push(`${name} has no frame and paints ${painted.join(' and ')} while it is read-only`)
   }

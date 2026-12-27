@@ -23,8 +23,9 @@ Input APIs, including required values and submission, are described in the
   support it use `aria-readonly`. Read-only inputs use the default cursor and keep
   their selection marks. A field, a list, a tree and a segmented control show the
   shared read-only surface on their frame. A control without a frame has no ground,
-  so it shows it in its marks: the box of a checkbox, the ring of a radio and the
-  track of a switch take that surface and draw their mark in the accent color.
+  so it shows it in its marks: the box of a checkbox, the ring of a radio, the
+  track of a switch and the filled part of a slider take that surface and draw
+  their mark or their thumb in the accent color.
   [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#aria-readonly)
 - A disabled input stops interaction and leaves the normal <kbd>Tab</kbd> order.
   Custom widgets follow the focus rules of their pattern and expose the state.

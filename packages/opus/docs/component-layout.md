@@ -95,8 +95,8 @@
   outside a control.
 - Every exported control with a `size` has an entry in
   `tests/browser/sized-controls.mjs`, which the browser check measures at each
-  size and without one, for the height, the corners, the first edge and the
-  ground. `tests/control.size.test.mjs` compares the entries with the published
+  size and without one, for the height, how much of it shows, the corners, the
+  first edge and the ground. `tests/control.size.test.mjs` compares the entries with the published
   types. `Editable` alone has no default: without a size it is part of the text
   around it. The `size` of a Sheet is its width. A `density` on a table or a
   description list is that of the theme for this part alone. A SpinButton with
@@ -108,9 +108,17 @@
   `shape="circle"` is round. A frame that holds rows, such as a list, a tree or a
   picture of a carousel, has the corner of the large sizes at every size.
 - A control without a frame has no padding and no ground, and its first mark
-  stands at the edge of its box, so a checkbox, a slider and a rating line up with
-  the text above them. A Slider takes `variant="outline"` where it needs a frame
-  like a field beside it.
+  stands at the edge of its box, so a checkbox and a rating line up with the text
+  above them.
+- What a control shows fills the height of its size, so that all controls of a
+  row look equally high. Only a box, a ring or a number beside a text is as large
+  as its icon. A thumb moves on a ground of the full height in a Switch, a Slider
+  and a ToggleGroup, with the same distance to its edge and the same corners. The
+  filled part of a Slider holds the thumb, as the track of a Switch that is on
+  does. A Slider with `variant="outline"` has the frame of a field with a thin rail
+  in it, and its thumb keeps its size and its way. In a card the track of a Switch
+  has the height of a button in a frame. The browser check compares the tallest
+  ground or frame that shows with the height of the size.
 - An input never raises its control. A finger gets a text of at least 16px, and
   Firefox gives an input no line lower than its font asks for, so the line of a
   small input can be higher than the inside of its frame. An input that is its

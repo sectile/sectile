@@ -19,7 +19,6 @@
   border-radius: var(--opus-control-size-radius);
   background: transparent;
   color: var(--opus-color-text);
-  font: inherit;
   font-size: var(--opus-control-size-font);
   text-align: start;
   cursor: var(--opus-input-state-cursor, pointer);
@@ -93,6 +92,7 @@
 .opus-choice__description {
   color: var(--opus-color-text-muted);
   font-size: max(var(--opus-font-size-caption), 0.875em);
+  font-weight: var(--opus-font-weight-regular);
 }
 
 :where([data-scope="checkbox-group"][data-part="root"]) {

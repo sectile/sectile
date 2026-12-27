@@ -185,9 +185,23 @@ const box = (element) => {
   return { left, right, top, bottom }
 }
 
-const hasFrame = (element) => {
-  const { borderBlockStartWidth, borderBlockStartColor } = getComputedStyle(element)
+const hasFrame = (element, pseudo) => {
+  const { borderBlockStartWidth, borderBlockStartColor } = getComputedStyle(element, pseudo)
   return borderBlockStartWidth !== '0px' && !/^(rgba\(.*, 0\)|transparent)$/.test(borderBlockStartColor)
+}
+
+/** The height of the tallest ground or frame that shows of a row: one in it, or one around it that is as high as the row. */
+const seenHeight = (row) => {
+  const around = []
+  for (let at = row; at.id !== 'subject' && at !== document.body && at.offsetHeight === row.offsetHeight; at = at.parentElement) around.push(at)
+  const heights = [...around, ...row.querySelectorAll('*')].flatMap(element => [undefined, '::before'].map((pseudo) => {
+    const style = getComputedStyle(element, pseudo)
+    if (pseudo && style.content === 'none' || !hasFrame(element, pseudo) && /^(rgba\(.*, 0\)|transparent)$/.test(style.backgroundColor)) return 0
+    // A pseudo-element has no box to read, and its height may leave out its border.
+    if (!pseudo) return element.offsetHeight ?? 0
+    return ['height', ...style.boxSizing === 'border-box' ? [] : ['borderBlockStartWidth', 'borderBlockEndWidth']].reduce((sum, name) => sum + (Number.parseFloat(style[name]) || 0), 0)
+  }))
+  return Math.max(0, ...heights)
 }
 
 let pressed = []
@@ -280,7 +294,7 @@ window.opusLayout = {
       await mount(() => h(ThemeProvider, { theme: { density } }, () => render({ size })), 'inline-size: 700px')
       const part = document.querySelector(row), around = [part]
       for (let parent = part.parentElement; parent && parent.id !== 'subject' && parent !== document.body; parent = parent.parentElement) around.push(parent)
-      const outer = around.findLast(hasFrame) ?? part, style = getComputedStyle(outer)
+      const outer = around.findLast(element => hasFrame(element)) ?? part, style = getComputedStyle(outer)
       const corners = ['borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius'].map(corner => Number.parseFloat(style[corner]))
       measured.push({ corners: [...new Set(corners)], holds: outer.offsetHeight > part.offsetHeight })
     }
@@ -439,7 +453,8 @@ window.opusLayout = {
       const control = () => render(size === null ? {} : { size })
       await mount(() => density ? h(ThemeProvider, { theme: { density } }, control) : control(), 'inline-size: 700px')
       // An opening popup is drawn a little smaller, which its layout does not show.
-      measured.push(document.querySelector(row)?.offsetHeight)
+      const part = document.querySelector(row)
+      measured.push({ height: part?.offsetHeight, seen: part && seenHeight(part) })
     }
     return measured
   },

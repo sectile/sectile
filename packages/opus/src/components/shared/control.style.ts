@@ -76,7 +76,7 @@ export const fieldFrameRecipe = defineRecipe({
 })
 
 const sliderVariants = ['plain', 'outline'] as const
-/** How a slider looks: a rail alone, or a rail in the frame of a field. */
+/** How a slider looks: a rail as high as the control, or a thin one in the frame of a field. */
 export type SliderVariant = (typeof sliderVariants)[number]
 export const sliderVariantProp = String as PropType<SliderVariant>
 export const sliderRecipe = defineRecipe({

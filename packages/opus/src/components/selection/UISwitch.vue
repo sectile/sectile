@@ -71,18 +71,24 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 
 <style scoped>
 .opus-switch {
-  /* The thumb, its padding and the border of the track. */
-  --opus-choice-mark-size: calc(var(--opus-control-size-icon) - var(--opus-space-2xs) + 0.375rem + 2px);
+  /* The track is as high as a button of its size, and in a card as high as a button in a frame. */
+  --opus-switch-height: var(--opus-control-size-height);
+  --opus-switch-radius: var(--opus-control-size-radius);
+  /* The line of the label. The track reaches past it into the padding, so it does not make the row higher. */
+  --opus-choice-mark-size: calc(1.5 * var(--opus-control-size-font));
 
   /* The track is a target of its own, and room beside it would move it off the start of its place. */
   min-inline-size: 0;
 }
 
+.opus-switch[data-variant="card"] {
+  --opus-switch-height: var(--opus-inset-size);
+  --opus-switch-radius: var(--opus-radius-sm);
+}
+
 .opus-switch__track {
-  --opus-switch-thumb-size: calc(var(--opus-control-size-icon) - var(--opus-space-2xs));
-  --opus-switch-track-padding: 0.1875rem;
-  --opus-switch-track-radius: var(--opus-radius-sm);
-  --opus-switch-travel: var(--opus-control-size-icon);
+  --opus-control-size-height: var(--opus-switch-height);
+  --opus-control-size-radius: var(--opus-switch-radius);
   --opus-switch-fill: var(--opus-color-rail);
   /* More of the ink that the rail is made of, so that the track gets stronger under a pointer and not weaker. */
   --opus-switch-hover-fill: color-mix(in srgb, var(--opus-color-text) 6%, var(--opus-color-rail));
@@ -95,14 +101,20 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   display: flex;
   flex: none;
   align-items: center;
-  box-sizing: content-box;
-  inline-size: calc(var(--opus-switch-thumb-size) + var(--opus-switch-travel));
-  block-size: var(--opus-switch-thumb-size);
+  box-sizing: border-box;
+  /* Room for two thumbs side by side. */
+  inline-size: calc(2 * (var(--opus-inset-size) + var(--opus-inset-distance)));
+  block-size: var(--opus-switch-height);
+  margin-block: calc((var(--opus-choice-mark-size) - var(--opus-switch-height)) / 2);
   margin-inline-start: auto;
-  padding: var(--opus-switch-track-padding);
-  border: 1px solid var(--opus-refused-line, var(--opus-color-border-strong));
-  border-radius: var(--opus-switch-track-radius);
+  padding: var(--opus-control-size-inset);
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border-strong));
+  border-radius: var(--opus-switch-radius);
   background: var(--opus-switch-fill);
+}
+
+.opus-switch[data-variant="card"] .opus-switch__track {
+  --opus-control-size-inset: min(var(--opus-frame-padding), var(--opus-space-2xs));
 }
 
 .opus-switch[data-variant="outline"] .opus-switch__track {
@@ -150,9 +162,9 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: var(--opus-switch-thumb-size);
-  block-size: var(--opus-switch-thumb-size);
-  border-radius: max(0px, calc(var(--opus-switch-track-radius) - var(--opus-switch-track-padding) - 1px));
+  inline-size: var(--opus-inset-size);
+  block-size: var(--opus-inset-size);
+  border-radius: var(--opus-inset-radius);
   background: var(--opus-switch-thumb-fill);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--opus-color-text) 24%, transparent);
   /* An own transition replaces the base one, so it lists the feedback properties again. */
@@ -164,12 +176,12 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 .opus-switch[aria-checked="true"] .opus-switch__thumb {
   background: var(--opus-switch-checked-thumb-fill);
   color: var(--opus-switch-checked-thumb-mark);
-  inset-inline-start: var(--opus-switch-travel);
+  inset-inline-start: var(--opus-inset-size);
 }
 
 .opus-switch__thumb :deep(svg) {
-  inline-size: 75%;
-  block-size: 75%;
+  inline-size: min(75%, var(--opus-control-size-icon));
+  block-size: min(75%, var(--opus-control-size-icon));
 }
 
 @media (forced-colors: active) {

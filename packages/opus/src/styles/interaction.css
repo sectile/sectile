@@ -99,44 +99,72 @@
   background-image: linear-gradient(var(--opus-color-surface-active) 0 0);
 }
 
-/* A slider takes the height of its size, so it stands in a row of controls. By default it is a rail that starts at its edge;
-   the outline variant puts the rail in the frame of a field. */
+/* A slider is seen in the height of its size, so it stands in a row of controls. By default it looks as a switch that is on,
+   with a value in between: the rail is as high as the control, and what the value has reached holds the thumb. The outline
+   variant puts a thin rail in the frame of a field. The thumb has one size and one way in both. */
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"] {
   --opus-slider-track-size: var(--opus-control-size-height);
-  --opus-slider-rail-thickness: var(--opus-space-xs);
-  --opus-slider-thumb-size: var(--opus-control-size-icon, var(--opus-icon-size-md));
-  --opus-slider-thumb-radius: 50%;
-  --opus-slider-edge: calc(var(--opus-slider-thumb-size) / 2);
+  /* From the middle of the thumb to the end of the track. */
+  --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
+  --opus-slider-rail-thickness: var(--opus-slider-track-size);
+  --opus-slider-rail-radius: var(--opus-control-size-radius);
+  --opus-slider-rail-fill: var(--opus-color-surface-muted);
   --opus-slider-rail-edge: calc(-1 * var(--opus-slider-edge));
+  /* How far the filled part goes past the middle of the thumb. */
+  --opus-slider-range-reach: var(--opus-slider-edge);
+  --opus-slider-range-fill: var(--opus-color-accent);
+  --opus-slider-thumb-fill: var(--opus-color-on-accent);
+  --opus-slider-thumb-line: transparent;
+  --opus-slider-ring-offset: calc(var(--opus-inset-distance) + var(--opus-space-2xs));
   --opus-preferred-width: 18rem;
 
   align-content: center;
   row-gap: var(--opus-space-sm);
   min-block-size: var(--opus-slider-track-size);
+  border-radius: var(--opus-control-size-radius);
   font-size: var(--opus-control-size-font);
 
   &:where([data-opus-control-size]) {
     padding: 0;
   }
 
+  /* Read-only keeps the thumb and gives up the fill, as a switch does. */
+  &:where([aria-readonly="true"], [data-readonly]) {
+    --opus-slider-range-fill: var(--opus-input-state-surface);
+    --opus-slider-thumb-fill: var(--opus-color-accent);
+  }
+
   &:where([data-variant="outline"]) {
-    --opus-slider-thumb-size: var(--opus-inset-size);
-    --opus-slider-thumb-radius: var(--opus-inset-radius);
-    --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
+    --opus-slider-rail-thickness: var(--opus-space-xs);
+    --opus-slider-rail-radius: var(--opus-space-xs);
+    --opus-slider-rail-fill: var(--opus-color-rail);
     --opus-slider-rail-edge: calc((var(--opus-slider-track-size) - var(--opus-slider-rail-thickness)) / 2 - var(--opus-slider-edge));
+    --opus-slider-range-reach: 0px;
+    --opus-slider-range-fill: var(--opus-color-accent-line);
+    --opus-slider-thumb-fill: var(--opus-color-thumb);
+    --opus-slider-thumb-line: var(--opus-color-accent-line);
+    --opus-slider-ring-offset: var(--opus-focus-ring-offset);
   }
 }
 
+/* One thumb fills the rail from its start, and several fill what is between the first and the last. */
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="range"] {
+  --opus-slider-range-start: calc(var(--sectile-range-start, calc(var(--opus-slider-rail-edge) + var(--opus-slider-range-reach))) - var(--opus-slider-range-reach));
+  --opus-slider-range-end: calc(100% - var(--sectile-range-end, var(--sectile-slider-percentage, 0%)) - var(--opus-slider-range-reach));
+
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: var(--sectile-range-start, 0%);
-  inset-inline-end: calc(100% - var(--sectile-range-end, var(--sectile-slider-percentage, 0%)));
-  border-radius: inherit;
-  background: var(--opus-color-accent-line);
+  z-index: 1;
+  box-sizing: border-box;
+  inset-block: var(--opus-slider-rail-inset);
+  inset-inline: var(--opus-slider-range-start) var(--opus-slider-range-end);
+  border: var(--opus-frame-border-width) solid var(--opus-color-accent-line);
+  border-radius: var(--opus-slider-rail-radius);
+  background: var(--opus-slider-range-fill);
+  pointer-events: none;
 
   @media (forced-colors: active) {
     forced-color-adjust: none;
+    border-color: Highlight;
     background: Highlight;
   }
 }
@@ -150,34 +178,32 @@
   border-radius: var(--opus-control-size-radius);
   background: transparent;
 
-  :where([data-variant="outline"]) > &::before {
+  /* The line around the control. Without a frame it shows over the filled part, for a refused value and in forced colors. */
+  &::before {
     position: absolute;
+    z-index: 2;
     inset: 0 calc(-1 * var(--opus-slider-edge));
-    border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border));
+    border: var(--opus-frame-border-width) solid var(--opus-refused-line, transparent);
     border-radius: inherit;
+    pointer-events: none;
+    content: "";
+  }
+
+  :where([data-variant="outline"]) > &::before {
+    z-index: auto;
+    border-color: var(--opus-refused-line, var(--opus-color-border));
     background: var(--opus-color-raised);
     box-shadow: var(--opus-shadow-raised);
-    content: "";
   }
 
   &::after {
     position: absolute;
     inset-block: var(--opus-slider-rail-inset);
     inset-inline: var(--opus-slider-rail-edge);
-    border-radius: var(--opus-slider-rail-thickness);
-    background: var(--opus-color-rail);
+    border-radius: var(--opus-slider-rail-radius);
+    background: var(--opus-slider-rail-fill);
     pointer-events: none;
     content: "";
-  }
-
-  > [data-part="range"] {
-    --opus-slider-range-origin: var(--sectile-range-start, var(--opus-slider-rail-edge));
-
-    z-index: 1;
-    inset-block: var(--opus-slider-rail-inset);
-    inset-inline-start: var(--opus-slider-range-origin);
-    border-radius: var(--opus-slider-rail-thickness);
-    pointer-events: none;
   }
 }
 
@@ -187,24 +213,22 @@
   z-index: 2;
   inset-block-start: 50%;
   inset-inline-start: var(--sectile-thumb-percentage, var(--sectile-slider-percentage, 0%));
-  inline-size: var(--opus-slider-thumb-size);
-  block-size: var(--opus-slider-thumb-size);
+  inline-size: var(--opus-inset-size);
+  block-size: var(--opus-inset-size);
   min-inline-size: 0;
   min-block-size: 0;
   padding: 0;
-  border: 1px solid var(--opus-refused-line, var(--opus-color-accent-line));
-  border-radius: var(--opus-slider-thumb-radius);
-  background: var(--opus-color-thumb);
+  border: var(--opus-frame-border-width) solid var(--opus-slider-thumb-line);
+  border-radius: var(--opus-inset-radius);
+  background: var(--opus-slider-thumb-fill);
   transform: translate(calc(-50% * var(--opus-direction)), -50%);
   touch-action: none;
 
-  /* There the frame shows that the value was refused. */
-  :where([data-variant="outline"]) > * > & { border-color: var(--opus-color-accent-line); }
-
+  /* The ring of a thumb in a filled part stands around that part, where its color shows. */
   &:focus-visible {
     z-index: 3;
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-    outline-offset: var(--opus-focus-ring-offset);
+    outline-offset: var(--opus-slider-ring-offset);
   }
 
   &:not(:where([aria-disabled="true"], [aria-readonly="true"], [data-disabled] *, [data-readonly] *)) {
@@ -212,15 +236,15 @@
 
     @media (hover: hover) {
       &:hover {
-        background-color: color-mix(in srgb, var(--opus-color-accent) 12%, var(--opus-color-thumb));
-        box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
+        background-color: color-mix(in srgb, var(--opus-color-accent) 12%, var(--opus-slider-thumb-fill));
+        box-shadow: inset 0 0 0 1px var(--opus-slider-thumb-line);
       }
     }
 
     &:active {
       z-index: 3;
-      background-color: color-mix(in srgb, var(--opus-color-accent) 24%, var(--opus-color-thumb));
-      box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
+      background-color: color-mix(in srgb, var(--opus-color-accent) 24%, var(--opus-slider-thumb-fill));
+      box-shadow: inset 0 0 0 1px var(--opus-slider-thumb-line);
       cursor: grabbing;
 
       @media (forced-colors: active) {
@@ -260,22 +284,12 @@
 
   & [data-part="range"] {
     inset-inline: var(--opus-slider-rail-inset);
-    inset-block-start: calc(100% - var(--sectile-range-end, var(--sectile-slider-percentage, 0%)));
-    inset-block-end: var(--opus-slider-range-origin);
+    inset-block: var(--opus-slider-range-end) var(--opus-slider-range-start);
   }
 
   & [data-part="thumb"] {
     inset-inline-start: 50%;
     inset-block-start: calc(100% - var(--sectile-thumb-percentage, var(--sectile-slider-percentage, 0%)));
-
-    &[role="separator"] {
-      inset-block-start: var(--sectile-slider-percentage, 0%);
-    }
-  }
-
-  &:has([role="separator"]) [data-part="range"] {
-    inset-block-start: 0;
-    inset-block-end: calc(100% - var(--sectile-slider-percentage, 0%));
   }
 }
 

@@ -74,7 +74,7 @@ export const styleColorPairs = {
     text: /* @__PURE__ */ (['color-text', 'color-text-muted', 'color-accent-ink', 'color-success-ink', 'color-warning-ink', 'color-danger-ink'] as const)
       .flatMap(name => [[name, 'color-canvas'], [name, 'color-surface'], [name, 'color-raised'], [name, 'color-surface-muted']] as const),
     line: /* @__PURE__ */ (['color-accent-line', 'color-success-line', 'color-warning-line', 'color-danger-line'] as const)
-      .flatMap(name => [[name, 'color-canvas'], [name, 'color-surface'], [name, 'color-raised']] as const),
+      .flatMap(name => [[name, 'color-canvas'], [name, 'color-surface'], [name, 'color-raised'], [name, 'color-surface-muted']] as const),
     focus: [['color-focus', 'color-canvas'], ['color-focus', 'color-surface'], ['color-focus', 'color-raised']],
   },
 } as const
