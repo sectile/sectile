@@ -29,7 +29,7 @@ if (!projection.ok) {
 
 A successful result contains batches of points, lines, rectangles, cells, or arcs. Its typed arrays are borrowed, read-only binary storage owned by the controller or an immutable layer cache. Do not modify them with indexed writes or `set()`, and do not transfer or otherwise detach their backing buffers. Eligible controller calls may return the same projection object, and separate projections may share data-space geometry buffers.
 
-When a line batch includes `draw`, paint its clipped `segments`. The `endpoints` array links both ends of each segment back to the batch's original positions and identities. A singleton run is a point batch.
+When a line batch includes `draw`, paint its clipped `segments`. The `endpoints` array links both ends of each segment back to the batch's original positions and identities. For candles and box plots, `roles` tells what each segment is: 0 is the median, 1 and 2 are the wick or whisker below and above the body, and 3 and 4 are the caps at their ends. A singleton run is a point batch.
 
 Filled shapes use `polygon` batches with packed vertex `positions` and groups of three vertex indices in `triangles`. Custom renderers should include this case when switching on batch type. Paint `batches` in order and use a corresponding `dataBatches` entry only for the screen slot it describes.
 
@@ -99,6 +99,42 @@ Use the current projection's `layout` for application-owned guides. Find each ax
 For a deployment band, intersect its time range with the visible domain first. Draw from the normalized start to the normalized end across `layout.plot.height`. Omit an empty intersection and a threshold that falls outside its axis. Recompute guides after pan or zoom and pair the SVG with text that conveys the threshold and deployment dates.
 
 The [SVG drawing and reference guides example](/vue/chart/projected-svg) includes a delivery target and deployment band. Zoom around Wednesday to see the band clipped, then pan earlier to move it out of view.
+
+## Draw the frames between two projections
+
+`createDOMChart` plays a motion for you when you pass [`motion`](./dom.md#move-marks-to-their-new-places). In a host of your own, ask a planner how to get from one projection to the next. The planner owns no clock and no frame: you pass the time and draw what it returns.
+
+```ts
+import { createChartMotionPlanner, type ChartMotion } from '@sectile/chart/motion'
+
+const plan = createChartMotionPlanner({
+  duration: kind => kind === 'categories' ? 320 : 220,
+})
+let motion: ChartMotion | null = null
+let frame = 0
+
+function show(previous, next) {
+  motion = plan(previous, next, { now: performance.now(), running: motion })
+  cancelAnimationFrame(frame)
+  if (motion) frame = requestAnimationFrame(draw)
+  else drawFrame(next)
+}
+
+function draw() {
+  const now = performance.now()
+  if (now >= motion.end) return drawFrame(motion.target)
+  drawFrame(motion.at(now))
+  frame = requestAnimationFrame(draw)
+}
+```
+
+`null` means that the change shows at once. That is the answer when the chart has another size than before, when the duration is zero, and while a person is still moving the view, which you state with `view: 'moving'`. State `view: 'settled'` when the person lets go. When nothing has changed, the planner returns the running motion, so a pointer frame does not restart it. Skip the planner for a person who asks for reduced motion.
+
+A frame has the fields of a projection and says with `progress` how far it has come. Draw its `batches` in their order, whose colors you multiply by `batchOpacity` and by the `markOpacity` of each mark, and clip them to the plot. Its axis ticks may have an `opacity`. `getChartFrameDatumID`, `getChartFrameLayerID` and `getChartFrameDefinition` give the record, the layer and the definition of a mark, also while it leaves. Read what a mark means, such as its role in a waterfall, from that definition.
+
+A candle that changes direction closes at its open and grows on the other side of it. A bar does the same at zero, and a bar of a waterfall at the balance it starts from. While that happens, `turning` tells by index whether the mark rises at the moment. Use it for the color.
+
+Every frame of one motion writes the same typed arrays, so draw a frame before you ask for the next one. Use the projection, not a frame, for hit tests and descriptions.
 
 ## Supply a custom renderer only when needed
 

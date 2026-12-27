@@ -80,6 +80,42 @@ if (hit?.kind === 'datum') {
 
 [SVG 기준선과 구간 예제](/vue/chart/projected-svg)에서 수요일을 중심으로 확대하면 배포 구간의 일부가 보입니다. 이전 날짜로 이동하면 배포 구간이 화면 밖으로 나갑니다.
 
+## 두 투영 사이의 프레임 그리기
+
+`createDOMChart`에 [`motion`](./dom.md#바뀐-자리로-표시-옮기기)을 전달하면 움직임을 대신 재생합니다. 직접 만든 화면에서는 플래너에 한 투영에서 다음 투영으로 가는 방법을 물어보세요. 플래너는 시계나 프레임을 갖지 않습니다. 시각을 전달하고 돌려받은 프레임을 그리면 됩니다.
+
+```ts
+import { createChartMotionPlanner, type ChartMotion } from '@sectile/chart/motion'
+
+const plan = createChartMotionPlanner({
+  duration: kind => kind === 'categories' ? 320 : 220,
+})
+let motion: ChartMotion | null = null
+let frame = 0
+
+function show(previous, next) {
+  motion = plan(previous, next, { now: performance.now(), running: motion })
+  cancelAnimationFrame(frame)
+  if (motion) frame = requestAnimationFrame(draw)
+  else drawFrame(next)
+}
+
+function draw() {
+  const now = performance.now()
+  if (now >= motion.end) return drawFrame(motion.target)
+  drawFrame(motion.at(now))
+  frame = requestAnimationFrame(draw)
+}
+```
+
+`null`은 새 모습을 바로 그리라는 뜻입니다. 차트의 크기가 달라졌거나 재생 시간이 0일 때, 그리고 사용자가 아직 표시 범위를 움직이고 있어 `view: 'moving'`을 전달했을 때 `null`을 받습니다. 사용자가 손을 떼면 `view: 'settled'`를 전달하세요. 바뀐 것이 없으면 재생 중인 움직임을 그대로 돌려주므로 포인터 때문에 다시 그려도 처음부터 시작하지 않습니다. 동작 줄이기를 켠 사용자에게는 플래너를 쓰지 마세요.
+
+프레임은 투영과 같은 필드를 가지며, 얼마나 왔는지를 `progress`로 알려 줍니다. `batches`를 순서대로 그리면서 색에 `batchOpacity`와 표시마다 정해진 `markOpacity`를 곱하고, 그림을 플롯 안으로 자르세요. 축 눈금에는 `opacity`가 있을 수 있습니다. `getChartFrameDatumID`, `getChartFrameLayerID`, `getChartFrameDefinition`은 사라지는 중인 표시까지 포함해 표시의 데이터, 레이어, 정의를 알려 줍니다. 폭포 차트의 역할처럼 표시의 의미는 이 정의에서 읽으세요.
+
+캔들의 방향이 바뀌면 몸통이 시가까지 줄었다가 반대쪽으로 자랍니다. 막대는 0에서, 폭포 차트의 막대는 시작 잔액에서 같은 방식으로 움직입니다. 그동안 `turning`이 표시 번호별로 지금 오르는 방향인지 알려 주므로 색을 정할 때 쓰세요.
+
+한 움직임의 모든 프레임은 같은 배열에 다시 씁니다. 다음 프레임을 요청하기 전에 지금 프레임을 그리세요. 위치 찾기와 설명에는 프레임이 아니라 투영을 쓰세요.
+
 ## 필요할 때만 사용자 정의 렌더러 만들기
 
 기본 데이터 표시 모양으로 부족하거나 다른 그래픽 API가 필요하면 공개 `ChartRenderer` 인터페이스를 구현합니다. 공개된 도형 묶음과 변경 번호만 읽어야 다음 버전에서도 호환성을 유지할 수 있습니다. 일반적인 축, 범례, 접근 가능한 상호작용, Canvas 그리기에는 [DOM 렌더링](./dom.md)이나 [Vue 차트](./vue.md)를 사용하세요.

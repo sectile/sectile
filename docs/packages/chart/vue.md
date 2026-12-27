@@ -96,6 +96,8 @@ Replace `revenue.value` when new records arrive. Keep the same ID for the same w
 
 If your renderer draws any of the axes, grid, or legend, set that layer to `'renderer'` in `dom.overlay` on `ChartRoot`. See [DOM Chart renderer options](./dom.md#choose-a-renderer).
 
+Marks jump to new data by default. To move them there, add `motion: createChartMotionPlanner({ duration: 240 })` from `@sectile/chart/motion` to the `dom` options. See [Move marks to their new places](./dom.md#move-marks-to-their-new-places).
+
 ## Build a pie or donut chart
 
 ```vue

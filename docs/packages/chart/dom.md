@@ -103,6 +103,27 @@ The chart draws `axes`, `grid`, and `legend` as SVG by default. If your renderer
 
 By default, the chart leaves wheel scrolling to the page and disables drag, pinch, and keyboard navigation. Enable only the inputs the chart needs. Drag or pinch also requires `controlAlternative: 'built-in'` or `'external'`, which ensures the same action is available through visible controls.
 
+## Move marks to their new places
+
+By default a change of data or range shows at once. Pass a motion planner to move the marks, the axis ticks, and the hover and selection indicators there instead.
+
+```ts
+import { createChartMotionPlanner } from '@sectile/chart/motion'
+
+const chart = createDOMChart({
+  root,
+  canvas,
+  controller,
+  motion: createChartMotionPlanner({ duration: 240 }),
+})
+```
+
+Marks move by record ID: a kept record slides to its new value, a new one appears, and a removed one leaves. A window of time or categories that moves on rolls as one picture. A change during a motion starts from what is on screen.
+
+The chart shows a change at once for a person who asks for reduced motion, and while a person drags or pinches the visible range. Hit tests, selection, the accessible data list, and `getProjection()` use the new data from the start. `flush()` ends a motion at its target, and `disconnect()` stops it.
+
+The planner is a separate import, so a chart without `motion` does not load its code. `motion` is read when the chart connects. A renderer of your own receives the frames on the way; see [Draw the frames between two projections](./projection.md#draw-the-frames-between-two-projections).
+
 ## Limit drawing work per frame
 
 ```ts

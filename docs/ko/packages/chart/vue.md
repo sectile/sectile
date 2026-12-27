@@ -96,6 +96,8 @@ const dom = {
 
 렌더러가 축, 그리드, 범례 중 일부를 그린다면 `ChartRoot`의 `dom.overlay`에서 해당 항목을 `'renderer'`로 지정하세요. [DOM 차트 렌더러 옵션](./dom.md#렌더러-선택하기)을 참고하세요.
 
+기본값에서는 표시가 새 데이터의 자리로 바로 바뀝니다. 움직이게 하려면 `dom` 옵션에 `@sectile/chart/motion`의 `createChartMotionPlanner({ duration: 240 })`를 `motion`으로 추가하세요. [바뀐 자리로 표시 옮기기](./dom.md#바뀐-자리로-표시-옮기기)를 참고하세요.
+
 ## 파이 또는 도넛 차트 만들기
 
 ```vue
