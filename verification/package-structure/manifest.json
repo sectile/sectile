@@ -957,6 +957,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/internal/layout/moment-ticks.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/internal/model/model.contracts.ts": {
           "role": "model-contracts",
           "kind": "owner"

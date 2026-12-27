@@ -5115,6 +5115,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./layout:chartMomentExtent",
+      "package": "chart",
+      "subpath": "./layout",
+      "exportName": "chartMomentExtent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./layout:chartTickPrecision",
       "package": "chart",
       "subpath": "./layout",
@@ -34559,7 +34568,7 @@
       "benchmarkIDs": [
         "VAL-044:chart-motion-plan"
       ],
-      "specificationCeiling": "O(m + a log a + b^2)",
+      "specificationCeiling": "O(m log a + a log a + b^2)",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
@@ -34580,7 +34589,7 @@
           }
         ],
         "time": {
-          "bound": "O(m + a log a + b^2)",
+          "bound": "O(m log a + a log a + b^2)",
           "kind": "worst-case",
           "runtimeState": "trusted"
         },
@@ -34611,7 +34620,7 @@
           "one identity index for each pair of batches, built once for the length of the motion"
         ],
         "resourceRationale": "The motion keeps where each mark starts and ends. The host owns the clock and drops the motion when it ends.",
-        "proof": "The planner compares generations and axes first. It then pairs batches by layer and part, indexes the marks of each earlier batch once by identity, and writes one start and one end for each mark. The body and the strokes of a candle or a box are read into one row of seventeen numbers. Axis ticks are paired by value and sorted once.",
+        "proof": "The planner compares generations and axes first. It then pairs batches by layer and part, indexes the marks of each earlier batch once by identity, and writes one start and one end for each mark. The body and the strokes of a candle or a box are read into one row of seventeen numbers. Axis ticks are paired by value and sorted once. The places of the categories in the other picture are read once in their order and sorted, and a mark that joins or leaves finds the two categories around it by binary search.",
         "adversarialWitness": "A chart whose series change on forty frames in a row, each interrupting the motion before, still draws a bounded number of leaving batches. An unchanged chart returns the same motion object.",
         "evidence": [
           "packages/chart/tests/motion/motion.test.mjs",
@@ -34838,7 +34847,7 @@
       "benchmarkIDs": [
         "chart:projection:semantic-bounded"
       ],
-      "specificationCeiling": "O(nLayer + nAxis + nTick + log nDatum + qIndex + kRepresentative)",
+      "specificationCeiling": "O(nLayer + nAxis + nTick + cCategory + log nDatum + qIndex + kRepresentative)",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
@@ -34858,6 +34867,11 @@
             "ceiling": "sum of bounded axis tick maxima"
           },
           {
+            "name": "cCategory",
+            "meaning": "categories in view on the categorical axes",
+            "ceiling": "the categories of the definition"
+          },
+          {
             "name": "nDatum",
             "meaning": "datums retained by the queried layer indexes",
             "ceiling": "maxDatums"
@@ -34874,17 +34888,17 @@
           }
         ],
         "time": {
-          "bound": "O(nLayer + nAxis + nTick + log nDatum + qIndex + kRepresentative)",
+          "bound": "O(nLayer + nAxis + nTick + cCategory + log nDatum + qIndex + kRepresentative)",
           "kind": "expected",
           "runtimeState": "trusted"
         },
         "space": {
-          "auxiliary": "O(nLayer + nAxis + nTick + kRepresentative)",
-          "output": "O(nAxis + nTick + kRepresentative)",
+          "auxiliary": "O(nLayer + nAxis + nTick + cCategory + kRepresentative)",
+          "output": "O(nAxis + nTick + cCategory + kRepresentative)",
           "retained": "O(kRepresentative)"
         },
         "resources": {
-          "allocations": "O(nLayer + nAxis + nTick + kRepresentative)",
+          "allocations": "O(nLayer + nAxis + nTick + cCategory + kRepresentative)",
           "cacheEntries": "at most 8 data geometries plus 8 exact ordinal color owners per live geometry owner",
           "listeners": "0",
           "observers": "0",
@@ -34908,7 +34922,7 @@
           "ISSUE-151 model-owner, identity, and order regressions prove changed semantic owners regenerate colors while collision-safe geometry selection remains canonical"
         ],
         "resourceRationale": "Data geometry retains at most eight collision-safe representative selections per live geometry owner. Exact ordinal colors retain at most eight owners beside that geometry owner and reference only the already-validated geometry selection token instead of copying or rescanning representative indices.",
-        "proof": "Axis layout visits bounded axes and ticks; exact Cartesian selection and aggregate reductions traverse retained visible-domain hierarchy nodes; line selection uses binary search plus retained range aggregates; output work follows emitted representatives. Compatible data-space geometry is retained by geometry token and bounded level key. Exact ordinal colors reuse the collision-safe retained geometry selection as their representative token, then compare at most eight revision records by object/scalar identity before returning the immutable color owner; compatible views add no color-cardinality scan or color allocation.",
+        "proof": "Axis layout visits bounded axes and ticks; a categorical axis indexes the categories in view once, and temporal categories read them once for each of a fixed list of clock and calendar units until one fits; exact Cartesian selection and aggregate reductions traverse retained visible-domain hierarchy nodes; line selection uses binary search plus retained range aggregates; output work follows emitted representatives. Compatible data-space geometry is retained by geometry token and bounded level key. Exact ordinal colors reuse the collision-safe retained geometry selection as their representative token, then compare at most eight revision records by object/scalar identity before returning the immutable color owner; compatible views add no color-cardinality scan or color allocation.",
         "adversarialWitness": "One-million-datum line and density projections emit at most 8,192 representatives while diagnostics report hierarchy visits and zero full-source scans; exact profiles return a resource rejection instead of sampling. Exact scatter projections at 1k, 10k, and 100k representatives retain color owner identity across viewport-only changes, while radial model-owner and representative identity/order changes miss the color cache and match a fresh projection.",
         "evidence": [
           "packages/chart/tests/projection/projection.semantic.test.mjs"

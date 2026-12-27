@@ -152,6 +152,7 @@
       "platform": "browser",
       "runtimeExports": [
         "DEFAULT_CHART_PLOT_INSETS",
+        "chartMomentExtent",
         "chartTickPrecision",
         "createChartPlotLayout",
         "resolveChartAxes",

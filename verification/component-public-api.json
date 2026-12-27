@@ -22,8 +22,8 @@
       "core": {
         "subpath": "./timer",
         "root": false,
-        "runtime": ["applyTimerEvent", "createTimerState", "getTimerParts", "getTimerProgress", "tryCreateTimerState"],
-        "types": ["TimerCommand", "TimerEvent", "TimerParts", "TimerPolicies", "TimerState", "TimerUpdate"]
+        "runtime": ["applyTimerEvent", "canApplyTimerAction", "createTimerController", "createTimerState", "getTimerParts", "getTimerProgress", "tryCreateTimerState"],
+        "types": ["TimerAction", "TimerCommand", "TimerController", "TimerControllerOptions", "TimerEvent", "TimerParts", "TimerPolicies", "TimerRunningChangeCause", "TimerState", "TimerUpdate"]
       },
       "dom": {
         "subpath": "./timer",
@@ -35,7 +35,7 @@
         "subpath": "./timer",
         "root": true,
         "runtime": ["createTimer", "tryCreateTimer"],
-        "types": ["TimerCompleteHandler", "TimerConnection", "TimerOptions", "TimerTickHandler", "TimerUpdateHandler"]
+        "types": ["TimerAction", "TimerCompleteHandler", "TimerConnection", "TimerOptions", "TimerRunningChangeCause", "TimerRunningChangeHandler", "TimerTickHandler", "TimerUpdateHandler"]
       },
       "vue": {
         "subpath": "./timer",
