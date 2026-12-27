@@ -1,8 +1,8 @@
 import type { StableID } from '@sectile/core'
 import type { ChartState } from '@sectile/chart/interaction'
 import { chartTickPrecision, type ChartAxisLayout, type ChartTickPrecision } from '@sectile/chart/layout'
-import type { ChartFrame, ChartFrameAxisLayout, ChartFramePlotLayout, ChartFrameTick } from '@sectile/chart/motion'
-import { getChartDataBatch, type ChartProjection, type ChartRadialGuideLayout } from '@sectile/chart/projection'
+import type { ChartFrame, ChartFrameAxisLayout, ChartFramePlotLayout, ChartFrameRadialGuideLayout, ChartFrameTick } from '@sectile/chart/motion'
+import { getChartDataBatch, type ChartProjection } from '@sectile/chart/projection'
 import type { DOMChartOverlayOptions } from './chart.contracts.js'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
@@ -33,8 +33,8 @@ export class ChartOverlay<ID extends StableID> {
   #height = 0
   #gridLayout: ChartFramePlotLayout | undefined
   #axesLayout: ChartFramePlotLayout | undefined
-  #radialGrid: ChartRadialGuideLayout<ID> | undefined
-  #radialAxes: ChartRadialGuideLayout<ID> | undefined
+  #radialGrid: ChartFrameRadialGuideLayout | undefined
+  #radialAxes: ChartFrameRadialGuideLayout | undefined
   #legend: readonly LegendItem[] = []
   #legendWidth = 0
   #markers: readonly InteractionMark[] = []
@@ -85,18 +85,17 @@ export class ChartOverlay<ID extends StableID> {
       this.#width = width
       this.#height = height
     }
-    const { radialGuides } = projection
-    const { layout } = frame
+    const { layout, radialGuides } = frame
     if (this.#owners.grid === 'dom') {
       if (!sameGuideLayout(this.#gridLayout, layout, false) || !sameRadialGuideLayout(this.#radialGrid, radialGuides, false)) {
-        this.#replaceGroup('grid', this.#buildGuides(projection, layout, 'grid'))
+        this.#replaceGroup('grid', this.#buildGuides(projection, frame, 'grid'))
       }
       this.#gridLayout = layout
       this.#radialGrid = radialGuides
     }
     if (this.#owners.axes === 'dom') {
       if (!sameGuideLayout(this.#axesLayout, layout, true) || !sameRadialGuideLayout(this.#radialAxes, radialGuides, true)) {
-        this.#replaceGroup('axes', this.#buildGuides(projection, layout, 'axes'))
+        this.#replaceGroup('axes', this.#buildGuides(projection, frame, 'axes'))
       }
       this.#axesLayout = layout
       this.#radialAxes = radialGuides
@@ -120,8 +119,7 @@ export class ChartOverlay<ID extends StableID> {
     }
   }
 
-  #buildGuides(projection: ChartProjection<ID>, layout: ChartFramePlotLayout | undefined, name: 'grid' | 'axes'): DocumentFragment | null {
-    const { radialGuides: radial } = projection
+  #buildGuides(projection: ChartProjection<ID>, { layout, radialGuides: radial }: ChartFrame, name: 'grid' | 'axes'): DocumentFragment | null {
     if (radial === undefined && layout === undefined) return null
     const document = this.#root.ownerDocument
     const fragment = document.createDocumentFragment()
@@ -426,46 +424,62 @@ function sameGuideLayout(previous: ChartFramePlotLayout | undefined, next: Chart
   })
 }
 
-function sameRadialGuideLayout(previous: ChartRadialGuideLayout | undefined, next: ChartRadialGuideLayout | undefined, labels: boolean): boolean {
+function sameRadialGuideLayout(previous: ChartFrameRadialGuideLayout | undefined, next: ChartFrameRadialGuideLayout | undefined, labels: boolean): boolean {
   if (previous === next) return true
   if (previous === undefined || next === undefined || previous.center.x !== next.center.x || previous.center.y !== next.center.y
     || previous.ticks.length !== next.ticks.length) return false
-  if (!previous.ticks.every((tick, index) => tick.position === next.ticks[index]!.position && (!labels || tick.value === next.ticks[index]!.value))) return false
+  if (!previous.ticks.every((tick, index) => {
+    const other = next.ticks[index]!
+    return tick.position === other.position && (tick.opacity ?? 1) === (other.opacity ?? 1) && (!labels || tick.value === other.value)
+  })) return false
   if (!labels) return true
   return previous.radius === next.radius && previous.spokes.length === next.spokes.length && previous.spokes.every((spoke, index) => {
     const other = next.spokes[index]!
-    return spoke.label === other.label && spoke.x === other.x && spoke.y === other.y
+    return spoke.label === other.label && spoke.x === other.x && spoke.y === other.y && (spoke.opacity ?? 1) === (other.opacity ?? 1)
   })
 }
 
-function appendRadialGuides(document: Document, fragment: DocumentFragment, name: 'grid' | 'axes', radial: ChartRadialGuideLayout): void {
+function appendRadialGuides(document: Document, fragment: DocumentFragment, name: 'grid' | 'axes', radial: ChartFrameRadialGuideLayout): void {
   const { center: { x, y }, radius, spokes, ticks } = radial
   if (name === 'grid') {
-    for (const tick of ticks) {
-      if (tick.position <= 0) continue
+    for (const { position, opacity } of ticks) {
+      if (position <= 0 || opacity === 0) continue
       const ring = document.createElementNS(SVG_NAMESPACE, 'circle')
-      ring.setAttribute('cx', String(x)); ring.setAttribute('cy', String(y)); ring.setAttribute('r', String(tick.position))
+      ring.setAttribute('cx', String(x)); ring.setAttribute('cy', String(y)); ring.setAttribute('r', String(position))
       ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', 'currentColor'); ring.setAttribute('stroke-opacity', '0.12')
       ring.setAttribute('data-chart-overlay', 'radial-grid-ring')
-      fragment.append(ring)
+      fragment.append(faded(ring, opacity))
     }
     return
   }
   for (const spoke of spokes) {
-    fragment.append(svgLine(document, x, y, x + spoke.x * radius, y + spoke.y * radius, 'radial-spoke'))
+    if (spoke.opacity === 0) continue
+    fragment.append(faded(svgLine(document, x, y, x + spoke.x * radius, y + spoke.y * radius, 'radial-spoke'), spoke.opacity))
     const text = svgText(document, spoke.label, 'radial-spoke-label')
     text.setAttribute('x', String(x + spoke.x * (radius + 10)))
     text.setAttribute('y', String(y + spoke.y * (radius + 10)))
     text.setAttribute('dominant-baseline', 'central')
-    text.setAttribute('text-anchor', spoke.x < -0.15 ? 'end' : spoke.x > 0.15 ? 'start' : 'middle')
-    fragment.append(text)
+    // A name lies outside its spoke, and moves over to the other side as the spoke passes the top or the bottom.
+    const side = Math.round(Math.max(-1, Math.min(1, spoke.x / 0.3)) * 100) / 100
+    text.setAttribute('text-anchor', side === -1 ? 'end' : side === 1 ? 'start' : 'middle')
+    if (side % 1 !== 0) {
+      text.style.transformBox = 'fill-box'
+      text.style.transform = `translateX(${side * 50}%)`
+    }
+    fragment.append(faded(text, spoke.opacity))
   }
   for (const tick of ticks) {
+    if (tick.opacity === 0) continue
     const text = svgText(document, String(Number(tick.value.toPrecision(7))), 'radial-tick-label')
     text.setAttribute('x', String(x + 5))
     text.setAttribute('y', String(y - tick.position + 4))
-    fragment.append(text)
+    fragment.append(faded(text, tick.opacity))
   }
+}
+
+function faded(element: SVGElement, opacity: number | undefined): SVGElement {
+  if (opacity !== undefined && opacity < 1) element.setAttribute('opacity', String(opacity))
+  return element
 }
 
 function appendAxis(
@@ -498,29 +512,25 @@ function appendAxis(
     const { position, opacity } = tick
     // A tick on its way can still lie beyond the plot, or not have appeared yet.
     if (opacity !== undefined && (opacity <= 0 || position < start - 0.5 || position > end + 0.5)) continue
-    const append = (element: SVGElement): void => {
-      if (opacity !== undefined && opacity < 1) element.setAttribute('opacity', String(opacity))
-      fragment.append(element)
-    }
     if (name === 'grid') {
-      append(svgLine(document, horizontal ? position : plot.x, horizontal ? plot.y : position,
-        horizontal ? position : plot.x + plot.width, horizontal ? plot.y + plot.height : position, 'grid-line'))
+      fragment.append(faded(svgLine(document, horizontal ? position : plot.x, horizontal ? plot.y : position,
+        horizontal ? position : plot.x + plot.width, horizontal ? plot.y + plot.height : position, 'grid-line'), opacity))
       continue
     }
-    append(svgLine(document,
+    fragment.append(faded(svgLine(document,
       horizontal ? position : edge + direction * 4,
       horizontal ? plot.y + plot.height : position,
       horizontal ? position : edge,
       horizontal ? plot.y + plot.height + 4 : position,
       'axis-tick',
-    ))
+    ), opacity))
     const value = svgText(document, formatAxisTickValue(axis, tick.value, precision), 'axis-value')
     value.setAttribute('x', String(horizontal ? position : edge + direction * 8))
     value.setAttribute('y', String(horizontal ? plot.y + plot.height + 16 : position + 4))
     value.setAttribute('text-anchor', horizontal
       ? tick.value === first ? 'start' : tick.value === last ? 'end' : 'middle'
       : right ? 'start' : 'end')
-    append(value)
+    fragment.append(faded(value, opacity))
   }
   if (name === 'grid') return
   const labelText = axisLabel(axis)

@@ -4,6 +4,7 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createChartController } from '@sectile/chart/controller'
 import { createChartMotionPlanner } from '@sectile/chart/motion'
+import { createChartRadarController } from '@sectile/chart/radar'
 import { createDOMChart, tryCreateDOMChart } from '../.verification-dist/chart.js'
 
 const rows = (first, count, value = id => 10 * id) => Array.from({ length: count }, (_, index) => ({ id: first + index, x: `c${first + index}`, y: value(first + index) }))
@@ -17,7 +18,8 @@ const bars = data => ({
 const linear = createChartMotionPlanner({ duration: 100, easing: progress => progress })
 
 /** A page whose clock and animation frames move only when the test says so. */
-function fixture(t, { definition = bars(rows(1, 3)), viewCapabilities, motion = linear, reducedMotion = false, renderPolicy, ...options } = {}) {
+function fixture(t, { definition = bars(rows(1, 3)), viewCapabilities, motion = linear, reducedMotion = false, renderPolicy,
+  controller = createChartController({ definition, ...(viewCapabilities ? { viewCapabilities } : {}) }), ...options } = {}) {
   const window = new Window({ url: 'https://sectile.dev/chart' })
   const root = window.document.createElement('div')
   const canvas = window.document.createElement('canvas')
@@ -45,7 +47,6 @@ function fixture(t, { definition = bars(rows(1, 3)), viewCapabilities, motion = 
     flush() {},
     disconnect() {},
   }
-  const controller = createChartController({ definition, ...(viewCapabilities ? { viewCapabilities } : {}) })
   const published = []
   const connection = createDOMChart({ root, canvas, controller, renderer, ...(motion ? { motion } : {}), ...(renderPolicy ? { renderPolicy } : {}),
     onProjectionChange: projection => published.push(projection), ...options })
@@ -189,6 +190,42 @@ test('ticks and markers travel with the marks and rest where a chart without a m
   const to = [at('c2')[1], marker()]
   middle.forEach((value, index) => assert.ok(Math.abs(value - (from[index] + to[index]) / 2) < 0.01, `${from[index]} ${value} ${to[index]}`))
   still.update(rows(2, 3))
+  still.advance(0)
+  assert.equal(overlay(chart), overlay(still))
+})
+
+test('the spokes of a radar and their names travel with the series', (t) => {
+  const radar = (spokes, maximum = 100) => ({
+    spokes: spokes.map(id => ({ id, label: id })), domain: { minimum: 0, maximum },
+    series: [{ id: 'a', label: 'a', values: spokes.map(spokeID => ({ id: `a:${spokeID}`, spokeID, value: 50 })) }],
+  })
+  const chartOf = (options) => {
+    const { controller, replace } = createChartRadarController(radar(['north', 'east', 'south', 'west']))
+    return { ...fixture(t, { controller, ...options }), replace: definition => assert.ok(replace(definition).ok) }
+  }
+  const chart = chartOf()
+  const still = chartOf({ motion: null })
+  const names = () => new Map([...chart.root.querySelectorAll('[data-chart-overlay="radial-spoke-label"]')]
+    .map(node => [node.textContent, { x: Number(node.getAttribute('x')), y: Number(node.getAttribute('y')), opacity: Number(node.getAttribute('opacity') ?? 1) }]))
+  const from = names()
+  const next = radar(['north', 'east', 'southeast', 'south'], 200)
+  chart.replace(next)
+  chart.advance(0)
+  for (const [name, { x, y, opacity }] of names()) {
+    const before = from.get(name)
+    assert.equal(opacity, before ? 1 : 0, `${name} at the start`)
+    if (before) assert.ok(Math.abs(x - before.x) < 0.01 && Math.abs(y - before.y) < 0.01, `${name} starts where it was`)
+  }
+  chart.advance(50)
+  const middle = names()
+  chart.advance(50)
+  for (const [name, { x, y }] of names()) {
+    const before = from.get(name)
+    if (!before) continue
+    assert.ok(Math.abs(middle.get(name).x - (before.x + x) / 2) < 0.01 && Math.abs(middle.get(name).y - (before.y + y) / 2) < 0.01, `${name} is half way`)
+  }
+  assert.deepEqual(['southeast', 'west'].map(name => middle.get(name).opacity), [0.5, 0.5])
+  still.replace(next)
   still.advance(0)
   assert.equal(overlay(chart), overlay(still))
 })
