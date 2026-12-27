@@ -27,6 +27,24 @@ function fixture(profile = 'point', data = [
   return { window, root, canvas, renderer, controller, renders, disconnected: () => disconnected }
 }
 
+test('the DOM axis writes temporal categories as dates and other categories as they are', () => {
+  const written = (axis, values) => {
+    const value = fixture()
+    const controller = createChartController({ definition: {
+      coordinate: { kind: 'cartesian', axes: [{ id: 'x', orientation: 'x', scale: 'categorical', ...axis }, { id: 'y', orientation: 'y', scale: 'linear' }] },
+      layers: [{ id: 'l', kind: 'line', xAxis: 'x', yAxis: 'y', data: values.map((x, id) => ({ id, x, y: 1 })) }],
+    } })
+    const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
+    const labels = [...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].map((node) => node.textContent)
+    connection.disconnect()
+    controller.dispose()
+    return labels.slice(0, values.length)
+  }
+  const friday = Date.UTC(2026, 8, 4)
+  assert.deepEqual(written({ categories: 'temporal' }, [friday, friday + 3 * 86_400_000]), ['2026-09-04', '2026-09-07'])
+  assert.deepEqual(written({}, [2, 10]), ['2', '10'])
+})
+
 test('DOM Chart projects synchronously and exposes a bounded mixed-ID accessibility view', () => {
   const value = fixture()
   const connection = createDOMChart({

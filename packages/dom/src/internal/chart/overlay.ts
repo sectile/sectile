@@ -541,7 +541,7 @@ function appendAxis(
 }
 
 function formatAxisTickValue(axis: ChartAxisLayout, value: number | string, precision: ChartTickPrecision | null): string {
-  if (typeof value !== 'number' || axis.axis.scale === 'categorical') return String(value)
+  if (typeof value !== 'number' || (axis.axis.scale === 'categorical' && precision === null)) return String(value)
   if (precision?.kind === 'temporal') {
     const [date = '', time = ''] = new Date(value).toISOString().split('T')
     if (precision.clock === null) return date
