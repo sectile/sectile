@@ -90,7 +90,7 @@ A bar fills its category slot. Set `body` on a bar layer when the bars should be
 
 ## Write axis texts that differ
 
-`chartTickPrecision(axis, ticks)` from `@sectile/chart/layout` says how much of a value the text of an axis has to show so that no two neighbouring ticks read the same. For numbers it returns the decimals and the step between the ticks; for moments, whether the day belongs to the text and the finest part of the clock that differs. Format the ticks with your own `Intl` formatter from there.
+`chartTickPrecision(axis, ticks)` from `@sectile/chart/layout` says how much of a value the text of an axis has to show so that no two neighbouring ticks read the same. For numbers it returns the decimals and the step between the ticks; for moments, whether the day belongs to the text and the finest part of the clock that differs. Format the ticks with your own `Intl` formatter from there. `chartMomentExtent(axis)` returns the first and the last moment in view on a temporal axis or on temporal categories, and `null` on any other axis, so it also tells whether the values of an axis are dates.
 
 ## Draw reference lines and bands
 

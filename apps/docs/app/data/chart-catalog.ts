@@ -53,6 +53,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
     examples: ['chart-candlestick'],
     api: { data: 'date, open, high, low, close를 가진 배열입니다. 날짜는 Date 또는 epoch 밀리초를 받습니다.',
       styles: '`candle`에서 몸통 폭과 테두리, 꼬리 두께를 지정합니다. 상승과 하락 색은 `rise`, `fall`에 지정합니다. `byID`의 키로 거래 시점의 epoch 밀리초를 사용합니다.',
+      spacing: '`even`은 휴장일을 건너뛰고 모든 봉을 같은 간격으로 놓습니다. `time`은 실제 날짜 간격만큼 띄우므로 주말과 휴장일이 빈자리로 남습니다. 기본값은 `even`입니다.',
       'x-axis': axisDisplay, 'y-axis': axisDisplay, legend },
   },
   {

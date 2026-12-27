@@ -93,6 +93,8 @@ Pass the factory's `controller` to `createDOMChart` or `createChartComponents` i
 | `temporal` | `Date` or epoch milliseconds | Dates and times |
 | `categorical` | Strings or numbers | Named groups in a fixed order |
 
+A temporal axis gives time the room it takes, so prices that are quoted on trading days leave a gap at every weekend. Set `categories: 'temporal'` on a categorical axis to give each moment the same room instead. The axis then reads `Date` or epoch values, puts them in order, and writes its ticks as dates that stay on the same moments while a window rolls on. A `candlestick` layer accepts both axes, and all of its bodies share one width. In Vue, set `scale="categorical" categories="temporal"` on `ChartXAxis`.
+
 By default, Sectile finds the minimum and maximum from the plotted records. This range is called the axis domain. Bar charts also include zero on the value axis. Set a domain yourself when several charts must use the same range for a fair comparison.
 
 Set `placement: { stack: 'total' }` on bar layers that share categorical and value axes. In Vue, pass `:placement="{ stack: 'total' }"` to each `ChartBar`. For the same category, positive contributions accumulate above zero and negative contributions accumulate below it. Each layer may supply at most one bar per category. The original values and IDs are available for tooltips and selection.
