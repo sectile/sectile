@@ -6,6 +6,7 @@ import { createLinearLayout, linearLayoutStrategy } from '@sectile/virtual/linea
 import {
   createAxisMeasurementResolver,
   createVirtualizer,
+  readLayoutSize,
   virtualSurfaceStyle,
 } from '../.verification-dist/virtual.js'
 import { connectVirtualScrollPaint } from '../.verification-dist/virtual/scroll-host.js'
@@ -1352,6 +1353,137 @@ test('axis measurement and surface style use physical item and plan geometry', (
     virtualSurfaceStyle(plan({ generation: 0 }, viewport(0))),
     { position: 'relative', width: '100px', height: '500px' },
   )
+})
+
+test('an item has its size in the layout while a transform shows it smaller', () => {
+  let styleReads = 0
+  const shown = (rect, style) => Object.assign(new FakeElement(rect), {
+    ownerDocument: { defaultView: { getComputedStyle: () => { styleReads += 1; return style } } },
+  })
+  const box = { boxSizing: 'border-box', width: '120px', height: '48.5px', paddingTop: '4px', borderTopWidth: '1px' }
+  const told = (inlineSize, blockSize) => ({ borderBoxSize: [{ inlineSize, blockSize }] })
+
+  const scaled = shown({ width: 60, height: 24.25 }, box)
+  assert.deepEqual(readLayoutSize(scaled, told(120, 48.5)), { width: 120, height: 48.5 })
+  assert.deepEqual(readLayoutSize(scaled), { width: 120, height: 48.5 })
+  assert.deepEqual(
+    createAxisMeasurementResolver('vertical')({ element: scaled, entry: told(120, 48.5), placement: placementFor('item', 0, 0), state: {} }),
+    { index: 0, extent: { kind: 'exact', value: 48.5 } },
+  )
+  const content = { boxSizing: 'content-box', width: '100px', height: '40px', paddingLeft: '8px', paddingRight: '8px', borderLeftWidth: '2px', borderRightWidth: '2px', paddingTop: '3px', paddingBottom: '3px', borderTopWidth: '1px', borderBottomWidth: '1px' }
+  assert.deepEqual(readLayoutSize(shown({ width: 60, height: 24 }, content)), { width: 120, height: 48 })
+
+  // Nothing transforms the element, so its style is not read. A vertical writing mode swaps the sizes of the entry.
+  styleReads = 0
+  for (const entry of [told(120, 48.5), told(48.5, 120)]) {
+    const { width, height } = readLayoutSize(shown({ width: 120, height: 48.5 }, box), entry)
+    assert.deepEqual([width, height], [120, 48.5])
+  }
+  assert.equal(styleReads, 0)
+  // An inline element has no size of its own in the style.
+  const { width, height } = readLayoutSize(shown({ width: 30, height: 12 }, { boxSizing: 'content-box', width: 'auto', height: 'auto' }))
+  assert.deepEqual([width, height], [30, 12])
+})
+
+/** A scrollport at 120 pixels that an application can hide, as a closed dialog hides its content. */
+function createHideableFixture(options) {
+  const fixture = createFixture({ scrollTop: 120, placementIDs: ['item'], ...options })
+  const { scrollport, surface } = fixture
+  let hidden = false
+  scrollport.ownerDocument.documentElement = { getClientRects: () => [{}] }
+  surface.getClientRects = () => hidden ? [] : [{}]
+  const { clientWidth, clientHeight } = scrollport
+  return {
+    ...fixture,
+    /** What the page reads without a box: no size and no scroll position. */
+    hide() { hidden = true; Object.assign(scrollport, { clientWidth: 0, clientHeight: 0, scrollTop: 0 }) },
+    show() { hidden = false; Object.assign(scrollport, { clientWidth, clientHeight, scrollTop: 120 }) },
+    tellGeometry: () => fixture.geometryObserver().emit([{ target: surface }]),
+  }
+}
+
+test('a surface without a box keeps its viewport and its sizes, and measures again when it has one', () => {
+  const measured = []
+  const fixture = createHideableFixture({
+    tryMeasure: (state, { measurements }) => { measured.push(...measurements); return mutation(state) },
+  })
+  const connection = createVirtualizer({ ...fixture.options, measure: ({ entry }) => entry.measurement })
+  const item = new FakeElement()
+  connection.registerItem(item, 'item')
+  const { viewport: kept } = connection.getPlan()
+  assert.equal(kept.y, 120)
+
+  fixture.hide()
+  // The owner can set a state in the update that hides the list, before an observer tells.
+  assert.deepEqual(connection.setState(Object.freeze({ generation: 1 })).value.viewport, kept)
+  fixture.tellGeometry()
+  fixture.itemObserver().emit([{ target: item, measurement: 'nothing' }])
+  fixture.runFrame()
+  assert.deepEqual(connection.getPlan().viewport, kept)
+  assert.deepEqual([measured, fixture.scrollport.writes], [[], []])
+
+  fixture.show()
+  fixture.tellGeometry()
+  fixture.itemObserver().emit([{ target: item, measurement: 'of the hidden list' }])
+  fixture.itemObserver().unobserved.length = 0
+  fixture.runFrame()
+  assert.deepEqual(connection.getPlan().viewport, kept)
+  assert.deepEqual([measured, fixture.scrollport.writes], [[], []])
+  assert.deepEqual([fixture.itemObserver().unobserved, fixture.itemObserver().observed], [[item], [item]], 'the observer tells the size again')
+  fixture.itemObserver().emit([{ target: item, measurement: 'shown' }])
+  fixture.runFrame()
+  assert.deepEqual(measured, ['shown'])
+  connection.disconnect()
+})
+
+test('a surface without a box scrolls to a target when it has one', () => {
+  const fixture = createHideableFixture({ tryScrollTarget: () => success({ x: 0, y: 200 }) })
+  const connection = createVirtualizer(fixture.options)
+  fixture.hide()
+  assert.deepEqual(connection.scrollTo('item'), { ok: true, value: { x: 0, y: 200 } })
+  assert.equal(connection.getPlan().viewport.y, 200)
+  assert.deepEqual(fixture.scrollport.writes, [])
+  fixture.show()
+  fixture.tellGeometry()
+  fixture.runFrame()
+  assert.deepEqual(fixture.scrollport.writes, [{ x: 0, y: 200 }])
+  assert.equal(connection.getPlan().viewport.y, 200)
+  connection.disconnect()
+})
+
+test('a surface tells that its items were rearranged, and neither that they appear nor that they are measured', () => {
+  const fixture = createHideableFixture()
+  let rearranged = false
+  fixture.surface.toggleAttribute = (name, on) => { assert.equal(name, 'data-virtual-rearranged'); rearranged = on }
+  const connection = createVirtualizer({ ...fixture.options, measure: ({ entry }) => entry.measurement })
+  const item = new FakeElement()
+  connection.registerItem(item, 'item')
+  let generation = 0
+  const change = () => { connection.setState(Object.freeze({ generation: ++generation })); return rearranged }
+  const measure = () => { fixture.itemObserver().emit([{ target: item, measurement: 'size' }]); fixture.runFrame(); return rearranged }
+
+  assert.equal(change(), false, 'the items still stand on estimates')
+  assert.equal(measure(), false)
+  assert.equal(change(), true)
+  assert.equal(measure(), true, 'the sizes of the new places belong to the change')
+  fixture.scrollport.scrollTop = 140
+  fixture.scrollport.dispatch('scroll')
+  fixture.runFrame()
+  assert.equal(rearranged, false)
+  assert.equal(measure(), false)
+
+  assert.equal(connection.mutate('move').ok, true)
+  assert.equal(rearranged, true)
+  fixture.hide()
+  assert.equal(change(), false)
+  fixture.show()
+  fixture.tellGeometry()
+  fixture.runFrame()
+  assert.equal(change(), false, 'the items appear again')
+  assert.equal(measure(), false)
+  assert.equal(change(), true)
+  connection.disconnect()
+  assert.equal(rearranged, false)
 })
 
 for (const [operation, target, stateChanged] of [

@@ -2,6 +2,7 @@ import type { VirtualScrollport, VirtualizerEnvironment } from './virtual.contra
 import type { VirtualInsets, VirtualPoint } from '@sectile/virtual/layout'
 import type { VirtualSurfaceFrame } from '@sectile/virtual/surface'
 import { createVirtualSurfaceFrame } from '@sectile/virtual/surface'
+import { clientScale } from '../internal/client-scale.js'
 
 export type VirtualScrollHost = readonly [
   ownerDocument: Document,
@@ -155,6 +156,14 @@ export function createScrollHost(
   return [document, scrollport, element, view, scrollingElement, root, surface]
 }
 
+/**
+ * Whether the surface takes part in the layout of the page. It does not in a closed dialog or a hidden panel. A
+ * document whose root has no box either has no layout at all, as in a test environment, and tells nothing.
+ */
+export function hostHasBox(host: VirtualScrollHost): boolean {
+  return host[6].getClientRects?.().length !== 0 || !host[0].documentElement?.getClientRects?.().length
+}
+
 export function readHostSurfaceFrame(
   host: VirtualScrollHost,
   viewportInsets: VirtualInsets,
@@ -166,12 +175,13 @@ export function readHostSurfaceFrame(
   const scrollportRect = geometry?.getBoundingClientRect()
   const scrollX = finiteOrZero(scroll.scrollLeft)
   const scrollY = finiteOrZero(scroll.scrollTop)
-  let x = surfaceRect.left
-    - (scrollportRect?.left ?? 0)
+  // The origin is a place in the layout. A transform, such as that of a dialog that opens, changes only what is shown.
+  const scaleX = clientScale(scrollportRect?.width ?? 0, finiteOrZero(geometry?.offsetWidth))
+  const scaleY = clientScale(scrollportRect?.height ?? 0, finiteOrZero(geometry?.offsetHeight))
+  let x = (surfaceRect.left - (scrollportRect?.left ?? 0)) / scaleX
     - Math.max(0, finiteOrZero(geometry?.clientLeft))
     + scrollX
-  let y = surfaceRect.top
-    - (scrollportRect?.top ?? 0)
+  let y = (surfaceRect.top - (scrollportRect?.top ?? 0)) / scaleY
     - Math.max(0, finiteOrZero(geometry?.clientTop))
     + scrollY
   if (geometry === null && previous !== undefined) {

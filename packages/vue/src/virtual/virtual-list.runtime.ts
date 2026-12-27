@@ -11,7 +11,7 @@ import {
 } from '@sectile/virtual/collection'
 import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index'
 import { createLinearLayout, linearLayoutStrategyFor, setLinearCrossExtent, tryApplyLinearMeasurements, tryApplyLinearPatch, type LinearAxis, type LinearLayoutState, type LinearMeasurement } from '@sectile/virtual/linear-layout'
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
+import { readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { asHTMLElement, virtualizerFluidWidthKey, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerItemSize, type VirtualizerRootExpose, type VirtualizerRootProps, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
 import {
   constrainPreparedVirtualCollection,
@@ -203,8 +203,7 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
       for (let index = 0; index < count; index += 1) {
         const element = bootstrapElements.get(index)
         if (element === undefined) return
-        const bounds = element.getBoundingClientRect()
-        const extent = axis === 'vertical' ? bounds.height : bounds.width
+        const extent = readLayoutSize(element)[axis === 'vertical' ? 'height' : 'width']
         if (!Number.isFinite(extent) || extent <= 0) return
         extents.push(extent)
       }
@@ -463,20 +462,17 @@ export const VirtualList = VirtualListRuntime as unknown as VirtualListComponent
 export function createVirtualListMeasurementResolver(
   axis: LinearAxis,
 ): VirtualMeasurementResolver<LinearLayoutState<StableID>, StableID, LinearMeasurement> {
-  return ({ element, placement, state }) =>
-    measureVirtualListElement(axis, placement.id, element, state)
+  return ({ element, entry, placement, state }) =>
+    measureVirtualListElement(placement.id, readLayoutSize(element, entry)[axis === 'vertical' ? 'height' : 'width'], state)
 }
 
 function measureVirtualListElement(
-  axis: LinearAxis,
   id: StableID,
-  element: HTMLElement,
+  value: number,
   state: LinearLayoutState<StableID>,
 ): LinearMeasurement | null {
   const index = state.domain.indexOf(id)
   if (index === null) return null
-  const bounds = element.getBoundingClientRect()
-  const value = axis === 'vertical' ? bounds.height : bounds.width
   if (!Number.isFinite(value) || value <= 0) return null
   const current = state.extents.extentAt(index)
   if (current?.kind === 'exact' && Math.abs(current.value - value) < 0.01) return null

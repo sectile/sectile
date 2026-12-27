@@ -19,6 +19,7 @@ export {
 } from './virtual/virtual.connection.js'
 export {
   createAxisMeasurementResolver,
+  readLayoutSize,
 } from './virtual/measurement.js'
 export {
   virtualSurfaceStyle,

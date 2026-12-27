@@ -2,7 +2,7 @@ import { defineComponent, h, shallowRef, watch, type AllowedComponentProps, type
 import type { StableID } from '@sectile/core'
 import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
 import { createSpatialLayout, spatialLayoutStrategy, type SpatialItem, type SpatialLayoutState, type SpatialMeasurement, type SpatialMutation, type SpatialPlacement } from '@sectile/virtual/spatial-layout'
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
+import { readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
 import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
@@ -100,8 +100,8 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
     )
     const root = shallowRef<VirtualizerRootExpose>()
     const measure = sizeOwnership === 'mounted'
-      ? (({ element, placement, state }) => {
-          const bounds = element.getBoundingClientRect()
+      ? (({ element, entry, placement, state }) => {
+          const bounds = readLayoutSize(element, entry)
           if (bounds.width <= 0 || bounds.height <= 0) return null
           const current = (state as SpatialLayoutState<StableID>).items.at(placement.index)
           if (current === undefined) return null

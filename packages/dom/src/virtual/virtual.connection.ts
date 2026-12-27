@@ -34,6 +34,7 @@ import {
   requireOwned,
   clampHostScroll,
   hasLeftwardScroll,
+  hostHasBox,
   connectVirtualScrollPaint,
 } from './scroll-host.js'
 import { isScrollJump, normalizeViewportInsets, scrollPrefetch, sameOverscan, sameInsets, sameRect } from './virtual-viewport.js'
@@ -68,6 +69,8 @@ interface FinishFrameOptions {
   readonly forceQuery?: boolean
   readonly replaceTarget?: boolean
   readonly settleCorrection?: boolean
+  /** The owner changed the list, rather than a scroll or a measurement. */
+  readonly rearranges?: boolean
   readonly measureItems?: boolean | undefined
   readonly measurementRepair?: VirtualMeasurementRepair | undefined
   /** The anchor a mutation measured its delta against when it replaced the selected one; undefined when it stayed. */
@@ -141,6 +144,16 @@ class DOMVirtualizer<
   #viewportInsets: VirtualInsets
   #surfaceFrame: VirtualSurfaceFrame
   #physicalViewport: VirtualRect
+  /**
+   * The viewport the layout keeps while the surface has no box, as in a closed dialog. The page tells no size and no
+   * scroll position then, and rows measured against nothing would move the reader. `scrolled` marks a position that
+   * was set meanwhile and that the scrollport takes when it has a box again.
+   */
+  #held: { viewport: VirtualRect; scrolled: boolean } | null = null
+  /** The items stand where their sizes put them. Until then an estimate put them there, and no change moves them. */
+  #standing = false
+  /** The owner changed the list, and the reader has not scrolled since. The surface tells it for a style that slides. */
+  #rearranged = false
   #correction: ScrollCorrection<ID> | null = null
   #restoreAnchorStyle: (() => void) | undefined
   #scrollPaint: VirtualScrollPaint | undefined
@@ -173,6 +186,7 @@ class DOMVirtualizer<
     this.#surfaceLeftward = this.#leftwardScroll
     this.#surfaceFrame = readHostSurfaceFrame(host, this.#viewportInsets)
     this.#physicalViewport = this.#readPhysicalViewport()
+    if (!hostHasBox(host)) this.#held = { viewport: this.#physicalViewport, scrolled: false }
     this.#plan = unwrap(this.#query(
       this.#state,
       this.#overscan,
@@ -256,7 +270,7 @@ class DOMVirtualizer<
       ZERO_POINT,
       this.#overscan,
       this.#viewportInsets,
-      { forceQuery: true, replaceTarget: !Object.is(state, this.#state) },
+      { forceQuery: true, replaceTarget: !Object.is(state, this.#state), rearranges: !Object.is(state, this.#state) },
     )
     // Sizes observed before the owner's state are still those of the elements, and the observer does not tell them again.
     if (this.#pendingEntries.size > 0) this.#schedule()
@@ -429,7 +443,7 @@ class DOMVirtualizer<
       combined.value,
       this.#overscan,
       this.#viewportInsets,
-      { measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair, anchor: anchor.value === null ? null : mutated.value.anchor },
+      { rearranges: true, measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair, anchor: anchor.value === null ? null : mutated.value.anchor },
     )
     if (!finished.ok) return finished
     return mutated
@@ -540,6 +554,7 @@ class DOMVirtualizer<
     this.#frameRegistrations.clear()
     this.#restoreAnchorStyle?.()
     this.#restoreAnchorStyle = undefined
+    this.#tellRearranged(false)
     this.#scrollPaint?.disconnect()
     this.#scrollPaint = undefined
     this.#items.clear()
@@ -552,6 +567,7 @@ class DOMVirtualizer<
   }
 
   #readPhysicalViewport(scrollLeft?: number): VirtualRect {
+    if (this.#held !== null) return this.#held.viewport
     const readViewport = this.#readViewport
     if (readViewport !== undefined) {
       const { x, y, width, height } = readViewport(this.#host[1])
@@ -569,6 +585,10 @@ class DOMVirtualizer<
   }
 
   #writePhysicalScroll(point: VirtualPoint): void {
+    if (this.#held !== null) {
+      this.#held = { viewport: { ...this.#held.viewport, x: point.x, y: point.y }, scrolled: true }
+      return
+    }
     const writeScroll = this.#writeScroll
     if (writeScroll !== undefined) return writeScroll(this.#host[1], point);
     (this.#host[3] ?? this.#host[2])!.scrollTo({
@@ -576,6 +596,22 @@ class DOMVirtualizer<
       top: point.y,
       behavior: 'instant',
     })
+  }
+
+  /** Holds the viewport when the surface loses its box, and gives it back to the page when the surface has one again. */
+  #followBox(): void {
+    if (!hostHasBox(this.#host)) {
+      this.#held ??= { viewport: this.#physicalViewport, scrolled: false }
+      this.#standing = false
+      return
+    }
+    const held = this.#held
+    if (held === null) return
+    this.#held = null
+    this.#dirty |= 2
+    // The sizes told so far are those of the width the rows had without a box. The plan of this frame gives them theirs.
+    this.refreshItemMeasurements()
+    if (held.scrolled) this.#writePhysicalScroll(clampHostScroll(this.#host, held.viewport, this.#leftwardScroll))
   }
 
   #invalidateGeometry(): void {
@@ -608,11 +644,12 @@ class DOMVirtualizer<
   #flushFrame(forceQuery: boolean, settleCorrection = false): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     const prepared = this.#prepareFrame(this.#viewportInsets)
     if (!prepared.ok) return prepared
+    const stands = this.#held === null && (!this.#observesItems() || this.#pendingEntries.size > 0)
     const measured = this.#resolveMeasurements(prepared.value, this.#state, [], false)
     if (!measured.ok) return measured
     const state = measured.value?.state ?? this.#state
     const scrollDelta = measured.value?.scrollDelta ?? ZERO_POINT
-    return this.#finishFrame(
+    const finished = this.#finishFrame(
       prepared.value,
       state,
       !Object.is(state, this.#state),
@@ -621,6 +658,9 @@ class DOMVirtualizer<
       this.#viewportInsets,
       { forceQuery, settleCorrection, measurementRepair: measured.value?.measurementRepair },
     )
+    // Only now: an owner answers the first plan with a state for the width it tells, and that places no item anew.
+    if (stands) this.#standing = true
+    return finished
   }
 
   #prepareFrame(
@@ -628,6 +668,14 @@ class DOMVirtualizer<
     readDirection = false,
   ): DOMVirtualResult<FramePreparation<ID>> {
     return this.#tryVirtual(() => {
+      // An owner can set a state in the update that hides the list, before the observer tells about the box.
+      if ((this.#dirty & 2) !== 0 || this.#held !== null || this.#host[5].clientWidth === 0) this.#followBox()
+      if (this.#held !== null) {
+        const frame = sameInsets(this.#viewportInsets, viewportInsets)
+          ? this.#surfaceFrame
+          : createVirtualSurfaceFrame({ origin: this.#surfaceFrame.origin, viewportInsets })
+        return [this.#surfaceFrame, frame, this.#held.viewport, false, {}] as const
+      }
       const frameDirty = (this.#dirty & 2) !== 0
       const scrollLeft = this.#readViewport === undefined ? this.#host[4].scrollLeft : 0
       const signChanged = this.#leftwardScroll ? scrollLeft > 0 : scrollLeft < 0
@@ -657,7 +705,8 @@ class DOMVirtualizer<
     explicit: readonly Measurement[],
     forceCall: boolean,
   ): DOMVirtualResult<VirtualLayoutMutation<State> | null> {
-    const entries = [...this.#pendingEntries.values()]
+    // Without a box the observer tells that every element has no size. It tells the real ones with the box.
+    const entries = this.#held === null ? [...this.#pendingEntries.values()] : []
     this.#pendingEntries.clear()
     let measurements: readonly Measurement[] = explicit
     if (this.#observesItems() && entries.length > 0) {
@@ -733,6 +782,9 @@ class DOMVirtualizer<
   ): DOMVirtualResult<VirtualLayoutPlan<ID>> {
     const { forceQuery, replaceTarget, settleCorrection, measureItems } = options
     const physical = prepared[2]
+    this.#tellRearranged(options.rearranges === true
+      ? this.#standing
+      : this.#rearranged && sameScrollPoint(this.#physicalViewport, physical))
     let pending = replaceTarget || !sameScrollPoint(this.#physicalViewport, physical)
       ? null
       : this.#correction
@@ -874,6 +926,12 @@ class DOMVirtualizer<
     return plan
   }
 
+  #tellRearranged(rearranged: boolean): void {
+    if (this.#rearranged === rearranged) return
+    this.#rearranged = rearranged
+    this.#host[6].toggleAttribute?.('data-virtual-rearranged', rearranged)
+  }
+
   #publishFrame(
     state: State,
     stateChanged: boolean,
@@ -904,7 +962,7 @@ class DOMVirtualizer<
     const queried = this.#tryVirtual(() => {
       let accepted = false
       try {
-        this.#writePhysicalScroll(clampHostScroll(this.#host, target, this.#leftwardScroll))
+        this.#writePhysicalScroll(this.#held === null ? clampHostScroll(this.#host, target, this.#leftwardScroll) : target)
         const viewport = this.#readPhysicalViewport()
         const plan = this.#strategy.tryQuery(state, {
           viewport: toVirtualViewport(viewport, frame),

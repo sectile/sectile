@@ -13,7 +13,7 @@ import {
 } from '@sectile/virtual/collection'
 import { createExtentIndex, createUniformExtentIndex, type Extent, type ExtentIndex } from '@sectile/virtual/extent-index'
 import { createDenseTrackGridLayout, trackGridLayoutStrategy, type GridTrackMeasurement, type TrackGridLayoutState, type TrackGridMutation } from '@sectile/virtual/track-grid-layout'
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
+import { readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
 import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionCellResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
@@ -159,7 +159,8 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
         const count = Math.min(geometry.count, prepared.value.domain.size)
         let maximum = 0
         for (let index = 0; index < count; index += 1) {
-          const height = elements.get(index)?.getBoundingClientRect().height ?? 0
+          const element = elements.get(index)
+          const height = element === undefined ? 0 : readLayoutSize(element).height
           if (!Number.isFinite(height) || height <= 0) return
           maximum = Math.max(maximum, height)
         }
@@ -174,9 +175,9 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
     const measureBatch = ((grid, entries) => {
           const incoming = new Map<StableID, number>()
           const rows = new Set<number>()
-          for (const { element, placement } of entries) {
+          for (const { element, entry, placement } of entries) {
             const region = grid.regions.at(placement.index)
-            const height = element.getBoundingClientRect().height
+            const height = readLayoutSize(element, entry).height
             if (region === undefined || !Number.isFinite(height) || height <= 0) continue
             incoming.set(placement.id, height)
             rows.add(region.row)

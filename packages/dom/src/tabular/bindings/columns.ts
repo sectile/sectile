@@ -10,6 +10,7 @@ import type {
   TabularResult,
 } from '@sectile/tabular'
 import { clampTabularColumnSize, TABULAR_MIN_COLUMN_SIZE } from '@sectile/tabular/model'
+import { clientScale } from '../../internal/client-scale.js'
 import {
   domFailure,
   ok,
@@ -166,8 +167,9 @@ export class TabularColumnSurface {
         const header = element.closest<HTMLElement>('[data-part="column-header"]')
         const span = Number(header?.getAttribute('aria-colspan') ?? header?.getAttribute('colspan') ?? '1')
         const width = span === 1 ? header?.getBoundingClientRect().width : undefined
+        // A dialog that opens shows the header smaller for a moment.
         automaticSize = width !== undefined && Number.isFinite(width) && width > 0
-          ? clampTabularColumnSize(definition(), width) : minimum()
+          ? clampTabularColumnSize(definition(), width / clientScale(width, header!.offsetWidth)) : minimum()
       }
       return automaticSize ?? minimum()
     }

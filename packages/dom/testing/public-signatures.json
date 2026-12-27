@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1a3ff6ddb8594d912fffa6be4d846047254e05f81a94181981e2fa7de234ff71",
+  "fingerprint": "45e5ab16f2e4d4125e85e3ed71a51bed4caae3a33d68b41f22f7339a880f7e72",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -1151,11 +1151,11 @@
     },
     {
       "path": "dist/virtual.d.ts",
-      "sha256": "9dd205c569144f3b1ee08799e6db29caaf264831b38bb982693b4782126090b7"
+      "sha256": "7c8acb92e433df722164d89cf36a2f53d834d8e366162cf69edcc7ae41296e51"
     },
     {
       "path": "dist/virtual/measurement.d.ts",
-      "sha256": "9ae187087f7861f6a3478f8ff1a6266fa6a2399a64ec1f14913d8ebd6b8e6dd0"
+      "sha256": "e19cf3b55cb2e252d6392c77b715725ffaf132d9941d27a1a4fdbe4f300954ea"
     },
     {
       "path": "dist/virtual/virtual.connection.d.ts",
