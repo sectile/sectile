@@ -155,18 +155,18 @@
 
 :where(.opus-rating__item) {
   display: grid;
-  flex: 0 1 var(--opus-control-size-height, var(--opus-control-height-sm));
+  flex: 0 1 var(--opus-control-size-height);
   place-items: center;
   align-self: center;
   min-inline-size: 0;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-control-size-height);
   aspect-ratio: 1;
   padding: var(--opus-space-xs);
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
+  font-size: var(--opus-control-size-font);
 
   /* A round ring around the star, drawn inside the item so it never touches the next star. */
   &:focus-visible {
@@ -232,21 +232,21 @@
 :where(.opus-stepper__list) > :where([role="tab"]) {
   /* The number grows with the size and never more than one row of that size, so a vertical step is one row high. A
      horizontal step has its label under the number and is taller. */
-  --opus-step-mark-size: min(var(--opus-control-size-icon, 1.125rem) + 0.625rem,
-    var(--opus-control-size-height, var(--opus-control-height-sm)) - 2 * var(--opus-space-xs));
+  --opus-step-mark-size: min(var(--opus-control-size-icon) + 0.625rem,
+    var(--opus-control-size-height) - 2 * var(--opus-space-xs));
 
   position: relative;
   display: grid;
   justify-items: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-control-size-height);
   padding: var(--opus-space-xs) var(--opus-space-2xs);
   border: 0;
   border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
+  font-size: var(--opus-control-size-font);
   text-align: center;
   counter-increment: opus-step;
 }
@@ -348,7 +348,7 @@
   contain: inline-size;
   contain-intrinsic-inline-size: 19rem;
   padding: 0;
-  font-size: var(--opus-control-size-font, 1em);
+  font-size: var(--opus-control-size-font);
 }
 
 /*
@@ -397,7 +397,7 @@
 
 :where([data-scope="color-picker"][data-part="native-input"]) {
   inline-size: 100%;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-md));
+  min-block-size: var(--opus-control-size-height);
   padding: var(--opus-space-xs);
   cursor: pointer;
 }
@@ -414,7 +414,7 @@
   grid-auto-flow: column;
   gap: 0;
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-radius-lg);
+  border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-surface);
 }
 
@@ -425,7 +425,7 @@
   min-inline-size: 0;
   padding-inline-start: var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: max(var(--opus-font-size-caption), 0.875em);
 }
 
 .opus-color-channel + .opus-color-channel {
@@ -452,8 +452,12 @@
   }
 }
 
+.opus-color-sample > input {
+  margin-block: var(--opus-inset-line-margin);
+}
+
 .opus-color-channel input[type="number"] {
-  min-block-size: calc(var(--opus-control-size-height, var(--opus-control-height-md)) - 2 * var(--opus-frame-border-width));
+  min-block-size: calc(var(--opus-control-size-height) - 2 * var(--opus-frame-border-width));
   padding-inline-start: var(--opus-space-xs);
   appearance: textfield;
 
@@ -475,7 +479,7 @@
   gap: var(--opus-space-xs);
   padding: var(--opus-frame-padding);
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-radius-lg);
+  border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-surface);
 }
 

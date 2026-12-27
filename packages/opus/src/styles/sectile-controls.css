@@ -56,7 +56,7 @@
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]) {
     box-sizing: border-box;
-    min-block-size: var(--opus-control-height-md);
+    min-block-size: var(--opus-control-size-height);
     max-inline-size: 100%;
     padding: var(--opus-space-xs) var(--opus-control-padding-inline);
     border: 1px solid var(--opus-color-border);
@@ -88,9 +88,10 @@
   }
 
   :where([data-scope="pin-input"][data-part="input"]) {
-    inline-size: var(--opus-control-size-height, var(--opus-control-height-md));
+    inline-size: var(--opus-control-size-height);
     padding-inline: 0;
-    font-size: var(--opus-control-size-font, 1em);
+    border-radius: var(--opus-control-size-radius);
+    font-size: var(--opus-control-size-font);
     text-align: center;
     font-variant-numeric: tabular-nums;
   }

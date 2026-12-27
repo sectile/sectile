@@ -237,7 +237,7 @@ defineExpose({
         :selected="state.value.length > 0"
       />
       <HostPortal :disabled="!props.portal">
-        <TreeSelectPopup v-bind="props.size && controlRecipe({ size: props.size }).root">
+        <TreeSelectPopup v-bind="controlRecipe({ size: props.size }).root">
           <Rows v-if="state.getChildren(null).length" :state="state" />
           <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
             <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>

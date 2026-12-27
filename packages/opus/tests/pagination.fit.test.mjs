@@ -1,97 +1,127 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { styleTokens } from '@sectile/opus'
 import { parse } from 'postcss'
 
-const source = await readFile(new URL('../src/components/navigation/UIPagination.vue', import.meta.url), 'utf8')
+const read = path => readFile(new URL(path, import.meta.url), 'utf8')
+const source = await read('../src/components/navigation/UIPagination.vue')
 const style = parse(source.match(/<style[^>]*>([\s\S]*)<\/style>/u)[1])
 
 const rem = 16
-// Button height by size (the control height tokens) and the font of a page number; a four-digit page measured
-// 52.97px, 55.75px and 58.53px in Chromium at 14, 15 and 16px, so a digit is up to 0.74em wide (the widest of
+const px = value => Number.parseFloat(value) * rem
+// The height of a button is a theme token and the text of a size is what tokens.css states for it. A four-digit page
+// measured 52.97px, 55.75px and 58.53px in Chromium at 14, 15 and 16px, so a digit is up to 0.74em wide (the widest of
 // the digits 5000 to 9999) and a page button pads 0.375rem on each side.
-const sizes = {
-  sm: { button: 2.25 * rem, font: 0.875 * rem },
-  md: { button: 3 * rem, font: 0.9375 * rem },
-  lg: { button: 3.5 * rem, font: 1 * rem },
-}
-const digitWidth = font => 0.74 * font
-const pageWidth = (size, digits) => Math.max(sizes[size].button, digits * digitWidth(sizes[size].font) + 0.75 * rem)
+const fonts = { xs: 0.8125, sm: 0.875, md: 0.9375, lg: 1, xl: 1.125 }
+const sizes = Object.fromEntries(Object.entries(fonts).map(([size, font]) =>
+  [size, { button: px(styleTokens[`control-height-${size}`].defaultValue), font: font * rem }]))
+const pageWidth = ({ button, font }, digits) => Math.max(button, digits * 0.74 * font + 0.75 * rem)
 const gapOf = 0.125 * rem
 const MOST_DIGITS = 4
 
+/** The value of a length of the style sheet in a box whose text and line are those of a button of the size. */
+function lengthOf(expression, { button, font }, siblings = 1) {
+  const script = expression
+    .replaceAll('var(--opus-pagination-siblings, 1)', String(siblings))
+    .replaceAll('calc(', '(').replaceAll('max(', 'Math.max(')
+    .replace(/([\d.]+)(lh|rem|em)\b/gu, (_, number, unit) => String(number * { lh: button, rem, em: font }[unit]))
+  assert.match(script, /^(?:Math\.max|[\d.\s()+*,])+$/u, `${expression} is a length this test can work out`)
+  return new Function(`return ${script}`)()
+}
+
 const steps = []
 style.walkAtRules('container', atRule => {
-  const limit = Number(/inline-size < ([\d.]+)rem/u.exec(atRule.params)?.[1]) * rem
-  atRule.walkRules(rule => {
-    const size = /data-opus-pagination-size="(\w+)"/u.exec(rule.selector)?.[1]
-    assert.ok(size in sizes, `${rule.selector} names a size`)
-    let step = steps.find(candidate => candidate.size === size && candidate.limit === limit)
-    if (step === undefined) steps.push(step = { size, limit, gap: undefined, hidden: [] })
-    rule.walkDecls(decl => {
-      if (decl.prop === 'gap') step.gap = decl.value
-      if (decl.prop === 'display' && decl.value === 'none') step.hidden.push(rule.selector)
-    })
-  })
+  const step = { limit: /inline-size < (.+)\)$/u.exec(atRule.params)[1], gap: undefined, hidden: [] }
+  atRule.walkRules(rule => rule.walkDecls(decl => {
+    if (decl.prop === 'gap') step.gap = decl.value
+    if (decl.prop === 'display' && decl.value === 'none') step.hidden.push(rule.selector)
+  }))
+  steps.push(step)
 })
+let fullWidth
+style.walkDecls('--opus-pagination-width', decl => { if (decl.value.includes('lh')) fullWidth = decl.value })
 
 /**
- * The strips a pagination of `digits` digits in its last page can show, as widths. With one sibling on each
- * side it is either the first five pages, an ellipsis and the last page, or the first page, an ellipsis, three
- * pages, an ellipsis and the last page; the pages that are not the first five carry the full digits.
+ * The strips a pagination of `digits` digits in its last page can show, as widths. It is either the first pages, an
+ * ellipsis and the last page, or the first page, an ellipsis, the current page between its siblings, an ellipsis and
+ * the last page; the pages that are not the first ones carry the full digits.
  */
-function stripWidths(size, width, digits) {
-  const { button } = sizes[size]
-  const active = steps.filter(step => step.size === size && width < step.limit)
+function stripWidths(size, width, digits, siblings = 1) {
+  const active = steps.filter(step => width < lengthOf(step.limit, size))
   const hides = part => active.some(step => step.hidden.some(selector => selector.includes(part)))
-  const onlyCurrent = hides('.opus-pagination__page:not([aria-current="page"])')
   const gap = active.some(step => step.gap === '0') ? 0 : gapOf
   const controls = hides('__edge') ? 2 : 4
   const ellipsis = hides('__ellipsis') ? 0 : 1
-  const layouts = onlyCurrent
-    ? [[pageWidth(size, digits)]]
+  const few = pageWidth(size, 1), many = pageWidth(size, digits), around = 2 * siblings + 1
+  const layouts = hides('.opus-pagination__page:not([aria-current="page"])')
+    ? [[many]]
     : [
-        [...Array(5).fill(pageWidth(size, 1)), pageWidth(size, digits), ...Array(ellipsis).fill(button)],
-        [pageWidth(size, 1), ...Array(3).fill(pageWidth(size, digits)), pageWidth(size, digits), ...Array(2 * ellipsis).fill(button)],
+        [...Array(around + 2).fill(few), many, ...Array(ellipsis).fill(size.button)],
+        [few, ...Array(around + 1).fill(many), ...Array(2 * ellipsis).fill(size.button)],
       ]
   return layouts.map(pages => {
-    const items = [...Array(controls).fill(button), ...pages]
+    const items = [...Array(controls).fill(size.button), ...pages]
     return items.reduce((sum, item) => sum + item, 0) + gap * (items.length - 1)
   })
 }
 
-test('every size has the three steps that hide the edges, the ellipsis and then every page but the current one', () => {
-  for (const size of Object.keys(sizes)) {
-    const own = steps.filter(step => step.size === size).sort((a, b) => b.limit - a.limit)
-    assert.equal(own.length, 3, `${size} has three steps`)
-    assert.deepEqual(own.map(step => step.hidden.length > 0), [true, true, true])
-    assert.equal(own[0].gap, '0')
-    assert.match(own[0].hidden.join(), /__edge/u)
-    assert.match(own[1].hidden.join(), /__ellipsis/u)
-    assert.match(own[2].hidden.join(), /:not\(\[aria-current="page"\]\)/u)
+test('the text of the box that the steps are measured on is the text and the height of a button', async () => {
+  const tokens = await read('../src/styles/tokens.css')
+  for (const [size, font] of Object.entries(fonts)) {
+    const name = size === 'md' ? ':where\\(:root, \\[data-opus-theme\\], \\[data-opus-control-size\\]\\)' : `:where\\(\\[data-opus-control-size="${size}"\\]\\)`
+    const value = new RegExp(`${name} \\{[^}]*--opus-control-size-font: ([^;]+);`, 'u').exec(tokens)?.[1]
+    const token = /^var\(--opus-(.+)\)$/u.exec(value ?? '')?.[1]
+    assert.equal(Number.parseFloat(token === undefined ? value : styleTokens[token].defaultValue), font, `the text of ${size}`)
+  }
+  const box = new Map()
+  style.walkRules('.opus-pagination--default', rule => { for (const node of rule.nodes) if (node.type === 'decl') box.set(node.prop, node.value) })
+  assert.equal(box.get('font-size'), 'var(--opus-control-size-font)')
+  assert.equal(box.get('line-height'), 'var(--opus-control-size-height)')
+})
+
+test('three steps hide the edges, the ellipsis and then every page but the current one', () => {
+  assert.equal(steps.length, 3)
+  assert.equal(steps[0].gap, '0')
+  assert.match(steps[0].hidden.join(), /__edge/u)
+  assert.match(steps[1].hidden.join(), /__ellipsis/u)
+  assert.match(steps[2].hidden.join(), /:not\(\[aria-current="page"\]\)/u)
+  for (const size of Object.values(sizes)) {
+    const limits = steps.map(step => lengthOf(step.limit, size))
+    assert.deepEqual(limits, limits.toSorted((a, b) => b - a))
+  }
+})
+
+test('the box is as wide as the whole strip, so the edge buttons show wherever there is room', () => {
+  for (const [name, size] of Object.entries(sizes)) {
+    for (const siblings of [0, 1, 2, 3]) {
+      const width = lengthOf(fullWidth, size, siblings)
+      const needed = Math.max(...stripWidths(size, Infinity, MOST_DIGITS, siblings))
+      assert.ok(width >= needed && width - needed <= 0.5 * rem, `${name} with ${siblings} siblings is ${width}px wide for ${needed}px`)
+    }
+    assert.ok(lengthOf(fullWidth, size) >= lengthOf(steps[0].limit, size), `${name} shows its edge buttons at its own width`)
   }
 })
 
 test('the strip fits every container width down to the previous, current and next buttons, for every size and number of digits', () => {
-  for (const size of Object.keys(sizes)) {
+  for (const [name, size] of Object.entries(sizes)) {
     for (let digits = 1; digits <= MOST_DIGITS; digits += 1) {
       const floor = Math.max(...stripWidths(size, 0, digits))
-      for (let width = Math.ceil(floor); width <= 45 * rem; width += 1) {
+      for (let width = Math.ceil(floor); width <= 48 * rem; width += 1) {
         const needed = Math.max(...stripWidths(size, width, digits))
-        assert.ok(needed <= width, `${size} with ${digits} digits needs ${needed}px at ${width}px`)
+        assert.ok(needed <= width + 0.01, `${name} with ${digits} digits needs ${needed}px at ${width}px`)
       }
     }
   }
 })
 
-test('a step comes no sooner than the strip it replaces stops fitting, within half a rem of rounding', () => {
-  for (const size of Object.keys(sizes)) {
-    const own = steps.filter(step => step.size === size).sort((a, b) => b.limit - a.limit)
-    for (const step of own) {
+test('a step comes no sooner than the strip it replaces stops fitting', () => {
+  for (const [name, size] of Object.entries(sizes)) {
+    for (const step of steps) {
       // The strip that was shown just above this limit is the widest the previous step keeps.
-      const above = Math.max(...stripWidths(size, step.limit, MOST_DIGITS))
-      const slack = step.limit - above
-      assert.ok(slack >= 0 && slack <= 0.5 * rem, `${size} step at ${step.limit / rem}rem leaves ${slack}px`)
+      const limit = lengthOf(step.limit, size)
+      const slack = limit - Math.max(...stripWidths(size, limit, MOST_DIGITS))
+      assert.ok(slack >= -0.01 && slack <= 0.5 * rem, `${name} step at ${limit / rem}rem leaves ${slack}px`)
     }
   }
 })

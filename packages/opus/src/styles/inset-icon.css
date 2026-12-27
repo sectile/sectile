@@ -47,7 +47,11 @@
   block-size: var(--opus-icon-size, var(--opus-control-size-icon, 1rem));
 }
 
-:where(.opus-checkbox__marks, [data-scope="window-splitter"][data-part="handle"]) {
+:where(.opus-checkbox__marks) {
+  --opus-icon-size: calc(var(--opus-choice-box-size) - 0.375rem);
+}
+
+:where([data-scope="window-splitter"][data-part="handle"]) {
   --opus-icon-size: 0.875rem;
 }
 
@@ -55,7 +59,7 @@
   --opus-icon-size: var(--opus-control-size-icon);
 }
 
-:where(.opus-select-item__leading, [data-scope="toast"][data-part="close"]) {
+:where([data-scope="toast"][data-part="close"]) {
   --opus-icon-size: 1rem;
 }
 
@@ -63,7 +67,7 @@
   --opus-icon-size: 1.5rem;
 }
 
-:where(.opus-reorder-blocked, .opus-rating__item, [data-scope="toast"][data-part="root"]) {
+:where(.opus-reorder-blocked, [data-scope="toast"][data-part="root"]) {
   --opus-icon-size: 1.125rem;
 }
 
@@ -86,7 +90,7 @@
 }
 
 .opus-opening-trigger:has(.opus-inset-icon) {
-  --opus-icon-frame-size: calc(var(--opus-control-size-height, var(--opus-control-height-sm)) -
+  --opus-icon-frame-size: calc(var(--opus-control-size-height) -
     2 * (var(--opus-frame-padding) + var(--opus-opening-trigger-border, var(--opus-frame-border-width))));
 
   padding-block: var(--opus-frame-padding);
@@ -104,7 +108,7 @@
 }
 
 :where(.opus-popup-trigger, .opus-tree-select-field, .opus-clearable-control--trigger) {
-  --opus-icon-frame-glyph: var(--opus-control-size-icon, 1.125rem);
+  --opus-icon-frame-glyph: var(--opus-control-size-icon);
   --opus-field-end-inset: var(--opus-inset-distance);
   --opus-field-icon-gap: var(--opus-frame-padding);
   --opus-field-secondary-icon-inset: calc(var(--opus-field-end-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));

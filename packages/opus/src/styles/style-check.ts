@@ -33,6 +33,12 @@ const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(' ').filter
 const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|font|letter-spacing|line-height|opacity|outline|stroke|text-decoration)(?:-|$)/
 const appearanceVariable = /^--opus-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/
 
+/** What tokens.css states for every control. An icon also stands outside a control, where it has a size of its own. */
+const controlSizeProperty = /^--opus-control-size-(?:height|font|radius|padding-(?:block|inline))$/
+const controlHeights = new Map<string, string>(Object.values(styleTokens)
+  .filter(token => token.variable.startsWith('--opus-control-height-')).map(token => [token.defaultValue, token.variable]))
+const heightProperty = /^(?:--opus-[\w-]*(?:height|size)|min-(?:block|inline)-size)$/
+
 /** What the base rule in interaction.css fades, so a component declares none of it again. */
 const feedbackProperties = new Set(['background-color', 'color', 'border-color', 'box-shadow'])
 
@@ -220,6 +226,17 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         const group = groupOf(prop)
         const parsedValue = parseValue(value)
         const singleValue = parsedValue.nodes.filter(node => node.type !== 'space' && node.type !== 'comment').length === 1
+        // A height written out, or a second value for the size of a control, stays behind when the scale changes.
+        if (options.library && !appearanceClasses) {
+          parsedValue.walk((node) => {
+            const height = node.type === 'word' && heightProperty.test(prop) ? controlHeights.get(node.value.toLowerCase()) : undefined
+            if (height) at('control-size', `${node.value} is the height of a control. Take it from var(${height}), or from var(--opus-control-size-height) inside a control.`)
+            if (node.type === 'function' && node.value.toLowerCase() === 'var' && controlSizeProperty.test(node.nodes[0]?.value ?? '')
+              && node.nodes.some(term => term.type === 'div' && term.value === ',')) {
+              at('control-size', `${node.nodes[0]!.value} has a value everywhere, which tokens.css states. A fallback here is a second default.`)
+            }
+          })
+        }
         let usesPublicToken = false
         parsedValue.walk((node, index, siblings) => {
           if (node.type !== 'function') return

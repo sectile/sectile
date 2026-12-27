@@ -97,6 +97,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-sm);
   min-inline-size: 0;
+  font-family: var(--opus-font-sans);
 }
 
 .opus-radio-group__label {
@@ -124,21 +125,22 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 .opus-radio-group__ring {
   --opus-radio-ring-color: var(--opus-color-border-strong);
   --opus-radio-dot-color: var(--opus-color-accent);
+  --opus-choice-box-size: calc(var(--opus-control-size-icon) + 0.125rem);
 
   display: grid;
   place-items: center;
   flex: none;
   box-sizing: border-box;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: var(--opus-choice-box-size);
+  block-size: var(--opus-choice-box-size);
   border: var(--opus-frame-border-width) solid var(--opus-radio-ring-color);
   border-radius: 50%;
   background-color: var(--opus-color-surface);
 }
 
 .opus-radio-group__dot {
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
+  inline-size: calc(var(--opus-choice-box-size) / 2);
+  block-size: calc(var(--opus-choice-box-size) / 2);
   border-radius: 50%;
   background-color: var(--opus-radio-dot-color);
 }

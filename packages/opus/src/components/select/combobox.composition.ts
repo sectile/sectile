@@ -140,7 +140,7 @@ export const ComboboxComposition = defineComponent({
             slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md' }))
               : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
             // An inline list is part of the content around it.
-            h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, props.size ? sizeAttrs : null, () => [
+            h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, sizeAttrs, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
                   const icon = icons.value.get(id)

@@ -89,7 +89,7 @@ function inputBindings(attrs: Record<string, unknown>) {
       <PasswordFieldInput v-bind="inputBindings($attrs)" class="opus-input__control" />
       <template v-if="revealable" #trailing>
         <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label ?? fieldLabel())">
-          <UIIconButton layout="field-action" variant="ghost" size="sm" :icon="shown ? ShowIcon : HideIcon"
+          <UIIconButton layout="field-action" variant="ghost" :size="size" :icon="shown ? ShowIcon : HideIcon"
             :label="messages.showPassword(label ?? fieldLabel())" />
         </PasswordFieldToggle>
       </template>

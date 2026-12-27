@@ -25,7 +25,7 @@ const menuSize = useMenuSize()
 
 <template>
   <MenuButtonTrigger
-    v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size: size ?? menuSize() ?? 'md', appearance: variant }).root, { 'aria-busy': loading || undefined })), ...(as === undefined ? {} : { as }) }"
+    v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size: size ?? menuSize(), appearance: variant }).root, { 'aria-busy': loading || undefined })), ...(as === undefined ? {} : { as }) }"
     v-slot="state"
     :as-child="asChild"
   >

@@ -103,7 +103,7 @@ export const CascadeSelectComposition = defineComponent({
       const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions['columnLabels']
       const labelFor = (attrs['textValue'] ?? attrs['text-value'] ?? idText) as typeof idText
       const nodes = attrs['nodes'] as CascadeOptions['nodes']
-      const sizeAttrs = props.size && controlRecipe({ size: props.size }).root
+      const sizeAttrs = controlRecipe({ size: props.size }).root
 
       if (props.inline) {
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =

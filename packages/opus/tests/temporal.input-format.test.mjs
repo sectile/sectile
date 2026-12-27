@@ -172,7 +172,7 @@ test('temporal fields bind the same frame, editor and picker action roles', asyn
   ]
   for (const [component, props, editors] of fields) {
     const html = await renderToString(createSSRApp({ render: () => h(component, { ...props, picker: true, size: 'sm' }) }))
-    assert.match(html, /<[^>]+data-opus-field-layout="temporal"[^>]+data-opus-control-size="sm"[^>]+data-opus-style-role="field"[^>]+data-opus-style-slot="root"/)
+    assert.match(html, /<[^>]+(?=[^>]*data-opus-field-layout="temporal")(?=[^>]*data-opus-control-size="sm")(?=[^>]*data-opus-style-role="field")[^>]+data-opus-style-slot="root"/)
     assert.equal((html.match(/<input[^>]+data-opus-style-role="field"[^>]+data-opus-style-slot="editor"/g) ?? []).length, editors)
     assert.match(html, /<button[^>]+data-opus-button-layout="field-action"[^>]+data-opus-style-role="button"[^>]+data-part="trigger"/)
   }

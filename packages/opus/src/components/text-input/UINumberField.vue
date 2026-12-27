@@ -74,7 +74,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 <template>
   <span
     class="opus-number-control"
-    v-bind="{ ...state.attrs.value, ...(size && controlRecipe({ size }).root) }"
+    v-bind="{ ...state.attrs.value, ...controlRecipe({ size }).root }"
     :class="$attrs.class"
     :style="$attrs.style"
     :data-pointer-focus="pointerFocus || undefined"

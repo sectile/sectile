@@ -7,7 +7,7 @@ import { isCompositionKey } from '../../utils/composition-key'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIButton from '../button/UIButton.vue'
 import { useControlValue } from '../shared/control-model'
-import type { ControlSize } from '../shared/control.style'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { useShortcuts } from '../headless/keyboard-shortcuts'
 import UISpinner from '../progress/UISpinner.vue'
@@ -50,7 +50,7 @@ const props = withDefaults(defineProps<{
   shortcut?: never
   shortcutTarget?: never
 })>(), {
-  active: true, size: 'lg', clearable: true,
+  active: true, size: 'md', clearable: true,
   open: undefined, closeOnEscape: true, closeOnInteractOutside: true, shortcut: 'Mod+K',
 })
 const query = defineModel<string>({ default: '' })
@@ -190,7 +190,7 @@ function retrySearch(retry?: () => unknown) {
     :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit === true"
     @update:open="setOpen" @open-change-request="emit('openChangeRequest', $event)" @after-close="emit('afterClose')">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
-    <div ref="palette" v-bind="$attrs" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }" :data-size="size">
+    <div ref="palette" v-bind="{ ...$attrs, ...controlRecipe({ size }).root }" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }">
       <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="SearchIcon" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
@@ -246,8 +246,6 @@ function retrySearch(retry?: () => unknown) {
 
 <style scoped>
 .opus-command-palette {
-  --opus-command-palette-icon-size: 1.25rem;
-  --opus-command-palette-row-height: var(--opus-control-height-md);
   --opus-command-palette-label-height: 2rem;
 
   display: grid;
@@ -255,6 +253,7 @@ function retrySearch(retry?: () => unknown) {
   gap: var(--opus-command-palette-gap, var(--opus-space-md));
   inline-size: min(100%, var(--opus-command-palette-width, 44rem));
   min-inline-size: 0;
+  padding: 0;
 }
 
 .opus-command-palette--dialog {
@@ -263,14 +262,8 @@ function retrySearch(retry?: () => unknown) {
   min-block-size: 0;
 }
 
-.opus-command-palette:is([data-size="xs"], [data-size="sm"]) {
-  --opus-command-palette-icon-size: 1rem;
-  --opus-command-palette-row-height: var(--opus-control-height-sm);
-}
-
 .opus-command-palette__input {
   --opus-control-size-padding-inline: var(--opus-command-palette-padding-inline, var(--opus-space-md));
-  --opus-control-size-icon: var(--opus-command-palette-icon-size);
 
   box-sizing: border-box;
   inline-size: 100%;
@@ -329,11 +322,13 @@ function retrySearch(retry?: () => unknown) {
   align-items: center;
   gap: var(--opus-space-sm);
   box-sizing: border-box;
-  min-block-size: var(--opus-command-palette-row-height);
-  padding: var(--opus-space-sm) var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  min-block-size: var(--opus-control-size-height);
+  /* One line of text fits the height of the row at every size; more lines keep the padding. */
+  padding: min(var(--opus-space-sm), var(--opus-control-size-padding-block)) var(--opus-command-palette-padding-inline, var(--opus-space-md));
   border: var(--opus-frame-border-width) solid transparent;
   border-radius: var(--opus-control-radius);
   color: var(--opus-color-text);
+  font-size: var(--opus-control-size-font);
   cursor: pointer;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -343,7 +338,7 @@ function retrySearch(retry?: () => unknown) {
 :slotted(.opus-command-palette__option[aria-selected="true"]) { background: var(--opus-color-selected); }
 
 .opus-command-palette__icon {
-  --opus-icon-size: var(--opus-command-palette-icon-size);
+  --opus-icon-size: var(--opus-control-size-icon);
 
   color: var(--opus-color-accent);
 }
@@ -365,6 +360,10 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette__status {
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-body-sm);
+}
+
+.opus-command-palette__item-description {
+  font-size: max(var(--opus-font-size-caption), 0.875em);
 }
 
 .opus-command-palette__status {

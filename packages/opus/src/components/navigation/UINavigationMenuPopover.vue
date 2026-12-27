@@ -8,6 +8,7 @@ import { UIAnchor } from './anchor'
 import { popoverDelays } from '../overlay/overlay-hover-delays'
 import { PopoverPanel } from '../overlay/popover-panel'
 import { usePanelFocus } from '../overlay/shared-overlay'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { defineRecipe } from '../shared/recipe-variants'
@@ -27,6 +28,7 @@ const props = defineProps<{
   items: readonly NavigationMenuEntry[]
   label: string
   current?: string | undefined
+  size?: ControlSize | undefined
   disabledItems?: readonly string[]
   disabled?: boolean
   unmountOnExit?: boolean
@@ -124,7 +126,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     when-anchor-hidden="close"
     v-bind="popoverHandlers"
   >
-    <nav ref="rail" class="opus-navigation-rail" :aria-label="label">
+    <nav ref="rail" class="opus-navigation-rail" v-bind="controlRecipe({ size }).root" :aria-label="label">
       <ul class="opus-navigation-rail__items opus-scrollbar">
         <li v-for="entry in items" :key="entry.id">
           <button
@@ -158,7 +160,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     <PopoverPortal>
       <PopoverPanel
         ref="panel"
-        v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
+        v-bind="{ ...navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root, ...controlRecipe({ size }).root }"
         tabindex="-1"
       >
         <div :id="panelID" class="opus-navigation-popover__groups">

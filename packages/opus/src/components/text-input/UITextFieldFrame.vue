@@ -74,10 +74,6 @@ function focusFromFrame(event: MouseEvent) {
   align-items: flex-start;
 }
 
-.opus-input--with-slots:is([data-size="xs"], [data-size="sm"]) {
-  padding-inline: var(--opus-space-sm);
-}
-
 .opus-input--with-slots:has(> .opus-input__slot--leading > :is(button, .opus-button)) {
   padding-inline-start: var(--opus-frame-padding);
 }

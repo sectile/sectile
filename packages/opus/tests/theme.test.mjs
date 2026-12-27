@@ -65,8 +65,10 @@ test('control heights are one scale of five sizes, each themable and each with i
   assert.deepEqual(heights.map(token => token.path), sizes.map(size => `control.height.${size}`))
   const rem = value => Number.parseFloat(value)
   for (let index = 1; index < heights.length; index++) {
-    assert.ok(rem(heights[index].defaultValue) > rem(heights[index - 1].defaultValue), `${sizes[index]} is taller than ${sizes[index - 1]}`)
+    assert.equal(rem(heights[index].defaultValue) - rem(heights[index - 1].defaultValue), 0.5, `${sizes[index]} is one step taller than ${sizes[index - 1]}`)
   }
+  // The least target of WCAG 2.5.5 is 44 CSS px, so the size that a control has without one meets it.
+  assert.equal(rem(heights[2].defaultValue) * 16, 44)
   const theme = defineTheme({ tokens: { control: { height: { xs: '1.5rem', xl: '4.5rem' } } } })
   assert.deepEqual(theme.tokens.control.height, { xs: '1.5rem', xl: '4.5rem' })
   assert.throws(() => defineTheme({ tokens: { control: { heightSmall: '2rem' } } }), /not configurable/)

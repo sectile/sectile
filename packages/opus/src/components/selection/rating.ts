@@ -38,7 +38,7 @@ export const UIRating = defineComponent({
       return h(RadioGroupRoot, {
         ...rootAttrs,
         disabledItems: disabledByOption.value,
-        ...(props.size && controlRecipe({ size: props.size }).root),
+        ...controlRecipe({ size: props.size }).root,
         class: [rootAttrs.class, 'opus-rating'],
         asChild: false,
         items: values.value,

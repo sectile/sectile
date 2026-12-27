@@ -93,7 +93,8 @@ export function withTemporalEditingFormat<T extends Component>(part: T): WithCon
     setup(props, { attrs, slots, expose }) {
       provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
       const root = forwardRequestClose(expose)
-      return () => h(part, { ...attrs, ref: root, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots)
+      // A field that draws this part as its frame passes the size with the rest of the frame.
+      return () => h(part, { ...controlRecipe({ size: props.size }).root, ...attrs, ref: root, format: props.format }, slots)
     },
   }) as unknown as WithControlSize<T>
 }

@@ -1,5 +1,6 @@
 .opus-clear-button.opus-button {
   --opus-control-size-height: var(--opus-clear-size, 2rem);
+  --opus-control-size-icon: var(--opus-inset-icon-size, 1rem);
   --opus-control-size-padding-block: 0;
   --opus-button-icon-radius: var(--opus-clear-radius, var(--opus-radius-sm));
 
@@ -84,9 +85,9 @@
   padding: 0;
 
   > input[data-part="input"] {
-    flex: 0 1 var(--opus-control-size-height, var(--opus-control-height-md));
+    flex: 0 1 var(--opus-control-size-height);
     min-inline-size: 0;
-    min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+    min-block-size: var(--opus-control-size-height);
     aspect-ratio: 1;
   }
 }

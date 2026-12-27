@@ -26,7 +26,7 @@ useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, 
 
 <template>
   <Backdrop v-if="sheet" />
-  <SelectContent v-bind="{ ...selectContentRecipe({ width }).root, ...(size && controlRecipe({ size }).root) }" data-opus-overlay-positioner>
+  <SelectContent v-bind="{ ...selectContentRecipe({ width }).root, ...controlRecipe({ size }).root }" data-opus-overlay-positioner>
     <SheetBar v-if="sheet" />
     <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="opus-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">

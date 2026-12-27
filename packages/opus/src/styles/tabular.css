@@ -9,7 +9,7 @@
     --opus-tabular-cell-height: var(--opus-control-height-md);
     --opus-tabular-cell-padding-block: var(--opus-space-sm);
     --opus-tabular-header-height: var(--opus-control-height-sm);
-    --opus-tabular-action-size: 1.75rem;
+    --opus-tabular-action-size: var(--opus-control-height-xs);
     --opus-tabular-line: color-mix(in srgb, var(--opus-color-divider) 65%, var(--opus-color-surface));
     /* Pin edges and the sticky header edge, which must stay readable over scrolled content. */
     --opus-tabular-line-strong: var(--opus-color-border);

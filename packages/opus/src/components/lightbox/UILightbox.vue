@@ -850,8 +850,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   }
 
   .opus-lightbox__action {
-    min-inline-size: 2.75rem;
-    min-block-size: 2.75rem;
+    min-inline-size: var(--opus-control-height-md);
+    min-block-size: var(--opus-control-height-md);
   }
 
   .opus-lightbox__figure {

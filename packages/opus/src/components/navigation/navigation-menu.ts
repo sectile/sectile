@@ -8,6 +8,7 @@ import {
   type NavigationMenuRootSlotProps,
 } from '@sectile/vue/navigation-menu'
 import { computed, defineComponent, h, type PropType, type VNode } from 'vue'
+import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { UIMenuSubContent } from '../menu/menu.composition'
@@ -35,7 +36,7 @@ type NavigationMenuPresentation = {
   'onUpdate:open'?: (open: boolean) => void
 }
 type NavigationMenuComponent = new () => Omit<Root, '$props' | '$emit' | '$slots'> & {
-  $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string }
+  $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string; size?: ControlSize }
   $slots: Root['$slots'] & {
     /** Replaces the icon and name of each top-level item. `open` is false for an item without children. */
     label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[]
@@ -48,6 +49,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
   props: {
     items: { type: Array as PropType<NavigationMenuItems>, required: true },
     current: String,
+    size: controlSizeProp,
     presentation: String as PropType<NavigationMenuPresentation['presentation']>,
     unmountOnExit: Boolean,
     disabledItems: Array as PropType<readonly string[]>,
@@ -116,6 +118,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           ...attrs,
           items: menu.value.entries,
           current: props.current,
+          size: props.size,
           unmountOnExit: props.unmountOnExit,
           disabledItems: menu.value.disabledItems,
           label: typeof attrs['label'] === 'string' ? attrs['label'] : messages.value.menu,
@@ -124,6 +127,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
       // Both presentations emit invoke with the entry id, as the Vue navigation menu does.
       const bindings = {
         ...attrs,
+        ...controlRecipe({ size: props.size }).root,
         unmountOnExit: props.unmountOnExit,
         items: menu.value.nodes,
         disabledItems: menu.value.disabledItems,

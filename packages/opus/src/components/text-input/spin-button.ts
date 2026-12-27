@@ -43,7 +43,7 @@ const SpinButtonComposition = defineComponent({
     return () => {
       const root: Component = SpinButtonRoot
       const { id, name, form, required, placeholder, unit, size, layout } = props
-      const bindings = { ...attrs, ...(size ? controlRecipe({ size }).root : {}), ...spinRecipe({ layout }).root }
+      const bindings = { ...attrs, ...controlRecipe({ size }).root, ...spinRecipe({ layout }).root }
       if (hasCustomControlContent(attrs, slots)) {
         return h(root, { ...bindings, id, name, form, required }, slots)
       }

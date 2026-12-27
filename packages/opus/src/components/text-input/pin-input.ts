@@ -78,7 +78,7 @@ const PinInputComposition = defineComponent({
     return () => {
       const bindings = {
         ...attrs,
-        ...(props.size && controlRecipe({ size: props.size }).root),
+        ...controlRecipe({ size: props.size }).root,
         ...stateAttrs.value,
         ...(props.modelValue === undefined ? {} : { modelValue: props.modelValue }),
         length: props.length,

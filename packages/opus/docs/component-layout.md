@@ -51,14 +51,42 @@
   row of the control is as high as `--opus-control-size-height`, including the
   rows of a list drawn in place and both orientations of a group; a horizontal
   Stepper is taller because its label stands under the number. Padding that
-  would exceed the height gives way while the text is one line. A control
-  without a size keeps its own height and text, and Checkbox, RadioGroup and
-  PinInput take the text of the page. `md`, the default of Checkbox and
-  RadioGroup, does too.
+  would exceed the height gives way while the text is one line.
+- There are five sizes and one default. `xs`, `sm`, `md`, `lg` and `xl` are 1.75,
+  2.25, 2.75, 3.25 and 3.75rem high, 8px apart, and every control without a size
+  is `md`, which is the 44px that WCAG 2.5.5 asks of a target. `tokens.css`
+  states what a size sets, and the default once, at the root of the theme. A
+  style therefore reads `--opus-control-size-height`, `-font`, `-radius` and
+  `-padding-*` without a fallback, which would be a second default, and takes a
+  height from `--opus-control-height-*` instead of writing it out.
+  `check:styles` reports both. A component passes its `size` to
+  `controlRecipe({ size })` even where it is undefined. `--opus-control-size-icon`
+  may have a fallback, because an icon also stands outside a control.
+- Every exported control with a `size` has an entry in
+  `tests/browser/sized-controls.mjs`, which the browser check measures at each
+  size and without one. `tests/control.size.test.mjs` compares the entries with
+  the published types. `Editable` alone has no default: without a size it is part
+  of the text around it. The `size` of a Sheet is its width, and the `density` of
+  a table is a property of the table that takes its rows from `sm` and `md`. A
+  SpinButton with `layout="field"` is higher than its size, because each of its
+  two stacked buttons is at least 24px high.
+- An input never raises its control. A finger gets a text of at least 16px, and
+  Firefox gives an input no line lower than its font asks for, so the line of a
+  small input can be higher than the inside of its frame. An input that is its
+  own frame has no padding above and below, and one inside a frame takes
+  `margin-block: var(--opus-inset-line-margin)`, which lets the line reach into
+  the padding of the frame. The browser check measures the sizes with a finger
+  too.
+- The text of a control has the font of the theme, which `native-controls.css`
+  states once for every element that states a size. The browser check reports a
+  text that has the font of the page.
+- An action inside a control, such as one that clears it, takes its size from the
+  frame. A small action of a surface, such as the close button of a Dialog,
+  states `sm`.
 - The rows of a menu, a select, a combobox, a tree select and a cascade select
   take the `size` of their control, in a popup, in a submenu and in place. The
   list states the size and its rows inherit `--opus-option-row-height` and
-  `--opus-option-row-font`. A row is 2.75rem high without a size.
+  `--opus-option-row-font`.
 - A popup is as high as `--opus-popup-max-height`, which is the room beside its
   anchor. A menu uses all of it, because a person has to see every command. A
   list of options stops at 18rem and scrolls.

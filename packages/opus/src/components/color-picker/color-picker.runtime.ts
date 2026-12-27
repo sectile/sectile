@@ -19,7 +19,7 @@ export const UIColorPicker = defineComponent({
   setup(props, { attrs, slots }) {
     const messages = useMessages('colorPicker', colorPickerMessages)
     provideFormControlMessages(issue => issue === 'invalid-format' ? messages.value.invalid : '')
-    return () => h(ColorPickerRoot, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root) }, hasCustomControlContent(attrs, slots)
+    return () => h(ColorPickerRoot, { ...attrs, ...controlRecipe({ size: props.size }).root }, hasCustomControlContent(attrs, slots)
       ? slots
       : {
         default: ({ value, format }: ColorPickerRootSlotProps) => {

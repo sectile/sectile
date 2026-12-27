@@ -24,16 +24,25 @@
   }
 }
 
+/*
+ * The size of a control. `md` is the default and is written here alone: at the root, so that every style reads these
+ * properties without a value of its own, and on each control, so that one inside another keeps its own size.
+ * `check:styles` rejects a second default.
+ */
+:where(:root, [data-opus-theme], [data-opus-control-size]) {
+  --opus-control-size-height: var(--opus-control-height-md);
+  --opus-control-size-padding-block: 0.375rem;
+  --opus-control-size-padding-inline: var(--opus-space-lg);
+  --opus-control-size-font: var(--opus-font-size-body);
+  --opus-control-size-radius: var(--opus-radius-lg);
+}
+
+/* Only a control states the size of its icon. An icon outside a control has one of its own. */
 :where([data-opus-control-size],
   input[data-scope="combobox"][data-part="input"],
   input[data-scope="tree-select"][data-part="input"]
 ) {
-  --opus-control-size-height: var(--opus-control-height-md);
-  --opus-control-size-padding-block: 0.375rem;
-  --opus-control-size-padding-inline: 1.125rem;
-  --opus-control-size-font: var(--opus-font-size-body);
   --opus-control-size-icon: 1.125rem;
-  --opus-control-size-radius: var(--opus-radius-lg);
 
   padding: var(--opus-control-size-padding-block) var(--opus-control-size-padding-inline);
 }
@@ -84,7 +93,8 @@
 @property --opus-own-frame-border-width { syntax: "*"; inherits: false; }
 @property --opus-own-frame-radius { syntax: "*"; inherits: false; }
 
-/* Resolve on each frame so its children inherit the geometry of their immediate parent. */
+/* Resolve on each frame so its children inherit the geometry of their immediate parent. A button in the frame states a
+   size of its own, so what it takes from the frame has a name of its own too. */
 :where(.opus-inset-frame, .opus-clearable-control, .opus-tree-select-field, .opus-popup-trigger,
   .opus-tags-input__chip, .opus-number-control, .opus-quantity-control, .opus-color-sample,
   [data-scope="editable"][data-part="area"],
@@ -98,8 +108,14 @@
   :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]
 ) {
   --opus-inset-distance: calc(var(--opus-own-frame-padding, var(--opus-frame-padding)) + var(--opus-own-frame-border-width, var(--opus-frame-border-width)));
-  --opus-inset-size: calc(var(--opus-control-size-height, var(--opus-control-height-md)) - 2 * var(--opus-inset-distance));
-  --opus-inset-radius: max(0px, calc(var(--opus-own-frame-radius, var(--opus-control-size-radius, var(--opus-radius-lg))) - var(--opus-inset-distance)));
+  --opus-inset-icon-size: var(--opus-control-size-icon);
+  --opus-inset-size: calc(var(--opus-control-size-height) - 2 * var(--opus-inset-distance));
+
+  /* `em` is the text of the input that takes this margin. A finger gets a text of at least 16px, and Firefox gives an
+     input no line lower than its font asks for, which `lh` does not tell. A line that may be higher than the inside
+     reaches into the padding, so it neither raises the frame nor is cut. */
+  --opus-inset-line-margin: min(0px, (var(--opus-inset-size) - 1.6em) / 2);
+  --opus-inset-radius: max(0px, calc(var(--opus-own-frame-radius, var(--opus-control-size-radius)) - var(--opus-inset-distance)));
 }
 
 /* A theme sets its tokens inline on the scope, so only an important declaration keeps the user's preference. */

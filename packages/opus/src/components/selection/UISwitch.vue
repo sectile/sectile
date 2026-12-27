@@ -70,11 +70,6 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 </template>
 
 <style scoped>
-.opus-switch[data-opus-control-size] {
-  border-radius: var(--opus-control-size-radius);
-  font-size: var(--opus-control-size-font);
-}
-
 .opus-switch[data-variant="card"][aria-checked="true"] {
   border-color: var(--opus-color-divider);
 }

@@ -82,6 +82,20 @@ test('only a theme sets a theme token, and a frame states its own geometry besid
   assert.equal(checkStyleSource('[data-opus-theme] { --opus-frame-padding: 8px; }', 'theme.css', { library: true }).length, 0)
 })
 
+test('the size of a control has one default and its heights one scale', () => {
+  const issues = checkStyleSource(`.a { min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm)); }
+  .b { font: 500 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans); }
+  .c { min-block-size: 2.75rem; }
+  .d { --opus-row-height: calc(2.25rem + 2px); }
+  .e { min-block-size: var(--opus-row-height, 2.75rem); }
+  .f { min-block-size: var(--opus-control-size-height); padding-inline: var(--opus-control-size-padding-inline); }
+  .g { inline-size: var(--opus-control-size-icon, 1rem); }
+  .h { block-size: 1.75rem; min-inline-size: 3rem; }`, 'size.css', { library: true })
+  // An icon stands outside a control too, and a mark that is no control may happen to be as high as one.
+  assert.deepEqual(issues.filter(issue => issue.rule === 'control-size').map(({ line }) => line), [1, 2, 3, 4, 5])
+  assert.equal(checkStyleSource('.a { min-block-size: 2.75rem; }', 'app.css').length, 0)
+})
+
 test('a preferred width is written so that a grid track can shrink the element', () => {
   const issues = checkStyleSource(`.a { inline-size: 22rem; max-inline-size: 100%; }
   .b { inline-size: var(--opus-calendar-width, 20rem); max-inline-size: 100%; }

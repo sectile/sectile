@@ -18,15 +18,20 @@
   --opus-field-outline: none;
 
   box-sizing: border-box;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-md));
+  min-block-size: var(--opus-control-size-height);
   color: var(--opus-color-text);
-  font: 500 var(--opus-control-size-font, var(--opus-font-size-body))/1.35 var(--opus-font-sans);
+  font: 500 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+
+  /* An input centres its one line in its height, so a padding above and below could only raise it. */
+  &:where(input) {
+    padding-block: 0;
+  }
 
   /* A range row paints its first grid row so slotted output sits outside the field. */
   &:not(:where(.opus-temporal-field--with-output:has(> output))),
   &:where(.opus-temporal-field--with-output:has(> output))::before {
     border: var(--opus-frame-border-width) solid var(--opus-field-border);
-    border-radius: var(--opus-control-size-radius, var(--opus-control-radius));
+    border-radius: var(--opus-control-size-radius);
     background: var(--opus-field-surface);
     box-shadow: var(--opus-field-shadow);
     outline: var(--opus-field-outline);
@@ -107,6 +112,7 @@
 
   &:where(input) {
     min-block-size: var(--opus-field-inner-height, 0);
+    margin-block: var(--opus-inset-line-margin, 0);
   }
 
   /* A percentage lets a native text control shrink below its own preferred width, which its frame still takes. */
@@ -136,7 +142,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   > input.opus-temporal-input { inline-size: 100%; }
 
   &:has(> .opus-clear-button--hidden) > input.opus-temporal-input {
-    padding-inline-end: var(--opus-control-size-padding-inline, var(--opus-control-padding-inline));
+    padding-inline-end: var(--opus-control-size-padding-inline);
   }
 }
 
@@ -164,7 +170,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
 :where(input:is([data-scope="number-field"], [data-scope="quantity-field"], [data-scope="spin-button"])[data-part="input"]) {
   inline-size: min(100%, 14rem);
-  padding-inline: var(--opus-control-size-padding-inline, var(--opus-control-padding-inline));
+  padding-inline: var(--opus-control-size-padding-inline);
   font-variant-numeric: tabular-nums;
 
   &::placeholder {
@@ -178,8 +184,8 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   .opus-number-control,
   .opus-quantity-control
 ) {
-  --opus-number-extent: var(--opus-control-size-height, var(--opus-control-height-md));
-  --opus-number-inset: var(--opus-control-size-padding-inline, 1.125rem);
+  --opus-number-extent: var(--opus-control-size-height);
+  --opus-number-inset: var(--opus-control-size-padding-inline);
 
   box-sizing: border-box;
   display: inline-flex;
@@ -189,10 +195,10 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   min-block-size: var(--opus-number-extent);
   padding: 0;
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-control-size-radius, var(--opus-radius-lg));
+  border-radius: var(--opus-control-size-radius);
   background: var(--opus-color-surface);
   color: var(--opus-color-text);
-  font: 500 var(--opus-control-size-font, var(--opus-font-size-body))/1.35 var(--opus-font-sans);
+  font: 500 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   &:has(:focus-visible) {
     border-color: var(--opus-color-focus);
@@ -304,6 +310,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   }
 
   :where(input) {
+    margin-block: var(--opus-inset-line-margin);
     text-align: center;
   }
 
@@ -385,7 +392,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   flex: none;
   padding-inline: var(--opus-space-sm) var(--opus-number-inset);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
   white-space: nowrap;
 }
 
@@ -446,6 +452,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   }
 
   :is(input, textarea).opus-field-control.opus-field-control {
-    font-size: max(16px, var(--opus-control-size-font, 1em));
+    font-size: max(16px, var(--opus-control-size-font));
   }
 }

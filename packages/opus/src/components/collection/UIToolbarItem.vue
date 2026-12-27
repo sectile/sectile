@@ -25,7 +25,7 @@ const action = useCollectionActionItem(() => props.value, () => actionElement(el
     ref="element"
     v-bind="{
       ...$attrs,
-      ...(!props.asChild && props.size && controlRecipe({ size: props.size }).root),
+      ...(!props.asChild && controlRecipe({ size: props.size }).root),
       ...(props.as !== undefined ? { as: props.as } : {}),
       ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
       ...(props.pressed !== undefined ? { pressed: props.pressed } : {}),

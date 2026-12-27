@@ -111,7 +111,7 @@ function unitSymbol(unit: string) {
     @commit="emit('commit', $event)"
   >
     <slot v-bind="state">
-      <div v-if="!asChild" class="opus-quantity-control" v-bind="size && controlRecipe({ size }).root">
+      <div v-if="!asChild" class="opus-quantity-control" v-bind="controlRecipe({ size }).root">
         <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder })" />
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions(state.displayUnit).length > 1"

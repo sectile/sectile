@@ -358,7 +358,7 @@
     }
 
     .opus-time-picker-column {
-      --opus-time-picker-option-block-size: 2.75rem;
+      --opus-time-picker-option-block-size: var(--opus-control-height-md);
 
       flex: 1 1 0;
 

@@ -76,7 +76,7 @@ const policies = computed(() => {
 const rootProps = computed(() => {
   const { sourceLabel, targetLabel, iconFor, nodes, sourceID, targetID, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
   return {
-    ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root),
+    ...definedProps(optionalProps), ...controlRecipe({ size }).root,
     nodes, sourceID, targetID, policies: policies.value, required: required.value && editable.value,
   }
 })
@@ -123,13 +123,13 @@ defineExpose({
       <template v-for="side in sides" :key="side">
         <div v-if="side === 'target'" class="opus-transfer__actions" role="group" :aria-label="messages.moveBetweenLists">
           <TransferMove v-for="action in actions" :key="action.from" :from="action.from" as-child>
-            <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
+            <UIButton variant="outline" :size="size" :label="messages[action.message]" :title="messages[action.message]">
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
           </TransferMove>
           <div class="opus-transfer__bulk">
             <TransferMove v-for="action in bulkActions" :key="action.from" :from="action.from" all as-child>
-              <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
+              <UIButton variant="outline" :size="size" :label="messages[action.message]" :title="messages[action.message]">
                 <template #leading><component :is="action.icon" /></template>
               </UIButton>
             </TransferMove>
@@ -194,14 +194,14 @@ defineExpose({
 .opus-transfer__title {
   padding: var(--opus-space-sm);
   border-block-end: 1px solid var(--opus-color-divider);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-control-size-font);
   overflow-wrap: anywhere;
 }
 
 .opus-transfer__list {
   flex: 1;
-  min-block-size: calc(5 * var(--opus-control-size-height, var(--opus-control-height-sm)));
-  max-block-size: calc(7 * var(--opus-control-size-height, var(--opus-control-height-sm)));
+  min-block-size: calc(5 * var(--opus-control-size-height));
+  max-block-size: calc(7 * var(--opus-control-size-height));
   overflow: auto;
   border-radius: max(0px, calc(var(--opus-transfer-pane-radius) - var(--opus-transfer-pane-padding) - 1px));
 }
@@ -213,16 +213,16 @@ defineExpose({
 
 .opus-transfer__item {
   box-sizing: border-box;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-control-size-height);
   padding: var(--opus-space-sm);
   border-radius: inherit;
-  font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
+  font-size: var(--opus-control-size-font);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
   /* One line of text fits the height of the row; more lines keep the padding. */
   @supports (block-size: 1lh) {
-    padding-block: clamp(0px, (var(--opus-control-size-height, var(--opus-control-height-sm)) - 1lh) / 2, var(--opus-space-sm));
+    padding-block: clamp(0px, (var(--opus-control-size-height) - 1lh) / 2, var(--opus-space-sm));
   }
 }
 

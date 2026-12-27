@@ -101,7 +101,7 @@
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"] {
-  --opus-slider-track-size: var(--opus-control-size-height, var(--opus-control-height-md));
+  --opus-slider-track-size: var(--opus-control-size-height);
   --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
   display: grid;
   align-content: center;
@@ -140,7 +140,7 @@
   position: relative;
   block-size: var(--opus-slider-track-size);
   margin-inline: var(--opus-slider-edge);
-  border-radius: var(--opus-control-size-radius, var(--opus-radius-lg));
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
 
   &::before {

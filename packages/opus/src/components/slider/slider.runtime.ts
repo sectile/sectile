@@ -15,7 +15,7 @@ export const UISlider = defineComponent({
     const readDirection = useReadingDirection(props, attrs)
     return () => {
       const direction = readDirection()
-      const bindings = { ...attrs, ...(props.size ? controlRecipe({ size: props.size }).root : {}), direction, dir: direction }
+      const bindings = { ...attrs, ...controlRecipe({ size: props.size }).root, direction, dir: direction }
       return h(SliderRoot, bindings, hasCustomControlContent(attrs, slots) ? slots : {
         default: () => h(SliderTrack, null, () => [h(SliderRange), h(SliderThumb)]),
       })

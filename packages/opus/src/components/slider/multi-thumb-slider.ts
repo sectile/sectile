@@ -31,7 +31,7 @@ const MultiThumbSliderComposition = defineComponent({
       const direction = readDirection()
       return h(MultiThumbSliderRoot, {
         ...attrs,
-        ...(props.size && controlRecipe({ size: props.size }).root),
+        ...controlRecipe({ size: props.size }).root,
         direction,
         dir: direction,
         thumbs: props.thumbs,

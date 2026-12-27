@@ -13,6 +13,11 @@
     letter-spacing: inherit;
   }
 
+  /* The text of every control has the font of the theme, so a page with a font of its own does not mix the two. */
+  :where([data-opus-control-size]) {
+    font-family: var(--opus-font-sans);
+  }
+
   :where(button, input[type="search"]):where(
     [data-opus-style-role], [data-opus-control-size], [data-scope][data-part],
     .opus-input__control

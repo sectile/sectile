@@ -283,7 +283,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="status-bar"] {
-  --opus-control-size-height: 1.75rem;
+  --opus-control-size-height: var(--opus-control-height-xs);
   --opus-control-size-padding-block: 0.125rem;
   --opus-control-size-radius: var(--opus-radius-sm);
   --opus-control-size-font: var(--opus-font-size-metadata);

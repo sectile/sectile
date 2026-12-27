@@ -2,18 +2,18 @@
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
   AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
-  Pagination, PinInput, Popover, QuantityField, Rating, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TextField,
-  TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
+  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TextField,
+  TimeRangeField, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
 import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowRef } from 'vue'
+import { sized, withoutDefault } from './sized-controls.mjs'
 
 const label = 'Label'
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
 const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: 'a' }]
-const lists = { sourceID: 'l', targetID: 'r', sourceLabel: 'Left', targetLabel: 'Right', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
 const metres = { label, unit: 'metre', unitSystem: 'metric', modelValue: { value: '1', unit: 'metre' } }
 
 /** Controls that have a width of their own. */
@@ -57,28 +57,6 @@ const containers = {
 
 /** An open popup, which stands outside the measured element. */
 const shown = { defaultOpen: true }
-/** One row of each control with a `size`: how to draw it, and what the row is. */
-const sized = {
-  'cascade-select': [size => h(CascadeSelect, { ...size, inline: true, label, nodes }), '[data-part="item"]'],
-  'cascade-select-popup': [size => h(CascadeSelect, { ...size, ...shown, label, nodes }), '[data-part="item"]'],
-  'checkbox-group': [size => h(CheckboxGroup, { ...size, label, options }), '[data-part="item"]'],
-  'combobox': [size => h(Combobox, { ...size, label, options }), 'input'],
-  'combobox-popup': [size => h(Combobox, { ...size, ...shown, label, options }), '[role="option"]'],
-  'listbox': [size => h(Listbox, { ...size, label, options }), '[data-part="item"]'],
-  'menu': [size => h(Menu, { ...size, label, items: nodes }), '[role="menuitem"]'],
-  'menu-button': [size => h(MenuButton, { ...size, ...shown, label, items: nodes }), '[role="menuitem"]'],
-  'select-popup': [size => h(Select, { ...size, ...shown, label, options }), '[role="option"]'],
-  'tree-select-popup': [size => h(TreeSelect, { ...size, ...shown, label, nodes }), '[role="treeitem"]'],
-  'menubar':[size => h(Menubar, { ...size, label, items: nodes }), '[data-part="root"] > [data-part="item"]'],
-  'pin-input': [size => h(PinInput, { ...size, label, length: 2 }), 'input'],
-  'quantity-field': [size => h(QuantityField, { ...size, ...metres }), '.opus-quantity-control'],
-  'rating': [size => h(Rating, { ...size, label, options }), '.opus-rating__item'],
-  'stepper': [size => h(Stepper, { ...size, label, items: options, orientation: 'vertical' }), '[role="tab"]'],
-  'tabs': [size => h(Tabs, { ...size, label, items: options }), '[role="tab"]'],
-  'toggle-group': [size => h(ToggleGroup, { ...size, label, options }), '[data-part="root"]'],
-  'transfer': [size => h(Transfer, { ...size, ...lists }), '[role="option"]'],
-  'tree-view': [size => h(TreeView, { ...size, label, nodes }), '[role="treeitem"]'],
-}
 
 /** Surfaces whose body scrolls, open, with the content of an application in them. */
 const panel = (component, props) => (body, state) => h(component, { title: label, ...shown, ...props, ...state }, { body })
@@ -183,6 +161,7 @@ window.opusLayout = {
   controls: Object.keys(preferred),
   containers: Object.keys(containers),
   sized: Object.keys(sized),
+  withoutDefault: Object.keys(withoutDefault),
   panels: Object.keys(panels),
   /** How far the body of a panel stands from both sides of the surface, and its width, before and after it scrolls. */
   async insets(name) {
@@ -318,12 +297,27 @@ window.opusLayout = {
     }
     return measured
   },
-  /** The height of one row of a control at a size. */
-  async height(name, size) {
+  /** The height of one row of a control at each size, or without one where the size is null. */
+  async heights(name, sizes) {
+    const [render, row] = sized[name] ?? withoutDefault[name]
+    const measured = []
+    for (const size of sizes) {
+      await mount(() => render(size === null ? {} : { size }), 'inline-size: 700px')
+      // An opening popup is drawn a little smaller, which its layout does not show.
+      measured.push(document.querySelector(row)?.offsetHeight)
+    }
+    return measured
+  },
+  /** The texts of a control that have the font of the page around it. */
+  async pageText(name) {
     const [render, row] = sized[name]
-    await mount(() => render({ size }), 'inline-size: 700px')
-    // An opening popup is drawn a little smaller, which its layout does not show.
-    return document.querySelector(row).offsetHeight
+    document.body.style.fontFamily = 'page'
+    await mount(() => render({}), 'inline-size: 700px')
+    const control = document.querySelector(row).closest('[data-opus-control-size]')
+    const texts = [control, ...control.querySelectorAll('*')].filter(element => getComputedStyle(element).fontFamily === 'page'
+      && (element.matches('input:not([type="file"]), textarea') ||[...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim() !== '')))
+    document.body.style.fontFamily = ''
+    return texts.map(element => `${element.localName} ${element.textContent}`)
   },
   /** Every header and body cell of a table with groups and pinned columns, at both ends of its scroll. */
   async columns(kind, change, direction) {

@@ -254,7 +254,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             // The lifted copy of a reordered tab shows what the tab shows.
             const tabContent = slots.tab ? { content: ({ item }: { item: TabbedItem }) => slots.tab?.(tabState(item)) } : {}
             const tabEnd = (item: TabbedItem) => slots['tab-end']?.(tabState(item))
-            const listProps = { label, ...(props.size && controlRecipe({ size: props.size }).root) }
+            const listProps = { label, ...controlRecipe({ size: props.size }).root }
             // A tab with content beside it, or one that can move, sits in an item that holds both.
             const itemized = barred && (props.reorderable || !!slots['tab-end'])
             const tabList = () => barred && props.reorderable
@@ -287,8 +287,8 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h('p', item.description),
               parts.actions && h('div', { class: 'opus-stepper__actions' }, [
-                h(StepperAction, { direction: -1, size: props.size ?? 'sm', variant: 'ghost' }, () => messages.value.previousStep),
-                h(StepperAction, { direction: 1, size: props.size ?? 'sm' }, {
+                h(StepperAction, { direction: -1, size: props.size, variant: 'ghost' }, () => messages.value.previousStep),
+                h(StepperAction, { direction: 1, size: props.size }, {
                   default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? messages.value.nextStep,
                 }),
               ]),

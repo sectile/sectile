@@ -86,9 +86,9 @@ defineExpose<{
       <output aria-live="polite">{{ messages.queueCompleted(completed, items.length) }}</output>
       <span v-if="error" role="alert">{{ messages.queueError }}</span>
       <template v-if="!readonly || disabled">
-        <UIButton v-if="busy" :size="size ?? 'sm'" variant="outline" :disabled="disabled || !ready" :action="cancelAction">{{ messages.queueCancel }}</UIButton>
-        <UIButton v-else-if="allComplete" :size="size ?? 'sm'" variant="outline" :disabled="!canStart" @click="reset()">{{ messages.queueReset }}</UIButton>
-        <UIButton v-else :size="size ?? 'sm'" :disabled="!canStart || !items.length" :action="startAction">{{ messages.queueStart }}</UIButton>
+        <UIButton v-if="busy" :size="size" variant="outline" :disabled="disabled || !ready" :action="cancelAction">{{ messages.queueCancel }}</UIButton>
+        <UIButton v-else-if="allComplete" :size="size" variant="outline" :disabled="!canStart" @click="reset()">{{ messages.queueReset }}</UIButton>
+        <UIButton v-else :size="size" :disabled="!canStart || !items.length" :action="startAction">{{ messages.queueStart }}</UIButton>
       </template>
     </div>
   </div>
@@ -104,6 +104,7 @@ defineExpose<{
 
 .opus-file-upload-queue {
   inline-size: min(100%, 24rem);
+  font-family: var(--opus-font-sans);
 }
 
 .opus-file-upload-queue__items {

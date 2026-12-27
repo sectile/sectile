@@ -79,7 +79,7 @@
   min-inline-size: min(100%, 22rem);
   padding: calc(2 * var(--opus-space-md));
   border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-control-size-radius, var(--opus-radius-lg));
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
   text-align: center;
 }

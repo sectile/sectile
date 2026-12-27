@@ -85,7 +85,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           isBranch: state.isBranch,
         }) }
         const own = {
-          ...props.size && controlRecipe({ size: props.size }).root, ...props.flush && { 'data-flush': '' },
+          ...controlRecipe({ size: props.size }).root, ...props.flush && { 'data-flush': '' },
           textValue: attrs['textValue'] ?? attrs['text-value'] ?? label, asChild: false,
         }
         if (!renderForm) return h(root as Component, { ...attrs, ...own, ref: handle }, content)

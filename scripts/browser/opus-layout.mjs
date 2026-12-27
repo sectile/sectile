@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
-/** The height of one row of a control, in pixels. */
-const HEIGHTS = { xs: 28, sm: 36, md: 48, lg: 56, xl: 64 }
+/** The height of one row of a control, in pixels. A control without a size is `md`. */
+const HEIGHTS = { xs: 28, sm: 36, md: 44, lg: 52, xl: 60 }
 const GROUPS = { A: ['a1', 'a2'], Z: ['z1', 'z2'] }
 const SIZES = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
 /** The visible columns in reading order after each change of the fixture. */
@@ -19,16 +19,21 @@ export function verifyOpusLayout(browser, aliases) {
   return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
-    const { controls, containers, sized, panels, marks } = await first.evaluate(() => {
-      const { controls, containers, sized, panels, marks } = window.opusLayout
-      return { controls, containers, sized, panels, marks }
+    const { controls, containers, sized, withoutDefault, panels, marks } = await first.evaluate(() => {
+      const { controls, containers, sized, withoutDefault, panels, marks } = window.opusLayout
+      return { controls, containers, sized, withoutDefault, panels, marks }
     })
     await first.close()
     const problems = (await Promise.all([
       measure(browser, url, async page => [
         ...await verifyWidths(page, controls), ...await verifyContainers(page, containers), ...await verifyCalendarWithTime(page),
       ]),
-      measure(browser, url, async page => [...await verifyHeights(page, sized), ...await verifyReopened(page)]),
+      measure(browser, url, async page => [
+        ...await verifyHeights(page, sized, { none: HEIGHTS.md, ...HEIGHTS }), ...await verifyHeights(page, withoutDefault, HEIGHTS), ...await verifyReopened(page),
+        ...await verifyFonts(page, sized),
+      ]),
+      // A finger gets a text of at least 16px, which must not raise the smallest controls. Firefox has no such device here.
+      ...browser.browserType().name() === 'firefox' ? [] : [measure(browser, url, page => verifyHeights(page, sized, HEIGHTS), { hasTouch: true, isMobile: true })],
       measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
@@ -37,8 +42,8 @@ export function verifyOpusLayout(browser, aliases) {
   })
 }
 
-async function openLayout(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+async function openLayout(browser, url, device = {}) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, ...device })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${url}/layout`)
@@ -48,8 +53,8 @@ async function openLayout(browser, url) {
   return page
 }
 
-async function measure(browser, url, run) {
-  const page = await openLayout(browser, url)
+async function measure(browser, url, run, device) {
+  const page = await openLayout(browser, url, device)
   try { return await run(page) }
   finally { await page.close() }
 }
@@ -149,13 +154,23 @@ async function verifyReopened(page) {
   return problems
 }
 
-async function verifyHeights(page, names) {
+async function verifyHeights(page, names, expected) {
+  const problems = []
+  const sizes = Object.keys(expected)
+  for (const name of names) {
+    const heights = await page.evaluate(([control, values]) => window.opusLayout.heights(control, values), [name, sizes.map(size => size === 'none' ? null : size)])
+    sizes.forEach((size, index) => {
+      if (!near(heights[index], expected[size])) problems.push(`${name} at the size ${size} is ${heights[index]}px high, not ${expected[size]}px`)
+    })
+  }
+  return problems
+}
+
+/** The text of a control has the font of the theme, also on a page with a font of its own. */
+async function verifyFonts(page, names) {
   const problems = []
   for (const name of names) {
-    for (const [size, expected] of Object.entries(HEIGHTS)) {
-      const height = await page.evaluate(([control, value]) => window.opusLayout.height(control, value), [name, size])
-      if (!near(height, expected)) problems.push(`${name} at ${size} is ${height}px high, not ${expected}px`)
-    }
+    for (const text of await page.evaluate(control => window.opusLayout.pageText(control), name)) problems.push(`${name} has the font of the page in ${text}`)
   }
   return problems
 }

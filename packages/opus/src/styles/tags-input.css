@@ -2,6 +2,7 @@
   --opus-tag-inset: var(--opus-own-frame-padding, var(--opus-frame-padding));
   --opus-tag-height: var(--opus-inset-size);
   --opus-tag-radius: var(--opus-inset-radius);
+  --opus-tag-font: var(--opus-control-size-font);
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -14,7 +15,6 @@
   /* The smallest field leaves too little height for a tag inside the usual inset. */
   &[data-opus-control-size="xs"] {
     --opus-own-frame-padding: var(--opus-space-2xs);
-    --opus-tag-font: var(--opus-control-size-font);
     --opus-tag-line-height: 1.2;
   }
 }
@@ -90,7 +90,7 @@
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   border-radius: var(--opus-own-frame-radius);
   background: var(--opus-tags-input-chip-background, var(--opus-color-surface-active));
-  font: 600 var(--opus-tag-font, var(--opus-font-size-body-sm))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
+  font: 600 var(--opus-tag-font, var(--opus-control-size-font))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
 }
 
 .opus-tags-input__chip-content {
@@ -123,6 +123,7 @@
   flex: 1 1 8rem;
   min-inline-size: min(8rem, 100%);
   min-block-size: var(--opus-tag-height);
+  margin-block: var(--opus-inset-line-margin);
   padding: 0 var(--opus-space-sm);
   border: 0;
   background: transparent;

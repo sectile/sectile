@@ -79,7 +79,7 @@ function withOptions<Root extends SelectionRoot>(root: Root, renderItem: (option
         // The root's highlight event reaches the author unchanged.
         const bindings: Record<string, unknown> = {
           ...attrs,
-          ...(props.size && controlRecipe({ size: props.size }).root),
+          ...controlRecipe({ size: props.size }).root,
           items,
           asChild: false,
         }

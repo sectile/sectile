@@ -133,7 +133,7 @@ function pick(value: unknown) {
   }
 
   .opus-tabular-editor.opus-tabular-editor--date[data-part="editor"] {
-    padding-inline-end: calc(var(--opus-tabular-action-size, 1.75rem) + var(--opus-space-xs));
+    padding-inline-end: calc(var(--opus-tabular-action-size, var(--opus-control-height-sm)) + var(--opus-space-xs));
   }
 }
 </style>

@@ -19,13 +19,16 @@ const { mark } = choiceRecipe()
 
 <style scoped>
 .opus-checkbox__box {
+  /* As large as the icon of the control and its border, and as in the default size outside a control. */
+  --opus-choice-box-size: calc(var(--opus-control-size-icon, 1.125rem) + 0.125rem);
+
   position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: var(--opus-choice-box-size);
+  block-size: var(--opus-choice-box-size);
   border: 1px solid var(--opus-color-border-strong);
   border-radius: var(--opus-radius-xs);
   background: var(--opus-color-surface);
@@ -68,8 +71,8 @@ const { mark } = choiceRecipe()
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]))::after {
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
+  inline-size: calc(var(--opus-choice-box-size) / 2);
+  block-size: calc(var(--opus-choice-box-size) / 2);
   border-radius: 50%;
   background: var(--opus-color-accent);
   content: "";

@@ -61,13 +61,13 @@ const lists = {
 }
 
 for (const [name, [render, role]] of Object.entries(lists)) {
-  test(`${name}: its rows take the size of the control from the list, and have none without it`, async () => {
+  test(`${name}: its rows take the size of the control from the list, which is md without one`, async () => {
     const given = shallowReactive({})
     const fixture = await mount(() => render(given))
     try {
       // The nearest size above the rows is the one they inherit.
       const inherited = () => document.querySelector(`[role="${role}"]`).closest('[data-opus-control-size]')?.dataset.opusControlSize
-      assert.equal(inherited(), undefined)
+      assert.equal(inherited(), 'md')
       given.size = 'sm'
       await settle()
       assert.equal(inherited(), 'sm')

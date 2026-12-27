@@ -1,34 +1,33 @@
 <script setup lang="ts">
 import { MoreIcon } from '../shared/icons'
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from '@sectile/vue/pagination'
-import { computed } from 'vue'
+import { computed, provide } from 'vue'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
 import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
-import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { defineRecipe } from '../shared/recipe-variants'
 import { navigationMessages } from './navigation.messages'
-import { paginationControlMessages, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from './pagination.parts'
+import { paginationControlMessages, paginationSizeKey, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from './pagination.parts'
 import { vPaginationMotion } from './pagination.motion'
 
 const paginationRecipe = defineRecipe({
   slots: { root: { class: 'opus-pagination' } },
   variants: {
     composition: { default: { root: { class: 'opus-pagination--default' } } },
-    // The strip's steps depend on the width of its buttons, which the size sets.
-    size: attributeVariants('root', ['data-opus-pagination-size'], ['sm', 'md', 'lg']),
   },
 })
 
-const props = withDefaults(defineProps<PaginationRootProps & { size?: Extract<ControlSize, 'sm' | 'md' | 'lg'> }>(), {
-  size: 'sm',
+const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSize }>(), {
+  size: 'md',
   // An absent end is not the same as an open one.
   ended: undefined,
   siblingCount: 1,
   showControls: true,
   showEdges: true,
 })
+provide(paginationSizeKey, () => props.size)
 const messages = useMessages('navigation', navigationMessages)
 const rootProps = computed(() => {
   const { size: _size, ...pagination } = props
@@ -39,6 +38,7 @@ const rootProps = computed(() => {
     getPageLabel: pagination.getPageLabel ?? text.page,
     getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>
       text[paginationControlMessages[control]]),
+    ...(pagination.siblingCount === 1 ? {} : { style: { '--opus-pagination-siblings': pagination.siblingCount } }),
   }
 })
 
@@ -47,7 +47,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 </script>
 
 <template>
-  <PaginationRoot v-bind="{ ...rootProps, ...paginationRecipe({ composition: $slots['default'] ? undefined : 'default', size }).root }"
+  <PaginationRoot v-bind="{ ...rootProps, ...paginationRecipe({ composition: $slots['default'] ? undefined : 'default' }).root, ...controlRecipe({ size }).root }"
     @update:model-value="$emit('update:modelValue', $event)"
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">
@@ -77,11 +77,36 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 </template>
 
 <style>
+.opus-pagination {
+  padding: 0;
+}
+
+/*
+ * A container query cannot read a custom property but measures `em` and `lh` on its container. The text and the line
+ * of this box are therefore the text and the height of a button, and one set of steps serves every size and theme.
+ *
+ * A button is as wide as it is high. A page number is as wide as its digits, each up to 0.74em, and 0.75rem of
+ * padding, so one of four digits takes max(1lh, 2.96em + 0.75rem). The widest strip has the four buttons, the first
+ * page, two ellipses, the current page between its siblings and the last page, and that is the width of this box.
+ * Every step below leaves room for what the step before it keeps with one sibling on each side. A strip that is still
+ * too wide scrolls.
+ *
+ * Step 1 hides the edge buttons and the gap, step 2 the ellipsis, and step 3 every page but the current one.
+ * tests/pagination.fit.test.mjs derives the same widths and checks these steps.
+ */
 .opus-pagination--default {
+  --opus-pagination-width: 30rem;
+
   container: opus-pagination / inline-size;
-  inline-size: min(var(--opus-available-inline-size), 30rem);
+  inline-size: min(var(--opus-available-inline-size), var(--opus-pagination-width));
   max-inline-size: 100%;
-  contain-intrinsic-inline-size: 30rem;
+  contain-intrinsic-inline-size: var(--opus-pagination-width);
+  font-size: var(--opus-control-size-font);
+  line-height: var(--opus-control-size-height);
+
+  @supports (inline-size: 1lh) {
+    --opus-pagination-width: calc(7lh + (2 + 2 * var(--opus-pagination-siblings, 1)) * (max(1lh, 2.96em + 0.75rem) + 0.125rem) + 1rem);
+  }
 }
 
 .opus-pagination,
@@ -100,6 +125,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
   isolation: isolate;
   inline-size: 100%;
   justify-content: safe center;
+  line-height: var(--opus-line-height-body);
 }
 
 .opus-pagination__thumb,
@@ -154,7 +180,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 
 .opus-pagination .opus-pagination__page {
   min-inline-size: var(--opus-control-size-height);
-  padding-inline: var(--opus-control-size-padding-block);
+  padding-inline: 0.375rem;
   font-variant-numeric: tabular-nums;
   transition-property: none;
 }
@@ -173,80 +199,25 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
   block-size: var(--opus-control-size-icon);
 }
 
-/*
- * A container query cannot read a custom property, so each size has its own steps. Each step leaves room for the
- * widest strip the step before it keeps, with page numbers of up to four digits. A button is square at the size's
- * height (2.25, 3 and 3.5rem); a page number is as wide as its digits plus 0.75rem of padding, which measured in
- * Chromium is 53px at the small size, 56px at the medium one and 59px at the large one for four digits. The widest strip is either the first five
- * pages, an ellipsis and the last page, or the first page, two ellipses, three pages around the current one and
- * the last page; with all four numbers of four digits the second is wider. A strip that is still too wide scrolls.
- *
- * Step 1 hides the edge buttons and the gap, step 2 the ellipsis, and step 3 every page but the current one.
- * The needs are: small 30.35, 24.6 and 20.1rem; medium 36.35, 29.1 and 24.5rem; large 40.6, 32.35 and 28.2rem.
- * tests/pagination.fit.test.mjs derives them from the sizes and checks these breakpoints.
- */
-@container opus-pagination (inline-size < 30.5rem) {
-  .opus-pagination[data-opus-pagination-size="sm"] .opus-pagination__strip {
+@container opus-pagination (inline-size < calc(7lh + 4 * max(1lh, 2.96em + 0.75rem) + 1.25rem)) {
+  .opus-pagination__strip {
     gap: 0;
   }
 
-  .opus-pagination[data-opus-pagination-size="sm"] .opus-pagination__strip > .opus-pagination__edge.opus-button {
+  .opus-pagination__strip > .opus-pagination__edge.opus-button {
     display: none;
   }
 }
 
-@container opus-pagination (inline-size < 24.75rem) {
-  .opus-pagination[data-opus-pagination-size="sm"] .opus-pagination__ellipsis {
+@container opus-pagination (inline-size < calc(5lh + 4 * max(1lh, 2.96em + 0.75rem))) {
+  .opus-pagination__ellipsis {
     display: none;
   }
 }
 
-@container opus-pagination (inline-size < 20.25rem) {
-  .opus-pagination[data-opus-pagination-size="sm"] .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]) {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 36.5rem) {
-  .opus-pagination[data-opus-pagination-size="md"] .opus-pagination__strip {
-    gap: 0;
-  }
-
-  .opus-pagination[data-opus-pagination-size="md"] .opus-pagination__strip > .opus-pagination__edge.opus-button {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 29.25rem) {
-  .opus-pagination[data-opus-pagination-size="md"] .opus-pagination__ellipsis {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 24.75rem) {
-  .opus-pagination[data-opus-pagination-size="md"] .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]) {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 40.75rem) {
-  .opus-pagination[data-opus-pagination-size="lg"] .opus-pagination__strip {
-    gap: 0;
-  }
-
-  .opus-pagination[data-opus-pagination-size="lg"] .opus-pagination__strip > .opus-pagination__edge.opus-button {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 32.5rem) {
-  .opus-pagination[data-opus-pagination-size="lg"] .opus-pagination__ellipsis {
-    display: none;
-  }
-}
-
-@container opus-pagination (inline-size < 28.25rem) {
-  .opus-pagination[data-opus-pagination-size="lg"] .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]) {
+/* Without its ellipsis the strip of the first five pages and the last one can be the wider one. */
+@container opus-pagination (inline-size < calc(3lh + max(4lh + max(1lh, 2.96em + 0.75rem), 4 * max(1lh, 2.96em + 0.75rem)))) {
+  .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]) {
     display: none;
   }
 }

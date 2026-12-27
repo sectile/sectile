@@ -269,7 +269,7 @@ watch([() => props.orientation, () => props.overflow, () => props.distribute, ()
 
 <template>
   <div ref="bar" class="opus-tabs__bar" @focusin="onFocusIn" @focusout="onFocusOut" :data-orientation="orientation" :data-overflow="overflow" :data-distribute="distribute"
-    :data-variant="variant" :data-indicator="mark ? '' : undefined" :dir="direction" v-bind="size && controlRecipe({ size }).root">
+    :data-variant="variant" :data-indicator="mark ? '' : undefined" :dir="direction" v-bind="controlRecipe({ size }).root">
     <div v-if="$slots['start']" class="opus-tabs__start"><slot name="start" /></div>
     <div ref="strip" class="opus-tabs__strip">
       <!-- A scroll button never takes focus, so its leaving at the strip's edge cannot drop focus to the page. -->

@@ -42,13 +42,8 @@
   :is([data-scope="listbox"], [data-scope="cascade-list"], [data-scope="menu"], [data-scope="menubar"])[data-part="root"],
   [data-scope="navigation-menu"][data-part="sub-content"]
 ) {
-  --opus-option-row-height: 2.75rem;
-  --opus-option-row-font: var(--opus-font-size-body-sm);
-
-  &:where([data-opus-control-size]) {
-    --opus-option-row-height: var(--opus-control-size-height);
-    --opus-option-row-font: var(--opus-control-size-font);
-  }
+  --opus-option-row-height: var(--opus-control-size-height);
+  --opus-option-row-font: var(--opus-control-size-font);
 }
 
 :where([data-placement="anchored"]):has([data-part="sub-content"][data-state]:not([hidden])) {
@@ -193,7 +188,7 @@
   :is([data-scope="cascade-list"], [data-scope="cascade-select"])[data-part="item"]
 ) {
   --opus-icon-frame-size: calc(var(--opus-option-row-height) - 2 * var(--opus-frame-padding));
-  --opus-icon-frame-glyph: 1rem;
+  --opus-icon-frame-glyph: var(--opus-control-size-icon);
 
   &:has(> :is(.opus-select-item__indicator, .opus-option-indicator, .opus-menu-item__chevron, [data-part="item-chevron"], [data-part="item-indicator"])) {
     padding-block: var(--opus-frame-padding);
@@ -321,16 +316,14 @@
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   background: var(--opus-color-surface);
 
+  --opus-segment-height: var(--opus-inset-size);
+
   &[data-orientation="vertical"] {
+    /* Stacked segments are not bound by the height of one row, so they stay large enough to press. */
+    --opus-segment-height: max(1.5rem, var(--opus-inset-size));
+
     flex-direction: column;
     align-items: stretch;
-  }
-
-  &[data-opus-control-size] {
-    --opus-segment-height: var(--opus-inset-size);
-
-    /* Stacked segments are not bound by the height of one row, so they stay large enough to press. */
-    &[data-orientation="vertical"] { --opus-segment-height: max(1.5rem, var(--opus-inset-size)); }
   }
 }
 
@@ -388,14 +381,14 @@
   justify-content: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-control-size-height);
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0 solid transparent;
   /* A tab sits in no frame, so it takes one radius wherever it is; the soft tray, which is a frame, insets it. */
   border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text-muted);
-  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
@@ -775,7 +768,7 @@
 
     /* The horizontal square is as tall as the strip; here the strip is as wide as its widest tab, so the height is its own. */
     aspect-ratio: auto;
-    block-size: 1.75rem;
+    block-size: var(--opus-control-height-xs);
 
     &[data-edge="start"] { inset-block-start: 0.125rem; }
     &[data-edge="end"] { inset-block-end: 0.125rem; }
@@ -839,14 +832,14 @@
   justify-content: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--opus-segment-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-segment-height);
   /* One line of text, 1.35em high, fits the height of the segment; more lines keep the padding. */
-  padding: clamp(0px, (var(--opus-segment-height, var(--opus-control-height-sm)) - 1.35em) / 2, var(--opus-space-xs)) var(--opus-control-padding-inline);
+  padding: clamp(0px, (var(--opus-segment-height) - 1.35em) / 2, var(--opus-space-xs)) var(--opus-control-padding-inline);
   border: 0;
   border-radius: calc(var(--opus-segmented-radius) - var(--opus-segmented-padding));
   background: transparent;
   color: var(--opus-color-text);
-  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
@@ -946,7 +939,7 @@
   pointer-events: none;
   background: var(--opus-color-selected);
   color: var(--opus-color-accent);
-  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   &[data-animated] { transition: clip-path var(--opus-motion-standard) var(--opus-ease-out); }
 }
@@ -968,12 +961,12 @@
   align-items: center;
   min-inline-size: 0;
   max-inline-size: 100%;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  min-block-size: var(--opus-control-size-height);
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0;
   background: transparent;
   color: var(--opus-color-text);
-  font: 600 var(--opus-option-row-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: pointer;
 

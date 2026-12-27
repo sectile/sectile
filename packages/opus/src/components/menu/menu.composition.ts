@@ -18,7 +18,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { provideOverlaySheet } from '../overlay/overlay-sheet'
 import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 
-const sizeBindings = (size: ControlSize | undefined) => size && { ...controlRecipe({ size }).root }
+const sizeBindings = (size: ControlSize | undefined) => ({ ...controlRecipe({ size }).root })
 function useSizeBindings() {
   const size = useMenuSize()
   return () => sizeBindings(size())
@@ -59,7 +59,7 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
     & DirectPolicyProps<MenuRootProps['policies'], typeof menuPolicyProps> & {
     items: readonly Command[]
     triggerLabel?: string
-    /** The size of the menu and its trigger. Without it the rows keep a height that is easy to touch. */
+    /** The size of the menu and its trigger. */
     size?: ControlSize
     actions?: CollectionActions
     // The context menu comes first: its root has every member of the menu button's.
@@ -112,7 +112,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       return () => {
         // The size belongs to the element that draws the rows: the root of a menu in the page, or the content of a popup.
         // The root's invoke event reaches the author unchanged; the item actions run alongside it.
-        const attrs = mergeProps(bindingsFor(), popup ? {} : sizeBindings(props.size) ?? {}, {
+        const attrs = mergeProps(bindingsFor(), popup ? {} : sizeBindings(props.size), {
           onInvoke: invoke, items: props.items, ...(popup === undefined ? {} : { ref: popup }),
         }, sheet?.bindings() ?? {})
         if (hasCustomControlContent(attrs, slots)) {
