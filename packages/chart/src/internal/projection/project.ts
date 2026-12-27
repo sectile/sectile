@@ -862,13 +862,7 @@ function projectDefinitionLayer<ID extends StableID>(
     const strokes = decorateExactBatch(model, geometry.value.strokes, revision, geometry.value.strokes.identityIndices)
     const parts: ChartProjectionBatch[] = []
     if (body.identityIndices.length > 0) parts.push(Object.freeze({ ...body, ...(faint === undefined ? {} : { colors: faint }) }))
-    if (strokes.draw !== undefined && strokes.draw.segments.length > 0) {
-      const { draw } = strokes
-      const color = strokes.colors?.subarray(0, 4)
-      const colors = color === undefined ? undefined : new Uint8Array(draw.segments.length)
-      if (colors !== undefined && color !== undefined) for (let offset = 0; offset < colors.length; offset += 4) colors.set(color, offset)
-      parts.push(Object.freeze({ ...strokes, draw: Object.freeze({ ...draw, ...(colors === undefined ? {} : { colors }) }) }))
-    }
+    if (strokes.draw !== undefined && strokes.draw.segments.length > 0) parts.push(colorStrokes(strokes, strokes.draw))
     return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
       emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
   }
@@ -881,7 +875,7 @@ function projectDefinitionLayer<ID extends StableID>(
     const wicks = decorateExactBatch(model, geometry.value.wicks, revision, geometry.value.wicks.identityIndices)
     const parts: ChartProjectionBatch[] = []
     if (body.identityIndices.length > 0) parts.push(body)
-    if (wicks.draw !== undefined && wicks.draw.segments.length > 0) parts.push(wicks)
+    if (wicks.draw !== undefined && wicks.draw.segments.length > 0) parts.push(colorStrokes(wicks, wicks.draw))
     return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
       emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
   }
@@ -1345,6 +1339,15 @@ function createExactProjectionBatch<ID extends StableID>(
     batch: decorated,
     dataBatch: createDataBatch(layer, semantics, decorated, revision, geometryEntry),
   })
+}
+
+/** Gives each drawn segment the color of its layer. A renderer reads the colors of points for the points alone. */
+function colorStrokes(batch: ChartPolylineBatch, draw: NonNullable<ChartPolylineBatch['draw']>): ChartPolylineBatch {
+  const color = batch.colors?.subarray(0, 4)
+  if (color === undefined) return batch
+  const colors = new Uint8Array(draw.segments.length)
+  for (let offset = 0; offset < colors.length; offset += 4) colors.set(color, offset)
+  return Object.freeze({ ...batch, draw: Object.freeze({ ...draw, colors }) })
 }
 
 function decorateExactBatch<ID extends StableID, Batch extends ChartProjectionBatch>(

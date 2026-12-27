@@ -292,6 +292,8 @@ test('each candle is one datum whose body spans open to close and whose wicks re
   assert.equal(rectangle(2)[3], 0)
   // The rising candle has two wicks, the falling one only a lower wick and the flat one none.
   assert.equal(wicks.draw.segments.length / 4, 3)
+  // A wick has the color of its body. A renderer reads the colors of segments from what is drawn.
+  assert.deepEqual([...wicks.draw.colors], [0, 1, 2].flatMap(() => [...body.colors.subarray(0, 4)]))
   for (const value of [6.5, 10, 13.5]) {
     const hits = hitTestChartProjection(frame, { x: x.scale.normalize(5), y: y.scale.normalize(value), radius: .001, maximumHits: 8 })
     assert.deepEqual(hits.map(({ id }) => id), ['rise'])
