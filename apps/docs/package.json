@@ -11,24 +11,24 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@fontsource-variable/fira-code": "5.3.1",
-    "@lucide/vue": "1.93.0",
+    "@fontsource-variable/fira-code": "6.0.0",
+    "@lucide/vue": "1.96.0",
     "@sectile/chart": "workspace:*",
     "@sectile/opus": "workspace:*",
     "@sectile/temporal": "workspace:*",
     "@sectile/vue": "workspace:*",
     "linkedom": "0.18.15",
     "nuxt": "4.7.1",
-    "thesvg": "4.1.4",
+    "thesvg": "4.1.10",
     "valibot": "1.6.0",
-    "vue": "3.5.47"
+    "vue": "3.5.48"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "lightningcss": "1.33.0",
     "prettier": "3.10.3",
-    "shiki": "4.6.1",
+    "shiki": "4.8.2",
     "typescript": "6.0.3",
-    "vue-tsc": "3.4.2"
+    "vue-tsc": "3.4.4"
   }
 }

@@ -92,6 +92,6 @@
   "devDependencies": {
     "@chenglou/pretext": "1.0.0",
     "@sectile/tooling": "workspace:*",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }

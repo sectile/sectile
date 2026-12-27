@@ -274,7 +274,7 @@
     "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs"
   },
   "dependencies": {
-    "@lucide/vue": "1.93.0",
+    "@lucide/vue": "1.96.0",
     "@sectile/chart": "workspace:^0.22.0",
     "@sectile/core": "workspace:^0.21.0",
     "@sectile/form": "workspace:^0.16.0",
@@ -284,7 +284,7 @@
     "@sectile/vue": "workspace:^0.33.0",
     "postcss": "8.5.35",
     "postcss-value-parser": "4.2.0",
-    "unimport": "7.2.1",
+    "unimport": "7.2.2",
     "unplugin-vue-components": "32.1.0"
   },
   "peerDependencies": {
@@ -302,12 +302,12 @@
   },
   "devDependencies": {
     "@sectile/tooling": "workspace:*",
-    "@vitejs/plugin-vue": "6.1.1",
+    "@vitejs/plugin-vue": "6.1.2",
     "happy-dom": "^21.0.4",
     "nuxt": "4.7.1",
     "typescript": "6.0.3",
-    "vite": "8.4.4",
-    "vue": "3.5.47",
-    "vue-tsc": "3.4.2"
+    "vite": "8.4.6",
+    "vue": "3.5.48",
+    "vue-tsc": "3.4.4"
   }
 }
