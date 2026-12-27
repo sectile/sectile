@@ -4,6 +4,8 @@ import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, defineComponent, Fragment, h } from 'vue'
 import { createTestWindow } from './happy-dom.mjs'
 import { SelectRoot, SelectTrigger, SelectValue } from '../.verification-dist/select.js'
+import { CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectValue } from '../.verification-dist/cascade-select.js'
+import { SliderThumb } from '../.verification-dist/slider.js'
 import {
   FormDescription,
   FormField,
@@ -48,12 +50,15 @@ test('issues given to the form are part of its first output', async () => {
   } finally { await browser.happyDOM.close() }
 })
 
-test('Select fields have native label targets and inherited submission names before hydration', async () => {
+for (const [name, Root, Trigger, Value, props] of [
+  ['Select', SelectRoot, SelectTrigger, SelectValue, { items: ['alpha', 'beta'] }],
+  ['Cascade Select', CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectValue, { nodes: ['alpha', 'beta'].map(id => ({ id, parentID: null })) }],
+]) test(`${name} fields have native label targets and inherited submission names before hydration`, async () => {
   const html = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, {
     default: () => ['choice', 'other'].map(name => h(FormField, { name, required: true }, {
       default: () => [h(FormLabel, {}, () => name),
-        h(SelectRoot, { items: ['alpha', 'beta'], defaultValue: 'alpha', position: false }, {
-          default: () => h(SelectTrigger, {}, () => h(SelectValue)),
+        h(Root, { ...props, defaultValue: 'alpha', position: false }, {
+          default: () => h(Trigger, {}, () => h(Value)),
         })],
     })),
   }) }))
@@ -65,12 +70,23 @@ test('Select fields have native label targets and inherited submission names bef
     for (const label of labels) {
       assert.equal(label.control?.tagName, 'BUTTON')
       assert.equal(label.control?.getAttribute('data-part'), 'trigger')
+      assert.equal(label.control?.getAttribute('aria-labelledby'), `${label.id} ${label.control?.id}`, 'the label and the chosen value name the button')
     }
     assert.notEqual(labels[0].htmlFor, labels[1].htmlFor)
     assert.deepEqual([...browser.document.querySelectorAll('select')].map(select => [select.name, select.value, select.required]),
       [['choice', 'alpha', true], ['other', 'alpha', true]])
     const ids = [...browser.document.querySelectorAll('[id]')].map(element => element.id)
     assert.equal(new Set(ids).size, ids.length)
+    const renderWith = own => renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => h(FormField, {
+      name: 'choice', form: 'outer', disabled: true, readonly: true, required: true,
+    }, () => h(Root, { ...props, defaultValue: 'alpha', position: false, ...own }, { default: current => { state = current; return null } }))) }))
+    let state
+    await renderWith({})
+    assert.deepEqual([state.disabled, state.readonly], [true, true])
+    browser.document.body.innerHTML = await renderWith({ name: 'override', form: undefined, disabled: false, readonly: false, required: false })
+    assert.deepEqual([state.disabled, state.readonly], [false, false])
+    const native = browser.document.querySelector('select')
+    assert.deepEqual([native.name, native.disabled, native.required, native.hasAttribute('form')], ['override', false, false, false])
   } finally { await browser.happyDOM.close() }
 })
 
@@ -82,19 +98,19 @@ test('Sectile composite fields declare SSR group labels and native submission na
     ['radio-group', 'RadioGroupRoot', { items: ['a', 'b'], defaultValue: 'a' }, ['a']],
     ['listbox', 'ListboxRoot', { items: ['a', 'b'], defaultValue: 'a' }, ['a']],
     ['cascade-list', 'CascadeListRoot', { nodes: [{ id: 'a', parentID: null }], defaultValue: 'a' }, ['a']],
-    ['cascade-select', 'CascadeSelectRoot', { nodes: [{ id: 'a', parentID: null }], defaultValue: 'a', position: false }, ['a']],
-    ['slider', 'SliderRoot', { defaultValue: 40 }, ['40']],
+    // The thumb is what a reader finds, so the name is there.
+    ['slider', 'SliderRoot', { defaultValue: 40 }, ['40'], () => h(SliderThumb)],
     ['multi-thumb-slider', 'MultiThumbSliderRoot', { thumbs: ['low', 'high'], defaultValue: [20, 80] }, ['20', '80']],
     ['pin-input', 'PinInputRoot', { length: 4, defaultValue: '7291' }, ['7291']],
     ['tags-input', 'TagsInputRoot', { defaultValue: ['a', 'b'] }, ['a', 'b']],
     ['color-picker', 'ColorPickerRoot', { defaultValue: '#ff0000' }, ['#ff0000']],
   ]
-  for (const [entry, exported, props, expected] of cases) {
+  for (const [entry, exported, props, expected, parts] of cases) {
     const Control = (await import(`../.verification-dist/${entry}.js`))[exported]
     const browser = createTestWindow()
     try {
       const html = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => h(FormField, { name: 'choice' }, () => [
-        h(FormLabel, {}, () => 'Choice'), h('section', {}, [h(Fragment, {}, [h(Control, props)])]),
+        h(FormLabel, {}, () => 'Choice'), h('section', {}, [h(Fragment, {}, [h(Control, props, parts)])]),
       ])) }))
       browser.document.body.innerHTML = html
       const label = browser.document.querySelector('[data-part="label"]')

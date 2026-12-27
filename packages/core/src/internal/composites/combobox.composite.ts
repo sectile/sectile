@@ -50,6 +50,7 @@ export interface ComboboxStateInput<ID extends StableID = StableID> {
   /** Defaults to null for a text that names the value, and to the text for any other. */
   readonly query?: string | null
   readonly popupOpen?: boolean
+  /** The candidate where the person is. In a closed popup it waits for the opening. */
   readonly current?: ID | null
 }
 
@@ -156,9 +157,10 @@ export function tryCreateComboboxState<ID extends StableID>(
  *
  * Typing opens the popup and searches for the text. The first candidate that matches becomes the current one. Without
  * `matches` the owner brings the candidates, so none is current until they have come. A person who empties the text gives
- * up the value with it. An arrow key opens a closed popup on the value, or on the first or last candidate, and moves
- * only once a candidate is current. A candidate can be taken while the popup is open and as long as it matches. The text
- * then names the value, and nothing is searched any more. Clearing leaves the popup as it is.
+ * up the value with it. A closed popup opens on the candidate that waits there, or on the value. An arrow key opens it on
+ * the first or last candidate without either, and moves only once a candidate is current. A candidate can be taken while
+ * the popup is open and as long as it matches. The text then names the value, and nothing is searched any more. Clearing
+ * leaves the popup as it is.
  */
 export function applyComboboxEvent<ID extends StableID>(
   items: ComboboxItems<ID>,
@@ -375,7 +377,8 @@ function open<ID extends StableID>(
   state: ComboboxState<ID>,
   policies: ComboboxPolicies<ID>,
 ): Result<ComboboxUpdate<ID>> {
-  const target = entry(items, state, policies)
+  const { cursor: { current }, query } = state
+  const target = current !== null && usableFor(items, query, policies)(current) ? ok(current) : entry(items, state, policies)
   return target.ok ? moveTo(items, state, target.value) : target
 }
 

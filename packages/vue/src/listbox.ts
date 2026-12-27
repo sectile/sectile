@@ -32,6 +32,7 @@ import { useChoiceControl, useRovingChoice, type ChoiceSnapshot } from './intern
 import { invalidateItemProjection, sameIDs, type ItemProjection } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { focusedElementOf } from './internal/focus.js'
+import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 import { useTypeahead } from './internal/typeahead.js'
 import {
   conditionalPresenceProps,
@@ -44,7 +45,7 @@ export type { TypeaheadRules } from '@sectile/core/typeahead'
 export type ListboxSelectionMode = 'single' | 'multiple'
 export type ListboxValue = string | readonly string[]
 
-export interface ListboxRootProps {
+export interface ListboxRootProps extends HighlightProps {
   readonly items: readonly string[]
   /** Rendered window only; omitted means the caller renders the full domain. */
   readonly renderedItems?: readonly string[] | undefined
@@ -132,6 +133,7 @@ export const ListboxRoot = defineComponent({
     selectionMode: { type: String as PropType<ListboxSelectionMode>, default: DEFAULT_LISTBOX_SELECTION_MODE },
     modelValue: { type: [String, Array] as PropType<ListboxValue>, default: undefined },
     defaultValue: { type: [String, Array] as PropType<ListboxValue>, default: undefined },
+    ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
@@ -147,7 +149,7 @@ export const ListboxRoot = defineComponent({
   },
   emits: {
     'update:modelValue': (_value: ListboxValue): boolean => true,
-    highlight: (_value: string | null): boolean => true,
+    ...highlightEmits,
     activate: (_value: string): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: ListboxRootSlotProps) => VNodeChild }>,
@@ -170,19 +172,20 @@ export const ListboxRoot = defineComponent({
       owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.selectionMode),
       initial: toIDs(props.defaultValue, props.selectionMode),
       configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.clearOnEscape, direction, typeahead],
-      create: ({ controlled, items, disabledItems, selected, current, report }) => createListboxControllerFromItems({
+      highlight: useOwnedHighlight('ListboxRoot', props, (id) => { emit('update:highlightedValue', id) }),
+      create: ({ controlled, items, disabledItems, selected, highlight, report }) => createListboxControllerFromItems({
         items, disabledItems,
         selectionMode: props.selectionMode,
         disabled: flags.value.disabled, readOnly: flags.value.readonly,
         orientation: props.orientation, direction: direction.value, typeahead: typeahead.value,
         clearOnEscape: props.clearOnEscape,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
-        defaultHighlightedValue: current,
+        ...highlight,
         onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.selectionMode)) },
-        onHighlightedValueChange: ({ value }) => { emit('highlight', value) },
+        onHighlightedValueChange: ({ value }) => { emit('update:highlightedValue', value) },
         onActivate: (id) => { emit('activate', id) },
       }),
-      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
+      sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
       propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.selectionMode)) },
     })
     const roving = useRovingChoice<ListboxEvent<string>>({
@@ -358,7 +361,7 @@ export const ListboxRoot = defineComponent({
 })
 
 export type ListboxValueChangeHandler = (value: ListboxValue) => void
-export type ListboxHighlightHandler = (value: string | null) => void
+export type ListboxHighlightedValueChangeHandler = (value: string | null) => void
 export type ListboxActivateHandler = (value: string) => void
 
 export const ListboxItem = defineComponent({

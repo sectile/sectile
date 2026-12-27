@@ -194,7 +194,7 @@ export function useChart<ID extends StableID>(options: UseChartOptions<ID>): Use
 export interface ChartRootProps<ID extends StableID = StableID> {
   readonly limits?: ChartLimits
   readonly modelValue?: ChartSelection<ID>
-  readonly defaultModelValue?: ChartSelection<ID>
+  readonly defaultValue?: ChartSelection<ID>
   readonly activeDatum?: ID | null
   readonly defaultActiveDatum?: ID | null
   readonly cursor?: ID | null
@@ -492,7 +492,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
   props: {
     limits: { type: Object as PropType<ChartLimits>, default: undefined },
     modelValue: { type: Object as PropType<ChartSelection>, default: undefined },
-    defaultModelValue: { type: Object as PropType<ChartSelection>, default: undefined },
+    defaultValue: { type: Object as PropType<ChartSelection>, default: undefined },
     activeDatum: { type: [String, Number] as PropType<StableID | null>, default: undefined },
     defaultActiveDatum: { type: [String, Number] as PropType<StableID | null>, default: undefined },
     cursor: { type: [String, Number] as PropType<StableID | null>, default: undefined },
@@ -626,7 +626,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       const initialValues = Object.freeze({
         ...(!controlled.activeDatum && props.defaultActiveDatum !== undefined ? { activeDatum: props.defaultActiveDatum } : {}),
         ...(!controlled.cursor && props.defaultCursor !== undefined ? { cursor: props.defaultCursor } : {}),
-        ...(!controlled.selection && props.defaultModelValue !== undefined ? { selection: props.defaultModelValue } : {}),
+        ...(!controlled.selection && props.defaultValue !== undefined ? { selection: props.defaultValue } : {}),
         ...(!controlled.view && props.defaultView !== undefined ? { view: props.defaultView } : {}),
       })
       return createChartController({
@@ -1639,7 +1639,7 @@ function assertControlledDefaults<ID extends StableID>(options: UseChartStateOpt
 }
 
 function assertRootControlledDefaults(props: Record<string, unknown>): void {
-  if ((props['modelValue'] !== undefined && props['defaultModelValue'] !== undefined)
+  if ((props['modelValue'] !== undefined && props['defaultValue'] !== undefined)
     || (props['activeDatum'] !== undefined && props['defaultActiveDatum'] !== undefined)
     || (props['cursor'] !== undefined && props['defaultCursor'] !== undefined)
     || (props['view'] !== undefined && props['defaultView'] !== undefined)) {

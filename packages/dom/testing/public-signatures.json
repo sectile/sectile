@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "45e5ab16f2e4d4125e85e3ed71a51bed4caae3a33d68b41f22f7339a880f7e72",
+  "fingerprint": "e61fabf99a8d0ed3331b2ffd6ba1c6a4d49c9f09b01d1a7cac5c29e42edaa45e",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "dist/choice/cascade-binding.d.ts",
-      "sha256": "968712b777cc7b5631bf4093b104a5356cd30627530127acfb353ab02de26c38"
+      "sha256": "4a9e815a558b562f784c4b88fec8f556f3d1680d095a5416404691771df3fbf6"
     },
     {
       "path": "dist/choice/choice-popup.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "24edd439f74012322fe7a410af5f92bc167e6b1a4add9b2ef4c66f3f06874bbb"
+      "sha256": "dfa0f77a273d839c4313e9c3b880e98bd37ecdfb500b8dc76e70412ae18926a1"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -631,7 +631,7 @@
     },
     {
       "path": "dist/internal/focus-loss.d.ts",
-      "sha256": "015ce7615d5bc78d025fa9625b8cefe2c1f5f10ebdca3c1e61f15c31d679de01"
+      "sha256": "179bf8ab4a31d48d9ad77388a50c6a020d0f5c310f0c1fab1b0da1dcfe8c3666"
     },
     {
       "path": "dist/internal/held-pointer.d.ts",
@@ -843,7 +843,7 @@
     },
     {
       "path": "dist/radio-group.d.ts",
-      "sha256": "267a339c7fdcdaf2a7212277aa0723054689ef3864abba1392c8a4e0d5eae790"
+      "sha256": "e0501ac0206f30af1f256052bfaf20542dac0e47bdbaa58e37c3577e2f953428"
     },
     {
       "path": "dist/reorder.d.ts",
@@ -883,7 +883,7 @@
     },
     {
       "path": "dist/tabs.d.ts",
-      "sha256": "b535424ed90a9af7c0163a244d0caebf2347449a1f040d012771adc7f2009e41"
+      "sha256": "fc289873806ff2019db86dd0ae8bbebbb4abe7295ca72fce6a179b6617f90f15"
     },
     {
       "path": "dist/tabular.d.ts",
@@ -995,7 +995,7 @@
     },
     {
       "path": "dist/temporal/internal/input-kinds.d.ts",
-      "sha256": "fda32ae2869d0422e3f4e964dbb5c97841a55fa363f641f463669912801b924b"
+      "sha256": "62449eddd211829c5b5027adb84abcf50dfc9f8a59ab4bc2610d5a8052e671fb"
     },
     {
       "path": "dist/temporal/internal/list-scroll.d.ts",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "dist/toggle-group.d.ts",
-      "sha256": "9b6744e686bb126574ab4f66b791ab69efd26e05a9323b51a77b9b198cab0c0a"
+      "sha256": "115d841ee80272c85557f38efcdd954249d67163dafb924f9835740732517337"
     },
     {
       "path": "dist/toolbar.d.ts",
@@ -1131,7 +1131,7 @@
     },
     {
       "path": "dist/tree-grid.d.ts",
-      "sha256": "58511256c219f9de92bdc112a14e3b34656278cbf2b18fb76a4753163aaa7e52"
+      "sha256": "546726582b449fb91d80960d31287f16642b88933ce4c8798df13d0bb142930c"
     },
     {
       "path": "dist/tree-select.d.ts",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "dist/tree-select/tree-select.controller.d.ts",
-      "sha256": "027a08ebe216dd429ccfc9dd1ccb91b75ae611e3fedbd2a1a7b299cd8d55f82b"
+      "sha256": "bceb7289dc268d97ba8658a250659d520b5ce3dfc1d854f803879caeb2da3cb7"
     },
     {
       "path": "dist/tree-view.d.ts",

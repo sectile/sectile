@@ -25,7 +25,7 @@ const rootSlots: TimePickerRootSlots = { default(state) {
 const columnSlots: TimePickerColumnSlots = { default(state) {
   const choice = state.choices[0]
   if (choice !== undefined && !choice.disabled) { const value: TimeValue = choice.value; void value }
-  const id: number | null = state.highlighted; void id
+  const id: number | null = state.highlightedValue; void id
   return 'Choices'
 } }
 const itemSlots: TimePickerItemSlots = { default(state) {

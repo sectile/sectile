@@ -24,6 +24,7 @@ import { useHostDirection, useHostID } from './host-provider.js'
 import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { focusedElementOf } from './internal/focus.js'
+import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import {
   conditionalPresenceProps,
@@ -32,7 +33,7 @@ import {
 } from './presence/conditional-presence.js'
 
 export type TabsActivationMode = 'automatic' | 'manual'
-export interface TabsRootProps {
+export interface TabsRootProps extends HighlightProps {
   readonly items: readonly string[]
   readonly modelValue?: string
   readonly defaultValue?: string
@@ -65,6 +66,7 @@ export const TabsRoot = defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true },
     modelValue: { type: String, default: undefined },
     defaultValue: { type: String, default: '' },
+    ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
@@ -76,7 +78,7 @@ export const TabsRoot = defineComponent({
   },
   emits: {
     'update:modelValue': (_value: string): boolean => true,
-    highlight: (_value: string | null): boolean => true,
+    ...highlightEmits,
     activate: (_value: string): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: TabsRootSlotProps) => VNodeChild }>,
@@ -94,18 +96,19 @@ export const TabsRoot = defineComponent({
       owned: () => props.modelValue === undefined ? undefined : listOf(props.modelValue),
       initial: listOf(props.defaultValue),
       configuration: [() => props.disabled, () => props.readonly, () => props.orientation, () => props.activationMode, () => props.boundary, direction],
-      create: ({ controlled, items, disabledItems, selected, current }) => createTabsController<string>({
+      highlight: useOwnedHighlight('TabsRoot', props, (id) => { emit('update:highlightedValue', id) }),
+      create: ({ controlled, items, disabledItems, selected, highlight }) => createTabsController<string>({
         items, disabledItems,
         disabled: props.disabled, readOnly: props.readonly,
         orientation: props.orientation, direction: direction.value,
         policies: { activation: props.activationMode, boundary: props.boundary },
         ...(controlled ? { value: selected[0] ?? null } : { defaultValue: selected[0] ?? null }),
-        defaultHighlightedValue: current,
+        ...highlight,
         onValueChange: (next) => { emit('update:modelValue', next ?? '') },
-        onHighlightedValueChange: (next) => { emit('highlight', next) },
+        onHighlightedValueChange: (next) => { emit('update:highlightedValue', next) },
         onActivate: (id) => { emit('activate', id) },
       }),
-      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected[0] ?? null, focused }),
+      sync: (controller, selected, rest) => controller.syncControlledValues({ ...rest, ...(selected === undefined ? {} : { value: selected[0] ?? null }) }),
       propose: (selected) => { emit('update:modelValue', selected[0] ?? '') },
       replacing: () => {
         // A navigation that has yet to move focus keeps it; the tab the rebuilt cursor rests on receives it.
@@ -164,7 +167,7 @@ export const TabsRoot = defineComponent({
       value, highlighted, direction, domain,
       disabled: computed(() => props.disabled), readonly: computed(() => props.readonly), orientation: computed(() => props.orientation),
       disabledItems: control.disabledItems, partContract: part, ids: identities.get,
-      listeners: roving.listeners, press: roving.press, enter: roving.enter,
+      listeners: roving.listeners, press: roving.press, enter: roving.enter, isTabStop: roving.isTabStop,
     })
     const slotProps = computed<TabsRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: props.disabled, readonly: props.readonly }))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, getTabsRootAttributes(), {
@@ -179,7 +182,7 @@ export const TabsRoot = defineComponent({
 })
 
 export type TabsValueChangeHandler = (value: string) => void
-export type TabsHighlightHandler = (value: string | null) => void
+export type TabsHighlightedValueChangeHandler = (value: string | null) => void
 export type TabsActivateHandler = (value: string) => void
 
 export const TabsList = defineComponent({
@@ -227,7 +230,7 @@ export const TabsTrigger = defineComponent({
     }))
     const attributes = computed(() => {
       const ids = root.ids(props.value)
-      return getTabsTriggerAttributes({ id: props.value, selected: state.value.selected, highlighted: state.value.highlighted, disabled: state.value.disabled, triggerID: ids.trigger, panelID: ids.content })
+      return getTabsTriggerAttributes({ id: props.value, selected: state.value.selected, highlighted: state.value.highlighted, tabStop: root.isTabStop(props.value), disabled: state.value.disabled, triggerID: ids.trigger, panelID: ids.content })
     })
     const handleFocus = (event: FocusEvent): void => {
       if ((event.currentTarget as Element | null)?.matches(':focus')) root.enter(props.value)

@@ -30,6 +30,23 @@ const {
 const { renderToString } = await import('@vue/server-renderer')
 const { Primitive } = await import('../.verification-dist/primitive.js')
 
+test('A primitive joins its description to that of the element it takes over', async () => {
+  const own = shallowRef('hint'), said = shallowRef('message')
+  const host = document.createElement('div')
+  const app = createApp({ render: () => h(Primitive, { asChild: true, 'aria-describedby': said.value }, { default: () => h('input', { 'aria-describedby': own.value }) }) })
+  app.mount(host)
+  try {
+    const read = () => host.querySelector('input').getAttribute('aria-describedby')
+    assert.equal(read(), 'hint message')
+    own.value = undefined; await nextTick()
+    assert.equal(read(), 'message')
+    own.value = 'message other'; await nextTick()
+    assert.equal(read(), 'message other')
+    said.value = undefined; await nextTick()
+    assert.equal(read(), 'message other')
+  } finally { app.unmount() }
+})
+
 test('Primitive resolves native, exposed, and simple component element refs', async () => {
   const refs = { native: null, exposed: null, fallback: null }
   const ExposedComponent = defineComponent({

@@ -41,7 +41,7 @@ type _noTelType = Assert<Equal<'type' extends keyof Props<typeof TelField> ? tru
 h(TextField, { modelValue: '', modelModifiers: { lazy: true, trim: true, number: true } satisfies TextFieldModelModifiers })
 h(ComboboxRoot, { label: 'City', items: [], inputValue: '', inputValueModifiers: { trim: true } })
 h(TagsInputRoot, { label: 'Tags', inputValue: '', inputValueModifiers: { trim: true } })
-h(TreeSelectRoot, { label: 'City', nodes: [], textValue: (id: string) => id, query: '', queryModifiers: { trim: true } })
+h(TreeSelectRoot, { label: 'City', nodes: [], textValue: (id: string) => id, inputValue: '', inputValueModifiers: { trim: true } })
 // @ts-expect-error a combobox searches for a text, so its model never becomes a number.
 h(ComboboxRoot, { label: 'City', items: [], inputValue: '', inputValueModifiers: { number: true } })
 

@@ -12,15 +12,20 @@ import { triggerDisabledAttributes } from './internal/part-contract.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
-import { provideFormControlOwner } from './form/control.js'
 import {
   hiddenSelectSubmissionCapabilities,
-  useCompositeFormControl,
-  useFormSubmissionProps,
+  namedWithText,
+  provideFormControlOwner,
   useFormControlFlags,
+  useFormFieldDefaults,
+  useFormMetadataPresence,
+  useFormSubmissionProps,
+  type FormControlRegistration,
 } from './form/control.js'
+import { useValueButtonControl, valueButtonCapabilities, type ValueButtonOwner } from './form/value-button.js'
 import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { highlightEmits, highlightProps, useOwnedHighlight, useRestingHighlight, type HighlightProps } from './internal/highlight.js'
 import { swipeToDismiss } from '@sectile/dom/placement'
 import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart } from './overlay/surface-parts.js'
@@ -43,7 +48,7 @@ import {
 } from './internal/cascade-choice.js'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
-export interface CascadeSelectRootProps extends ChoicePopupRootProps, SheetRootProps {
+export interface CascadeSelectRootProps extends ChoicePopupRootProps, SheetRootProps, HighlightProps {
   readonly nodes: readonly CascadeSelectItemDefinition<string>[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
@@ -71,7 +76,7 @@ export type CascadeSelectItemSlotProps = CascadeChoiceItemSlotProps
 export type CascadeSelectItemIndicatorProps = CascadeChoiceItemIndicatorProps
 export type CascadeSelectPartProps = CascadeChoicePartProps
 
-interface RootContext extends CascadeChoiceRootContext<CascadeSelectRootSlotProps> {
+interface RootContext extends CascadeChoiceRootContext<CascadeSelectRootSlotProps>, ValueButtonOwner {
   readonly overlay: OverlayContext
   registerTrigger(element?: HTMLButtonElement): void
   openFromTrigger(event: Event): void
@@ -81,10 +86,11 @@ const itemKey: InjectionKey<CascadeChoiceItemContext> = Symbol('SectileCascadeSe
 const partProps = cascadeChoicePartProps
 
 const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
-  __sectileFormLabelMode: 'labelledby',
+  __sectileFormLabelMode: 'for',
   name: 'SectileCascadeSelectRoot', inheritAttrs: false,
   props: {
     nodes: { type: Array as PropType<readonly CascadeSelectItemDefinition<string>[]>, required: true }, modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
+    ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined }, name: { type: String, default: undefined }, form: { type: String, default: undefined }, required: { type: Boolean, default: false },
     ...anchoredPopupProps, ...sheetProps,
@@ -92,7 +98,7 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     textValue: { type: Function as PropType<CascadeSelectTextValueResolver>, default: undefined }, policies: { type: Object as PropType<CascadeSelectPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: string | null): boolean => true, ...choicePopupEmits, highlight: (_value: string | null): boolean => true },
+  emits: { 'update:modelValue': (_value: string | null): boolean => true, ...highlightEmits, ...choicePopupEmits },
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, expose, slots }) {
     const flags = useFormControlFlags(props)
@@ -101,13 +107,14 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     const trigger = shallowRef<HTMLButtonElement | null>(null)
     const submission = shallowRef<HTMLSelectElement | null>(null)
     const initialOpen = props.defaultOpen
-    provideFormControlOwner()
     useControlledStateInvariant('CascadeSelectRoot', 'modelValue', () => props.modelValue)
+    const highlight = useOwnedHighlight('CascadeSelectRoot', props, (id) => { emit('update:highlightedValue', id) })
     const choice = useCascadeChoiceOwner({
       nodes: () => props.nodes,
       disabledItems: () => props.disabledItems,
       owned: () => props.modelValue,
       initial: props.defaultValue,
+      highlight,
       policies: () => props.policies,
     })
     // The connection still has the nodes and options of an earlier render.
@@ -120,10 +127,11 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     ], ([tree], [previous]) => {
       stale = true
       // The columns follow in this render, before the connection for the new nodes.
-      const left = tree !== previous && choice.follow(previous, overlay.open.value)
+      const left = tree === previous ? undefined : choice.follow(previous, overlay.open.value)
       popup.overlay.reconnect()
       // Only a node that left takes the value along.
-      if (left && choice.controlled) emit('update:modelValue', null)
+      if (left?.value === true) emit('update:modelValue', null)
+      if (left?.highlight === true && overlay.open.value) highlight.tell(choice.state.value.highlighted)
     })
     const popup = useChoicePopup<CascadeSelectConnection<string>>({
       scope: 'cascade-select', disabled: () => flags.value.disabled, readIntent: readCascadeSelectOpenIntent,
@@ -131,19 +139,21 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
         if (root.value === null) return undefined
         stale = false
         surface = popupOptions.popup
-        const { highlighted, path } = choice.state.value
         return createCascadeSelect({
           ...popupOptions, root: root.value, nodes: choice.nodes.value, disabledItems: choice.disabledItems.value, direction: direction.value,
           ...(props.policies === undefined ? {} : { policies: props.policies }),
-          ...(choice.controlled ? { value: choice.known() } : { defaultValue: choice.known() }),
-          ...(opening ? { defaultHighlightedValue: null } : { defaultHighlightedValue: highlighted, defaultPath: path }), readOnly: flags.value.readonly,
+          ...choice.seed(opening), readOnly: flags.value.readonly,
           onValueChange: (next) => { emit('update:modelValue', next) },
-          onHighlightedValueChange: (next) => { emit('highlight', next) },
+          onHighlightedValueChange: highlight.tell,
         })
       },
-      syncOpen: (connection, open) => connection.syncControlledValues({
-        open, ...(choice.controlled ? { value: stale ? connection.getSnapshot().state.value : choice.known() } : {}),
-      }),
+      syncOpen: (connection, open) => {
+        const { value, highlighted } = connection.getSnapshot().state
+        // A connection with earlier nodes keeps what it was given for them.
+        return connection.syncControlledValues({ open, ...(!stale ? choice.ownerValues() : {
+          ...(choice.controlled ? { value } : {}), ...(highlight.controlled ? { highlightedValue: highlighted } : {}),
+        }) })
+      },
       publish: (connection) => {
         if (stale) return
         choice.accept(connection.getSnapshot().state)
@@ -157,27 +167,44 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
       },
     }, props, emit as unknown as OverlayRootEmit)
     const overlay = popup.overlay.context
+    useRestingHighlight({
+      highlight, open: () => overlay.open.value, value: choice.known, items: () => choice.tree.value, has: (tree, id) => tree.has(id),
+    }, choice.rest)
     expose({ requestClose: popup.overlay.requestClose } satisfies CascadeSelectRootExpose)
     const state = computed<CascadeSelectRootSlotProps>(() => Object.freeze({ value: choice.value.value, valuePath: choice.valuePath.value, highlightedValue: choice.state.value.highlighted, path: choice.path.value, columns: choice.columns.value, open: overlay.open.value, sheet: overlay.sheet.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
     const slot = captureCollectionSlot(() => state.value)
-    const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenSelectSubmissionCapabilities }, props)
+    const fieldDefaults = useFormFieldDefaults()
+    const explicitSubmission = useFormMetadataPresence()
+    const submitted = {
+      element: submission,
+      capabilities: hiddenSelectSubmissionCapabilities,
+      get explicit() { return explicitSubmission.value },
+    }
+    const submissionProps = useFormSubmissionProps(submitted, props)
+    const resetRevision = shallowRef(0)
     let mounted = false
-    const participation = useCompositeFormControl({ root,
+    const formControl: FormControlRegistration = {
+      element: root,
+      semanticControl: trigger,
+      labelMode: 'for',
+      capabilities: valueButtonCapabilities,
       focusTarget: () => overlay.active.value ? trigger.value : null,
       validationTarget: () => overlay.active.value ? root.value : null,
-      submissions: [{ element: submission, capabilities: hiddenSelectSubmissionCapabilities }],
+      submissions: [submitted],
       reset: () => {
         queueMicrotask(() => {
           if (!mounted) return
           popup.overlay.resetOpen(initialOpen)
-          choice.rest()
+          choice.reset()
           choice.submit(submission.value)
+          resetRevision.value++
         })
       },
-    })
+    }
     const selectedIDSet = computed<ReadonlySet<string>>(() => new Set(choice.value.value === null ? [] : [choice.value.value]))
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
     provide<RootContext>(rootKey, {
+      formControl, resetRevision,
       state, slot: () => slot.live, item: choice.item, overlay, label: overlay.label, textValue: computed(() => props.textValue ?? ((id: string) => id)),
       disabledItems: choice.disabledIDs, branchItems: choice.branchItems, indicatorPresence,
       registerTrigger: (element) => { trigger.value = element ?? null; overlay.registerElement('trigger', element) },
@@ -189,12 +216,11 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     })
     onMounted(() => { mounted = true; choice.submit(submission.value) })
     onBeforeUnmount(() => { mounted = false })
-    watch(() => props.modelValue, () => {
+    watch([() => props.modelValue, () => highlight.held()], () => {
       const connection = popup.connection()
-      if (connection === undefined) { choice.rest(); return }
-      if (stale) return
+      if (connection === undefined || stale) { choice.renew(); return }
       const result = connection.syncControlledValues({
-        value: choice.known(), ...(props.open === undefined ? {} : { open: overlay.open.value }),
+        ...choice.ownerValues(), ...(props.open === undefined ? {} : { open: overlay.open.value }),
       })
       if (!result.ok) throw new TypeError(result.error.message)
     })
@@ -213,8 +239,8 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
         'data-part': 'root',
         dir: direction.value,
         'data-state': slot.live.open ? 'open' : 'closed',
-      }, participation.controlProps.value), { default: () => slots['default']?.(slot.live) })
-      if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return visual
+      }), { default: () => slots['default']?.(slot.live) })
+      if (fieldDefaults === undefined && props.name === undefined && props.form === undefined && !props.required) return visual
       return [visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },
         ...submissionProps.value,
@@ -232,7 +258,7 @@ export const CascadeSelectRoot = CascadeSelectRootImplementation as typeof Casca
 
 export type CascadeSelectValueChangeHandler = (value: string | null) => void
 export type CascadeSelectOpenChangeHandler = (value: boolean) => void
-export type CascadeSelectHighlightHandler = (value: string | null) => void
+export type CascadeSelectHighlightedValueChangeHandler = (value: string | null) => void
 
 export const CascadeSelectTrigger = defineComponent({
   name: 'SectileCascadeSelectTrigger', inheritAttrs: false,
@@ -240,7 +266,8 @@ export const CascadeSelectTrigger = defineComponent({
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CascadeSelectTrigger'), { overlay } = root
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+    const participation = useValueButtonControl(root, () => root.state.value.value, root.label.value !== undefined)
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, namedWithText(participation.controlProps.value, attrs['id'] ?? participation.controlProps.value['id']), {
       as: props.as, asChild: props.asChild,
       elementRef: (node: unknown) => { root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined) },
       onClick: root.openFromTrigger, onKeydown: root.openFromTrigger,
@@ -260,6 +287,8 @@ export const CascadeSelectContent = defineComponent({
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CascadeSelectContent')
+    // A field inside the popup is no second control of the form field.
+    provideFormControlOwner()
     const { mounted, elementRef, attributes } = useOverlayContent(root.overlay)
     return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },

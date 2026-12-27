@@ -260,7 +260,7 @@ const editable = {
       h(trees.TreeSelectInput),
       h(trees.TreeSelectContent, null, { default: () => values.map((value) => h(trees.TreeSelectItem, { key: value, value, 'data-probe': value }, { default: () => value })) }),
     ] }),
-    text: 'query', model: (value) => value === null ? [] : [value],
+    text: 'inputValue', model: (value) => value === null ? [] : [value],
   },
 }
 const type = (input, value, composing = false) => {
@@ -369,7 +369,7 @@ for (const [name, family] of Object.entries(editable)) {
 
   test(`${name}: resetting a form while the list is unmounted restores the first text`, async () => {
     const view = await mount(() => h(FormRoot, null, { default: () => h(FormField, { name: 'choice' }, {
-      default: () => family.render({ [name === 'Combobox' ? 'defaultInputValue' : 'defaultQuery']: 'first' }),
+      default: () => family.render({ defaultInputValue: 'first' }),
     }) }))
     try {
       const input = view.part('input')

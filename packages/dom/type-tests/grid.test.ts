@@ -24,9 +24,9 @@ createGridController({ grid: cells, value: 'a', disabledItems: ['b'], policies: 
 createGridController({ grid: cells, value: 'missing' })
 
 declare const treeGrid: TreeGridConnection<'row', 'cell'>
-treeGrid.configure({ model: treeGrid.model, disabledItems: ['cell'] }, { expandedValue: ['row'] })
+treeGrid.configure({ model: treeGrid.model, disabledItems: ['cell'] }, { expandedValues: ['row'] })
 // @ts-expect-error Open branches are rows, not cells.
-treeGrid.configure({ model: treeGrid.model }, { expandedValue: ['cell'] })
+treeGrid.configure({ model: treeGrid.model }, { expandedValues: ['cell'] })
 treeGrid.setRowAttributes(cell, 'row'); treeGrid.releaseRow(cell, 'row')
 treeGrid.setCellAttributes(cell, 'cell'); treeGrid.releaseCell(cell, 'cell')
 declare const editor: HTMLInputElement

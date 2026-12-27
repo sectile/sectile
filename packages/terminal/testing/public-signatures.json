@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "75b8571be7c9a988cb2d0f7441c9aa88a2d3a0489b1dc2e78948432ed2e86638",
+  "fingerprint": "91d814d7b5f0651f80d9846a8890987cd04b62d054efe452389ba2c36db1860c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "0dc9057e3f46d13c894b53ad6d9a0276641cb700a624557ecb732cd5cb2cf53b"
+      "sha256": "620d4aa975980936f58c1c87d3c7d966b44a185f5d3a09b1165b401f157fb970"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -611,7 +611,7 @@
     },
     {
       "path": "dist/tree-grid.d.ts",
-      "sha256": "3592ea3dece034141882e79e551756b8d83f04b4623a9236a6e8201425a0b34d"
+      "sha256": "8f167c425463c72fb8cd3514caa01d9b089d4781eef26c23cee48eb4becfea90"
     },
     {
       "path": "dist/tree-view.d.ts",

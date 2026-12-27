@@ -18,6 +18,7 @@ export {
   type ReorderItemSlotProps,
   type ReorderOrientation,
   type ReorderRootSlotProps,
+  type ReorderSelectionMode,
   type SequenceReorderRootProps,
   type TreeReorderNode,
   type TreeReorderRootProps,
@@ -151,6 +152,7 @@ export {
   type ToggleGroupItemSlotProps,
   type ToggleGroupRootProps,
   type ToggleGroupRootSlotProps,
+  type ToggleGroupSelectionMode,
 } from './toggle-group.js'
 export {
   TooltipContent,
@@ -582,11 +584,11 @@ export type {
   CarouselValueChangeHandler,
 } from './carousel.js'
 export type {
-  CascadeListHighlightHandler,
+  CascadeListHighlightedValueChangeHandler,
   CascadeListValueChangeHandler,
 } from './cascade-list.js'
 export type {
-  CascadeSelectHighlightHandler,
+  CascadeSelectHighlightedValueChangeHandler,
   CascadeSelectOpenChangeHandler,
   CascadeSelectOpenChangeRequestHandler,
   CascadeSelectValueChangeHandler,
@@ -604,7 +606,7 @@ export type {
 } from './color-picker.js'
 export type {
   ComboboxAcceptHandler,
-  ComboboxHighlightHandler,
+  ComboboxHighlightedValueChangeHandler,
   ComboboxInputValueChangeHandler,
   ComboboxOpenChangeHandler,
   ComboboxOpenChangeRequestHandler,
@@ -619,7 +621,7 @@ export type {
   EditableValueChangeHandler,
 } from './editable.js'
 export type {
-  FeedHighlightHandler,
+  FeedHighlightedValueChangeHandler,
   FeedRequestWindowHandler,
 } from './feed.js'
 export type {
@@ -632,7 +634,7 @@ export type {
 } from './grid.js'
 export type {
   ListboxActivateHandler,
-  ListboxHighlightHandler,
+  ListboxHighlightedValueChangeHandler,
   ListboxValueChangeHandler,
 } from './listbox.js'
 export type {
@@ -652,11 +654,11 @@ export type {
   QuantityFieldValueChangeHandler,
 } from './quantity-field.js'
 export type {
-  RadioGroupHighlightHandler,
+  RadioGroupHighlightedValueChangeHandler,
   RadioGroupValueChangeHandler,
 } from './radio-group.js'
 export type {
-  SelectHighlightHandler,
+  SelectHighlightedValueChangeHandler,
   SelectOpenChangeHandler,
   SelectOpenChangeRequestHandler,
   SelectValueChangeHandler,
@@ -673,7 +675,7 @@ export type {
 } from './switch.js'
 export type {
   TabsActivateHandler,
-  TabsHighlightHandler,
+  TabsHighlightedValueChangeHandler,
   TabsValueChangeHandler,
 } from './tabs.js'
 export type {
@@ -703,16 +705,16 @@ export type {
   ToggleButtonValueChangeHandler,
 } from './toggle-button.js'
 export type {
-  ToggleGroupHighlightHandler,
+  ToggleGroupHighlightedValueChangeHandler,
   ToggleGroupValueChangeHandler,
 } from './toggle-group.js'
 export type {
+  ToolbarHighlightedValueChangeHandler,
   ToolbarInvokeHandler,
-  ToolbarValueChangeHandler,
 } from './toolbar.js'
 export type {
   TreeGridEditModeChangeHandler,
-  TreeGridExpandedValueChangeHandler,
+  TreeGridExpandedValuesChangeHandler,
   TreeGridHighlightedValueChangeHandler,
   TreeGridValueChangeHandler,
 } from './tree-grid.js'

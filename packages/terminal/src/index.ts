@@ -546,7 +546,7 @@ export type {
   TreeGridControllerCellValueResolver,
   TreeGridControllerCellValueSetter,
   TreeGridControllerEditModeChangeHandler,
-  TreeGridControllerExpandedValueChangeHandler,
+  TreeGridControllerExpandedValuesChangeHandler,
   TreeGridControllerHighlightedValueChangeHandler,
   TreeGridControllerValueChangeHandler,
 } from './tree-grid.js'

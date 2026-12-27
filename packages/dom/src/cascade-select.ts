@@ -269,14 +269,23 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     if (controlled.value !== (values.value !== undefined) || controlled.highlighted !== (values.highlightedValue !== undefined) || controlled.open !== (values.open !== undefined)) {
       return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled cascade select values must preserve their construction-time shape.' } }
     }
-    const result = runtime.replace(admit(synchronizeCascadeSelectState(this.tree, this.getSnapshot().state, {
+    const { state } = this.getSnapshot()
+    const result = runtime.replace(admit(synchronizeCascadeSelectState(this.tree, state, {
       ...(values.value === undefined ? {} : { value: values.value }),
       ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
       ...(values.open === undefined ? {} : { open: values.open }),
     }, policies)))
-    if (result.ok) { this.#render(); options.onUpdate?.() }
+    if (result.ok) {
+      this.#render()
+      options.onUpdate?.()
+      if (!state.open && result.value.state.open) this.#enter()
+      else if (state.open) this.#choice.followHighlight(state.highlighted)
+    }
     return result
   }
+
+  /** Whoever opens the columns sends the person into them. An event of theirs that waited for the answer goes first. */
+  #enter(): void { queueMicrotask(() => { if (!this.#disconnected) this.focusCurrent() }) }
 
   public setColumnAttributes(element: HTMLElement, parentID: ID | null = null, label?: string): void { this.#choice.setColumnAttributes(element, parentID, label) }
   public setItemAttributes(element: HTMLElement, id: ID): void { this.#choice.setItemAttributes(element, id) }

@@ -96,8 +96,8 @@ test('terminal checkbox groups leave Enter and Escape to what is around them', (
 })
 
 test('terminal toggle groups keep the last pressed item in both modes when it cannot be released', () => {
-  for (const multiple of [false, true]) {
-    const connection = createToggleGroup({ items: IDS, multiple, deselectable: false, defaultValue: ['a'], defaultHighlightedValue: 'a' })
+  for (const selectionMode of ['single', 'multiple']) {
+    const connection = createToggleGroup({ items: IDS, selectionMode, deselectable: false, defaultValue: ['a'], defaultHighlightedValue: 'a' })
     connection.handleKeyboardInput({ key: 'space' })
     assert.deepEqual(chosen(connection), ['a'])
   }

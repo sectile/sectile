@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "70e35cb068e2930ddfb7b40836dbaa6a4590f0ae4d7ef2d15c48011c642b2d7e",
+  "fingerprint": "6f2998ac9b18e928cdf7725f5c93ed3556d0a45be892b83af60c3e10f12eb2da",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "f42469d79ceaaf125853d6e0c5af9f87be247888005d6bdc828f5a6b45934fad"
+      "sha256": "65813281d83258e6fd9bbf1e378fd8218e49aae70d588aadd3b14da6b5a7a4b6"
     },
     {
       "path": "dist/data-source.d.ts",
@@ -403,11 +403,11 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "c9c9f06167ca8c993c37307e2d96573883b95aa1da127c0639371060dd3ef872"
+      "sha256": "eebf12311503c995e6aed43e8a5a65900b0cf805a58ae99c36c3a75ac4e437a0"
     },
     {
       "path": "dist/feed.d.ts",
-      "sha256": "05d1228c07d54f5c460628f57d0d7abf1d1a6c237e969dd792461bada8bba5d0"
+      "sha256": "8d5325e6d41ba8d4e706c31d27490582104b68f627ebb9fb4243611819be3201"
     },
     {
       "path": "dist/grid-control.d.ts",
@@ -431,7 +431,7 @@
     },
     {
       "path": "dist/internal/composites/combobox.composite.d.ts",
-      "sha256": "28e8457c487211b2326e71c227d2f80819ed62fdc6980eda798c574d6c4d232f"
+      "sha256": "11c9801321e2460e27e3bce93260b22ab3595166a2d5b233604a1430fc2451cd"
     },
     {
       "path": "dist/internal/composites/grid-control.composite.d.ts",
@@ -731,7 +731,7 @@
     },
     {
       "path": "dist/toggle-group.d.ts",
-      "sha256": "67e48a5685d70dc971eb3e34d1e263140a385a489841e1e1341804cf66a491d1"
+      "sha256": "cd2e9eebeb0dc4082baa07afb0df63f6ad0d8835c29f4703cca5250989ea8bb4"
     },
     {
       "path": "dist/toolbar.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/tree-grid.d.ts",
-      "sha256": "e9d3bac19d56f33843dd2a30d28293d7846aab9f4f095990a5cf1d0b66bd76e2"
+      "sha256": "beccd138ca1d9e8f48b5ec2b09aa0a5af20007ed9700a93a024f9b46b0f69c14"
     },
     {
       "path": "dist/tree-select.d.ts",

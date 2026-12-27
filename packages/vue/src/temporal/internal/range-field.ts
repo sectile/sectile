@@ -10,6 +10,7 @@ import type { TextEditingState } from '@sectile/core/text'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
 import type { DraftPreparation } from '@sectile/dom/text'
 import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormMetadataPresence, useFormSubmissionProps } from '../../form/control.js'
+import { joinDescriptions } from '../../internal/descriptions.js'
 import { ownedValue, useOwnedControl, type OwnedValue } from '../../internal/composite-control.js'
 import { useConnectedElements, type ConnectedElements } from '../../internal/element-connection.js'
 import { Primitive, type PrimitiveAs } from '../../primitive.js'
@@ -229,7 +230,7 @@ export function createRangeFieldRoot<
           value, startText: start.inputState.snapshot.text, endText: end.inputState.snapshot.text, active, disabled, readonly: readOnly,
         })
       })
-      return (): VNodeChild => h(Primitive, mergeProps(participation.controlProps.value, attrs, {
+      return (): VNodeChild => h(Primitive, mergeProps(attrs, participation.controlProps.value, {
         as: props.as, asChild: props.asChild,
         elementRef: (element: unknown) => { root.value = element as HTMLElement | null },
         role: 'group',
@@ -258,6 +259,7 @@ export function createRangeFieldInput({ name, scope, key }: RangeFieldName, endp
       const setInput = (node: unknown): void => { input.value = node instanceof HTMLInputElement ? node : null }
       return (): VNodeChild => h('input', mergeProps(fromField.value, attrs, {
         ref: setInput,
+        'aria-describedby': joinDescriptions(attrs['aria-describedby'], fromField.value['aria-describedby']),
         ...attributes.value,
         // The page may ask for its value in words of its own.
         placeholder: attrs['placeholder'] ?? attributes.value['placeholder'],

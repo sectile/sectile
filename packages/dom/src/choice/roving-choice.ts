@@ -7,7 +7,7 @@ import type { Sequence } from '@sectile/core/sequence'
 import { DOMCompositeFocusEntry } from '../composite/focus-entry.js'
 import { ownsKey, usesKey, type KeyboardInput } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
-import { holdsFocus, leavesRoot, watchFocusTurn } from '../internal/focus-loss.js'
+import { focusedElementOf, holdsFocus, leavesRoot, watchFocusTurn } from '../internal/focus-loss.js'
 
 export type ChoiceAttributes = Readonly<Record<string, string | number | boolean | undefined>>
 
@@ -48,8 +48,9 @@ interface Turn {
 const NO_TURN: Turn = { follows: 'never', mayFocus: () => false }
 
 /**
- * Projects a choice on its items. The cursor follows the focus, and the focus follows the accepted cursor: only an
- * event that names an item or moves to one moves the focus, never a value that the owner gives.
+ * Projects a choice on its items. The cursor follows the focus, and the focus follows the accepted cursor: after an
+ * event that names an item or moves to one, or when the owner moves the cursor while the person is at an item. A value
+ * that the owner gives never moves the focus.
  */
 export class DOMRovingChoice<ID extends StableID, Event, Values extends object, State extends RovingState<ID> = ChoiceState<ID>> {
   readonly #options: RovingChoiceOptions<ID, Event, Values, State>
@@ -89,7 +90,13 @@ export class DOMRovingChoice<ID extends StableID, Event, Values extends object, 
   public getSnapshot(): RevisionSnapshot<State> { return this.#options.controller.getSnapshot() }
 
   public syncControlledValues(values: Values): Result<RevisionSnapshot<State>> {
-    return this.#view.run(() => this.#options.controller.syncControlledValues({ focused: holdsFocus(this.#options.root), ...values }))
+    const { root, controller } = this.#options, { current } = this.getSnapshot().state.cursor
+    const result = this.#view.run(() => controller.syncControlledValues({ focused: holdsFocus(root), ...values }))
+    const focused = focusedElementOf(root)
+    if (result.ok && result.value.state.cursor.current !== current && focused !== null && this.itemOf(focused) === focused) {
+      this.#scheduleFocus(watchFocusTurn(root))
+    }
+    return result
   }
 
   public setItemAttributes(element: HTMLElement, id: ID, attributes: ChoiceAttributes): void {

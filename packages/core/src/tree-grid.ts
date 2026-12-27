@@ -107,10 +107,10 @@ export interface TreeGridControllerOptions<
   RowID extends StableID = StableID,
   CellID extends StableID = StableID,
 > extends TreeGridConfiguration<RowID, CellID>, CellValueOptions<NoInfer<CellID>>, TreeGridText<NoInfer<CellID>> {
-  readonly expandedValue?: readonly NoInfer<RowID>[]
-  readonly defaultExpandedValue?: readonly NoInfer<RowID>[]
+  readonly expandedValues?: readonly NoInfer<RowID>[]
+  readonly defaultExpandedValues?: readonly NoInfer<RowID>[]
   readonly onValueChange?: (change: TreeGridChange<NoInfer<CellID> | null>) => void
-  readonly onExpandedValueChange?: (change: TreeGridChange<readonly NoInfer<RowID>[]>) => void
+  readonly onExpandedValuesChange?: (change: TreeGridChange<readonly NoInfer<RowID>[]>) => void
   readonly onHighlightedValueChange?: (change: TreeGridChange<NoInfer<CellID> | null>) => void
   readonly onEditModeChange?: (change: TreeGridChange<TreeGridEditMode>) => void
 }
@@ -120,7 +120,7 @@ export interface TreeGridValues<
   RowID extends StableID = StableID,
   CellID extends StableID = StableID,
 > extends CellValues<CellID> {
-  readonly expandedValue?: readonly RowID[]
+  readonly expandedValues?: readonly RowID[]
 }
 
 /** What the owner holds now. Each value is given exactly when the tree grid was created with it. */
@@ -151,7 +151,7 @@ export function createTreeGridController<RowID extends StableID, CellID extends 
   host: ControlHost<Input, TreeGridEvent<RowID, CellID>, TreeGridCommand<CellID>, Effect, TreeGridState<RowID, CellID>>,
 ): Result<TreeGridController<RowID, CellID, Input, Effect>> {
   type State = TreeGridState<RowID, CellID>
-  const controlled = { ...cellControlledParts(options), expanded: options.expandedValue !== undefined }
+  const controlled = { ...cellControlledParts(options), expanded: options.expandedValues !== undefined }
   const { value, highlightedValue, editMode } = cellOwnedValues<CellID, State>(controlled, {
     value: (next, previousValue) => { options.onValueChange?.(Object.freeze({ value: next, previousValue })) },
     highlightedValue: (next, previousValue) => { options.onHighlightedValueChange?.(Object.freeze({ value: next, previousValue })) },
@@ -159,11 +159,11 @@ export function createTreeGridController<RowID extends StableID, CellID extends 
   })
   const values: OwnedValues<State, TreeGridValues<RowID, CellID>> = {
     value,
-    expandedValue: {
+    expandedValues: {
       controlled: controlled.expanded,
       read: (state) => state.expansion.ids,
       same: sameStableIDOrder,
-      notify: (next, previousValue) => { options.onExpandedValueChange?.(Object.freeze({ value: next, previousValue })) },
+      notify: (next, previousValue) => { options.onExpandedValuesChange?.(Object.freeze({ value: next, previousValue })) },
     },
     highlightedValue,
     editMode,
@@ -176,7 +176,7 @@ export function createTreeGridController<RowID extends StableID, CellID extends 
       return policies.ok ? { ok: true, value: { model, policies: policies.value } } : policies
     },
     create: ({ model, policies }) => {
-      const { defaultExpandedValue = [], expandedValue: expanded = defaultExpandedValue } = options
+      const { defaultExpandedValues = [], expandedValues: expanded = defaultExpandedValues } = options
       const start = { ...cellStart(options), expanded }, created = tryCreateTreeGridState(model, start)
       if (created.ok || created.error.code !== 'tree-grid-cursor-hidden') return created
       // A cursor in a row that is closed from the start goes where it would go if the owner closed the row.
@@ -187,9 +187,9 @@ export function createTreeGridController<RowID extends StableID, CellID extends 
     values,
     apply: ({ model, policies }, state: State, event: TreeGridEvent<RowID, CellID>) => applyTreeGridEvent(model, state, event, policies),
     reconcile: ({ model }, previous, proposed) => ({ ok: true, value: reconcileTreeGridState(model, previous, proposed, controlled) }),
-    synchronize: ({ model, policies }, state, { expandedValue, ...cells }) => synchronizeTreeGridState(model, state, {
+    synchronize: ({ model, policies }, state, { expandedValues, ...cells }) => synchronizeTreeGridState(model, state, {
       ...cellOwnerInput(cells),
-      ...(expandedValue === undefined ? {} : { expanded: expandedValue }),
+      ...(expandedValues === undefined ? {} : { expanded: expandedValues }),
     }, policies),
     intent: treeGridIntent,
     execute: text.execute,

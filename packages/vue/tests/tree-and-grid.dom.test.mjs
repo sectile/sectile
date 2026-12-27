@@ -34,8 +34,8 @@ const TREES = {
       flat(rows).map(({ id }) => h(CheckboxTreeItem, { key: id, value: id }, () => id))),
   },
   'tree grid': {
-    open: 'expandedValue', item: '[data-sectile-tree-grid-cell="$"]',
-    render: ({ rows, open, ...props }) => h(TreeGridRoot, { rows: flat(rows).map((row) => ({ ...row, cells: [row.id] })), expandedValue: open, ...props }, () =>
+    open: 'expandedValues', item: '[data-sectile-tree-grid-cell="$"]',
+    render: ({ rows, open, ...props }) => h(TreeGridRoot, { rows: flat(rows).map((row) => ({ ...row, cells: [row.id] })), expandedValues: open, ...props }, () =>
       flat(rows).map(({ id }) => h(TreeGridRow, { key: id, value: id }, () => h(TreeGridCell, { value: id }, () => id)))),
   },
 }
@@ -322,7 +322,7 @@ test('a tree grid to read needs no texts, opens and closes its branches, and edi
   const open = shallowRef([])
   const rows = [{ id: 'p', parentID: null, cells: ['p1'] }, { id: 'c', parentID: 'p', cells: ['c1'] }]
   const view = await mount(() => h(TreeGridRoot, {
-    rows, readonly: true, defaultHighlightedValue: 'p1', expandedValue: open.value, 'onUpdate:expandedValue': (ids) => { open.value = ids },
+    rows, readonly: true, defaultHighlightedValue: 'p1', expandedValues: open.value, 'onUpdate:expandedValues': (ids) => { open.value = ids },
   }, {
     default: ({ rows: shown, editMode }) => shown.map(({ id, level, expandable, expanded }) => h(TreeGridRow, { key: id, value: id }, () =>
       h(TreeGridCell, { value: `${id}1`, 'data-row': `${id} ${level} ${expandable} ${expanded} ${editMode}` }, () => h(TreeGridDisclosure, { for: id })))),

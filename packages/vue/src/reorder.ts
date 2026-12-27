@@ -45,6 +45,8 @@ import { focusedElementOf } from './internal/focus.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 
 export type TreeReorderNode<ID extends string = string> = Omit<TreeReorderOptions<ID>['nodes'][number], 'parentID'> & { readonly parentID: NoInfer<ID> | null }
+/** Whether a person can select items to move them together. */
+export type ReorderSelectionMode = 'none' | 'multiple'
 export interface SequenceReorderRootProps<ID extends string = string> {
   readonly items: readonly ID[]
   readonly keyboardMode?: 'immediate' | 'preview'
@@ -71,9 +73,12 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
-  /** Lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts from. */
-  readonly multiple?: boolean
-  /** The selected items, for `v-model:selected`; a selection only applies with `multiple`. */
+  /**
+   * `multiple` lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts
+   * from. Defaults to `none`.
+   */
+  readonly selectionMode?: ReorderSelectionMode
+  /** The selected items, for `v-model:selected`; a selection only applies with the `multiple` mode. */
   readonly selected?: readonly NoInfer<ID>[]
   readonly defaultSelected?: readonly NoInfer<ID>[]
 }
@@ -96,9 +101,12 @@ export interface TreeReorderRootProps<ID extends string = string, Node extends T
   readonly policies?: TreeReorderOptions<NoInfer<ID>>['policies']
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
-  /** Lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts from. */
-  readonly multiple?: boolean
-  /** The selected items, for `v-model:selected`; a selection only applies with `multiple`. */
+  /**
+   * `multiple` lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts
+   * from. Defaults to `none`.
+   */
+  readonly selectionMode?: ReorderSelectionMode
+  /** The selected items, for `v-model:selected`; a selection only applies with the `multiple` mode. */
   readonly selected?: readonly NoInfer<ID>[]
   readonly defaultSelected?: readonly NoInfer<ID>[]
 }
@@ -132,7 +140,7 @@ export interface ReorderItemSlotProps<ID extends string = string> {
   readonly fixed: boolean
   /** Whether the item is in the root's `multiple` selection. */
   readonly selected: boolean
-  /** Whether the item can join or leave the selection: the root takes `multiple` and neither is disabled. */
+  /** Whether the item can join or leave the selection: the root takes one and neither is disabled. */
   readonly selectable: boolean
   /** Adds the item to the selection or removes it, as the selection gestures do; for an item's own checkbox. */
   toggleSelected(): void
@@ -219,7 +227,7 @@ function treeContextPort(source: TreeContext) {
   return { value, retire: (): void => { port = undefined } }
 }
 const selectionProps = {
-  multiple: { type: Boolean, default: false },
+  selectionMode: { type: String as PropType<ReorderSelectionMode>, default: 'none' },
   selected: { type: Array as PropType<readonly string[]>, default: undefined },
   defaultSelected: { type: Array as PropType<readonly string[]>, default: (): readonly string[] => emptyItems },
 }
@@ -228,7 +236,7 @@ const selectionProps = {
  * that leaves the order leaves the selection, which its owner hears; one that has not come yet stays in it.
  */
 function useMoveSelection(
-  props: { readonly multiple: boolean; readonly selected: readonly string[] | undefined; readonly defaultSelected: readonly string[] },
+  props: { readonly selectionMode: ReorderSelectionMode; readonly selected: readonly string[] | undefined; readonly defaultSelected: readonly string[] },
   { order, emit }: { readonly order: () => Sequence<string>; readonly emit: (selected: readonly string[]) => void },
 ) {
   const own = shallowRef(props.defaultSelected)
@@ -242,13 +250,15 @@ function useMoveSelection(
     const kept = current.value.filter(id => next.contains(id) || !previous.contains(id))
     if (kept.length !== current.value.length) select(kept)
   })
+  const multiple = (): boolean => props.selectionMode === 'multiple'
   return {
-    selected: (id: string): boolean => props.multiple && members.value.has(id),
+    multiple,
+    selected: (id: string): boolean => multiple() && members.value.has(id),
     toggle: (id: string): void => {
-      if (props.multiple) select(members.value.has(id) ? current.value.filter(entry => entry !== id) : [...current.value, id])
+      if (multiple()) select(members.value.has(id) ? current.value.filter(entry => entry !== id) : [...current.value, id])
     },
     sources: (primary: string): readonly string[] | undefined =>
-      props.multiple && members.value.has(primary) ? current.value : undefined,
+      multiple() && members.value.has(primary) ? current.value : undefined,
   }
 }
 function itemSelection(root: ReorderContext, props: { readonly value: string; readonly disabled: boolean }) {
@@ -315,7 +325,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         ids: props.controlled ? props.items : current.value.ids,
         keyboardMode: props.keyboardMode,
         getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
-        ...(props.multiple ? { onSelectionToggle: selection.toggle } : {}),
+        ...(selection.multiple() ? { onSelectionToggle: selection.toggle } : {}),
         controlled: props.controlled,
         handleOnly: props.handleOnly,
         edgeScroll: props.edgeScroll,
@@ -343,7 +353,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       active: () => active.value,
       presentational: () => props.semantics === 'none',
       selected: selection.selected,
-      multiple: () => props.multiple,
+      multiple: selection.multiple,
       toggle: selection.toggle,
       register: (element, id) => {
         registrations.set(id, element)
@@ -357,7 +367,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.edgeScroll, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.edgeScroll, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, selection.multiple], connect)
     watch(() => props.items, (items) => {
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
@@ -518,7 +528,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
           controlled: props.controlled, handleOnly: props.handleOnly, edgeScroll: props.edgeScroll,
           keyboardMode: props.keyboardMode,
           getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
-          ...(props.multiple ? { onSelectionToggle: (id: string) => { if (isCurrent()) selection.toggle(id) } } : {}),
+          ...(selection.multiple() ? { onSelectionToggle: (id: string) => { if (isCurrent()) selection.toggle(id) } } : {}),
           ...reorderLabelOptions(props, attrs),
           orientation: props.orientation, disabled: props.disabled,
           readOnly: props.readonly, layout: props.layout, direction: direction.value,
@@ -578,7 +588,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       active: () => active.value,
       columns: () => props.layout === 'columns',
       selected: selection.selected,
-      multiple: () => props.multiple,
+      multiple: selection.multiple,
       toggle: (id) => { if (alive) selection.toggle(id) },
       // Before the connection registers items (including SSR), the first node in tree order is the Tab stop.
       tabStop: () => props.layout === 'columns' ? null
@@ -644,7 +654,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     }, { flush: 'post' })
     watch([() => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.readonly, () => props.controlled, () => props.handleOnly, () => props.edgeScroll,
       () => props.label, () => props.roleDescription, () => props.layout, () => typeof props.policies?.canMove, () => typeof props.policies?.capacity,
-      direction, () => props.multiple],
+      direction, selection.multiple],
     () => connect(true), { flush: 'post' })
     watch(() => props.nodes, (nodes) => {
       const tree = getTreeReorderHierarchy(current.value)
@@ -659,7 +669,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       asChild: props.asChild,
       elementRef: (element: unknown) => { root.value = typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined },
       role: props.layout === 'columns' ? attrs['role'] ?? 'group' : 'tree',
-      'aria-multiselectable': props.layout === 'tree' && props.multiple ? 'true' : undefined,
+      'aria-multiselectable': props.layout === 'tree' && selection.multiple() ? 'true' : undefined,
       tabindex: props.layout === 'columns' ? -1 : undefined,
       dir: direction.value,
       ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),

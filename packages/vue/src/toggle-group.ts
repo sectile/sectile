@@ -9,12 +9,16 @@ import { useHostDirection } from './host-provider.js'
 import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
 import { captureCollectionSlot, projectActiveItem, projectItemMembership } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 
-export interface ToggleGroupRootProps {
+export type ToggleGroupSelectionMode = 'single' | 'multiple'
+
+export interface ToggleGroupRootProps extends HighlightProps {
   readonly items: readonly string[]
   readonly modelValue?: readonly string[]
   readonly defaultValue?: readonly string[]
-  readonly multiple?: boolean
+  /** Whether one item can be pressed at a time or several. Defaults to `single`. */
+  readonly selectionMode?: ToggleGroupSelectionMode
   readonly deselectable?: boolean
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
@@ -32,6 +36,7 @@ export interface ToggleGroupItemSlotProps { readonly value: string; readonly pre
 interface RootContext {
   isPressed(id: string): boolean
   isHighlighted(id: string): boolean
+  isTabStop(id: string): boolean
   readonly disabled: ComputedRef<boolean>
   readonly readonly: ComputedRef<boolean>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
@@ -47,7 +52,8 @@ export const ToggleGroupRoot = defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true },
     modelValue: { type: Array as PropType<readonly string[]>, default: undefined },
     defaultValue: { type: Array as PropType<readonly string[]>, default: () => [] },
-    multiple: { type: Boolean, default: false }, deselectable: { type: Boolean, default: true },
+    ...highlightProps,
+    selectionMode: { type: String as PropType<ToggleGroupSelectionMode>, default: 'single' }, deselectable: { type: Boolean, default: true },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
@@ -55,7 +61,7 @@ export const ToggleGroupRoot = defineComponent({
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, highlight: (_value: string | null): boolean => true },
+  emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, ...highlightEmits },
   slots: Object as SlotsType<{ default: (props: ToggleGroupRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const disabled = computed(() => props.disabled)
@@ -67,21 +73,22 @@ export const ToggleGroupRoot = defineComponent({
       root: rootElement,
       items: () => props.items,
       disabledItems: () => props.disabledItems,
-      multiple: () => props.multiple,
+      multiple: () => props.selectionMode === 'multiple',
       owned: () => props.modelValue,
       initial: props.defaultValue,
       configuration: [disabled, readonly, () => props.orientation, () => props.deselectable, direction],
-      create: ({ controlled, items, disabledItems, selected, current, report }) => createToggleGroupController<string>({
+      highlight: useOwnedHighlight('ToggleGroupRoot', props, (id) => { emit('update:highlightedValue', id) }),
+      create: ({ controlled, items, disabledItems, selected, highlight, report }) => createToggleGroupController<string>({
         items, disabledItems,
-        multiple: props.multiple, deselectable: props.deselectable,
+        selectionMode: props.selectionMode, deselectable: props.deselectable,
         disabled: disabled.value, readOnly: readonly.value,
         orientation: props.orientation, direction: direction.value,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
-        defaultHighlightedValue: current,
+        ...highlight,
         onValueChange: ({ value: next }) => { emit('update:modelValue', report(next)) },
-        onHighlightedValueChange: ({ value: next }) => { emit('highlight', next) },
+        onHighlightedValueChange: ({ value: next }) => { emit('update:highlightedValue', next) },
       }),
-      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
+      sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
       propose: (selected) => { emit('update:modelValue', selected) },
     })
     const roving = useRovingChoice<ToggleGroupEvent<string>>({
@@ -93,7 +100,7 @@ export const ToggleGroupRoot = defineComponent({
     const highlighted = computed(() => control.snapshot.value.state.cursor.current)
     provide<RootContext>(rootKey, {
       isPressed: projectItemMembership(() => value.value),
-      isHighlighted: projectActiveItem(() => highlighted.value),
+      isHighlighted: projectActiveItem(() => highlighted.value), isTabStop: roving.isTabStop,
       disabled, readonly, disabledItems: control.disabledItems,
       enter: roving.enter, press: roving.press,
     })
@@ -110,7 +117,7 @@ export const ToggleGroupRoot = defineComponent({
 })
 
 export type ToggleGroupValueChangeHandler = (value: readonly string[]) => void
-export type ToggleGroupHighlightHandler = (value: string | null) => void
+export type ToggleGroupHighlightedValueChangeHandler = (value: string | null) => void
 
 export const ToggleGroupItem = defineComponent({
   name: 'SectileToggleGroupItem', inheritAttrs: false,
@@ -125,7 +132,7 @@ export const ToggleGroupItem = defineComponent({
       value: props.value, pressed: root.isPressed(props.value), highlighted: root.isHighlighted(props.value),
       disabled: root.disabled.value || root.disabledItems.value.has(props.value), readonly: root.readonly.value,
     }))
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, getToggleGroupItemAttributes({ id: props.value, pressed: state.value.pressed, highlighted: state.value.highlighted, disabled: state.value.disabled }) as Record<string, unknown>, {
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, getToggleGroupItemAttributes({ id: props.value, pressed: state.value.pressed, highlighted: state.value.highlighted, tabStop: root.isTabStop(props.value), disabled: state.value.disabled }) as Record<string, unknown>, {
       as: props.as, asChild: props.asChild,
       onFocus: () => { root.enter(props.value) },
       onClick: (event: MouseEvent) => { root.press(props.value, event) },

@@ -76,7 +76,7 @@ type Handler<
   RowID extends StableID, CellID extends StableID, Name extends keyof Options<RowID, CellID>,
 > = NonNullable<Options<RowID, CellID>[Name]>
 export type TreeGridControllerValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onValueChange'>
-export type TreeGridControllerExpandedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onExpandedValueChange'>
+export type TreeGridControllerExpandedValuesChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onExpandedValuesChange'>
 export type TreeGridControllerHighlightedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onHighlightedValueChange'>
 export type TreeGridControllerEditModeChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onEditModeChange'>
 export type TreeGridControllerCellValueResolver<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'getCellValue'>

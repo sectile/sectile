@@ -207,7 +207,8 @@ class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnec
         },
       }
     }
-    const result = this.#runtime.replace(synchronizeCascadeListState(this.tree, this.getSnapshot().state, {
+    const { state } = this.getSnapshot()
+    const result = this.#runtime.replace(synchronizeCascadeListState(this.tree, state, {
       ...(values.value === undefined ? {} : { value: values.value }),
       ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
       focused: holdsFocus(this.#options.root),
@@ -215,6 +216,7 @@ class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnec
     if (result.ok) {
       this.#choice.update()
       this.#options.onUpdate?.()
+      this.#choice.followHighlight(state.highlighted)
     }
     return result
   }

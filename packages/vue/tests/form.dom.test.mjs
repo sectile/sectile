@@ -61,6 +61,7 @@ const { ListboxRoot, ListboxItem } = await import('../.verification-dist/listbox
 const { CascadeListRoot, CascadeListColumn, CascadeListItem } = await import('../.verification-dist/cascade-list.js')
 const { CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, CascadeSelectColumn, CascadeSelectItem } = await import('../.verification-dist/cascade-select.js')
 const { MultiThumbSliderRoot, MultiThumbSliderThumb } = await import('../.verification-dist/multi-thumb-slider.js')
+const { FileInputInput, FileInputRoot, FileInputTrigger } = await import('../.verification-dist/form/file-input.js')
 const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-input.js')
 const { RadioGroupRoot, RadioGroupItem } = await import('../.verification-dist/radio-group.js')
 const { provideFormControlMessages, provideFormControlReset } = await import('../.verification-dist/form/control.js')
@@ -2784,6 +2785,68 @@ test('TextField and Select remain editable inside a reactive FormField', async (
 
   app.unmount()
   host.remove()
+})
+
+for (const [name, control, selector, own] of [
+  ['Select', () => h(SelectRoot, { items: ['a', 'b'], defaultValue: 'a', position: false }, () => [
+    h(SelectTrigger, {}, () => h(SelectValue)), h(SelectContent, {}, () => [h('input', { 'aria-label': 'Filter' }), h(SelectItem, { value: 'a' }, () => 'a')]),
+  ]), '[data-part="trigger"]', true],
+  ['Cascade Select', () => h(CascadeSelectRoot, { nodes: [{ id: 'a', parentID: null }], defaultValue: 'a', position: false }, () => [
+    h(CascadeSelectTrigger, {}, () => 'a'), h(CascadeSelectContent, {}, () => h(TextField, { 'aria-label': 'Filter' })),
+  ]), '[data-part="trigger"]', true],
+  ['Editable', () => h(EditableRoot, { defaultValue: 'a' }, () => [
+    h(EditablePreview, { as: 'button' }, () => 'a'), h(EditableInput),
+  ]), '[data-part="preview"]', true],
+  ['File Input', () => h(FileInputRoot, {}, () => [h(FileInputInput, { tabindex: -1 }), h(FileInputTrigger, {}, () => 'Choose')]), 'button[data-part="trigger"]', true],
+  ['Pin Input', () => h(PinInputRoot, { length: 2, defaultValue: '1' }, () => [0, 1].map(index => h(PinInputInput, { index }))), '[data-part="input"]', false],
+  ['Slider', () => h(SliderRoot, {}, () => h(SliderTrack, {}, () => h(SliderThumb))), '[role="slider"]', true],
+]) test(`A refused ${name} says so where the focus is`, async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const issues = shallowRef([])
+  const app = createApp({ render: () => h(FormRoot, { issues: issues.value }, () => h(FormField, { id: 'plan', name: 'plan' }, () => [
+    h(FormLabel, {}, () => 'Plan'), control(), h(FormMessage),
+  ])) })
+  const drain = async () => { for (let turn = 0; turn < 4; turn++) await nextTick() }
+  try {
+    app.mount(host); await drain()
+    const read = attribute => [...host.querySelectorAll(selector)].map(element => element.getAttribute(attribute))
+    assert.ok(read('aria-invalid').every(value => value === null))
+    const [element] = host.querySelectorAll(selector)
+    if (own) {
+      assert.equal(element.getAttribute('aria-labelledby'), ['plan-label', element.id].filter(Boolean).join(' '), 'the label names it, and its text if it has one')
+      assert.match(element.getAttribute('aria-describedby'), /plan-message/u)
+    }
+    issues.value = [{ path: 'plan', message: 'Taken.' }]; await drain()
+    assert.ok(read('aria-invalid').length > 0 && read('aria-invalid').every(value => value === 'true'))
+    if (own) assert.equal(element.getAttribute('aria-errormessage'), 'plan-message')
+    assert.equal(host.querySelector('#plan-message').textContent, 'Taken.')
+    issues.value = []; await drain()
+    assert.ok(read('aria-invalid').every(value => value === null))
+  } finally { app.unmount(); host.remove() }
+})
+
+for (const [name, control, selector] of [
+  ['native input', described => h('input', described), 'input'],
+  ['Text Field', described => h(TextField, described), 'input'],
+  ['Slider', described => h(SliderRoot, described, () => h(SliderTrack, {}, () => h(SliderThumb))), '[role="slider"]'],
+  ['Select', described => h(SelectRoot, { items: ['a'], position: false }, () => h(SelectTrigger, described, () => h(SelectValue))), '[data-part="trigger"]'],
+]) test(`A description of a ${name} of its own joins that of the field`, async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const own = shallowRef('hint')
+  const app = createApp({ render: () => h(FormRoot, {}, () => h(FormField, { id: 'plan', name: 'plan' }, () => [
+    h(FormLabel, {}, () => 'Plan'), control({ 'aria-describedby': own.value }), h(FormMessage),
+  ])) })
+  const drain = async () => { for (let turn = 0; turn < 4; turn++) await nextTick() }
+  const read = () => host.querySelector(selector).getAttribute('aria-describedby').split(' ').filter(id => !id.startsWith('plan-'))
+  try {
+    app.mount(host); await drain()
+    assert.deepEqual(read(), ['hint'])
+    assert.match(host.querySelector(selector).getAttribute('aria-describedby'), /plan-description plan-message/u)
+    own.value = 'other'; await drain()
+    assert.deepEqual(read(), ['other'])
+    own.value = undefined; await drain()
+    assert.equal(host.querySelector(selector).getAttribute('aria-describedby'), 'plan-description plan-message')
+  } finally { app.unmount(); host.remove() }
 })
 
 for (const controlled of [false, true]) test(`Select selected Form options retain accepted values and registered reset (${controlled})`, async () => {

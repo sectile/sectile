@@ -198,6 +198,9 @@ test('an arrow key opens on the value, and otherwise on the end that it comes fr
   assert.deepEqual(['next', 'previous', 'open', 'toggle'].map((event) => open({ value: 'b' }, event)), ['b', 'b', 'b', 'b'])
   assert.deepEqual(['next', 'previous', 'open'].map((event) => open({ value: 'b' }, event, { eligible: (id) => id !== 'b' })), ['a', 'c', null])
   assert.deepEqual(['next', 'previous', 'open'].map((event) => open({ value: 'b', inputValue: 'al' }, event, { matches: starts })), ['a', 'c', 'a'])
+  // A candidate that waits in the closed popup comes first, as long as a person can take it.
+  assert.deepEqual(['next', 'previous', 'open', 'toggle'].map((event) => open({ value: 'b', current: 'c' }, event)), ['c', 'c', 'c', 'c'])
+  assert.deepEqual(['next', 'previous', 'open'].map((event) => open({ value: 'b', current: 'c' }, event, { eligible: (id) => id !== 'c' })), ['b', 'b', 'b'])
 })
 
 test('a disabled combobox can close, and a read-only one can open and move', () => {

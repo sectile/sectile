@@ -98,17 +98,21 @@ export interface TimePickerColumnProps extends TimePickerPartProps {
   readonly renderedChoices?: readonly number[] | undefined
   /** Leaves disabled choices out of the slot and treats only enabled choices as rendered. */
   readonly hideDisabled?: boolean
+  /** The choice where the person is, for `v-model:highlighted-value`, or null for none. */
+  readonly highlightedValue?: number | null
+  /** The choice where the person starts, or null for none. By default that is the chosen one, or the first one. */
+  readonly defaultHighlightedValue?: number | null
 }
 export interface TimePickerColumnSlotProps {
   readonly part: TimePickerPart
   readonly choices: readonly TimePickerChoice[]
   readonly selected: number | null
-  readonly highlighted: number | null
+  readonly highlightedValue: number | null
   readonly disabled: boolean
   readonly readonly: boolean
 }
 export type TimePickerColumnSlots = { default: (state: TimePickerColumnSlotProps) => VNodeChild }
-export type TimePickerColumnEmits = { highlight: [choice: number | null]; activate: [choice: number] }
+export type TimePickerColumnEmits = { 'update:highlightedValue': [choice: number | null]; activate: [choice: number] }
 export interface TimePickerItemProps extends TimePickerPartProps { readonly value: number }
 export interface TimePickerItemSlotProps {
   readonly choice: TimePickerChoice
@@ -355,26 +359,32 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
     return () => h(ListboxRoot, { ...attrs, ref: listbox,
       items: metadata.value.items, textValue: metadata.value.textValue, disabledItems: disabledItems.value, renderedItems: renderedItems.value,
       modelValue: column.value.selected === null ? '' : String(column.value.selected),
+      ...(props.highlightedValue === undefined ? {} : { highlightedValue: toID(props.highlightedValue) }),
+      ...(props.defaultHighlightedValue === undefined ? {} : { defaultHighlightedValue: toID(props.defaultHighlightedValue) }),
       disabled: context.disabled.value, readonly: context.readonly.value || context.composing.value,
       // A time part has no empty choice to clear to; Escape reaches the enclosing picker popup.
       clearOnEscape: false,
       as: props.as ?? 'div', asChild: props.asChild ?? false, ...(props.label === undefined ? {} : { 'aria-label': props.label }),
       'data-scope': 'time-picker', 'data-part': 'column', 'data-time-part': props.part,
-      onHighlight: (id: string | null) => emit('highlight', id === null ? null : Number(id)),
+      'onUpdate:highlightedValue': (id: string | null) => emit('update:highlightedValue', id === null ? null : Number(id)),
       onActivate: (id: string) => { if (context.selectChoice(props.part, Number(id))) emit('activate', Number(id)) },
     }, { default: (state: ListboxRootSlotProps) => slots.default?.({
       part: props.part, choices: shownChoices.value, selected: column.value.selected,
-      highlighted: state.highlightedValue === null ? null : Number(state.highlightedValue),
+      highlightedValue: state.highlightedValue === null ? null : Number(state.highlightedValue),
       disabled: state.disabled, readonly: state.readonly,
     }) })
   }, { name: 'SectileTimePickerColumn', inheritAttrs: false, props: {
     part: { type: String as PropType<TimePickerPart>, required: true }, label: { type: String, required: true },
     renderedChoices: { type: Array as PropType<readonly number[] | undefined>, default: undefined },
     hideDisabled: { type: Boolean, default: false },
+    highlightedValue: { type: Number as PropType<number | null>, default: undefined },
+    defaultHighlightedValue: { type: Number as PropType<number | null>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
-  }, emits: ['highlight', 'activate'] },
+  }, emits: ['update:highlightedValue', 'activate'] },
 )
+
+function toID(choice: number | null): string | null { return choice === null ? null : String(choice) }
 
 export const TimePickerItem = /* @__PURE__ */ defineComponent<TimePickerItemProps, {}, string, SlotsType<TimePickerItemSlots>>(
   (props, { attrs, slots }) => {

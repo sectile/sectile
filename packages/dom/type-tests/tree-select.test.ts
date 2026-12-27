@@ -1,7 +1,7 @@
 import { createTree } from '@sectile/core/tree'
 import { createTreeSelect, connectTreeSelect, createTreeSelectController, toTreeSelectEvent, type TreeSelectController } from '@sectile/dom/tree-select'
 const tree = createTree([{ id: 'root', parentID: null }, { id: 'a', parentID: 'root' }])
-const result = createTreeSelectController({ tree, value: ['a'], query: '', onValueChange: ids => {
+const result = createTreeSelectController({ tree, value: ['a'], inputValue: '', onValueChange: ids => {
   const exact: readonly ('root' | 'a')[] = ids; void exact
 } })
 toTreeSelectEvent({ key: 'Enter', isComposing: true })
@@ -9,8 +9,8 @@ if (result.ok) {
   const controller: TreeSelectController<'root' | 'a'> = result.value
   controller.handleEvent({ type: 'query', query: 'delivery' })
   controller.resolveSearch(controller.getSnapshot().state.request, ['a'])
-  controller.syncControlledValues({ value: ['a'], query: '' })
-  controller.configure({ tree, selectionMode: 'multiple', disabledItems: ['root'] }, { value: ['a'], query: '' }); controller.dispose()
+  controller.syncControlledValues({ value: ['a'], inputValue: '' })
+  controller.configure({ tree, selectionMode: 'multiple', disabledItems: ['root'] }, { value: ['a'], inputValue: '' }); controller.dispose()
   // @ts-expect-error Disabled rows belong to the tree.
   controller.configure({ tree, disabledItems: ['missing'] })
   // @ts-expect-error Matching response IDs are anchored to the controller tree.

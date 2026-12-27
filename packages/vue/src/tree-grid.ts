@@ -40,8 +40,8 @@ export interface TreeGridRootProps {
   /** A cell that is not there yet stays in the value and shows once it comes, until a person chooses another one. */
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
-  readonly expandedValue?: readonly string[]
-  readonly defaultExpandedValue?: readonly string[]
+  readonly expandedValues?: readonly string[]
+  readonly defaultExpandedValues?: readonly string[]
   readonly highlightedValue?: string | null
   readonly defaultHighlightedValue?: string | null
   readonly editMode?: TreeGridEditMode
@@ -71,7 +71,7 @@ export interface TreeGridShownRow {
 export interface TreeGridRootSlotProps {
   /** The rows whose parents are all open, in the order in which they are shown. */
   readonly rows: readonly TreeGridShownRow[]
-  readonly value: string | null; readonly expandedValue: readonly string[]; readonly highlightedValue: string | null; readonly editMode: TreeGridEditMode; readonly disabled: boolean; readonly: boolean
+  readonly value: string | null; readonly expandedValues: readonly string[]; readonly highlightedValue: string | null; readonly editMode: TreeGridEditMode; readonly disabled: boolean; readonly: boolean
 }
 export interface TreeGridRowSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly level: number; readonly expandable: boolean; readonly expanded: boolean }
 export interface TreeGridCellSlotProps extends TreeGridRootSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly editing: boolean; readonly disabled: boolean }
@@ -108,14 +108,14 @@ export const TreeGridRoot = defineComponent({
     headers: { type: Array as PropType<readonly string[]>, default: () => [] },
     getCellValue: { type: Function as PropType<TreeGridCellValueResolver>, default: undefined }, setCellValue: { type: Function as PropType<TreeGridCellValueSetter>, default: undefined },
     modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
-    expandedValue: { type: Array as PropType<readonly string[]>, default: undefined }, defaultExpandedValue: { type: Array as PropType<readonly string[]>, default: () => [] },
+    expandedValues: { type: Array as PropType<readonly string[]>, default: undefined }, defaultExpandedValues: { type: Array as PropType<readonly string[]>, default: () => [] },
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
     editMode: { type: String as PropType<TreeGridEditMode>, default: undefined }, defaultEditMode: { type: String as PropType<TreeGridEditMode>, default: 'navigation' },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
     label: { type: String, default: undefined }, policies: { type: Object as PropType<TreeGridPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:expandedValue': (_value: readonly string[]): boolean => true, 'update:highlightedValue': (_value: string | null): boolean => true, 'update:editMode': (_value: TreeGridEditMode): boolean => true },
+  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:expandedValues': (_value: readonly string[]): boolean => true, 'update:highlightedValue': (_value: string | null): boolean => true, 'update:editMode': (_value: TreeGridEditMode): boolean => true },
   slots: Object as SlotsType<{ default: (props: TreeGridRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots, expose }) {
     type State = TreeGridState<string, string>
@@ -145,10 +145,10 @@ export const TreeGridRoot = defineComponent({
         ...ownedCellValues<State, Configuration>('TreeGridRoot', props, {
           emit, has: ({ model: { grid } }, id) => grid.positionOf(id) !== null,
         }),
-        expandedValue: ownedIDs<State, Configuration>({
-          name: ['TreeGridRoot', 'expandedValue'], read: () => props.expandedValue, initial: props.defaultExpandedValue,
+        expandedValues: ownedIDs<State, Configuration>({
+          name: ['TreeGridRoot', 'expandedValues'], read: () => props.expandedValues, initial: props.defaultExpandedValues,
           kept: (state) => state.expansion.ids, has: ({ model: { tree } }, id) => tree.isLeaf(id) === false,
-          tell: (value) => { emit('update:expandedValue', value) },
+          tell: (value) => { emit('update:expandedValues', value) },
         }),
       },
       create: (options) => createTreeGridController<string, string>({
@@ -181,7 +181,7 @@ export const TreeGridRoot = defineComponent({
       return Object.freeze(shown.value.ids.map((id): TreeGridShownRow => Object.freeze({ id, ...placeOf(id), expanded: expansion.has(id) })))
     })
     const state = computed<TreeGridRootSlotProps>(() => ({
-      rows: rows.value, value: accepted.value.selection.selected[0] ?? null, expandedValue: accepted.value.expansion.ids,
+      rows: rows.value, value: accepted.value.selection.selected[0] ?? null, expandedValues: accepted.value.expansion.ids,
       highlightedValue: accepted.value.cursor.current, editMode: accepted.value.editMode, disabled: disabled.value, readonly: props.readonly,
     }))
     const slot = captureCollectionSlot(() => state.value)
@@ -194,7 +194,7 @@ export const TreeGridRoot = defineComponent({
       slot, headers, isDisabled, placeOf,
       isSelected: projectActiveItem(() => state.value.value),
       isHighlighted: projectActiveItem(() => state.value.highlightedValue),
-      isExpanded: projectItemMembership(() => state.value.expandedValue),
+      isExpanded: projectItemMembership(() => state.value.expandedValues),
       rowIndexOf: (id) => {
         const index = shown.value.indexOf(id)
         return index === null ? undefined : index + 1 + headerRows.value
@@ -231,7 +231,7 @@ export const TreeGridRoot = defineComponent({
 })
 
 export type TreeGridValueChangeHandler = (value: string | null) => void
-export type TreeGridExpandedValueChangeHandler = (value: readonly string[]) => void
+export type TreeGridExpandedValuesChangeHandler = (value: readonly string[]) => void
 export type TreeGridHighlightedValueChangeHandler = (value: string | null) => void
 export type TreeGridEditModeChangeHandler = (value: TreeGridEditMode) => void
 

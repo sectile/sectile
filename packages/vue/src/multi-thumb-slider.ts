@@ -172,7 +172,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
     return (): VNodeChild => {
       const { values, percentages } = state.value
       const style = Object.fromEntries(percentages.map((value, index) => [`--sectile-thumb-${index}-percentage`, `${value}%`]))
-      const visual = h(Primitive, mergeProps(participation.controlProps.value, attrs, {
+      const visual = h(Primitive, mergeProps(attrs, participation.controlProps.value, {
         as: props.as, asChild: props.asChild, elementRef: connected.setElement,
         role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }), 'data-scope': 'multi-thumb-slider', 'data-part': 'root',
         'data-orientation': props.orientation, style,

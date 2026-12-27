@@ -275,10 +275,10 @@ test('controlled DOM tree-grid emits proposals until every controlled field is s
   const controller = unwrap(createTreeGridController({
     model: model(),
     value: null,
-    expandedValue: [],
+    expandedValues: [],
     highlightedValue: 'root-name',
     editMode: 'navigation',
-    onExpandedValueChange(change) {
+    onExpandedValuesChange(change) {
       expansions.push(change)
     },
     onHighlightedValueChange(change) {
@@ -298,7 +298,7 @@ test('controlled DOM tree-grid emits proposals until every controlled field is s
   assert.deepEqual(expansions, [{ value: ['root'], previousValue: [] }])
   unwrap(controller.syncControlledValues({
     value: null,
-    expandedValue: ['root'],
+    expandedValues: ['root'],
     highlightedValue: 'root-name',
     editMode: 'navigation',
   }))
@@ -308,7 +308,7 @@ test('controlled DOM tree-grid emits proposals until every controlled field is s
   assert.deepEqual(highlights, [{ value: 'child-name', previousValue: 'root-name' }])
   unwrap(controller.syncControlledValues({
     value: null,
-    expandedValue: ['root'],
+    expandedValues: ['root'],
     highlightedValue: 'child-name',
     editMode: 'navigation',
   }))

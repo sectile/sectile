@@ -11,6 +11,7 @@ import {
   type FeedState,
   type FeedWindow,
 } from '@sectile/core/feed'
+import { sameStableIDOrder } from '@sectile/core/identity'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { Sequence } from '@sectile/core/sequence'
@@ -209,8 +210,9 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
 
   public syncWindow(window: FeedWindow<ID>): Result<RevisionSnapshot<FeedState<ID>>> {
     const before = this.#scrollAnchor
-    // The application may render the new items as soon as it hears of them.
-    this.#scrollAnchor = this.#measureAnchor(window.items)
+    // The application may render the new items as soon as it hears of them. An update that brings none, as one that only
+    // says where the person is, leaves the ones that still have to show.
+    if (!sameStableIDOrder(this.#controller.items.ids, window.items)) this.#scrollAnchor = this.#measureAnchor(window.items)
     const result = this.#host.syncControlledValues(window)
     if (!result.ok) this.#scrollAnchor = before
     return result

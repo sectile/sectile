@@ -440,7 +440,7 @@ const caretFields = {
   'multiline TextField': (text, change) => h(TextField, { multiline: true, modelValue: text, 'onUpdate:modelValue': change }),
   Combobox: (text, change) => h(ComboboxRoot, { label: 'Pick', items: [], position: false, inputValue: text, 'onUpdate:inputValue': change }, () => h(ComboboxInput)),
   TagsInput: (text, change) => h(TagsInputRoot, { label: 'Tags', inputValue: text, 'onUpdate:inputValue': change }, () => h(TagsInputInput)),
-  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, query: text, 'onUpdate:query': change }, () => h(TreeSelectInput)),
+  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, inputValue: text, 'onUpdate:inputValue': change }, () => h(TreeSelectInput)),
 }
 for (const [name, render] of Object.entries(caretFields)) test(`${name} keeps the caret beside the typed text when its owner changes it`, async () => {
   const host = document.createElement('div'); document.body.append(host)
@@ -472,7 +472,7 @@ const trimmedFields = {
   SearchField: (text, change) => h(SearchField, { modelValue: text, modelModifiers: { trim: true }, 'onUpdate:modelValue': change }),
   Combobox: (text, change) => h(ComboboxRoot, { label: 'Pick', items: [], position: false, inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }, () => h(ComboboxInput)),
   TagsInput: (text, change) => h(TagsInputRoot, { label: 'Tags', inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }, () => h(TagsInputInput)),
-  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, query: text, queryModifiers: { trim: true }, 'onUpdate:query': change }, () => h(TreeSelectInput)),
+  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, inputValue: text, inputValueModifiers: { trim: true }, 'onUpdate:inputValue': change }, () => h(TreeSelectInput)),
 }
 for (const [name, render] of Object.entries(trimmedFields)) test(`${name} keeps the space between two words that its trimmed model does not have yet`, async () => {
   const host = document.createElement('div'); document.body.append(host)

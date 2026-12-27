@@ -35,6 +35,7 @@ import {
 } from './form/control.js'
 import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 import { useConditionalPresenceRegistry } from './presence/conditional-presence.js'
 import {
   cascadeChoicePartProps,
@@ -51,7 +52,7 @@ import {
   type CascadeChoiceRootState,
 } from './internal/cascade-choice.js'
 
-export interface CascadeListRootProps {
+export interface CascadeListRootProps extends HighlightProps {
   readonly nodes: readonly CascadeListItemDefinition<string>[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
@@ -91,6 +92,7 @@ export const CascadeListRoot = defineComponent({
     nodes: { type: Array as PropType<readonly CascadeListItemDefinition<string>[]>, required: true },
     modelValue: { type: String as PropType<string | null>, default: undefined },
     defaultValue: { type: String as PropType<string | null>, default: null },
+    ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
@@ -105,7 +107,7 @@ export const CascadeListRoot = defineComponent({
   },
   emits: {
     'update:modelValue': (_value: string | null): boolean => true,
-    highlight: (_value: string | null): boolean => true,
+    ...highlightEmits,
   },
   slots: Object as SlotsType<{ default: (props: CascadeListRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
@@ -115,11 +117,13 @@ export const CascadeListRoot = defineComponent({
     const submission = shallowRef<HTMLSelectElement | null>(null)
     const connection = shallowRef<CascadeListConnection<string>>()
     useControlledStateInvariant('CascadeListRoot', 'modelValue', () => props.modelValue)
+    const highlight = useOwnedHighlight('CascadeListRoot', props, (id) => { emit('update:highlightedValue', id) })
     const choice = useCascadeChoiceOwner({
       nodes: () => props.nodes,
       disabledItems: () => props.disabledItems,
       owned: () => props.modelValue,
       initial: props.defaultValue,
+      highlight,
       policies: () => props.policies,
     })
     let mounted = false
@@ -134,7 +138,7 @@ export const CascadeListRoot = defineComponent({
       reset: () => {
         queueMicrotask(() => {
           if (!mounted) return
-          choice.rest()
+          choice.reset()
           connect()
           choice.submit(submission.value)
         })
@@ -159,21 +163,18 @@ export const CascadeListRoot = defineComponent({
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       if (root.value === null) return
-      const { highlighted, path } = choice.state.value
       const next = connection.value = createCascadeList({
         root: root.value,
         direction: direction.value,
         nodes: choice.nodes.value,
         disabledItems: choice.disabledItems.value,
         ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(choice.controlled ? { value: choice.known() } : { defaultValue: choice.known() }),
-        defaultHighlightedValue: highlighted,
-        defaultPath: path,
+        ...choice.seed(),
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
         ...(props.label === undefined ? {} : { label: props.label }),
         onValueChange: (value) => { emit('update:modelValue', value) },
-        onHighlightedValueChange: (value) => { emit('highlight', value) },
+        onHighlightedValueChange: highlight.tell,
         onUpdate: refresh,
       })
       refresh()
@@ -211,14 +212,15 @@ export const CascadeListRoot = defineComponent({
       () => props.policies,
       direction,
     ], ([tree], [previous]) => {
-      const left = tree !== previous && choice.follow(previous, root.value !== null && holdsFocus(root.value))
+      const left = tree === previous ? undefined : choice.follow(previous, root.value !== null && holdsFocus(root.value))
       connect()
       // Only a node that left takes the value along.
-      if (left && choice.controlled) emit('update:modelValue', null)
+      if (left?.value === true) emit('update:modelValue', null)
+      if (left?.highlight === true) highlight.tell(choice.state.value.highlighted)
     })
-    watch(() => props.modelValue, () => {
-      if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({ value: choice.known() })
+    watch([() => props.modelValue, () => highlight.held()], () => {
+      if (connection.value === undefined) { choice.renew(); return }
+      const result = connection.value.syncControlledValues(choice.ownerValues())
       if (!result.ok) throw new TypeError(result.error.message)
       refresh()
     })
@@ -252,7 +254,7 @@ export const CascadeListRoot = defineComponent({
 })
 
 export type CascadeListValueChangeHandler = (value: string | null) => void
-export type CascadeListHighlightHandler = (value: string | null) => void
+export type CascadeListHighlightedValueChangeHandler = (value: string | null) => void
 
 export const CascadeListValue = defineComponent({
   name: 'SectileCascadeListValue',

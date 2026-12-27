@@ -27,6 +27,7 @@ import {
   hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormSubmissionDefaults, useFormSubmissionMetadata, useFormSubmissionProps,
   visitFormComponents, type FormControlParticipation, type FormSubmissionRegistration,
 } from '../form/control.js'
+import { joinDescriptions } from '../internal/descriptions.js'
 import { HostPortal } from '../host-provider.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
 import { anchorElementOf } from '../internal/anchor-element.js'
@@ -578,6 +579,7 @@ export const PickerAnchor = /* @__PURE__ */ defineComponent({
     const setElement = (node: unknown): void => { root.register('anchor', node) }
     return (): VNodeChild => h(Primitive, mergeProps({ role: 'group' }, root.controlProps.value, nameOf(root), attrs, {
       as: props.as, asChild: props.asChild, elementRef: setElement, 'data-scope': root.scope, 'data-part': 'anchor',
+      'aria-describedby': joinDescriptions(attrs['aria-describedby'], root.controlProps.value['aria-describedby']),
     }), slots)
   },
 })
@@ -599,6 +601,7 @@ export const PickerContent = /* @__PURE__ */ defineComponent({
       as: props.as, asChild: props.asChild, elementRef: setElement,
       ...content.attributes(),
       ...(attrs['id'] === undefined ? {} : { id: attrs['id'] }),
+      'aria-describedby': joinDescriptions(attrs['aria-describedby'], overlay === undefined && root.controlProps.value['aria-describedby']),
     }), { default: () => slots['default']?.(state.value) })
   },
 })
@@ -794,8 +797,10 @@ export function createPickerInput(part: PickerInputPart, name: string, type: 'te
         root.read()
         const { disabled, readOnly: locked, required } = root.configuration.value, readOnly = props.readonly || locked || !editable
         const { type: _type, 'aria-label': label = attrs['aria-label'], placeholder, ...attributes } = type === 'text' ? field.getAttributes() : {}
-        return h(Primitive, mergeProps(type === 'text' ? fieldOf(root, part) : {}, attrs, {
+        const said = type === 'text' ? fieldOf(root, part) : {}
+        return h(Primitive, mergeProps(said, attrs, {
           as: props.as, asChild: props.asChild, elementRef: setElement,
+          'aria-describedby': joinDescriptions(attrs['aria-describedby'], said['aria-describedby']),
           ...submissionAttributes.value,
           ...(!root.isSubmission(part) && props.name === undefined ? { name: undefined } : {}),
           ...attributes, 'aria-label': label,

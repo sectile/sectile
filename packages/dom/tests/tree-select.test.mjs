@@ -6,14 +6,14 @@ const tree = () => createTree([{ id: 'root', parentID: null }, { id: 'a', parent
 function controller(options = {}) { const result = createTreeSelectController({ tree: tree(), ...options }); assert.equal(result.ok, true, result.error?.message); return result.value }
 test('Native TreeSelect delegates controlled proposals and suppresses refused query effects', () => {
   const values = [], queries = [], searches = [], effects = []
-  const owner = controller({ value: ['a'], query: '', defaultOpen: true, defaultExpandedValues: ['root'], disabledItems: ['locked'],
-    onValueChange: value => values.push(value), onQueryChange: query => queries.push(query), onSearch: request => searches.push(request), onEffect: effect => effects.push(effect) })
+  const owner = controller({ value: ['a'], inputValue: '', defaultOpen: true, defaultExpandedValues: ['root'], disabledItems: ['locked'],
+    onValueChange: value => values.push(value), onInputValueChange: query => queries.push(query), onSearch: request => searches.push(request), onEffect: effect => effects.push(effect) })
   const selected = owner.handleEvent({ type: 'select', id: 'b' }); assert.equal(selected.ok, true)
   assert.deepEqual(values, [['b']]); assert.deepEqual(owner.getSnapshot().state.selection.selected, ['a']); assert.equal(owner.getSnapshot().state.open, false)
   owner.handleEvent('open'); const result = owner.handleEvent({ type: 'query', query: 'delivery' })
   assert.equal(result.ok, true); assert.deepEqual(queries, ['delivery']); assert.equal(owner.getSnapshot().state.request.query, '')
   assert.deepEqual(result.commands, []); assert.deepEqual(searches, []); assert.equal(owner.isDisabled('locked'), true); assert.equal(owner.isDisabled('missing'), null)
-  const missing = owner.syncControlledValues({ query: '' }); assert.equal(missing.error.code, 'controlled-shape-mismatch'); assert.deepEqual(missing.error.details, { field: 'value' }); owner.dispose()
+  const missing = owner.syncControlledValues({ inputValue: '' }); assert.equal(missing.error.code, 'controlled-shape-mismatch'); assert.deepEqual(missing.error.details, { field: 'value' }); owner.dispose()
 })
 test('TreeSelect reports a typed query, Escape and a chosen row as its open-change causes', () => {
   const changes = []
@@ -28,7 +28,7 @@ test('TreeSelect reports a typed query, Escape and a chosen row as its open-chan
 })
 test('synchronous parent query acceptance publishes only the accepted request and can resolve it immediately', () => {
   const requests = [], effects = []; let owner
-  owner = controller({ query: '', defaultOpen: true, onQueryChange(query) { assert.equal(owner.syncControlledValues({ query }).ok, true) },
+  owner = controller({ inputValue: '', defaultOpen: true, onInputValueChange(inputValue) { assert.equal(owner.syncControlledValues({ inputValue }).ok, true) },
     onSearch(request) { requests.push(request); assert.equal(owner.resolveSearch(request, ['b']).ok, true) }, onEffect: effect => effects.push(effect) })
   const result = owner.handleEvent({ type: 'query', query: 'delivery' }); assert.equal(result.ok, true)
   assert.equal(requests.length, 1); assert.equal(owner.getSnapshot().state.request, requests[0]); assert.equal(owner.getSnapshot().state.pending, false)
@@ -53,12 +53,12 @@ test('a highlight that a closing branch hides goes to the nearest row, and its o
   const fallback = disabled.syncControlledValues({ expandedValues: [] }); assert.equal(fallback.ok, true); assert.equal(fallback.value.state.view.cursor.current, 'locked'); disabled.dispose()
 })
 test('complete controlled frames atomically coordinate filtered results, values and highlighted IDs', () => {
-  const owner = controller({ value: ['a'], open: true, query: 'delivery', expandedValues: ['root'], highlightedValue: 'a', matches: ['a'] })
+  const owner = controller({ value: ['a'], open: true, inputValue: 'delivery', expandedValues: ['root'], highlightedValue: 'a', matches: ['a'] })
   const request = owner.getSnapshot().state.request
-  const synced = owner.syncControlledValues({ value: ['b'], open: true, query: 'delivery', expandedValues: ['root'], highlightedValue: 'b', results: { request, results: ['b'] } })
+  const synced = owner.syncControlledValues({ value: ['b'], open: true, inputValue: 'delivery', expandedValues: ['root'], highlightedValue: 'b', results: { request, results: ['b'] } })
   assert.equal(synced.ok, true); assert.equal(synced.value.state.request, request); assert.deepEqual(synced.value.state.selection.selected, ['b']); assert.equal(synced.value.state.view.cursor.current, 'b')
   const before = owner.getSnapshot()
-  const failed = owner.syncControlledValues({ value: ['a', 'b'], open: true, query: 'new', expandedValues: ['root'], highlightedValue: 'b' })
+  const failed = owner.syncControlledValues({ value: ['a', 'b'], open: true, inputValue: 'new', expandedValues: ['root'], highlightedValue: 'b' })
   assert.equal(failed.ok, false); assert.equal(owner.getSnapshot(), before); owner.dispose()
 })
 test('admission refuses predicate/getter reentrancy and publication permits synchronous controlled acceptance', () => {
@@ -78,7 +78,7 @@ test('Native keyboard, interaction and completion failure preserve accepted stat
   readonly.syncInteraction({ disabled: true }); assert.equal(readonly.handleKeyboardInput({ key: 'ArrowDown' }).error.code, 'interaction-disabled')
   assert.equal(readonly.handleEvent('close').ok, true); readonly.dispose()
   const first = Error('notification failed'), second = Error('search failed'); let searched = 0, updated = 0
-  const owner = controller({ onQueryChange() { throw first }, onSearch() { searched++; throw second }, onUpdate() { updated++ } })
+  const owner = controller({ onInputValueChange() { throw first }, onSearch() { searched++; throw second }, onUpdate() { updated++ } })
   assert.throws(() => owner.handleEvent({ type: 'query', query: 'x' }), error => { assert.deepEqual(error.errors, [first, second]); return true })
   assert.equal(owner.getSnapshot().state.request.query, 'x'); assert.equal(searched, 1); assert.equal(updated, 1); owner.dispose()
 })
@@ -118,7 +118,7 @@ function retiredController() {
 }
 test('initial pending searches activate once across reconnect and synchronous response delivery', () => {
   const searches = []; let owner
-  owner = controller({ defaultQuery: 'delivery', onSearch(request) { searches.push(request); assert.equal(owner.activateSearch(), false); owner.resolveSearch(request, ['a']) } })
+  owner = controller({ defaultInputValue: 'delivery', onSearch(request) { searches.push(request); assert.equal(owner.activateSearch(), false); owner.resolveSearch(request, ['a']) } })
   assert.equal(searches.length, 0, 'SSR construction never executes transport')
   assert.equal(owner.activateSearch(), true); assert.equal(searches.length, 1); assert.equal(owner.activateSearch(), false)
   owner.handleEvent({ type: 'query', query: 'next' }); assert.equal(searches.length, 2); assert.equal(owner.activateSearch(), false)
@@ -165,7 +165,7 @@ test('TreeSelect input commits IME queries once and stale responses cannot chang
   const listener = [...input.listeners.get('input')][0]; connection.disconnect(); listener(); assert.equal(searches.length, 2)
 })
 test('borrowed TreeSelect detach and suspension release native work without retiring the owner', () => {
-  const searches = [], owner = controller({ defaultQuery: 'delivery', onSearch: request => searches.push(request) })
+  const searches = [], owner = controller({ defaultInputValue: 'delivery', onSearch: request => searches.push(request) })
   const input = new Element(), popup = new Element(); popup.id = 'borrowed'
   let connection = connectTreeSelect({ controller: owner, input, popup, position: false })
   assert.equal(searches.length, 1); connection.suspend(); assert.equal(input.count(), 0); assert.equal(popup.count(), 0)
@@ -179,7 +179,7 @@ test('borrowed TreeSelect detach and suspension release native work without reti
 })
 test('initial search failure unwinds standalone listeners and visibility', () => {
   const input = new Element(), popup = new Element(), failure = Error('transport failed')
-  assert.throws(() => createTreeSelect({ nodes: [{ id: 'a', parentID: null }], input, popup, position: false, defaultQuery: 'a',
+  assert.throws(() => createTreeSelect({ nodes: [{ id: 'a', parentID: null }], input, popup, position: false, defaultInputValue: 'a',
     onSearch() { throw failure } }), error => error === failure)
   assert.equal(input.count(), 0); assert.equal(popup.count(), 0); assert.equal(popup.hidden, false)
 })

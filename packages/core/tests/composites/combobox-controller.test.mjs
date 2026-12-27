@@ -47,19 +47,20 @@ test('an owner that accepts everything gets the same combobox as no owner', () =
   let open = 0, picked = 0
   for (const held of powerset(['value', 'inputState', 'open', 'highlightedValue'])) for (const policies of [{}, { matches }, { matches, boundary: 'wrap' }]) {
     for (let seed = 1; seed <= 12; seed += 1) {
-      const next = random(seed * 7919), said = { free: [], owned: [] }
-      const store = Object.fromEntries(held.map((name) => [name, { value: null, inputState: text(''), open: false, highlightedValue: null }[name]]))
+      const next = random(seed * 7919), said = { free: [], owned: [] }, start = [null, 'b', 'd'][seed % 3]
+      const store = Object.fromEntries(held.map((name) => [name, { value: null, inputState: text(''), open: false, highlightedValue: start }[name]]))
+      const defaults = { defaultHighlightedValue: start }
       const learn = (name) => ({ value }) => { if (name in store) store[name] = value }
       const listen = (to) => ({ onAccept: (id) => to.push(`accept ${id}`), onSearch: (query) => to.push(`search ${query}`) })
       const effects = (to) => host({ publishEffect: ({ type, id }) => to.push(`!${type} ${id ?? ''}`) })
-      const free = unwrap(createComboboxController({ items: LIST, policies, ...listen(said.free) }, effects(said.free)))
+      const free = unwrap(createComboboxController({ items: LIST, policies, ...defaults, ...listen(said.free) }, effects(said.free)))
       const owned = unwrap(createComboboxController({
-        items: LIST, policies, ...store, ...listen(said.owned),
+        items: LIST, policies, ...defaults, ...store, ...listen(said.owned),
         onValueChange: learn('value'), onInputStateChange: learn('inputState'), onOpenChange: learn('open'), onHighlightedValueChange: learn('highlightedValue'),
       }, effects(said.owned)))
       for (let step = 0; step < 50; step += 1) {
         const where = JSON.stringify({ held, policies, seed, step })
-        if (next(8) === 0 && !held.includes('highlightedValue')) {
+        if (next(8) === 0) {
           const items = [...lists[next(lists.length)]]
           unwrap(free.configure({ items, policies })); unwrap(owned.configure({ items, policies }, { ...store }))
         } else if (next(3) === 0) {
@@ -313,6 +314,40 @@ test('an application that gives a value with new candidates does not hear of tha
   const { controller, said } = traced({ defaultOpen: true })
   unwrap(controller.configure({ items: [...LIST] }, { highlightedValue: 'b' })); assert.deepEqual([read(controller)[3], said()], ['b', ['!focus b']])
   unwrap(controller.configure({ items: [...LIST] }, { value: 'c' })); assert.deepEqual([read(controller), said()], [['Alpine', null, true, 'b', 'c'], ['text Alpine']])
+})
+
+test('an owner of the highlight hears of the candidate that takes the place of its own', () => {
+  const { controller, said } = traced({ highlightedValue: null, defaultOpen: true })
+  unwrap(controller.handleKeyboardInput('down')); assert.deepEqual([read(controller)[3], said()], [null, ['highlight a']])
+  unwrap(controller.syncControlledValues({ highlightedValue: 'b' })); assert.deepEqual([read(controller)[3], said()], ['b', ['!focus b']], 'the owner may name another one')
+  unwrap(controller.configure({ items: LIST.slice(2) }, { highlightedValue: 'b' })); assert.deepEqual([read(controller)[3], said()], ['c', ['!focus c', 'highlight c']])
+  unwrap(controller.syncControlledValues({ highlightedValue: null })); assert.deepEqual([read(controller)[3], said()], [null, []])
+  // New candidates are the answer to a search, of which the owner hears although it named none.
+  unwrap(write(controller, 'al')); assert.deepEqual(said(), ['text al', 'search al'])
+  unwrap(controller.configure({ items: [...LIST] }, { highlightedValue: null })); assert.deepEqual([read(controller)[3], said()], ['a', ['!focus a', 'highlight a']])
+  unwrap(controller.syncControlledValues({ highlightedValue: 'a' })); unwrap(controller.handleKeyboardInput('escape'))
+  assert.deepEqual([read(controller).slice(2, 4), said()], [[false, 'a'], ['!close-popup', 'open false', 'highlight null']])
+  unwrap(controller.syncControlledValues({ highlightedValue: null })); assert.deepEqual(said(), [])
+
+  // A closed popup keeps the candidate that the owner names for its opening, whoever opens it.
+  const owned = traced({ open: false, highlightedValue: null })
+  unwrap(owned.controller.syncControlledValues({ open: false, highlightedValue: 'd' }))
+  unwrap(owned.controller.configure({ items: [...LIST] }, { open: false, highlightedValue: 'd' })); assert.deepEqual([read(owned.controller)[3], owned.said()], ['d', []])
+  unwrap(owned.controller.syncControlledValues({ open: true, highlightedValue: 'd' })); assert.deepEqual([read(owned.controller).slice(2, 4), owned.said()], [[true, 'd'], ['!focus d']])
+  unwrap(owned.controller.syncControlledValues({ open: false, highlightedValue: 'd' })); assert.deepEqual([read(owned.controller).slice(2, 4), owned.said()], [[false, null], ['!close-popup', 'highlight null']])
+})
+
+test('the first opening starts at the default, whatever its owner brings before', () => {
+  const { controller, said } = traced({ defaultHighlightedValue: 'd', value: 'b' })
+  unwrap(controller.syncControlledValues({ value: 'c' })); unwrap(controller.configure({ items: LIST.slice(0, 3) }, { value: 'c' }))
+  assert.deepEqual([read(controller)[3], said()], [null, ['text Alpine', 'highlight null']]); unwrap(controller.configure({ items: [...LIST] }, { value: 'c' }))
+  assert.deepEqual(said(), ['highlight d']); unwrap(controller.handleEvent('open')); assert.deepEqual([read(controller)[3], said()], ['d', ['!focus d', 'open true']])
+  unwrap(controller.handleEvent('close')); unwrap(controller.syncControlledValues({ value: 'c' })); unwrap(controller.handleEvent('open')); assert.equal(read(controller)[3], 'c')
+  // An owner that refuses the opening has heard of it, so what it opens later starts on the value.
+  const owned = traced({ defaultHighlightedValue: 'd', open: false, defaultValue: 'b' }).controller
+  unwrap(owned.handleEvent('open')); unwrap(owned.syncControlledValues({ open: false })); unwrap(owned.syncControlledValues({ open: true })); assert.equal(read(owned)[3], 'b')
+  const opened = traced({ defaultHighlightedValue: 'd', open: false, defaultValue: 'b' }).controller
+  unwrap(opened.syncControlledValues({ open: false })); unwrap(opened.syncControlledValues({ open: true })); assert.equal(read(opened)[3], 'd')
 })
 
 test('each value is given exactly when the owner holds it, and a composition outlives a new value', () => {

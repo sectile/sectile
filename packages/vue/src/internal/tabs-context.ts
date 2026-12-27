@@ -57,6 +57,7 @@ export interface TabsRootContext {
   readonly listeners: RovingChoice['listeners']
   press(value: string, event: MouseEvent): void
   enter(value: string): void
+  isTabStop(value: string): boolean
   ids(value: string): TabsIDs
 }
 

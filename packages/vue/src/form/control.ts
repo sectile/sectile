@@ -16,6 +16,8 @@ import {
 } from 'vue'
 import type { FormPreparationResult } from '@sectile/dom/form'
 import { connectNativeMessages, type FormControlMessages, type NativeMessagesConnection } from '@sectile/dom/form/messages'
+import { useHostID } from '../host-provider.js'
+import { joinDescriptions } from '../internal/descriptions.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 
 export type { FormPreparationResult } from '@sectile/dom/form'
@@ -86,6 +88,8 @@ export interface FormControlCapabilities {
   readonly describedBy?: boolean
   readonly invalid?: boolean
   readonly labelledBy?: boolean
+  /** The text of the element is part of its name, such as a chosen value. A `for` label alone would hide that text. */
+  readonly ownText?: boolean
   readonly required?: boolean
   readonly disabled?: boolean
   readonly readonly?: boolean
@@ -439,7 +443,13 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   const normalized = { ...registration, [controlMetadataKey]: getCurrentInstance()?.props, [formControlMessagesKey]: messages, get explicit() { return combinedExplicit.value } }
   if (reset) normalized.reset = reset
   Object.freeze(normalized)
-  const controlProps = computed<Readonly<Record<string, unknown>>>(() => field.attributesFor(normalized))
+  const instance = getCurrentInstance(), own = shallowRef(ownDescription(instance?.vnode.props))
+  onBeforeUpdate(() => { own.value = ownDescription(instance?.vnode.props) })
+  const controlProps = computed<Readonly<Record<string, unknown>>>(() => {
+    const attributes = field.attributesFor(normalized), said = attributes['aria-describedby']
+    return own.value === undefined || said === undefined ? attributes
+      : Object.freeze({ ...attributes, 'aria-describedby': joinDescriptions(own.value, said) })
+  })
   let unregister: (() => void) | undefined
   let refresher: FormControlValueRefresh | undefined, disposed = false
   // A value its owner changed has no event of its own. Every part of the control shows it once the render is over.
@@ -452,6 +462,35 @@ export function useFormControl(registration: FormControlRegistration): FormContr
     refresher ??= new FormControlValueRefresh(field, normalized)
     return refresher.refresh
   } })
+}
+
+/** Names an element by the label of its field and by its own text, such as the chosen value. */
+export function namedWithText(attributes: Readonly<Record<string, unknown>>, id: unknown): Readonly<Record<string, unknown>> {
+  const label = attributes['aria-labelledby']
+  return label === undefined || id === undefined ? attributes : { ...attributes, id, 'aria-labelledby': `${label} ${id}` }
+}
+
+const standIn = /* @__PURE__ */ Object.freeze({
+  element: () => null,
+  capabilities: /* @__PURE__ */ Object.freeze({ describedBy: true, invalid: true, labelledBy: true, ownText: true }),
+}) satisfies FormControlRegistration
+
+/**
+ * Adds what the field says to an element that takes the focus in place of its control, such as the preview of an
+ * Editable or the button of a file input. It is no second control. A name and a description of its own stay with it.
+ */
+export function useFormControlStandIn(): (attrs: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>> {
+  const field = useParticipatingField(), id = useHostID()
+  if (field === null) return attrs => attrs
+  return attrs => {
+    const said = field.attributesFor(standIn)
+    return {
+      ...said, ...attrs, id: attrs['id'] ?? id,
+      'aria-invalid': attrs['aria-invalid'] ?? said['aria-invalid'],
+      'aria-labelledby': `${said['aria-labelledby']} ${attrs['aria-labelledby'] ?? attrs['id'] ?? id}`,
+      'aria-describedby': joinDescriptions(attrs['aria-describedby'], said['aria-describedby']),
+    }
+  }
 }
 
 export const nativeInputControlCapabilities = Object.freeze({
@@ -570,6 +609,9 @@ const metadataAliases: Readonly<Record<FormMetadataAttribute, string>> = {
   'aria-readonly': 'ariaReadonly',
 }
 const metadataAttributes = Object.keys(metadataAliases) as FormMetadataAttribute[]
+
+const ownDescription = (props: Readonly<Record<string, unknown>> | null | undefined): unknown =>
+  props?.['aria-describedby'] ?? props?.[metadataAliases['aria-describedby']]
 
 function hasMetadataAttribute(
   vnodeProps: Readonly<Record<string, unknown>> | null,

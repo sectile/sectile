@@ -256,7 +256,7 @@ for (const [name, control] of ROVING) {
   test(`${name}: the focus goes to the item that the owner accepted`, async () => {
     const asked = []
     await mounted(control, { highlightedValue: 'a', onHighlightedValueChange: next => asked.push(next?.value ?? next) },
-      async ({ document, items, connection, press }) => {
+      async ({ document, outside, items, connection, press }) => {
         items.a.focus()
         press(items.a, 'ArrowRight')
         press(items.a, 'ArrowDown')
@@ -266,7 +266,12 @@ for (const [name, control] of ROVING) {
         connection.update({ highlightedValue: 'b' })
         await settle()
         assert.deepEqual(IDS.map(id => items[id].tabIndex), stops(control, 'b'))
-        assertFocus(document,items.a, 'the owner moves the cursor, not the focus')
+        assertFocus(document,items.b, 'a person who is at an item goes along with the owner')
+        outside.focus()
+        connection.update({ highlightedValue: 'c' })
+        await settle()
+        assert.deepEqual(IDS.map(id => items[id].tabIndex), stops(control, 'c'))
+        assertFocus(document,outside, 'the owner never takes the focus from elsewhere')
       })
   })
 

@@ -157,8 +157,8 @@ test('Vue tree-grid group borrows controlled expansion and updates native column
   const rows = shallowRef([{ id: 'root', parentID: null, cells: ['r-name', 'r-state'] }, { id: 'child', parentID: 'root', cells: ['c-name'] }])
   const expanded = shallowRef(['root']), proposals = [], errors = []
   const getCellValue = () => '', setCellValue = () => {}
-  const app = createApp({ render: () => h(TreeGridRoot, { rows: rows.value, expandedValue: expanded.value, getCellValue, setCellValue,
-    'onUpdate:expandedValue': next => proposals.push(next),
+  const app = createApp({ render: () => h(TreeGridRoot, { rows: rows.value, expandedValues: expanded.value, getCellValue, setCellValue,
+    'onUpdate:expandedValues': next => proposals.push(next),
   }, { default: () => [h(TreeGridRow, { value: 'root' }, {
     default: () => h(TreeGridCell, { value: 'r-name' }, { default: () => h(TreeGridDisclosure, { for: 'root', as: 'button', 'aria-label': '배송 펼치기' }) }),
   }), h(TreeGridGroup, { for: 'root' }, { default: () => h(TreeGridRow, { value: 'child' }, {
@@ -212,7 +212,7 @@ test('Vue tree grid server render carries the hydrated focus entry and disclosur
   container.innerHTML = await renderToString(createSSRApp({
     render: () => h(TreeGridRoot, {
       rows: [{ id: 'root', parentID: null, cells: ['root-name'] }, { id: 'child', parentID: 'root', cells: ['child-name'] }],
-      getCellValue: (id) => id, setCellValue: () => {}, defaultExpandedValue: ['root'], readonly: true,
+      getCellValue: (id) => id, setCellValue: () => {}, defaultExpandedValues: ['root'], readonly: true,
     }, () => [
       h(TreeGridRow, { value: 'root' }, () => h(TreeGridCell, { value: 'root-name' },
         () => h(TreeGridDisclosure, { for: 'root', as: 'button' }, () => 'Toggle'))),

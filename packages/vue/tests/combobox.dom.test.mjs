@@ -345,7 +345,7 @@ test('a closing Vue combobox keeps the results it showed while open', async () =
 function comboboxFixture(initial, { take = {}, slot = () => null } = {}) {
   const host = document.createElement('div'), props = shallowRef(initial), root = shallowRef(), told = [], errors = []; let state
   document.body.append(host)
-  const listeners = Object.fromEntries(['update:modelValue', 'update:inputValue', 'update:open', 'search', 'highlight', 'accept'].map((name) =>
+  const listeners = Object.fromEntries(['update:modelValue', 'update:inputValue', 'update:open', 'search', 'update:highlightedValue', 'accept'].map((name) =>
     [`on${name[0].toUpperCase()}${name.slice(1)}`, (value) => {
       told.push([name.replace('update:', ''), value])
       if (take[name] !== undefined) props.value = { ...props.value, ...take[name](value) }
@@ -403,16 +403,16 @@ test('Vue combobox tells what is searched, and offers the first answer that come
   const field = comboboxFixture({ items: cities, defaultValue: 'seoul' }), { input, settle, heard } = field
   try {
     await settle(); field.press('ArrowDown'); await settle()
-    assert.deepEqual([field.state.highlightedValue, field.options().length, heard()], ['seoul', 3, [['open', true], ['highlight', 'seoul']]])
+    assert.deepEqual([field.state.highlightedValue, field.options().length, heard()], ['seoul', 3, [['open', true], ['highlightedValue', 'seoul']]])
     field.write('Bu'); await settle()
-    assert.deepEqual(heard(), [['inputValue', 'Bu'], ['search', 'Bu'], ['highlight', null]])
+    assert.deepEqual(heard(), [['inputValue', 'Bu'], ['search', 'Bu'], ['highlightedValue', null]])
     field.press('Enter'); await settle(); assert.deepEqual(heard(), [], 'an answer to the text before cannot be taken')
     field.props.value = { ...field.props.value, items: [cities[0], cities[2]] }; await settle()
-    assert.deepEqual([field.state.highlightedValue, field.state.value, heard()], ['busan', 'seoul', [['highlight', 'busan']]])
+    assert.deepEqual([field.state.highlightedValue, field.state.value, heard()], ['busan', 'seoul', [['highlightedValue', 'busan']]])
     assert.equal(input.getAttribute('aria-activedescendant'), field.options()[0].id)
     field.press('Enter'); await settle()
     assert.deepEqual([field.state.value, input.value, field.state.open], ['busan', 'Busan', false])
-    assert.deepEqual(heard().toSorted(), [['accept', 'busan'], ['highlight', null], ['inputValue', 'Busan'], ['modelValue', 'busan'], ['open', false], ['search', '']])
+    assert.deepEqual(heard().toSorted(), [['accept', 'busan'], ['highlightedValue', null], ['inputValue', 'Busan'], ['modelValue', 'busan'], ['open', false], ['search', '']])
   } finally { field.dispose() }
 })
 
@@ -473,7 +473,7 @@ test('Vue combobox gives up its value with a text that a person empties, and not
       await settle(); field.write('S'); await settle(); assert.equal(field.state.value, 'seoul', context); field.heard()
       field.write(''); await settle()
       assert.deepEqual([field.state.value, field.input.value, field.state.open, field.options().length], [null, '', true, 3], context)
-      assert.deepEqual(field.heard().filter(([name]) => name !== 'highlight'), [['modelValue', null], ['inputValue', ''], ['search', '']], context)
+      assert.deepEqual(field.heard().filter(([name]) => name !== 'highlightedValue'), [['modelValue', null], ['inputValue', ''], ['search', '']], context)
       assert.deepEqual(field.options().map((option) => option.getAttribute('aria-selected')), ['false', 'false', 'false'], context)
     } finally { field.dispose() }
   }

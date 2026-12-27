@@ -28,6 +28,8 @@ import {
   safeEncodeFormFieldPath,
   resolveElement,
   applyMetadata,
+  restoreMetadata,
+  type AppliedMetadata,
   resolveSubmissionRegistrations,
   nativeSubmissionCapabilities,
   safeEncodeSubmissionName,
@@ -93,7 +95,7 @@ export const FormField = defineComponent({
     const fallback = shallowRef<FormControlRegistration | null>(null)
     const nativeFallbackProblem = shallowRef<NativeFallbackProblem | null>(null)
     const diagnosticOwner = {}
-    const appliedAttributes = new Map<HTMLElement, Map<string, string | null>>()
+    const appliedAttributes: AppliedMetadata = new Map()
     let observer: MutationObserver | undefined
     let unregister: (() => void) | undefined
     let registeredId: string | undefined
@@ -184,7 +186,8 @@ export const FormField = defineComponent({
       if (capabilities.name === true) assign('name', nameKey.value)
       if (capabilities.form === true) assign('form', props.form)
       if (capabilities.describedBy === true) {
-        assign('aria-describedby', slotProps.value.describedBy)
+        // A control with a description of its own joins this one to it.
+        attributes['aria-describedby'] = slotProps.value.describedBy
         assign(
           'aria-errormessage',
           slotProps.value.issues.length > 0
@@ -195,7 +198,7 @@ export const FormField = defineComponent({
         )
       }
       if (capabilities.invalid === true && !slotProps.value.valid) assign('aria-invalid', 'true')
-      if (capabilities.labelledBy === true && labelMode.value === 'labelledby') {
+      if (capabilities.labelledBy === true && (capabilities.ownText === true || labelMode.value === 'labelledby')) {
         assign('aria-labelledby', slotProps.value.labelID)
       }
       if (capabilities.required === true && required) assign('required', true)
@@ -236,15 +239,7 @@ export const FormField = defineComponent({
       if (capabilities.readonly === true && props.readonly === true) attributes['readonly'] = true
       return Object.freeze(attributes)
     }
-    const restoreControlAttributes = (): void => {
-      for (const [element, attributes] of appliedAttributes) {
-        for (const [name, previous] of attributes) {
-          if (previous === null) element.removeAttribute(name)
-          else element.setAttribute(name, previous)
-        }
-      }
-      appliedAttributes.clear()
-    }
+    const restoreControlAttributes = (): void => { restoreMetadata(appliedAttributes) }
     const applyControlAttributes = (): void => {
       if (!active.value || disposed) return
       restoreControlAttributes()
@@ -504,11 +499,13 @@ export const FormField = defineComponent({
         else formContext.connection.value?.refreshParticipant(registeredId, mode)
       },
     })
-    // A native element shows the value of its owner after the render, and says nothing about it.
-    const fallbackValueTask = useNextTickTask(() => {
-      if (active.value && registeredId !== undefined && fallback.value !== null) formContext.refreshValue(registeredId)
+    // A native element shows the value and the attributes of its owner after the render, and says nothing about it.
+    const fallbackTask = useNextTickTask(() => {
+      if (!active.value || registeredId === undefined || fallback.value === null) return
+      applyControlAttributes()
+      formContext.refreshValue(registeredId)
     })
-    const onContentUpdated = (): void => { if (fallback.value !== null) fallbackValueTask.schedule() }
+    const onContentUpdated = (): void => { if (fallback.value !== null) fallbackTask.schedule() }
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,

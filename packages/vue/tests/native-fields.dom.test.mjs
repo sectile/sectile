@@ -266,7 +266,7 @@ test('time picker rendered windows preserve full-domain navigation, selection an
   const app = createApp({ render: () => h(TimePickerRoot, { defaultValue: initial, 'onUpdate:modelValue': value => proposals.push(value) }, {
     default: () => [h(TimePickerInput), h(TimePickerColumn, { part: 'hour', label: 'Hours', renderedChoices: window.value }, {
       default: state => {
-        highlighted = state.highlighted
+        highlighted = state.highlightedValue
         return state.choices.filter(choice => window.value === undefined || window.value.includes(choice.id))
           .map(choice => h(TimePickerItem, { value: choice.id, key: choice.id }))
       },

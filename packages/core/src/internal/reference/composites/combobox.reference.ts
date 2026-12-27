@@ -60,7 +60,11 @@ export function referenceApplyComboboxEvent<ID extends StableID>(
   }
   const closes = event === 'close' || (event === 'toggle' && state.open)
   if (closes) return state.open ? accepted({ ...state, open: false, current: null }, [{ type: 'close-popup' }]) : accepted(state)
-  if (event === 'open' || event === 'toggle') return state.open ? accepted(state) : show(state, startOf(items, state, policies))
+  if (event === 'open' || event === 'toggle') {
+    if (state.open) return accepted(state)
+    const waits = state.current !== null && takeable(items, state.query, policies).includes(state.current)
+    return show(state, waits ? state.current : startOf(items, state, policies))
+  }
   return step(items, state, event === 'next' ? 1 : -1, policies)
 }
 

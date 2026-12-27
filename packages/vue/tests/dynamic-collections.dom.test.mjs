@@ -272,7 +272,7 @@ test('Vue sequence reorder keeps a drag when its host renders again with the sam
 })
 test('Vue reorder roots keep a multiple move selection and move it together', async () => {
   const updates = [], changes = [], slots = {}
-  const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b', 'c'], multiple: true,
+  const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b', 'c'], selectionMode: 'multiple',
     'onUpdate:selected': value => updates.push(value), onInteractionChange: change => changes.push(change) }, {
     default: () => ['a', 'b', 'c'].map(value => h(SequenceReorderItem, { key: value, value, disabled: value === 'c' },
       { default: state => { slots[value] = state; return `${value}:${state.selected}` } })),
@@ -299,7 +299,7 @@ test('Vue reorder roots keep a multiple move selection and move it together', as
     slots.c.toggleSelected(); slots.b.toggleSelected(); await settle()
     assert.deepEqual(updates.at(-1), ['a'])
   } finally { unmount(fixture.app, fixture.host) }
-  const tree = mount(() => h(TreeReorderRoot, { nodes: [{ id: 'x', parentID: null }, { id: 'y', parentID: null }], multiple: true, defaultSelected: ['y'] }, {
+  const tree = mount(() => h(TreeReorderRoot, { nodes: [{ id: 'x', parentID: null }, { id: 'y', parentID: null }], selectionMode: 'multiple', defaultSelected: ['y'] }, {
     default: () => ['x', 'y'].map(value => h(TreeReorderItem, { key: value, value })),
   }))
   try {
@@ -313,7 +313,7 @@ test('an item that leaves a Vue reorder leaves the move selection, and the other
     const Root = tree ? TreeReorderRoot : SequenceReorderRoot, Item = tree ? TreeReorderItem : SequenceReorderItem
     // `later` is chosen before it comes, as a page that loads its list may do.
     const items = shallowRef(['a', 'b', 'c', 'd']), selected = shallowRef(['a', 'b', 'c', 'later']), told = [], changes = []
-    const fixture = mount(() => h(Root, { multiple: true, keyboardMode: 'preview',
+    const fixture = mount(() => h(Root, { selectionMode: 'multiple', keyboardMode: 'preview',
       ...(tree ? { nodes: items.value.map(id => ({ id, parentID: null })) } : { items: items.value }),
       ...(mode === 'own' ? { defaultSelected: selected.value } : { selected: selected.value }),
       'onUpdate:selected': value => { told.push(value); if (mode === 'answered') selected.value = value },
@@ -1071,10 +1071,10 @@ test('Vue tree grid drops stale expansion and reconciles cell state', async () =
     getCellValue: () => '',
     setCellValue: () => undefined,
     modelValue: value.value,
-    expandedValue: expanded.value,
+    expandedValues: expanded.value,
     highlightedValue: highlighted.value,
     'onUpdate:modelValue': (next) => { value.value = next },
-    'onUpdate:expandedValue': (next) => { expanded.value = next },
+    'onUpdate:expandedValues': (next) => { expanded.value = next },
     'onUpdate:highlightedValue': (next) => { highlighted.value = next },
   }))
 
@@ -1109,9 +1109,9 @@ test('Vue toolbar reconciles controlled focus after items change', async () => {
   const orientation = shallowRef('horizontal')
   const { app, host } = mount(() => h(ToolbarRoot, {
     items: items.value,
-    modelValue: value.value,
+    highlightedValue: value.value,
     orientation: orientation.value,
-    'onUpdate:modelValue': (next) => { value.value = next },
+    'onUpdate:highlightedValue': (next) => { value.value = next },
   }, { default: () => h(ToolbarSeparator) }))
 
   await settle()
@@ -1150,8 +1150,8 @@ test('ISSUE-127: Vue toolbar keeps controlled null semantic state while DOM owns
   const updates = []
   const { app, host } = mount(() => h(ToolbarRoot, {
     items: ['a', 'b'],
-    modelValue: value.value,
-    'onUpdate:modelValue': (next) => { updates.push(next); value.value = next },
+    highlightedValue: value.value,
+    'onUpdate:highlightedValue': (next) => { updates.push(next); value.value = next },
   }, {
     default: () => [h(ToolbarItem, { value: 'a' }), h(ToolbarItem, { value: 'b' })],
   }))
@@ -1178,7 +1178,7 @@ test('ISSUE-127: Vue toolbar keeps controlled null semantic state while DOM owns
 test('Vue toolbar runs a focused item before anything is highlighted', async () => {
   const value = ref(null), clicked = [], invoked = [], ids = ['menu', 'bold', 'link']
   const { app, host } = mount(() => h(ToolbarRoot, {
-    items: ids, modelValue: value.value, 'onUpdate:modelValue': (next) => { value.value = next }, onInvoke: id => invoked.push(id),
+    items: ids, highlightedValue: value.value, 'onUpdate:highlightedValue': (next) => { value.value = next }, onInvoke: id => invoked.push(id),
   }, {
     default: () => [
       h(MenuButtonRoot, { items: [{ id: 'a', parentID: null }], position: false }, () => [
@@ -1622,7 +1622,7 @@ test('Vue menu and feed reconcile internal focus after their domains change', as
     h(FeedRoot, {
       items: feedItems.value,
       defaultHighlightedValue: 'b',
-      onHighlight: (next) => { feedHighlight = next },
+      'onUpdate:highlightedValue': (next) => { feedHighlight = next },
     }),
   ]))
 

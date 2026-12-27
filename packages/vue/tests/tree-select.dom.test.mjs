@@ -21,7 +21,7 @@ function mount(render) { const host = document.createElement('div'); document.bo
 test('TreeSelect hydrates the accepted label without overwriting an adopted search input', async () => {
   let calls = 0
   const labels = selected => { calls++; return selected[0] === 'a' ? '<Oak>' : 'Birch' }
-  const render = () => h('form', null, [h(Root, { nodes, defaultValue: ['a'], defaultQuery: 'search', matches: ['a', 'b'],
+  const render = () => h('form', null, [h(Root, { nodes, defaultValue: ['a'], defaultInputValue: 'search', matches: ['a', 'b'],
     defaultExpandedValues: ['root'], selectedLabel: labels, position: false, name: 'tree', label: 'Tree',
   }, () => [h(Value, { id: 'selection' }), h(Input, { asChild: true, 'aria-describedby': 'hint selection' }, () => h('input')),
     h('span', { id: 'hint' }, 'Search trees'), h(Content, null, { default: rows })])])
@@ -71,7 +71,7 @@ test('TreeSelect hydrates the accepted label without overwriting an adopted sear
 
 test('TreeSelect SSR projects initial hierarchy and selected form IDs without running search transport', async () => {
   let searched = 0
-  const html = await renderToString(createSSRApp({ render: () => h(Root, { nodes, defaultValue: ['a'], defaultQuery: 'delivery', matches: ['a'],
+  const html = await renderToString(createSSRApp({ render: () => h(Root, { nodes, defaultValue: ['a'], defaultInputValue: 'delivery', matches: ['a'],
     defaultExpandedValues: ['root'], defaultHighlightedValue: 'a', defaultOpen: true, name: 'delivery', label: 'Deliveries', onSearch() { searched++ } }, { default: parts }) }))
   const template = document.createElement('template'); template.innerHTML = html
   const input = template.content.querySelector('input'), popup = template.content.querySelector('[data-part="content"]'), select = template.content.querySelector('select')
@@ -106,8 +106,8 @@ test('TreeSelect opens its popup when the user types a query', async () => {
 test('TreeSelect controlled queries only search on acceptance and stale response props cannot block later control updates', async () => {
   const query = shallowRef(''), response = shallowRef(), searches = [], proposals = [], root = shallowRef()
   let state
-  const mounted = mount(() => h(Root, { ref: root, nodes, query: query.value, results: response.value, position: false, defaultOpen: true,
-    defaultValue: ['a'], defaultExpandedValues: ['root'], 'onUpdate:query': next => proposals.push(next), onSearch: request => searches.push(request) }, { default: current => { state = current; return parts() } }))
+  const mounted = mount(() => h(Root, { ref: root, nodes, inputValue: query.value, results: response.value, position: false, defaultOpen: true,
+    defaultValue: ['a'], defaultExpandedValues: ['root'], 'onUpdate:inputValue': next => proposals.push(next), onSearch: request => searches.push(request) }, { default: current => { state = current; return parts() } }))
   try {
     await drain(); const input = mounted.host.querySelector('input'); input.focus(); input.value = 'delivery'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
     assert.deepEqual(proposals, ['delivery']); assert.equal(searches.length, 0); assert.equal(input.value, '')
@@ -123,7 +123,7 @@ test('TreeSelect controlled queries only search on acceptance and stale response
 test('TreeSelect settles native controlled query proposals with only the final accepted correction', async () => {
   for (const accept of ['accept','refuse','transform']) {
     const query=shallowRef(''), proposals=[]
-    const mounted=mount(()=>h(Root,{nodes,query:query.value,position:false,'onUpdate:query':next=>{
+    const mounted=mount(()=>h(Root,{nodes,inputValue:query.value,position:false,'onUpdate:inputValue':next=>{
       proposals.push(next); if(accept!=='refuse') query.value=accept==='transform'?next.toUpperCase():next
     }},{default:parts}))
     try {
@@ -150,7 +150,7 @@ test('TreeSelect keeps a live IME composition through unrelated Vue updates and 
 })
 test('TreeSelect leaves a composition alone while its nodes change, and goes on with the last nodes that fit together', async () => {
   const domain=shallowRef(nodes), query=shallowRef(''), proposals=[]
-  const mounted=mount(()=>h(Root,{nodes:domain.value,query:query.value,position:false,'onUpdate:query':next=>{proposals.push(next);query.value=next}},{default:parts}))
+  const mounted=mount(()=>h(Root,{nodes:domain.value,inputValue:query.value,position:false,'onUpdate:inputValue':next=>{proposals.push(next);query.value=next}},{default:parts}))
   const errors=[];mounted.app.config.errorHandler=error=>errors.push(error)
   try {
     await drain();const input=mounted.host.querySelector('input'),writes=[]
@@ -176,7 +176,7 @@ test('TreeSelect leaves a composition alone while its nodes change, and goes on 
 })
 test('TreeSelect keeps its request while nodes, content and Host change, and takes a later answer to it', async () => {
   const domain = shallowRef(nodes), active = shallowRef(true), contentKey = shallowRef(0), root = shallowRef(), requests = []
-  const mounted = mount(() => h(HostProvider, { active: active.value }, () => h(Root, { ref: root, nodes: domain.value, defaultQuery: 'delivery', position: false,
+  const mounted = mount(() => h(HostProvider, { active: active.value }, () => h(Root, { ref: root, nodes: domain.value, defaultInputValue: 'delivery', position: false,
     onSearch: request => requests.push(request) }, { default: () => [h(Input), h(Content, { key: contentKey.value }, { default: () => domain.value.map(node => h(Item, { value: node.id, key: node.id }, () => node.id)) })] })))
   try {
     await drain(); assert.equal(requests.length, 1); assert.equal(root.value.resolveSearch(requests[0], ['a']), true); await drain()
@@ -207,23 +207,23 @@ test('TreeSelect asks for nothing while its owner says what matches, and an answ
   for (const controlled of [false, true]) {
     const domain = shallowRef(nodes), query = shallowRef(''), requests = []
     let state
-    const mounted = mount(() => h(Root, { nodes: domain.value, position: false, defaultOpen: true, ...(controlled ? { query: query.value } : {}),
-      'onUpdate:query': next => { query.value = next }, matches: domain.value.filter(({ id }) => id.includes(query.value)).map(({ id }) => id),
+    const mounted = mount(() => h(Root, { nodes: domain.value, position: false, defaultOpen: true, ...(controlled ? { inputValue: query.value } : {}),
+      'onUpdate:inputValue': next => { query.value = next }, matches: domain.value.filter(({ id }) => id.includes(query.value)).map(({ id }) => id),
       onSearch: request => requests.push(request) }, { default: current => { state = current; return parts() } }))
     try {
       await drain(); const input = mounted.host.querySelector('input'); input.focus()
       input.value = 'b'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
-      assert.deepEqual([state.query, state.pending, state.getChildren('root')], ['b', false, ['b']])
+      assert.deepEqual([state.inputValue, state.pending, state.getChildren('root')], ['b', false, ['b']])
       domain.value = [...nodes, { id: 'bb', parentID: 'root' }]; await drain()
       assert.deepEqual(state.getChildren('root'), ['b', 'bb'], 'nodes that come later are found as well')
       input.value = 'a'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
-      assert.deepEqual([state.query, state.pending, state.getChildren('root')], ['a', false, ['a']])
+      assert.deepEqual([state.inputValue, state.pending, state.getChildren('root')], ['a', false, ['a']])
       assert.deepEqual(requests, [])
     } finally { mounted.close() }
   }
   const domain = shallowRef(nodes), response = shallowRef()
   let state
-  const mounted = mount(() => h(Root, { nodes: domain.value, results: response.value, defaultQuery: 'late', position: false, defaultOpen: true,
+  const mounted = mount(() => h(Root, { nodes: domain.value, results: response.value, defaultInputValue: 'late', position: false, defaultOpen: true,
     onSearch: request => { response.value = { request, results: ['a', 'late'] } } }, { default: current => { state = current; return parts() } }))
   try {
     await drain(); assert.deepEqual([state.pending, state.getChildren('root')], [false, ['a']])
@@ -252,7 +252,7 @@ test('TreeSelect KeepAlive and Host release Native work without restarting its a
   const count = () => [...listeners.values()].reduce((sum, owned) => sum + owned.size, 0)
   let mounted
   try {
-    mounted = mount(() => h(HostProvider, { active: active.value }, () => h(KeepAlive, null, { default: () => visible.value ? h(Root, { nodes, defaultQuery: 'delivery', position: false,
+    mounted = mount(() => h(HostProvider, { active: active.value }, () => h(KeepAlive, null, { default: () => visible.value ? h(Root, { nodes, defaultInputValue: 'delivery', position: false,
       onSearch: request => requests.push(request) }, { default: parts }) : null })))
     await drain(); const bound = count(); assert.ok(bound > 0); assert.equal(requests.length, 1)
     active.value = false; await drain(); assert.equal(count(), 0)

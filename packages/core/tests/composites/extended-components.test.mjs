@@ -35,12 +35,38 @@ test('toggle group supports deselectable single and independent multiple pressed
   const fixed = unwrap(applyToggleGroupEvent(domain, single, 'press', { deselectable: false }))
   assert.deepEqual(fixed.state.selection.selected, ['a'])
 
-  const multiple = createToggleGroupState(domain, { current: 'a', selected: ['a'] }, true)
-  const moved = unwrap(applyToggleGroupEvent(domain, multiple, 'next', { multiple: true }))
-  const pressed = unwrap(applyToggleGroupEvent(domain, moved.state, 'press', { multiple: true }))
+  const multiple = createToggleGroupState(domain, { current: 'a', selected: ['a'] }, 'multiple')
+  const moved = unwrap(applyToggleGroupEvent(domain, multiple, 'next', { selectionMode: 'multiple' }))
+  const pressed = unwrap(applyToggleGroupEvent(domain, moved.state, 'press', { selectionMode: 'multiple' }))
   assert.deepEqual(pressed.state.selection.selected, ['a', 'b'])
-  assert.equal(tryCreateToggleGroupState(domain, {}, 'yes').ok, false)
-  assert.equal(applyToggleGroupEvent(domain, single, 'press', { multiple: 'yes' }).ok, false)
+  assert.equal(tryCreateToggleGroupState(domain, {}, 'several').error.code, 'invalid-selection-mode')
+  assert.equal(applyToggleGroupEvent(domain, single, 'press', { selectionMode: 'several' }).error.code, 'invalid-selection-mode')
+})
+
+test('a toggle group presses by its selection mode in every state, and a move presses nothing', () => {
+  const items = ['a', 'b', 'c'], events = ['next', 'previous', 'first', 'last', 'press', ...items.flatMap(id => [{ type: 'focus', id }, { type: 'press', id }])]
+  const subsets = items.reduce((sets, id) => [...sets, ...sets.map(set => [...set, id])], [[]])
+  let presses = 0
+  for (const selectionMode of [undefined, 'single', 'multiple']) for (const deselectable of [undefined, true, false]) {
+    for (const disabled of subsets) for (const selected of subsets) for (const current of [null, ...items]) for (const event of events) {
+      if (selectionMode !== 'multiple' && selected.length > 1) continue
+      const policies = { eligible: id => !disabled.includes(id), ...(selectionMode === undefined ? {} : { selectionMode }), ...(deselectable === undefined ? {} : { deselectable }) }
+      const state = createToggleGroupState(domain, { current, selected }, selectionMode)
+      const result = applyToggleGroupEvent(domain, state, event, policies), where = JSON.stringify({ selectionMode, deselectable, disabled, selected, current, event })
+      const pressed = event === 'press' ? current : event.type === 'press' ? event.id : null
+      if (pressed === null || disabled.includes(pressed)) {
+        if (result.ok) assert.deepEqual(result.value.state.selection.selected, selected, where)
+        continue
+      }
+      presses += 1
+      const held = selected.includes(pressed)
+      const expected = held
+        ? deselectable === false && (selectionMode !== 'multiple' || selected.length === 1) ? selected : selected.filter(id => id !== pressed)
+        : selectionMode === 'multiple' ? items.filter(id => id === pressed || selected.includes(id)) : [pressed]
+      assert.deepEqual([unwrap(result).state.selection.selected, unwrap(result).state.cursor.current], [expected, pressed], where)
+    }
+  }
+  assert.ok(presses > 1000, `${presses} presses`)
 })
 
 test('select keeps navigation open and closes only after selection', () => {

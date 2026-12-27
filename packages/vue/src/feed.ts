@@ -9,8 +9,9 @@ import {
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, expect, keepIDs, projectActiveItem } from './internal/collection.js'
 import { useConnectedElement, useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { followHighlight, highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 
-export interface FeedRootProps {
+export interface FeedRootProps extends HighlightProps {
   readonly items: readonly string[]
   /** Counts the windows. Items that answer a request need a higher one, and a lower one starts another feed. */
   readonly revision?: number
@@ -64,12 +65,12 @@ export const FeedRoot = defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true }, revision: { type: Number, default: 0 },
     requestGeneration: { type: Number as PropType<number | null>, default: undefined },
     start: { type: Number, default: 0 }, total: { type: Number as PropType<number | null>, default: null },
-    defaultHighlightedValue: { type: String as PropType<string | null>, default: undefined }, disabled: { type: Boolean, default: false },
+    ...highlightProps, disabled: { type: Boolean, default: false },
     label: { type: String, default: undefined }, setSize: { type: Number, default: undefined }, getPosition: { type: Function as PropType<FeedPositionResolver>, default: undefined },
     scrollport: { type: Object as PropType<HTMLElement | null>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { highlight: (_value: string | null): boolean => true, requestWindow: (_request: FeedWindowRequest<string>): boolean => true },
+  emits: { ...highlightEmits, requestWindow: (_request: FeedWindowRequest<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: FeedRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots, expose }) {
     const items = computed<readonly string[]>((previous) => keepIDs(previous, props.items))
@@ -78,44 +79,53 @@ export const FeedRoot = defineComponent({
     const disabled = computed(() => props.disabled || !connected.active.value)
     const presentation = () => ({ label: props.label, setSize: props.setSize, scrollport: props.scrollport, getPosition })
 
+    const highlight = useOwnedHighlight('FeedRoot', props, (id) => { emit('update:highlightedValue', id) })
+    const has = (id: string): boolean => items.value.includes(id)
     /** An earlier feed leaves its number of requests, so a late answer to one of them answers none of this one. */
     const create = (highlighted: string | null | undefined, requestGeneration: number): FeedController<string> =>
       expect(createFeedController<string>({
         items: items.value, revision: props.revision, requestGeneration, start: props.start, total: props.total,
         disabled: disabled.value,
-        ...(highlighted === null || (highlighted !== undefined && items.value.includes(highlighted)) ? { defaultHighlightedValue: highlighted } : {}),
-        onHighlightedValueChange: (value) => { publish(); emit('highlight', value) },
+        ...(highlight.controlled ? { highlightedValue: highlighted ?? null }
+          : highlighted === null || (highlighted !== undefined && has(highlighted)) ? { defaultHighlightedValue: highlighted } : {}),
+        onHighlightedValueChange: (value) => { publish(); highlight.tell(value) },
         onRequestWindow: (request) => { publish(); emit('requestWindow', request) },
       }))
-    const controller = shallowRef(create(props.defaultHighlightedValue, props.requestGeneration ?? 0))
+    const { current: named } = followHighlight(highlight.held(), { has, had: () => false }, null)
+    const controller = shallowRef(create(highlight.controlled ? named : highlight.initial, props.requestGeneration ?? 0))
     const snapshot = shallowRef(controller.value.getSnapshot())
     const publish = (): void => { snapshot.value = controller.value.getSnapshot() }
     const target = (): FeedConnection<string> | FeedController<string> => connected.current() ?? controller.value
 
     const replaceWindow = (): void => {
       const { revision, requestGeneration } = props
-      const { state } = controller.value.getSnapshot()
+      const { state } = controller.value.getSnapshot(), { items: shown } = controller.value, held = highlight.held()
+      const had = (id: string): boolean => shown.contains(id)
       if (revision < state.revision) {
-        controller.value = create(state.cursor.current ?? undefined, Math.max(state.requestGeneration, requestGeneration ?? 0))
+        const { current, left } = followHighlight(held, { has, had }, items.value[0] ?? null)
+        controller.value = create(highlight.controlled ? current : state.cursor.current ?? undefined, Math.max(state.requestGeneration, requestGeneration ?? 0))
         connected.reconnect()
+        if (left) highlight.tell(current)
         return
       }
       const answered = state.pending !== null && requestGeneration === state.requestGeneration
       const renewed = revision > state.revision
       expect(target().syncWindow({
         items: items.value, revision, start: props.start, total: props.total,
+        // Core finds what takes the place of an item that leaves. One that has not come yet shows as none.
+        ...(highlight.controlled ? { highlightedValue: held !== null && (has(held) || had(held)) ? held : null } : {}),
         // Core asks for the request that new items answer while one is open, so leaving it out does not pass unnoticed.
         requestGeneration: renewed && (answered || requestGeneration === undefined) ? requestGeneration : null,
       }))
       if (answered && !renewed) target().handleEvent({ type: 'clear-request', requestGeneration: state.requestGeneration })
       void nextTick(() => { connected.current()?.restoreScrollAnchor() })
     }
-    watch([items, () => props.revision, () => props.requestGeneration, () => props.start, () => props.total], () => {
+    watch([items, () => props.revision, () => props.requestGeneration, () => props.start, () => props.total, highlight.held], () => {
       const { current } = controller.value.getSnapshot().state.cursor
       replaceWindow()
       publish()
       const next = snapshot.value.state.cursor.current
-      if (next !== current) emit('highlight', next)
+      if (!highlight.controlled && next !== current) highlight.tell(next)
     })
     watch([disabled, () => props.label, () => props.setSize, () => props.scrollport], () => {
       const connection = connected.current()
@@ -163,7 +173,7 @@ export const FeedRoot = defineComponent({
   },
 })
 
-export type FeedHighlightHandler = (value: string | null) => void
+export type FeedHighlightedValueChangeHandler = (value: string | null) => void
 export type FeedRequestWindowHandler = (request: FeedWindowRequest<string>) => void
 
 export const FeedItem = defineComponent({

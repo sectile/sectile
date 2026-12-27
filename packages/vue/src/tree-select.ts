@@ -19,6 +19,7 @@ import { createElementRegistry } from './internal/element-connection.js'
 import { ownedTextValue, type TextModelModifiers } from './internal/owned-text.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
 import { hiddenSelectSubmissionCapabilities, provideFormControlOwner, useCompositeFormControl, useFormControlFlags, useFormSubmissionProps } from './form/control.js'
+import { joinDescriptions } from './internal/descriptions.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TreeViewGroupProps, TreeViewItemSlotProps, TreeViewPartProps } from './tree-view.js'
 
@@ -39,9 +40,10 @@ export interface TreeSelectRootProps<ID extends string = string> extends TreeVie
   readonly selectedLabel?: (selected: readonly NoInfer<ID>[]) => string | null
   readonly expandedValues?: readonly NoInfer<ID>[]; readonly defaultExpandedValues?: readonly NoInfer<ID>[]
   readonly highlightedValue?: NoInfer<ID> | null; readonly defaultHighlightedValue?: NoInfer<ID> | null
-  readonly query?: string; readonly defaultQuery?: string; readonly queryModifiers?: Pick<TextModelModifiers, 'trim'>
+  /** The text in the input, which is the query of a search. */
+  readonly inputValue?: string; readonly defaultInputValue?: string; readonly inputValueModifiers?: Pick<TextModelModifiers, 'trim'>
   /**
-   * The nodes that match the query, from an owner that finds them as the query changes. It is not asked by `search`. One
+   * The nodes that match the text, from an owner that finds them as the text changes. It is not asked by `search`. One
    * that has to wait for them uses `results`.
    */
   readonly matches?: readonly NoInfer<ID>[]
@@ -54,14 +56,14 @@ export interface TreeSelectRootProps<ID extends string = string> extends TreeVie
 }
 export interface TreeSelectRootSlotProps<ID extends string = string> {
   readonly value: readonly ID[]; readonly expandedValues: readonly ID[]; readonly highlightedValue: ID | null
-  readonly query: string; readonly open: boolean; readonly pending: boolean; readonly disabled: boolean; readonly: boolean
+  readonly inputValue: string; readonly open: boolean; readonly pending: boolean; readonly disabled: boolean; readonly: boolean
   readonly request: TreeSelectSearchRequest
   getChildren(parent: ID | null): readonly ID[]
   isBranch(id: ID): boolean
 }
 export type TreeSelectEmits<ID extends string = string> = {
   'update:modelValue': [value: readonly NoInfer<ID>[]]; 'update:expandedValues': [value: readonly NoInfer<ID>[]]
-  'update:highlightedValue': [value: NoInfer<ID> | null]; 'update:query': [query: string]; 'update:open': [open: boolean]
+  'update:highlightedValue': [value: NoInfer<ID> | null]; 'update:inputValue': [value: string]; 'update:open': [open: boolean]
   openChangeRequest: [details: PopupOpenChangeRequestDetails]; afterClose: []; search: [request: TreeSelectSearchRequest]
 }
 export interface TreeSelectSlots<ID extends string = string> { default?: (state: TreeSelectRootSlotProps<ID>) => VNodeChild }
@@ -105,8 +107,8 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     selectedLabel: { type: Function as PropType<(selected: readonly string[]) => string | null>, default: undefined },
     expandedValues: { type: Array as PropType<readonly string[]>, default: undefined }, defaultExpandedValues: { type: Array as PropType<readonly string[]>, default: () => empty },
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
-    query: { type: String, default: undefined }, defaultQuery: { type: String, default: '' },
-    queryModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
+    inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: '' },
+    inputValueModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
     ...anchoredPopupProps, unmountOnExit: { type: Boolean, default: false },
     matches: { type: Array as PropType<readonly string[]>, default: undefined }, results: { type: Object as PropType<TreeSelectControlledValues<string>['results']>, default: undefined },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty }, policies: { type: Object as PropType<TreeSelectPolicies<string>>, default: undefined },
@@ -115,7 +117,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, 'update:expandedValues': (_value: readonly string[]): boolean => true,
-    'update:highlightedValue': (_value: string | null): boolean => true, 'update:query': (_value: string): boolean => true,
+    'update:highlightedValue': (_value: string | null): boolean => true, 'update:inputValue': (_value: string): boolean => true,
     ...choicePopupEmits, search: (_request: TreeSelectSearchRequest): boolean => true },
   slots: Object as SlotsType<TreeSelectSlots>,
   setup(props, { attrs, emit, slots, expose }) {
@@ -162,12 +164,12 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     const policies = computed<TreeSelectPolicies<string> | undefined>((previous) => keepRules(previous, props.policies))
     const matches = computed<readonly string[] | undefined>((previous) => props.matches === undefined ? undefined : keepIDs(previous, props.matches))
     const initialOpen = props.defaultOpen, controlledOpen = props.open !== undefined
-    const query = ownedTextValue<State, Configuration>({
-      name: ['TreeSelectRoot', 'query'], read: () => props.query, modifiers: () => props.queryModifiers,
-      element: () => input.value, initial: props.defaultQuery, kept: ({ request }) => request.query,
-      tell: (text) => { emit('update:query', text) }, awaitAnswer: () => { control.awaitAnswer() },
+    const inputValue = ownedTextValue<State, Configuration>({
+      name: ['TreeSelectRoot', 'inputValue'], read: () => props.inputValue, modifiers: () => props.inputValueModifiers,
+      element: () => input.value, initial: props.defaultInputValue, kept: ({ request }) => request.query,
+      tell: (text) => { emit('update:inputValue', text) }, awaitAnswer: () => { control.awaitAnswer() },
     })
-    let givenQuery: string | undefined
+    let givenText: string | undefined
     // The controller also serves SSR and outlives the connection of the input to it.
     const control = useOwnedControl<State, Configuration, Values, TreeSelectController<string>, TreeSelectConnection<string>>({
       configuration: computed<Configuration>(() => ({
@@ -178,8 +180,8 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         ...ownedTreeValues<State, Configuration>('TreeSelectRoot', props, {
           emit, current: (state) => state.view.cursor.current, single: () => props.selectionMode === 'single',
         }),
-        // The results are read after the query that they answer.
-        query: { ...query, take: (update) => givenQuery = query.take(update) },
+        // The results are read after the text that they answer.
+        inputValue: { ...inputValue, take: (update) => givenText = inputValue.take(update) },
         open: {
           controlled: controlledOpen, source: computed(() => props.open),
           take: ({ state }) => state === null ? props.open ?? initialOpen
@@ -189,7 +191,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         },
         // An answer to an older request came too late, and rows may come later than an answer that names them.
         results: givenValue(computed(() => props.results), ({ request, results }, { next, state }) =>
-          state === null || request !== state.request || (givenQuery ?? request.query) !== request.query ? undefined
+          state === null || request !== state.request || (givenText ?? request.query) !== request.query ? undefined
             : { request, results: matchedIDs(results).filter((id) => next.tree.has(id)) }),
         matches: givenValue(matches, (ids, { next }) => ids.filter((id) => next.tree.has(id))),
       },
@@ -201,7 +203,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
       connection: () => popup.connection(),
     })
     const { controller, configuration, state: accepted } = control
-    // An owner that finds the rows itself has them ready once it has heard of the query.
+    // An owner that finds the rows itself has them ready once it has heard of the text.
     watch(() => accepted.value.pending && matches.value !== undefined, (due) => { if (due) control.update() })
 
     const selectedIDs = computed<readonly string[]>((previous) => keepIDs(previous, accepted.value.selection.selected))
@@ -214,7 +216,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     const pending = computed(() => accepted.value.pending)
     const access = treeSlotAccess(() => shownTree.value)
     const state = computed<TreeSelectRootSlotProps>(() => ({ value: accepted.value.selection.selected, expandedValues: accepted.value.view.expansion.ids,
-      highlightedValue: accepted.value.view.cursor.current, query: accepted.value.request.query, open: open.value, pending: accepted.value.pending,
+      highlightedValue: accepted.value.view.cursor.current, inputValue: accepted.value.request.query, open: open.value, pending: accepted.value.pending,
       request: accepted.value.request, disabled: disabled.value || !active.value, readonly: readonly.value, ...access }))
     const slot = captureCollectionSlot(() => state.value)
     const resetTask = useNextTickTask(() => { popup.reset(initialOpen, control.reset) })
@@ -228,7 +230,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     provide<Context>(key, { state, slot: () => slot.live, multiple: computed(() => accepted.value.selectionMode === 'multiple'), inputID, overlay: popup.context,
       elementID, controlProps: participation.controlProps, required, selectedLabel, display,
       registerInput: node => { const next = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; if (input.value !== next) { input.value = next; popup.replaceInput() } },
-      finishInput: query.finish,
+      finishInput: inputValue.finish,
     })
     const items = createElementRegistry(() => popup.connection(), (connection, element, id) => { connection.setItemAttributes(element, { id }) },
       (connection, element, id) => { connection.releaseItem(element, id) })
@@ -277,9 +279,10 @@ export const TreeSelectInput = /* @__PURE__ */ defineComponent({
     const root = useRoot('TreeSelectInput'), server = inject(ssrContextKey, undefined) !== undefined, element = shallowRef<HTMLInputElement>()
     return (): VNodeChild => h(Primitive, mergeProps(attrs, root.controlProps.value, {
     as: 'input', asChild: props.asChild, elementRef: (node: unknown) => { element.value = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; root.registerInput(node) },
-    id: attrs['id'] ?? root.controlProps.value['id'] ?? root.inputID, name: undefined, required: false, type: 'text', ...(server ? { value: root.state.value.query } : {}),
+    id: attrs['id'] ?? root.controlProps.value['id'] ?? root.inputID, name: undefined, required: false, type: 'text', ...(server ? { value: root.state.value.inputValue } : {}),
     // The text input never carries native `required`: the hidden select owns submission validity.
     role: 'combobox', 'aria-autocomplete': 'list', ...overlayTriggerAttributes(root.overlay.active.value && root.overlay.open.value, { haspopup: 'tree', controls: root.overlay.controls.value }),
+    'aria-describedby': joinDescriptions(attrs['aria-describedby'], root.controlProps.value['aria-describedby']),
     'aria-required': root.required.value ? 'true' : undefined,
     'aria-activedescendant': element.value ? element.value.getAttribute('aria-activedescendant') ?? undefined
       : root.overlay.active.value && root.state.value.open && !root.state.value.pending && root.state.value.highlightedValue !== null ? root.elementID(root.state.value.highlightedValue) : undefined,

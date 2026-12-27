@@ -56,7 +56,7 @@ test('terminal toggle group uses Enter and Space as presses', () => {
   single.handleKeyboardInput({ key: 'enter' })
   assert.deepEqual(single.getSnapshot().state.selection.selected, [])
 
-  const multiple = createToggleGroup({ items: ['bold', 'italic'], multiple: true, defaultHighlightedValue: 'bold' })
+  const multiple = createToggleGroup({ items: ['bold', 'italic'], selectionMode: 'multiple', defaultHighlightedValue: 'bold' })
   multiple.handleKeyboardInput({ key: 'space' })
   multiple.handleKeyboardInput({ key: 'right' })
   multiple.handleKeyboardInput({ key: 'enter' })

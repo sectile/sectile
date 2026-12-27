@@ -28,6 +28,7 @@ import {
   useFormControlFlags,
   useFormSubmissionProps,
 } from './form/control.js'
+import { joinDescriptions } from './internal/descriptions.js'
 import { useHostDirection, useHostID } from './host-provider.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { captureCollectionSlot, keepIDs, projectActiveItem, projectItemMembership, sameIDs } from './internal/collection.js'
@@ -420,6 +421,7 @@ export const TransferList = /* @__PURE__ */ defineComponent({
         selectionMode: 'multiple', direction: root.direction.value, disabled: root.disabled.value, readOnly: root.readonly.value,
         ...(props.label === undefined ? {} : { label: props.label }),
       }),
+      'aria-describedby': joinDescriptions(attrs['aria-describedby'], props.side === 'target' && root.controlProps.value['aria-describedby']),
       'data-scope': 'transfer', 'data-part': props.side,
     }), { default: () => slots.default?.(root.slot()) })
   },

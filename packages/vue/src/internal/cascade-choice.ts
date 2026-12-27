@@ -21,6 +21,7 @@ import {
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { expect, keepIDs, projectActiveItem, projectItemMembership, useAccepted } from './collection.js'
+import { followHighlight, type OwnedHighlight } from './highlight.js'
 import {
   conditionalPresenceProps,
   type ConditionalPresenceProps,
@@ -251,7 +252,21 @@ export interface CascadeChoiceOwnerOptions {
   /** What the owner holds, or undefined for a control that keeps the value itself. */
   readonly owned: () => string | null | undefined
   readonly initial: string | null
+  readonly highlight: OwnedHighlight
   readonly policies: () => CascadeListPolicies<string> | undefined
+}
+
+/** What the owner of a cascade holds, as a connection takes it. */
+export interface CascadeOwnerValues {
+  readonly value?: string | null
+  readonly highlightedValue?: string | null
+}
+
+/** What a new connection starts from. */
+export interface CascadeSeed extends CascadeOwnerValues {
+  readonly defaultValue?: string | null
+  readonly defaultHighlightedValue?: string | null
+  readonly defaultPath?: readonly string[]
 }
 
 export interface CascadeChoiceOwner {
@@ -272,12 +287,20 @@ export interface CascadeChoiceOwner {
   readonly value: ComputedRef<string | null>
   /** The value for a connection and for a form. A value whose item is not there yet waits for it. */
   known(): string | null
+  /** `opening` says that a person enters with the connection, so it starts without a highlight that nobody named. */
+  seed(opening?: boolean): CascadeSeed
+  /** The values that the application holds, for a connection that has the nodes of now. */
+  ownerValues(): CascadeOwnerValues
   /** Shows what a connection holds. */
   accept(state: CascadeListState<string>): void
-  /** Starts again from the value of the owner, or from the first value. */
+  /** Shows what the application holds now, while there is no connection. */
+  renew(): void
+  /** Puts the highlight and the columns where a visit starts. */
   rest(): void
-  /** Takes over changed nodes, and says whether the value left with them. `focused` keeps a new value from moving the highlight. */
-  follow(previous: Tree<string>, focused: boolean): boolean
+  /** Starts again from the value of the owner, or from the first value. */
+  reset(): void
+  /** Takes over changed nodes, and says what left with them and has to be told. `focused` keeps a new value from moving the highlight. */
+  follow(previous: Tree<string>, focused: boolean): { readonly value: boolean; readonly highlight: boolean }
   /** The options of the native select that submits the value: every item a person can pick, and the value itself. */
   submissionOptions(textValue: ((id: string) => string) | undefined): VNode[]
   /** Writes the value into that select. A browser that comes back to a page restores what the select held before. */
@@ -286,6 +309,7 @@ export interface CascadeChoiceOwner {
 
 /** The value, the open columns and the highlight of a cascade. They stay while its nodes and its connection change. */
 export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): CascadeChoiceOwner {
+  const { highlight } = options
   const nodes = computed<readonly TreeNodeInput<string>[]>((previous) => {
     const next = options.nodes()
     return previous !== undefined && sameNodes(previous, next)
@@ -298,8 +322,19 @@ export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): Casca
   const held = computed(() => controlled ? options.owned() as string | null : local.value)
   const chosen = computed(() => held.value !== null && tree.value.has(held.value) ? held.value : null)
   const value = computed(() => controlled ? held.value : chosen.value)
-  const start = (): CascadeListState<string> => createCascadeListState(tree.value, { value: chosen.value })
+  const known = (id: string | null): string | null => id !== null && tree.value.has(id) ? id : null
+  // Where the first visit starts, if the application says so. Later ones start at the value.
+  let entry = highlight.initial
+  const start = (): CascadeListState<string> => createCascadeListState(tree.value, {
+    value: chosen.value,
+    ...(highlight.controlled ? { highlighted: known(highlight.held()) } : entry === undefined ? {} : { highlighted: known(entry) }),
+  })
   const state = shallowRef(start())
+  const rest = (): void => {
+    entry = undefined
+    state.value = start()
+    highlight.rest(chosen.value)
+  }
   const path = computed<readonly string[]>((previous) => keepIDs(previous, state.value.path))
   const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, options.disabledItems().filter((id) => tree.value.has(id))))
   const disabledIDs = computed(() => new Set(disabledItems.value))
@@ -324,20 +359,42 @@ export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): Casca
     valuePath: computed(() => getCascadeListValuePath(tree.value, chosen.value)),
     submit: (select) => { if (select !== null) select.value = chosen.value ?? '' },
     known: () => chosen.value,
+    seed: (opening = false) => {
+      const { highlighted, path } = state.value, value = chosen.value, unnamed = opening && !highlight.controlled && entry === undefined
+      return {
+        ...(controlled ? { value } : { defaultValue: value }),
+        ...(highlight.controlled ? { highlightedValue: highlighted } : { defaultHighlightedValue: unnamed ? null : highlighted }),
+        ...(unnamed ? {} : { defaultPath: path }),
+      }
+    },
+    ownerValues: () => ({
+      ...(controlled ? { value: chosen.value } : {}),
+      ...(highlight.controlled ? { highlightedValue: known(highlight.held()) } : {}),
+    }),
     accept: (next) => {
       state.value = next
       // A value that waits for its item stays until a person or the owner replaces it.
       if (next.value !== null || chosen.value !== null) local.value = next.value
     },
-    rest: () => {
+    renew: () => {
+      state.value = expect(synchronizeCascadeListState(tree.value, state.value, {
+        value: chosen.value, ...(highlight.controlled ? { highlighted: known(highlight.held()) } : {}),
+      }))
+    },
+    rest,
+    reset: () => {
       local.value = options.initial
-      state.value = start()
+      rest()
     },
     follow: (previous, focused) => {
-      state.value = expect(synchronizeCascadeListState(tree.value, state.value, { value: chosen.value, focused }))
+      const followed = followHighlight(highlight.held(), { has: (id) => tree.value.has(id), had: (id) => previous.has(id) }, null)
+      // The cascade itself knows best what takes the place of a highlighted item that left.
+      state.value = expect(synchronizeCascadeListState(tree.value, state.value, {
+        value: chosen.value, focused, ...(highlight.controlled && !followed.left ? { highlighted: followed.current } : {}),
+      }))
       const left = held.value !== null && chosen.value === null && previous.has(held.value)
       if (left) local.value = null
-      return left
+      return { value: left && controlled, highlight: followed.left }
     },
   }
 }

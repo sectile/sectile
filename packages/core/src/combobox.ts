@@ -64,6 +64,10 @@ export interface ComboboxControlledValues<ID extends StableID = StableID> {
   readonly value?: ID | null
   readonly inputState?: TextEditingState
   readonly open?: boolean
+  /**
+   * The current candidate. One that the owner only repeats follows the rules of the combobox, so its owner hears of the
+   * first match that new candidates offer, and of none once the popup closes. A closed popup keeps one for its opening.
+   */
   readonly highlightedValue?: ID | null
 }
 
@@ -78,6 +82,7 @@ export interface ComboboxControllerOptions<ID extends StableID = StableID>
   /** Defaults to the label of the value. */
   readonly defaultInputState?: TextEditingState
   readonly defaultOpen?: boolean
+  /** Where the first opening starts. Every later one starts on the value. */
   readonly defaultHighlightedValue?: NoInfer<ID> | null
   readonly onValueChange?: (change: ComboboxChange<NoInfer<ID> | null>) => void
   /** Runs for a text that a person writes, and for one that names another value. */
@@ -139,6 +144,8 @@ export function createComboboxController<ID extends StableID, Input, Effect>(
   }
   /** What the owner of the text was asked for and has not answered yet. */
   let asked: ComboboxState<ID> | undefined
+  /** Where the popup starts until it was open once, or was asked to open. The owner may bring other candidates before. */
+  let start = controlled.current ? undefined : defaultHighlightedValue
   const answers = (text: TextEditingState, chosen: ID | null): boolean =>
     asked !== undefined && text.snapshot?.text === asked.text.snapshot.text && chosen === asked.value
     // An owner that takes a composed text as a written one has it searched at once.
@@ -183,13 +190,14 @@ export function createComboboxController<ID extends StableID, Input, Effect>(
         notify: (next, previousValue) => { if (keepsOpen?.() !== true) options.onOpenChange?.({ value: next, previousValue }) },
       },
       highlightedValue: {
-        controlled: controlled.current, read: (state) => state.cursor.current, follows: true,
+        controlled: controlled.current, read: (state) => state.cursor.current, follows: true, yields: true,
         notify: (next, previousValue) => { options.onHighlightedValueChange?.({ value: next, previousValue }) },
       },
     },
     apply: ({ items, policies }, state, event) => applyComboboxEvent<ID>(items, state, event, policies),
     reconcile: ({ items }, previous, proposed, event) => {
       const refused = keepsOpen?.() === true
+      if (proposed.popupOpen) start = undefined
       // Nobody will open a popup whose opening was refused, so there is no place to remember.
       const left = refused && !previous.popupOpen ? { ...proposed, popupOpen: false, cursor: previous.cursor } : proposed
       const kept = admit(reconcileComboboxState<ID>(items, previous, left, { ...controlled, popupOpen: controlled.popupOpen || refused }))
@@ -199,8 +207,9 @@ export function createComboboxController<ID extends StableID, Input, Effect>(
     },
     fits: comboboxCommandFits,
     intent: comboboxIntent,
-    synchronize: ({ items, policies }, state, { value: next = state.value, inputState: text, open: popupOpen, highlightedValue: current }) => {
+    synchronize: ({ items, policies }, state, { value: next = state.value, inputState: text, open: popupOpen, highlightedValue: held }) => {
       const answered = text !== undefined && answers(text, next)
+      const named = held === undefined && !state.popupOpen ? start : held, current = namedCandidate(items, state, named)
       const update = synchronizeComboboxState<ID>(items, state, {
         value: next,
         ...(text === undefined ? {} : { text }), ...(answered && asked !== undefined ? { query: asked.query } : {}),
@@ -209,6 +218,7 @@ export function createComboboxController<ID extends StableID, Input, Effect>(
       if (!update.ok) return update
       const admitted = admit(update.value.state)
       if (!admitted.ok) return admitted
+      if (!controlled.current) start = update.value.state.popupOpen ? undefined : named
       // An owner that repeats the text before has not answered yet.
       if (answered || (text !== undefined && text.snapshot.text !== state.text.snapshot.text)) asked = undefined
       return update
@@ -223,6 +233,14 @@ export function createComboboxController<ID extends StableID, Input, Effect>(
     ...controller,
     isDisabled: (id: ID) => setup().items.ids.contains(id) ? !setup().policies.eligible(id) : null,
   }) }
+}
+
+/** The candidate that an owner puts in the place of the current one, or undefined when the combobox decides on it. */
+function namedCandidate<ID extends StableID>(
+  items: ComboboxItems<ID>, { popupOpen, cursor: { current } }: ComboboxState<ID>, held: ID | null | undefined,
+): ID | null | undefined {
+  if (held === undefined || (held !== null && !items.ids.contains(held))) return undefined
+  return held === current && (popupOpen || held === null) ? undefined : held
 }
 
 /** Reads the candidates of an owner, and gives the same ones for an array that has not changed. */

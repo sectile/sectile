@@ -20,6 +20,7 @@ import {
   type ListboxUpdate,
   tryCreateListboxState,
 } from './internal/composites/listbox.composite.js'
+import type { SelectionMode } from './internal/state/selection.state.js'
 
 export type ToggleGroupEvent<ID extends StableID = StableID> =
   | 'next'
@@ -38,27 +39,26 @@ export type ToggleGroupStateInput<ID extends StableID = StableID> = ListboxState
 export type ToggleGroupUpdate<ID extends StableID = StableID> =
   Omit<ListboxUpdate<ID>, 'commands'>
   & { readonly commands: readonly ToggleGroupCommand<ID>[] }
+/** Whether one item can be pressed at a time or several. */
+export type ToggleGroupSelectionMode = SelectionMode
+/** `selectionMode` defaults to `single`. */
 export type ToggleGroupPolicies<ID extends StableID = StableID> =
-  Omit<ListboxPolicies<ID>, 'selectionMode' | 'selectionFollowsFocus' | 'selectOnActivate'>
-  & { readonly multiple?: boolean }
+  Omit<ListboxPolicies<ID>, 'selectionFollowsFocus' | 'selectOnActivate'>
 
 export function createToggleGroupState<ID extends StableID>(
   domain: Sequence<ID>,
   input: ToggleGroupStateInput<NoInfer<ID>> = {},
-  multiple = false,
+  selectionMode: ToggleGroupSelectionMode = 'single',
 ): ToggleGroupState<ID> {
-  return unwrap(tryCreateToggleGroupState(domain, input, multiple))
+  return unwrap(tryCreateToggleGroupState(domain, input, selectionMode))
 }
 
 export function tryCreateToggleGroupState<ID extends StableID>(
   domain: Sequence<ID>,
   input: ToggleGroupStateInput<NoInfer<ID>> = {},
-  multiple = false,
+  selectionMode: ToggleGroupSelectionMode = 'single',
 ): Result<ToggleGroupState<ID>> {
-  if (typeof multiple !== 'boolean') {
-    return fail('construction', 'invalid-toggle-group-multiple', 'Toggle group multiple must be boolean.')
-  }
-  return tryCreateListboxState(domain, input, multiple ? 'multiple' : 'single')
+  return tryCreateListboxState(domain, input, selectionMode)
 }
 
 export function applyToggleGroupEvent<ID extends StableID>(
@@ -67,10 +67,6 @@ export function applyToggleGroupEvent<ID extends StableID>(
   event: ToggleGroupEvent<NoInfer<ID>>,
   policies: ToggleGroupPolicies<NoInfer<ID>> = {},
 ): Result<ToggleGroupUpdate<ID>> {
-  const { multiple = false, ...listboxPolicies } = policies
-  if (typeof multiple !== 'boolean') {
-    return fail('transition-rejection', 'invalid-toggle-group-multiple', 'Toggle group multiple must be boolean.')
-  }
   if (!isToggleGroupEvent<ID>(event)) {
     return fail('transition-rejection', 'invalid-toggle-group-event', 'Toggle group event is not part of the accepted vocabulary.', { event })
   }
@@ -78,10 +74,10 @@ export function applyToggleGroupEvent<ID extends StableID>(
     ? event.type === 'press' ? { type: 'toggle' as const, id: event.id } : event
     : event === 'press' ? 'toggle' as const : event
   const result = applyListboxEvent(domain, state, mapped, {
-    ...listboxPolicies,
+    ...policies,
     boundary: policies.boundary ?? 'wrap',
     deselectable: policies.deselectable ?? true,
-    selectionMode: multiple ? 'multiple' : 'single',
+    selectionMode: policies.selectionMode ?? 'single',
     selectionFollowsFocus: false,
   })
   return result as Result<ToggleGroupUpdate<ID>>
@@ -96,10 +92,11 @@ export interface ToggleGroupControllerOptions<ID extends StableID = StableID> ex
   readonly items: readonly ID[]
   readonly disabled?: boolean
   readonly readOnly?: boolean
-  readonly multiple?: boolean
+  /** Whether one item can be pressed at a time or several. Defaults to `single`. */
+  readonly selectionMode?: ToggleGroupSelectionMode
   /** Whether a person may release a pressed item. Defaults to `true`. */
   readonly deselectable?: boolean
-  readonly policies?: Omit<ToggleGroupPolicies<ID>, 'multiple' | 'deselectable'>
+  readonly policies?: Omit<ToggleGroupPolicies<ID>, 'selectionMode' | 'deselectable'>
   readonly disabledItems?: readonly ID[]
 }
 
@@ -118,18 +115,18 @@ export function createToggleGroupController<ID extends StableID, Input, Effect>(
   if (!domain.ok) return domain
   const eligible = choiceEligibility(domain.value, options)
   if (!eligible.ok) return eligible
-  const { multiple = false, deselectable } = options
-  const policies: ToggleGroupPolicies<ID> = Object.freeze({
+  const { selectionMode = 'single', deselectable } = options
+  const policies = Object.freeze({
     ...options.policies,
     eligible: eligible.value,
-    multiple,
+    selectionMode,
     ...(deselectable === undefined ? {} : { deselectable }),
   })
   return createChoiceController({
     name: 'toggle group',
     domain: domain.value,
-    policies: { ...policies, selectionMode: multiple ? 'multiple' : 'single' },
-    create: (input) => tryCreateToggleGroupState(domain.value, input, multiple),
+    policies,
+    create: (input) => tryCreateToggleGroupState(domain.value, input, selectionMode),
     apply: (state, event: ToggleGroupEvent<ID>) => applyToggleGroupEvent(domain.value, state, event, policies),
     intent: toggleGroupIntent,
   }, options, host)

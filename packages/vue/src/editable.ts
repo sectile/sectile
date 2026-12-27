@@ -27,7 +27,7 @@ import {
 } from '@sectile/dom/editable'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
+import { useFormControlFlags, useFormControlStandIn, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
 import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
 
 export interface EditableRootProps {
@@ -94,7 +94,8 @@ export const EditableRoot = defineComponent({
   },
   emits: {
     'update:modelValue': (_value: string): boolean => true,
-    'update:editing': (_editing: boolean): boolean => true,
+    /** An edit began or ended. It is no model, because the control decides when. */
+    editingChange: (_editing: boolean): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: EditableRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots, expose }) {
@@ -129,7 +130,7 @@ export const EditableRoot = defineComponent({
           tell: (value) => { emit('update:modelValue', value) },
         }),
       },
-      create: (options) => createEditableController({ ...options, onEditingChange: (editing) => { emit('update:editing', editing) } }),
+      create: (options) => createEditableController({ ...options, onEditingChange: (editing) => { emit('editingChange', editing) } }),
       connect: (editable, root) => {
         const parts = readParts()
         return parts === undefined ? undefined : connectEditable({
@@ -202,7 +203,8 @@ export const EditablePreview = defineComponent({
   setup(props, { attrs, slots }) {
     const { slotProps, elements } = useEditableContext('EditablePreview')
     const elementRef = (element: unknown): void => { elements.preview.value = element as HTMLElement | null }
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+    const standIn = useFormControlStandIn()
+    return (): VNodeChild => h(Primitive, mergeProps(standIn(attrs), {
       as: props.as, asChild: props.asChild, elementRef,
       hidden: slotProps.value.editing,
       tabindex: slotProps.value.disabled ? -1 : 0,

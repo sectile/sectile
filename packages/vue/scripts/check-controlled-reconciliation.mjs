@@ -9,6 +9,7 @@ assert.deepEqual(contract.policy, {
   hiddenCurrent: 'nearest-shown-above',
   disabledSelection: 'preserve',
   awaitedSelection: 'keep-with-owner',
+  awaitedCurrent: 'keep-with-owner',
   controlledNotification: 'emit-update-proposal',
   ownership: 'owner-must-apply',
 })
@@ -23,7 +24,7 @@ const sourceFiles = (await readdir('src', { withFileTypes: true }))
 const actual = []
 // The choice controls reconcile through the owner that they share, and so do the trees and grids, whose values it also guards.
 const reconcilers = ['reconcileCollectionState', 'useChoiceControl']
-const owners = ['useCompositeControl', 'useOwnedControl']
+const owners = ['useCompositeControl', 'useOwnedControl', 'useOwnedHighlight']
 for (const sourcePath of sourceFiles) {
   const source = await readFile(sourcePath, 'utf8'), uses = (name) => source.includes(name)
   if (owners.some(uses) || reconcilers.some(uses) && uses('useControlledStateInvariant')) actual.push(sourcePath)
@@ -42,6 +43,11 @@ for (const entry of entries) {
   assert.match(entry.id, /^[a-z]+(?:-[a-z]+)*$/, `${entry.id}: invalid component ID.`)
   assert.ok(Array.isArray(entry.models) && entry.models.length > 0, `${entry.id}: model list is required.`)
   assert.equal(new Set(entry.models).size, entry.models.length, `${entry.id}: model list must be unique.`)
+  const source = await readFile(entry.source, 'utf8')
+  assert.equal(
+    ['useOwnedHighlight', 'highlightProps'].some((name) => source.includes(name)) && !entry.models.includes('highlightedValue'), false,
+    `${entry.id}: the highlight that its owner can hold is a model.`,
+  )
 }
 
 for (const evidence of contract.evidence) {

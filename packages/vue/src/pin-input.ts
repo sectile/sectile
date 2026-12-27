@@ -1,6 +1,6 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, ssrContextKey,
-  type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, onBeforeUpdate, provide, shallowRef, ssrContextKey,
+  type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
   connectPinInput,
@@ -54,6 +54,8 @@ interface Context {
   readonly otp: ComputedRef<boolean>
   readonly label: ComputedRef<string>
   readonly cells: ElementRegistry
+  /** What the root says of the code. A person is in a cell, where the state of the group is not told again. */
+  readonly invalid: Readonly<ShallowRef<unknown>>
   attributesFor(index: number): Readonly<Record<string, string | number | undefined>>
 }
 const key = Symbol('SectilePinInputRoot')
@@ -111,7 +113,10 @@ export const PinInputRoot = /* @__PURE__ */ defineComponent({
       },
     })
     provideFormControlOwner()
+    const authoredInvalid = shallowRef(attrs['aria-invalid'])
+    onBeforeUpdate(() => { authoredInvalid.value = attrs['aria-invalid'] })
     provide<Context>(key, {
+      invalid: computed(() => participation.controlProps.value['aria-invalid'] ?? authoredInvalid.value),
       state, characters: computed(() => held.value.values),
       mask: computed(() => props.mask), otp: computed(() => props.otp), label: computed(() => props.label),
       cells: connected.registry((connection, element, index) => {
@@ -167,7 +172,7 @@ export const PinInputInput = /* @__PURE__ */ defineComponent({
         autocomplete: root.otp.value && index === 0 ? 'one-time-code' : undefined,
         ...(renderServerValue ? { value: slot.value.character } : {}),
         disabled: root.state.value.disabled || index >= length, readonly: root.state.value.readonly,
-        ...root.attributesFor(index),
+        ...root.attributesFor(index), 'aria-invalid': root.invalid.value,
         'data-scope': 'pin-input', 'data-part': 'input', 'data-index': index,
       }), slots['default'] === undefined
         ? undefined

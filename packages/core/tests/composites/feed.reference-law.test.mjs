@@ -238,6 +238,56 @@ test('a person whose item leaves the window goes to the nearest one that is left
   }
 })
 
+test('an owner that agrees to every move gets the same feed as no owner, and is asked before each', () => {
+  const windows = [['b', 'c', 'd'], ['a', 'b', 'c', 'd'], ['c', 'd', 'e'], ['d', 'b'], ['x'], []]
+  let moves = 0
+  for (let seed = 1; seed <= 60; seed += 1) {
+    let state = seed * 7919, revision = 0, held = [undefined, null, 'c'][seed % 3] ?? null
+    const next = (limit) => { state = (Math.imul(state, 1103515245) + 12345) >>> 0; return Math.floor((state / 2 ** 32) * limit) }
+    const free = createFeed({ defaultHighlightedValue: held })
+    const owned = createFeed({ highlightedValue: held, onHighlightedValueChange: (id) => { held = id } })
+    const answer = () => {
+      const { revision: known, start, total } = owned.state()
+      unwrap(owned.controller.syncWindow({ items: owned.controller.items.ids, revision: known, requestGeneration: null, start, total, highlightedValue: held }))
+    }
+    for (let step = 0; step < 40; step += 1) {
+      const where = JSON.stringify({ seed, step }), before = owned.state().cursor.current
+      if (next(5) === 0) {
+        const pending = free.state().pending !== null && next(2) === 0 ? free.state().requestGeneration : null
+        const window = { items: windows[next(windows.length)], revision: revision += 1, requestGeneration: pending }
+        // Items that come to a feed without a place give it one, unless the application says that there is none.
+        unwrap(free.controller.syncWindow({ ...window, ...(held === null ? { highlightedValue: null } : {}) }))
+        unwrap(owned.controller.syncWindow({ ...window, highlightedValue: held }))
+        assert.equal(held, owned.state().cursor.current, where)
+      } else {
+        const event = ['next', 'previous', 'request-before', 'request-after', { type: 'focus', id: 'c' }][next(5)]
+        assert.equal(owned.controller.handleEvent(event).ok, free.controller.handleEvent(event).ok, where)
+        assert.equal(owned.state().cursor.current, before, 'a move waits for its owner')
+        moves += held === before ? 0 : 1
+        answer()
+      }
+      assert.deepEqual(owned.state(), free.state(), where)
+      assert.deepEqual([owned.controller.items.ids, owned.requests], [free.controller.items.ids, free.requests], where)
+    }
+  }
+  assert.ok(moves > 500, `${moves} moves`)
+})
+
+test('an owner may keep the person where they are, or send them elsewhere', () => {
+  const { controller, highlights, state } = createFeed({ highlightedValue: 'b' })
+  const give = (highlightedValue, more = {}) => controller.syncWindow({ items: ['b', 'c', 'd'], revision: 0, requestGeneration: null, highlightedValue, ...more })
+  // The host moves the focus once the owner has agreed, so it hears of the move at once.
+  const moved = controller.handleEvent('next'), before = controller.getSnapshot()
+  assert.deepEqual([moved.commands, before.state.cursor.current, highlights], [[{ type: 'focus', id: 'c' }], 'b', ['c']])
+  assert.equal(unwrap(give('b')), before); assert.equal(controller.getSnapshot(), before)
+  unwrap(give('d')); assert.deepEqual([state().cursor.current, highlights], ['d', ['c']])
+  unwrap(give(null)); assert.deepEqual([state().cursor.current, highlights], [null, ['c']])
+  unwrap(give('d')); unwrap(controller.configure({ disabled: true })); unwrap(controller.configure({ disabled: false })); assert.equal(state().cursor.current, 'd')
+  assert.equal(controller.syncWindow({ items: ['b'], revision: 1 }).error.code, 'controlled-shape-mismatch')
+  assert.equal(give('gone').error.code, 'feed-cursor-outside-window')
+  unwrap(give('d', { items: ['a', 'b'], revision: 1 })); assert.deepEqual([state().cursor.current, highlights], ['b', ['c', 'b']])
+})
+
 test('a window that changes nothing makes no revision, and one that is refused leaves everything', () => {
   const { controller } = createFeed({ total: 3 })
   const before = controller.getSnapshot()

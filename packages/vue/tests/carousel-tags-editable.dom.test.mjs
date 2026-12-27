@@ -254,7 +254,7 @@ test('an editable that can no longer be edited ends the edit and tells its owner
   const disabled = shallowRef(false), readonly = shallowRef(false), told = [], editing = []
   const view = await mount(() => h(EditableRoot, {
     modelValue: 'first', disabled: disabled.value, readonly: readonly.value, submitOnBlur: true,
-    'onUpdate:modelValue': (next) => { told.push(next) }, 'onUpdate:editing': (next) => { editing.push(next) },
+    'onUpdate:modelValue': (next) => { told.push(next) }, onEditingChange: (next) => { editing.push(next) },
   }, () => editorOf()))
   try {
     await view.click(view.part('preview')); await view.type('second')

@@ -225,7 +225,10 @@ export function synchronizeFeedWindow<ID extends StableID>(
 export interface FeedWindow<ID extends StableID = StableID>
   extends Pick<FeedWindowReplacement<ID>, 'revision' | 'requestGeneration' | 'start' | 'total'> {
   readonly items: readonly ID[]
-  /** Where the person is. Left out, they stay at their item, or go to the nearest one that is left. */
+  /**
+   * Where the person is. Left out, they stay at their item, or go to the nearest one that is left. An owner that holds
+   * it gives it with every window, and hears of the nearest one when the window leaves its item out.
+   */
   readonly highlightedValue?: ID | null | undefined
 }
 
@@ -241,6 +244,8 @@ export interface FeedControllerOptions<ID extends StableID = StableID> extends F
   readonly start?: number
   /** How many items the whole collection has. A known total ends the requests at both ends. */
   readonly total?: number | null
+  /** Where the person is, for an owner that answers each move with `syncWindow`. */
+  readonly highlightedValue?: NoInfer<ID> | null
   readonly defaultHighlightedValue?: NoInfer<ID> | null
   readonly onHighlightedValueChange?: (value: NoInfer<ID> | null) => void
   readonly onRequestWindow?: (request: FeedWindowRequest<NoInfer<ID>>) => void
@@ -264,20 +269,22 @@ export function createFeedController<ID extends StableID, Input, Effect>(
   options: FeedControllerOptions<ID>,
   host: ControlHost<Input, FeedEvent<ID>, FeedCommand<ID>, Effect, FeedState<ID>>,
 ): Result<FeedController<ID, Input, Effect>> {
-  const first = tryCreateSequence(options.items)
-  if (!first.ok) return first
-  let items = first.value
+  const sequence = tryCreateSequence(options.items)
+  if (!sequence.ok) return sequence
+  let items = sequence.value
   const { defaultHighlightedValue = items.at(0), revision = 0, requestGeneration = 0, start = 0, total = null } = options
+  const { highlightedValue: first = defaultHighlightedValue } = options, controlled = options.highlightedValue !== undefined
   const created = createOwnedController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>, Input, Effect, { readonly highlightedValue?: ID | null }>({
     name: 'feed',
-    initial: tryCreateFeedState(items, defaultHighlightedValue, revision, null, { requestGeneration, start, total }),
+    initial: tryCreateFeedState(items, first, revision, null, { requestGeneration, start, total }),
     values: { highlightedValue: {
-      controlled: false,
+      controlled, yields: true,
       read: (state) => state.cursor.current,
       notify: (value) => { options.onHighlightedValueChange?.(value) },
     } },
     apply: (state, event) => applyFeedEvent(items, state, event),
-    reconcile: (_previous, proposed) => ok(proposed),
+    // An event either moves or is about a request, so a move that waits for its owner leaves everything as it was.
+    reconcile: (previous, proposed) => ok(controlled && proposed.cursor !== previous.cursor ? previous : proposed),
     intent: feedIntent,
     report: (command) => {
       if (command.type !== 'request-window') return
@@ -299,16 +306,23 @@ export function createFeedController<ID extends StableID, Input, Effect>(
     syncWindow: ({ items: ids, highlightedValue, ...place }: FeedWindow<ID>) => {
       const next = tryCreateSequence(ids)
       if (!next.ok) return next
+      const given = controlled && highlightedValue !== undefined ? { highlightedValue } : {}, held = given.highlightedValue ?? null
+      // An owner cannot know yet that the item it holds left with the window before.
+      const current = held === null || next.value.contains(held) || !items.contains(held)
+        ? highlightedValue
+        : remainingItem(items, held, (id) => next.value.contains(id)) ?? next.value.at(0)
       const step = (state: FeedState<ID>): ReturnType<typeof createMachineUpdate<FeedState<ID>, FeedCommand<ID>>> => {
-        const synchronized = synchronizeFeedWindow(next.value, state, { ...place, current: highlightedValue, previousItems: items })
+        const synchronized = synchronizeFeedWindow(next.value, state, { ...place, current, previousItems: items })
         return synchronized.ok ? createMachineUpdate(synchronized.value) : synchronized
       }
       return sameStableIDOrder(items.ids, next.value.ids)
-        ? take({}, step)
-        : take({}, step, { interaction: getInteraction(), commit: () => { items = next.value } })
+        ? take(given, step)
+        : take(given, step, { interaction: getInteraction(), commit: () => { items = next.value } })
     },
-    configure: (interaction: FeedInteraction) =>
-      take({}, (state) => createMachineUpdate(state), { interaction, commit: () => {} }),
+    configure: (interaction: FeedInteraction) => take(
+      controlled ? { highlightedValue: getSnapshot().state.cursor.current } : {},
+      (state) => createMachineUpdate(state), { interaction, commit: () => {} },
+    ),
   }))
 }
 

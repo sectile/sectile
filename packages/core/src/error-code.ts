@@ -282,7 +282,6 @@ export type CoreErrorCode =
   | 'invalid-toast-event'
   | 'invalid-toast-pause'
   | 'invalid-toggle-group-event'
-  | 'invalid-toggle-group-multiple'
   | 'invalid-total'
   | 'invalid-tree-grid-boundary'
   | 'invalid-tree-grid-edit-mode'

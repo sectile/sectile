@@ -22,7 +22,7 @@ async function mount(first) {
   const render = () => h(FeedRoot, {
     ref: root, ...given.value,
     onRequestWindow: (...request) => { requests.push(...request) },
-    onHighlight: (id) => { highlighted.push(id) },
+    'onUpdate:highlightedValue': (id) => { highlighted.push(id) },
   }, {
     default: (current) => {
       state = current

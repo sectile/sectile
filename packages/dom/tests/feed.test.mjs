@@ -127,6 +127,25 @@ test('a person moves through the articles by key and press', async () => {
   })
 })
 
+test('an owner that holds the highlight decides where the focus goes', async () => {
+  let answer = (id) => id
+  const owner = { held: 'b' }
+  await withFeed({ highlightedValue: 'b', onHighlightedValueChange: (id) => { owner.held = answer(id) } }, async ({ document, rows, press, click, sync }) => {
+    const give = () => { sync(['b', 'c', 'd'], { revision: 0, requestGeneration: null, highlightedValue: owner.held }) }
+    rows.b.focus()
+    assert.equal(press(rows.b, 'ArrowDown'), true); give(); await settle()
+    assertFocus(document, rows.c); assert.deepEqual(stops(rows), ['c'])
+    // An owner that keeps its item keeps the person there, also after a press on another one.
+    answer = () => 'c'
+    assert.equal(press(rows.c, 'ArrowDown'), true); give(); await settle()
+    assertFocus(document, rows.c)
+    click(rows.d); give(); await settle()
+    assertFocus(document, rows.c); assert.deepEqual(stops(rows), ['c'])
+    owner.held = 'd'; give(); await settle()
+    assertFocus(document, rows.d)
+  })
+})
+
 test('a control inside an article keeps its focus and its keys, and the feed knows where the person is', async () => {
   await withFeed({}, async ({ document, rows, root, press, click, add, state }) => {
     const reply = add('textarea', rows.c), like = add('button', rows.d), beside = add('button', root)

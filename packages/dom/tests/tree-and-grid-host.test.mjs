@@ -71,7 +71,7 @@ const GRIDS = {
     edits: log => ({ onEditStart: id => log.push(`start ${id}`), onEditCommit: id => log.push(`commit ${id}`), onEditCancel: id => log.push(`cancel ${id}`) }),
   },
   'tree grid': {
-    create: options => createTreeGrid({ rows: [{ id: 'a', parentID: null, cells: CELLS[0] }, { id: 'b', parentID: 'a', cells: CELLS[1] }], defaultExpandedValue: ['a'], ...options }),
+    create: options => createTreeGrid({ rows: [{ id: 'a', parentID: null, cells: CELLS[0] }, { id: 'b', parentID: 'a', cells: CELLS[1] }], defaultExpandedValues: ['a'], ...options }),
     bind: (connection, elements) => { for (const [id, cell] of elements) connection.setCellAttributes(cell, id) },
     configuration: { model: createTreeGridModelFromRows([{ id: 'a', parentID: null, cells: CELLS[0] }, { id: 'b', parentID: 'a', cells: CELLS[1] }]) },
     edits: log => ({ onTransition: ({ result }) => {
@@ -510,10 +510,10 @@ test('tree select: other rows and rules keep the search, its answer and the pers
 })
 
 test('tree select: an owner that finds the rows itself is not asked for them', async () => {
-  await withSelect({ query: '' }, async ({ type, connection, state, log }) => {
+  await withSelect({ inputValue: '' }, async ({ type, connection, state, log }) => {
     type('le')
     log.length = 0
-    assert.equal(connection.syncControlledValues({ query: 'le', matches: ['leaf'] }).ok, true)
+    assert.equal(connection.syncControlledValues({ inputValue: 'le', matches: ['leaf'] }).ok, true)
     assert.deepEqual([log, state().pending, state().view.cursor.current], [[], false, 'leaf'])
   })
 })
@@ -524,7 +524,7 @@ test('tree select: a form that starts over gives back the values that the contro
     connection.handleEvent({ type: 'focus', id: 'leaf' })
     press(input, 'Enter')
     assert.deepEqual([...state().selection.selected], ['leaf'])
-    const start = { value: ['last'], expandedValues: [], open: false, query: '' }
+    const start = { value: ['last'], expandedValues: [], open: false, inputValue: '' }
     assert.equal(connection.configure({ tree: connection.tree }, start).ok, true)
     assert.deepEqual([[...state().selection.selected], [...state().expansion.ids], state().open], [['last'], [], false])
     assert.equal(connection.syncControlledValues({ value: ['leaf'] }).ok, false, 'any other update leaves them to the control')

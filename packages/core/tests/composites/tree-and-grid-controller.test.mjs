@@ -53,8 +53,8 @@ const CONTROLS = {
     others: { model: model(MOVED) },
     fewer: { model: model(WITHOUT('leaf', 'second', 'last')) },
     start: 'second-1', next: 'root-0', gone: 'second-1', chosen: 'second-1',
-    fields: { value: cellFields.value, expandedValue: 'onExpandedValueChange', highlightedValue: cellFields.highlightedValue, editMode: cellFields.editMode },
-    empty: { value: null, expandedValue: [], highlightedValue: null, editMode: 'navigation' },
+    fields: { value: cellFields.value, expandedValues: 'onExpandedValuesChange', highlightedValue: cellFields.highlightedValue, editMode: cellFields.editMode },
+    empty: { value: null, expandedValues: [], highlightedValue: null, editMode: 'navigation' },
     events: [...cellEvents(CELLS), 'expand', 'collapse', ...branchEvents], pick: 'select', move: 'up',
   },
   tree: {
@@ -134,7 +134,7 @@ for (const [name, control] of Object.entries(CONTROLS)) {
         controller.handleEvent(event)
         const { current, selected, expanded, editMode } = read(controller)
         if (shape.includes('value')) assert.deepEqual(selected, [])
-        if (shape.includes('expandedValue') || shape.includes('expandedValues')) assert.deepEqual(expanded, [])
+        if (shape.includes('expandedValues')) assert.deepEqual(expanded, [])
         if (shape.includes('highlightedValue')) assert.equal(current, null)
         if (shape.includes('editMode')) assert.equal(editMode, 'navigation')
       }
@@ -270,7 +270,7 @@ test('an owner that closes the branch of the highlight that it holds hears where
   for (const [control, field, held, current, parent] of [
     [CONTROLS.tree, 'expandedValues', ['root', 'child'], 'leaf', 'child'],
     [CONTROLS['checkbox tree'], 'expandedValues', ['root', 'child'], 'leaf', 'child'],
-    [CONTROLS['tree grid'], 'expandedValue', ['root', 'child'], 'leaf-1', 'child-1'],
+    [CONTROLS['tree grid'], 'expandedValues', ['root', 'child'], 'leaf-1', 'child-1'],
   ]) {
     const heard = []
     const controller = unwrap(control.create({

@@ -76,6 +76,12 @@ export function holdsFocus(root: Element): boolean {
   return focused !== null && (focused === root || root.contains(focused))
 }
 
+/** Whether an item in `root` itself has the focus, not a control inside the item. */
+export function holdsItemFocus(root: Element, itemSelector: string): boolean {
+  const focused = focusedElementOf(root)
+  return focused !== null && root.contains(focused) && focused.matches(itemSelector)
+}
+
 /**
  * Notes where the focus is before a control handles an event. The returned function says whether the control may take
  * the focus into `root` for it: not once the application gave it to another control, and after a `click` not while

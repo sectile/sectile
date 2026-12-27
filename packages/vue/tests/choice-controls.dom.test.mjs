@@ -56,7 +56,7 @@ const CONTROLS = {
   },
   // The browser clicks the button of a checkbox for its keys.
   'checkbox group': { several: true, state: 'aria-checked', nativeKeys: true, render: (props, items) => h(CheckboxGroupRoot, { items, ...props }, () => probes(CheckboxGroupItem, items)) },
-  'toggle group': { several: true, state: 'aria-pressed', render: (props, items) => h(ToggleGroupRoot, { items, multiple: true, ...props }, () => probes(ToggleGroupItem, items)) },
+  'toggle group': { several: true, state: 'aria-pressed', render: (props, items) => h(ToggleGroupRoot, { items, selectionMode: 'multiple', ...props }, () => probes(ToggleGroupItem, items)) },
   accordion: {
     several: true, state: 'aria-expanded',
     render: (props, items) => h(AccordionRoot, { items, type: 'multiple', ...props }, () => items.map(id =>
@@ -312,7 +312,7 @@ test('an accordion section belongs to the value it has now, to its own accordion
 test('a tool that says it is disabled is passed over, and keeps its highlight while that lasts', async () => {
   const disabled = shallowRef(['b']), shown = shallowRef(['a', 'b', 'c']), highlighted = [], invoked = []
   const view = await mount(() => h(ToolbarRoot, {
-    items: ['a', 'b', 'c'], 'onUpdate:modelValue': next => highlighted.push(next), onInvoke: next => invoked.push(next),
+    items: ['a', 'b', 'c'], 'onUpdate:highlightedValue': next => highlighted.push(next), onInvoke: next => invoked.push(next),
   }, () => shown.value.map(id => h(ToolbarItem, { key: id, value: id, as: 'div', 'data-probe': id, disabled: disabled.value.includes(id) }, () => id))))
   const stops = () => ['a', 'b', 'c'].map(id => view.probe(id).tabIndex)
   try {

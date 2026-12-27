@@ -197,6 +197,23 @@ test('an owner that accepts the opening after the key still gets the option focu
   }
 })
 
+test('a popup that its owner opens takes the person in, at the highlight, the value or the first item', async () => {
+  for (const [options, reached] of [[{}, 'a'], [{ value: 'b' }, 'b'], [{ highlightedValue: 'b' }, 'b'], [{ highlightedValue: null }, 'a']]) {
+    const told = []
+    await each(() => ({ position: false, open: false, onHighlightedValueChange: (id) => { told.push(id) }, ...options }), async ({ name, connection, outside, document }) => {
+      outside.focus()
+      assert.equal(connection.syncControlledValues({ ...options, open: true }).ok, true)
+      await settle()
+      if (options.highlightedValue === null) {
+        assert.deepEqual([document.activeElement.id, told.splice(0)], [outside.id, [reached]], `${name}: the owner of the highlight is asked first`)
+        connection.syncControlledValues({ open: true, highlightedValue: reached }); await settle()
+        return
+      }
+      assert.equal(document.activeElement.id, reached, `${name} ${JSON.stringify(options)}`)
+    })
+  }
+})
+
 test('a popup lines up with the start of its control, also after its position options are replaced', async () => {
   await each({ defaultOpen: true }, async ({ name, connection, trigger, surface, place, flush }) => {
     place(trigger, 100, 100, 200, 20); place(surface, 0, 0, 40, 20)

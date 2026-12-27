@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import { stableIDElementToken } from '@sectile/dom/identity'
-import { createSelect, getSelectItemAttributes, getSelectListAttributes, readSelectOpenIntent, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
+import { createSelect, getSelectItemAttributes, getSelectListAttributes, readSelectOpenIntent, type SelectConnection, type SelectControlledValues, type SelectPolicies } from '@sectile/dom/select'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { triggerDisabledAttributes } from './internal/part-contract.js'
@@ -12,14 +12,14 @@ import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHand
 import { swipeToDismiss } from '@sectile/dom/placement'
 import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart } from './overlay/surface-parts.js'
-import { useNextTickTask } from './internal/scheduled-task.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import {
-  compositeControlCapabilities, hiddenSelectSubmissionCapabilities,
-  useFormControl, useFormFieldDefaults, useFormMetadataPresence, useFormSubmissionProps,
+  hiddenSelectSubmissionCapabilities, namedWithText, provideFormControlOwner,
+  useFormFieldDefaults, useFormMetadataPresence, useFormSubmissionProps,
   type FormControlRegistration,
   useFormControlFlags,
 } from './form/control.js'
+import { useValueButtonControl, valueButtonCapabilities } from './form/value-button.js'
 import { HostPortal } from './host-provider.js'
 import {
   conditionalPresenceProps,
@@ -29,12 +29,13 @@ import {
 } from './presence/conditional-presence.js'
 import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { followHighlight, highlightEmits, highlightProps, useOwnedHighlight, useRestingHighlight, type HighlightProps } from './internal/highlight.js'
 import { useTypeahead } from './internal/typeahead.js'
 import type { TypeaheadRules } from '@sectile/core/typeahead'
 export type { TypeaheadRules } from '@sectile/core/typeahead'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
-export interface SelectRootProps extends ChoicePopupRootProps, SheetRootProps {
+export interface SelectRootProps extends ChoicePopupRootProps, SheetRootProps, HighlightProps {
   readonly items: readonly string[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
@@ -95,7 +96,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
   name: 'SectileSelectRoot', inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true }, modelValue: { type: String as PropType<string | null>, default: undefined },
-    defaultValue: { type: String as PropType<string | null>, default: null },
+    defaultValue: { type: String as PropType<string | null>, default: null }, ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false }, label: { type: String, default: undefined }, name: { type: String, default: undefined },
     form: { type: String, default: undefined }, required: { type: Boolean, default: false },
@@ -110,8 +111,8 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
   },
   emits: {
     'update:modelValue': (_value: string | null): boolean => true,
+    ...highlightEmits,
     ...choicePopupEmits,
-    highlight: (_value: string | null): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, expose, slots }) {
@@ -137,7 +138,14 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     const chosen = computed(() => held.value !== null && props.items.includes(held.value) ? held.value : null)
     // The application may know the name of a value that it gave before its item.
     const value = computed(() => valueControlled ? held.value : chosen.value)
-    const highlighted = shallowRef<string | null>(chosen.value)
+    const highlight = useOwnedHighlight('SelectRoot', props, (id) => { emit('update:highlightedValue', id) })
+    const known = (id: string | null): string | null => id !== null && props.items.includes(id) ? id : null
+    // Where the first visit starts, if the application says so. Later ones start at the value.
+    let entry = highlight.initial
+    /** The highlight that the closed list keeps for the next visit. */
+    const resting = (): string | null =>
+      highlight.controlled ? known(highlight.held()) : entry === undefined ? chosen.value : known(entry)
+    const highlighted = shallowRef<string | null>(resting())
     // True while the connection still has the items and options of an earlier render.
     let stale = false
     let listElement: HTMLElement | undefined
@@ -154,16 +162,27 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
       typeahead, () => props.policies,
     ], ([items], [previousItems]) => {
       stale = true
-      const settled = reconcileCollectionState(items, held.value === null ? [] : [held.value], open.value ? highlighted.value : chosen.value,
+      const settled = reconcileCollectionState(items, held.value === null ? [] : [held.value],
+        highlight.controlled ? highlight.held() : open.value ? highlighted.value : resting(),
         disabledItems(), 'single', { preserveNullCurrent: true, previousItems })
-      highlighted.value = settled.current
+      const followed = highlight.controlled
+        ? followHighlight(highlight.held(), { has: (id) => items.includes(id), had: (id) => previousItems.includes(id) }, settled.current)
+        : undefined
+      highlighted.value = followed === undefined ? settled.current : followed.current
       popup.overlay.reconnect()
       // Only an item that left takes its value along.
-      if (!settled.selectionChanged) return
-      localValue.value = null
-      if (valueControlled) emit('update:modelValue', null)
+      if (settled.selectionChanged) {
+        localValue.value = null
+        if (valueControlled) emit('update:modelValue', null)
+      }
+      if (followed?.left === true && open.value) highlight.tell(followed.current)
     })
     const readValue = (connection: SelectConnection<string>): string | null => connection.getSnapshot().state.choice.selection.selected[0] ?? null
+    /** What the application holds. A connection with earlier items keeps what it was given for them. */
+    const ownerValues = (connection: SelectConnection<string>): SelectControlledValues<string> => ({
+      ...(valueControlled ? { value: stale ? readValue(connection) : chosen.value } : {}),
+      ...(highlight.controlled ? { highlightedValue: stale ? connection.getSnapshot().state.choice.cursor.current : known(highlight.held()) } : {}),
+    })
     const popup = useChoicePopup<SelectConnection<string>>({
       scope: 'select', list: true, disabled: () => flags.value.disabled, readIntent: readSelectOpenIntent,
       connect: ({ list, ...options }, opening) => {
@@ -175,14 +194,14 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
           ...options, root: root.value, list, items: props.items, disabledItems: disabledItems(), typeahead: typeahead.value,
           ...(props.policies === undefined ? {} : { policies: props.policies }),
           ...(valueControlled ? { value: chosen.value } : { defaultValue: chosen.value }),
-          defaultHighlightedValue: opening ? null : highlighted.value, readOnly: flags.value.readonly,
+          ...(highlight.controlled ? { highlightedValue: highlighted.value }
+            : { defaultHighlightedValue: opening && entry === undefined ? null : highlighted.value }),
+          readOnly: flags.value.readonly,
           onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) },
-          onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) },
+          onHighlightedValueChange: (next) => { if (!highlight.controlled) highlighted.value = next; highlight.tell(next) },
         })
       },
-      syncOpen: (connection, open) => connection.syncControlledValues({
-        open, ...(valueControlled ? { value: stale ? readValue(connection) : chosen.value } : {}),
-      }),
+      syncOpen: (connection, open) => connection.syncControlledValues({ open, ...ownerValues(connection) }),
       publish: (connection) => {
         if (stale) return
         const next = readValue(connection)
@@ -198,6 +217,15 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
       },
     }, props, emit as unknown as OverlayRootEmit)
     const overlay = popup.overlay.context, { active, open } = overlay
+    /** Where the highlight is once nobody visits the list. */
+    const rest = (): void => {
+      entry = undefined
+      highlighted.value = resting()
+      highlight.rest(chosen.value)
+    }
+    useRestingHighlight({
+      highlight, open: () => open.value, value: () => chosen.value, items: () => props.items, has: (items, id) => items.includes(id),
+    }, rest)
     expose({ requestClose: popup.overlay.requestClose } satisfies SelectRootExpose)
     const itemID = (value: string): string => `${overlay.listID}-item-${stableIDElementToken(value)}`
     const state = computed<SelectRootSlotProps>(() => Object.freeze({
@@ -218,7 +246,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
       element: () => root.value ?? null,
       semanticControl: () => trigger.value ?? null,
       labelMode: 'for',
-      capabilities: compositeControlCapabilities,
+      capabilities: valueButtonCapabilities,
       focusTarget: () => active.value ? trigger.value ?? root.value ?? null : null,
       validationTarget: () => active.value ? root.value ?? null : null,
       submissions: [submission],
@@ -230,7 +258,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
           if (!mounted) return
           popup.overlay.resetOpen(initialOpen)
           localValue.value = initialValue
-          highlighted.value = chosen.value
+          rest()
           resetRevision.value++
         })
       },
@@ -261,13 +289,14 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
       if (submissionElement.value !== null) submissionElement.value.value = chosen.value ?? ''
     })
     onBeforeUnmount(() => { mounted = false })
-    watch(() => props.modelValue, () => {
+    watch([() => props.modelValue, () => highlight.held()], () => {
       const connection = popup.connection()
-      // The next opening starts from the value.
-      if (connection === undefined) { highlighted.value = chosen.value; return }
-      if (stale) return
+      if (connection === undefined || stale) {
+        if (highlight.controlled) highlighted.value = known(highlight.held())
+        return
+      }
       const result = connection.syncControlledValues({
-        value: chosen.value, ...(props.open === undefined ? {} : { open: open.value }),
+        ...ownerValues(connection), ...(props.open === undefined ? {} : { open: open.value }),
       })
       if (!result.ok) throw new TypeError(result.error.message)
     })
@@ -301,24 +330,15 @@ export const SelectRoot = SelectRootImplementation as typeof SelectRootImplement
 
 export type SelectValueChangeHandler = (value: string | null) => void
 export type SelectOpenChangeHandler = (value: boolean) => void
-export type SelectHighlightHandler = (value: string | null) => void
+export type SelectHighlightedValueChangeHandler = (value: string | null) => void
 
 export const SelectTrigger = defineComponent({
   name: 'SectileSelectTrigger', inheritAttrs: false,
   props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot('SelectTrigger')
-    const participation = useFormControl(root.formControl)
-    let baselinePending = false
-    const valueTask = useNextTickTask(() => {
-      participation.refreshValue?.(baselinePending ? 'baseline' : 'value')
-      baselinePending = false
-    })
-    watch([() => root.state.value.value, root.resetRevision], (value, previous) => {
-      baselinePending ||= value[1] !== previous[1]
-      valueTask.schedule()
-    }, { flush: 'post' })
-    return (): VNodeChild => h(Primitive, mergeProps(participation.controlProps.value, attrs, {
+    const participation = useValueButtonControl(root, () => root.state.value.value, root.overlay.label.value !== undefined)
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, namedWithText(participation.controlProps.value, attrs['id'] ?? participation.controlProps.value['id']), {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined),
     onClick: root.openFromTrigger, onKeydown: root.openFromTrigger,
     type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
@@ -343,6 +363,8 @@ export const SelectContent = defineComponent({
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('SelectContent')
+    // A field inside the popup, such as one that filters the list, is no second control of the form field.
+    provideFormControlOwner()
     const { mounted, elementRef, attributes } = useOverlayContent(root.overlay)
     return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },

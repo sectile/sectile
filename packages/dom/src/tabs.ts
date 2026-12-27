@@ -54,6 +54,8 @@ export interface TabsTriggerAttributesOptions<ID extends StableID = StableID> {
   readonly id: ID
   readonly selected: boolean
   readonly highlighted: boolean
+  /** Whether Tab stops at the tab. Defaults to `highlighted`; without a highlight another tab has to take it. */
+  readonly tabStop?: boolean
   readonly disabled?: boolean
   readonly triggerID?: string
   readonly panelID?: string
@@ -89,7 +91,7 @@ export function getTabsTriggerAttributes<ID extends StableID>(options: TabsTrigg
     id: options.triggerID,
     role: 'tab',
     type: 'button',
-    tabindex: options.disabled === true ? -1 : options.highlighted ? 0 : -1,
+    tabindex: options.disabled !== true && (options.tabStop ?? options.highlighted) ? 0 : -1,
     'aria-selected': String(options.selected),
     'aria-controls': options.panelID,
     'aria-disabled': options.disabled === true ? 'true' : undefined,

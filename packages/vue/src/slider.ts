@@ -1,5 +1,5 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch,
+  computed, defineComponent, h, inject, mergeProps, onBeforeUpdate, provide, shallowRef, watch,
   type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
@@ -56,11 +56,17 @@ interface SliderContext {
   readonly state: ComputedRef<SliderSlotProps>
   readonly orientation: ComputedRef<'horizontal' | 'vertical'>
   readonly thumbAttributes: ComputedRef<Readonly<Record<string, string | number | undefined>>>
+  readonly spoken: ComputedRef<Readonly<Record<string, unknown>>>
   readonly track: ShallowRef<HTMLElement | undefined>
   readonly setThumb: (node: unknown) => void
   readonly partContract: PartContract
 }
 const sliderKey = Symbol('SectileSliderRoot')
+/** What a reader hears of the slider. The thumb takes the focus and the root has no role, so the thumb says it. */
+const SPOKEN = new Set(['aria-label', 'aria-labelledby', 'aria-describedby', 'aria-description', 'aria-errormessage', 'aria-invalid'])
+/** The attributes that belong to the thumb, or those that stay with the root. */
+const spokenOf = (attributes: Readonly<Record<string, unknown>>, spoken: boolean): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(attributes).filter(([name]) => SPOKEN.has(name) === spoken))
 const partProps = {
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' },
   asChild: { type: Boolean, default: false },
@@ -145,7 +151,10 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
         if (submission.value !== undefined) submission.value.value = state.value.value
       },
     })
+    const authored = shallowRef(spokenOf(attrs, true))
+    onBeforeUpdate(() => { authored.value = spokenOf(attrs, true) })
     provide<SliderContext>(sliderKey, {
+      spoken: computed(() => ({ ...authored.value, ...spokenOf(participation.controlProps.value, true) })),
       state, track, orientation: computed(() => props.orientation), partContract: part, setThumb: connected.setElement,
       thumbAttributes: computed(() => {
         void held.value; void configuration.value
@@ -154,7 +163,7 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
     })
     return (): VNodeChild => {
       const { percentage, disabled, readonly } = state.value
-      const visual = h(Primitive, mergeProps(participation.controlProps.value, attrs, {
+      const visual = h(Primitive, mergeProps(spokenOf(participation.controlProps.value, false), spokenOf(attrs, false), {
         as: props.as, asChild: props.asChild,
         elementRef: (element: unknown) => { root.value = element instanceof HTMLElement ? element : undefined },
         'data-scope': part.scope, 'data-part': part.part,
@@ -209,7 +218,7 @@ export const SliderThumb = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: SliderSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useSlider('SliderThumb')
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, root.thumbAttributes.value as Record<string, unknown>, {
+    return (): VNodeChild => h(Primitive, mergeProps(root.spoken.value, attrs, root.thumbAttributes.value as Record<string, unknown>, {
       as: props.as, asChild: props.asChild, elementRef: root.setThumb,
       'data-percentage': String(root.state.value.percentage),
       style: { '--sectile-slider-percentage': `${root.state.value.percentage}%` },

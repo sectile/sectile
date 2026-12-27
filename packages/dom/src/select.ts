@@ -20,6 +20,7 @@ export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPop
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
+import { holdsItemFocus } from './internal/focus-loss.js'
 import { focusPopupItem } from './overlay/focus.js'
 import type { LayerHostConnection } from './layer-host.js'
 
@@ -273,14 +274,26 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     if (controlled.value !== (values.value !== undefined) || controlled.highlighted !== (values.highlightedValue !== undefined) || controlled.open !== (values.open !== undefined)) {
       return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled select values must preserve their construction-time shape.' } }
     }
-    const result = runtime.replace(admit(synchronizeSelectState(domain, runtime.getSnapshot().state, {
+    const { state } = runtime.getSnapshot()
+    const result = runtime.replace(admit(synchronizeSelectState(domain, state, {
       ...(values.value === undefined ? {} : { value: values.value }),
       ...(values.highlightedValue === undefined ? {} : { current: values.highlightedValue }),
       ...(values.open === undefined ? {} : { open: values.open }),
     }, policies)))
-    if (result.ok) { this.#render(); this.#publishUpdate() }
+    if (result.ok) {
+      this.#render()
+      this.#publishUpdate()
+      const { open, choice: { cursor: { current } } } = result.value.state
+      if (!state.open && open) this.#enter()
+      // A person who is at an option, or waits for this answer to come in, goes along with the highlight of the owner.
+      else if (open && current !== null && current !== state.choice.cursor.current
+        && (current === this.#pendingFocus || holdsItemFocus(this.#context.options.list, '[data-select-id]'))) this.focusCurrent()
+    }
     return result
   }
+
+  /** Whoever opens the list sends the person into it. An event of theirs that waited for the answer goes first. */
+  #enter(): void { queueMicrotask(() => { if (!this.#disconnected) this.focusCurrent() }) }
 
   public setItemAttributes(element: HTMLElement, id: ID): void {
     const { state } = this.getSnapshot()
@@ -399,14 +412,14 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     })
   }
 
-  /** Focuses the requested option, or waits while the popup is not placed or its option is not registered yet. */
+  /** Focuses the requested option, or waits while the owner has not accepted it, or the popup or the option is not there yet. */
   #focusPending(): void {
     const id = this.#pendingFocus
     if (id === null) return
     const { options, host } = this.#context
     const { state } = this.getSnapshot()
-    if (!host.getActive() || !state.open || state.choice.cursor.current !== id) { this.#pendingFocus = null; return }
-    if (!host.acceptsFocus()) return
+    if (!host.getActive() || !state.open) { this.#pendingFocus = null; return }
+    if (!host.acceptsFocus() || state.choice.cursor.current !== id) return
     const token = stableIDToken(id)
     for (const element of options.list.querySelectorAll<HTMLElement>('[data-select-id]')) {
       if (element.dataset['selectId'] !== token) continue

@@ -1596,7 +1596,7 @@ test('portalled Select keeps typeahead, selection, and exit presence connected',
     unmountOnExit: true, position: false,
     textValue: (id) => ({ alpha: 'Apple', beta: 'Banana', gamma: 'Grape' })[id],
     'onUpdate:modelValue': (value) => { selected.value = value }, 'onUpdate:open': (value) => { open.value = value },
-    onHighlight: (value) => { highlighted.value = value },
+    'onUpdate:highlightedValue': (value) => { highlighted.value = value },
   }, { default: () => [
     h(SelectTrigger, null, { default: () => 'Choose' }),
     h(SelectPortal, { to: portal }, { default: () => h(SelectContent, { style: { transitionProperty: 'opacity', transitionDuration: '20ms' } }, { default: () => h(SelectViewport, null, { default: () => ['alpha', 'beta', 'gamma'].map((value) => h(SelectItem, { value }, { default: () => h(SelectItemText, null, { default: () => value }) })) }) }) }),

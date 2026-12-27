@@ -54,6 +54,8 @@ export interface ToggleGroupItemAttributesOptions<ID extends StableID = StableID
   readonly id: ID
   readonly pressed: boolean
   readonly highlighted: boolean
+  /** Whether Tab stops at the item. Defaults to `highlighted`; without a highlight another item has to take it. */
+  readonly tabStop?: boolean
   readonly disabled?: boolean
 }
 
@@ -76,7 +78,7 @@ export function getToggleGroupRootAttributes(options: ToggleGroupRootAttributesO
 export function getToggleGroupItemAttributes<ID extends StableID>(options: ToggleGroupItemAttributesOptions<ID>): Readonly<Record<string, string | number | boolean | undefined>> {
   return Object.freeze({
     role: 'button', type: 'button',
-    tabindex: options.disabled === true ? -1 : options.highlighted ? 0 : -1,
+    tabindex: options.disabled !== true && (options.tabStop ?? options.highlighted) ? 0 : -1,
     'aria-pressed': String(options.pressed),
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     disabled: options.disabled === true ? true : undefined,

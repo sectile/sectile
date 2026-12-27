@@ -11,9 +11,9 @@ import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import { keepIDs, reconcileCollectionState } from './internal/collection.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { followHighlight, highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 
-export interface ToolbarRootProps { readonly items: readonly string[]; readonly modelValue?: string | null; readonly defaultValue?: string | null; readonly disabledItems?: readonly string[]; readonly disabled?: boolean; readonly orientation?: 'horizontal' | 'vertical'; readonly label?: string; readonly policies?: ToolbarPolicies<string>; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface ToolbarRootProps extends HighlightProps { readonly items: readonly string[]; readonly disabledItems?: readonly string[]; readonly disabled?: boolean; readonly orientation?: 'horizontal' | 'vertical'; readonly label?: string; readonly policies?: ToolbarPolicies<string>; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ToolbarRootSlotProps { readonly highlightedValue: string | null; readonly disabled: boolean; readonly orientation: 'horizontal' | 'vertical' }
 export interface ToolbarItemProps {
   readonly value: string; readonly disabled?: boolean
@@ -35,20 +35,22 @@ const key = Symbol('SectileToolbarRoot'); const partProps = { as: { type: [Strin
 export const ToolbarRoot = defineComponent({
   name: 'SectileToolbarRoot', inheritAttrs: false,
   props: {
-    items: { type: Array as PropType<readonly string[]>, required: true }, modelValue: { type: String as PropType<string | null>, default: undefined },
-    defaultValue: { type: String as PropType<string | null>, default: null }, disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
+    items: { type: Array as PropType<readonly string[]>, required: true }, ...highlightProps,
+    disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false }, orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
     label: { type: String, default: undefined }, policies: { type: Object as PropType<ToolbarPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: string | null): boolean => true, invoke: (_value: string): boolean => true },
+  emits: { ...highlightEmits, invoke: (_value: string): boolean => true },
   slots: Object as SlotsType<{ default: (props: ToolbarRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const direction = useHostDirection()
     const root = shallowRef<HTMLElement>(); const connection = shallowRef<ToolbarConnection<string>>()
-    const current = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
-    const controlled = useControlledStateInvariant('ToolbarRoot', 'modelValue', () => props.modelValue)
-    const state = computed<ToolbarRootSlotProps>(() => ({ highlightedValue: props.modelValue !== undefined ? props.modelValue : current.value, disabled: props.disabled, orientation: props.orientation }))
+    const highlight = useOwnedHighlight('ToolbarRoot', props, (id) => { emit('update:highlightedValue', id) }), { controlled } = highlight
+    /** The highlight that the toolbar holds itself. Its item may not have come yet. */
+    const current = shallowRef<string | null>(highlight.initial ?? null)
+    const held = (): string | null => controlled ? highlight.held() : current.value
+    const state = computed<ToolbarRootSlotProps>(() => ({ highlightedValue: present(held()), disabled: props.disabled, orientation: props.orientation }))
     // Items say themselves that they are disabled, as one does while its action cannot run.
     const itemsDisabled = shallowReactive(new Map<symbol, string>())
     const items = computed<readonly string[]>((previous) => keepIDs(previous, props.items))
@@ -59,6 +61,7 @@ export const ToolbarRoot = defineComponent({
     const disabledItems = computed<ReadonlySet<string>>(() => new Set(disabledList.value))
     // One sequence index per items identity keeps current membership O(1).
     const order = computed(() => { const result = tryCreateSequence(items.value); return result.ok ? result.value : undefined })
+    const present = (id: string | null): string | null => id !== null && order.value?.contains(id) === true ? id : null
     const firstAvailable = computed(() => {
       if (props.disabled) return null
       for (const id of items.value) if (!disabledItems.value.has(id)) return id
@@ -67,25 +70,26 @@ export const ToolbarRoot = defineComponent({
     // A boolean keeps the fallback independent of ordinary highlight movement.
     const currentAvailable = computed(() => {
       const value = state.value.highlightedValue
-      return value !== null && !props.disabled && order.value?.contains(value) === true && !disabledItems.value.has(value)
+      return value !== null && !props.disabled && !disabledItems.value.has(value)
     })
     const refresh = (): void => { if (connection.value !== undefined) current.value = connection.value.getSnapshot().state.cursor.current }
-    /** An action that cannot run for a moment keeps the highlight, which only an item that left passes on. */
-    const keptHighlight = (requested: string | null): string | null => requested !== null && order.value?.contains(requested) === true
-      ? requested
-      : reconcileCollectionState(items.value, [], requested, disabledList.value, 'single', { preserveNullCurrent: true }).current
+    let connectedItems: readonly string[] = []
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect(); if (root.value === undefined) return
-      const requested = controlled ? props.modelValue as string | null : current.value
-      const highlighted = keptHighlight(requested)
-      current.value = highlighted
-      if (controlled && requested !== highlighted) emit('update:modelValue', highlighted)
+      const requested = held(), previousItems = connectedItems
+      connectedItems = items.value
+      // An action that cannot run for a moment keeps the highlight, which only an item that left passes on.
+      const { current: highlighted, left } = followHighlight(
+        requested, { has: (id) => present(id) !== null, had: (id) => previousItems.includes(id) },
+        reconcileCollectionState(items.value, [], requested, disabledList.value, 'single', { preserveNullCurrent: true, previousItems }).current,
+      )
+      if (left) { current.value = highlighted; if (controlled) highlight.tell(highlighted) }
       const next = connection.value = createToolbar({
         root: root.value, items: items.value, disabledItems: disabledList.value,
         ...(props.policies === undefined ? {} : { policies: props.policies }),
         ...(controlled ? { highlightedValue: highlighted } : { defaultHighlightedValue: highlighted }),
         disabled: props.disabled, orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }),
-        onHighlightedValueChange: (value) => { current.value = value; emit('update:modelValue', value) },
+        onHighlightedValueChange: (value) => { current.value = value; highlight.tell(value) },
         onInvoke: (value) => emit('invoke', value), onUpdate: refresh,
       })
       for (const element of root.value.querySelectorAll<HTMLElement>('[data-sectile-toolbar-id]')) {
@@ -101,9 +105,9 @@ export const ToolbarRoot = defineComponent({
     let mounted = false
     onMounted(() => { mounted = true; connect() }); onBeforeUnmount(() => connection.value?.disconnect())
     watch([items, disabledList, () => props.disabled, () => props.orientation, () => props.label, () => props.policies, direction], () => { if (mounted) connect() })
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined || connection.value === undefined) return
-      const result = connection.value.syncControlledValue(value); if (!result.ok) throw new TypeError(result.error.message)
+    watch(highlight.held, (id) => {
+      if (!controlled || connection.value === undefined) return
+      const result = connection.value.syncControlledValue(present(id)); if (!result.ok) throw new TypeError(result.error.message)
       refresh()
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
@@ -114,7 +118,7 @@ export const ToolbarRoot = defineComponent({
   },
 })
 
-export type ToolbarValueChangeHandler = (value: string | null) => void
+export type ToolbarHighlightedValueChangeHandler = (value: string | null) => void
 export type ToolbarInvokeHandler = (value: string) => void
 
 export const ToolbarItem = defineComponent({

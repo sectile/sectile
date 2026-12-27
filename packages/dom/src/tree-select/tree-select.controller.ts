@@ -28,23 +28,25 @@ export interface TreeSelectControllerOptions<ID extends StableID = StableID> ext
   readonly value?: readonly NoInfer<ID>[]; readonly defaultValue?: readonly NoInfer<ID>[]
   readonly expandedValues?: readonly NoInfer<ID>[]; readonly defaultExpandedValues?: readonly NoInfer<ID>[]
   readonly highlightedValue?: NoInfer<ID> | null; readonly defaultHighlightedValue?: NoInfer<ID> | null
-  readonly open?: boolean; readonly defaultOpen?: boolean; readonly query?: string; readonly defaultQuery?: string
-  /** What matches the query at the start. Without it a query that is there at the start is searched. */
+  readonly open?: boolean; readonly defaultOpen?: boolean
+  /** The text in the input, which is the query of a search. */
+  readonly inputValue?: string; readonly defaultInputValue?: string
+  /** What matches the text at the start. Without it a text that is there at the start is searched. */
   readonly matches?: readonly NoInfer<ID>[]
   readonly onValueChange?: (value: readonly NoInfer<ID>[]) => void
   readonly onExpandedValuesChange?: (value: readonly NoInfer<ID>[]) => void
   readonly onHighlightedValueChange?: (value: NoInfer<ID> | null) => void
   /** Asked before an input opens or closes the popup; `cancel` keeps it. A typed query and a chosen value stand. */
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
-  readonly onOpenChange?: PopupOpenChangeHandler; readonly onQueryChange?: (query: string) => void
+  readonly onOpenChange?: PopupOpenChangeHandler; readonly onInputValueChange?: (value: string) => void
   readonly onSearch?: (request: TreeSelectSearchRequest) => void
   readonly onEffect?: (effect: TreeSelectPresentationEffect<NoInfer<ID>>) => void
   readonly onUpdate?: () => void
 }
 export interface TreeSelectControlledValues<ID extends StableID = StableID> {
   readonly value?: readonly ID[]; readonly expandedValues?: readonly ID[]; readonly highlightedValue?: ID | null
-  readonly open?: boolean; readonly query?: string; readonly results?: TreeSelectSyncInput<ID>['results']
-  /** What matches the query of this update, from an owner that finds it without being asked. Nothing is searched then. */
+  readonly open?: boolean; readonly inputValue?: string; readonly results?: TreeSelectSyncInput<ID>['results']
+  /** What matches the text of this update, from an owner that finds it without being asked. Nothing is searched then. */
   readonly matches?: TreeSelectSyncInput<ID>['matches']
 }
 export interface TreeSelectController<ID extends StableID = StableID> {
@@ -74,7 +76,7 @@ export interface TreeSelectController<ID extends StableID = StableID> {
 interface Hooks<ID extends StableID> {
   value: TreeSelectControllerOptions<ID>['onValueChange']; expansion: TreeSelectControllerOptions<ID>['onExpandedValuesChange']
   cursor: TreeSelectControllerOptions<ID>['onHighlightedValueChange']; open: TreeSelectControllerOptions<ID>['onOpenChange']
-  query: TreeSelectControllerOptions<ID>['onQueryChange']; search: TreeSelectControllerOptions<ID>['onSearch']
+  query: TreeSelectControllerOptions<ID>['onInputValueChange']; search: TreeSelectControllerOptions<ID>['onSearch']
   effect: TreeSelectControllerOptions<ID>['onEffect']; update: TreeSelectControllerOptions<ID>['onUpdate']
   request: TreeSelectControllerOptions<ID>['onOpenChangeRequest']
 }
@@ -130,13 +132,13 @@ export function createTreeSelectController<ID extends StableID>(options: TreeSel
   if (results && !results.ok) return results
   const start = tryCreateTreeSelectState(tree, { selectionMode, selected: options.value ?? options.defaultValue ?? [],
     expanded: options.expandedValues ?? options.defaultExpandedValues ?? [],
-    open: options.open ?? options.defaultOpen ?? false, query: options.query ?? options.defaultQuery ?? '', ...(results?.ok ? { results: results.value } : {}) })
+    open: options.open ?? options.defaultOpen ?? false, query: options.inputValue ?? options.defaultInputValue ?? '', ...(results?.ok ? { results: results.value } : {}) })
   const initial = placeCursor(start, options.highlightedValue !== undefined ? options.highlightedValue : options.defaultHighlightedValue ?? null, rules.value)
   const flags = { selection: options.value !== undefined, expansion: options.expandedValues !== undefined, cursor: options.highlightedValue !== undefined,
-    open: options.open !== undefined, query: options.query !== undefined }
+    open: options.open !== undefined, query: options.inputValue !== undefined }
   const scope: Scope<ID> = { retired: false, admitting: false, interaction: Object.freeze({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }),
     hooks: { value: options.onValueChange, expansion: options.onExpandedValuesChange, cursor: options.onHighlightedValueChange,
-      open: options.onOpenChange, query: options.onQueryChange, search: options.onSearch, effect: options.onEffect, update: options.onUpdate, request: options.onOpenChangeRequest },
+      open: options.onOpenChange, query: options.onInputValueChange, search: options.onSearch, effect: options.onEffect, update: options.onUpdate, request: options.onOpenChangeRequest },
     rules: rules.value, complete: undefined }
   const link = createLink(scope)
   const runtime = createRuntime(initial, { flags, scope, link })
@@ -306,12 +308,12 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     })
   }
   #admit(values: TreeSelectControlledValues<ID>, configuration: TreeSelectConfiguration<ID> | undefined): Result<Admission<ID>> {
-    const { value, expandedValues, highlightedValue, open, query, results, matches } = values, flags = this.#flags, scope = this.#scope
+    const { value, expandedValues, highlightedValue, open, inputValue, results, matches } = values, flags = this.#flags, scope = this.#scope
     const controlled = {
       value: flags.selection === true, expandedValues: flags.expansion === true, highlightedValue: flags.cursor === true,
-      open: flags.open === true, query: flags.query === true,
+      open: flags.open === true, inputValue: flags.query === true,
     }
-    const given = { value, expandedValues, highlightedValue, open, query }
+    const given = { value, expandedValues, highlightedValue, open, inputValue }
     const error = controlledShapeError('tree select', controlled, configuration === undefined ? given
       : Object.fromEntries(Object.entries(given).filter(([name]) => controlled[name as keyof typeof controlled])))
     if (error) return { ok: false, error }
@@ -322,7 +324,7 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     const update = synchronizeTreeSelectState(rules.value.tree, this.getSnapshot().state, {
       ...(value === undefined ? {} : { selected: value }), ...(expandedValues === undefined ? {} : { expanded: expandedValues }),
       ...(highlightedValue === undefined ? {} : { current: highlightedValue }), ...(open === undefined ? {} : { open }),
-      ...(query === undefined ? {} : { query }), ...(results === undefined ? {} : { results }), ...(matches === undefined ? {} : { matches }),
+      ...(inputValue === undefined ? {} : { query: inputValue }), ...(results === undefined ? {} : { results }), ...(matches === undefined ? {} : { matches }),
       selectionMode: rules.value.selectionMode,
     }, rules.value.policies)
     if (!update.ok) return update

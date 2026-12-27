@@ -30,6 +30,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { getAnchorAttributes, guardAnchorActivation, type AnchorOptions } from '@sectile/dom/attributes'
+import { joinDescriptions } from './internal/descriptions.js'
 
 export type PrimitiveAs = string | Component
 
@@ -220,6 +221,8 @@ function adoptValue(
     return value
   }
   state.elementCount += 1
+  const own = value.props?.['aria-describedby']
+  if (own && 'aria-describedby' in attributes) attributes = { ...attributes, 'aria-describedby': joinDescriptions(own, attributes['aria-describedby']) }
   const adopted = state.project?.(value, attributes) ?? cloneVNode(value, attributes, true)
   state.clones.set(value, adopted)
   return adopted

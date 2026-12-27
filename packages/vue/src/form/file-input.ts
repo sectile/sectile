@@ -13,7 +13,7 @@ import { useHostActive } from '../host-provider.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useConnectionLifetime } from '../internal/connection-lifetime.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
-import { nativeInputControlCapabilities, useFormControl, useFormFieldDefaults } from './control.js'
+import { nativeInputControlCapabilities, useFormControl, useFormControlStandIn, useFormFieldDefaults } from './control.js'
 import { partProps } from './part.js'
 
 export type { FileInputChangeSource, FileInputDragCause, FileInputErrorCode } from '@sectile/dom/form/file-input'
@@ -271,10 +271,11 @@ function createFileAction(clear: boolean) {
     slots: Object as SlotsType<{ default: (state: FileInputSlotProps) => VNodeChild }>,
     setup(props, { attrs, expose, slots }) {
       const context = useFileInputContext(clear ? 'FileInputClear' : 'FileInputTrigger')
+      const standIn = clear ? undefined : useFormControlStandIn()
       const handle = createComponentHandle<Element, PrimitiveElementExpose>(projectElement); expose(handle.view); onScopeDispose(handle.release)
       return (): VNodeChild => {
         const state = context.state.value, blocked = !state.ready || state.disabled || state.readonly || state.faulted || clear && state.files.length === 0
-        return h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, type: 'button', disabled: blocked,
+        return h(Primitive, mergeProps(standIn?.(attrs) ?? attrs, { as: props.as, asChild: props.asChild, type: 'button', disabled: blocked,
           elementRef(value: unknown) { handle.set(value as Element | null) },
           'aria-disabled': blocked ? 'true' : undefined, 'data-scope': 'file-input', 'data-part': clear ? 'clear' : 'trigger',
           onClick(event: Event) { if (!event.defaultPrevented && !blocked) { if (clear) context.actions.clear(); else context.actions.open() } },

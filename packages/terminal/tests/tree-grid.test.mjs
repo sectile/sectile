@@ -53,7 +53,7 @@ test('an edit that became read-only takes no text, and Escape still ends it with
 })
 
 test('a row that is closed over the person brings them to the same column of the row that closed', () => {
-  const connection = createTreeGrid({ rows: modelRows(), defaultExpandedValue: ['root'], defaultHighlightedValue: 'child-value' })
+  const connection = createTreeGrid({ rows: modelRows(), defaultExpandedValues: ['root'], defaultHighlightedValue: 'child-value' })
   assert.equal(connection.handleEvent({ type: 'set-expanded', id: 'root', open: false }), true)
   assert.equal(connection.getSnapshot().state.cursor.current, 'root-value')
   assert.equal(connection.handleEvent({ type: 'focus', id: 'child-value' }), false)
@@ -153,7 +153,7 @@ test('terminal tree-grid supports mixed controlled state and rejects unsupported
   const controller = unwrap(createTreeGridController({
     model: model(),
     value: null,
-    defaultExpandedValue: ['root'],
+    defaultExpandedValues: ['root'],
     defaultHighlightedValue: 'child-name',
     onValueChange(change) {
       values.push(change)

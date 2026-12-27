@@ -53,7 +53,7 @@ const ChoiceColumn = /* @__PURE__ */ defineComponent({
     return () => h(TimePickerColumn, {
       part: props.column.part, label: labels[props.column.part], renderedChoices: rendered.value,
       style: { maxHeight: '12em', overflowY: 'auto' },
-      onHighlight: (choice: number | null) => { highlighted.value = choice },
+      'onUpdate:highlightedValue': (choice: number | null) => { highlighted.value = choice },
     }, { default: () => (rendered.value ?? props.column.choices.map(choice => choice.id)).map(id => h(TimePickerItem, { key: id, value: id })) })
   },
 })

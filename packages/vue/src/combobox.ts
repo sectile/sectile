@@ -17,9 +17,10 @@ import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type Choice
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 import { captureCollectionSlot, keepIDs, projectActiveItem } from './internal/collection.js'
-import { keepRules, ownedValue, useOwnedControl } from './internal/composite-control.js'
+import { keepRules, ownedCursor, ownedValue, useOwnedControl } from './internal/composite-control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { createElementRegistry, useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { highlightEmits, highlightProps, type HighlightProps } from './internal/highlight.js'
 import { ownedText, type TextModelModifiers } from './internal/owned-text.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import {
@@ -31,7 +32,7 @@ export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/d
 /** For an owner of the open state that opens from input of its own, which asks like any other. */
 export { requestOpenChange } from '@sectile/dom/dialog'
 
-export interface ComboboxRootProps extends ChoicePopupRootProps {
+export interface ComboboxRootProps extends ChoicePopupRootProps, HighlightProps {
   /**
    * The candidates in their order. While something is searched, another array is the answer to it and offers its first
    * match, so an owner that searches elsewhere gives a new array only once it has the candidates.
@@ -108,6 +109,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
     inputValue: { type: String, default: undefined }, defaultInputValue: { type: String, default: undefined },
     inputValueModifiers: { type: Object as PropType<Pick<TextModelModifiers, 'trim'>>, default: undefined },
+    ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined },
     ...anchoredPopupProps,
@@ -125,7 +127,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     /** Tells of each text that is searched for, and of an empty one once nothing is searched any more. */
     search: (_query: string): boolean => true,
     ...choicePopupEmits,
-    highlight: (_value: string | null): boolean => true,
+    ...highlightEmits,
     accept: (_value: string): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: ComboboxRootSlotProps) => VNodeChild }>,
@@ -188,6 +190,12 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
       const value = props.modelValue === undefined ? initialValue : props.modelValue
       return props.inputValue ?? initialInput ?? items.find(({ id }) => id === value)?.label ?? ''
     }
+    const initialHighlight = props.defaultHighlightedValue
+    const highlighted = ownedCursor<State, Configuration>({
+      name: ['ComboboxRoot', 'highlightedValue'], read: () => props.highlightedValue, initial: initialHighlight ?? null,
+      kept: (state) => state.cursor.current, has: ({ items }, id) => items.some((item) => item.id === id),
+      tell: (id) => { emit('update:highlightedValue', id) },
+    })
     // The controller also serves SSR and outlives the connection of the input to it.
     const control = useOwnedControl<State, Configuration, ComboboxControlledValues<string>, ComboboxController<string>, ComboboxConnection<string>>({
       configuration: computed<Configuration>(() => ({
@@ -224,8 +232,9 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
           hear: () => {},
         },
         highlightedValue: {
-          controlled: false, source: computed(() => undefined), take: () => undefined,
-          hear: (value) => { emit('highlight', value) },
+          ...highlighted,
+          // Without a place of its own the popup opens on the value.
+          take: (update) => update.state === null && !highlighted.controlled && initialHighlight === undefined ? undefined : highlighted.take(update),
         },
       },
       create: (options) => createComboboxController({
@@ -301,7 +310,7 @@ export type ComboboxValueChangeHandler = (value: string | null) => void
 export type ComboboxInputValueChangeHandler = (value: string) => void
 export type ComboboxSearchHandler = (query: string) => void
 export type ComboboxOpenChangeHandler = (value: boolean) => void
-export type ComboboxHighlightHandler = (value: string | null) => void
+export type ComboboxHighlightedValueChangeHandler = (value: string | null) => void
 export type ComboboxAcceptHandler = (value: string) => void
 
 export const ComboboxResults = /* @__PURE__ */ defineComponent({

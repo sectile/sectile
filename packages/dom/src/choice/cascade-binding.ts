@@ -6,7 +6,7 @@ import { stableIDToken } from '../identity.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { ownsKey, takesKey } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
-import { watchFocusTurn } from '../internal/focus-loss.js'
+import { holdsItemFocus, watchFocusTurn } from '../internal/focus-loss.js'
 import { focusPopupItem } from '../overlay/focus.js'
 
 export type DOMCascadeChoiceEvent<ID extends StableID = StableID> =
@@ -59,6 +59,8 @@ export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
   /** Follows an accepted state: the tab stop of an inline list, and the items whose column closed. */
   update(): void
   focusItem(id: ID): void
+  /** Takes a person who is at an item, or waits to come in, along once the owner has moved the highlight from `before`. */
+  followHighlight(before: ID | null): void
   /** Carries out a request that waited for the popup to be placed or for its item. */
   focusPending(): void
   /** Forgets a request that was not carried out and says whether there was one. */
@@ -220,6 +222,14 @@ class DOMCascadeChoiceBindingImplementation<
     this.#scheduleFocus()
   }
 
+  public followHighlight(before: ID | null): void {
+    const { surface, readState } = this.#options, { highlighted } = readState()
+    if (highlighted === before) return
+    if (highlighted !== null && highlighted === this.#pendingFocus) { this.#scheduleFocus(); return }
+    this.#pendingFocus = undefined
+    if (highlighted !== null && holdsItemFocus(surface, this.#itemSelector)) this.focusItem(highlighted)
+  }
+
   #scheduleFocus(): void {
     const generation = ++this.#focusGeneration
     // Renderers register the items of a new column within the same task.
@@ -233,12 +243,13 @@ class DOMCascadeChoiceBindingImplementation<
   public focusPending(): void {
     const id = this.#pendingFocus
     if (!this.#active || id === undefined) return
-    const { surface, popup } = this.#options
+    const { surface, popup, readState } = this.#options
     const readiness = popup?.focusReadiness() ?? 'ready'
     if (readiness === 'wait') return
-    // An item of a popup that is not registered yet is still to come; an inline list has all of them.
+    // An item of a popup that is not registered or accepted yet is still to come; an inline list has all of them.
     if (readiness === 'drop' || popup === undefined) this.#pendingFocus = undefined
-    if (readiness === 'drop' || !this.#mayFocus()) return
+    // An owner that keeps the highlight elsewhere keeps the person there.
+    if (readiness === 'drop' || readState().highlighted !== id || !this.#mayFocus()) return
     const token = stableIDToken(id)
     for (const element of surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
       if (element.dataset[this.#idDataKey] !== token) continue

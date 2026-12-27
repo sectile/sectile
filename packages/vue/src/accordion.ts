@@ -142,15 +142,15 @@ export const AccordionRoot = defineComponent({
       owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.type),
       initial: toIDs(props.defaultValue, props.type),
       configuration: [disabled, readonly, () => props.collapsible],
-      create: ({ controlled, items, disabledItems, selected, current, report }) => createAccordionController<string>({
+      create: ({ controlled, items, disabledItems, selected, highlight, report }) => createAccordionController<string>({
         items, disabledItems,
         expansion: props.type, collapsible: props.collapsible,
         disabled: disabled.value, readOnly: readonly.value,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
-        defaultHighlightedValue: current,
+        ...highlight,
         onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.type)) },
       }),
-      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
+      sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
       propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.type)) },
     })
     const roving = useRovingChoice<AccordionEvent<string>>({

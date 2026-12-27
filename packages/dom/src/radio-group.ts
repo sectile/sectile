@@ -59,6 +59,8 @@ export interface RadioGroupItemAttributesOptions<ID extends StableID = StableID>
   readonly id: ID
   readonly checked: boolean
   readonly highlighted: boolean
+  /** Whether Tab stops at the item. Defaults to `highlighted`; without a highlight another item has to take it. */
+  readonly tabStop?: boolean
   readonly disabled?: boolean
 }
 
@@ -94,7 +96,7 @@ export function getRadioGroupItemAttributes<ID extends StableID>(
   return Object.freeze({
     role: 'radio',
     type: 'button',
-    tabindex: options.disabled === true ? -1 : options.highlighted ? 0 : -1,
+    tabindex: options.disabled !== true && (options.tabStop ?? options.highlighted) ? 0 : -1,
     'aria-checked': String(options.checked),
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     disabled: options.disabled === true ? true : undefined,

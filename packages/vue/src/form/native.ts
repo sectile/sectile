@@ -259,11 +259,14 @@ export function safeEncodeSubmissionName(
   }
 }
 
+/** The attributes that a field wrote into native elements, each with the one that stood there. */
+export type AppliedMetadata = Map<HTMLElement, Map<string, { readonly previous: string | null; readonly next: string }>>
+
 export function applyMetadata(
   element: HTMLElement,
   attributes: Readonly<Record<string, unknown>>,
   explicitAttributes: readonly FormMetadataAttribute[] | undefined,
-  applied: Map<HTMLElement, Map<string, string | null>>,
+  applied: AppliedMetadata,
 ): void {
   const explicit = new Set(explicitAttributes ?? [])
   for (const [name, value] of Object.entries(attributes)) {
@@ -277,12 +280,24 @@ export function applyMetadata(
       changes = new Map()
       applied.set(element, changes)
     }
-    if (!changes.has(name)) changes.set(name, previous)
     const next = mergeTokens && previous !== null
       ? [...new Set([...previous.split(/\s+/u), ...String(value).split(/\s+/u)])].join(' ')
       : value === true ? '' : String(value)
+    changes.set(name, { previous: changes.has(name) ? changes.get(name)!.previous : previous, next })
     element.setAttribute(name, next)
   }
+}
+
+/** Takes back what a field wrote. An attribute that the page wrote since then is its own. */
+export function restoreMetadata(applied: AppliedMetadata): void {
+  for (const [element, attributes] of applied) {
+    for (const [name, { previous, next }] of attributes) {
+      if (element.getAttribute(name) !== next) continue
+      if (previous === null) element.removeAttribute(name)
+      else element.setAttribute(name, previous)
+    }
+  }
+  applied.clear()
 }
 
 function supportsReadonly(element: HTMLInputElement): boolean {
