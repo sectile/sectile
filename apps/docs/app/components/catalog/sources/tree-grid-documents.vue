@@ -42,7 +42,7 @@ const entries = (shown: readonly { id: string; expandable: boolean }[]) =>
     <UISwitch v-model="allOpen" label="모든 폴더 펼치기" size="sm" />
   </div>
   <UITreeGrid
-    v-model:expanded-value="expanded" :rows="treeRows" :headers="['이름', '수정일']" readonly aria-label="드라이브 폴더"
+    v-model:expanded-values="expanded" :rows="treeRows" :headers="['이름', '수정일']" readonly aria-label="드라이브 폴더"
     v-slot="{ rows: shown }"
   >
     <UITreeGridHeader />

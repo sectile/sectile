@@ -220,7 +220,7 @@ import {
 </template>
 ```
 
-`as-child` lets the application-owned child become the interactive element while receiving the Sectile behavior and attributes. Use it with one element-owning child; ordinary `as` can select another rendered element when full child adoption is unnecessary.
+`as-child` lets the application-owned child become the interactive element while receiving the Sectile behavior and attributes. Use it with one element-owning child; ordinary `as` can select another rendered element when full child adoption is unnecessary. The `aria-describedby` of the child stays, and the one of the part follows it.
 
 Popup Portal parts render to `body` by default. Supply a shared target with `HostProvider` when an application keeps overlays in another container.
 
@@ -281,7 +281,7 @@ After an earlier window the feed keeps the item that a person is reading in plac
 
 ## Move selected items together
 
-Set `multiple` on a `SequenceReorderRoot` or `TreeReorderRoot` to let people select items there and move them together, with a drag, a lift, or Alt and an arrow key. Pass `getSourceIDs` instead when the selection lives elsewhere. Return the selected IDs when the moved item belongs to the selection. The interaction exposes the normalized group in `sourceIDs` and keeps the lifted item in `sourceID`. With `keyboard-mode="preview"`, use Space to lift, arrows to preview, and Enter to commit. Escape cancels the move. Tree selection moves a selected ancestor with its descendants once.
+Set `selection-mode="multiple"` on a `SequenceReorderRoot` or `TreeReorderRoot` to let people select items there and move them together, with a drag, a lift, or Alt and an arrow key. Pass `getSourceIDs` instead when the selection lives elsewhere. Return the selected IDs when the moved item belongs to the selection. The interaction exposes the normalized group in `sourceIDs` and keeps the lifted item in `sourceID`. With `keyboard-mode="preview"`, use Space to lift, arrows to preview, and Enter to commit. Escape cancels the move. Tree selection moves a selected ancestor with its descendants once.
 
 ## Style state and motion through public hooks
 
@@ -303,7 +303,7 @@ Use slot props when rendered content must change with state and data attributes 
 
 Form-capable controls preserve native submission semantics. For example, `CheckboxRoot` adds a hidden native checkbox when its form participation requires one. Text-entry components retain browser input, selection, and IME behavior instead of recreating text editing in Vue.
 
-Ordinary HTML attributes such as `autocomplete`, `inputmode`, `name`, `form`, and accessible labeling stay on the relevant public field or root part. Native inputs and Sectile components can therefore participate in the same form.
+Ordinary HTML attributes such as `autocomplete`, `inputmode`, `name`, `form`, and accessible labeling stay on the relevant public field or root part. Native inputs and Sectile components can therefore participate in the same form. In a `FormField`, a control that has an `aria-describedby` of its own keeps it, and the description and the message of the field follow it.
 
 For form-wide validation, errors, reset, and submission coordination, install the optional Form package and use [`@sectile/vue/form`](form/vue/index.md).
 

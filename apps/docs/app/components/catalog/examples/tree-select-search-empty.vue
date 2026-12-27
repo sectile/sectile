@@ -17,6 +17,6 @@ const teams = ref<readonly string[]>([])
     label="팀 검색"
     placeholder="예시: 화면"
   >
-    <template #empty="{ query }">‘{{ query }}’와 일치하는 팀이 없습니다.</template>
+    <template #empty="{ inputValue }">‘{{ inputValue }}’와 일치하는 팀이 없습니다.</template>
   </UITreeSelect>
 </template>

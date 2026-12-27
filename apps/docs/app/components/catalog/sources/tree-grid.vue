@@ -43,7 +43,7 @@ const entries = (shown: readonly { id: string; expandable: boolean }[]) =>
 
 <template>
   <UITreeGrid
-    :rows="treeRows" :headers readonly :default-expanded-value="['drive-001']" aria-label="내 드라이브"
+    :rows="treeRows" :headers readonly :default-expanded-values="['drive-001']" aria-label="내 드라이브"
     v-slot="{ rows: shown }"
   >
     <UITreeGridHeader>

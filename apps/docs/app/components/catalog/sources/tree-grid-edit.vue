@@ -48,7 +48,7 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
 <template>
   <UITreeGrid
     v-model:highlighted-value="highlighted" v-model:edit-mode="editMode" :rows="treeRows" :headers="['이름', '소유자']"
-    :get-cell-value="read" :set-cell-value="write" :default-expanded-value="['drive-001']" aria-label="이름을 바꿀 수 있는 드라이브"
+    :get-cell-value="read" :set-cell-value="write" :default-expanded-values="['drive-001']" aria-label="이름을 바꿀 수 있는 드라이브"
   >
     <UITreeGridHeader />
     <template v-for="folder in rows.filter(row => row.parentID === null)" :key="folder.id">

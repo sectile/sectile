@@ -43,7 +43,7 @@ const appearanceGroups = ([
           <div v-for="field in group.fields" :key="field.key" class="internal-appearance-panel__field">
             <span class="opus-control-text" data-opus-control-size="sm">{{ field.label }}</span>
             <UIToggleGroup :label="field.label" :options="docsAppearanceOptions[field.key]"
-              :model-value="[appearance[field.key]]" :multiple="false" :deselectable="false"
+              :model-value="[appearance[field.key]]" :deselectable="false"
               v-bind="field.handlers" />
           </div>
         </fieldset>

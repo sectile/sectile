@@ -16,7 +16,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   <UITreeReorder
     v-model:nodes="nodes"
     v-model:selected="selected"
-    multiple
+    selection-mode="multiple"
     handle-only
     layout="columns"
     label="배포 준비 보드"

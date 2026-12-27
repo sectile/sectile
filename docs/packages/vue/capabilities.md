@@ -228,10 +228,10 @@ default slot.
 
 Set `keyboardMode="preview"` to lift with Space, preview with direction/Home/End
 keys, commit with Enter or Space, and cancel with Escape. Alt+direction keys keep
-their immediate behavior. With `multiple`, every kind of move takes the selected
-items along. An item that leaves `items` or `nodes` also leaves the selection, and
-`update:selected` tells its owner; an ID that is selected before its item comes
-stays selected.
+their immediate behavior. With `selectionMode="multiple"`, every kind of move takes
+the selected items along. An item that leaves `items` or `nodes` also leaves the
+selection, and `update:selected` tells its owner; an ID that is selected before its
+item comes stays selected.
 
 Host suspension, an option that needs a new native owner, and unmount retire the
 owner and its preview. A move that this breaks off ends with `cancel` and `end`,
@@ -277,9 +277,9 @@ come back.
   space before the next word or a decimal point before its digits. The field that a
   person types in keeps such a text and shows the value on `change`, as a native
   input under `v-model` does. `SearchField` and the text of a `ComboboxRoot`
-  (`v-model:input-value`), `TagsInputRoot` (`v-model:input-value`) and
-  `TreeSelectRoot` (`v-model:query`) follow the same rule for `trim`. A `TelField`
-  leaves the typed text alone, because its model is the canonical number.
+  (`v-model:input-value`), `TagsInputRoot` and `TreeSelectRoot` (the same model)
+  follow the same rule for `trim`. A `TelField` leaves the typed text alone, because
+  its model is the canonical number.
 - A text counts as its element holds it: a `textarea` ends lines with a line feed,
   an input has one line, and half of a surrogate pair becomes U+FFFD. The owner is
   not told of that difference until a person edits the text.

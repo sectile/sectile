@@ -44,7 +44,7 @@ const SelectionSummary = defineComponent({
 <template>
   <UIChart v-model="selection" :dom="dom">
     <UIToggleGroup
-      multiple
+      selection-mode="multiple"
       :options="teamOptions"
       v-model="selectedTeams"
       label="팀 선택"

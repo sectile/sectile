@@ -65,7 +65,7 @@ function select([value]: readonly string[]) {
 
 <template>
   <!-- 설정 화면에 두는 "밝게 / 어둡게 / 시스템" 선택 버튼 묶음 -->
-  <UIToggleGroup label="화면 모드" :options="options" :multiple="false" :deselectable="false"
+  <UIToggleGroup label="화면 모드" :options="options" :deselectable="false"
     :model-value="[scheme]" @update:model-value="select" />
 </template>`
 
@@ -119,7 +119,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
       <h2 id="theming-steps" data-internal-heading tabindex="-1">단계를 직접 지정하기</h2>
       <p>계산된 색이 마음에 들지 않으면 그 단계만 직접 정합니다. 색 역할을 문자열로 쓰면 기준색이고, 객체로 쓰면 <code>base</code>, <code>hover</code>, <code>active</code>, <code>soft</code>, <code>on</code> 중 필요한 것만 지정합니다. 지정하지 않은 단계는 기준색에서 계산됩니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="steps" />
-      <p>색 말고도 <code>radius</code>(모서리), <code>space</code>(간격), <code>fontSize</code>(글자 크기), <code>control.height</code>(컨트롤 높이)처럼 같은 방식으로 묶어서 바꿀 수 있는 값이 있습니다. 바꿀 수 있는 이름과 기본값은 <UIAnchor to="/design-system#design-tokens">전체 토큰</UIAnchor>의 <code>defineTheme</code> 경로 열에서 찾습니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 CSS 변수도 쓸 수 있습니다.</p>
+      <p>색 말고도 <code>radius</code>(모서리), <code>space</code>(간격), <code>fontSize</code>(글자 크기), <code>fontWeight</code>(글자 굵기), <code>control.height</code>(컨트롤 높이)처럼 같은 방식으로 묶어서 바꿀 수 있는 값이 있습니다. 바꿀 수 있는 이름과 기본값은 <UIAnchor to="/design-system#design-tokens">전체 토큰</UIAnchor>의 <code>defineTheme</code> 경로 열에서 찾습니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 CSS 변수도 쓸 수 있습니다.</p>
       <p>일부 영역에만 다른 테마를 쓰고 싶으면 그 영역을 <code>UIThemeProvider</code>로 감쌉니다. 안쪽은 바깥 테마를 이어받고, 안쪽에서 지정한 값만 바뀝니다.</p>
     </section>
 

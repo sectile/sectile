@@ -37,7 +37,7 @@ const entries = (shown: readonly { id: string; expandable: boolean }[]) =>
 
 <template>
   <UITreeGrid
-    v-model:highlighted-value="highlighted" :rows="treeRows" :headers="['이름', '크기', '공유']" readonly :default-expanded-value="['drive-001']" aria-label="공유 상태"
+    v-model:highlighted-value="highlighted" :rows="treeRows" :headers="['이름', '크기', '공유']" readonly :default-expanded-values="['drive-001']" aria-label="공유 상태"
     v-slot="{ rows: shown }"
   >
     <UITreeGridHeader>

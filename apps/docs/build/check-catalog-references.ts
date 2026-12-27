@@ -1,4 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
+import { parse } from 'vue/compiler-sfc'
 import { catalog } from '../app/data/catalog.ts'
 import { arrangeCatalogExamples } from '../app/data/catalog-example-sections.ts'
 import { catalogExampleSourcePath } from '../app/data/catalog-example-paths.ts'
@@ -553,7 +554,45 @@ async function checkIndexes() {
   }
 }
 
+/** What an example gives to the element that a component renders, rather than to the component. */
+const nativeNames = /^(?:class|style|id|key|ref|is|role|title|hidden|tabindex|lang|dir|form|type|name|checked|disabled|placeholder|inputmode|maxlength|spellcheck|aria-.+|data-.+|@(?:click|input|submit|compositionend|focus|blur|focusin|focusout|key.+|pointer.+))$/
+let checkedExampleNames = 0
+
+/** Vue passes a name that a component does not know on without a word, so an example that uses an older one still renders. */
+async function checkExampleNames() {
+  for (const root of [new URL('../app/', import.meta.url), new URL('../examples/', import.meta.url)]) {
+    for (const file of await readdir(root, { recursive: true })) {
+      if (!file.endsWith('.vue')) continue
+      const { descriptor } = parse(await readFile(new URL(file, root), 'utf8'))
+      const pending = [...descriptor.template?.ast?.children ?? []]
+      for (let node = pending.pop(); node; node = pending.pop()) {
+        if (node.type !== 1) continue
+        pending.push(...node.children)
+        const members = node.tag.startsWith('UI') && node.tag !== 'UIPrimitive' ? publicApi.references.get(publicApiSlug(node.tag.slice(2)))?.detail?.members : undefined
+        if (!members) continue
+        const known = new Set(members.map(member => member.name))
+        const slots = node.children.flatMap(child => child.type === 1 && child.tag === 'template' ? child.props.filter(prop => prop.type === 7 && prop.name === 'slot') : [])
+        for (const prop of [...node.props, ...slots]) {
+          const argument = prop.type === 7 ? prop.arg : undefined
+          if (argument && !(argument.type === 4 && argument.isStatic)) continue
+          const name = prop.type === 6 ? prop.name
+            : prop.name === 'model' ? argument?.content ?? 'model-value'
+              : prop.name === 'slot' ? `#${argument?.content ?? 'default'}`
+                : argument && prop.name === 'bind' ? argument.content : argument && prop.name === 'on' ? `@${argument.content}` : undefined
+          if (name === undefined || nativeNames.test(name)) continue
+          checkedExampleNames++
+          const published = name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+          // A slot for one item, such as #value-status, is listed as the slot for all of them.
+          const shared = published.startsWith('#') ? published.replace(/-.*$/, '') : published
+          if (!known.has(published) && !known.has(shared)) failures.push(`${file} gives ${node.tag} the unknown "${name}"`)
+        }
+      }
+    }
+  }
+}
+
 await checkStaticAssets()
+await checkExampleNames()
 await checkExportedFile(exportedFile('/_docs-interactions/styles.css'), 'initial interaction samples')
 await checkGuideIndexThumbnails()
 await checkIndexes()
@@ -561,7 +600,7 @@ for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.sl
 const apiEntries = [...publicApi.references.values()]
 for (let index = 0; index < apiEntries.length; index += 8) await Promise.all(apiEntries.slice(index, index + 8).map(checkApi))
 
-console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedInitialVisualStates} initial interaction comparisons, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedDeclaredMembers} declaration members`)
+console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedInitialVisualStates} initial interaction comparisons, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedExampleNames} names in examples, ${checkedDeclaredMembers} declaration members`)
 if (failures.length) {
   console.error(failures.sort().join('\n'))
   process.exitCode = 1

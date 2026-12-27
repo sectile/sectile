@@ -22,6 +22,12 @@ const typeScale = [
   { label: '메타데이터', token: '--opus-font-size-metadata' },
   { label: '캡션', token: '--opus-font-size-caption' },
 ]
+const typeWeights = [
+  { label: '설명', token: '--opus-font-weight-regular' },
+  { label: '값과 목록 항목', token: '--opus-font-weight-medium' },
+  { label: '이름표와 버튼', token: '--opus-font-weight-semibold' },
+  { label: '제목과 현재 위치', token: '--opus-font-weight-bold' },
+]
 
 const themable = tokenInfos.filter(({ theme }) => theme)
 const derived = themable.filter(({ kind, defaultValue }) => kind === 'color' && derivation(defaultValue))
@@ -100,6 +106,10 @@ onUnmounted(() => {
           <div v-for="type in typeScale" :key="type.token" class="design-type-scale__row">
             <dt :title="type.token">{{ type.label }} <code>{{ tokenValues[type.token] }}</code></dt>
             <dd :style="{ fontSize: `var(${type.token})` }">프로젝트 설정</dd>
+          </div>
+          <div v-for="type in typeWeights" :key="type.token" class="design-type-scale__row">
+            <dt :title="type.token">{{ type.label }} <code>{{ tokenValues[type.token] }}</code></dt>
+            <dd :style="{ fontWeight: `var(${type.token})` }">프로젝트 설정</dd>
           </div>
         </dl>
       </section>

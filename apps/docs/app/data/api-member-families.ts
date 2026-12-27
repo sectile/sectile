@@ -1,6 +1,6 @@
 const chart: Readonly<Record<string, string>> = {
   limits: '차트가 처리할 데이터와 계열의 크기 제한을 지정합니다.',
-  'default-model-value': '선택값을 외부에서 제어하지 않을 때 적용할 초기 선택입니다.',
+  'default-value': '선택값을 외부에서 제어하지 않을 때 적용할 초기 선택입니다.',
   'active-datum': '현재 활성 데이터 항목의 식별자를 연결합니다.',
   'default-active-datum': '처음 활성화할 데이터 항목의 식별자를 지정합니다.',
   cursor: '키보드 탐색 커서가 가리키는 데이터 항목의 식별자를 연결합니다.',

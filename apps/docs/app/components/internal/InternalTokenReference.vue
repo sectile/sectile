@@ -32,7 +32,7 @@ function onGroup(values: readonly string[]) {
         <label for="token-search">토큰 검색</label>
         <UITextField id="token-search" v-model="query" size="sm" placeholder="accent, radius, --opus-space" />
       </div>
-      <UIToggleGroup label="토큰 종류" size="sm" :options="groupOptions" :model-value="[group]" :multiple="false"
+      <UIToggleGroup label="토큰 종류" size="sm" :options="groupOptions" :model-value="[group]"
         :deselectable="false" @update:model-value="onGroup" />
     </div>
     <p class="token-reference__count" role="status">{{ total }}개 중 {{ entries.length }}개</p>

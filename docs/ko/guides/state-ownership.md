@@ -65,14 +65,21 @@ Vue 컬렉션의 domain이 바뀌면 Sectile은 host 연결을 다시 만들기 
 | 항목이 아직 오지 않은 선택 identity | 그대로 유지합니다. 목록보다 값을 먼저 아는 폼처럼, 선택 컨트롤과 트리, 그리드는 항목보다 먼저 온 값을 받습니다. 항목이 올 때까지 선택된 것이 없는 상태로 보이고 폼에는 빈 값이 제출되며 변경을 제안하지 않습니다. 다른 항목을 고르면 기다리던 단일 값은 새 값으로 바뀌고, 다중 선택에서 기다리던 값은 그대로 남습니다. |
 | Combobox의 선택 값 | 후보는 검색 결과라 선택한 항목이 없을 수 있으므로, 후보가 무엇이든 값을 유지합니다. 입력란은 값의 이름을 그대로 보여 주고, 이름을 아직 모르면 그 이름을 가진 후보가 오는 대로 표시합니다. 사용자가 텍스트를 모두 지우면 값도 비웁니다. |
 | 비활성화된 선택 identity | 선택과 기존 값의 소유권을 유지합니다. 비활성 상태는 조작 가능성에만 영향을 줍니다. |
-| 현재 또는 강조 identity | 계속 조작할 수 있으면 유지합니다. 대체값은 조작 가능한 선택 identity, 첫 번째로 조작 가능한 domain identity, `null` 순서로 정합니다. 명시적인 `null` 강조를 허용하는 컴포넌트는 그 부재를 유지합니다. |
+| 컨트롤이 내부에서 관리하는 현재 또는 강조 identity | 계속 조작할 수 있으면 유지합니다. 대체값은 조작 가능한 선택 identity, 첫 번째로 조작 가능한 domain identity, `null` 순서로 정합니다. 명시적인 `null`은 사용자가 들어올 때까지 유지합니다. |
+| 응용 프로그램이 관리하는 강조 identity | 항목이 있으면 비활성화된 항목이라도 그대로 보여 줍니다. 항목이 아직 오지 않았으면 강조가 없는 상태로 보이고, 제안 없이 항목을 기다립니다. 항목이 빠지면 위의 순서로 다른 항목을 골라 한 번 제안합니다. Combobox는 Enter로 고를 수 있는 후보로 옮깁니다. |
 | 접힌 branch에 가려진 트리의 현재 행 | 그 위에서 아직 보이는 가장 가까운 행으로 옮깁니다. Tree Grid에서는 같은 열에 머무릅니다. 강조를 직접 관리하는 응용 프로그램에는 새 위치를 알립니다. |
 | 트리 펼침 | 더 이상 branch가 아닌 identity를 제거합니다. 하위 항목이 아직 오지 않은 identity는 하위 항목을 기다립니다. 응용 프로그램이 펼친 branch를 적는 순서에는 의미가 없으며, 순서만 바꾼 값을 다시 제안하지 않습니다. |
 | 그리드 편집 | 다른 행이 오거나 빠지거나 움직여도 편집하던 cell이 있으면 편집을 계속합니다. 데이터가 바뀌어 그 cell이 없어지면 편집을 한 번 취소하고 탐색 상태로 돌아갑니다. 현재 cell 없이 응용 프로그램이 연 편집은 열리지 않으며 `navigation`을 제안합니다. |
 
 외부 관리 상태는 보정된 값을 해당 `update:*` 이벤트로 제안합니다. 컴포넌트는 보정 후보를 즉시 투영해 최신 identity로 host controller를 만들고, 소유권은 응용 프로그램에 유지합니다. 소유자는 제안을 실제 값에 반영해야 합니다. 내부 관리 상태는 같은 후보를 내부에서 채택합니다. 보정이 없던 값을 만들어 내는 일은 없습니다.
 
-이 계약은 Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Checkbox Tree, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree Select, Tree View에 적용됩니다. 항목보다 먼저 온 값을 받는 선택 컨트롤은 Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, Toggle Group입니다. 먼저 온 값을 받는 트리와 그리드는 Checkbox Tree, Grid, Tree Grid, Tree Select, Tree View입니다. 새로 받은 node, 행, cell이 서로 맞지 않으면(예: 부모가 없는 행) 마지막으로 맞았던 상태를 유지하고 오류를 한 번 알립니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
+이 계약은 Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Checkbox Tree, Combobox, Feed, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree Select, Tree View에 적용됩니다. 항목보다 먼저 온 값을 받는 선택 컨트롤은 Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, Toggle Group입니다. 먼저 온 값을 받는 트리와 그리드는 Checkbox Tree, Grid, Tree Grid, Tree Select, Tree View입니다. 새로 받은 node, 행, cell이 서로 맞지 않으면(예: 부모가 없는 행) 마지막으로 맞았던 상태를 유지하고 오류를 한 번 알립니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
+
+### 강조된 항목
+
+사용자가 있는 항목은 모든 컬렉션에서 이름이 같습니다. `v-model:highlighted-value`로 읽고 바꾸며, 컨트롤이 내부에서 관리할 때는 `defaultHighlightedValue`로 처음 위치를 정합니다. `null`은 강조된 항목이 없다는 뜻이고, 이때도 Tab으로 컨트롤에 들어올 수 있습니다. 목록이 바뀌어도 컨트롤이 내부에서 관리하는 강조는 제안하지 않습니다. Combobox와 Feed만 사용자가 있는 위치를 항상 알립니다.
+
+Select, Cascade Select, Combobox, Tree Select는 닫힐 때 강조를 값으로 되돌리고, 강조를 관리하는 응용 프로그램에 그 값을 제안합니다. 그래서 다음에 열면 값에서 시작합니다. 다른 항목에서 시작하려면 팝업을 열기 전에 강조를 지정합니다. `defaultHighlightedValue`는 처음 열 때만 쓰입니다. Menu, Menu Button, Menubar, Context Menu, Navigation Menu는 `defaultHighlightedValue`만 받습니다. `TransferRoot`에는 목록마다 강조가 하나씩 있고, Accordion에는 강조가 없습니다.
 
 ### 변경 뒤의 포커스
 

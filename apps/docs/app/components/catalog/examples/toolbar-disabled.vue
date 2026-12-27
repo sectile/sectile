@@ -15,7 +15,7 @@ const toolbarHandlers = defineComponentHandlers('Toolbar', {
 
 <template>
   <div class="formatted-note">
-    <UIToolbar v-model="activeItem" :items="items" :disabled-items="['italic']" label="문단 서식" v-bind="toolbarHandlers">
+    <UIToolbar v-model:highlighted-value="activeItem" :items="items" :disabled-items="['italic']" label="문단 서식" v-bind="toolbarHandlers">
       <UIToolbarItem value="bold" label="굵게" :icon="Bold" :pressed="marks.bold" />
       <UIToolbarItem value="italic" label="기울임" :icon="Italic" />
       <UIToolbarItem value="underline" label="밑줄" :icon="Underline" :pressed="marks.underline" />

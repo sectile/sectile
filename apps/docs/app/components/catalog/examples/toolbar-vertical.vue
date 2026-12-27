@@ -15,7 +15,7 @@ const toolbarHandlers = defineComponentHandlers('Toolbar', {
 
 <template>
   <div class="formatted-note">
-    <UIToolbar v-model="activeItem" :items="items" orientation="vertical" label="문단 정렬" v-bind="toolbarHandlers">
+    <UIToolbar v-model:highlighted-value="activeItem" :items="items" orientation="vertical" label="문단 정렬" v-bind="toolbarHandlers">
       <UIToolbarItem value="left" label="왼쪽 정렬" :icon="AlignLeft" :pressed="alignment === 'left'" />
       <UIToolbarItem value="center" label="가운데 정렬" :icon="AlignCenter" :pressed="alignment === 'center'" />
       <UIToolbarItem value="right" label="오른쪽 정렬" :icon="AlignRight" :pressed="alignment === 'right'" />

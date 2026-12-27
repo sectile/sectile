@@ -31,7 +31,7 @@ const toolbarHandlers = defineComponentHandlers('Toolbar', {
 
 <template>
   <div class="formatted-note">
-    <UIToolbar v-model="activeItem" :items="items" label="문단 서식" v-bind="toolbarHandlers">
+    <UIToolbar v-model:highlighted-value="activeItem" :items="items" label="문단 서식" v-bind="toolbarHandlers">
       <UIToolbarItem v-for="tool in formatting" :key="tool.id" :value="tool.id" :pressed="formats[tool.id]">
         {{ tool.label }}
       </UIToolbarItem>

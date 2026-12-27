@@ -11,7 +11,7 @@ const selected = defineModel<readonly string[]>('selected', { default: () => [] 
   <UISequenceReorder
     v-model:items="items"
     v-model:selected="selected"
-    multiple
+    selection-mode="multiple"
     handle-only
     label="상품 상세 페이지 섹션"
     v-slot="{ interaction, getPreviewState }"
