@@ -153,6 +153,7 @@ export {
   type ToggleGroupRootProps,
   type ToggleGroupRootSlotProps,
   type ToggleGroupSelectionMode,
+  type ToggleGroupValue,
 } from './toggle-group.js'
 export {
   TooltipContent,
@@ -508,6 +509,7 @@ export {
   type TreeViewGroupSlotProps,
   type TreeViewRootSlotProps,
   type TreeViewSelectionMode,
+  type TreeViewValue,
 } from './tree-view.js'
 export {
   TreeGridCell,

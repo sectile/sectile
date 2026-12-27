@@ -30,6 +30,7 @@ import {
 import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { followHighlight, highlightEmits, highlightProps, useOwnedHighlight, useRestingHighlight, type HighlightProps } from './internal/highlight.js'
+import { withSubmission } from './internal/template-scope.js'
 import { useTypeahead } from './internal/typeahead.js'
 import type { TypeaheadRules } from '@sectile/core/typeahead'
 export type { TypeaheadRules } from '@sectile/core/typeahead'
@@ -312,14 +313,14 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
         'data-scope': 'select', 'data-part': 'root', 'data-state': slot.value.open ? 'open' : 'closed',
       }), { default: () => slots['default']?.(slot.live) })
       if (fieldDefaults === undefined && props.name === undefined && props.form === undefined && !props.required) return visual
-      return [visual, h('select', {
+      return withSubmission(visual, h('select', {
         ref: submissionElement,
         ...submissionProps.value,
         value: chosen.value ?? '', tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
       }, [h('option', { value: '', selected: chosen.value === null }), ...(props.formOptions === 'selected' ? selectedFormItems.value : props.items).map((id) => h('option', {
         // The value counts for the form also when nobody can choose it any more.
         value: id, selected: chosen.value === id, disabled: chosen.value !== id && disabledIDs.value.has(id),
-      }, props.textValue?.(id) ?? id))])]
+      }, props.textValue?.(id) ?? id))]))
     }
   },
 })

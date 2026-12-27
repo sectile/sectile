@@ -168,10 +168,10 @@ window.sectileProbe = {
     const nodes = [{ id: 'oak', parentID: null }, { id: 'birch', parentID: null }]
     const names = { oak: 'Oak', birch: 'Birch' }
     const open = ref(false)
-    const selectedLabel = ids => ids.map(id => names[id]).join(', ')
+    const selectedLabel = id => names[id]
     app = createApp({ render: () => h('form', null, h(TreeSelectRoot, {
       nodes, name: 'tree', position: false, label: 'Tree', defaultInputValue: 'o', matches: ['oak', 'birch'], selectedLabel,
-      ...(refuse ? { modelValue: ['oak'], open: open.value, 'onUpdate:open': next => { if (next) open.value = next } } : { defaultValue: ['oak'] }),
+      ...(refuse ? { modelValue: 'oak', open: open.value, 'onUpdate:open': next => { if (next) open.value = next } } : { defaultValue: 'oak' }),
     }, () => [
       h(TreeSelectInput, { asChild: true, 'aria-describedby': 'tree-help tree-value' }, () => h('input')),
       h(TreeSelectValue, { id: 'tree-value' }),
@@ -897,7 +897,7 @@ window.sectileProbe = {
       setCellValue:(_id,next)=>update(next),defaultHighlightedValue:'name',defaultEditMode:'editing'},
       {default:()=>h(TreeGridRow,{value:'root'},{default:()=>h(TreeGridCell,{value:'name'},{default:()=>h(TreeGridEditor,{for:'name',id})})})})
     else if(id.startsWith('tree-select')) render=()=>h(TreeSelectRoot,{nodes:treeNodes.value,position:false,...config.value,
-      ...(id==='tree-select'?{inputValue:value.value}:{defaultValue:['root'],selectedLabel:()=> 'Selected root'}),
+      ...(id==='tree-select'?{inputValue:value.value}:{defaultValue:'root',selectedLabel:()=> 'Selected root'}),
       'onUpdate:inputValue':update},()=>[input(TreeSelectInput),h(TreeSelectContent),...(id==='tree-select-uncontrolled'?[h(TreeSelectValue)]:[])])
     else if(id.startsWith('tabular')) {
       app=createApp({setup(){

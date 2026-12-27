@@ -111,6 +111,18 @@ A normal named input directly inside `FormRoot` still submits:
 
 Use `FormField` when you also need connected labels, descriptions, errors, form state, or first-invalid focus. A named control without `FormField` is included in `FormData`, but Form does not track it as a field, so it does not contribute to `dirty` or `touched`.
 
+## Fields without a form
+
+A page that applies each change at once, such as a page of settings, has no form. A `FormField` works there too: it names and describes its control and passes `required`, `disabled`, and `readonly` on. It has no issues, because nothing validates it, and its slot reports the state of an untouched field.
+
+```vue
+<FormField name="language">
+  <FormLabel>Language</FormLabel>
+  <SelectRoot v-model="language" :items="languages">…</SelectRoot>
+  <FormDescription>The language of menus and notices.</FormDescription>
+</FormField>
+```
+
 ## Controls outside the form element
 
 Set an `id` on `FormRoot` and use the native `form` attribute for a control rendered elsewhere. Vue Teleports retain Form context, so a teleported Sectile or custom control can use the same approach.

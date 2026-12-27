@@ -7,6 +7,7 @@ import type { TextFieldIssue, TextIssueDetails } from '@sectile/dom/text'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TextFieldMessages } from './input/validated-text.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { withSubmission } from './internal/template-scope.js'
 import {
   hiddenValueSubmissionCapabilities, provideFormControlOwner, useCompositeFormControl, useFormControlFlags, useFormSubmissionProps,
 } from './form/control.js'
@@ -148,10 +149,10 @@ const TelFieldImplementation = defineComponent({
         'onUpdate:modelValue': (value: string | number) => { text.value = String(value) },
       }))
       if (!participation.participating && props.name === undefined && props.form === undefined) return visible
-      return [visible, h('input', {
+      return withSubmission(visible, h('input', {
         ref: (element: unknown) => { hidden.value = element instanceof HTMLInputElement ? element : null },
         type: 'hidden', ...submissionProps.value, value: canonical.value ?? '', style: visuallyHiddenInputStyle,
-      })]
+      }))
     }
   },
 })

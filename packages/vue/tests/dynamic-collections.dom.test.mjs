@@ -774,7 +774,7 @@ test('Vue choice and tree cursor changes run only the old and new item slots', a
         ))),
       }), '[role=gridcell]'],
       ['RadioGroup', () => h(RadioGroupRoot, { items: ids, defaultValue: ids[0] }, () => options(RadioGroupItem)), '[role=radio]', 'focus'],
-      ['ToggleGroup', () => h(ToggleGroupRoot, { items: ids, defaultValue: [ids[0]] }, () => options(ToggleGroupItem)), '[data-toggle-group-id]', 'focus'],
+      ['ToggleGroup', () => h(ToggleGroupRoot, { items: ids, defaultValue: ids[0] }, () => options(ToggleGroupItem)), '[data-toggle-group-id]', 'focus'],
       ['CascadeList', () => h(CascadeListRoot, { nodes, defaultValue: ids[0] }, () => h(CascadeListColumn, { depth: 0 }, () => options(CascadeListItem))), '[role=option]'],
       ['CascadeSelect', () => h(CascadeSelectRoot, { nodes, defaultValue: ids[0], defaultOpen: true, position: false }, {
         default: () => [h(CascadeSelectTrigger), h(CascadeSelectContent, null, () => h(CascadeSelectColumn, { depth: 0 }, () => options(CascadeSelectItem)))],

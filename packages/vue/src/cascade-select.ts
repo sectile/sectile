@@ -26,6 +26,7 @@ import { useValueButtonControl, valueButtonCapabilities, type ValueButtonOwner }
 import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, useRestingHighlight, type HighlightProps } from './internal/highlight.js'
+import { withSubmission } from './internal/template-scope.js'
 import { swipeToDismiss } from '@sectile/dom/placement'
 import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart } from './overlay/surface-parts.js'
@@ -241,14 +242,14 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
         'data-state': slot.live.open ? 'open' : 'closed',
       }), { default: () => slots['default']?.(slot.live) })
       if (fieldDefaults === undefined && props.name === undefined && props.form === undefined && !props.required) return visual
-      return [visual, h('select', {
+      return withSubmission(visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },
         ...submissionProps.value,
         value: choice.known() ?? '',
         tabindex: -1,
         'aria-hidden': 'true',
         style: visuallyHiddenInputStyle,
-      }, choice.submissionOptions(props.textValue))]
+      }, choice.submissionOptions(props.textValue)))
     }
   },
 })

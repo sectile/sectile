@@ -75,6 +75,10 @@ Vue 컬렉션의 domain이 바뀌면 Sectile은 host 연결을 다시 만들기 
 
 이 계약은 Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Checkbox Tree, Combobox, Feed, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree Select, Tree View에 적용됩니다. 항목보다 먼저 온 값을 받는 선택 컨트롤은 Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, Toggle Group입니다. 먼저 온 값을 받는 트리와 그리드는 Checkbox Tree, Grid, Tree Grid, Tree Select, Tree View입니다. 새로 받은 node, 행, cell이 서로 맞지 않으면(예: 부모가 없는 행) 마지막으로 맞았던 상태를 유지하고 오류를 한 번 알립니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
 
+### 선택의 값
+
+항목 하나를 고르는 컨트롤은 값 하나를 가지며, 고른 항목이 없으면 `null`입니다. 여러 항목을 고르는 컨트롤은 배열을 가지며, 고른 항목이 없으면 빈 배열입니다. Listbox, Toggle Group, Tree Select, Tree View는 `selectionMode`로, Accordion은 `type`으로 둘 가운데 하나를 정합니다. Radio Group, Select, Tabs는 언제나 값 하나를 가집니다. 모델과 기본값, 이벤트, 슬롯은 모두 같은 모양이고, 템플릿에 적은 방식에 따라 타입도 정해집니다. 네이티브 select처럼 빈 텍스트도 고른 항목이 없다는 뜻으로 읽습니다.
+
 ### 강조된 항목
 
 사용자가 있는 항목은 모든 컬렉션에서 이름이 같습니다. `v-model:highlighted-value`로 읽고 바꾸며, 컨트롤이 내부에서 관리할 때는 `defaultHighlightedValue`로 처음 위치를 정합니다. `null`은 강조된 항목이 없다는 뜻이고, 이때도 Tab으로 컨트롤에 들어올 수 있습니다. 목록이 바뀌어도 컨트롤이 내부에서 관리하는 강조는 제안하지 않습니다. Combobox와 Feed만 사용자가 있는 위치를 항상 알립니다.

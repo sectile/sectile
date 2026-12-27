@@ -142,7 +142,7 @@ test('Vue listbox projects read-only state and lets Escape through when it does 
   await nextTick()
   assert.equal(escape(), true)
   await nextTick()
-  assert.equal(slotValue, '')
+  assert.equal(slotValue, null)
   app.unmount()
   const html = await renderToString(createSSRApp({ render: () => h(ListboxRoot, { items, readonly: true }, { default: options }) }))
   assert.match(html, /aria-readonly="true"/)
@@ -190,7 +190,7 @@ test('Vue listbox reconciles uncontrolled selection when items disappear', async
 
   currentItems.value = ['alpha']
   await nextTick()
-  assert.equal(slotValue, '')
+  assert.equal(slotValue, null)
   assert.equal(highlightedValue, 'alpha')
 })
 
@@ -217,8 +217,8 @@ test('Vue listbox proposes a valid controlled value when its domain changes', as
   currentItems.value = ['alpha']
   await nextTick()
   await nextTick()
-  assert.deepEqual(updates, [''])
-  assert.equal(value.value, '')
+  assert.deepEqual(updates, [null])
+  assert.equal(value.value, null)
 })
 
 test('Vue listbox warns when ownership changes without a remount', async () => {

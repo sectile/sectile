@@ -18,7 +18,7 @@ import type { FormFieldPath } from '@sectile/form/path'
 import { partProps } from './part.js'
 import type { FormFieldSlotProps, FormFieldMetaInput, FormIssue } from './form.contracts.js'
 import {
-  useFormContext,
+  useFieldFormContext,
   useFormFieldSelectorFromContext,
   formFieldContextKey,
   type FormFieldContext,
@@ -75,7 +75,7 @@ export const FormField = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: FormFieldSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const formContext = useFormContext('FormField')
+    const formContext = useFieldFormContext()
     const hostAvailability = useHostActive()
     const availability = computed(() => hostAvailability.value && formContext.active.value)
     const observing = shallowRef(true)
@@ -94,6 +94,8 @@ export const FormField = defineComponent({
     const declaredLabelMode = shallowRef<FormLabelMode>()
     const fallback = shallowRef<FormControlRegistration | null>(null)
     const nativeFallbackProblem = shallowRef<NativeFallbackProblem | null>(null)
+    /** Nothing in the field takes a label, such as beside a button that names itself. A `<label>` would point nowhere. */
+    const unlabelable = shallowRef(false)
     const diagnosticOwner = {}
     const appliedAttributes: AppliedMetadata = new Map()
     let observer: MutationObserver | undefined
@@ -112,7 +114,8 @@ export const FormField = defineComponent({
         ? activeRegistrations.value[0]
         : controls.value.length === 0 ? fallback.value : null
     ))
-    const labelMode = computed<FormLabelMode>(() => props.labelMode ?? activeControl.value?.labelMode ?? declaredLabelMode.value ?? 'for')
+    const labelMode = computed<FormLabelMode>(() => props.labelMode ?? activeControl.value?.labelMode ?? declaredLabelMode.value
+      ?? (unlabelable.value ? 'labelledby' : 'for'))
     const semanticControl = (): HTMLElement | null => {
       const registration = activeControl.value
       if (registration === undefined || registration === null) return null
@@ -262,9 +265,11 @@ export const FormField = defineComponent({
       if (controls.value.length > 0 || root.value === null) {
         fallback.value = null
         nativeFallbackProblem.value = null
+        unlabelable.value = false
         return
       }
       const candidates = nativeCandidates(root.value)
+      unlabelable.value = candidates.length === 0 && root.value.ownerDocument.getElementById(slotProps.value.controlID) === null
       const discovered = createNativeFallbackRegistration(root.value, candidates)
       nativeFallbackProblem.value = discovered.problem
       if (discovered.registration === null) {
@@ -337,6 +342,7 @@ export const FormField = defineComponent({
     const registerControl = (registration: FormControlRegistration): (() => void) => {
       controls.value = [...controls.value, registration]
       fallback.value = null
+      unlabelable.value = false
       void nextTick(() => {
         applyControlAttributes()
         syncDiagnostic()

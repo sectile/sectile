@@ -14,6 +14,7 @@ import { keepRules, ownedValue, useCompositeControl } from './internal/composite
 import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { ownedTextValue, type TextModelModifiers } from './internal/owned-text.js'
 import { renderNamedPart } from './internal/part-contract.js'
+import { withSubmission } from './internal/template-scope.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import {
   hiddenValueSubmissionCapabilities,
@@ -161,13 +162,13 @@ export const TagsInputRoot = defineComponent({
         'data-disabled': disabled ? '' : undefined, 'data-readonly': readonly ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
       if (!participation.participating && props.name === undefined && props.form === undefined) return visual
-      return [visual, ...state.value.value.map((tag, index) => h('input', {
+      return withSubmission(visual, ...state.value.value.map((tag, index) => h('input', {
         ref: (element: unknown) => {
           submissionElements[index] = element instanceof HTMLInputElement ? element : null
         },
         type: 'hidden', ...submissionProps.value, value: tag,
         style: visuallyHiddenInputStyle,
-      }))]
+      })))
     }
   },
 })

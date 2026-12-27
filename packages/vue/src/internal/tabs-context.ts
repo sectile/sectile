@@ -45,7 +45,7 @@ export function createTabsIDCache(instanceID: string, source: () => Sequence<str
 
 export interface TabsRootContext {
   readonly domain: ComputedRef<Sequence<string>>
-  readonly value: ComputedRef<string>
+  readonly value: ComputedRef<string | null>
   readonly highlighted: ComputedRef<string | null>
   readonly disabled: ComputedRef<boolean>
   readonly readonly: ComputedRef<boolean>

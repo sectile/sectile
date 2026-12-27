@@ -78,6 +78,28 @@ export function useFormContext(part: string): FormContext {
   return context
 }
 
+/**
+ * The Form of a field, or a stand-in for one. A field of a page that applies each change at once has no Form: it still
+ * names, describes and disables its control, and has no issues, because nothing validates it.
+ */
+export function useFieldFormContext(): FormContext {
+  return inject<FormContext | null>(formContextKey, null) ?? {
+    active: shallowRef(true),
+    summary: shallowRef(null),
+    summaryID: '',
+    register: () => ignore,
+    setFieldDiagnostic: ignore,
+    registerSummary: () => ignore,
+    connection: shallowRef(null),
+    initialState: () => emptyFormState,
+    initialField: () => null,
+    declareField: () => ignore,
+    refreshValue: ignore,
+  }
+}
+
+function ignore(): void {}
+
 export function useFormFieldContext(part: string): FormFieldContext {
   const context = inject<FormFieldContext | null>(formFieldContextKey, null)
   if (context === null) throw new TypeError(`${part} must be rendered inside FormField.`)

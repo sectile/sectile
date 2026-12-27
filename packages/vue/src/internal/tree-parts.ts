@@ -10,6 +10,7 @@ import { conditionalPresenceProps, useConditionalPresence } from '../presence/co
 import { projectActiveItem, projectItemMembership } from './collection.js'
 import { ownedCursor, ownedIDs } from './composite-control.js'
 import { useItemElement, type ElementRegistry } from './element-connection.js'
+import { selectionIDs, selectionValue, type SelectionMode, type SelectionValue } from './selection-value.js'
 
 export interface TreePartContext {
   readonly scope: 'tree-view' | 'checkbox-tree' | 'tree-select'
@@ -38,7 +39,7 @@ export function provideTreeParts(context: TreePartContext): void {
   provide<ProjectedTreeParts>(key, {
     ...context,
     isHighlighted: projectActiveItem(() => context.state.value.highlightedValue),
-    isSelected: projectItemMembership(() => context.state.value.value),
+    isSelected: projectItemMembership(() => selectionIDs(context.state.value.value)),
     isExpanded: projectItemMembership(() => context.state.value.expandedValues),
   })
 }
@@ -63,32 +64,35 @@ export function treeRowPlace(tree: Tree<string>, id: string): { readonly level: 
   return { level: (tree.depthOf(id) ?? 0) + 1, leaf: tree.isLeaf(id) !== false }
 }
 
-interface TreeValueProps {
-  readonly modelValue?: readonly string[] | undefined; readonly defaultValue: readonly string[]
+interface TreeValueProps<Mode extends SelectionMode> {
+  readonly modelValue?: SelectionValue<Mode> | undefined; readonly defaultValue?: SelectionValue<Mode> | undefined
   readonly expandedValues?: readonly string[] | undefined; readonly defaultExpandedValues: readonly string[]
   readonly highlightedValue?: string | null | undefined; readonly defaultHighlightedValue: string | null
 }
-type TreeValueEmit =
-  & ((event: 'update:modelValue', value: readonly string[]) => void)
+type TreeValueEmit<Mode extends SelectionMode> =
+  & ((event: 'update:modelValue', value: SelectionValue<Mode>) => void)
   & ((event: 'update:expandedValues', value: readonly string[]) => void)
   & ((event: 'update:highlightedValue', value: string | null) => void)
 
 /** The values that the owner of a tree may hold: what is chosen, which branches are open and where the person is. */
-export function ownedTreeValues<State extends Pick<TreeViewState<string>, 'selection' | 'expansion'>, Configuration extends { readonly tree: Tree<string> }>(
-  component: string, props: TreeValueProps,
-  { emit, current, single = () => false, holds = (tree, id) => tree.has(id) }: {
-    readonly emit: TreeValueEmit
+export function ownedTreeValues<
+  State extends Pick<TreeViewState<string>, 'selection' | 'expansion'>, Configuration extends { readonly tree: Tree<string> }, Mode extends SelectionMode,
+>(
+  component: string, props: TreeValueProps<Mode>,
+  { emit, current, mode, holds = (tree, id) => tree.has(id) }: {
+    readonly emit: TreeValueEmit<Mode>
     /** The row where the person is. */
     readonly current: (state: State) => string | null
-    readonly single?: () => boolean
+    readonly mode: () => Mode
     /** Whether the row has a value of its own. */
     readonly holds?: (tree: Tree<string>, id: string) => boolean
   },
 ) {
   return {
     value: ownedIDs<State, Configuration>({
-      name: [component, 'modelValue'], read: () => props.modelValue, initial: props.defaultValue, single,
-      kept: (state) => state.selection.selected, has: ({ tree }, id) => holds(tree, id), tell: (value) => { emit('update:modelValue', value) },
+      name: [component, 'modelValue'], read: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue), single: () => mode() === 'single',
+      kept: (state) => state.selection.selected, has: ({ tree }, id) => holds(tree, id), tell: (ids) => { emit('update:modelValue', selectionValue(ids, mode())) },
     }),
     expandedValues: ownedIDs<State, Configuration>({
       name: [component, 'expandedValues'], read: () => props.expandedValues, initial: props.defaultExpandedValues,
@@ -116,7 +120,7 @@ function itemSlot(root: ProjectedTreeParts, local: TreeItemState): TreeViewItemS
     get expandedValues() { return state.expandedValues },
     get highlightedValue() { return state.highlightedValue },
     get readonly() { return state.readonly },
-    get selectedValues() { return state.value },
+    get selectedValues() { return selectionIDs(state.value) },
     ...local,
   }
 }

@@ -26,6 +26,7 @@ import {
 import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { renderNamedPart } from './internal/part-contract.js'
+import { withSubmission } from './internal/template-scope.js'
 
 export interface PinInputRootProps {
   readonly length?: number
@@ -136,11 +137,11 @@ export const PinInputRoot = /* @__PURE__ */ defineComponent({
         'data-complete': state.value.complete ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
       if (!participation.participating && props.name === undefined && props.form === undefined) return visual
-      return [visual, h('input', {
+      return withSubmission(visual, h('input', {
         ref: (element: unknown) => { hiddenInput.value = element instanceof HTMLInputElement ? element : null },
         type: 'hidden', ...submissionProps.value, value: state.value.value,
         style: visuallyHiddenInputStyle,
-      })]
+      }))
     }
   },
 })

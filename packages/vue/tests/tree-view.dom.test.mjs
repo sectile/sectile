@@ -66,7 +66,7 @@ test('Vue tree view reconciles selection, expansion, and focus after nodes chang
   const host = document.createElement('div')
   document.body.append(host)
   const nodes = ref([{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }])
-  const value = ref(['leaf'])
+  const value = ref('leaf')
   const expanded = ref(['root'])
   const highlighted = ref('leaf')
   const app = createApp({
@@ -89,7 +89,7 @@ test('Vue tree view reconciles selection, expansion, and focus after nodes chang
   await nextTick()
   await nextTick()
 
-  assert.deepEqual(value.value, [])
+  assert.equal(value.value, null)
   assert.deepEqual(expanded.value, [])
   assert.equal(highlighted.value, 'other')
 
@@ -104,7 +104,7 @@ test('Vue tree view server render carries the hydrated tree projection', async (
   container.innerHTML = await renderToString(createSSRApp({
     render: () => h(TreeViewRoot, {
       nodes: [{ id: 'root', parentID: null }, { id: 'child', parentID: 'root' }],
-      label: 'Files', defaultExpandedValues: ['root'], defaultHighlightedValue: 'child', defaultValue: ['child'],
+      label: 'Files', defaultExpandedValues: ['root'], defaultHighlightedValue: 'child', defaultValue: 'child',
     }, () => [
       h(TreeViewItem, { value: 'root' }, () => [h(TreeViewDisclosure, { for: 'root', as: 'button' }, () => 'Toggle'), 'Root']),
       h(TreeViewGroup, { for: 'root' }, () => h(TreeViewItem, { value: 'child' }, () => 'Child')),

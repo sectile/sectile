@@ -26,6 +26,7 @@ import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { focusedElementOf } from './internal/focus.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
+import { selectionIDs, selectionValue } from './internal/selection-value.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -35,8 +36,9 @@ import {
 export type TabsActivationMode = 'automatic' | 'manual'
 export interface TabsRootProps extends HighlightProps {
   readonly items: readonly string[]
-  readonly modelValue?: string
-  readonly defaultValue?: string
+  /** The selected tab, or null while no tab can be selected. */
+  readonly modelValue?: string | null
+  readonly defaultValue?: string | null
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
@@ -47,7 +49,7 @@ export interface TabsRootProps extends HighlightProps {
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export interface TabsRootSlotProps { readonly value: string; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
+export interface TabsRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
 export interface TabsListProps { readonly label?: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 /** A tab is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
 export interface TabsTriggerProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
@@ -64,8 +66,8 @@ export const TabsRoot = defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
-    modelValue: { type: String, default: undefined },
-    defaultValue: { type: String, default: '' },
+    modelValue: { type: String as PropType<string | null>, default: undefined },
+    defaultValue: { type: String as PropType<string | null>, default: null },
     ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
@@ -77,7 +79,7 @@ export const TabsRoot = defineComponent({
     asChild: { type: Boolean, default: false },
   },
   emits: {
-    'update:modelValue': (_value: string): boolean => true,
+    'update:modelValue': (_value: string | null): boolean => true,
     ...highlightEmits,
     activate: (_value: string): boolean => true,
   },
@@ -93,8 +95,8 @@ export const TabsRoot = defineComponent({
       disabledItems: () => props.disabledItems,
       multiple: () => false,
       always: true,
-      owned: () => props.modelValue === undefined ? undefined : listOf(props.modelValue),
-      initial: listOf(props.defaultValue),
+      owned: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue),
       configuration: [() => props.disabled, () => props.readonly, () => props.orientation, () => props.activationMode, () => props.boundary, direction],
       highlight: useOwnedHighlight('TabsRoot', props, (id) => { emit('update:highlightedValue', id) }),
       create: ({ controlled, items, disabledItems, selected, highlight }) => createTabsController<string>({
@@ -104,12 +106,12 @@ export const TabsRoot = defineComponent({
         policies: { activation: props.activationMode, boundary: props.boundary },
         ...(controlled ? { value: selected[0] ?? null } : { defaultValue: selected[0] ?? null }),
         ...highlight,
-        onValueChange: (next) => { emit('update:modelValue', next ?? '') },
+        onValueChange: (next) => { emit('update:modelValue', next) },
         onHighlightedValueChange: (next) => { emit('update:highlightedValue', next) },
         onActivate: (id) => { emit('activate', id) },
       }),
       sync: (controller, selected, rest) => controller.syncControlledValues({ ...rest, ...(selected === undefined ? {} : { value: selected[0] ?? null }) }),
-      propose: (selected) => { emit('update:modelValue', selected[0] ?? '') },
+      propose: (selected) => { emit('update:modelValue', selectionValue(selected, 'single')) },
       replacing: () => {
         // A navigation that has yet to move focus keeps it; the tab the rebuilt cursor rests on receives it.
         const navigating = pendingFocusRoot !== null && departedFocus === null
@@ -153,12 +155,12 @@ export const TabsRoot = defineComponent({
       leave: 'leave',
       focus: (root, allowed) => { mayFocus = allowed; scheduleFocus(root) },
     })
-    const value = computed(() => control.snapshot.value.state.selection.selected[0] ?? '')
+    const value = computed(() => selectionValue(control.snapshot.value.state.selection.selected, 'single'))
     watch(value, (_next, previous) => {
       // A navigation that has yet to move focus already gives it to a tab.
       if (pendingFocusRoot !== null && departedFocus === null) return
       // Runs before the panels render again: a selection made from inside the panel it hides takes focus with it.
-      const departed = focusInPanel(rootElement.value, previous === '' ? null : identities.get(previous).content)
+      const departed = focusInPanel(rootElement.value, previous === null ? null : identities.get(previous).content)
       if (departed !== null) scheduleFocus(rootElement.value, departed)
     })
     const highlighted = computed(() => control.snapshot.value.state.cursor.current)
@@ -181,7 +183,7 @@ export const TabsRoot = defineComponent({
   },
 })
 
-export type TabsValueChangeHandler = (value: string) => void
+export type TabsValueChangeHandler = (value: string | null) => void
 export type TabsHighlightedValueChangeHandler = (value: string | null) => void
 export type TabsActivateHandler = (value: string) => void
 
@@ -288,7 +290,7 @@ export const TabsIndicator = defineComponent({
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' },
     asChild: { type: Boolean, default: false },
   },
-  slots: Object as SlotsType<{ default: (props: { value: string }) => VNodeChild }>,
+  slots: Object as SlotsType<{ default: (props: { value: string | null }) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useTabsRootContext('TabsIndicator')
     const part = { scope: root.partContract.scope, part: root.partContract.parts['indicator'] ?? 'indicator' }
@@ -302,10 +304,6 @@ export const TabsIndicator = defineComponent({
   },
 })
 
-/** The empty text of the prop stands for no tab. */
-function listOf(value: string): readonly string[] {
-  return value === '' ? [] : [value]
-}
 function focusWithin(root: HTMLElement | null): Element | null {
   const active = focusedElementOf(root)
   return active !== null && active !== root && root?.contains(active) === true ? active : null

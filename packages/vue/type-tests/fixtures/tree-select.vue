@@ -7,14 +7,14 @@ const results = shallowRef<{ request: TreeSelectSearchRequest; results: readonly
 const count = (ids: readonly ('root' | 'leaf')[]): number => ids.length
 </script>
 <template>
-  <TreeSelectRoot :nodes="nodes" v-model="value" :results="results" @search="request => { results = { request, results: ['leaf'] } }">
+  <TreeSelectRoot :nodes="nodes" selection-mode="multiple" v-model="value" :results="results" @search="request => { results = { request, results: ['leaf'] } }">
     <template #default="state">
       {{ count(state.value) }}
       <TreeSelectInput /><TreeSelectContent><TreeSelectItem value="leaf" /></TreeSelectContent>
     </template>
   </TreeSelectRoot>
   <!-- @vue-expect-error Selected IDs cannot widen the source node domain. -->
-  <TreeSelectRoot :nodes="nodes" :model-value="['missing']" />
+  <TreeSelectRoot :nodes="nodes" model-value="missing" />
   <!-- @vue-expect-error Root owns disabled eligibility, including unmounted IDs. -->
   <TreeSelectItem value="leaf" :disabled="true" />
 </template>

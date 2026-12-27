@@ -49,7 +49,7 @@ const format = createDateTimeFieldFormat({
 
 ## TreeSelect에서 선택한 항목의 이름 표시하기
 
-`TreeSelectValue`는 목록이 닫혀 있고 검색 입력을 편집하지 않을 때 확정된 선택의 이름을 표시합니다. `selectedLabel` 함수는 단일 선택과 다중 선택 모두에서 확정된 ID 배열을 받습니다. 이름을 이어 붙이거나 선택한 개수를 표시할 수 있습니다. 빈 문자열이나 `null`을 반환하면 이름을 숨깁니다.
+`TreeSelectValue`는 목록이 닫혀 있고 검색 입력을 편집하지 않을 때 확정된 선택의 이름을 표시합니다. `selectedLabel` 함수는 단일 선택에서는 고른 ID 하나를, 다중 선택에서는 고른 ID의 배열을 받습니다. 다중 선택에서는 이름을 이어 붙이거나 선택한 개수를 표시할 수 있습니다. 고른 항목이 없으면 부르지 않습니다. 빈 문자열이나 `null`을 반환하면 이름을 숨깁니다.
 
 ```vue
 <script setup lang="ts">
@@ -255,6 +255,23 @@ Sectile Vue 컴포넌트에는 시각 테마가 포함되지 않습니다. 복�
 ```
 
 화면 내용이 바뀌어야 하면 슬롯 상태를 사용하고 CSS만 바뀌면 데이터 속성을 사용합니다. 공통 선택자 규칙은 [스타일링](../guides/styling.md), 상태와 표시 여부에 따른 전환 효과와 동작 줄이기 설정은 [모션](../guides/motion.md)에서 다룹니다.
+
+`scoped` 스타일은 다른 컴포넌트와 마찬가지로 Sectile 구성 요소의 루트에 적용됩니다. 값을 제출하는 컨트롤은 루트 옆에 숨긴 입력을 함께 렌더링하지만, 루트에는 여전히 그 스타일의 스코프가 붙습니다. 루트가 여럿인 컴포넌트를 직접 만들면 Vue는 어느 루트에도 스코프를 붙이지 않습니다. 이때는 `class`를 받을 요소에 `$attrs`와 `@sectile/vue/primitive`의 `templateScope()`를 연결하세요.
+
+```vue
+<script setup lang="ts">
+import { templateScope } from '@sectile/vue/primitive'
+
+defineOptions({ inheritAttrs: false })
+</script>
+
+<template>
+  <button v-bind="{ ...$attrs, ...templateScope() }"><slot /></button>
+  <input type="hidden" name="choice" value="oak" />
+</template>
+```
+
+렌더링 중인 컴포넌트를 읽는 함수이므로 템플릿이나 렌더 함수에서 호출합니다.
 
 ## 브라우저 기본 동작 유지하기
 

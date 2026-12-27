@@ -1187,7 +1187,7 @@ test('structural content retains exit motion while inactive semantics are quaran
     for (const element of content) { assert.ok(element instanceof HTMLElement); assert.equal(element.hidden, false) }
 
     disclosureOpen.value = false
-    accordionValue.value = ''
+    accordionValue.value = null
     tabValue.value = 'b'
     expanded.value = []
     await nextTick(); await nextTick()

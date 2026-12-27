@@ -36,6 +36,7 @@ import {
 import { captureCollectionSlot } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
+import { withSubmission } from './internal/template-scope.js'
 import { useConditionalPresenceRegistry } from './presence/conditional-presence.js'
 import {
   cascadeChoicePartProps,
@@ -241,14 +242,14 @@ export const CascadeListRoot = defineComponent({
         'data-readonly': flags.value.readonly ? '' : undefined,
       }, participation.controlProps.value), { default: () => slots['default']?.(slot.live) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return visual
-      return [visual, h('select', {
+      return withSubmission(visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },
         ...submissionProps.value,
         value: choice.known() ?? '',
         tabindex: -1,
         'aria-hidden': 'true',
         style: visuallyHiddenInputStyle,
-      }, choice.submissionOptions(props.textValue))]
+      }, choice.submissionOptions(props.textValue)))
     }
   },
 })

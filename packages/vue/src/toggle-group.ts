@@ -10,15 +10,21 @@ import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
 import { captureCollectionSlot, projectActiveItem, projectItemMembership } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
+import {
+  selectionIDs, selectionValue, selectionValueProp,
+  type SelectionMode, type SelectionValue, type TypedInstance, type TypedProps,
+} from './internal/selection-value.js'
 
-export type ToggleGroupSelectionMode = 'single' | 'multiple'
+export type ToggleGroupSelectionMode = SelectionMode
+/** The pressed item or null, and a list for a group of several pressed items. */
+export type ToggleGroupValue<Mode extends ToggleGroupSelectionMode = ToggleGroupSelectionMode> = SelectionValue<Mode>
 
-export interface ToggleGroupRootProps extends HighlightProps {
+export interface ToggleGroupRootProps<Mode extends ToggleGroupSelectionMode = ToggleGroupSelectionMode> extends HighlightProps {
   readonly items: readonly string[]
-  readonly modelValue?: readonly string[]
-  readonly defaultValue?: readonly string[]
+  readonly modelValue?: ToggleGroupValue<Mode>
+  readonly defaultValue?: ToggleGroupValue<Mode>
   /** Whether one item can be pressed at a time or several. Defaults to `single`. */
-  readonly selectionMode?: ToggleGroupSelectionMode
+  readonly selectionMode?: Mode
   readonly deselectable?: boolean
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
@@ -28,7 +34,12 @@ export interface ToggleGroupRootProps extends HighlightProps {
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export interface ToggleGroupRootSlotProps { readonly value: readonly string[]; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
+export interface ToggleGroupRootSlotProps<Mode extends ToggleGroupSelectionMode = ToggleGroupSelectionMode> {
+  readonly value: ToggleGroupValue<Mode>; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean
+}
+type ToggleGroupRootEmits<Mode extends ToggleGroupSelectionMode> = {
+  'update:modelValue': [value: ToggleGroupValue<Mode>]; 'update:highlightedValue': [value: string | null]
+}
 /** An item is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
 export interface ToggleGroupItemProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ToggleGroupItemSlotProps { readonly value: string; readonly pressed: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly: boolean }
@@ -46,12 +57,11 @@ interface RootContext {
 const rootKey = Symbol('SectileToggleGroupRoot')
 const parts = Object.freeze({ item: 'data-toggle-group-id', root: '[data-scope="toggle-group"][data-part="root"]' } as const)
 
-export const ToggleGroupRoot = defineComponent({
+const ToggleGroupRootImplementation = /* @__PURE__ */ defineComponent({
   name: 'SectileToggleGroupRoot', inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
-    modelValue: { type: Array as PropType<readonly string[]>, default: undefined },
-    defaultValue: { type: Array as PropType<readonly string[]>, default: () => [] },
+    modelValue: selectionValueProp, defaultValue: selectionValueProp,
     ...highlightProps,
     selectionMode: { type: String as PropType<ToggleGroupSelectionMode>, default: 'single' }, deselectable: { type: Boolean, default: true },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
@@ -61,7 +71,7 @@ export const ToggleGroupRoot = defineComponent({
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, ...highlightEmits },
+  emits: { 'update:modelValue': (_value: ToggleGroupValue): boolean => true, ...highlightEmits },
   slots: Object as SlotsType<{ default: (props: ToggleGroupRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const disabled = computed(() => props.disabled)
@@ -74,8 +84,8 @@ export const ToggleGroupRoot = defineComponent({
       items: () => props.items,
       disabledItems: () => props.disabledItems,
       multiple: () => props.selectionMode === 'multiple',
-      owned: () => props.modelValue,
-      initial: props.defaultValue,
+      owned: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue),
       configuration: [disabled, readonly, () => props.orientation, () => props.deselectable, direction],
       highlight: useOwnedHighlight('ToggleGroupRoot', props, (id) => { emit('update:highlightedValue', id) }),
       create: ({ controlled, items, disabledItems, selected, highlight, report }) => createToggleGroupController<string>({
@@ -85,26 +95,26 @@ export const ToggleGroupRoot = defineComponent({
         orientation: props.orientation, direction: direction.value,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
         ...highlight,
-        onValueChange: ({ value: next }) => { emit('update:modelValue', report(next)) },
+        onValueChange: ({ value: next }) => { emit('update:modelValue', selectionValue(report(next), props.selectionMode)) },
         onHighlightedValueChange: ({ value: next }) => { emit('update:highlightedValue', next) },
       }),
       sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
-      propose: (selected) => { emit('update:modelValue', selected) },
+      propose: (selected) => { emit('update:modelValue', selectionValue(selected, props.selectionMode)) },
     })
     const roving = useRovingChoice<ToggleGroupEvent<string>>({
       control, parts,
       press: (id) => ({ type: 'press', id }),
       enter: (id) => ({ type: 'focus', id }),
     })
-    const value = computed(() => control.snapshot.value.state.selection.selected)
+    const pressed = computed(() => control.snapshot.value.state.selection.selected)
     const highlighted = computed(() => control.snapshot.value.state.cursor.current)
     provide<RootContext>(rootKey, {
-      isPressed: projectItemMembership(() => value.value),
+      isPressed: projectItemMembership(() => pressed.value),
       isHighlighted: projectActiveItem(() => highlighted.value), isTabStop: roving.isTabStop,
       disabled, readonly, disabledItems: control.disabledItems,
       enter: roving.enter, press: roving.press,
     })
-    const slotProps = captureCollectionSlot<ToggleGroupRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: disabled.value, readonly: readonly.value }))
+    const slotProps = captureCollectionSlot<ToggleGroupRootSlotProps>(() => ({ value: selectionValue(pressed.value, props.selectionMode), highlightedValue: highlighted.value, disabled: disabled.value, readonly: readonly.value }))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, getToggleGroupRootAttributes({
       orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }),
       disabled: disabled.value, readOnly: readonly.value,
@@ -116,7 +126,12 @@ export const ToggleGroupRoot = defineComponent({
   },
 })
 
-export type ToggleGroupValueChangeHandler = (value: readonly string[]) => void
+type ToggleGroupRootSlots<Mode extends ToggleGroupSelectionMode> = { default: (props: ToggleGroupRootSlotProps<Mode>) => VNodeChild }
+type ToggleGroupRootComponent = new <Mode extends ToggleGroupSelectionMode = 'single'>(props: TypedProps<ToggleGroupRootProps<Mode>, ToggleGroupRootEmits<Mode>>) =>
+  TypedInstance<ToggleGroupRootProps<Mode>, ToggleGroupRootEmits<Mode>, ToggleGroupRootSlots<Mode>>
+export const ToggleGroupRoot: ToggleGroupRootComponent = ToggleGroupRootImplementation as unknown as ToggleGroupRootComponent
+
+export type ToggleGroupValueChangeHandler<Mode extends ToggleGroupSelectionMode = ToggleGroupSelectionMode> = (value: ToggleGroupValue<Mode>) => void
 export type ToggleGroupHighlightedValueChangeHandler = (value: string | null) => void
 
 export const ToggleGroupItem = defineComponent({

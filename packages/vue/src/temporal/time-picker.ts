@@ -358,7 +358,7 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
     watch(() => context.open?.value, (open) => { if (open === true) listbox.value?.resetHighlight() }, { flush: 'post' })
     return () => h(ListboxRoot, { ...attrs, ref: listbox,
       items: metadata.value.items, textValue: metadata.value.textValue, disabledItems: disabledItems.value, renderedItems: renderedItems.value,
-      modelValue: column.value.selected === null ? '' : String(column.value.selected),
+      modelValue: toID(column.value.selected),
       ...(props.highlightedValue === undefined ? {} : { highlightedValue: toID(props.highlightedValue) }),
       ...(props.defaultHighlightedValue === undefined ? {} : { defaultHighlightedValue: toID(props.defaultHighlightedValue) }),
       disabled: context.disabled.value, readonly: context.readonly.value || context.composing.value,

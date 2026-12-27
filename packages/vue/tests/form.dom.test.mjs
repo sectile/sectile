@@ -484,7 +484,7 @@ for (const selectionMode of ['single', 'multiple']) for (const controlled of [fa
     const expected = selectionMode === 'single' && !controlled ? [''] : ['b']
     assert.deepEqual(new FormData(form).getAll('choice'), expected)
     assert.equal(host.querySelector('select').checkValidity(), !(selectionMode === 'single' && !controlled))
-    assert.deepEqual(state.value, selectionMode === 'single' ? expected[0] ?? '' : expected)
+    assert.deepEqual(state.value, selectionMode === 'single' ? expected[0] || null : expected)
     assert.equal(state.highlightedValue, 'b'); assert.equal(updates.length, proposals)
     host.querySelector('[role="option"]').click(); await nextTick()
     const retainedValue = state.value
@@ -2460,6 +2460,55 @@ test('useFormControl maps compound semantics and nested submission names to sepa
 
   app.unmount()
   host.remove()
+})
+
+test('a FormField without a Form names, describes and disables its control', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const disabled = ref(false)
+  let state
+  const parts = control => ({ default: slot => {
+    state = slot
+    return [h(FormLabel, () => 'Notifications'), h(FormDescription, () => 'When a task ends.'), control(), h(FormMessage)]
+  } })
+  const app = createApp({ render: () => [
+    h(FormField, { id: 'native', required: true, disabled: disabled.value }, parts(() => h('input', { value: 'on' }))),
+    h(FormField, { id: 'group' }, parts(() => h(RadioGroupRoot, { items: ['a'], modelValue: 'a' }, () => h(RadioGroupItem, { value: 'a' }, () => 'A')))),
+  ] })
+  try {
+    app.mount(host)
+    await nextTick(); await nextTick()
+    const input = host.querySelector('input')
+    assert.equal(host.querySelector('label').htmlFor, input.id)
+    assert.match(input.getAttribute('aria-describedby'), /native-description/u)
+    assert.equal(input.required, true)
+    assert.equal(input.disabled, false)
+    assert.equal(host.querySelector('[role="radiogroup"]').getAttribute('aria-labelledby'), 'group-label')
+    assert.equal(state.valid, true)
+    assert.equal(state.setMeta({ touched: true }), false, 'no Form keeps the state of the field')
+    disabled.value = true
+    await nextTick()
+    assert.equal(input.disabled, true)
+  } finally { app.unmount(); host.remove() }
+})
+
+test('a FormField without anything to label writes its label as text', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const control = ref('button')
+  const app = createApp({ render: () => h(FormField, { id: 'export' }, { default: ({ controlID }) => [
+    h(FormLabel, () => 'Export the data'),
+    control.value === 'custom' ? h('x-picker', { id: controlID }) : h(control.value, control.value === 'button' ? { type: 'button' } : {}),
+  ] }) })
+  const label = () => host.querySelector('[data-part="label"]').tagName
+  const shown = async next => { control.value = next; for (let turn = 0; turn < 4; turn++) await new Promise(resolve => setTimeout(resolve)); return label() }
+  try {
+    app.mount(host)
+    assert.equal(await shown('button'), 'SPAN')
+    assert.equal(await shown('input'), 'LABEL')
+    assert.equal(await shown('button'), 'SPAN')
+    assert.equal(await shown('custom'), 'LABEL', 'an element that takes the ID of the control is the control')
+  } finally { app.unmount(); host.remove() }
 })
 
 test('useFormControl is inert outside FormField while the native control still submits', async () => {

@@ -32,6 +32,8 @@ import {
 import { getAnchorAttributes, guardAnchorActivation, type AnchorOptions } from '@sectile/dom/attributes'
 import { joinDescriptions } from './internal/descriptions.js'
 
+export { templateScope } from './internal/template-scope.js'
+
 export type PrimitiveAs = string | Component
 
 export interface PrimitiveProps {

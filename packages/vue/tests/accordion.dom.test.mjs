@@ -11,7 +11,7 @@ function mount(t, options = {}) {
   const host = document.createElement('div'); document.body.append(host)
   const changes = [], ids = ['a', 'b', 'c']
   const configuration = shallowRef(options)
-  const app = createApp({ render: () => h(AccordionRoot, { items: ids, modelValue: configuration.value.value ?? '',
+  const app = createApp({ render: () => h(AccordionRoot, { items: ids, modelValue: configuration.value.value ?? null,
     disabledItems: configuration.value.disabledItems, disabled: configuration.value.disabled, readonly: configuration.value.readonly,
     'onUpdate:modelValue': value => changes.push(value) }, {
     default: () => ids.map(value => h(AccordionItem, { value, key: value }, { default: () => [

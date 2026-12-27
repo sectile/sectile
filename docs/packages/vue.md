@@ -149,7 +149,7 @@ Set `:editing-formats="{ date: format.date, time: { minute: time }, dateTime: { 
 
 ## Show a TreeSelect selection beside its query
 
-`TreeSelectValue` displays the label for the accepted selection while the TreeSelect is closed and idle. Provide a `selectedLabel` function that accepts all selected IDs. In single-select mode it receives one ID. In multiple-select mode you can join the names or display a count. Returning `null` or an empty string hides the label.
+`TreeSelectValue` displays the label for the accepted selection while the TreeSelect is closed and idle. Provide a `selectedLabel` function that accepts the selected value. In single-select mode it receives one ID. In multiple-select mode it receives all of them, so you can join the names or display a count. It is not called while nothing is chosen. Returning `null` or an empty string hides the label.
 
 ```vue
 <script setup lang="ts">
@@ -298,6 +298,23 @@ Sectile Vue components do not ship a visual theme. Compound parts expose stable 
 ```
 
 Use slot props when rendered content must change with state and data attributes when CSS is sufficient. [Styling](../guides/styling.md) documents the shared selector conventions, while [Motion](../guides/motion.md) covers state- and presence-driven transitions, including reduced-motion handling.
+
+The scoped styles of a component reach the root of a Sectile part, as they reach the root of any component. A control that submits its value renders hidden inputs beside its root, and its root still carries the scope of your styles. When you build a component with several roots of your own, Vue marks none of them. Bind `$attrs` and `templateScope()` from `@sectile/vue/primitive` to the element that takes the `class`:
+
+```vue
+<script setup lang="ts">
+import { templateScope } from '@sectile/vue/primitive'
+
+defineOptions({ inheritAttrs: false })
+</script>
+
+<template>
+  <button v-bind="{ ...$attrs, ...templateScope() }"><slot /></button>
+  <input type="hidden" name="choice" value="oak" />
+</template>
+```
+
+Call it in the template or in a render function, because it reads the component that renders.
 
 ## Keep native browser behavior where it matters
 

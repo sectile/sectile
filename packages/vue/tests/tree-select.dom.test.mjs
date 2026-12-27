@@ -20,8 +20,8 @@ function mount(render) { const host = document.createElement('div'); document.bo
 
 test('TreeSelect hydrates the accepted label without overwriting an adopted search input', async () => {
   let calls = 0
-  const labels = selected => { calls++; return selected[0] === 'a' ? '<Oak>' : 'Birch' }
-  const render = () => h('form', null, [h(Root, { nodes, defaultValue: ['a'], defaultInputValue: 'search', matches: ['a', 'b'],
+  const labels = selected => { calls++; return selected === 'a' ? '<Oak>' : 'Birch' }
+  const render = () => h('form', null, [h(Root, { nodes, defaultValue: 'a', defaultInputValue: 'search', matches: ['a', 'b'],
     defaultExpandedValues: ['root'], selectedLabel: labels, position: false, name: 'tree', label: 'Tree',
   }, () => [h(Value, { id: 'selection' }), h(Input, { asChild: true, 'aria-describedby': 'hint selection' }, () => h('input')),
     h('span', { id: 'hint' }, 'Search trees'), h(Content, null, { default: rows })])])
@@ -71,7 +71,7 @@ test('TreeSelect hydrates the accepted label without overwriting an adopted sear
 
 test('TreeSelect SSR projects initial hierarchy and selected form IDs without running search transport', async () => {
   let searched = 0
-  const html = await renderToString(createSSRApp({ render: () => h(Root, { nodes, defaultValue: ['a'], defaultInputValue: 'delivery', matches: ['a'],
+  const html = await renderToString(createSSRApp({ render: () => h(Root, { nodes, defaultValue: 'a', defaultInputValue: 'delivery', matches: ['a'],
     defaultExpandedValues: ['root'], defaultHighlightedValue: 'a', defaultOpen: true, name: 'delivery', label: 'Deliveries', onSearch() { searched++ } }, { default: parts }) }))
   const template = document.createElement('template'); template.innerHTML = html
   const input = template.content.querySelector('input'), popup = template.content.querySelector('[data-part="content"]'), select = template.content.querySelector('select')
@@ -107,7 +107,7 @@ test('TreeSelect controlled queries only search on acceptance and stale response
   const query = shallowRef(''), response = shallowRef(), searches = [], proposals = [], root = shallowRef()
   let state
   const mounted = mount(() => h(Root, { ref: root, nodes, inputValue: query.value, results: response.value, position: false, defaultOpen: true,
-    defaultValue: ['a'], defaultExpandedValues: ['root'], 'onUpdate:inputValue': next => proposals.push(next), onSearch: request => searches.push(request) }, { default: current => { state = current; return parts() } }))
+    defaultValue: 'a', defaultExpandedValues: ['root'], 'onUpdate:inputValue': next => proposals.push(next), onSearch: request => searches.push(request) }, { default: current => { state = current; return parts() } }))
   try {
     await drain(); const input = mounted.host.querySelector('input'); input.focus(); input.value = 'delivery'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
     assert.deepEqual(proposals, ['delivery']); assert.equal(searches.length, 0); assert.equal(input.value, '')

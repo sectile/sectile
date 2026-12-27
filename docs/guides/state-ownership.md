@@ -75,6 +75,10 @@ For controlled state, reconciliation emits the corresponding `update:*` proposal
 
 This contract covers Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Checkbox Tree, Combobox, Feed, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree Select, and Tree View. The choice controls that accept a value before its item are Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, and Toggle Group. The trees and grids are Checkbox Tree, Grid, Tree Grid, Tree Select, and Tree View. When their new nodes, rows, or cells do not fit together, such as a row whose parent is missing, they keep the last ones that did and report the error once. Pagination has a separate numeric contract: a controlled page past the end gives way to the last page, whether `total`, `itemsPerPage` or the page itself changed, and its owner is told through `update:modelValue`. An uncontrolled page keeps its first item in view when `itemsPerPage` changes.
 
+### The value of a selection
+
+A control that lets a person choose one item has one value, and `null` while nothing is chosen. A control for several items has an array, which is empty while nothing is chosen. `selectionMode` decides between the two in Listbox, Toggle Group, Tree Select, and Tree View, and `type` in an Accordion. Radio Group, Select, and Tabs always have one value. The model, the default value, the event, and the slot have the same form, and the types follow a mode that is written in the template. An empty text also reads as nothing chosen, as in a native select.
+
 ### The highlighted item
 
 The item where the person is has one name in every collection. `v-model:highlighted-value` reads and sets it, and `defaultHighlightedValue` says where the person starts in a control that keeps it itself. `null` stands for no item, and the control can still be reached with Tab. A list that changes proposes nothing for a highlight that the control keeps itself, except in a Combobox and a Feed, which always tell where the person is.

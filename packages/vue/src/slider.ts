@@ -25,6 +25,7 @@ import { normalizeDecimalInput, normalizeRangeInput, percentageOnRange } from '.
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
+import { withSubmission } from './internal/template-scope.js'
 
 export interface SliderRootProps {
   readonly min?: number | string
@@ -173,11 +174,11 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
         style: { '--sectile-slider-percentage': `${percentage}%` },
       }), { default: () => slots['default']?.(state.value) })
       if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return visual
-      return [visual, h('input', mergeProps(getSliderInputAttributes(controller) as Record<string, unknown>, {
+      return withSubmission(visual, h('input', mergeProps(getSliderInputAttributes(controller) as Record<string, unknown>, {
         ref: (element: unknown) => { submission.value = element instanceof HTMLInputElement ? element : undefined },
         ...submissionProps.value,
         style: visuallyHiddenInputStyle,
-      }))]
+      })))
     }
   },
 })

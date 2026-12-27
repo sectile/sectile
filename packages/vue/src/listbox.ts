@@ -33,6 +33,11 @@ import { invalidateItemProjection, sameIDs, type ItemProjection } from './intern
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { focusedElementOf } from './internal/focus.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
+import {
+  selectionIDs, selectionValue, selectionValueProp,
+  type SelectionMode, type SelectionValue, type TypedInstance, type TypedProps,
+} from './internal/selection-value.js'
+import { withSubmission } from './internal/template-scope.js'
 import { useTypeahead } from './internal/typeahead.js'
 import {
   conditionalPresenceProps,
@@ -42,16 +47,18 @@ import {
 } from './presence/conditional-presence.js'
 
 export type { TypeaheadRules } from '@sectile/core/typeahead'
-export type ListboxSelectionMode = 'single' | 'multiple'
-export type ListboxValue = string | readonly string[]
+export type ListboxSelectionMode = SelectionMode
+/** The chosen item or null, and a list for a listbox of several choices. */
+export type ListboxValue<Mode extends ListboxSelectionMode = ListboxSelectionMode> = SelectionValue<Mode>
 
-export interface ListboxRootProps extends HighlightProps {
+export interface ListboxRootProps<Mode extends ListboxSelectionMode = ListboxSelectionMode> extends HighlightProps {
   readonly items: readonly string[]
   /** Rendered window only; omitted means the caller renders the full domain. */
   readonly renderedItems?: readonly string[] | undefined
-  readonly selectionMode?: ListboxSelectionMode
-  readonly modelValue?: ListboxValue
-  readonly defaultValue?: ListboxValue
+  /** Whether one item can be chosen or several. Defaults to `single`. */
+  readonly selectionMode?: Mode
+  readonly modelValue?: ListboxValue<Mode>
+  readonly defaultValue?: ListboxValue<Mode>
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
@@ -71,11 +78,17 @@ export interface ListboxRootProps extends HighlightProps {
 
 export type ListboxTextValueResolver = NonNullable<ListboxRootProps['textValue']>
 
-export interface ListboxRootSlotProps {
-  readonly value: ListboxValue
+export interface ListboxRootSlotProps<Mode extends ListboxSelectionMode = ListboxSelectionMode> {
+  readonly value: ListboxValue<Mode>
   readonly highlightedValue: string | null
   readonly disabled: boolean
   readonly: boolean
+}
+
+type ListboxRootEmits<Mode extends ListboxSelectionMode> = {
+  'update:modelValue': [value: ListboxValue<Mode>]
+  'update:highlightedValue': [value: string | null]
+  activate: [value: string]
 }
 
 export interface ListboxItemProps {
@@ -123,7 +136,7 @@ const listboxPartProps = {
   asChild: { type: Boolean, default: false },
 }
 
-export const ListboxRoot = defineComponent({
+const ListboxRootImplementation = /* @__PURE__ */ defineComponent({
   __sectileFormLabelMode: 'labelledby',
   name: 'SectileListboxRoot',
   inheritAttrs: false,
@@ -131,8 +144,7 @@ export const ListboxRoot = defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true },
     renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     selectionMode: { type: String as PropType<ListboxSelectionMode>, default: DEFAULT_LISTBOX_SELECTION_MODE },
-    modelValue: { type: [String, Array] as PropType<ListboxValue>, default: undefined },
-    defaultValue: { type: [String, Array] as PropType<ListboxValue>, default: undefined },
+    modelValue: selectionValueProp, defaultValue: selectionValueProp,
     ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
@@ -169,8 +181,8 @@ export const ListboxRoot = defineComponent({
       items: () => props.items,
       disabledItems: () => props.disabledItems,
       multiple: () => props.selectionMode === 'multiple',
-      owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.selectionMode),
-      initial: toIDs(props.defaultValue, props.selectionMode),
+      owned: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue),
       configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.clearOnEscape, direction, typeahead],
       highlight: useOwnedHighlight('ListboxRoot', props, (id) => { emit('update:highlightedValue', id) }),
       create: ({ controlled, items, disabledItems, selected, highlight, report }) => createListboxControllerFromItems({
@@ -181,12 +193,12 @@ export const ListboxRoot = defineComponent({
         clearOnEscape: props.clearOnEscape,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
         ...highlight,
-        onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.selectionMode)) },
+        onValueChange: ({ value }) => { emit('update:modelValue', selectionValue(report(value), props.selectionMode)) },
         onHighlightedValueChange: ({ value }) => { emit('update:highlightedValue', value) },
         onActivate: (id) => { emit('activate', id) },
       }),
       sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
-      propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.selectionMode)) },
+      propose: (selected) => { emit('update:modelValue', selectionValue(selected, props.selectionMode)) },
     })
     const roving = useRovingChoice<ListboxEvent<string>>({
       control,
@@ -211,7 +223,7 @@ export const ListboxRoot = defineComponent({
       || (renderedItems.value !== undefined && !renderedItems.value.has(currentHighlighted))
       ? undefined : itemID(currentHighlighted)
     const mutableState = shallowReactive({
-      value: fromIDs(selectedIDs.value, props.selectionMode),
+      value: selectionValue(selectedIDs.value, props.selectionMode),
       highlightedValue: currentHighlighted,
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
@@ -264,7 +276,7 @@ export const ListboxRoot = defineComponent({
       currentHighlighted = nextSnapshot.state.cursor.current
       if (selectionOrderChanged) selectedIDs.value = nextSelectedIDs
       if (selectionOrderChanged || selectionModeChanged) {
-        mutableState.value = fromIDs(nextSelectedIDs, props.selectionMode)
+        mutableState.value = selectionValue(nextSelectedIDs, props.selectionMode)
       }
       mutableState.highlightedValue = currentHighlighted
       for (const id of changedSelection) invalidateItemProjection(itemProjection, id)
@@ -348,19 +360,24 @@ export const ListboxRoot = defineComponent({
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return root
       const options = props.selectionMode === 'single' ? [h('option', { value: '', selected: currentSelectedSet.size === 0 })] : []
       for (const id of control.items.value) options.push(h('option', { value: id, selected: currentSelectedSet.has(id) }, id))
-      return [root, h('select', {
+      return withSubmission(root, h('select', {
         ref: submissionElement,
         ...submissionProps.value,
         multiple: props.selectionMode === 'multiple',
         tabindex: -1,
         'aria-hidden': 'true',
         style: visuallyHiddenInputStyle,
-      }, options)]
+      }, options))
     }
   },
 })
 
-export type ListboxValueChangeHandler = (value: ListboxValue) => void
+type ListboxRootSlots<Mode extends ListboxSelectionMode> = { default: (props: ListboxRootSlotProps<Mode>) => VNodeChild }
+type ListboxRootComponent = new <Mode extends ListboxSelectionMode = 'single'>(props: TypedProps<ListboxRootProps<Mode>, ListboxRootEmits<Mode>>) =>
+  TypedInstance<ListboxRootProps<Mode>, ListboxRootEmits<Mode>, ListboxRootSlots<Mode>>
+export const ListboxRoot: ListboxRootComponent = ListboxRootImplementation as unknown as ListboxRootComponent
+
+export type ListboxValueChangeHandler<Mode extends ListboxSelectionMode = ListboxSelectionMode> = (value: ListboxValue<Mode>) => void
 export type ListboxHighlightedValueChangeHandler = (value: string | null) => void
 export type ListboxActivateHandler = (value: string) => void
 
@@ -456,14 +473,4 @@ function useListboxItemContext(part: string): ListboxItemContext {
   const context = inject<ListboxItemContext>(listboxItemContextKey)
   if (context === undefined) throw new TypeError(`${part} must be used inside ListboxItem.`)
   return context
-}
-
-function toIDs(value: ListboxValue | undefined, mode: ListboxSelectionMode): readonly string[] {
-  if (value === undefined || value === '') return []
-  if (Array.isArray(value)) return mode === 'single' ? value.slice(0, 1) : value
-  return [value as string]
-}
-
-function fromIDs(value: readonly string[], mode: ListboxSelectionMode): ListboxValue {
-  return mode === 'single' ? value[0] ?? '' : value
 }

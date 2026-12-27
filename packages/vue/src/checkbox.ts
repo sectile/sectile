@@ -19,6 +19,7 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { fromDOMChecked, toDOMChecked, type CheckboxValue } from './internal/checked-value.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
+import { withSubmission } from './internal/template-scope.js'
 import {
   hiddenInputSubmissionCapabilities,
   useCompositeFormControl,
@@ -162,14 +163,14 @@ export const CheckboxRoot = defineComponent({
         && props.name === undefined
         && props.form === undefined
         && !props.required) return root
-      return [root, h('input', mergeProps(
+      return withSubmission(root, h('input', mergeProps(
         inputAttributes.value as unknown as Record<string, unknown>,
         submissionProps.value,
         {
           ref: inputElement,
           style: visuallyHiddenInputStyle,
         },
-      ))]
+      )))
     }
   },
 })

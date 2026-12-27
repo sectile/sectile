@@ -1,5 +1,4 @@
-import { computed, defineComponent, h, mergeProps, watch,
-  type DefineSetupFnComponent, type EmitsToProps, type PropType, type PublicProps, type SlotsType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, watch, type DefineSetupFnComponent, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import type { CheckboxValue } from '@sectile/core/checkbox'
 import { tryCreateTree, type TreeNodeInput } from '@sectile/core/tree'
 import type { TreeViewState, TreeViewValues } from '@sectile/core/tree-view'
@@ -13,6 +12,7 @@ import { useHostDirection } from './host-provider.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, expect, keepIDs, useAccepted } from './internal/collection.js'
 import { keepNodes, useCompositeControl } from './internal/composite-control.js'
+import type { TypedInstance, TypedProps } from './internal/selection-value.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
 import { useNamedTypeahead } from './internal/typeahead.js'
 import type { TreeViewRootSlotProps, TreeViewItemSlotProps, TreeViewPartProps, TreeViewGroupProps } from './tree-view.js'
@@ -84,8 +84,8 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
         disabled: props.disabled, readOnly: props.readonly, direction: direction.value,
         ...(typeahead.value === undefined ? {} : { typeahead: typeahead.value }),
       })),
-      values: ownedTreeValues<TreeViewState<string>, Configuration>('CheckboxTreeRoot', props, {
-        emit, current: (state) => state.cursor.current, holds: (rows, id) => rows.isLeaf(id) === true,
+      values: ownedTreeValues<TreeViewState<string>, Configuration, 'multiple'>('CheckboxTreeRoot', props, {
+        emit, mode: () => 'multiple', current: (state) => state.cursor.current, holds: (rows, id) => rows.isLeaf(id) === true,
       }),
       create: createCheckboxTreeController<string>,
       connect: (control, root) => {
@@ -98,7 +98,7 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
 
     const disabled = computed(() => configuration.value.disabled === true || !connected.active.value)
     const access = treeSlotAccess(() => configuration.value.tree)
-    const state = computed<TreeViewRootSlotProps>(() => ({
+    const state = computed<TreeViewRootSlotProps<'multiple'>>(() => ({
       value: accepted.value.selection.selected, expandedValues: accepted.value.expansion.ids,
       highlightedValue: accepted.value.cursor.current, disabled: disabled.value, readonly: props.readonly, ...access,
     }))
@@ -135,9 +135,9 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
   },
 })
 
-type RootProps<ID extends string> = CheckboxTreeRootProps<ID> & PublicProps & EmitsToProps<CheckboxTreeEmits<ID>>
-type RootInstance<ID extends string> = InstanceType<DefineSetupFnComponent<CheckboxTreeRootProps<ID>, CheckboxTreeEmits<ID>, SlotsType<CheckboxTreeSlots<ID>>>> & CheckboxTreeExpose
-export const CheckboxTreeRoot: new <const ID extends string = string>(props: RootProps<ID>) => Omit<RootInstance<ID>, '$props'> & { readonly $props: RootProps<ID> } = CheckboxTreeRootImplementation as unknown as new <const ID extends string = string>(props: RootProps<ID>) => Omit<RootInstance<ID>, '$props'> & { readonly $props: RootProps<ID> }
+type RootComponent = new <const ID extends string = string>(props: TypedProps<CheckboxTreeRootProps<ID>, CheckboxTreeEmits<ID>>) =>
+  TypedInstance<CheckboxTreeRootProps<ID>, CheckboxTreeEmits<ID>, CheckboxTreeSlots<ID>, CheckboxTreeExpose>
+export const CheckboxTreeRoot: RootComponent = CheckboxTreeRootImplementation as unknown as RootComponent
 export const CheckboxTreeGroup = /* @__PURE__ */ createTreeGroup('SectileCheckboxTreeGroup', 'checkbox-tree')
 export const CheckboxTreeItem: DefineSetupFnComponent<CheckboxTreeItemProps, {}, SlotsType<{ default?: (state: CheckboxTreeItemSlotProps) => VNodeChild }>> = /* @__PURE__ */ createTreeItem('SectileCheckboxTreeItem', 'checkbox-tree') as unknown as DefineSetupFnComponent<CheckboxTreeItemProps, {}, SlotsType<{ default?: (state: CheckboxTreeItemSlotProps) => VNodeChild }>>
 export const CheckboxTreeDisclosure: DefineSetupFnComponent<CheckboxTreeDisclosureProps, {}, SlotsType<{ default?: (state: CheckboxTreeItemSlotProps) => VNodeChild }>> = /* @__PURE__ */ createTreeDisclosure('SectileCheckboxTreeDisclosure', 'checkbox-tree') as unknown as DefineSetupFnComponent<CheckboxTreeDisclosureProps, {}, SlotsType<{ default?: (state: CheckboxTreeItemSlotProps) => VNodeChild }>>

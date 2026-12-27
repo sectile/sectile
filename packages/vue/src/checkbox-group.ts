@@ -11,6 +11,7 @@ import { providePartContract } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { provideFormControlOwner } from './form/control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { withSubmission } from './internal/template-scope.js'
 import {
   hiddenValueSubmissionCapabilities,
   useCompositeFormControl,
@@ -138,13 +139,13 @@ export const CheckboxGroupRoot = defineComponent({
       'data-scope': 'checkbox-group', 'data-part': 'root',
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
       if (!participation.participating && props.name === undefined && props.form === undefined) return root
-      return [root, ...state.value.value.map((value, index) => h('input', {
+      return withSubmission(root, ...state.value.value.map((value, index) => h('input', {
         ref: (element: unknown) => {
           submissionElements[index] = element instanceof HTMLInputElement ? element : null
         },
         type: 'hidden', ...submissionProps.value, value,
         style: visuallyHiddenInputStyle,
-      }))]
+      })))
     }
   },
 })

@@ -35,41 +35,42 @@ const columns = (Column, Item) => state => state.columns.map((_, depth) =>
   h(Column, { key: depth, depth }, { default: ({ items }) => probes(Item, items) }))
 const flat = items => items.map(id => ({ id, parentID: null }))
 
-/** Each control under one shape. `several` holds a list, `list` a list of one, the others one value and `empty` for none. */
+const accordion = (props, items) => h(AccordionRoot, { items, ...props }, () => items.map(id =>
+  h(AccordionItem, { key: id, value: id }, () => h(AccordionTrigger, { 'data-probe': id }, () => id))))
+
+/** Each control under one shape. `several` holds a list, the others one value and null for none. */
 const CONTROLS = {
-  'radio group': { empty: '', state: 'aria-checked', render: (props, items) => h(RadioGroupRoot, { items, ...props }, () => probes(RadioGroupItem, items)) },
-  tabs: { empty: '', state: 'aria-selected', always: true, render: (props, items) => h(TabsRoot, { items, activationMode: 'manual', ...props }, () => h(TabsList, null, () => probes(TabsTrigger, items))) },
-  listbox: { empty: '', state: 'aria-selected', rootHoldsFocus: true, render: (props, items) => h(ListboxRoot, { items, ...props }, () => probes(ListboxItem, items)) },
+  'radio group': { state: 'aria-checked',render: (props, items) => h(RadioGroupRoot, { items, ...props }, () => probes(RadioGroupItem, items)) },
+  tabs: { state: 'aria-selected', always: true, render: (props, items) => h(TabsRoot, { items, activationMode: 'manual', ...props }, () => h(TabsList, null, () => probes(TabsTrigger, items))) },
+  listbox: { state: 'aria-selected', rootHoldsFocus: true, render: (props, items) => h(ListboxRoot, { items, ...props }, () => probes(ListboxItem, items)) },
   'listbox of several': { several: true, state: 'aria-selected', rootHoldsFocus: true, render: (props, items) => h(ListboxRoot, { items, selectionMode: 'multiple', ...props }, () => probes(ListboxItem, items)) },
   select: {
-    empty: null, state: 'aria-selected', popup: true,
+    state: 'aria-selected', popup: true,
     render: (props, items) => h(SelectRoot, { items, position: false, unmountOnExit: false, defaultOpen: true, ...props }, () => [
       h(SelectTrigger), h(SelectContent, null, () => h(SelectViewport, null, () => probes(SelectItem, items))),
     ]),
   },
-  'cascade list': { empty: null, state: 'aria-selected', render: (props, items) => h(CascadeListRoot, { nodes: flat(items), ...props }, { default: columns(CascadeListColumn, CascadeListItem) }) },
+  'cascade list': { state: 'aria-selected', render: (props, items) => h(CascadeListRoot, { nodes: flat(items), ...props }, { default: columns(CascadeListColumn, CascadeListItem) }) },
   'cascade select': {
-    empty: null, state: 'aria-selected', popup: true,
+    state: 'aria-selected', popup: true,
     render: (props, items) => h(CascadeSelectRoot, { nodes: flat(items), position: false, unmountOnExit: false, defaultOpen: true, ...props }, {
       default: state => [h(CascadeSelectTrigger), h(CascadeSelectContent, null, () => columns(CascadeSelectColumn, CascadeSelectItem)(state))],
     }),
   },
   // The browser clicks the button of a checkbox for its keys.
   'checkbox group': { several: true, state: 'aria-checked', nativeKeys: true, render: (props, items) => h(CheckboxGroupRoot, { items, ...props }, () => probes(CheckboxGroupItem, items)) },
-  'toggle group': { several: true, state: 'aria-pressed', render: (props, items) => h(ToggleGroupRoot, { items, selectionMode: 'multiple', ...props }, () => probes(ToggleGroupItem, items)) },
-  accordion: {
-    several: true, state: 'aria-expanded',
-    render: (props, items) => h(AccordionRoot, { items, type: 'multiple', ...props }, () => items.map(id =>
-      h(AccordionItem, { key: id, value: id }, () => h(AccordionTrigger, { 'data-probe': id }, () => id)))),
-  },
-  'tree view': { list: true, state: 'aria-selected', render: (props, items) => h(TreeViewRoot, { nodes: flat(items), ...props }, () => probes(TreeViewItem, items)) },
+  'toggle group': { state: 'aria-pressed', render: (props, items) => h(ToggleGroupRoot, { items, ...props }, () => probes(ToggleGroupItem, items)) },
+  'toggle group of several': { several: true, state: 'aria-pressed', render: (props, items) => h(ToggleGroupRoot, { items, selectionMode: 'multiple', ...props }, () => probes(ToggleGroupItem, items)) },
+  accordion: { state: 'aria-expanded', render: accordion },
+  'accordion of several': { several: true, state: 'aria-expanded', render: (props, items) => accordion({ type: 'multiple', ...props }, items) },
+  'tree view': { state: 'aria-selected', render: (props, items) => h(TreeViewRoot, { nodes: flat(items), ...props }, () => probes(TreeViewItem, items)) },
   'tree view of several': { several: true, state: 'aria-selected', render: (props, items) => h(TreeViewRoot, { nodes: flat(items), selectionMode: 'multiple', ...props }, () => probes(TreeViewItem, items)) },
   'checkbox tree': { several: true, state: 'aria-checked', render: (props, items) => h(CheckboxTreeRoot, { nodes: flat(items), ...props }, () => probes(CheckboxTreeItem, items)) },
-  'tree select': { list: true, state: 'aria-selected', popup: true, render: (props, items) => treeSelect(props, items) },
+  'tree select': { state: 'aria-selected', popup: true, render: (props, items) => treeSelect(props, items) },
   'tree select of several': { several: true, state: 'aria-selected', popup: true, render: (props, items) => treeSelect({ selectionMode: 'multiple', ...props }, items) },
-  grid: { empty: null, state: 'aria-selected', render: (props, items) => h(GridRoot, { rows: [items], ...props }, () => h(GridRow, null, () => probes(GridCell, items))) },
+  grid: { state: 'aria-selected', render: (props, items) => h(GridRoot, { rows: [items], ...props }, () => h(GridRow, null, () => probes(GridCell, items))) },
   'tree grid': {
-    empty: null, state: 'aria-selected',
+    state: 'aria-selected',
     render: (props, items) => h(TreeGridRoot, { rows: items.map(id => ({ id: `row ${id}`, parentID: null, cells: [id] })), ...props }, {
       default: ({ rows }) => rows.map(({ id }) => h(TreeGridRow, { key: id, value: id }, () => probes(TreeGridCell, [id.slice(4)]))),
     }),
@@ -81,7 +82,7 @@ function treeSelect(props, items) {
   ])
 }
 const ALL = Object.entries(CONTROLS)
-const held = (control, ...ids) => control.several || control.list ? ids : ids[0] ?? control.empty
+const held = (control, ...ids) => control.several ? ids : ids[0] ?? null
 
 async function mount(render) {
   const host = document.createElement('div'), outside = document.createElement('button'), errors = []
@@ -130,6 +131,14 @@ for (const [name, control] of ALL) {
       assert.deepEqual(view.told, [held(control, ...(control.always ? ['a'] : []))], 'an item that leaves takes its value along')
       assert.deepEqual(view.errors, [])
     } finally { view.dispose() }
+  })
+
+  // A model of a form often starts with an empty text, which names no item.
+  if (!control.several) test(`${name}: null and an empty text both are no choice`, async () => {
+    for (const none of [null, '']) {
+      const view = await owned(control, none, ['a', 'b'])
+      try { assert.deepEqual([view.chosen(), view.told, view.errors], [[], [], []], JSON.stringify(none)) } finally { view.dispose() }
+    }
   })
 
   test(`${name}: a first value that comes before its item is chosen once the item is there`, async () => {
@@ -260,6 +269,26 @@ test('a form gets the chosen value of a disabled item, nothing for an awaited on
     finally { late.dispose() }
   }
 })
+
+for (const [name, prop] of [['listbox', 'selectionMode'], ['toggle group', 'selectionMode'], ['accordion', 'type'], ['tree view', 'selectionMode'], ['tree select', 'selectionMode']]) {
+  test(`${name}: a choice of several that becomes one keeps the first, and its owner hears so`, async () => {
+    const control = CONTROLS[name], mode = shallowRef('multiple'), value = shallowRef(['b', 'c']), told = []
+    const view = await mount(() => control.render({
+      [prop]: mode.value, modelValue: value.value, 'onUpdate:modelValue': next => { told.push(next); value.value = next },
+    }, ['a', 'b', 'c']))
+    try {
+      assert.deepEqual(view.chosen(control.state), ['b', 'c'])
+      mode.value = 'single'
+      await settle()
+      assert.deepEqual([view.chosen(control.state), told, view.errors], [['b'], ['b'], []])
+      mode.value = 'multiple'
+      await settle()
+      view.probe('c').click()
+      await settle()
+      assert.deepEqual([view.chosen(control.state), told.at(-1), view.errors], [['b', 'c'], ['b', 'c'], []])
+    } finally { view.dispose() }
+  })
+}
 
 test('a cascade keeps its open columns when its nodes come again, and shows a branch that can be chosen', async () => {
   const tree = () => [{ id: 'asia', parentID: null }, { id: 'korea', parentID: 'asia' }, { id: 'seoul', parentID: 'korea' }, { id: 'europe', parentID: null }]

@@ -37,6 +37,7 @@ import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useConnectedElements, useItemElement, useKeptFocus, type ElementRegistry } from './internal/element-connection.js'
 import { triggerDisabledAttributes } from './internal/part-contract.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
+import { withSubmission } from './internal/template-scope.js'
 import { useTypeahead } from './internal/typeahead.js'
 import { resolvePresenceElement } from './presence/conditional-presence.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
@@ -383,10 +384,10 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
       }), { default: () => slots.default?.(slot.live) })
       const { required } = flags.value
       if (!participation.participating && props.name === undefined && props.form === undefined && !required) return root
-      return [root, h('select', {
+      return withSubmission(root, h('select', {
         ref: submission, ...submissionProps.value, required, disabled: disabled.value,
         multiple: true, tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
-      }, listed.target.value.ids.map((id) => h('option', { key: id, value: id, selected: true }, id)))]
+      }, listed.target.value.ids.map((id) => h('option', { key: id, value: id, selected: true }, id))))
     }
   },
 })

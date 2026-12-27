@@ -21,6 +21,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
+import { withSubmission } from './internal/template-scope.js'
 import { useValueControl } from './internal/value-control.js'
 
 export interface SwitchRootProps {
@@ -148,14 +149,14 @@ export const SwitchRoot = defineComponent({
         && props.name === undefined
         && props.form === undefined
         && !props.required) return root
-      return [root, h('input', mergeProps(
+      return withSubmission(root, h('input', mergeProps(
         inputAttributes.value as unknown as Record<string, unknown>,
         submissionProps.value,
         {
           ref: inputElement,
           style: visuallyHiddenInputStyle,
         },
-      ))]
+      )))
     }
   },
 })

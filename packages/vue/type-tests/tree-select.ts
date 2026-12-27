@@ -1,7 +1,9 @@
 import { TreeSelectRoot, TreeSelectValue, type TreeSelectValueSlotProps, type TreeSelectSearchRequest, type TreeSelectExpose, type TreeSelectRootSlotProps } from '@sectile/vue/tree-select'
 const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }] as const
-new TreeSelectRoot({ nodes, modelValue: ['leaf'], 'onUpdate:modelValue': values => { const exact: readonly ('root' | 'leaf')[] = values; void exact } })
-new TreeSelectRoot({ nodes, selectedLabel: ids => { const exact: readonly ('root' | 'leaf')[] = ids; return exact.join(', ') } })
+new TreeSelectRoot({ nodes, modelValue: 'leaf', 'onUpdate:modelValue': value => { const exact: 'root' | 'leaf' | null = value; void exact } })
+new TreeSelectRoot({ nodes, selectionMode: 'multiple', modelValue: ['leaf'], 'onUpdate:modelValue': values => { const exact: readonly ('root' | 'leaf')[] = values; void exact } })
+new TreeSelectRoot({ nodes, selectedLabel: id => { const exact: 'root' | 'leaf' = id; return exact } })
+new TreeSelectRoot({ nodes, selectionMode: 'multiple', selectedLabel: ids => { const exact: readonly ('root' | 'leaf')[] = ids; return exact.join(', ') } })
 declare const display: TreeSelectValueSlotProps
 const text: string | null = display.label
 const visible: boolean = display.visible
@@ -11,7 +13,9 @@ const children: readonly ('root' | 'leaf')[] = slot.getChildren('root'); void ch
 // @ts-expect-error Rendering ports retain the source ID domain.
 slot.isBranch('missing')
 // @ts-expect-error Value IDs cannot widen the source node domain.
-new TreeSelectRoot({ nodes, modelValue: ['missing'] })
+new TreeSelectRoot({ nodes, modelValue: 'missing' })
+// @ts-expect-error The same holds for a list of several.
+new TreeSelectRoot({ nodes, selectionMode: 'multiple', modelValue: ['missing'] })
 // @ts-expect-error Initial result IDs cannot widen source node IDs.
 new TreeSelectRoot({ nodes, matches: ['missing'] })
 declare const root: TreeSelectExpose<'root' | 'leaf'>, request: TreeSelectSearchRequest

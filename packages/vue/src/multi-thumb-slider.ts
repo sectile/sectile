@@ -26,6 +26,7 @@ import { normalizeDecimalInput, normalizeRangeInput, percentageOnRange } from '.
 import { keepIDs, sameIDs } from './internal/collection.js'
 import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { withSubmission } from './internal/template-scope.js'
 
 export interface MultiThumbSliderRootProps {
   readonly thumbs: readonly string[]
@@ -178,7 +179,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
         'data-orientation': props.orientation, style,
       }), { default: () => slots['default']?.(state.value) })
       if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return visual
-      return [visual, ...values.map((value, index) => h('input', {
+      return withSubmission(visual, ...values.map((value, index) => h('input', {
         key: index,
         ref: (element: unknown) => {
           if (element instanceof HTMLInputElement) submissions.set(index, element)
@@ -187,7 +188,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
         type: 'hidden',
         ...submissionProps({ element: () => null, capabilities: hiddenValueSubmissionCapabilities, relativeName: [index] }),
         value,
-      }))]
+      })))
     }
   },
 })

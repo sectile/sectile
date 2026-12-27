@@ -214,7 +214,7 @@ test('Transfer keeps the moves its parent took over and drops the ones it did no
 
 test('a named TreeSelect renders its submission inside its own render', async t => {
   const { host, form, warnings } = await mount(t, () => h('form', null, [h(TreeSelectRoot, {
-    nodes: ids.map(id => ({ id, parentID: null })), defaultValue: ['b'], defaultOpen: true, position: false, name: 'tree', label: 'Tree',
+    nodes: ids.map(id => ({ id, parentID: null })), defaultValue: 'b', defaultOpen: true, position: false, name: 'tree', label: 'Tree',
   }, () => [h(TreeSelectInput), h(TreeSelectContent, null, { default: () => ids.map(value => h(TreeSelectItem, { value }, () => value)) })])]))
   host.querySelector('[data-sectile-tree-select-item="c"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
   await settle()
@@ -230,7 +230,7 @@ test('a named TreeSelect renders its submission inside its own render', async t 
 test('a TreeSelect without a submission returns to its default', async t => {
   let state
   const { host, form } = await mount(t, () => h('form', null, [h('div', [h(TreeSelectRoot, {
-    nodes: ids.map(id => ({ id, parentID: null })), defaultValue: ['b'], defaultOpen: true, position: false, label: 'Tree',
+    nodes: ids.map(id => ({ id, parentID: null })), defaultValue: 'b', defaultOpen: true, position: false, label: 'Tree',
   }, { default: current => {
     state = current
     return [h(TreeSelectInput), h(TreeSelectContent, null, { default: () => ids.map(value => h(TreeSelectItem, { value }, () => value)) })]
@@ -238,8 +238,8 @@ test('a TreeSelect without a submission returns to its default', async t => {
   assert.equal(host.querySelector('select'), null)
   host.querySelector('[data-sectile-tree-select-item="c"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
   await settle()
-  assert.deepEqual([...state.value], ['c'])
+  assert.equal(state.value, 'c')
   form.reset()
   await settle()
-  assert.deepEqual([...state.value], ['b'])
+  assert.equal(state.value, 'b')
 })

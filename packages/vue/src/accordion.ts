@@ -24,6 +24,10 @@ import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
 import { projectItemMembership } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
+  selectionIDs, selectionValue, selectionValueProp,
+  type SelectionMode, type SelectionValue, type TypedInstance, type TypedProps,
+} from './internal/selection-value.js'
+import {
   conditionalPresenceProps,
   presenceHidden,
   useConditionalPresence,
@@ -32,14 +36,16 @@ import {
 } from './presence/conditional-presence.js'
 import type { HiddenValue } from '@sectile/dom/presence'
 
-export type AccordionType = 'single' | 'multiple'
-export type AccordionValue = string | readonly string[]
+export type AccordionType = SelectionMode
+/** The open section or null, and a list for an accordion that opens several. */
+export type AccordionValue<Type extends AccordionType = AccordionType> = SelectionValue<Type>
 
-export interface AccordionRootProps {
+export interface AccordionRootProps<Type extends AccordionType = AccordionType> {
   readonly items: readonly string[]
-  readonly type?: AccordionType
-  readonly modelValue?: AccordionValue
-  readonly defaultValue?: AccordionValue
+  /** Whether one section can be open at a time or several. Defaults to `single`. */
+  readonly type?: Type
+  readonly modelValue?: AccordionValue<Type>
+  readonly defaultValue?: AccordionValue<Type>
   readonly collapsible?: boolean
   readonly disabled?: boolean
   readonly?: boolean
@@ -48,11 +54,13 @@ export interface AccordionRootProps {
   readonly asChild?: boolean
 }
 
-export interface AccordionRootSlotProps {
-  readonly value: AccordionValue
+export interface AccordionRootSlotProps<Type extends AccordionType = AccordionType> {
+  readonly value: AccordionValue<Type>
   readonly disabled: boolean
   readonly: boolean
 }
+
+type AccordionRootEmits<Type extends AccordionType> = { 'update:modelValue': [value: AccordionValue<Type>] }
 
 /** A section is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
 export interface AccordionItemProps {
@@ -108,14 +116,13 @@ const accordionContentProps = {
   hiddenUntilFound: { type: Boolean, default: false },
 }
 
-export const AccordionRoot = defineComponent({
+const AccordionRootImplementation = /* @__PURE__ */ defineComponent({
   name: 'SectileAccordionRoot',
   inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
     type: { type: String as PropType<AccordionType>, default: 'single' },
-    modelValue: { type: [String, Array] as PropType<AccordionValue>, default: undefined },
-    defaultValue: { type: [String, Array] as PropType<AccordionValue>, default: undefined },
+    modelValue: selectionValueProp, defaultValue: selectionValueProp,
     collapsible: { type: Boolean, default: true },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
@@ -139,8 +146,8 @@ export const AccordionRoot = defineComponent({
       items: () => props.items,
       disabledItems: () => props.disabledItems,
       multiple: () => props.type === 'multiple',
-      owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.type),
-      initial: toIDs(props.defaultValue, props.type),
+      owned: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue),
       configuration: [disabled, readonly, () => props.collapsible],
       create: ({ controlled, items, disabledItems, selected, highlight, report }) => createAccordionController<string>({
         items, disabledItems,
@@ -148,10 +155,10 @@ export const AccordionRoot = defineComponent({
         disabled: disabled.value, readOnly: readonly.value,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
         ...highlight,
-        onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.type)) },
+        onValueChange: ({ value }) => { emit('update:modelValue', selectionValue(report(value), props.type)) },
       }),
       sync: (controller, value, rest) => controller.syncControlledValues({ ...rest, ...(value === undefined ? {} : { value }) }),
-      propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.type)) },
+      propose: (selected) => { emit('update:modelValue', selectionValue(selected, props.type)) },
     })
     const roving = useRovingChoice<AccordionEvent<string>>({
       control, parts,
@@ -169,7 +176,7 @@ export const AccordionRoot = defineComponent({
       enter: roving.enter, press: roving.press,
     })
     const slotProps = computed<AccordionRootSlotProps>(() => Object.freeze({
-      value: fromIDs(openIDs.value, props.type),
+      value: selectionValue(openIDs.value, props.type),
       disabled: disabled.value,
       readonly: readonly.value,
     }))
@@ -186,7 +193,12 @@ export const AccordionRoot = defineComponent({
   },
 })
 
-export type AccordionValueChangeHandler = (value: AccordionValue) => void
+type AccordionRootSlots<Type extends AccordionType> = { default: (props: AccordionRootSlotProps<Type>) => VNodeChild }
+type AccordionRootComponent = new <Type extends AccordionType = 'single'>(props: TypedProps<AccordionRootProps<Type>, AccordionRootEmits<Type>>) =>
+  TypedInstance<AccordionRootProps<Type>, AccordionRootEmits<Type>, AccordionRootSlots<Type>>
+export const AccordionRoot: AccordionRootComponent = AccordionRootImplementation as unknown as AccordionRootComponent
+
+export type AccordionValueChangeHandler<Type extends AccordionType = AccordionType> = (value: AccordionValue<Type>) => void
 
 export const AccordionItem = defineComponent({
   name: 'SectileAccordionItem',
@@ -333,14 +345,4 @@ function useAccordionItemContext(part: string): AccordionItemContext {
   const context = inject<AccordionItemContext>(accordionItemContextKey)
   if (context === undefined) throw new TypeError(`${part} must be used inside AccordionItem.`)
   return context
-}
-
-function toIDs(value: AccordionValue | undefined, type: AccordionType): readonly string[] {
-  if (value === undefined || value === '') return []
-  if (Array.isArray(value)) return type === 'single' ? value.slice(0, 1) : value
-  return [value as string]
-}
-
-function fromIDs(value: readonly string[], type: AccordionType): AccordionValue {
-  return type === 'single' ? value[0] ?? '' : value
 }

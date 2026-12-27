@@ -111,6 +111,18 @@ Checkbox 그룹도 같은 구조를 사용합니다. 특정 선택지를 반드�
 
 연결된 레이블, 설명, 오류, 필드 상태, 첫 오류 포커스가 필요하면 `FormField`를 사용하세요. `FormField` 없이 이름만 지정한 컨트롤도 `FormData`에는 들어가지만 Form이 필드로 추적하지 않으므로 `dirty`와 `touched` 계산에는 포함되지 않습니다.
 
+## 폼 없이 필드 사용하기
+
+설정 화면처럼 바꾸는 즉시 적용하는 화면에는 폼이 없습니다. `FormField`는 이런 곳에서도 컨트롤에 이름과 설명을 연결하고 `required`, `disabled`, `readonly`를 전달합니다. 검증하는 폼이 없으므로 오류는 생기지 않으며, 슬롯은 아직 건드리지 않은 필드의 상태를 전달합니다.
+
+```vue
+<FormField name="language">
+  <FormLabel>언어</FormLabel>
+  <SelectRoot v-model="language" :items="languages">…</SelectRoot>
+  <FormDescription>메뉴와 알림에 쓰는 언어입니다.</FormDescription>
+</FormField>
+```
+
 ## Form 요소 밖의 컨트롤
 
 `FormRoot`에 `id`를 지정하고 다른 위치에 렌더링한 컨트롤에는 네이티브 `form` 속성을 사용합니다. Vue Teleport는 Form context를 유지하므로 teleported Sectile 및 사용자 정의 컨트롤에도 같은 방법을 적용할 수 있습니다.

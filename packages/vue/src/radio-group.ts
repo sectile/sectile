@@ -19,6 +19,8 @@ import { findRovingItem, useChoiceControl, useRovingChoice } from './internal/ch
 import { captureCollectionSlot, projectActiveItem } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { highlightEmits, highlightProps, useOwnedHighlight, type HighlightProps } from './internal/highlight.js'
+import { selectionIDs, selectionValue } from './internal/selection-value.js'
+import { withSubmission } from './internal/template-scope.js'
 import {
   conditionalPresenceProps,
   useConditionalPresence,
@@ -27,8 +29,9 @@ import {
 
 export interface RadioGroupRootProps extends HighlightProps {
   readonly items: readonly string[]
-  readonly modelValue?: string
-  readonly defaultValue?: string
+  /** The chosen item, or null while there is none. */
+  readonly modelValue?: string | null
+  readonly defaultValue?: string | null
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
@@ -39,7 +42,7 @@ export interface RadioGroupRootProps extends HighlightProps {
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export interface RadioGroupRootSlotProps { readonly value: string; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
+export interface RadioGroupRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
 /** An item is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
 export interface RadioGroupItemProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface RadioGroupItemSlotProps { readonly value: string; readonly checked: boolean; readonly highlighted: boolean; readonly disabled: boolean }
@@ -66,8 +69,8 @@ export const RadioGroupRoot = defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
-    modelValue: { type: String, default: undefined },
-    defaultValue: { type: String, default: '' },
+    modelValue: { type: String as PropType<string | null>, default: undefined },
+    defaultValue: { type: String as PropType<string | null>, default: null },
     ...highlightProps,
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false },
@@ -80,7 +83,7 @@ export const RadioGroupRoot = defineComponent({
     asChild: { type: Boolean, default: false },
   },
   emits: {
-    'update:modelValue': (_value: string): boolean => true,
+    'update:modelValue': (_value: string | null): boolean => true,
     ...highlightEmits,
   },
   slots: Object as SlotsType<{ default: (props: RadioGroupRootSlotProps) => VNodeChild }>,
@@ -111,8 +114,8 @@ export const RadioGroupRoot = defineComponent({
       items: () => props.items,
       disabledItems: () => props.disabledItems,
       multiple: () => false,
-      owned: () => props.modelValue === undefined ? undefined : listOf(props.modelValue),
-      initial: listOf(props.defaultValue),
+      owned: () => props.modelValue === undefined ? undefined : selectionIDs(props.modelValue),
+      initial: selectionIDs(props.defaultValue),
       configuration: [() => flags.value.disabled, () => flags.value.readonly, direction],
       highlight: useOwnedHighlight('RadioGroupRoot', props, (id) => { emit('update:highlightedValue', id) }),
       create: ({ controlled, items, disabledItems, selected, highlight }) => createRadioGroupController<string>({
@@ -121,11 +124,11 @@ export const RadioGroupRoot = defineComponent({
         direction: direction.value,
         ...(controlled ? { value: selected[0] ?? null } : { defaultValue: selected[0] ?? null }),
         ...highlight,
-        onValueChange: (next) => { emit('update:modelValue', next ?? '') },
+        onValueChange: (next) => { emit('update:modelValue', next) },
         onHighlightedValueChange: (next) => { emit('update:highlightedValue', next) },
       }),
       sync: (controller, selected, rest) => controller.syncControlledValues({ ...rest, ...(selected === undefined ? {} : { value: selected[0] ?? null }) }),
-      propose: (selected) => { emit('update:modelValue', selected[0] ?? '') },
+      propose: (selected) => { emit('update:modelValue', selectionValue(selected, 'single')) },
     })
     const roving = useRovingChoice<RadioGroupEvent<string>>({
       control, parts,
@@ -133,7 +136,7 @@ export const RadioGroupRoot = defineComponent({
       enter: (id) => ({ type: 'focus', id }),
       leave: 'leave',
     })
-    const value = computed(() => control.snapshot.value.state.selection.selected[0] ?? '')
+    const value = computed(() => selectionValue(control.snapshot.value.state.selection.selected, 'single'))
     const highlighted = computed(() => control.snapshot.value.state.cursor.current)
     const part = usePartContract('radio-group', 'root')
     provide<RootContext>(rootKey, {
@@ -153,7 +156,7 @@ export const RadioGroupRoot = defineComponent({
         ...roving.listeners,
       }, participation.controlProps.value), { default: () => slots['default']?.(slotProps.live) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return root
-      return [root, ...props.items.map((id, index) => {
+      return withSubmission(root, ...props.items.map((id, index) => {
         const checked = value.value === id
         return h('input', mergeProps(getRadioGroupInputAttributes({
           ...(props.name === undefined ? {} : { name: props.name }),
@@ -169,12 +172,12 @@ export const RadioGroupRoot = defineComponent({
           },
           style: visuallyHiddenInputStyle,
         }))
-      })]
+      }))
     }
   },
 })
 
-export type RadioGroupValueChangeHandler = (value: string) => void
+export type RadioGroupValueChangeHandler = (value: string | null) => void
 export type RadioGroupHighlightedValueChangeHandler = (value: string | null) => void
 
 export const RadioGroupItem = defineComponent({
@@ -239,8 +242,4 @@ function useRoot(part: string): RootContext {
   const root = inject<RootContext>(rootKey)
   if (root === undefined) throw new TypeError(`${part} must be used inside RadioGroupRoot.`)
   return root
-}
-/** The empty text of the prop stands for no choice. */
-function listOf(value: string): readonly string[] {
-  return value === '' ? [] : [value]
 }

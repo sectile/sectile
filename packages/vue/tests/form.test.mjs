@@ -247,7 +247,7 @@ test('TreeSelect and Transfer project field submission identity into initial nat
   const browser = createTestWindow()
   try {
     browser.document.body.innerHTML = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => [
-      h(FormField, { name: 'tree' }, () => [h(FormLabel, {}, () => 'Tree'), h(TreeSelectRoot, { nodes: tree, defaultValue: ['a'], position: false }, () => h(TreeSelectInput))]),
+      h(FormField, { name: 'tree' }, () => [h(FormLabel, {}, () => 'Tree'), h(TreeSelectRoot, { nodes: tree, defaultValue: 'a', position: false }, () => h(TreeSelectInput))]),
       h(FormField, { name: 'transfer' }, () => [h(FormLabel, {}, () => 'Transfer'), h(TransferRoot, { nodes: transfer, sourceID: 'left', targetID: 'right' }, () => h(TransferList, { side: 'target' }))]),
     ]) }))
     assert.deepEqual([...new browser.FormData(browser.document.querySelector('form'))], [['tree', 'a'], ['transfer', 'a']])

@@ -101,7 +101,7 @@ test('Vue radio group follows controlled selection', async () => {
 
 test('Vue toggle group exposes headless pressed buttons and controlled values', async () => {
   const renderer = createTestRenderer()
-  const value = ref(['bold'])
+  const value = ref('bold')
   const app = renderer.createApp({
     render: () => h(ToggleGroupRoot, { items: ['bold', 'italic'], modelValue: value.value, 'onUpdate:modelValue': (next) => { value.value = next } }, {
       default: () => ['bold', 'italic'].map((entry) => h(ToggleGroupItem, { value: entry }, () => entry)),
@@ -113,7 +113,7 @@ test('Vue toggle group exposes headless pressed buttons and controlled values', 
   assert.equal(root.children[0].props['aria-pressed'], 'true')
   root.children[0].props.onClick({ defaultPrevented: false, currentTarget: { closest: () => undefined } })
   await nextTick()
-  assert.deepEqual(value.value, [])
+  assert.equal(value.value, null)
   assert.equal(root.children[0].props['aria-pressed'], 'false')
 })
 

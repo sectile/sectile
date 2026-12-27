@@ -38,6 +38,7 @@ import {
 import { ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { renderDescribedPart, triggerDisabledAttributes } from './internal/part-contract.js'
+import { withSubmission } from './internal/template-scope.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 
 export type {
@@ -211,10 +212,10 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
         'data-scope': 'color-picker', 'data-part': 'root',
       }, participation.controlProps.value), { default: () => slots['default']?.(state.value) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return visual
-      return [visual, h('input', {
+      return withSubmission(visual, h('input', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLInputElement ? element : null },
         type: 'hidden', ...submissionProps.value, value: toHex(held.value.value),
-      })]
+      }))
     }
   },
 })
