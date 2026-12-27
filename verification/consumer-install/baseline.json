@@ -186,13 +186,13 @@
       }
     },
     "vue": {
-      "tarballBytes": 614904,
-      "unpackedBytes": 2902209,
+      "tarballBytes": 614966,
+      "unpackedBytes": 2902363,
       "unpackedFiles": 600,
       "categories": {
         "runtimeJS": {
           "files": 199,
-          "bytes": 962911
+          "bytes": 963005
         },
         "declarations": {
           "files": 199,
@@ -200,7 +200,7 @@
         },
         "sourceMaps": {
           "files": 199,
-          "bytes": 825707
+          "bytes": 825767
         },
         "other": {
           "files": 3,
@@ -209,25 +209,25 @@
       }
     },
     "opus": {
-      "tarballBytes": 966243,
-      "unpackedBytes": 4054369,
+      "tarballBytes": 966437,
+      "unpackedBytes": 4055373,
       "unpackedFiles": 1568,
       "categories": {
         "runtimeJS": {
           "files": 664,
-          "bytes": 1458434
+          "bytes": 1458463
         },
         "declarations": {
           "files": 478,
-          "bytes": 766997
+          "bytes": 767142
         },
         "sourceMaps": {
           "files": 419,
-          "bytes": 1004381
+          "bytes": 1004399
         },
         "other": {
           "files": 7,
-          "bytes": 824557
+          "bytes": 825369
         }
       }
     }
@@ -235,8 +235,8 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 24755098,
-      "installedPayloadBytes": 24550758,
+      "installedBytes": 24755252,
+      "installedPayloadBytes": 24550912,
       "installedFiles": 2333,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -588,8 +588,8 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 24788952,
-      "installedPayloadBytes": 24584612,
+      "installedBytes": 24789106,
+      "installedPayloadBytes": 24584766,
       "installedFiles": 2342,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -882,8 +882,8 @@
   "opusInstalls": [
     {
       "packageManager": "npm",
-      "installedBytes": 63182259,
-      "installedPayloadBytes": 62550402,
+      "installedBytes": 63183417,
+      "installedPayloadBytes": 62551560,
       "installedFiles": 9393,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -968,8 +968,8 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 62725744,
-      "installedPayloadBytes": 62113018,
+      "installedBytes": 62726902,
+      "installedPayloadBytes": 62114176,
       "installedFiles": 9378,
       "dependencyNames": [
         "@babel/helper-string-parser",
