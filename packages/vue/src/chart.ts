@@ -820,6 +820,8 @@ export const ChartRadial = defineComponent({
 export interface ChartAxisProps<ID extends StableID = StableID> {
   readonly id: ID
   readonly scale?: ChartScaleKind
+  /** Categories that are moments: a slot for each one, in order, and none for the time in between. */
+  readonly categories?: 'temporal'
   readonly domain?: ChartAxisDomainInput
   readonly field?: string
   readonly getValue?: ChartAccessor<any, ChartAxisInputValue>
@@ -835,6 +837,7 @@ export interface ChartYAxisProps<ID extends StableID = StableID> extends ChartAx
 const axisProps = {
   id: { type: [String, Number] as PropType<StableID>, required: true },
   scale: { type: String as PropType<ChartScaleKind>, default: 'linear' },
+  categories: { type: String as PropType<'temporal'>, default: undefined },
   domain: { type: [String, Object] as PropType<ChartAxisDomainInput>, default: 'auto' },
   field: { type: String, default: undefined },
   getValue: { type: Function as PropType<ChartAccessor<any, ChartAxisInputValue>>, default: undefined },
@@ -853,7 +856,7 @@ function axisComponent(orientation: 'x' | 'y') {
       provide(chartAxisKey, axis)
       const value = shallowRef(axisDefinition(props, orientation))
       const record = context.declarations.register('axis', () => value.value)
-      watch(() => [props.id, props.scale, props.domain, props.field, props.getValue, props.ticks, props.label, props.unit, props.side] as const, () => {
+      watch(() => [props.id, props.scale, props.categories, props.domain, props.field, props.getValue, props.ticks, props.label, props.unit, props.side] as const, () => {
         axis.value = props.id as StableID
         value.value = axisDefinition(props, orientation); record.touch()
       }, { deep: false, flush: 'post' })
@@ -868,7 +871,7 @@ export const ChartYAxis = axisComponent('y') as unknown as GenericSemanticCompon
 
 function axisDefinition(props: Record<string, unknown>, orientation: 'x' | 'y'): object {
   return defined({
-    id: props['id'], orientation, scale: props['scale'], domain: props['domain'], field: props['field'],
+    id: props['id'], orientation, scale: props['scale'], categories: props['categories'], domain: props['domain'], field: props['field'],
     getValue: props['getValue'], ticks: props['ticks'], label: props['label'], unit: props['unit'], side: props['side'],
   })
 }

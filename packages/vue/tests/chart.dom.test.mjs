@@ -80,6 +80,35 @@ function mockRenderer(projections) {
   }
 }
 
+test('an axis passes on that its categories are moments, and that they no longer are', async () => {
+  const categories = shallowRef('temporal')
+  const host = document.createElement('div')
+  document.body.append(host)
+  let controller = null
+  const app = createApp({
+    render: () => h(ChartRoot, { dom: { renderer: mockRenderer([]) } }, {
+      default: (slot) => {
+        controller = slot.controller
+        return [
+          h(ChartCartesian, null, () => [
+            h(ChartXAxis, { id: 'x', scale: 'categorical', field: 'month', categories: categories.value }),
+            h(ChartYAxis, { id: 'y', field: 'revenue' }),
+            h(ChartLine, { id: 'sales', data: [{ id: 1, month: 0, revenue: 12 }, { id: 2, month: 1_000, revenue: 18 }], xAxis: 'x', yAxis: 'y' }),
+          ]),
+          h(ChartPlot, null, () => h(ChartRenderer)),
+        ]
+      },
+    }),
+  })
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.equal(controller.getDefinition().axes[0].categories, 'temporal')
+  categories.value = undefined
+  await nextTick(); await nextTick()
+  assert.equal(controller.getDefinition().axes[0].categories, undefined)
+  app.unmount(); host.remove()
+})
+
 test('declarative ChartRoot batches layer replacement and inherits axis scope for controls', async () => {
   const data = shallowRef(initial)
   const accessibilityLabel = shallowRef('Revenue chart')
