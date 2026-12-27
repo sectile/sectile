@@ -70,6 +70,18 @@ export function linearSrgbToSrgb(value: LinearSrgbColor, policy: SrgbGamutPolicy
   return ok(Object.freeze({ red: encode(channels.red), green: encode(channels.green), blue: encode(channels.blue), alpha: clamp01(value.alpha) }))
 }
 
+/** The relative luminance of WCAG 2, from 0 for black through 1 for white. It takes the color as opaque. */
+export function srgbRelativeLuminance(value: SrgbColor): number {
+  return 0.2126 * decode(value.red) + 0.7152 * decode(value.green) + 0.0722 * decode(value.blue)
+}
+
+/** The contrast ratio of WCAG 2 between two opaque colors, from 1 through 21, in either order. */
+export function srgbContrastRatio(first: SrgbColor, second: SrgbColor): number {
+  const one = srgbRelativeLuminance(first)
+  const other = srgbRelativeLuminance(second)
+  return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05)
+}
+
 export function srgbToHsv(value: SrgbColor): HsvColor {
   const maximum = Math.max(value.red, value.green, value.blue)
   const delta = maximum - Math.min(value.red, value.green, value.blue)

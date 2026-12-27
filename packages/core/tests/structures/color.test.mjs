@@ -11,6 +11,8 @@ import {
   oklchToSrgb,
   reduceOklchChroma,
   rgba8ToSrgb,
+  srgbContrastRatio,
+  srgbRelativeLuminance,
   srgbToDeviceCmyk,
   srgbToHsl,
   srgbToHsv,
@@ -33,6 +35,49 @@ test('normalized color models preserve RGBA8 across bounded deterministic sample
     const oklch = oklchToSrgb(srgbToOklch(srgb))
     assert.equal(oklch.ok, true)
     assertChannelsNear(srgbToRgba8(oklch.value), value, 1)
+  }
+})
+
+test('contrast ratios agree with the published values of WCAG 2', () => {
+  const color = (hex) => rgba8ToSrgb(parseColorText(hex).value)
+  const near = (first, second, expected) => {
+    const ratio = srgbContrastRatio(color(first), color(second))
+    assert.ok(Math.abs(ratio - expected) < 0.005, `${first} on ${second}: ${ratio}`)
+    assert.equal(srgbContrastRatio(color(second), color(first)), ratio)
+  }
+  assert.equal(srgbRelativeLuminance(color('#000')), 0)
+  assert.ok(Math.abs(srgbRelativeLuminance(color('#fff')) - 1) < 1e-12)
+  near('#000', '#fff', 21)
+  near('#fff', '#fff', 1)
+  // The lightest gray that is text on white, the next one that is not, and the three primaries.
+  near('#767676', '#fff', 4.54)
+  near('#777', '#fff', 4.48)
+  near('#f00', '#fff', 4)
+  near('#0f0', '#fff', 1.37)
+  near('#00f', '#fff', 8.59)
+})
+
+test('contrast stays from 1 through 21 and grows with the distance in luminance', () => {
+  const levels = [0, 51, 102, 153, 204, 255]
+  const colors = levels.flatMap(red => levels.flatMap(green => levels.map(blue => rgba8ToSrgb({ red, green, blue, alpha: 255 }))))
+  const luminance = colors.map(srgbRelativeLuminance)
+  // The definition, written from the text of the standard.
+  const channel = value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  colors.forEach((color, index) => {
+    const expected = 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
+    assert.ok(Math.abs(luminance[index] - expected) < 1e-12)
+  })
+  const order = colors.map((_, index) => index).sort((first, second) => luminance[first] - luminance[second])
+  for (const from of [order[0], order[order.length >> 1], order.at(-1)]) {
+    let last = 0
+    for (const index of [...order].sort((first, second) => Math.abs(luminance[first] - luminance[from]) - Math.abs(luminance[second] - luminance[from]))) {
+      const ratio = srgbContrastRatio(colors[from], colors[index])
+      assert.ok(ratio >= 1 && ratio <= 21 + 1e-9)
+      if (luminance[index] >= luminance[from]) {
+        assert.ok(ratio >= last - 1e-12)
+        last = ratio
+      }
+    }
   }
 })
 
