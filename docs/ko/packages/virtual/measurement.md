@@ -17,7 +17,9 @@ description: 실제 크기를 반영하고, 최신 측정만 받아들이며, �
 
 `generation`은 측정이 어느 배치에서 시작됐는지 구분합니다. 현재 배치와 generation이 일치하는 측정만 상태에 반영합니다.
 
-측정한 크기는 요소를 다시 측정할 때까지 그 ID에 남습니다. ID가 가리키는 값이나 크기 정책이 바뀌어도 마찬가지입니다. `createAxisMeasurementResolver()`는 숨긴 패널 안의 행처럼 크기가 없는 요소를 측정값으로 치지 않으므로, 숨겼다가 다시 보여 준 목록은 크기를 그대로 유지합니다. 소유자가 다른 상태를 넣어도 observer가 이미 알렸지만 배치가 아직 읽지 않은 크기는 버리지 않습니다.
+측정한 크기는 요소를 다시 측정할 때까지 그 ID에 남습니다. ID가 가리키는 값이나 크기 정책이 바뀌어도 마찬가지입니다. `createAxisMeasurementResolver()`는 숨긴 패널 안의 행처럼 크기가 없는 요소를 측정값으로 치지 않으므로, 숨겼다가 다시 보여 준 목록은 크기를 그대로 유지합니다. DOM 연결은 surface가 화면에 없는 동안 viewport도 유지합니다. 그래서 닫힌 대화상자 안의 목록은 읽던 위치를 지키고, 그동안 부른 `scrollTo()`는 목록이 다시 보일 때 적용됩니다. 소유자가 다른 상태를 넣어도 observer가 이미 알렸지만 배치가 아직 읽지 않은 크기는 버리지 않습니다.
+
+크기는 transform을 뺀 배치 크기입니다. 커지면서 열리는 대화상자는 잠깐 행을 작게 보여 주고, `getBoundingClientRect()`는 그 작아진 크기를 알려 줍니다. `measure`를 직접 만드는 애플리케이션은 `createAxisMeasurementResolver()`처럼 `readLayoutSize(element, entry)`로 요소를 읽습니다.
 
 ## anchor와 `scrollDelta`
 

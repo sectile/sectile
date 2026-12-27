@@ -116,6 +116,16 @@ virtualizer.refresh()
 
 `refresh()` is the boundary for unsignaled page-flow movement. It replaces application-owned window-scroll adapters; it is not something to call on every scroll.
 
+## Animate a rearrangement
+
+The surface has the `data-virtual-rearranged` attribute after the application changes the list, as when it sorts items or changes the number of columns, until the reader scrolls. Items that appear and items that a measured size moves are placed without it. A style that slides items uses it, so that only a rearrangement is animated:
+
+```css
+[data-virtual-rearranged] > .row {
+  transition: transform 200ms ease-out;
+}
+```
+
 ## Scroll behavior and cost
 
 Ordinary document scrolling reuses the cached surface frame. It reads the physical viewport and runs the owning Virtual query without reading element rectangles on every scroll. Scroll-event bursts are coalesced into scheduled frame work.
