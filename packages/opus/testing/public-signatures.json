@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "cc805849d404095b7323aa81eedd7f442c4e16623296fc568e68d6e9e6dd404f",
+  "fingerprint": "fff5da989f9d421fb68bdc0779a6b8ad72b94bdf26c044c0b43b0885427cc818",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1487,7 +1487,7 @@
     },
     {
       "path": "dist/exports/theme.d.ts",
-      "sha256": "5d06a13b62d57728e3125759719f45d74dcc0a88636c026593e0643688009d03"
+      "sha256": "4d546898c9d8eba3ab91a1c94fc80b630cfd0095705150db9f24a59726641e83"
     },
     {
       "path": "dist/exports/utils.d.ts",
@@ -1519,7 +1519,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "41bd9499f1144796e49c7159515fce6b98f967fd23df4762dc031a4127ca304c"
+      "sha256": "08c49984a9a8f9fc74f06cece325b41bd87ca4abb57d45ec346285e965898f2d"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",
@@ -1531,7 +1531,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "c515da9da8cab44da61aeb52f712bd9b0dd70e2c9b1bebbe4855d95430ad4b1c"
+      "sha256": "1199015dd304cca4338d947c1daadace7696ebc4fb7e05ba022c47add2c00e76"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",
@@ -1539,11 +1539,19 @@
     },
     {
       "path": "dist/styles/style-roles.d.ts",
-      "sha256": "f4426899cda0015dea8d6e4f4eadfc6fd6e0b4a160930ab59f1d7dcddb670710"
+      "sha256": "f31f506b2a472750c32ac2cd02c803b168de56178dd2670e62ff1689c8991e01"
+    },
+    {
+      "path": "dist/styles/theme-contrast.d.ts",
+      "sha256": "a33f68c5dc66dbebfb8de2b8932e752684c1877a80e912165073401b34dd3f0a"
+    },
+    {
+      "path": "dist/styles/theme-generator.d.ts",
+      "sha256": "bd39c18114cbd0f3e08f6b18fc95165d609234306e83ed0cb9b4676ba24e4f9c"
     },
     {
       "path": "dist/styles/theme.runtime.d.ts",
-      "sha256": "dc6fa771fe5f9bca541ea21d095dc314ee2b7b5c09d08b91cf0ad80a4a11608c"
+      "sha256": "0c77702ac00434d59fbd2ef722376ee19bb4b7700aee01fe62bdd964699fd547"
     },
     {
       "path": "dist/utils/svg-images.d.ts",

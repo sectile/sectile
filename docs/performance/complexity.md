@@ -8,7 +8,7 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 499 | 19 | 87 |
+| core | 501 | 19 | 87 |
 | chart | 106 | 0 | 18 |
 | dom | 700 | 187 | 65 |
 | form | 27 | 0 | 12 |

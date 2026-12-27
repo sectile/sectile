@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "6f2998ac9b18e928cdf7725f5c93ed3556d0a45be892b83af60c3e10f12eb2da",
+    "publicSignatureFingerprint": "f4ec6341f204a135a40cd7ec53092ea704c48239f1c5130b8481f749f9ead273",
     "subpaths": [
       ".",
       "./accordion",
@@ -610,7 +610,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "A toggle group takes selectionMode in place of multiple, a tree grid takes expandedValues, and an owner can hold the highlight of a feed."
+    "classification": "minor",
+    "reason": "The color module gains the relative luminance and the contrast ratio of WCAG 2. No existing declaration changes."
   }
 }

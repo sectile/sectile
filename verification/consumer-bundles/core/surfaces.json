@@ -239,6 +239,8 @@
         "oklchToSrgb",
         "reduceOklchChroma",
         "rgba8ToSrgb",
+        "srgbContrastRatio",
+        "srgbRelativeLuminance",
         "srgbToDeviceCmyk",
         "srgbToHsl",
         "srgbToHsv",

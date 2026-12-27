@@ -1083,6 +1083,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./color:srgbContrastRatio",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "srgbContrastRatio",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./color:srgbRelativeLuminance",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "srgbRelativeLuminance",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./color:srgbToDeviceCmyk",
       "package": "core",
       "subpath": "./color",
