@@ -14,7 +14,7 @@ The stylesheet supports Chrome and Edge 111, Firefox 114, and Safari and iOS 16.
 ## Highlights
 
 - **Ready to use**: styled components on top of Sectile's accessible behavior.
-- **Design tokens**: `--opus-*` properties, `opus-*` classes, and custom themes with `defineTheme`, which derives hover, soft and selected colors from a base color and ships light, dark and system schemes.
+- **Design tokens**: `--opus-*` properties, `opus-*` classes, and custom themes with `defineTheme`, which derives hover, soft and selected colors from a base color and ships light, dark and system schemes. `createTheme` makes a readable theme for both palettes from one brand color.
 - **Icons**: replace the icons Opus draws, by purpose, with `AppProvider`'s `icons`.
 - **Framework integrations**: a Nuxt module, a Vite plugin, and Vue plugins.
 - **Localization**: English by default, with a Korean locale included.

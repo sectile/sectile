@@ -439,6 +439,7 @@ export const utilityNames = [
   'createTabularPredicates',
   'createTabularSource',
   'createTextMatcher',
+  'createTheme',
   'createTimeFieldFormat',
   'createTooltipGroup',
   'createUniformExtentIndex',

@@ -1131,6 +1131,8 @@ async function runPlaywright(url) {
       report.results.push(...await verifyOpusReorder(browser, aliases))
       const { verifyOpusContent } = await import('./browser/opus-content.mjs')
       report.results.push(...await verifyOpusContent(browser, aliases))
+      const { verifyOpusTheme } = await import('./browser/opus-theme.mjs')
+      report.results.push(...await verifyOpusTheme(browser, aliases))
     }
   }
   assert.deepEqual(warnings, [])
