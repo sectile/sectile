@@ -25,6 +25,10 @@ export const catalog: readonly CatalogEntry[] = [
   { slug: 'fullscreen', title: 'Fullscreen', description: '선택한 요소를 브라우저 전체 화면으로 전환합니다.', visualStates: false },
   { slug: 'async-content', title: 'AsyncContent', description: '내용을 비동기로 읽어 보여 주고, 기다리는 동안과 빈 결과, 실패를 같은 자리에서 알립니다.', visualStates: false, parts: ['useDataSource'] },
   { slug: 'badge', title: 'Badge', description: '짧은 분류명이나 상태를 색과 함께 표시합니다.' },
+  { slug: 'avatar', title: 'Avatar', description: '사람이나 작업 공간을 사진 또는 이름의 첫 글자로 표시합니다.', visualStates: false },
+  { slug: 'kbd', title: 'Kbd', description: '단축키를 사용자의 키보드에 적힌 이름으로 표시합니다.', visualStates: false },
+  { slug: 'skeleton', title: 'Skeleton', description: '도착할 내용의 모양으로 자리를 잡아 둡니다.', visualStates: false },
+  { slug: 'breadcrumb', title: 'Breadcrumb', description: '현재 화면까지의 경로를 표시하고 상위 화면으로 이동합니다.', visualStates: false },
   { slug: 'card', title: 'Card', description: '본문과 선택적인 헤더, 푸터를 일정한 여백과 모서리를 가진 표면에 배치합니다.', visualStates: false },
   {
     slug: 'lightbox',

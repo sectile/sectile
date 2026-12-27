@@ -188,7 +188,7 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
             </div>
             <UISelect v-model="sort" :options="sortOptions" label="정렬" />
           </div>
-          <UIDataTable v-if="table.rows.length" :data="table" class="order-table" label="주문 목록">
+          <UIDataTable v-if="table.rows.length" :data="table" class="order-table" label="주문 목록" :framed="false">
             <template #cell="{ columnID, row, value }">
               <UIButton v-if="columnID === 'customer'" :action="detailActions.get(row.id)"
                 size="sm" variant="ghost" :label="`${row.id} 주문 상세`" aria-haspopup="dialog">
@@ -304,9 +304,9 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
 }
 
 .order-heading, .order-detail__top { justify-content: space-between; }
-.order-heading h1 { margin: 0; font-size: clamp(1.6rem, 4cqi, 2.2rem); line-height: 1.2; }
+.order-heading h1 { margin: 0; font-size: var(--opus-font-size-heading); line-height: 1.3; }
 .order-heading p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); }
-.order-period { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.order-period { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 
 .order-summary {
   display: grid;
@@ -318,20 +318,21 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
 .order-summary > div, .order-list {
   min-inline-size: 0;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-md);
-  background: var(--opus-color-surface);
+  border-radius: var(--opus-panel-radius);
+  background: var(--opus-color-raised);
+  box-shadow: var(--opus-shadow-raised);
 }
 
 .order-summary > div { padding: var(--opus-space-md); }
-.order-summary dt { display: flex; gap: var(--opus-space-xs); align-items: center; font-size: var(--opus-font-size-body-sm); }
+.order-summary dt { display: flex; gap: var(--opus-space-xs); align-items: center; font-size: var(--opus-font-size-body); }
 .order-summary dt svg { flex: none; inline-size: 0.9rem; block-size: 0.9rem; color: var(--opus-color-text-muted); }
-.order-summary dd { margin: var(--opus-space-xs) 0 0; font-size: 1.75rem; font-weight: 650; line-height: 1.2; }
-.order-summary dd span { margin-inline-start: var(--opus-space-2xs); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); font-weight: 400; }
+.order-summary dd { margin: var(--opus-space-xs) 0 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.order-summary dd span { margin-inline-start: var(--opus-space-2xs); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); font-weight: 400; }
 
 .order-list { overflow: hidden; }
 .order-list__header { padding: var(--opus-space-md) var(--opus-space-lg) 0; }
-.order-list__header h2 { margin: 0; font-size: var(--opus-font-size-lg); }
-.order-list__header output { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.order-list__header h2 { margin: 0; font-size: var(--opus-font-size-title); }
+.order-list__header output { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 .order-filters { justify-content: space-between; align-items: end; padding: var(--opus-space-sm) var(--opus-space-lg) var(--opus-space-md); }
 .order-query { flex: 1 1 14rem; max-inline-size: 23rem; }
 .order-filters .order-mobile-filter { display: none; }
@@ -346,11 +347,11 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
 .order-detail__section { display: grid; gap: var(--opus-space-sm); }
 .order-detail__section h3 { margin: 0; font-size: var(--opus-font-size-body); }
 .order-note { margin: 0; padding: var(--opus-space-sm); border-radius: var(--opus-radius-sm); background: var(--opus-color-surface-muted); }
-.order-note, .order-history__empty { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
-.order-save-error { margin: 0; color: var(--opus-color-danger-ink); font-size: var(--opus-font-size-body-sm); }
+.order-note, .order-history__empty { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
+.order-save-error { margin: 0; color: var(--opus-color-danger-ink); font-size: var(--opus-font-size-body); }
 .order-history__empty { margin: 0; }
 .order-history { display: grid; gap: var(--opus-space-sm); margin: 0; padding-inline-start: var(--opus-space-lg); }
-.order-history time { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.order-history time { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 
 @container opus-dashboard (inline-size <= 42rem) {
   .order-desk :deep(.opus-dashboard__sidebar) { display: none; }

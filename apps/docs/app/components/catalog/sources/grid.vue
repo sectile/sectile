@@ -65,6 +65,6 @@ const rows = computed(() => [
   display: grid;
   gap: 2px;
   min-inline-size: 0;
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

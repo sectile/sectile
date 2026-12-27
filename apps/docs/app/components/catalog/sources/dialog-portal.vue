@@ -26,7 +26,7 @@ const { usePortal = true } = defineProps<{ usePortal?: boolean }>()
   min-block-size: 18rem;
   padding: var(--opus-space-md);
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface-muted);
 }
 </style>

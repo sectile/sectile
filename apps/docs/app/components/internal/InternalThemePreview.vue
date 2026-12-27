@@ -93,7 +93,7 @@ const waiting = ref(true)
 
   h3 { margin: 0; }
   /* Room for two lines, so that the sample below stays where it is while the color changes. */
-  p { min-block-size: 2lh; margin: 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+  p { min-block-size: 2lh; margin: 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 }
 
 .internal-theme-preview__sample {
@@ -119,7 +119,7 @@ const waiting = ref(true)
   margin: 0;
   padding-block-start: var(--opus-space-lg);
   border-block-start: 1px solid var(--opus-color-divider);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 
   > div {
     display: grid;
@@ -131,7 +131,7 @@ const waiting = ref(true)
   dt { font-weight: var(--opus-font-weight-semibold); }
   dt span { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-caption); font-weight: var(--opus-font-weight-regular); }
   dd { grid-column: 2; margin: 0; color: var(--opus-color-text-muted); }
-  code { font-family: var(--opus-font-mono); font-size: var(--opus-font-size-metadata); }
+  code { font-family: var(--opus-font-mono); font-size: var(--opus-font-size-caption); }
 }
 
 .internal-theme-preview__chip {

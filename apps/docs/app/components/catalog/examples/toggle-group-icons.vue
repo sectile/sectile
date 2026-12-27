@@ -7,7 +7,7 @@ const options = [
   { value: 'center', label: '가운데', icon: AlignCenter },
   { value: 'right', label: '오른쪽', icon: AlignRight },
 ]
-const alignment = ref(['left'])
+const alignment = ref<string | null>('left')
 </script>
 
 <template>

@@ -19,7 +19,7 @@ const selectedColor = ref('#4168be')
 <style scoped>
 .channels-label {
   color: var(--opus-color-text);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-weight: 600;
 }
 </style>

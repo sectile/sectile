@@ -115,13 +115,13 @@ const applyRoleHandlers = defineComponentHandlers('Button', {
 
 .permission-review__summary > div {
   padding: var(--opus-space-sm) var(--opus-space-md);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface-muted);
 }
 
 .permission-review__summary > div:last-child { background: var(--opus-color-accent-soft); }
-.permission-review__summary strong { display: block; font-size: var(--opus-font-size-lg); }
-.permission-review small { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.permission-review__summary strong { display: block; font-size: var(--opus-font-size-title); }
+.permission-review small { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 
 .permission-review__table { inline-size: 100%; border-collapse: collapse; text-align: start; }
 .permission-review__table :is(th, td) {

@@ -44,7 +44,6 @@ const detailOpen = ref(false)
 const drafts = reactive<Partial<Record<string, string>>>({})
 const detailHeading = useTemplateRef<HTMLHeadingElement>('detailHeading')
 const messages = useTemplateRef('messages')
-const replyId = useId()
 const searchId = useId()
 
 const visibleThreads = computed(() => {
@@ -102,7 +101,7 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
         </div>
         <ul v-if="visibleThreads.length" class="inbox-threads">
           <li v-for="thread in visibleThreads" :key="thread.id">
-            <UIButton block layout="navigation" :variant="active?.id === thread.id ? 'soft' : 'ghost'"
+            <UIButton block layout="navigation" variant="ghost"
               :aria-current="active?.id === thread.id ? 'true' : undefined"
               v-bind="threadHandlers.get(thread.id) ?? {}">
               <span class="inbox-thread__summary">
@@ -128,7 +127,7 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
             {{ active.closed ? '다시 열기' : '처리 완료' }}
           </UIButton>
         </header>
-        <UIScrollArea ref="messages" class="inbox-messages" label="문의 대화" fade>
+        <UIScrollArea ref="messages" label="문의 대화" :framed="false" fade>
           <ol class="inbox-transcript" aria-live="polite">
             <li v-for="(message, position) in active.messages" :key="position" :data-reply="message.reply || undefined">
               <div><strong>{{ message.person }}</strong><span>{{ message.time }}</span></div>
@@ -137,9 +136,10 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
           </ol>
         </UIScrollArea>
         <div v-if="!active.closed" class="inbox-composer">
-          <label :for="replyId">답변</label>
-          <UITextField :id="replyId" :key="active.id" :model-value="drafts[active.id] ?? ''" multiline :rows="2" maxlength="500"
-            @update:model-value="drafts[active.id] = $event" />
+          <UIFormField label="답변">
+            <UITextField :key="active.id" :model-value="drafts[active.id] ?? ''" multiline :rows="2" maxlength="500"
+              @update:model-value="drafts[active.id] = $event" />
+          </UIFormField>
           <UIButton size="sm" :disabled="!drafts[active.id]?.trim()" @click="addReply(active)">답변 등록</UIButton>
         </div>
         <p v-else class="inbox-closed" role="status">처리 완료된 문의입니다.</p>
@@ -159,30 +159,28 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
 
 .inbox-header, .inbox-detail__header { padding: var(--opus-space-sm) var(--opus-space-lg); border-block-end: 1px solid var(--opus-color-divider); }
 .inbox-header h1, .inbox-detail h2 { margin: 0; }
-.inbox-header h1 { font-size: var(--opus-font-size-lg); }
+.inbox-header h1 { font-size: var(--opus-font-size-title); }
 .inbox-detail h2 { font-size: var(--opus-font-size-body); overflow-wrap: anywhere; }
 .inbox-layout { display: grid; grid-template-columns: minmax(14rem, 31%) minmax(0, 1fr); }
-.inbox-list { overflow: auto; min-inline-size: 0; border-inline-end: 1px solid var(--opus-color-divider); background: var(--opus-color-surface-muted); }
+.inbox-list { overflow: auto; min-inline-size: 0; border-inline-end: 1px solid var(--opus-color-divider); background: var(--opus-color-canvas); }
 .inbox-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--opus-space-xs); padding: var(--opus-space-sm); }
-.inbox-threads { list-style: none; margin: 0; padding: 0 var(--opus-space-sm) var(--opus-space-sm); }
+.inbox-threads { display: grid; gap: var(--opus-space-2xs); list-style: none; margin: 0; padding: 0 var(--opus-space-sm) var(--opus-space-sm); }
 .inbox-thread__summary { display: grid; flex: 1 1 auto; gap: var(--opus-space-2xs); min-inline-size: 0; overflow-wrap: anywhere; }
-.inbox-thread__meta, .inbox-detail__title > span, .inbox-empty, .inbox-closed { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
+.inbox-thread__meta, .inbox-detail__title > span, .inbox-empty, .inbox-closed { font-size: var(--opus-font-size-body); color: var(--opus-color-text-muted); }
 .inbox-thread__meta span, .inbox-case-id { margin-inline-start: var(--opus-space-xs); }
 .inbox-thread__summary small { color: var(--opus-color-accent-ink); }
 .inbox-detail { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; min-block-size: 0; }
 .inbox-detail__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-sm); }
 .inbox-detail__title { flex: 1 1 auto; min-inline-size: 0; }
 .inbox-detail__header .inbox-back { display: none; }
-.inbox-messages { --opus-scroll-area-max-height: none; }
 .inbox-transcript { display: grid; gap: var(--opus-space-md); margin: 0; padding: var(--opus-space-lg); list-style: none; }
 .inbox-transcript li { inline-size: fit-content; max-inline-size: min(100%, 48ch); }
 .inbox-transcript li[data-reply] { justify-self: end; }
-.inbox-transcript li div { display: flex; align-items: baseline; gap: var(--opus-space-sm); font-size: var(--opus-font-size-body-sm); }
+.inbox-transcript li div { display: flex; align-items: baseline; gap: var(--opus-space-sm); font-size: var(--opus-font-size-body); }
 .inbox-transcript li div span { color: var(--opus-color-text-muted); }
 .inbox-transcript p { margin: var(--opus-space-xs) 0 0; padding: var(--opus-space-sm); border-radius: var(--opus-radius-md); background: var(--opus-color-surface-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .inbox-transcript li[data-reply] p { background: var(--opus-color-accent-soft); }
 .inbox-composer { display: grid; gap: var(--opus-space-xs); padding: var(--opus-space-sm) var(--opus-space-lg); border-block-start: 1px solid var(--opus-color-divider); }
-.inbox-composer label { font-size: var(--opus-font-size-body-sm); font-weight: 600; }
 .inbox-composer > :last-child { justify-self: end; }
 .inbox-empty, .inbox-closed { margin: 0; padding: var(--opus-space-sm) var(--opus-space-lg); }
 

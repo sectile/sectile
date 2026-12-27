@@ -74,6 +74,6 @@ const bunnyExcerpt = {
 .lightbox-video-example p {
   margin: 0 0 var(--opus-space-md);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

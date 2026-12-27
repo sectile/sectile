@@ -21,7 +21,7 @@ defineProps<{ slug: string }>()
         label="배송 지역" placeholder="도시 선택" model-value="서울" clearable :position="false" open size="sm" />
     </div>
     <div v-else-if="slug === 'tree-select'">
-      <UITreeSelect :nodes="teams" :model-value="['ui']" :default-expanded-values="['design']"
+      <UITreeSelect :nodes="teams" model-value="ui" :default-expanded-values="['design']"
         label="팀 검색" placeholder="팀을 검색하거나 선택하세요" clearable :position="false" open size="sm" />
     </div>
   </GuidePreviewExamples>

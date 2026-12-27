@@ -114,13 +114,13 @@ onBeforeUnmount(() => disconnect?.())
 .feed-demo__entry p {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .feed-demo__meta {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .feed-demo__time {

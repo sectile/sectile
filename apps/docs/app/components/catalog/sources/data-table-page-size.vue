@@ -87,6 +87,6 @@ watch(() => table.pagination.value, current => {
 
 .page-size__label {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

@@ -31,7 +31,7 @@ function parseColor(value: string, lookup: (variable: string) => string | undefi
   if (channels) return [...channels.map(channel => Number.parseInt(channel, 16)), 1] as unknown as Rgba
   const functional = /^rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)$/.exec(value)
   if (functional) return [Number(functional[1]), Number(functional[2]), Number(functional[3]), Number(functional[4]) / 100]
-  const mixed = /^color-mix\(in srgb, (var\(--[\w-]+\)) (\d+)%, (var\(--[\w-]+\)|transparent)\)$/.exec(value)
+  const mixed = /^color-mix\(in srgb, (var\(--[\w-]+\)) (\d+)%, (var\(--[\w-]+\)|#[\da-f]{6}|transparent)\)$/i.exec(value)
   if (!mixed) return undefined
   const first = parseColor(mixed[1]!, lookup)
   const second = parseColor(mixed[3]!, lookup)

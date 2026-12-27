@@ -18,7 +18,7 @@ function resend() {
 
 <style scoped>
 .email-countdown {
-  font-size: var(--opus-font-size-xs);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 </style>

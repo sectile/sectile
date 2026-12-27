@@ -71,5 +71,5 @@ function sectionLink() {
 }
 .team-dashboard__sections section + section { margin-block-start: var(--opus-space-xl); }
 .team-dashboard__sections h4 { margin: 0 0 var(--opus-space-sm); }
-.team-dashboard__copy-status { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.team-dashboard__copy-status { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 </style>

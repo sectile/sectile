@@ -52,6 +52,10 @@ const settings = [
     description: '`layout="horizontal"`은 라벨과 입력을 공통 열에 배치합니다. 폼 너비를 줄이면 라벨이 입력 위로 이동합니다.',
     framed: true,
   }),
+  detail('FormFieldRowExample', {
+    id: 'form-field-row', title: '설정 한 줄에 이름과 컨트롤 배치하기',
+    description: '바꾸면 바로 적용되는 설정에는 `layout="row"`인 FormField를 Form 없이 씁니다. 이름과 설명은 앞에, 컨트롤은 뒤에 놓이고 좁아지면 컨트롤이 아래로 내려갑니다.',
+  }),
   detail('RequiredFieldExample', {
     id: 'required-field', title: '필수 필드',
     description: 'required 필드를 비워 두고 제출하면 해당 필드에 오류를 표시합니다.', framed: true,

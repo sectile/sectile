@@ -147,6 +147,8 @@ onMounted(() => watch(() => route.query.code, id => {
   max-inline-size: min(100%, var(--internal-preview-inline-size, 100%));
   margin-inline: auto;
   padding: calc(var(--opus-space-md) + var(--opus-space-sm)) var(--opus-space-md);
+  /* An example shows a part of an app, whose text has the size of the theme and not that of this document. */
+  font-size: var(--opus-font-size-body);
 }
 
 :where(.internal-example__preview--wide) > :deep(:not(button, .opus-button)) {
@@ -194,7 +196,7 @@ onMounted(() => watch(() => route.query.code, id => {
 
 .internal-example__footer {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
@@ -216,7 +218,7 @@ onMounted(() => watch(() => route.query.code, id => {
 .internal-example__footer:has(> :deep(output))::before {
   content: "결과";
   color: var(--opus-color-accent-ink);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-weight: 650;
 }
 

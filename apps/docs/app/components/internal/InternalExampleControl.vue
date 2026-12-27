@@ -25,7 +25,7 @@ const labelID = useId()
 .internal-example-control > span {
   flex: none;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-weight: 600;
 }
 

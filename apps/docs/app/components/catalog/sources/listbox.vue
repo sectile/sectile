@@ -7,7 +7,7 @@ export const environments = [
 </script>
 
 <script setup lang="ts">
-const selected = defineModel<string>({ default: 'production' })
+const selected = defineModel<string | null>({ default: 'production' })
 </script>
 
 <template>

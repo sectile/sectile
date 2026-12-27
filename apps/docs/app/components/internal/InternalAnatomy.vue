@@ -168,7 +168,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
   z-index: 1;
   box-sizing: border-box;
   border: 2px dashed var(--opus-color-accent-line);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -189,7 +189,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
   width: max-content;
   box-sizing: border-box;
   padding: var(--opus-space-2xs) var(--opus-space-sm);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-accent);
   color: var(--opus-color-on-accent);
   font-size: var(--opus-font-size-caption);

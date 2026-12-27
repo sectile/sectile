@@ -100,7 +100,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: var(--opus-space-xs) var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .design-controls__metrics code {

@@ -67,7 +67,7 @@ const items = Array.from({ length: itemCount }, (_, index) => ({
 
 .example-label__detail {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 </style>
 

@@ -6,7 +6,7 @@ const events = [
   { value: 'shared', label: '검토 요청 전송', time: '09:52', user: '이준호' },
   { value: 'published', label: '문서 게시', time: '10:20', user: '김서연' },
 ]
-const selected = ref('shared')
+const selected = ref<string | null>('shared')
 </script>
 
 <template>

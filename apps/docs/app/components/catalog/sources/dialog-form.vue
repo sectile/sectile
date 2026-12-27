@@ -62,7 +62,7 @@ const { bindings: form } = defineFormHandlers({
   inline-size: min(100%, 32rem);
   min-inline-size: 0;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface);
   color: var(--opus-color-text);
 }

@@ -38,7 +38,7 @@ const atEnd = ref(false)
   gap: var(--opus-space-sm);
   min-block-size: var(--opus-control-height-md);
   border-block-start: 1px solid var(--opus-color-divider);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .design-motion__row:last-child {

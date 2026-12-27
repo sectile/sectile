@@ -10,25 +10,12 @@ html[data-internal-theme="light"] { color-scheme: light; }
 html[data-internal-theme="dark"] { color-scheme: dark; }
 
 .internal-theme {
-  --internal-shell-surface: light-dark(
-    color-mix(in srgb, var(--opus-color-surface-muted) 94%, var(--opus-color-text)),
-    color-mix(in srgb, var(--opus-color-surface) 74%, black)
-  );
-  --internal-navigation-surface: light-dark(
-    var(--opus-color-surface-muted),
-    color-mix(in srgb, var(--opus-color-surface) 86%, black)
-  );
-  --internal-document-surface: light-dark(white, var(--opus-color-surface));
-  --internal-code-surface: light-dark(
-    color-mix(in srgb, var(--internal-document-surface) 70%, var(--opus-color-surface-muted)),
-    color-mix(in srgb, var(--internal-document-surface) 95%, var(--opus-color-text))
-  );
-  --internal-code-header-surface: var(--internal-navigation-surface);
+  --internal-shell-surface: var(--opus-color-canvas);
+  --internal-document-surface: var(--opus-color-surface);
+  --internal-demo-surface: var(--opus-color-canvas);
+  --internal-code-surface: var(--opus-color-raised);
+  --internal-code-header-surface: var(--opus-color-canvas);
   --internal-code-gutter-surface: color-mix(in srgb, var(--internal-code-header-surface) 94%, var(--opus-color-text));
-  --internal-demo-surface: light-dark(
-    color-mix(in srgb, var(--opus-color-surface-muted) 97%, var(--opus-color-text)),
-    var(--opus-color-surface-muted)
-  );
 }
 
 .internal-reference-frame {
@@ -44,18 +31,6 @@ html[data-internal-theme="dark"] { color-scheme: dark; }
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-:where(.internal-document__content, [data-scope="tooltip"][data-part="content"]) kbd:not(:where([data-part="item"] > kbd)) {
-  display: inline-block;
-  padding-inline: 0.35em;
-  border: var(--opus-frame-border-width) solid var(--opus-color-border);
-  border-radius: var(--opus-radius-xs);
-  background: var(--opus-color-surface-muted);
-  font-family: var(--opus-font-mono);
-  font-size: 0.875em;
-  line-height: 1.4;
-  white-space: nowrap;
 }
 
 .shiki span { color: var(--shiki-light, inherit); }

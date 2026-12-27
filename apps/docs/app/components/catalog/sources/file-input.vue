@@ -1,5 +1,5 @@
 <script lang="ts">
-export const variants = ['compact', 'card'] as const
+export const variants = ['field', 'card'] as const
 export const sampleFile = new File(['예제 검토 내용'], '검토 메모.txt', { type: 'text/plain' })
 </script>
 
@@ -8,7 +8,7 @@ import { computed } from 'vue'
 
 const files = defineModel<readonly File[]>('files', { default: () => [sampleFile] })
 
-const { variant = 'compact', clearable = true } = defineProps<{ variant?: string | null; clearable?: boolean }>()
+const { variant = 'field', clearable = true } = defineProps<{ variant?: string | null; clearable?: boolean }>()
 
 const attributes = computed(() => ({
   label: '첨부 파일',

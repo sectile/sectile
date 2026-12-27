@@ -83,7 +83,7 @@ const showItemHandlers = defineComponentHandlers('Button', {
 
 .product__code {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 </style>

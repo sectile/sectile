@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import Example, { nodes } from './sources/overflow-text.vue'
 
-const selection = ref<readonly string[]>(['orders'])
+const selection = ref<string | null>('orders')
 
-const selectedFile = computed(() => nodes.find(node => node.id === selection.value[0])?.label)
+const selectedFile = computed(() => nodes.find(node => node.id === selection.value)?.label)
 </script>
 
 <template>

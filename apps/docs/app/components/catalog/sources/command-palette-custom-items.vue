@@ -38,7 +38,7 @@ const groups: readonly CommandPaletteGroup<DocumentItem>[] = [{
           <small>{{ item.description }}</small>
         </div>
         <code>{{ item.id }}</code>
-        <kbd v-show="highlighted" aria-hidden="true">↵</kbd>
+        <UIKbd v-show="highlighted" shortcut="Enter" aria-hidden="true" />
       </div>
     </template>
   </UICommandPalette>
@@ -56,13 +56,8 @@ const groups: readonly CommandPaletteGroup<DocumentItem>[] = [{
 .document-palette__title { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
 .document-palette__title small { color: var(--opus-color-text-muted); }
 
-.document-palette__item :is(code, kbd) {
-  padding: var(--opus-space-2xs) var(--opus-space-xs);
-  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-xs);
-  background: var(--opus-color-surface);
+.document-palette__item code {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
-  text-align: center;
+  font-size: var(--opus-font-size-caption);
 }
 </style>

@@ -129,5 +129,5 @@ const ReportResult = defineComponent(
 <style scoped>
 .event-scroll { block-size: 19rem; }
 .event-end { block-size: 1px; }
-.event-gap { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.event-gap { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 </style>

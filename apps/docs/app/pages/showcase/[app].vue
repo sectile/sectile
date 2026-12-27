@@ -42,7 +42,7 @@ useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description 
   padding: var(--opus-space-xs) var(--opus-space-lg);
   border-block-end: 1px solid var(--opus-color-divider);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 </style>

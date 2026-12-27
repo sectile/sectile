@@ -114,7 +114,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
 
 <style scoped>
 .project-heading {
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-weight: 650;
 }
 
@@ -122,7 +122,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
 .project-detail-empty {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .project-collection {

@@ -71,7 +71,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
   gap: var(--opus-space-xs);
   padding: 0 var(--opus-space-xs);
   margin-block-end: var(--opus-space-sm);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .reorder-board__count {
@@ -90,7 +90,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
 .reorder-board__hint {
   margin: var(--opus-space-xs) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   text-align: center;
 }
 </style>

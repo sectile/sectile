@@ -4,7 +4,7 @@ import { ref } from 'vue'
 
 const options = ['최근 수정', '이름', '생성일'].map(value => ({ value, label: value }))
 
-const selected = ref('최근 수정')
+const selected = ref<string | null>('최근 수정')
 </script>
 
 <template>

@@ -204,7 +204,7 @@ const { bindings: textForm } = defineFormHandlers({
 
     <template v-else>
       <UIFormField name="attachment" label="첨부 파일">
-        <UIFileInput :size="fieldSize" variant="compact" :default-value="[sampleFile]" />
+        <UIFileInput :size="fieldSize" variant="field" :default-value="[sampleFile]" />
       </UIFormField>
       <UIFormField name="package" label="첨부 파일 묶음" description="여러 파일을 선택하거나 끌어다 놓으세요.">
         <UIFileInput :size="fieldSize" variant="card" multiple />

@@ -40,7 +40,7 @@ const part = defineModel<string>({ required: true })
   grid-template-columns: minmax(5.5rem, 28%) minmax(0, 1fr);
   min-block-size: 14rem;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface);
 }
 
@@ -56,7 +56,7 @@ const part = defineModel<string>({ required: true })
   display: grid;
   gap: var(--opus-space-2xs);
   padding: 0.375rem;
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface-muted);
 }
 

@@ -46,7 +46,7 @@ function lookup(trigger: IntervalActionTrigger) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--opus-space-xs) var(--opus-space-md);
-  font-size: var(--opus-font-size-xs);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 </style>

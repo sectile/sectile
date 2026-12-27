@@ -100,7 +100,7 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
   flex: none;
   align-items: center;
   padding-inline: var(--opus-space-sm) var(--opus-space-md);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .internal-reference-type__preview {

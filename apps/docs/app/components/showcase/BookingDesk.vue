@@ -32,9 +32,6 @@ const room = ref<string | null>(rooms[0]!.value)
 const time = ref<string | null>(null)
 const error = ref('')
 const formId = useId()
-const titleId = useId()
-const roomId = useId()
-const timeId = useId()
 const titleInput = useTemplateRef<TextFieldExpose>('titleInput')
 
 const dateKey = computed(() => {
@@ -92,19 +89,16 @@ const { bindings: form } = defineFormHandlers({
       <UIDialog :controller="dialog" v-bind="dialogHandlers" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.element">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
-          <UIForm v-bind="form" :id="formId" class="booking-form">
-            <div class="booking-field">
-              <label :for="titleId">촬영명</label>
-              <UITextField :id="titleId" ref="titleInput" v-model="title" maxlength="45" />
-            </div>
-            <div class="booking-field">
-              <label :for="roomId">촬영실</label>
-              <UISelect :id="roomId" v-model="room" :options="rooms" />
-            </div>
-            <div class="booking-field">
-              <label :for="timeId">시작 시간</label>
-              <UISelect :id="timeId" :model-value="time" :options="timeOptions" placeholder="시간 선택" v-bind="timeHandlers" />
-            </div>
+          <UIForm v-bind="form" :id="formId">
+            <UIFormField name="title" label="촬영명">
+              <UITextField ref="titleInput" v-model="title" maxlength="45" />
+            </UIFormField>
+            <UIFormField name="room" label="촬영실">
+              <UISelect v-model="room" :options="rooms" />
+            </UIFormField>
+            <UIFormField name="time" label="시작 시간">
+              <UISelect :model-value="time" :options="timeOptions" placeholder="시간 선택" v-bind="timeHandlers" />
+            </UIFormField>
             <p v-if="error" role="alert" class="booking-error">{{ error }}</p>
           </UIForm>
         </template>
@@ -162,23 +156,21 @@ const { bindings: form } = defineFormHandlers({
 }
 
 .booking-header h1, .booking-agenda h2 { margin: 0; }
-.booking-header h1 { font-size: var(--opus-font-size-lg); }
+.booking-header h1 { font-size: var(--opus-font-size-title); }
 .booking-agenda h2 { font-size: var(--opus-font-size-body); }
-.booking-body { display: grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 1fr); overflow: auto; }
+.booking-body { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: auto; }
 .booking-calendar, .booking-agenda { min-inline-size: 0; padding: var(--opus-space-lg); }
-.booking-calendar { display: grid; align-content: start; justify-items: center; background: var(--opus-color-surface-muted); }
-.booking-agenda__heading span, .booking-list span, .booking-empty { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
+.booking-calendar { display: grid; align-content: start; justify-items: center; border-inline-end: 1px solid var(--opus-color-divider); background: var(--opus-color-canvas); }
+.booking-agenda__heading span, .booking-list span, .booking-empty { font-size: var(--opus-font-size-body); color: var(--opus-color-text-muted); }
 .booking-list { list-style: none; margin: var(--opus-space-md) 0 0; padding: 0; }
 .booking-list li { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--opus-space-md); padding-block: var(--opus-space-md); border-block-start: 1px solid var(--opus-color-divider); }
 .booking-list time { font-variant-numeric: tabular-nums; color: var(--opus-color-accent-ink); }
 .booking-list strong, .booking-list span { display: block; overflow-wrap: anywhere; }
-.booking-form, .booking-field { display: grid; gap: var(--opus-space-md); }
-.booking-field { gap: var(--opus-space-xs); }
-.booking-field label { font-size: var(--opus-font-size-body-sm); font-weight: 600; }
 .booking-error { margin: 0; color: var(--opus-color-danger-ink); }
 
 @container booking (inline-size <= 41rem) {
   .booking-body { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .booking-calendar, .booking-agenda { padding: var(--opus-space-md); }
+  .booking-calendar { border-inline-end: 0; }
 }
 </style>

@@ -6,6 +6,10 @@ import RadioGroupDescriptionExampleSource from '~/components/examples/RadioGroup
 import RadioGroupExample from '~/components/examples/RadioGroupExample.vue'
 import RadioGroupDisabledExample from '~/components/examples/RadioGroupDisabledExample.vue'
 import radioGroupDisabledExampleSource from '~/components/examples/RadioGroupDisabledExample.vue?example-code&raw'
+import RadioGroupSegmentedExample from '~/components/examples/RadioGroupSegmentedExample.vue'
+import segmentedSource from '~/components/examples/RadioGroupSegmentedExample.vue?example-code&raw'
+import RadioGroupCardExample from '~/components/examples/RadioGroupCardExample.vue'
+import cardSource from '~/components/examples/RadioGroupCardExample.vue?example-code&raw'
 import RadioGroupFormExample from '~/components/form/RadioGroupFormExample.vue'
 import formSource from '~/components/form/RadioGroupFormExampleDemo.vue?example-code&raw'
 
@@ -40,6 +44,16 @@ definePageMeta({
         :source="iconSource"
       >
         <RadioGroupIconExample />
+      </InternalExample>
+      <InternalExample id="radio-segmented" title="한 줄로 이어 붙이기"
+        description='선택지가 두세 개이고 이름이 짧으면 `variant="segmented"`로 이어 붙입니다. 높이는 같은 크기의 버튼과 같습니다.'
+        :source="segmentedSource">
+        <RadioGroupSegmentedExample />
+      </InternalExample>
+      <InternalExample id="radio-card" title="선택지를 카드로 표시하기"
+        description='`variant="card"`는 선택지마다 테두리를 그리고 카드 전체를 눌러 고르게 합니다. 고른 카드는 강조색 테두리로 표시합니다.'
+        :source="cardSource">
+        <RadioGroupCardExample />
       </InternalExample>
       <RadioGroupFormExample
         id="radio-form"

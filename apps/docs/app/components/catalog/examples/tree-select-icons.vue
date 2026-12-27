@@ -6,7 +6,7 @@ const nodes = [
   { id: 'design', parentID: null, label: '디자인', icon: Folder },
   { id: 'brand', parentID: 'design', label: '브랜드', icon: Palette },
 ]
-const team = ref<readonly string[]>([])
+const team = ref<string | null>(null)
 </script>
 
 <template>

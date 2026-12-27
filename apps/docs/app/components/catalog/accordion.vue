@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const openSection = ref<string | readonly string[]>('general')
+const openSection = ref<string | null>('general')
 const items = [
   { value: 'general', label: '기본 설정' },
   { value: 'display', label: '표시 설정' },

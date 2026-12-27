@@ -8,7 +8,7 @@ const props = defineProps<{
 }>()
 
 const groupOptions = [{ value: 'all', label: '전체' }, ...referenceGroups.map(({ id, label }) => ({ value: id, label })), { value: 'other', label: '기타' }]
-const group = ref('all')
+const group = ref<string | null>('all')
 const query = ref('')
 
 const total = tokenInfos.length
@@ -19,10 +19,6 @@ const entries = computed(() => {
       && (!needle || info.variable.includes(needle) || info.path?.toLowerCase().includes(needle)))
     .map(info => ({ ...info, light: props.light[info.variable], dark: props.dark[info.variable] }))
 })
-
-function onGroup(values: readonly string[]) {
-  group.value = values[0] ?? 'all'
-}
 </script>
 
 <template>
@@ -32,8 +28,7 @@ function onGroup(values: readonly string[]) {
         <label for="token-search">토큰 검색</label>
         <UITextField id="token-search" v-model="query" size="sm" placeholder="accent, radius, --opus-space" />
       </div>
-      <UIToggleGroup label="토큰 종류" size="sm" :options="groupOptions" :model-value="[group]"
-        :deselectable="false" @update:model-value="onGroup" />
+      <UIRadioGroup v-model="group" variant="segmented" label="토큰 종류" size="sm" :options="groupOptions" />
     </div>
     <p class="token-reference__count" role="status">{{ total }}개 중 {{ entries.length }}개</p>
     <div class="token-reference__scroll opus-scrollbar" tabindex="0" role="region" aria-label="토큰 목록">
@@ -90,7 +85,7 @@ function onGroup(values: readonly string[]) {
 .token-reference__count {
   margin: var(--opus-space-md) 0 var(--opus-space-sm);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .token-reference__scroll {
@@ -103,7 +98,7 @@ function onGroup(values: readonly string[]) {
 table {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 thead th {

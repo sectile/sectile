@@ -220,6 +220,70 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '#default': '파일 형식, 분류, 상태 등 사용자가 읽을 텍스트를 표시합니다.',
     },
   },
+  avatar: {
+    title: '이름의 첫 글자로 구성원 표시하기',
+    description: 'name으로 이름을 지정합니다. 사진이 없으면 첫 단어와 마지막 단어의 첫 글자를 보여 줍니다. 띄어 쓰지 않은 한글 이름은 첫 글자만 보여 줍니다.',
+    examples: [
+      { id: 'avatar-picture', title: '사진과 아이콘 표시하기', description: 'src로 사진을, icon으로 사람이 아닌 대상을 나타내는 아이콘을 지정합니다. 이름이 바로 옆에 있으므로 alt를 비워 같은 이름을 두 번 읽지 않게 합니다.' },
+    ],
+    sections: [{ phase: 'configuration' }],
+    exampleLinks: {
+      name: 'basic-example', src: 'avatar-picture', alt: 'avatar-picture', icon: 'avatar-picture', shape: 'avatar-picture', size: 'avatar-picture',
+    },
+    api: {
+      name: '누구 또는 무엇을 나타내는지 지정합니다. 스크린 리더가 읽고, 사진이 없거나 불러오지 못하면 첫 글자를 표시합니다.',
+      src: '사진의 주소입니다. 사진이 도착할 때까지 첫 글자가 자리를 지킵니다.',
+      alt: '스크린 리더가 읽을 문구입니다. 생략하면 name을 읽습니다. 이름이 옆에 있으면 빈 문자열을 지정합니다.',
+      icon: '첫 글자 대신 표시할 Vue 아이콘 컴포넌트입니다. 작업 공간이나 앱처럼 사람이 아닌 대상에 씁니다.',
+      size: { default: 'md', description: '지름입니다. 같은 크기의 버튼이나 입력과 높이가 같습니다.' },
+      shape: { default: 'circle', description: '`circle`은 원으로, `square`는 같은 크기의 컨트롤과 같은 모서리로 그립니다.' },
+      '아바타 색': guideTopic('바탕색은 `--opus-avatar-fill`, 글자색은 `--opus-avatar-ink`로 바꿉니다.'),
+    },
+  },
+  kbd: {
+    title: '키보드에 맞는 이름으로 단축키 표시하기',
+    description: 'shortcut에 `useShortcuts`와 같은 형식으로 단축키를 전달합니다. `Mod`는 macOS와 iOS에서 ⌘로, 다른 기기에서 Ctrl로 나타납니다.',
+    examples: [
+      { id: 'kbd-button', title: '버튼 안에 단축키 표시하기', description: '버튼 이름 뒤에 단축키를 붙입니다. 스크린 리더에는 버튼의 `aria-keyshortcuts`로 알리고 화면의 표시는 숨깁니다.' },
+    ],
+    sections: [{ phase: 'configuration' }],
+    exampleLinks: { shortcut: 'basic-example' },
+    api: {
+      shortcut: '`Mod+Shift+K`처럼 더하기 기호로 키를 잇습니다. 차례로 누르는 단축키는 `G I`처럼 띄어 씁니다. 메뉴와 CommandPalette의 shortcut도 같은 형식을 같은 모양으로 표시합니다.',
+      '#default': '키 이름이 아닌 문구를 직접 표시합니다.',
+    },
+  },
+  skeleton: {
+    title: '사진과 글이 놓일 자리 표시하기',
+    description: '원은 아바타, 글은 글줄, 상자는 사진이나 카드의 자리입니다. 글줄의 높이는 주변 글과 같아서 내용이 도착해도 자리가 움직이지 않습니다.',
+    previewInlineSize: '20rem',
+    exampleLinks: {
+      shape: 'basic-example', lines: 'basic-example', size: 'basic-example', AsyncContent: 'async-content#async-content-loading',
+    },
+    api: {
+      shape: { default: 'text', description: '`text`는 글줄, `block`은 상자, `circle`은 원을 그립니다. 상자의 크기는 CSS로 내용과 같게 지정합니다.' },
+      lines: { default: '1', description: '글줄의 개수입니다. 두 줄 이상이면 마지막 줄을 짧게 그립니다.' },
+      size: { default: 'md', description: '원의 지름과 상자의 최소 높이입니다. 그 자리에 올 컨트롤이나 아바타와 같은 크기를 지정합니다.' },
+      AsyncContent: guideTopic({ description: '자리 표시는 스크린 리더에 읽히지 않습니다. 기다리는 중임은 AsyncContent의 loading-label이나 영역의 `aria-busy`로 알립니다.', example: 'async-content#async-content-loading' }),
+    },
+  },
+  breadcrumb: {
+    title: '상위 화면으로 이동하기',
+    description: 'items에 가장 바깥 화면부터 현재 화면까지 전달합니다. 마지막 항목은 현재 위치로 표시하고 링크로 만들지 않습니다.',
+    previewInlineSize: '26rem',
+    sections: [{ phase: 'configuration' }],
+    examples: [
+      { id: 'breadcrumb-truncate', previewInlineSize: '18rem', title: '한 줄에 줄여 표시하기', description: 'truncate를 지정하면 좁은 곳에서 줄을 바꾸는 대신 긴 이름을 말줄임표로 줄입니다. 줄어든 이름은 가리키거나 포커스를 두면 전체를 보여 줍니다.' },
+    ],
+    exampleLinks: { items: 'basic-example', truncate: 'breadcrumb-truncate', label: 'breadcrumb-truncate', size: 'breadcrumb-truncate' },
+    api: {
+      items: '`label`과 이동할 `to` 또는 `href`를 지정합니다. `icon`을 지정하면 이름 앞에 표시합니다. 이동할 곳이 없는 항목은 글로 표시합니다.',
+      label: '보조 기술에 알릴 경로의 이름입니다. 생략하면 현재 언어의 기본 이름을 씁니다.',
+      size: { default: 'md', description: '줄의 높이와 글자 크기입니다. 같은 크기의 버튼과 나란히 놓을 수 있습니다.' },
+      truncate: { default: 'false', description: '도구 모음처럼 한 줄을 지켜야 하는 곳에서 긴 이름을 줄입니다.' },
+      '#item': '`item`과 현재 위치인지 나타내는 `current`를 받아 항목의 내용을 직접 그립니다. 링크와 구분 기호는 그대로 유지됩니다.',
+    },
+  },
   card: {
     title: '카드에 본문 담기',
     description: '카드 안에 표시할 콘텐츠를 기본 슬롯에 넣습니다.',
@@ -229,10 +293,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'card-heading', title: '제목과 설명 표시하기', description: 'title로 제목을 지정하고, description으로 제목 아래에 설명을 덧붙입니다.' },
       { id: 'card-actions', section: 'slots', title: '헤더에 액션 배치하기', description: '#actions에 버튼을 넣으면 헤더 끝에 표시됩니다. 코드 복사 버튼으로 본문의 프로젝트 코드를 복사합니다.' },
       { id: 'card-footer', section: 'slots', title: '본문 아래에 푸터 표시하기', description: '#footer에 업데이트 날짜를 넣으면 본문 아래에 표시됩니다.' },
+      { id: 'card-media', section: 'slots', title: '카드 위쪽에 사진 채우기', description: '#media에 넣은 사진은 카드의 너비를 채우고 위쪽 모서리를 따라 잘립니다. 비율은 사진의 `aspect-ratio`로 정합니다.' },
     ],
     exampleLinks: {
       as: 'card-heading', title: 'card-heading', description: 'card-heading', 'heading-level': 'card-heading',
-      '#actions': 'card-actions', '#default': 'basic-example', '#footer': 'card-footer',
+      '#actions': 'card-actions', '#default': 'basic-example', '#footer': 'card-footer', '#media': 'card-media',
     },
     api: {
       as: { default: 'div', description: '문서 구조에 맞춰 카드의 바깥 HTML 요소를 지정합니다.' },
@@ -242,7 +307,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '#actions': '헤더의 인라인 끝 쪽에 동작이나 상태를 배치합니다. 공간이 좁으면 제목과 설명 아래로 줄을 바꿉니다.',
       '#default': '카드 본문에 필요한 콘텐츠를 배치합니다.',
       '#footer': '본문 아래에 보조 정보나 동작을 배치합니다.',
-      '카드 여백': guideTopic('상하 안쪽 여백은 `--opus-card-padding-block`, 좌우 안쪽 여백은 `--opus-card-padding-inline`, 표시된 영역 사이 간격은 `--opus-card-gap`으로 조절합니다. 기본값은 모두 `--opus-space-md`입니다.'),
+      '#media': '제목 위에서 카드의 너비를 채우는 사진이나 그림입니다.',
+      '카드 여백': guideTopic('상하 안쪽 여백은 `--opus-card-padding-block`, 좌우 안쪽 여백은 `--opus-card-padding-inline`, 표시된 영역 사이 간격은 `--opus-card-gap`으로 조절합니다. 안쪽 여백은 대화상자와 팝오버까지 함께 쓰는 `--opus-panel-padding`을 따르고, 간격은 `--opus-space-md`입니다.'),
       '카드 모서리': guideTopic('바깥 모서리는 `--opus-card-outer-radius`로 조절합니다. 기본값은 `--opus-panel-radius`입니다. 넣은 콘텐츠에는 테두리 두께와 방향별 안쪽 여백을 뺀 `--opus-card-inner-radius`를 `border-radius`에 사용할 수 있습니다.'),
     },
   },
@@ -1182,11 +1248,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'options': 'toggle-group-icons', 'v-model': 'toggle-group-icons',
     },
-    description: 'options에 버튼의 값과 이름을 전달하고 v-model로 눌린 항목을 읽습니다.',
+    description: 'options에 버튼의 값과 이름을 전달하고 v-model로 눌린 항목을 읽습니다. 글자 정렬처럼 바로 적용되는 명령의 상태에 씁니다. 폼으로 보낼 값 하나를 고를 때는 같은 모양의 [RadioGroup](/components/radio-group#radio-segmented)을 씁니다.',
     api: {
       'options[].icon': guideTopic({ description: itemIconDescription, example: 'toggle-group-icons' }),
       options: 'value, label, 선택 사항인 icon과 disabled로 버튼을 구성합니다.',
-      'v-model': '그룹이 채택한 선택값을 연결합니다.',
+      'v-model': '눌린 항목의 value입니다. 눌린 항목이 없으면 `null`이고, `selection-mode`가 `multiple`이면 value 배열입니다.',
     },
   },
   editable: {
@@ -1228,6 +1294,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'options[].icon': guideTopic({ description: itemIconDescription, example: 'listbox-icons' }),
       options: 'value, label, 선택 사항인 icon과 disabled로 항목을 구성합니다.',
       'selection-mode': '한 번에 선택할 수 있는 항목 수를 정합니다.',
+      'v-model': '선택한 항목의 value입니다. 선택이 없으면 `null`이고, `selection-mode`가 `multiple`이면 value 배열입니다.',
       'indicator-icon': { description: '선택한 항목의 체크 표시로 사용할 아이콘입니다.', example: 'listbox-marker' },
       '#option': 'option, selected, disabled를 받아 아이콘과 이름 대신 표시할 내용을 지정합니다. option에는 직접 추가한 값도 그대로 들어 있습니다. 항목 안에 버튼이나 링크는 넣을 수 없습니다.',
     },
@@ -1275,7 +1342,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'v-model': 'basic-example', 'min': 'basic-example', 'max': 'basic-example',
       'step': 'slider-step', 'orientation': 'basic-example', 'direction': 'basic-example', 'readonly': 'basic-example',
-      'format-value': 'slider-format',
+      'format-value': 'slider-format', 'variant': 'slider-outline',
     },
     description: '손잡이를 끌거나 <kbd>방향키</kbd>를 눌러 범위 안의 값을 바꿉니다. 트랙 방향과 읽기 전용을 바꿔 같은 값에서 조작을 비교합니다.',
     api: {
@@ -1284,6 +1351,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       max: '슬라이더 트랙의 최댓값입니다.',
       step: '한 단계에서 값이 바뀌는 간격입니다.',
       size: { default: 'md', description: '트랙과 손잡이의 크기를 `xs`, `sm`, `md`, `lg`, `xl` 중에서 선택합니다.' },
+      variant: { default: 'plain', description: '`plain`은 트랙과 손잡이만 그리고, `outline`은 입력란처럼 테두리를 두릅니다.' },
       orientation: '가로와 세로 중 트랙의 방향을 지정합니다.',
       direction: '가로 트랙에서 값이 커지는 방향을 지정합니다. `rtl`에서는 값이 오른쪽에서 왼쪽으로 커집니다.',
       readonly: '현재 값을 표시하고 값 변경을 막습니다.',
@@ -1295,6 +1363,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'slider-step', sourceFile: 'slider-step', section: 'settings', framed: true, title: '일정 간격으로 이동', description: 'step으로 조절 간격을 지정합니다. 손잡이는 범위 안에서 이 간격에 맞춰 이동합니다.' },
+      { id: 'slider-outline', sourceFile: 'slider-outline', section: 'settings', framed: true, title: '입력란과 나란히 두기', description: 'variant를 outline으로 지정하면 입력란처럼 테두리를 두릅니다. 높이는 같은 크기의 입력란과 같습니다.' },
       { id: 'slider-format', sourceFile: 'slider-format', section: 'format', framed: true, title: '보조 기술에 값과 단위 전달', description: 'format-value로 현재 값을 읽을 텍스트를 지정합니다. 값에 퍼센트 같은 단위를 붙일 수 있습니다.' },
     ],
   },
@@ -1429,7 +1498,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
     description: '파일을 선택하면 이름과 크기를 표시합니다. 선택한 파일을 제거하고 새 파일을 고를 수 있습니다.',
     api: {
-      variant: '`compact`는 일반 입력 높이로, `card`는 넓은 카드로 표시합니다. 두 레이아웃 모두 파일을 끌어 놓거나 붙여넣을 수 있습니다.',
+      variant: '`field`는 일반 입력 높이로, `card`는 넓은 카드로 표시합니다. 두 레이아웃 모두 파일을 끌어 놓거나 붙여넣을 수 있습니다.',
       size: { default: 'md', description: '다른 입력과 같은 `xs`, `sm`, `md`, `lg`, `xl` 크기를 지정합니다.' },
       accept: '허용할 파일 확장자나 MIME 타입을 지정합니다.',
       multiple: '여러 파일을 고를 수 있게 합니다. 선택 영역에는 선택한 개수가, 그 아래 목록에는 파일이 하나씩 표시됩니다.',
@@ -1596,7 +1665,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'nodes[].icon': guideTopic({ description: itemIconDescription, example: 'tree-select-icons' }),
       nodes: 'id, parentID, 선택 사항인 label과 icon을 전달합니다. 목록에는 아이콘을 표시하고 검색과 선택값에는 label을 사용합니다.',
-      'v-model': '선택된 항목의 id 배열을 연결합니다.',
+      'v-model': '선택된 항목의 id입니다. 선택이 없으면 `null`이고, `selection-mode`가 `multiple`이면 id 배열입니다.',
       placeholder: { default: '검색 또는 선택', description: searchPlaceholderDescription, example: 'basic-example' },
       clearable: '선택과 검색어를 지울 수 있는 버튼을 표시합니다.',
       'selection-mode': '트리에서 한 항목 또는 여러 항목을 선택할지 지정합니다.',
@@ -1623,6 +1692,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'nodes[].icon': guideTopic({ description: itemIconDescription, example: 'tree-view-icons' }),
       nodes: 'id, parentID, 선택 사항인 label과 icon으로 트리 항목을 구성합니다. icon으로 Vue 컴포넌트를 전달하면 라벨 앞에 나타납니다.',
+      'v-model': '선택된 노드의 id입니다. 선택이 없으면 `null`이고, `selection-mode`가 `multiple`이면 id 배열입니다.',
       'v-model:expanded-values': '현재 펼쳐진 노드 id를 외부 상태에 연결합니다.',
       '#item': 'nodes에 전달한 원본 node와 id, label, selected, disabled, expanded를 받아 행의 내용을 지정합니다.',
     },
@@ -1674,6 +1744,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       thumbs: '각 손잡이의 식별자를 값 배열과 같은 순서로 등록합니다.',
       direction: '가로 트랙에서 값이 커지는 방향을 지정합니다. 포인터 조작과 <kbd>←</kbd> 또는 <kbd>→</kbd>에 함께 적용합니다.',
       'v-model': '손잡이별 현재 값을 배열로 연결합니다.',
+      variant: { default: 'plain', description: '`plain`은 트랙과 손잡이만 그리고, `outline`은 입력란처럼 테두리를 두릅니다.' },
       'min-gap': '두 손잡이 사이에 유지할 최소 간격을 스텝 수로 지정합니다.',
       'get-thumb-label': '스크린 리더가 각 손잡이를 ‘최소 금액’, ‘최대 금액’처럼 구분해 읽을 이름을 제공합니다.',
       '--opus-slider-height': guideTopic('세로 트랙의 전체 높이를 CSS에서 지정합니다.'),
@@ -1939,6 +2010,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'accordion-icons' }),
       items: 'value와 label로 섹션을 구성합니다. icon은 섹션 이름 앞에 표시합니다.',
       type: '`single`은 한 섹션, `multiple`은 여러 섹션을 펼칠 수 있습니다.',
+      'v-model': '열린 섹션의 value입니다. 모두 닫혀 있으면 `null`이고, `type`이 `multiple`이면 value 배열입니다.',
       collapsible: '열린 섹션을 모두 닫을 수 있는지 정합니다. `false`이면 사용자가 마지막으로 열린 섹션을 닫을 수 없습니다. 모델 값으로는 언제나 모두 닫을 수 있습니다.',
       'heading-level': '문서의 제목 계층에 맞춰 각 섹션의 제목 수준을 지정합니다. 기본값은 `3`입니다.',
       '#panel': 'item을 받아 섹션에 표시할 본문을 지정합니다.',
@@ -2251,6 +2323,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       axis: '스크롤할 방향을 `vertical`, `horizontal`, `both` 중에서 지정합니다.',
       scrollbar: '스크롤바의 표시 방식을 `thin`, `native`, `hidden` 중에서 지정합니다.',
+      framed: { default: 'true', description: '`false`를 지정하면 테두리와 최대 높이가 없어집니다. 패널 전체를 채우는 대화나 목록에 씁니다.' },
       fade: { default: 'false', description: '스크롤할 수 있는 쪽의 콘텐츠를 투명하게 표시합니다. 방향 배열로 효과를 적용할 가장자리를 제한합니다.' },
       '#fade': '가장자리별 효과를 조합합니다. edge로 어느 쪽인지, visible로 그 방향으로 더 스크롤할 수 있는지 확인합니다.',
       '#header': '스크롤하는 동안 상단에 표시할 영역입니다. 슬롯 높이가 바뀌면 뷰포트와 페이드 위치를 갱신합니다.',
@@ -2428,7 +2501,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'controller.cancel()': guideTopic({ description: '진행 중인 요청을 취소합니다. 수락한 행은 그대로 남고 `stale`로 표시됩니다.', example: 'data-table-states' }),
       timeoutMs: guideTopic({ description: '요청이 이 시간(ms) 안에 끝나지 않으면 `TimeoutError`로 실패시킵니다. 다시 시도할 수 있는 실패이며 지정하지 않으면 시간 제한이 없습니다.', example: 'data-table-states' }),
       'reload()': guideTopic({ description: '컨트롤러에서 현재 접근 범위의 데이터를 다시 요청합니다.', example: 'data-table-reload' }),
-      'data-opus-tabular-density': guideTopic('`compact`를 지정하면 같은 열과 행을 더 좁은 간격으로 표시합니다. `data-opus-tabular-striped`로 번갈아 행 배경을 적용할 수 있습니다.'),
+      density: '표의 밀도입니다. 지정하지 않으면 테마의 밀도를 따르고, `compact`, `comfortable`, `spacious` 중에서 고르면 이 표에만 적용합니다. `striped`로 번갈아 행 배경을 적용할 수 있습니다.',
     },
   },
   'data-grid': {

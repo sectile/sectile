@@ -32,7 +32,8 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
   overflow: clip;
   border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-radius-lg);
-  background: var(--opus-color-surface);
+  background: var(--opus-color-raised);
+  box-shadow: var(--opus-shadow-raised);
 }
 
 .internal-guide-card:hover { border-color: var(--opus-color-border-hover); }
@@ -48,7 +49,7 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 .internal-guide-card__copy p {
   margin: var(--opus-space-2xs) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
   word-break: keep-all;
 }

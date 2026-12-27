@@ -56,12 +56,11 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
       <span>리소 인쇄기 01</span>
     </header>
     <div class="print-body">
-      <section class="print-current" aria-label="인쇄 작업">
-        <div class="print-current__heading">
-          <h2>{{ activeID ? '현재 작업' : '다음 작업' }}</h2>
-          <UIBadge v-if="current" :tone="running ? 'accent' : activeID ? 'warning' : 'neutral'" dot>{{ phase }}</UIBadge>
-        </div>
-        <template v-if="current">
+      <UICard as="section" :title="activeID ? '현재 작업' : '다음 작업'" :heading-level="2" aria-label="인쇄 작업">
+        <template v-if="current" #actions>
+          <UIBadge :tone="running ? 'accent' : activeID ? 'warning' : 'neutral'" dot>{{ phase }}</UIBadge>
+        </template>
+        <div v-if="current" class="print-current">
           <div class="print-job">
             <span>{{ current.id }}</span>
             <h3>{{ current.title }}</h3>
@@ -80,9 +79,9 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
               {{ running ? '일시 정지' : activeID ? '인쇄 재개' : '인쇄 시작' }}
             </UIButton>
           </div>
-        </template>
+        </div>
         <p v-else class="print-empty" role="status">대기 중인 작업을 모두 인쇄했습니다.</p>
-      </section>
+      </UICard>
 
       <div class="print-log">
         <section aria-label="대기 작업">
@@ -132,10 +131,10 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
-  background: var(--opus-color-surface-muted);
+  background: var(--opus-color-canvas);
 }
 
-.print-header, .print-header h1, .print-current__heading, .print-log__row {
+.print-header, .print-header h1, .print-log__row {
   display: flex;
   align-items: center;
   gap: var(--opus-space-sm);
@@ -149,15 +148,14 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
   background: var(--opus-color-surface);
 }
 
-.print-header h1, .print-body h2, .print-body h3 { margin: 0; }
-.print-header h1 { font-size: var(--opus-font-size-lg); }
+.print-header h1, .print-log h2 { margin: 0; }
+.print-header h1 { font-size: var(--opus-font-size-title); }
 .print-header svg { inline-size: 1em; block-size: 1em; color: var(--opus-color-accent-ink); }
-.print-header span, .print-job > span, .print-log h2 span, .print-log__row > span, .print-empty { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
+.print-header span, .print-job > span, .print-log h2 span, .print-log__row > span, .print-empty { font-size: var(--opus-font-size-body); color: var(--opus-color-text-muted); }
 .print-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.92fr); align-content: start; gap: var(--opus-space-lg); padding: var(--opus-space-lg); overflow: auto; }
-.print-current { display: grid; align-content: start; gap: var(--opus-space-lg); min-inline-size: 0; padding: var(--opus-space-lg); border: 1px solid var(--opus-color-divider); border-radius: var(--opus-panel-radius); background: var(--opus-color-surface); }
-.print-current__heading { justify-content: space-between; }
-.print-body h2 { font-size: var(--opus-font-size-body); }
-.print-job h3 { margin-block: var(--opus-space-xs) var(--opus-space-md); font-size: var(--opus-font-size-lg); overflow-wrap: anywhere; }
+.print-current { display: grid; gap: var(--opus-space-lg); }
+.print-log h2 { font-size: var(--opus-font-size-body); }
+.print-job h3 { margin-block: var(--opus-space-2xs) var(--opus-space-md); font-size: var(--opus-font-size-body); overflow-wrap: anywhere; }
 .print-output { display: grid; grid-template-columns: 1fr auto; gap: var(--opus-space-xs) var(--opus-space-sm); font-variant-numeric: tabular-nums; }
 .print-progress { grid-column: 1 / -1; }
 .print-actions { display: flex; }

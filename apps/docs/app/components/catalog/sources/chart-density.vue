@@ -70,6 +70,6 @@ const domain = { kind: 'numeric', minimum: 0, maximum: 100 } as const
 
 .density-comparison h4 {
   margin: 0;
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

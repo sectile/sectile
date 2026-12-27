@@ -14,7 +14,7 @@ const link = (part: string) => {
   <template v-for="(part, index) in parts" :key="index">
     <template v-if="index % 2 === 0">{{ part }}</template>
     <code v-else-if="part.startsWith('`')">{{ part.slice(1, -1) }}</code>
-    <kbd v-else-if="part.startsWith('<kbd>')">{{ part.slice(5, -6) }}</kbd>
+    <UIKbd v-else-if="part.startsWith('<kbd>')">{{ part.slice(5, -6) }}</UIKbd>
     <NuxtLink v-else :to="link(part).to">{{ link(part).label }}</NuxtLink>
   </template>
 </template>

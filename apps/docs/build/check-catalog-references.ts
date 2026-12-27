@@ -298,7 +298,7 @@ function checkInitialVisualStates(path: string, html: string, samples: string[],
     }
     return false
   }
-  if (section.includes('키보드 스크롤') && section.includes('<kbd>방향키</kbd>')) {
+  if (section.includes('키보드 스크롤') && /<kbd\b[^>]*>방향키<\/kbd>/.test(section.replace(/<!--.*?-->/gs, ''))) {
     return true
   }
   if (path === '/components/virtual-list') failures.push(`${path} has no keyboard scrolling guidance`)

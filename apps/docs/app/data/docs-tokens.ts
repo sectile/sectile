@@ -19,7 +19,7 @@ const roleUses = (role: string, name: string, use: string) => Object.fromEntries
 
 /** What each color is for, in the words a theme author looks for. */
 export const colorRoles: Readonly<Record<string, string>> = {
-  ...roleUses('accent', '강조', '주요 버튼과 선택한 항목의 배경'),
+  ...roleUses('accent', '강조', '주요 버튼과 체크한 값의 배경'),
   ...roleUses('success', '성공', '성공을 알리는 배경'),
   ...roleUses('warning', '주의', '확인이 필요함을 알리는 배경'),
   ...roleUses('danger', '오류', '오류와 위험한 동작의 배경'),
@@ -31,16 +31,23 @@ export const colorRoles: Readonly<Record<string, string>> = {
   'color-text-muted': '보조 설명',
   'color-placeholder': '입력 안내 문구',
   'color-disabled': '비활성 요소',
-  'color-surface': '화면 바탕',
-  'color-surface-muted': '한 단계 구분되는 영역',
-  'color-surface-hover': '표면에 올린 포인터',
-  'color-surface-active': '표면을 누르는 중',
+  'color-canvas': '가장 아래에 깔리는 페이지 바탕',
+  'color-surface': '페이지 위의 본문 구역, 창, 표',
+  'color-raised': '구역 위에 올린 카드, 입력, 메뉴',
+  'color-raised-hover': '올린 면에 올린 포인터',
+  'color-raised-active': '올린 면을 누르는 중',
+  'color-surface-muted': '주변보다 파인 영역',
+  'color-surface-hover': '어느 층에서든 올린 포인터',
+  'color-surface-active': '어느 층에서든 누르는 중',
   'color-surface-floating': '떠 있는 패널의 반투명 바탕',
   'color-surface-readonly': '읽기 전용 입력',
-  'color-border': '기본 테두리',
+  'color-fill': '배지, 태그, 연한 입력란의 채움',
+  'color-rail': '진행 막대와 슬라이더의 빈 구간, 꺼진 스위치',
+  'color-thumb': '스위치와 슬라이더의 손잡이',
+  'color-border': '입력과 버튼의 테두리',
   'color-border-hover': '포인터를 올린 테두리',
   'color-border-strong': '강조한 테두리',
-  'color-divider': '목록과 영역 사이 구분선',
+  'color-divider': '카드와 구역의 테두리, 구분선',
   'color-chart-series-1': '차트 계열 1',
   'color-chart-series-2': '차트 계열 2',
   'color-chart-series-3': '차트 계열 3',
@@ -56,8 +63,8 @@ export const colorGroups = [
   {
     id: 'accent',
     label: '강조',
-    summary: '앱의 성격을 정하는 색입니다. 이 색 하나로 hover, 눌림, 선택, 포커스가 계산됩니다.',
-    names: [...roleNames('accent'), 'color-focus', 'color-selected', 'color-selected-hover', 'color-selected-active'],
+    summary: '앱의 성격을 정하는 색입니다. 이 색 하나로 hover, 눌림, 포커스가 계산됩니다.',
+    names: [...roleNames('accent'), 'color-focus'],
   },
   {
     id: 'text',
@@ -67,9 +74,15 @@ export const colorGroups = [
   },
   {
     id: 'surface',
-    label: '표면',
-    summary: '바탕색 위에 텍스트색을 조금 섞어 영역을 구분합니다.',
-    names: ['color-surface', 'color-surface-muted', 'color-surface-hover', 'color-surface-active', 'color-surface-floating', 'color-surface-readonly'],
+    label: '층',
+    summary: '페이지, 구역, 올린 면의 세 층입니다. 밝은 화면과 어두운 화면 모두 위로 갈수록 밝아집니다.',
+    names: ['color-canvas', 'color-surface', 'color-raised', 'color-raised-hover', 'color-raised-active', 'color-surface-floating', 'color-surface-readonly', 'color-surface-muted'],
+  },
+  {
+    id: 'state',
+    label: '상태',
+    summary: '텍스트색을 투명하게 깔아 만들기 때문에 어느 층 위에서도 같은 차이로 보입니다.',
+    names: ['color-surface-hover', 'color-surface-active', 'color-selected', 'color-selected-hover', 'color-selected-active', 'color-fill', 'color-rail', 'color-thumb'],
   },
   {
     id: 'border',
@@ -119,8 +132,8 @@ export function referenceGroupOf(name: string) {
 
 /** `color-mix(in srgb, var(--opus-color-accent) 86%, var(--opus-color-text))` read as "accent 86% + text". */
 export function derivation(value: string) {
-  const mixed = /^color-mix\(in srgb, var\(--opus-color-([\w-]+)\) (\d+)%, (?:var\(--opus-color-([\w-]+)\)|transparent)\)$/.exec(value)
-  if (mixed) return `${mixed[1]} ${mixed[2]}%${mixed[3] ? ` + ${mixed[3]}` : ''}`
+  const mixed = /^color-mix\(in srgb, var\(--opus-color-([\w-]+)\) (\d+)%, (?:var\(--opus-color-([\w-]+)\)|(#[\da-f]{6})|transparent)\)$/i.exec(value)
+  if (mixed) return `${mixed[1]} ${mixed[2]}%${mixed[3] || mixed[4] ? ` + ${mixed[3] ?? mixed[4]}` : ''}`
   const alias = /^var\(--opus-color-([\w-]+)\)$/.exec(value)
   return alias ? `${alias[1]}과 같음` : undefined
 }

@@ -253,7 +253,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   border-block-end: 1px solid var(--opus-color-divider);
   background: var(--internal-code-header-surface);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .internal-code-block__metadata,
@@ -366,7 +366,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   gap: var(--opus-space-sm);
   padding: var(--opus-space-sm) var(--opus-space-lg);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .internal-code-block :deep(pre) {
@@ -374,7 +374,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   margin: 0;
   padding: var(--opus-space-md) var(--opus-space-lg);
   color: var(--opus-color-text);
-  font: var(--opus-font-size-metadata)/1.65 var(--opus-font-mono);
+  font: var(--internal-code-size)/1.65 var(--opus-font-mono);
 }
 
 .internal-code-block :deep(pre.shiki) {

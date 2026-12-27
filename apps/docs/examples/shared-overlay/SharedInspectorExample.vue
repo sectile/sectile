@@ -163,7 +163,7 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   display: grid;
   gap: var(--opus-space-2xs);
   margin: var(--opus-space-xs) 0;
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 
   dt { color: var(--opus-color-text-muted); }

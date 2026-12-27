@@ -57,7 +57,7 @@ const items = ref<readonly string[]>(Object.keys(durations))
   border-radius: var(--opus-reorder-handle-radius);
   background: var(--opus-color-accent-soft);
   color: var(--opus-color-accent-ink);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -65,7 +65,7 @@ const items = ref<readonly string[]>(Object.keys(durations))
   flex: none;
   margin-inline-start: auto;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-variant-numeric: tabular-nums;
 }
 </style>

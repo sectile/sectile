@@ -23,7 +23,7 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
       @invoke="item => selected = item.label">
       <template #trigger>
         <UIButton variant="outline" :icon="Search" aria-keyshortcuts="Control+K Meta+K">
-          명령 검색 <kbd aria-hidden="true">⌘/Ctrl K</kbd>
+          명령 검색 <UIKbd shortcut="Mod+K" aria-hidden="true" />
         </UIButton>
       </template>
     </UICommandPalette>

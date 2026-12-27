@@ -87,7 +87,7 @@ const tabular: Readonly<Record<string, string>> = {
   overflow: '`wrap`을 지정하면 모든 셀과 열 제목이 긴 글을 줄바꿈해 모두 보여 줍니다. 기본값 `ellipsis`는 한 줄로 두고 말줄임표로 줄입니다.',
   lines: '셀 사이의 구분선을 행 사이(`rows`, 기본값), 열 사이(`columns`), 모든 셀 사이(`grid`), 없음(`none`) 중에서 고릅니다.',
   framed: '`false`를 지정하면 바깥 테두리를 그리지 않습니다.',
-  density: '`compact`를 지정하면 같은 열과 행을 더 좁은 간격으로 표시합니다.',
+  density: '표의 밀도입니다. 지정하지 않으면 테마의 밀도를 따르고, `compact`, `comfortable`, `spacious` 중에서 고르면 이 표에만 적용합니다.',
   striped: '행 배경을 번갈아 다르게 표시합니다.',
   // The props a finished table and a finished grid share, whether their rows are in the browser or on a server.
   'page-size': '한 페이지에 보여 줄 행의 개수입니다. 바꾸면 보고 있던 첫 행이 든 페이지로 옮깁니다. 커서로 이동하는 목록은 첫 페이지로 돌아갑니다.',

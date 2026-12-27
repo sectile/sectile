@@ -7,7 +7,7 @@ const options = [
   { value: 'development', label: '개발 (Development)' },
 ]
 
-const selected = ref('production')
+const selected = ref<string | null>('production')
 </script>
 
 <template>

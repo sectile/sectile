@@ -18,6 +18,6 @@ const status = ref('')
 .reorder-actions__status {
   min-block-size: 1.5em;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

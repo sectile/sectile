@@ -38,4 +38,22 @@ export const showcaseApps: readonly ShowcaseApp[] = [
     description: '인쇄 작업의 순서를 바꾸고 진행 중인 출력을 멈추거나 이어서 실행합니다.',
     load: () => import('../components/showcase/PrintQueue.vue'),
   },
+  {
+    id: 'settings',
+    title: '작업 공간 설정',
+    description: '촘촘한 밀도로 만든 앱의 설정 화면입니다. 밀도와 화면 모드를 바꾸면 이 앱에만 적용됩니다.',
+    load: () => import('../components/showcase/WorkspaceSettings.vue'),
+  },
+  {
+    id: 'editor',
+    title: '문서 편집기',
+    description: '문서 목록, 탭, 명령 검색과 도우미를 한 창에 두고 글을 씁니다.',
+    load: () => import('../components/showcase/WritingEditor.vue'),
+  },
+  {
+    id: 'product',
+    title: '꽃집 상품',
+    description: '넉넉한 밀도로 만든 상품 화면에서 크기와 포장을 고르고 장바구니에 담습니다.',
+    load: () => import('../components/showcase/FlowerShop.vue'),
+  },
 ]

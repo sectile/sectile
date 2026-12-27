@@ -9,7 +9,7 @@ const closeOnEscape = ref(true)
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="closeOnEscape" variant="outline" size="sm">
-        <template #label><kbd>Escape</kbd>로 닫기</template>
+        <template #label><UIKbd shortcut="Escape" />로 닫기</template>
       </UISwitch>
     </template>
     <Example :close-on-escape />

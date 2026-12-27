@@ -122,7 +122,7 @@ const brand = computed(() => createTheme(props.brandColor))
 
     <section aria-labelledby="theme-generator-code">
       <h2 id="theme-generator-code" data-internal-heading tabindex="-1">앱에서 쓰기</h2>
-      <p>고른 색을 <code>createTheme</code>에 넘기면 위 미리보기와 같은 테마가 됩니다. 이 테마를 <code>UIAppProvider</code>의 <code>theme</code>에 넘기세요. 적용하는 방법은 <UIAnchor to="/design-system/theming#theming-accent">색상과 아이콘 바꾸기</UIAnchor>에서 설명합니다.</p>
+      <p>고른 색을 <code>createTheme</code>에 넘기면 위 미리보기와 같은 테마가 됩니다. 이 테마를 <code>UIAppProvider</code>의 <code>theme</code>에 넘기세요. 적용하는 방법은 <UIAnchor to="/design-system/theming#theming-accent">테마와 아이콘 바꾸기</UIAnchor>에서 설명합니다.</p>
       <InternalCodeBlock class="internal-guide__code theme-generator__call" filename="theme.ts" :code="call" />
       <h3>다른 값도 함께 정하기</h3>
       <p>화면 바탕, 상태색, 모서리처럼 직접 정하고 싶은 값은 두 번째 인자에 적습니다. 적은 값은 바꾸지 않고, 나머지 색을 그 값에 맞춰 정합니다. 예를 들어 바탕색을 적으면 그 바탕에서 읽히는 글자색과 링크색을 고릅니다. 적은 값끼리 서로 맞지 않으면 기준에 못 미칠 수 있으므로 <code>measureThemeContrast</code>로 확인하세요.</p>
@@ -183,7 +183,7 @@ const brand = computed(() => createTheme(props.brandColor))
   margin-block-start: var(--opus-space-lg);
   overflow-x: auto;
 
-  table { inline-size: 100%; border-collapse: collapse; font-size: var(--opus-font-size-body-sm); }
+  table { inline-size: 100%; border-collapse: collapse; font-size: var(--opus-font-size-body); }
   th, td { padding: var(--opus-space-sm) var(--opus-space-md) var(--opus-space-sm) 0; border-block-end: 1px solid var(--opus-color-divider); text-align: start; }
   thead th { color: var(--opus-color-text-muted); font-weight: var(--opus-font-weight-medium); white-space: nowrap; }
   tbody th { min-inline-size: 9rem; font-weight: var(--opus-font-weight-semibold); word-break: keep-all; }

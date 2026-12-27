@@ -94,7 +94,7 @@ function columnMenuHandlers(key: Column) {
 .inventory-example table {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .inventory-example :is(th, td) {

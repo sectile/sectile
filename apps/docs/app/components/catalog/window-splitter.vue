@@ -60,7 +60,7 @@ const selected = ref<keyof typeof sources>('App.vue')
   min-block-size: 2.75rem;
   padding: var(--opus-space-xs) var(--opus-space-md);
   border-block-end: 1px solid var(--opus-color-divider);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 
@@ -77,7 +77,7 @@ const selected = ref<keyof typeof sources>('App.vue')
 
 .split-example__folder {
   padding: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -85,6 +85,6 @@ const selected = ref<keyof typeof sources>('App.vue')
 .split-example pre {
   margin: 0;
   padding: var(--opus-space-md);
-  font: 400 var(--opus-font-size-metadata)/1.65 var(--opus-font-mono);
+  font: 400 var(--opus-font-size-caption)/1.65 var(--opus-font-mono);
 }
 </style>

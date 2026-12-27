@@ -49,7 +49,7 @@ const instant = Date.UTC(2026, 7, 22, 2)
 
 .reference-dates dt {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .reference-dates dd {

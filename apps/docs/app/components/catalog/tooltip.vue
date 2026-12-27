@@ -4,7 +4,7 @@
     <UITooltipPortal>
       <UITooltipContent>
         <UITooltipArrow />
-        키보드 단축키 <kbd>⌘+K</kbd>
+        키보드 단축키 <UIKbd shortcut="Mod+K" />
       </UITooltipContent>
     </UITooltipPortal>
   </UITooltip>

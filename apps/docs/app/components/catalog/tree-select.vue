@@ -10,7 +10,7 @@ export const teams = [
 import { ref } from 'vue'
 
 const nodes = teams
-const team = ref<readonly string[]>(['ui'])
+const team = ref<string | null>('ui')
 </script>
 
 <template>

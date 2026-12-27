@@ -76,7 +76,7 @@ const corners = [
 }
 
 .design-geometry__scale dt {
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-weight: 650;
 }
 
@@ -88,7 +88,7 @@ const corners = [
 
 .design-geometry__scale code {
   color: var(--opus-color-text-muted);
-  font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
+  font: var(--opus-font-size-caption)/var(--opus-line-height-body) var(--opus-font-mono);
   overflow-wrap: anywhere;
 }
 

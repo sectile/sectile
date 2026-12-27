@@ -10,7 +10,6 @@ const emit = defineEmits<{
   commit: []
 }>()
 const textId = useId()
-const paletteId = useId()
 
 const textHandlers = defineComponentHandlers('TextField', {
   'update:modelValue'(value) {
@@ -32,16 +31,12 @@ const paletteHandlers = defineComponentHandlers('Select', {
         :multiline="selected === 'subtitle'" :rows="2" v-bind="textHandlers" />
     </UIWorkspaceInspectorSection>
     <UIWorkspaceInspectorSection title="시안 외양">
-      <div class="studio-property">
-        <label :for="paletteId">배색</label>
-        <UISelect :id="paletteId" :model-value="content.palette" :options="posterPalettes" v-bind="paletteHandlers" />
-      </div>
+      <UIFormField label="배색">
+        <UISelect :model-value="content.palette" :options="posterPalettes" v-bind="paletteHandlers" />
+      </UIFormField>
     </UIWorkspaceInspectorSection>
   </div>
 </template>
 
 <style scoped>
-.studio-properties { display: grid; gap: var(--opus-space-lg); }
-.studio-property { display: grid; gap: var(--opus-space-xs); }
-.studio-property label { font-size: var(--opus-font-size-body-sm); font-weight: 600; }
-</style>
+.studio-properties { display: grid; gap: var(--opus-space-lg); }</style>

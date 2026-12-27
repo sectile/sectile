@@ -2,14 +2,14 @@
 import { ref } from 'vue'
 import Example, { alignments } from './sources/toggle-group.vue'
 
-const value = ref(['left'])
+const value = ref<string | null>('left')
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model="value" />
     <template #footer>
-      <output>{{ alignments.filter(option => value.includes(option.value)).map(option => option.label).join(", ") || "선택 없음" }}</output>
+      <output>{{ alignments.find(option => option.value === value)?.label ?? '선택 없음' }}</output>
     </template>
   </InternalExample>
 </template>

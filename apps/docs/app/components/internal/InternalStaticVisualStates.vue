@@ -53,7 +53,7 @@ onMounted(() => {
 <template>
   <section ref="section" class="internal-visual-states" aria-labelledby="visual-states" data-visual-states="static">
     <h3 id="visual-states" data-internal-heading tabindex="-1">{{ snapshot.heading }}</h3>
-    <p v-if="snapshot.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
+    <p v-if="snapshot.keyboardScroll"><UIKbd>Tab</UIKbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <UIKbd>방향키</UIKbd>로 내용을 탐색할 수 있습니다.</p>
     <div v-else class="internal-visual-states__grid" :data-roomy="snapshot.roomy || undefined" :data-count="snapshot.samples.length">
       <figure v-for="sample in snapshot.samples" :key="sample.key" class="internal-visual-states__card">
         <div class="internal-visual-states__sample" :data-interaction="sample.key" :data-fill="snapshot.fill || undefined"

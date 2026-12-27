@@ -55,6 +55,12 @@ const groups = computed(() => {
 })
 const category = computed(() => groups.value.find(group => group.items.some(item => item.path === route.path))?.title
   ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title)
+const location = computed(() => {
+  const start = { label: section.value.title, to: section.value.path }
+  if (route.path === section.value.path) return [start]
+  const names = [category.value, title.value].filter(name => typeof name === 'string' && name !== start.label)
+  return [start, ...names.map(name => ({ label: name as string }))]
+})
 const related = computed(() => {
   if (!route.path.startsWith('/components/')) return []
   const slug = route.path.split('/').filter(Boolean).at(-1)!
@@ -154,14 +160,7 @@ onMounted(() => { mounted.value = true })
       :style="sidebarHeight === undefined ? undefined : { '--internal-sidebar-height': `${sidebarHeight}px` }">
       <template #header>
         <UIDashboardNavbar ref="navbar" class="internal-navbar">
-          <nav aria-label="현재 위치" class="internal-location opus-control-text" data-opus-control-size="sm">
-            <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
-            <span v-else>{{ section.title }}</span>
-            <template v-if="category && category !== section.title">
-              <span aria-hidden="true">/</span>
-              {{ category }}
-            </template>
-          </nav>
+          <UIBreadcrumb class="internal-location" :items="location" label="현재 위치" size="sm" truncate />
           <template #trailing>
             <InternalSearch :guides="searchGuides" />
             <InternalAppearanceControl v-model="appearance" />
@@ -245,10 +244,13 @@ html,
 }
 
 html {
-  --internal-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
-  --internal-section-title-weight: 750;
-  --internal-section-title-tracking: -0.025em;
-  --internal-example-title-size: var(--opus-font-size-lg);
+  --internal-section-title-size: 1.375rem;
+  --internal-section-title-weight: 700;
+  --internal-section-title-tracking: -0.02em;
+  --internal-example-title-size: 1.125rem;
+  /* A document is read for longer than a control, so its text is larger than the body text of the theme. */
+  --internal-prose-size: 1rem;
+  --internal-code-size: 0.8125rem;
   --internal-scroll-padding: var(--internal-header-size);
   scroll-padding-block-start: max(var(--internal-scroll-padding), var(--internal-measured-scroll-padding, 0px));
   scroll-padding-block-end: var(--opus-space-sm);
@@ -258,12 +260,9 @@ body {
   margin: 0;
 }
 
+.internal-document { font-size: var(--internal-prose-size); }
+
 .internal-theme {
-  min-block-size: 100dvh;
-  background: var(--internal-shell-surface);
-  color: var(--opus-color-text);
-  font-family: var(--opus-font-sans);
-  line-height: var(--opus-line-height-body);
   /* Korean breaks between words, not inside them; a word too long for its box still wraps. */
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -364,20 +363,8 @@ html[data-docs-appearance-pending] body {
   outline: none;
 }
 
-.internal-location {
-  flex-wrap: wrap;
-  gap: var(--opus-space-sm);
-  margin: 0;
-  color: var(--opus-color-text-muted);
-  font-weight: 650;
-}
-
-.internal-location span[aria-hidden] {
-  color: var(--opus-color-border-strong);
-}
-
 .internal-document__header {
-  padding-block-end: 1.75rem;
+  padding-block-end: var(--opus-space-xl);
   border-block-end: 1px solid var(--opus-color-divider);
 }
 
@@ -406,25 +393,25 @@ html[data-docs-appearance-pending] body {
   overflow-wrap: anywhere;
 }
 
-.internal-index__items code { font-size: var(--opus-font-size-metadata); }
+.internal-index__items code { font-size: var(--opus-font-size-caption); }
 
 .internal-index__items p {
   margin: var(--opus-space-2xs) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .internal-document h1 {
   margin: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .internal-intro {
   max-inline-size: 52ch;
-  margin: var(--opus-space-md) 0 0;
+  margin: var(--opus-space-sm) 0 0;
   color: var(--opus-color-text-muted);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -437,7 +424,7 @@ html[data-docs-appearance-pending] body {
   gap: 0.375rem var(--opus-space-md);
   margin-block-start: var(--opus-space-lg);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 

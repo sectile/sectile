@@ -265,7 +265,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-md);
   background: var(--opus-color-surface-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .file-input-events__graph {
@@ -339,7 +339,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   /* Long enough for the arrowhead to keep a stem. */
   min-block-size: 2rem;
   color: var(--file-input-event-edge);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .file-input-events__edge::before,
@@ -411,7 +411,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   justify-content: center;
   gap: var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .file-input-events__source {
@@ -467,7 +467,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 .file-input-events__empty {
   margin: var(--opus-space-2xs) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .file-input-events__travel,

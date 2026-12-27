@@ -6,7 +6,7 @@ const nodes = [
   { id: 'overview', parentID: 'dashboard', label: 'Overview.vue' },
   { id: 'settings', parentID: 'dashboard', label: 'Settings.vue' },
 ]
-const selected = ref<readonly string[]>(['overview'])
+const selected = ref<string | null>('overview')
 </script>
 
 <template>

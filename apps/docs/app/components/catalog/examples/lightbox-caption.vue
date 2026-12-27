@@ -76,7 +76,7 @@ function captionText({ label, description }: LightboxItem) {
 .media-caption__description p {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .media-caption__actions {

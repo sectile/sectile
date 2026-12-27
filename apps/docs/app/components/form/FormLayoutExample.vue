@@ -92,7 +92,7 @@ const submitted = ref('')
 
 .form-layout-example__width {
   flex: 1 1 18rem;
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 

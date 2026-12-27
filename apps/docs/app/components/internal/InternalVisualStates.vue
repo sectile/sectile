@@ -181,7 +181,7 @@ watch([board, styles, specimen], ([container, library, sample]) => {
     :aria-labelledby="showsSection ? 'visual-states' : undefined" data-visual-states="pending"
     :aria-busy="!specimen?.keyboardScroll && !styles" once fallback root-margin="360px 0px" @enter="loadStates">
     <h3 v-if="showsSection" id="visual-states" data-internal-heading tabindex="-1">{{ specimen?.keyboardScroll ? "키보드 스크롤" : "인터랙션 스타일" }}</h3>
-    <p v-if="specimen?.keyboardScroll"><kbd>Tab</kbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <kbd>방향키</kbd>로 내용을 탐색할 수 있습니다.</p>
+    <p v-if="specimen?.keyboardScroll"><UIKbd>Tab</UIKbd>으로 위 예제의 스크롤 영역에 들어간 뒤 <UIKbd>방향키</UIKbd>로 내용을 탐색할 수 있습니다.</p>
     <div v-else-if="showsSection" ref="board" class="internal-visual-states__grid" :data-roomy="specimen?.root.matches(roomyControl) || undefined"
       :data-count="displayedVariants.length">
       <figure v-for="variant in displayedVariants" :key="variant.key" class="internal-visual-states__card">
@@ -249,13 +249,13 @@ watch([board, styles, specimen], ([container, library, sample]) => {
   border-end-end-radius: inherit;
   background: var(--internal-document-surface);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   text-align: center;
 }
 
 .internal-visual-states p {
   margin: var(--opus-space-sm) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

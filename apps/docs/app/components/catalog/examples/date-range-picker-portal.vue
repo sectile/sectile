@@ -21,10 +21,10 @@ const portal = ref(false)
 .portal-boundary {
   box-sizing: border-box;
   max-inline-size: 100%;
-  clip-path: inset(0 round var(--opus-control-radius));
+  clip-path: inset(0 round var(--opus-radius-lg));
   padding: var(--opus-space-md);
   padding-block-end: calc(var(--opus-space-md) + 3rem);
   border: 1px dashed var(--opus-color-border);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
 }
 </style>

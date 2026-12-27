@@ -51,7 +51,7 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 .review-guide__outline > span {
   margin-block-end: var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .review-guide__outline > * { min-inline-size: 0; }

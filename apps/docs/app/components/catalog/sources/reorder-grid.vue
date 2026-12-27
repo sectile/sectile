@@ -77,6 +77,6 @@ const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...ini
 }
 
 .reorder-photo figcaption {
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

@@ -112,8 +112,12 @@ if (import.meta.hot) {
   list-style: none;
 }
 
-@container internal-guide-index (inline-size >= 34rem) {
+@container internal-guide-index (inline-size >= 30rem) {
   .internal-guide-index__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container internal-guide-index (inline-size >= 48rem) {
+  .internal-guide-index__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .internal-guide-index__cards > li { min-inline-size: 0; }

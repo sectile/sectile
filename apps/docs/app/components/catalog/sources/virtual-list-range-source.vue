@@ -133,7 +133,7 @@ const listHandlers = defineComponentHandlers('VirtualList', {
   align-items: center;
   gap: var(--opus-space-sm);
   min-block-size: var(--opus-control-height-sm);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .book {

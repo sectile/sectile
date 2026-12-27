@@ -81,7 +81,7 @@ const estimateHeight = (card: typeof cards[number]) => 67 + Math.ceil(card.text.
 
 .example-label__detail {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 </style>
 

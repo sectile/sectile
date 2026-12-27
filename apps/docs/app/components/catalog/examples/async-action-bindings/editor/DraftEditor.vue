@@ -17,7 +17,7 @@ useShortcuts({ 'Mod+Code:KeyS': { allowInEditable: true, handler: () => save.inv
       <span>공지 제목</span>
       <TextField v-model="draft.title" aria-keyshortcuts="Control+S Meta+S" />
     </label>
-    <span class="draft-editor__hint">편집 중 <kbd>Ctrl+S</kbd> 또는 <kbd>⌘+S</kbd>로 저장</span>
+    <span class="draft-editor__hint">편집 중 <UIKbd shortcut="Mod+S" />로 저장</span>
   </div>
 </template>
 
@@ -26,11 +26,11 @@ useShortcuts({ 'Mod+Code:KeyS': { allowInEditable: true, handler: () => save.inv
 .draft-editor__field {
   display: grid;
   gap: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .draft-editor__hint {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 </style>

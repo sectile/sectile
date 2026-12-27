@@ -115,7 +115,7 @@ const widthHandlers = defineComponentHandlers('NumberField', {
 }
 
 .poster__date {
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .poster__title {

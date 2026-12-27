@@ -30,17 +30,18 @@ if (fit) useGuideThumbnailFit(thumbnail)
   position: relative;
   isolation: isolate;
   content-visibility: auto;
-  min-block-size: 11rem;
+  min-block-size: 10rem;
   aspect-ratio: 1.7 / 1;
   overflow: clip;
   border-block-end: 1px solid var(--opus-color-divider);
-  background: var(--opus-color-surface-muted);
+  background: var(--internal-demo-surface);
   color: var(--opus-color-text);
+  /* A preview shows a part of an app, whose text has the size of the theme and not that of this document. */
+  font-size: var(--opus-font-size-body);
 }
 
 .internal-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) {
   aspect-ratio: 1.8 / 1;
-  background: var(--internal-demo-surface);
 }
 
 .internal-guide-thumbnail__frame {

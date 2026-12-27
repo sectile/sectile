@@ -24,13 +24,13 @@ const { controller, dispatch, snapshot } = useChart<string>({
   },
 })
 const Chart = createChartComponents(controller)
-const selectedChannels = computed({
+const selectedChannel = computed({
   get() {
     const selection = snapshot.value.state.selection
-    return selection.type === 'points' ? selection.ids : []
+    return selection.type === 'points' ? selection.ids[0] ?? null : null
   },
-  set(ids: readonly string[]) {
-    dispatch({ type: 'set-selection', selection: { type: 'points', ids } })
+  set(id: string | null) {
+    dispatch({ type: 'set-selection', selection: { type: 'points', ids: id === null ? [] : [id] } })
   },
 })
 
@@ -52,11 +52,7 @@ const ChannelShare = defineComponent({
 <template>
   <div class="channel-chart">
     <Chart.Provider>
-      <UIToggleGroup
-        v-model="selectedChannels"
-        :options="channelOptions"
-        label="방문 경로"
-      />
+      <UIRadioGroup v-model="selectedChannel" variant="segmented" :options="channelOptions" label="방문 경로" />
       <Chart.Root :dom="dom">
         <UIChartRadial>
           <UIChartPie

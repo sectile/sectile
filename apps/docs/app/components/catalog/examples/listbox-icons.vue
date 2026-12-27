@@ -6,7 +6,7 @@ const options = [
   { value: 'production', label: '운영', icon: Server },
   { value: 'staging', label: '검증', icon: FlaskConical },
 ]
-const environment = ref('production')
+const environment = ref<string | null>('production')
 </script>
 
 <template>

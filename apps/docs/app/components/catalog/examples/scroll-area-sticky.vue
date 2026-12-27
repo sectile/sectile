@@ -65,7 +65,7 @@ const visible = computed(() => readyOnly.value === true ? requests.filter(reques
 .review-queue__header { border-block-end: 1px solid var(--opus-color-divider); }
 .review-queue__footer { border-block-start: 1px solid var(--opus-color-divider); }
 .review-queue__bar, .review-queue__list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--opus-space-xs) var(--opus-space-md); }
-.review-queue__details { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.review-queue__details { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 .review-queue__details p { margin: var(--opus-space-sm) 0; }
 .review-queue__list { margin: 0; padding: 0 var(--opus-space-md); list-style: none; }
 .review-queue__list li { min-block-size: 3.5rem; padding: var(--opus-space-xs) var(--opus-space-sm); }

@@ -15,8 +15,8 @@ defineProps<{ id: string; title: string }>()
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: clamp(2rem, 4vw, 3rem);
-  margin-block-end: clamp(3rem, 6vw, 5rem);
+  row-gap: clamp(1.5rem, 3vw, 2.25rem);
+  margin-block-end: clamp(2.5rem, 4vw, 3.5rem);
 }
 
 .internal-example-section > :deep(:is(p, .internal-guide-links)) {

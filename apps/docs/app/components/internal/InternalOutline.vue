@@ -183,7 +183,7 @@ watch(activeID, () => {
 
 .internal-outline__title {
   margin: 0 0 var(--opus-space-sm);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-weight: 700;
 }
 
@@ -235,7 +235,7 @@ watch(activeID, () => {
   display: block;
   padding: 0.3125rem var(--opus-space-xs) 0.3125rem var(--opus-space-md);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   text-decoration: none;
   word-break: keep-all;
   overflow-wrap: anywhere;

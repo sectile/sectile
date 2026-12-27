@@ -16,17 +16,15 @@ const systemGuides = [
 ]
 
 const typeScale = [
-  { label: '큰 본문', token: '--opus-font-size-lg' },
-  { label: '본문', token: '--opus-font-size-body' },
-  { label: '작은 본문', token: '--opus-font-size-body-sm' },
-  { label: '메타데이터', token: '--opus-font-size-metadata' },
-  { label: '캡션', token: '--opus-font-size-caption' },
+  { label: '화면 제목', token: '--opus-font-size-heading' },
+  { label: '카드와 창의 제목', token: '--opus-font-size-title' },
+  { label: '본문과 컨트롤', token: '--opus-font-size-body' },
+  { label: '보조 글자', token: '--opus-font-size-caption' },
 ]
 const typeWeights = [
-  { label: '설명', token: '--opus-font-weight-regular' },
-  { label: '값과 목록 항목', token: '--opus-font-weight-medium' },
-  { label: '이름표와 버튼', token: '--opus-font-weight-semibold' },
-  { label: '제목과 현재 위치', token: '--opus-font-weight-bold' },
+  { label: '본문과 입력한 값', token: '--opus-font-weight-regular' },
+  { label: '버튼, 탭, 메뉴, 이름표', token: '--opus-font-weight-medium' },
+  { label: '제목과 현재 위치', token: '--opus-font-weight-semibold' },
 ]
 
 const themable = tokenInfos.filter(({ theme }) => theme)
@@ -83,7 +81,7 @@ onUnmounted(() => {
       <h2 id="design-structure" data-internal-heading tabindex="-1">토큰이 정해지는 방식</h2>
       <p class="design-overview__lead">
         모든 값은 <code>--opus-</code> CSS 변수입니다. 컴포넌트는 변수만 읽으므로, 값을 바꾸면 화면 전체가 함께 바뀝니다.
-        <UIAnchor to="/design-system/theming">색상과 아이콘 바꾸기</UIAnchor>
+        <UIAnchor to="/design-system/theming">테마와 아이콘 바꾸기</UIAnchor>
       </p>
       <dl class="design-structure">
         <div v-for="item in summary" :key="item.label">
@@ -144,7 +142,7 @@ onUnmounted(() => {
 .design-overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(calc(var(--opus-space-md) * 6), 10vw, calc(var(--opus-space-md) * 8));
+  gap: clamp(2.5rem, 4vw, 3.5rem);
   padding-block-end: var(--opus-space-3xl);
 }
 
@@ -170,7 +168,7 @@ onUnmounted(() => {
 
 .design-overview :deep(h2[data-internal-heading]) {
   margin: 0 0 var(--opus-space-lg);
-  font-size: 1.375rem;
+  font-size: var(--internal-section-title-size);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -199,7 +197,7 @@ onUnmounted(() => {
 }
 
 .design-structure dt {
-  font-size: var(--opus-font-size-lg);
+  font-size: var(--opus-font-size-title);
   font-weight: 700;
 }
 
@@ -211,12 +209,12 @@ onUnmounted(() => {
 .design-structure dd {
   margin: var(--opus-space-xs) 0 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .design-type-scale code {
   color: var(--opus-color-text-muted);
-  font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
+  font: var(--opus-font-size-caption)/var(--opus-line-height-body) var(--opus-font-mono);
 }
 
 .design-type-scale {
@@ -240,12 +238,11 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--opus-space-sm);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .design-type-scale dd {
   margin: 0;
-  font-weight: 550;
   overflow-wrap: anywhere;
 }
 </style>

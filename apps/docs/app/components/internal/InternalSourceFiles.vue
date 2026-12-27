@@ -28,8 +28,8 @@ const tree = computed(() => {
 })
 
 const fileSelectionHandlers = defineComponentHandlers('TreeView', {
-  'update:modelValue'([path]: readonly string[]) {
-    if (path && filesByPath.value.has(path)) selectedPath.value = path
+  'update:modelValue'(path) {
+    if (typeof path === 'string' && filesByPath.value.has(path)) selectedPath.value = path
   },
 })
 </script>
@@ -43,7 +43,7 @@ const fileSelectionHandlers = defineComponentHandlers('TreeView', {
         flush
         :nodes="tree.nodes"
         :default-expanded-values="tree.folders"
-        :model-value="[selectedFile.path]"
+        :model-value="selectedFile.path"
         v-bind="fileSelectionHandlers"
       >
         <template #item="{ id, label }">
@@ -81,7 +81,7 @@ const fileSelectionHandlers = defineComponentHandlers('TreeView', {
 
 .internal-source-files__label {
   font-family: var(--opus-font-mono);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   user-select: none;
 }
 

@@ -52,7 +52,7 @@ const aboveLimit = computed(() => Number(values.limited) > 10)
 }
 
 .number-states label {
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-weight: 600;
 }
 

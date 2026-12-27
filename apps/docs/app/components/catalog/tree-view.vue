@@ -11,7 +11,7 @@ const nodes = [
   { id: 'tokens', parentID: 'packages', label: 'tokens.ts' },
 ]
 const expanded = ref(['atlas', 'apps', 'dashboard', 'packages'])
-const selected = ref<readonly string[]>(['settings'])
+const selected = ref<string | null>('settings')
 </script>
 
 <template>

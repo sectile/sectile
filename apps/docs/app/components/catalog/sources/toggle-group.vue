@@ -7,7 +7,7 @@ export const alignments = [
 </script>
 
 <script setup lang="ts">
-const value = defineModel<string[]>({ default: () => ['left'] })
+const value = defineModel<string | null>({ default: 'left' })
 </script>
 
 <template>

@@ -6,7 +6,7 @@ const sections = [
   { value: 'general', label: '일반', icon: Settings },
   { value: 'archive', label: '보관', icon: Archive },
 ]
-const opened = ref<string | readonly string[]>('general')
+const opened = ref<string | null>('general')
 </script>
 
 <template>

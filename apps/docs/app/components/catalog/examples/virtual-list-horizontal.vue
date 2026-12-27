@@ -42,7 +42,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => {
 
 .day__date {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

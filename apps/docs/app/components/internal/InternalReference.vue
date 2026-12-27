@@ -132,7 +132,7 @@ function loadDeclarations() {
 .internal-reference__group-heading > code + span {
   margin-inline-start: auto;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
   font-weight: 600;
   text-align: end;
   word-break: keep-all;
@@ -168,7 +168,7 @@ function loadDeclarations() {
 
 .internal-reference__entries code {
   font-family: var(--opus-font-mono);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .internal-reference__entries p {
@@ -189,7 +189,7 @@ function loadDeclarations() {
   align-items: baseline;
   margin-block-start: var(--opus-space-2xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .internal-reference__meta :deep(code) {
@@ -204,6 +204,7 @@ function loadDeclarations() {
   gap: var(--opus-space-xs);
   max-inline-size: 100%;
   margin-block-start: var(--opus-space-xs);
+  margin-inline-end: var(--opus-space-md);
 }
 
 :is(.internal-reference__example, .internal-reference__api-link) svg {

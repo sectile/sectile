@@ -68,7 +68,7 @@ const ReportResult = defineComponent(
             <UIChartViewToolbar :axes="axes" label="축 조작" :labels="controlLabels" />
           </template>
         </UIChartPlot><p :id="instructionsId" class="zoom-hint">
-          드래그로 이동하고 <kbd>Ctrl</kbd>을 누른 채 휠을 굴리거나 두 손가락을 오므리고 벌려 확대하거나 축소합니다.
+          드래그로 이동하고 <UIKbd>Ctrl</UIKbd>을 누른 채 휠을 굴리거나 두 손가락을 오므리고 벌려 확대하거나 축소합니다.
           각 축 가까이에 있는 버튼으로 한 축씩 조절할 수 있습니다.
         </p>
         <ReportResult :state="state" />
@@ -79,6 +79,6 @@ const ReportResult = defineComponent(
 .zoom-hint {
   margin: 0;
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

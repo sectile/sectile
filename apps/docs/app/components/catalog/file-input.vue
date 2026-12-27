@@ -6,7 +6,7 @@ const files = shallowRef<readonly File[]>([sampleFile])
 
 const options = variants.map(value => ({ value, label: value }))
 
-const variant = ref<string | null>('compact')
+const variant = ref<string | null>('field')
 
 const clearable = ref(true)
 </script>

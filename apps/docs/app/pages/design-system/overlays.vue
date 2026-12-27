@@ -85,7 +85,7 @@ const filters = ref({ status: 'open' })
         <div><dt>닫기 버튼</dt><dd>Dialog, Drawer, Lightbox와 시트에는 표시합니다. 기준 요소 옆에 열리는 팝오버에는 모달일 때만 표시합니다. <code>show-close</code>를 지정하면 그 값을 따릅니다. AlertDialog에는 없고, CommandPalette는 하단에 표시합니다.</dd></div>
         <div><dt>포커스가 나갈 때</dt><dd>선택 목록, 메뉴, 날짜와 시간 필드는 닫힙니다. Dialog, Drawer, Popover에서는 <code>close-on-focus-leave</code>를 켜야 닫힙니다.</dd></div>
         <div><dt>포커스</dt><dd>클릭이나 키보드로 열면 안으로 옮기고, 닫으면 트리거로 돌려줍니다. Combobox와 TreeSelect는 입력에 유지합니다. SharedPopover는 눌러서 열면 트리거에 둡니다.</dd></div>
-        <div><dt><kbd>Tab</kbd></dt><dd>모달이 아닌 팝업에서는 트리거 다음 요소로 이동하고, 모달에서는 안에서만 이동합니다.</dd></div>
+        <div><dt><UIKbd>Tab</UIKbd></dt><dd>모달이 아닌 팝업에서는 트리거 다음 요소로 이동하고, 모달에서는 안에서만 이동합니다.</dd></div>
         <div><dt>이름</dt><dd><code>title</code>은 화면에 보이는 제목, <code>label</code>은 보이지 않는 이름입니다. CommandPalette의 <code>label</code>은 검색 입력의 이름입니다.</dd></div>
         <div><dt>포인터로 열기</dt><dd>툴팁은 500ms, 팝오버는 140ms 뒤에 열리고 둘 다 140ms 뒤에 닫힙니다. 포인터로 여는 툴팁은 한 번에 하나만 표시합니다.</dd></div>
         <div><dt>밀어서 닫기</dt><dd>드로어와 시트는 80px, 토스트는 50px 이상 밀거나 빠르게 튕기면 닫힙니다.</dd></div>

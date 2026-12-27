@@ -6,12 +6,12 @@ const nodes = [
   { id: 'ui', parentID: 'design', label: '화면' },
   { id: 'brand', parentID: 'design', label: '브랜드' },
 ]
-const teams = ref<readonly string[]>([])
+const team = ref<string | null>(null)
 </script>
 
 <template>
   <UITreeSelect
-    v-model="teams"
+    v-model="team"
     :nodes="nodes"
     :default-expanded-values="['design']"
     label="팀 검색"

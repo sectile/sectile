@@ -51,13 +51,13 @@ const rows = (names: readonly string[]) => names.map((name) => {
 
 .token-colors__group h3 {
   margin: 0;
-  font-size: var(--opus-font-size-lg);
+  font-size: var(--opus-font-size-title);
 }
 
 .token-colors__group p {
   margin: var(--opus-space-xs) 0 var(--opus-space-md);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .token-colors__rows {
@@ -100,12 +100,12 @@ const rows = (names: readonly string[]) => names.map((name) => {
 }
 
 .token-colors__name {
-  font: 650 var(--opus-font-size-body-sm)/var(--opus-line-height-body) var(--opus-font-mono);
+  font: 650 var(--opus-font-size-body)/var(--opus-line-height-body) var(--opus-font-mono);
 }
 
 .token-colors__role {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .token-colors__values {
@@ -114,7 +114,7 @@ const rows = (names: readonly string[]) => names.map((name) => {
   flex-wrap: wrap;
   gap: 0 var(--opus-space-md);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 
 .token-colors__values code {

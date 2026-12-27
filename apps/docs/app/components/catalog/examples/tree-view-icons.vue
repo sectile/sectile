@@ -7,7 +7,7 @@ const nodes = [
   { id: 'app', parentID: 'src', label: 'App.vue', icon: FileCode },
   { id: 'tokens', parentID: 'src', label: 'tokens.ts', icon: FileCode },
 ]
-const selected = ref<readonly string[]>([])
+const selected = ref<string | null>(null)
 </script>
 
 <template>

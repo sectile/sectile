@@ -130,11 +130,11 @@ const { state } = scroll
   align-items: baseline;
   gap: 0 var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 .activity-scroll__viewport time { font-size: var(--opus-font-size-caption); font-variant-numeric: tabular-nums; }
-.activity-scroll__viewport li p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.activity-scroll__viewport li p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 .activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--opus-space-sm); }
-.activity-scroll__actions { margin-block-start: var(--opus-space-sm); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.activity-scroll__actions { margin-block-start: var(--opus-space-sm); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-caption); }
 .activity-scroll__actions button[aria-disabled="true"]:not([data-loading]) { color: var(--opus-color-disabled); cursor: default; }
 </style>

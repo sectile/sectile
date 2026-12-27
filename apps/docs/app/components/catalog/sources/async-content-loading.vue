@@ -23,8 +23,8 @@ const { classes } = defineProps<{ classes: DataSource<string, readonly StudioCla
     </template>
     <!-- A screen reader is told `loading-label`, so the shapes stay silent. -->
     <template #loading>
-      <ul class="shapes" aria-hidden="true">
-        <li v-for="row in 5" :key="row"><strong /><span /></li>
+      <ul aria-hidden="true">
+        <li v-for="row in 5" :key="row"><UISkeleton :lines="2" /></li>
       </ul>
     </template>
   </UIAsyncContent>
@@ -44,16 +44,5 @@ ul {
 
 li { display: grid; }
 
-li span { color: var(--opus-color-text-muted); }
-
-.shapes :is(strong, span)::before {
-  content: '';
-  display: inline-block;
-  inline-size: 40%;
-  block-size: 0.75em;
-  border-radius: var(--opus-radius-sm);
-  background: var(--opus-color-surface-muted);
-}
-
-.shapes span::before { inline-size: 60%; }
+li > span { color: var(--opus-color-text-muted); }
 </style>

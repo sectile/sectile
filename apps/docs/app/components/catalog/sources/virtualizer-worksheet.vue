@@ -59,6 +59,6 @@ const goToTargetHandlers = defineComponentHandlers('Button', {
   gap: var(--opus-space-sm) var(--opus-space-md);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

@@ -23,7 +23,7 @@ const selected = ref<string | null>('active')
         <h3>입력 상태</h3>
         <div class="design-states__samples">
           <div class="opus-field design-states__field">
-            <label for="design-state-focus">기본과 포커스 (<kbd>Tab</kbd>)</label>
+            <label for="design-state-focus">기본과 포커스 <UIKbd>Tab</UIKbd></label>
             <UITextField id="design-state-focus" v-model="normal" size="sm" />
           </div>
           <div class="opus-field design-states__field">
@@ -84,7 +84,7 @@ const selected = ref<string | null>('active')
 .design-states__field p,
 .design-states__note {
   margin: 0;
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   overflow-wrap: anywhere;
 }
 

@@ -6,7 +6,7 @@ export const brand = createTheme('#f5c518')`
 
 const accent = `import { defineTheme } from '@sectile/opus'
 
-// 기준색 하나만 바꿔도 hover, 눌림, 연한 배경, 선택 배경, 포커스 색이 따라옵니다.
+// 기준색 하나만 바꿔도 hover, 눌림, 연한 배경, 포커스 색이 따라옵니다.
 export const brand = defineTheme({
   tokens: { color: { accent: '#6748a2' } },
   darkTokens: { color: { accent: '#c4aef0' } },
@@ -34,6 +34,30 @@ const steps = `defineTheme({
     radius: { sm: '0.25rem', md: '0.5rem' },
     space: { md: '0.625rem' },
   },
+})`
+
+const density = `<script setup lang="ts">
+import { defineTheme } from '@sectile/opus'
+
+const app = defineTheme({ density: 'comfortable' })
+const tools = defineTheme({ density: 'compact' })
+<\/script>
+
+<template>
+  <UIAppProvider :theme="app">
+    <!-- 목록과 도구가 많은 영역만 촘촘하게 둡니다. -->
+    <UIThemeProvider :theme="tools">
+      <DocumentList />
+    </UIThemeProvider>
+    <RouterView />
+  </UIAppProvider>
+</template>`
+
+const motion = `import { defineTheme } from '@sectile/opus'
+
+// 두 시간을 0s로 두면 Opus의 모든 움직임이 멈춥니다.
+export const calm = defineTheme({
+  tokens: { motion: { fast: '0s', standard: '0s' } },
 })`
 
 const appScheme = `export default defineNuxtConfig({
@@ -77,15 +101,15 @@ const options = [
   { value: 'system', label: '시스템' },
 ]
 
-function select([value]: readonly string[]) {
+function select(value: string | null) {
   if (value === 'light' || value === 'dark' || value === 'system') scheme.value = value
 }
 <\/script>
 
 <template>
-  <!-- 설정 화면에 두는 "밝게 / 어둡게 / 시스템" 선택 버튼 묶음 -->
-  <UIToggleGroup label="화면 모드" :options="options" :deselectable="false"
-    :model-value="[scheme]" @update:model-value="select" />
+  <!-- 설정 화면에 두는 "밝게 / 어둡게 / 시스템" 선택 -->
+  <UIRadioGroup variant="segmented" label="화면 모드" :options="options"
+    :model-value="scheme" @update:model-value="select" />
 </template>`
 
 const restore = `export default defineNuxtConfig({
@@ -136,7 +160,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
       <dl class="internal-guide-facts">
         <div><dt><code>hover</code>, <code>active</code></dt><dd>포인터를 올렸을 때와 누르고 있을 때의 색입니다.</dd></div>
         <div><dt><code>soft</code></dt><dd>연한 버튼이나 안내 영역처럼 기준색을 옅게 깐 배경입니다. 이 배경에도 <code>hover</code>와 <code>active</code>가 있습니다.</dd></div>
-        <div><dt><code>ink</code></dt><dd>링크, 선택한 탭, 오류 문구처럼 기준색으로 쓰는 글자입니다. 지정하지 않으면 기준색과 같습니다.</dd></div>
+        <div><dt><code>ink</code></dt><dd>링크나 오류 문구처럼 기준색으로 쓰는 글자입니다. 지정하지 않으면 기준색과 같습니다.</dd></div>
         <div><dt><code>line</code></dt><dd>테두리, 밑줄, 슬라이더처럼 선이나 표시에 쓰는 색입니다. 지정하지 않으면 <code>ink</code>와 같습니다.</dd></div>
         <div><dt><code>on</code></dt><dd>기준색 배경 위에 올리는 글자색입니다. 계산하지 않고 기본값을 씁니다.</dd></div>
       </dl>
@@ -149,6 +173,36 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
       <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="steps" />
       <p>색 말고도 <code>radius</code>(모서리), <code>space</code>(간격), <code>fontSize</code>(글자 크기), <code>fontWeight</code>(글자 굵기), <code>control.height</code>(컨트롤 높이)처럼 같은 방식으로 묶어서 바꿀 수 있는 값이 있습니다. 바꿀 수 있는 이름과 기본값은 <UIAnchor to="/design-system#design-tokens">전체 토큰</UIAnchor>의 <code>defineTheme</code> 경로 열에서 찾습니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 CSS 변수도 쓸 수 있습니다.</p>
       <p>일부 영역에만 다른 테마를 쓰고 싶으면 그 영역을 <code>UIThemeProvider</code>로 감쌉니다. 안쪽은 바깥 테마를 이어받고, 안쪽에서 지정한 값만 바뀝니다. 안쪽에서 기준색을 바꾸면 바깥에서 지정한 그 색의 단계는 이어받지 않고 새 기준색에서 다시 계산합니다.</p>
+    </section>
+
+    <section aria-labelledby="theming-surface">
+      <h2 id="theming-surface" data-internal-heading tabindex="-1">화면의 층</h2>
+      <p>바탕은 세 층으로 나뉘고, 밝은 화면과 어두운 화면 모두 위에 있는 층일수록 밝습니다. 세 층은 기준 바탕색인 <code>surface</code> 하나에서 계산되므로 보통은 그 값만 바꿉니다.</p>
+      <dl class="internal-guide-facts">
+        <div><dt><code>surface.canvas</code></dt><dd>페이지의 바탕입니다. <code>UIAppProvider</code>가 그립니다.</dd></div>
+        <div><dt><code>surface</code></dt><dd>페이지 위에 놓인 구역입니다. 사이드바나 대시보드의 패널이 이 색입니다.</dd></div>
+        <div><dt><code>surface.raised</code></dt><dd>구역 위에 놓이거나 떠 있는 것입니다. 카드, 입력란, 윤곽선 버튼, 메뉴, 대화상자가 이 색입니다.</dd></div>
+        <div><dt><code>surface.muted</code></dt><dd>놓인 곳보다 어둡게 파인 자리입니다. 이어 붙은 버튼의 바탕이 이 색입니다.</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="theming-density">
+      <h2 id="theming-density" data-internal-heading tabindex="-1">밀도 고르기</h2>
+      <p>컨트롤의 높이와 간격, 모서리, 글자 크기는 <code>density</code> 하나로 함께 정합니다. 컴포넌트의 <code>size</code>는 그 밀도 안에서 다섯 단계 중 하나를 고릅니다.</p>
+      <dl class="internal-guide-facts">
+        <div><dt><code>compact</code></dt><dd>기본 컨트롤의 높이가 28px입니다. 편집기나 관리 도구처럼 한 화면에 많은 것을 두고 오래 쓰는 앱에 맞습니다. 글자 크기는 <code>comfortable</code>과 같습니다.</dd></div>
+        <div><dt><code>comfortable</code></dt><dd>기본값이며 컨트롤의 높이는 36px, 본문은 14px입니다.</dd></div>
+        <div><dt><code>spacious</code></dt><dd>컨트롤의 높이는 44px, 본문은 16px입니다. 상품이나 글처럼 읽고 고르는 화면에 맞습니다.</dd></div>
+      </dl>
+      <p>한 화면에서 영역마다 밀도가 달라도 됩니다. 그 영역을 <code>UIThemeProvider</code>로 감싸면 안쪽의 컨트롤, 간격, 글자가 모두 그 밀도를 따릅니다. 손가락으로 쓰는 기기에서는 어느 밀도에서도 누르기 쉽도록 컨트롤의 높이만 <code>spacious</code>와 같아집니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="App.vue" :code="density" />
+      <p><code>tokens</code>에 직접 적은 값은 밀도보다 우선합니다. 모서리만 각지게 하고 나머지는 밀도를 따르게 하려면 <code>radius</code>만 적습니다. 세 밀도로 만든 앱은 <UIAnchor to="/showcase">쇼케이스</UIAnchor>에서 볼 수 있습니다.</p>
+    </section>
+
+    <section aria-labelledby="theming-motion">
+      <h2 id="theming-motion" data-internal-heading tabindex="-1">움직임 줄이기</h2>
+      <p>모든 움직임의 시간은 <code>motion.fast</code>와 <code>motion.standard</code> 둘에서 나옵니다. 운영체제에서 동작 줄이기를 켜면 두 값이 저절로 <code>0</code>이 됩니다. 앱의 설정으로도 끌 수 있게 하려면 두 값을 <code>0s</code>로 적은 테마를 넘깁니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="motion" />
     </section>
 
     <section aria-labelledby="theming-scheme">

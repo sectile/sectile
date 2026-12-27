@@ -45,7 +45,7 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   inline-size: min(100%, 32rem);
   min-inline-size: 0;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
   background: var(--opus-color-surface);
   color: var(--opus-color-text);
 }
@@ -81,7 +81,7 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
 
 .example-surface__context small {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .report-summary {

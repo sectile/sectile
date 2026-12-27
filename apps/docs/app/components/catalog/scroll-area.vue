@@ -41,7 +41,7 @@ const changes = [
 <style scoped>
 .review-log { --opus-scroll-area-max-height: clamp(23rem, 53dvh, 34rem); inline-size: 100%; }
 .review-log__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--opus-space-sm); padding: var(--opus-space-lg) var(--opus-space-xl); border-block-end: 1px solid var(--opus-color-divider); }
-.review-log__header span { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.review-log__header span { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 .review-log__list { margin: 0; padding: 0 var(--opus-space-md); list-style: none; }
 .review-log__list li {
   display: grid;

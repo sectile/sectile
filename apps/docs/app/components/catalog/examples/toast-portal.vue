@@ -24,6 +24,6 @@ let nextID = 0
   contain: paint;
   padding: var(--opus-space-md);
   border: 1px dashed var(--opus-color-border);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
 }
 </style>

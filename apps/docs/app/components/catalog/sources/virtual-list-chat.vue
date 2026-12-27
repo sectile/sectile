@@ -123,7 +123,7 @@ const showLatestHandlers = defineComponentHandlers('Button', { click: showLatest
 
 .example-label__detail {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
 }
 </style>
 
@@ -139,6 +139,6 @@ const showLatestHandlers = defineComponentHandlers('Button', { click: showLatest
   gap: var(--opus-space-sm);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 </style>

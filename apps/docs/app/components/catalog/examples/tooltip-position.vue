@@ -4,7 +4,7 @@
     <UITooltipPortal>
       <UITooltipContent>
         <UITooltipArrow />
-        검색 열기 (<kbd>⌘+K</kbd>)
+        검색 열기 <UIKbd shortcut="Mod+K" />
       </UITooltipContent>
     </UITooltipPortal>
   </UITooltip>

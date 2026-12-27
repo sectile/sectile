@@ -122,9 +122,9 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
 .internal-api__members > div + div { border-block-start: 1px solid var(--opus-color-divider); }
 .internal-api__members :deep(.internal-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }
 .internal-api__members :deep(.internal-reference-row > dt) { font-weight: 650; }
-.internal-api__members dt > code { font-size: var(--opus-font-size-metadata); }
+.internal-api__members dt > code { font-size: var(--opus-font-size-caption); }
 .internal-api__members dt > span,
-.internal-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.internal-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-caption); }
 .internal-api__members dt > span { margin-inline-start: var(--opus-space-sm); }
 .internal-api__members dd p { margin-block: var(--opus-space-xs); }
 </style>

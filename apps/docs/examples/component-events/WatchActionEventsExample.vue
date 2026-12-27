@@ -31,8 +31,8 @@ function observe(target: string, change: AsyncActionStatusChange<string>) {
   else emit('trace', change.reason, transition)
 }
 
-function selectTarget(value: string) {
-  if (value === selected.value) return
+function selectTarget(value: string | null) {
+  if (value === null || value === selected.value) return
   status.value = undefined
   fileName.value = undefined
   selected.value = value

@@ -8,12 +8,12 @@ const nodes = [
   { id: 'web', parentID: 'development', label: '웹' },
 ]
 const disabledTeams = ['design', 'ui']
-const teams = ref<readonly string[]>([])
+const team = ref<string | null>(null)
 </script>
 
 <template>
   <UITreeSelect
-    v-model="teams"
+    v-model="team"
     :nodes="nodes"
     :disabled-items="disabledTeams"
     :default-expanded-values="['development']"

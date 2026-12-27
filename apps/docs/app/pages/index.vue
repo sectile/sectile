@@ -93,15 +93,15 @@ const setupGuides = [
 }
 
 .internal-architecture__label {
-  font-size: var(--opus-font-size-lg);
+  font-size: var(--opus-font-size-heading);
 }
 
 .internal-overview .internal-overview__links {
-  --overview-card-padding: clamp(1.25rem, 2.7cqi, 2rem);
+  --overview-card-padding: clamp(1rem, 2.2cqi, 1.5rem);
 
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1rem, 2.7cqi, 1.75rem);
-  margin-block-start: var(--opus-space-xl);
+  gap: var(--opus-space-lg);
+  margin-block-start: var(--opus-space-lg);
 }
 
 .internal-architecture__layer > .internal-overview__links { margin-block-start: 0; }
@@ -112,7 +112,6 @@ const setupGuides = [
   display: grid;
   align-content: start;
   gap: var(--opus-space-xs);
-  min-block-size: 8.5rem;
   padding: var(--overview-card-padding);
 }
 
@@ -122,7 +121,7 @@ const setupGuides = [
 }
 
 .internal-overview__links :deep(.internal-guide-card__title) {
-  font-size: clamp(var(--opus-font-size-body), 2.4cqi, var(--opus-font-size-lg));
+  font-size: var(--opus-font-size-title);
 }
 
 .internal-overview__links :deep(.internal-guide-card__icon) {
@@ -144,8 +143,8 @@ const setupGuides = [
 .internal-overview__links--featured[data-scene="showcase"] { --overview-artwork-height: 9rem; }
 
 .internal-overview__links--featured > :deep(li:first-child .internal-guide-card) {
-  background: linear-gradient(155deg, var(--opus-color-surface) 40%,
-    color-mix(in srgb, var(--opus-color-surface) 93%, var(--opus-color-accent)));
+  background: linear-gradient(155deg, var(--opus-color-raised) 40%,
+    color-mix(in srgb, var(--opus-color-raised) 93%, var(--opus-color-accent)));
 }
 
 .internal-overview__links--featured > :deep(li:first-child .internal-guide-card__copy) {
@@ -156,7 +155,7 @@ const setupGuides = [
 
 .internal-overview__links--featured > :deep(li:first-child .internal-guide-card__title) {
   padding-inline-end: calc(1rem + var(--opus-space-md));
-  font-size: clamp(1.35rem, 3cqi, 1.875rem);
+  font-size: var(--opus-font-size-heading);
 }
 
 .internal-overview__links--featured > :deep(li:first-child .internal-guide-card__arrow) {

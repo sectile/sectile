@@ -19,7 +19,7 @@ const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: '
     </template>
     <div v-else class="internal-overview-artwork__controls">
       <template v-if="scene === 'foundation'">
-        <UIToggleGroup size="sm" label="밀도" :options="docsAppearanceOptions.density" :model-value="['default']" />
+        <UIRadioGroup variant="segmented" size="sm" label="밀도" :options="docsAppearanceOptions.density" model-value="comfortable" />
         <UISwitch class="internal-overview-artwork__switch" variant="card" size="sm" :model-value="true" :icon="Bell" label="알림 받기" />
         <UIButton :icon="Check" size="sm">변경 저장</UIButton>
       </template>

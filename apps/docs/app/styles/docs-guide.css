@@ -1,7 +1,7 @@
 .internal-guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(3rem, 5vw, 4.5rem);
+  gap: clamp(2.5rem, 4vw, 3.5rem);
   padding-block-end: var(--opus-space-3xl);
 }
 
@@ -15,7 +15,7 @@
 
 .internal-guide h3 {
   margin: var(--opus-space-xl) 0 0;
-  font-size: 1.0625rem;
+  font-size: var(--internal-example-title-size);
 }
 
 .internal-guide p {
@@ -51,7 +51,7 @@
   column-gap: var(--opus-space-xl);
   margin: var(--opus-space-md) 0 0;
   border-block-end: 1px solid var(--opus-color-divider);
-  font-size: 0.9375rem;
+  font-size: var(--opus-font-size-body);
   line-height: 1.6;
 }
 
@@ -81,7 +81,7 @@
   padding: 0.0625rem 0.3125rem;
   border-radius: var(--opus-radius-sm);
   background: var(--opus-color-surface-muted);
-  font-size: 0.8125rem;
+  font-size: var(--internal-code-size);
   font-weight: inherit;
 }
 

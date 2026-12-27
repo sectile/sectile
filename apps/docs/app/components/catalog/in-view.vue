@@ -58,7 +58,7 @@ const photos = [
 .photo-story figcaption {
   margin-block-start: var(--opus-space-xs);
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .photo-story__frame {

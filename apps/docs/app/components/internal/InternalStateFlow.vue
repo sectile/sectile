@@ -148,7 +148,7 @@ function clearHistory() {
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-md);
   background: var(--opus-color-surface-muted);
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .internal-state-flow__muted {

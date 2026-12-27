@@ -17,7 +17,7 @@ export const nodes = reports.map(({ id, name }) => ({
 <script setup lang="ts">
 import { FileSpreadsheet } from '@lucide/vue'
 
-const selection = defineModel<readonly string[]>('selection', { default: () => ['orders'] })
+const selection = defineModel<string | null>('selection', { default: 'orders' })
 </script>
 
 <template>

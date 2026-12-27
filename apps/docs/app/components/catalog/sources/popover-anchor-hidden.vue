@@ -19,7 +19,7 @@ const { whenAnchorHidden = 'hide' } = defineProps<{ whenAnchorHidden?: 'keep' | 
   inline-size: 100%;
   block-size: 14rem;
   border: 1px solid var(--opus-color-border);
-  border-radius: var(--opus-control-radius);
+  border-radius: var(--opus-radius-lg);
 }
 
 .scroll-content {

@@ -78,7 +78,7 @@ const kind = computed({
 
 .internal-preview-controls__counts {
   color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 </style>
