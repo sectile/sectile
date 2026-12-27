@@ -13,7 +13,8 @@ interface CartLine {
 }
 
 const theme = defineTheme({ density: 'spacious' })
-const currency = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
+const amounts = new Intl.NumberFormat('ko-KR')
+const won = (amount: number) => `${amounts.format(amount)}원`
 const freeDelivery = 50_000
 const deliveryFee = 4_000
 
@@ -119,23 +120,23 @@ function order() {
                 <div class="cart__texts">
                   <strong>{{ line.name }}</strong>
                   <small>{{ line.detail }}</small>
-                  <span>{{ currency.format(line.price) }}</span>
+                  <span>{{ won(line.price) }}</span>
                 </div>
                 <UIIconButton :icon="X" variant="ghost" size="sm" :label="`${line.name} 빼기`" @click="cart = cart.filter(item => item !== line)" />
                 <UISpinButton v-model="line.count" class="cart__count" size="sm" min="1" max="9" :aria-label="`${line.name} 수량`" />
               </li>
             </ul>
             <UIProgress :value="Math.min(goods, freeDelivery)" :max="freeDelivery" label="배송비가 없어지는 금액">
-              <template #value>{{ goods >= freeDelivery ? '배송비가 없습니다.' : `${currency.format(freeDelivery - goods)}을 더 담으면 배송비가 없습니다.` }}</template>
+              <template #value>{{ goods >= freeDelivery ? '배송비가 없습니다.' : `${won(freeDelivery - goods)}을 더 담으면 배송비가 없습니다.` }}</template>
             </UIProgress>
           </div>
           <p v-else class="cart__empty" role="status">{{ ordered ? '주문을 받았습니다. 도착하는 날 아침에 문자로 알려 드리겠습니다.' : '담은 상품이 없습니다.' }}</p>
         </template>
         <template v-if="cart.length" #actions>
           <dl class="cart__sum">
-            <div><dt>상품</dt><dd>{{ currency.format(goods) }}</dd></div>
-            <div><dt>배송비</dt><dd>{{ currency.format(delivery) }}</dd></div>
-            <div class="cart__total"><dt>합계</dt><dd>{{ currency.format(goods + delivery) }}</dd></div>
+            <div><dt>상품</dt><dd>{{ won(goods) }}</dd></div>
+            <div><dt>배송비</dt><dd>{{ won(delivery) }}</dd></div>
+            <div class="cart__total"><dt>합계</dt><dd>{{ won(goods + delivery) }}</dd></div>
           </dl>
           <UIButton block size="lg" @click="order">주문하기</UIButton>
         </template>
@@ -171,11 +172,11 @@ function order() {
           </div>
 
           <div class="shop-bar">
-            <output class="shop-total" aria-label="합계">{{ currency.format(total) }}</output>
+            <output class="shop-total" aria-label="합계">{{ won(total) }}</output>
             <UIToggleButton v-model="liked" :icon="Heart" size="lg" variant="outline" label="관심 상품" />
             <UIButton class="shop-add" size="lg" :icon="ShoppingBag" :disabled="!sellable" @click="addBouquet">담기</UIButton>
           </div>
-          <p class="shop-note"><Truck aria-hidden="true" />{{ currency.format(freeDelivery) }} 이상이면 배송비가 없습니다.</p>
+          <p class="shop-note"><Truck aria-hidden="true" />{{ won(freeDelivery) }} 이상이면 배송비가 없습니다.</p>
 
           <UIAccordion v-model="opened" :items="details" type="single" collapsible>
             <template #panel="{ item }">{{ details.find(detail => detail.value === item.value)?.text }}</template>
@@ -186,7 +187,7 @@ function order() {
       <section class="shop-others" aria-labelledby="flower-shop-others">
         <h2 id="flower-shop-others">함께 많이 담는 상품</h2>
         <ul>
-          <UICard v-for="item in others" :key="item.id" as="li" :title="item.name" :description="currency.format(item.price)">
+          <UICard v-for="item in others" :key="item.id" as="li" :title="item.name" :description="won(item.price)">
             <template #media><UIImage class="shop-thumbnail" :src="item.image" :alt="item.alt" /></template>
             <template v-if="item.fresh" #actions><UIBadge>새 상품</UIBadge></template>
             <template #footer>
