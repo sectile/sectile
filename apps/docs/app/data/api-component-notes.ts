@@ -105,6 +105,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   editable: {
     '@update:editing': '읽기와 편집 상태가 전환될 때 새 상태를 전달합니다.',
     normalize: '입력값을 확정하기 전에 정규화하는 함수를 지정합니다.',
+    size: '높이와 글자의 크기를 `xs`, `sm`, `md`, `lg`, `xl` 중에서 선택합니다. 지정하지 않으면 주변 글자의 크기와 줄 높이를 따릅니다.',
   },
   feed: {
     '@request-window': '앞이나 뒤의 항목을 더 요청하면 방향, 그쪽 끝의 항목, 목록 번호와 요청 번호를 담은 객체 하나를 전달합니다.',
@@ -379,6 +380,7 @@ const componentNotes: Readonly<Record<string, Notes>> = {
   ToolbarItem: { value: '도구 모음의 탐색이나 실행에서 이 항목을 식별할 값을 지정합니다.' },
   TreeGridCell: { value: '트리 그리드에서 이 셀을 탐색할 때 사용할 식별자를 지정합니다.' },
   TreeGridRow: { value: '트리 그리드에서 이 행을 식별할 값을 지정합니다.' },
+  VirtualizerItem: { size: '계산된 너비와 높이 중 요소에 적용할 값을 `none`, `width`, `height`, `both` 중에서 선택합니다. 기본값은 `none`입니다.' },
 }
 
 export function apiComponentDescription(component: string, guide: string, name: string) {
