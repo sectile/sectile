@@ -59,7 +59,7 @@ function showExportSummary(toast: ToastProviderSlotProps['toast']) {
   overflow-wrap: anywhere;
 }
 
-.toast-report__file svg { flex: none; color: var(--opus-color-accent); }
+.toast-report__file svg { flex: none; color: var(--opus-color-accent-ink); }
 .toast-report__meta { font-size: var(--opus-font-size-metadata); color: var(--opus-color-text-muted); }
 .report-close { align-self: start; }
 </style>

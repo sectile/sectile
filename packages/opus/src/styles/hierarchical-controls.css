@@ -166,7 +166,7 @@
 
 :where([data-scope="tree-view"])[data-part="item"]:where([aria-selected="true"]) {
   background-color: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 :where([data-scope="tree-select"])[data-part="root"] {

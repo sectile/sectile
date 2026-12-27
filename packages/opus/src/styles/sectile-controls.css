@@ -51,7 +51,7 @@
   :where([data-scope][data-part]):where([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"],
     [aria-current]:not([aria-current="false"]), [data-state="selected"]) {
     background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]) {
@@ -148,14 +148,17 @@
     inline-size: var(--sectile-meter-percentage, calc(attr(data-percentage type(<number>), 0) * 1%));
     border-radius: var(--opus-radius-sm);
     background: var(--opus-meter-fill, var(--opus-color-accent));
+    box-shadow: inset 0 0 0 1px var(--opus-meter-line, var(--opus-color-accent-line));
   }
 
   :where([data-scope="meter"][data-zone="suboptimal"]) {
     --opus-meter-fill: var(--opus-color-warning);
+    --opus-meter-line: var(--opus-color-warning-line);
   }
 
   :where([data-scope="meter"][data-zone="even-less-good"]) {
     --opus-meter-fill: var(--opus-color-danger);
+    --opus-meter-line: var(--opus-color-danger-line);
   }
 
   :where([data-scope="meter-group"][data-part="segment"]) {
@@ -163,7 +166,7 @@
     inset-block: 0;
     inset-inline-start: var(--sectile-meter-group-start-percentage, 0%);
     inset-inline-end: calc(100% - var(--sectile-meter-group-end-percentage, 0%));
-    background: var(--opus-meter-segment-color, var(--opus-color-accent));
+    background: var(--opus-meter-segment-color, var(--opus-color-accent-line));
   }
 
   :where([data-scope="meter-group"][data-part="segment"][data-percentage="0"]) {
@@ -202,7 +205,7 @@
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 50%;
-    background: var(--opus-meter-segment-color, var(--opus-color-accent));
+    background: var(--opus-meter-segment-color, var(--opus-color-accent-line));
   }
 
   :where([data-scope="meter-group"][data-part="item-label"]) {
@@ -215,7 +218,7 @@
   }
 
   :where([data-scope="meter-group"][data-part="root"][data-zone="even-less-good"]) > [data-part="value-text"] {
-    color: var(--opus-color-danger);
+    color: var(--opus-color-danger-ink);
   }
 
   :where([data-scope="timer"][data-part="root"]) {
@@ -237,7 +240,7 @@
   }
 
   :where([data-scope="timer"][data-part="root"][data-state="running"]) [data-part="area"] {
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   :where([data-scope="timer"][data-part="separator"]) {
@@ -256,7 +259,7 @@
     border-color: transparent;
     border-radius: var(--opus-radius-sm);
     background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   :where(button[data-scope="timer"][data-action="reset"]) {

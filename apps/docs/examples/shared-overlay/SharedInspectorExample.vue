@@ -129,7 +129,7 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   inline-size: min(100%, 11rem);
   aspect-ratio: 4 / 5;
   padding: var(--opus-space-md);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   background: var(--opus-color-accent-soft);
   text-align: center;
 }

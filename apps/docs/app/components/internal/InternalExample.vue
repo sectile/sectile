@@ -215,7 +215,7 @@ onMounted(() => watch(() => route.query.code, id => {
 
 .internal-example__footer:has(> :deep(output))::before {
   content: "결과";
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-size: var(--opus-font-size-metadata);
   font-weight: 650;
 }

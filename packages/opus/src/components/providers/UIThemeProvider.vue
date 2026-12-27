@@ -20,7 +20,7 @@ const ThemePortalBoundary = defineComponent({
 import { provideHostPortal } from '@sectile/vue/host-provider'
 import { Primitive, type PrimitiveAs } from '@sectile/vue/primitive'
 import { computed, provide, useId } from 'vue'
-import { themeScope, themeStyle, type ThemeDefinition } from '../../styles/theme.runtime'
+import { themePalettes, themeScope, themeStyle, type ThemeDefinition } from '../../styles/theme.runtime'
 
 const props = withDefaults(defineProps<{
   theme?: ThemeDefinition | undefined
@@ -31,8 +31,9 @@ defineSlots<{ default?(): unknown }>()
 const parent = useThemeScope()
 const id = useId()
 const scheme = computed(() => props.theme?.colorScheme ?? parent?.scheme.value)
-const style = computed(() => ({ ...parent?.style.value, ...themeStyle(props.theme) }))
-provide(themeScope, { id, scheme, style })
+const palettes = computed(() => themePalettes(props.theme, parent?.palettes.value))
+const style = computed(() => themeStyle(palettes.value))
+provide(themeScope, { id, scheme, palettes, style })
 provideHostPortal(ThemePortalBoundary)
 </script>
 

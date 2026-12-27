@@ -94,7 +94,7 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 .internal-guide-card__icon {
   display: grid;
   place-items: center;
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .internal-guide-card__icon :deep(:is(img, svg)) {
@@ -111,6 +111,6 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 .internal-guide-card:hover .internal-guide-card__arrow,
 .internal-guide-card__link:focus-visible,
 .internal-guide-card__link:focus-visible .internal-guide-card__arrow {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 </style>

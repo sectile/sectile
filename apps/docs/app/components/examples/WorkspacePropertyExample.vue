@@ -87,7 +87,7 @@ const widthHandlers = defineComponentHandlers('NumberField', {
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-sm);
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .poster::before {

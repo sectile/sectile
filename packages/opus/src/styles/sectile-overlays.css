@@ -1,7 +1,7 @@
 @layer opus.sectile {
   :where(.opus-toast__status-icon) {
     flex: none;
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
   /* Each layer owns two positions: its backdrop, and one above it for its surface. */
   :where([data-placement]) {

@@ -151,7 +151,7 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
 
 .print-header h1, .print-body h2, .print-body h3 { margin: 0; }
 .print-header h1 { font-size: var(--opus-font-size-lg); }
-.print-header svg { inline-size: 1em; block-size: 1em; color: var(--opus-color-accent); }
+.print-header svg { inline-size: 1em; block-size: 1em; color: var(--opus-color-accent-ink); }
 .print-header span, .print-job > span, .print-log h2 span, .print-log__row > span, .print-empty { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
 .print-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.92fr); align-content: start; gap: var(--opus-space-lg); padding: var(--opus-space-lg); overflow: auto; }
 .print-current { display: grid; align-content: start; gap: var(--opus-space-lg); min-inline-size: 0; padding: var(--opus-space-lg); border: 1px solid var(--opus-color-divider); border-radius: var(--opus-panel-radius); background: var(--opus-color-surface); }

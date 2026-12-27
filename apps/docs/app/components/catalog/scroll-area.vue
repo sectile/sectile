@@ -51,7 +51,7 @@ const changes = [
   font-size: var(--opus-font-size-body);
 }
 .review-log__list li + li { border-block-start: 1px solid var(--opus-color-divider); }
-.review-log__list time { color: var(--opus-color-accent); font-variant-numeric: tabular-nums; }
+.review-log__list time { color: var(--opus-color-accent-ink); font-variant-numeric: tabular-nums; }
 .review-log__list p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); }
 .review-log__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

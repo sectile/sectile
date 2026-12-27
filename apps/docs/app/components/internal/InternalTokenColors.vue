@@ -134,7 +134,7 @@ const rows = (names: readonly string[]) => names.map((name) => {
 }
 
 .token-colors__how--base {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-weight: 650;
 }
 </style>

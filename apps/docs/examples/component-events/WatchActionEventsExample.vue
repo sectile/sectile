@@ -86,7 +86,7 @@ function selectTarget(value: string) {
   border-radius: var(--opus-radius-md);
 }
 
-.action-events__report[data-selected] { border-color: var(--opus-color-accent); }
+.action-events__report[data-selected] { border-color: var(--opus-color-accent-line); }
 
 .action-events__title,
 .action-events__buttons {

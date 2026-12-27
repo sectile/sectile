@@ -79,6 +79,6 @@ onBeforeUnmount(() => request?.abort())
 .toast-job__body { display: grid; justify-items: start; }
 .toast-job__retry { margin-block-start: var(--opus-space-sm); }
 .toast-job__close { align-self: start; }
-.toast-job__error { color: var(--opus-color-danger); }
-.toast-job__success { color: var(--opus-color-accent); }
+.toast-job__error { color: var(--opus-color-danger-ink); }
+.toast-job__success { color: var(--opus-color-accent-ink); }
 </style>

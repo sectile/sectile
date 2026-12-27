@@ -16,6 +16,23 @@ test('pointer hover rules require a hover-capable media query when enabled', () 
   ])
 })
 
+test('a role color fills an area, and what is read or drawn as a line takes the ink or the line of the role', () => {
+  const issues = checkStyleSource(`.a { color: var(--opus-color-accent); }
+  .b { --opus-part-ink: var(--opus-color-danger-hover); }
+  .c { border-inline-end: 1px solid color-mix(in srgb, var(--opus-color-success) 40%, transparent); }
+  .d { box-shadow: inset 0 -2px var(--opus-color-warning); }
+  .e { --opus-part-border: var(--opus-color-accent); }
+  .f { background: var(--opus-color-accent); }
+  .g { background: var(--opus-part-fill, var(--opus-color-danger)); }
+  .h { background: var(--opus-color-accent); color: var(--opus-color-on-accent); }
+  .i { background: var(--opus-color-accent); box-shadow: inset 0 0 0 1px var(--opus-color-accent-line); }
+  .j { background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface)); color: var(--opus-color-danger-ink); }
+  .k { background: var(--opus-color-accent-line); accent-color: var(--opus-color-accent); border-color: var(--opus-color-accent-line); }
+  .l { background: var(--opus-color-accent); color: var(--opus-color-on-danger); }`, 'part.css', { library: true })
+  assert.deepEqual(issues.filter(issue => issue.rule === 'color-role').map(({ line }) => line), [1, 2, 3, 4, 5, 6, 7, 12])
+  assert.equal(checkStyleSource('.a { color: var(--opus-color-accent); }', 'app.css').length, 0)
+})
+
 test('style checks identify managed overrides even when the value is a valid token', () => {
   const issues = checkStyleSource(`<template><button>Save</button></template>
     <style scoped>
@@ -174,7 +191,7 @@ test('documentation keeps library appearance and styles its own layout and conte
   <style>
     .docs-shell { --opus-dashboard-sidebar-divider: transparent; }
     .docs-shell :deep(.opus-dashboard-nav-item__media) {
-      &:hover { color: var(--opus-color-accent); }
+      &:hover { color: var(--opus-color-accent-ink); }
     }
     .opus-dashboard-sidebar > .docs-heading { color: var(--opus-color-text); }
     .docs-shell .opus-dashboard-sidebar { position: sticky; }

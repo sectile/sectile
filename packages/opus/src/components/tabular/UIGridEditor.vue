@@ -42,6 +42,6 @@ const field = useNativeInputFormControl(input, {
 }
 
 .opus-grid-editor[aria-invalid="true"] {
-  box-shadow: inset 0 -2px 0 var(--opus-color-danger);
+  box-shadow: inset 0 -2px 0 var(--opus-color-danger-line);
 }
 </style>

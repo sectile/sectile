@@ -195,7 +195,7 @@ onUnmounted(() => {
 
 .design-structure > div {
   padding-block-start: var(--opus-space-md);
-  border-block-start: 2px solid var(--opus-color-accent);
+  border-block-start: 2px solid var(--opus-color-accent-line);
 }
 
 .design-structure dt {
@@ -204,7 +204,7 @@ onUnmounted(() => {
 }
 
 .design-structure__count {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-variant-numeric: tabular-nums;
 }
 

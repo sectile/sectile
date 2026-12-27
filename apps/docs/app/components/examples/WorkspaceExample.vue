@@ -196,7 +196,7 @@ function editDimension(field: Dimension, text: string) {
   margin-block-end: var(--opus-space-sm);
 }
 
-.workspace-error { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-danger); font-size: var(--opus-font-size-caption); }
+.workspace-error { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-danger-ink); font-size: var(--opus-font-size-caption); }
 
 .workspace-zoom {
   display: flex;
@@ -216,6 +216,6 @@ function editDimension(field: Dimension, text: string) {
 }
 
 .sheet-object[data-object="circle"] { border-radius: var(--opus-radius-full); }
-.sheet-object[aria-pressed="true"] { outline: 2px solid var(--opus-color-accent); outline-offset: 3px; }
+.sheet-object[aria-pressed="true"] { outline: 2px solid var(--opus-color-accent-line); outline-offset: 3px; }
 .sheet-object:focus-visible { box-shadow: 0 0 0 4px var(--opus-color-focus); }
 </style>

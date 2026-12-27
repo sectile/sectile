@@ -113,11 +113,11 @@
   }
 
   :where([data-opus-virtual-current][data-part="item"]) {
-    border-color: var(--opus-color-accent);
+    border-color: var(--opus-color-accent-line);
     background: var(--opus-color-accent-soft);
   }
 
   :where([data-opus-virtual-current][data-scope="virtual-list"][data-part="item"]) {
-    box-shadow: inset 3px 0 var(--opus-color-accent);
+    box-shadow: inset 3px 0 var(--opus-color-accent-line);
   }
 }

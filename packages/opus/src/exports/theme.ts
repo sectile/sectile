@@ -4,4 +4,5 @@ export { defineStyleRecipe, type StyleBinding, type StyleState } from '../styles
 export { styleColorPairs, styleRoles, type ButtonLayout, type StyleRole, type StyleRoleSlot, type StyleRoleTarget } from '../styles/style-roles'
 export type { ControlSize, FieldVariant } from '../components/shared/control.style'
 export { defineTheme, type ColorScheme, type ThemeDefinition, type ThemeOverrides } from '../styles/theme.runtime'
+export { measureThemeContrast, type ThemeContrast } from '../styles/theme-contrast'
 export { useColorScheme } from '../styles/color-scheme.runtime'

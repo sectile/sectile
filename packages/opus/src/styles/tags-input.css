@@ -201,7 +201,7 @@
 
 .opus-tags-input__chip .opus-tags-input__handle:focus-visible {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 /* Once no tag fits, the input closes: there is nothing left to type into. A text that is still there stays in view. */

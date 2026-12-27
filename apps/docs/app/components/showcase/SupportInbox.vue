@@ -168,7 +168,7 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
 .inbox-thread__summary { display: grid; flex: 1 1 auto; gap: var(--opus-space-2xs); min-inline-size: 0; overflow-wrap: anywhere; }
 .inbox-thread__meta, .inbox-detail__title > span, .inbox-empty, .inbox-closed { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
 .inbox-thread__meta span, .inbox-case-id { margin-inline-start: var(--opus-space-xs); }
-.inbox-thread__summary small { color: var(--opus-color-accent); }
+.inbox-thread__summary small { color: var(--opus-color-accent-ink); }
 .inbox-detail { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; min-block-size: 0; }
 .inbox-detail__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-sm); }
 .inbox-detail__title { flex: 1 1 auto; min-inline-size: 0; }

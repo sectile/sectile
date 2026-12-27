@@ -56,7 +56,7 @@ defineProps<{
 }
 
 .internal-state-node__state[aria-current] {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   background: var(--opus-color-accent);
   color: var(--opus-color-on-accent);
 }
@@ -158,13 +158,13 @@ defineProps<{
 /* The path the last move took is thicker as well as accented, so it does not rely on color alone. */
 .internal-state-node__edge[data-taken]::before {
   inline-size: 4px;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
 }
 
 .internal-state-node__edge[data-taken]::after {
   inline-size: 0.875rem;
   block-size: 0.625rem;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
 }
 
 .internal-state-node__event {
@@ -185,7 +185,7 @@ defineProps<{
 }
 
 .internal-state-node__event[data-received] {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   background: var(--opus-color-accent-soft);
 }
 

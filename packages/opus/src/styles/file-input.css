@@ -24,7 +24,7 @@
 
 .opus-file-input[data-dragging]:not(:has(> .opus-file-input__card)) {
   border-radius: var(--opus-radius-md);
-  outline: var(--opus-focus-ring-width) dashed var(--opus-color-accent);
+  outline: var(--opus-focus-ring-width) dashed var(--opus-color-accent-line);
   outline-offset: 0;
 }
 
@@ -125,7 +125,7 @@
 }
 
 .opus-file-input__picker[data-dragging] {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   background-color: var(--opus-color-selected-active);
 }
 
@@ -138,7 +138,7 @@
 }
 
 .opus-file-input__picker[aria-invalid="true"]:where(:not([data-dragging], :disabled)) {
-  border-color: var(--opus-color-danger);
+  border-color: var(--opus-color-danger-line);
   background-color: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
 }
 
@@ -150,12 +150,12 @@
 
 .opus-file-input__picker[data-dragging] + .opus-file-input__card-copy .opus-file-input__mark,
 .opus-file-input__drop-feedback > svg {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-file-input__picker[data-has-files]:where(:not([data-dragging], [aria-invalid="true"], :disabled)) + .opus-file-input__card-copy .opus-file-input__mark,
 .opus-file-input__status > svg {
-  color: var(--opus-color-success);
+  color: var(--opus-color-success-ink);
 }
 
 .opus-file-input__controls {
@@ -212,7 +212,7 @@
   padding: var(--opus-space-xs) var(--opus-space-sm);
   border-radius: var(--opus-radius-md);
   background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 
 .opus-file-input__drop-feedback > svg,

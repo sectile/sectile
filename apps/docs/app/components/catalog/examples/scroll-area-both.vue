@@ -64,6 +64,6 @@ function getBooking(timeIndex: number, roomIndex: number) {
   z-index: 2;
 }
 .room-board thead th:first-child { z-index: 3; }
-.room-board [data-booked] { background: var(--opus-color-accent-soft); color: var(--opus-color-accent); }
+.room-board [data-booked] { background: var(--opus-color-accent-soft); color: var(--opus-color-accent-ink); }
 .room-board__actions { display: flex; flex-wrap: wrap; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

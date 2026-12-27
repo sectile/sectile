@@ -92,7 +92,7 @@ const editorTheme = defineTheme({ tokens: { color: { accent: '#553390', surface:
 .guide-app-flow svg { inline-size: 1.125rem; block-size: 1.125rem; color: var(--opus-color-text-muted); }
 .guide-app-flow__step > div { display: grid; gap: var(--opus-space-sm); }
 .guide-app-flow__label { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
-.guide-app-flow__step--success svg { color: var(--opus-color-success); }
+.guide-app-flow__step--success svg { color: var(--opus-color-success-ink); }
 
 .guide-host-diagram {
   display: grid;

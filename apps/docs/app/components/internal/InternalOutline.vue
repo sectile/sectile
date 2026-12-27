@@ -216,7 +216,7 @@ watch(activeID, () => {
 }
 
 .internal-outline__indicator {
-  stroke: var(--opus-color-accent);
+  stroke: var(--opus-color-accent-line);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -243,7 +243,7 @@ watch(activeID, () => {
 }
 
 .internal-outline :deep(a:is(:hover, [aria-current])) {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .internal-outline :deep(a:focus-visible) {

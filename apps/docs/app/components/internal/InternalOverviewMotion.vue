@@ -79,7 +79,7 @@ const atEnd = ref(false)
   inline-size: var(--track-height);
   block-size: var(--track-height);
   border-radius: 50%;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
   content: "";
 }
 

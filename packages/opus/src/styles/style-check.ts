@@ -39,6 +39,11 @@ const controlHeights = new Map<string, string>(Object.values(styleTokens)
   .filter(token => token.variable.startsWith('--opus-control-height-')).map(token => [token.defaultValue, token.variable]))
 const heightProperty = /^(?:--opus-[\w-]*(?:height|size)|min-(?:block|inline)-size)$/
 
+/** A role color that fills an area. A theme can make it so bright that a text or an edge in it is not seen. */
+const roleFill = /^--opus-color-(accent|success|warning|danger)(?:-hover|-active)?$/
+const readProperty = /^(?:color|caret-color|text-decoration(?:-color)?)$|^--opus-[\w-]*ink(?:-hover)?$/
+const edgeProperty = /^(?:border|outline|stroke|column-rule|box-shadow)(?:-|$)|^--opus-[\w-]*-(?:line|border|outline|shadow)$/
+
 /** What the base rule in interaction.css fades, so a component declares none of it again. */
 const feedbackProperties = new Set(['background-color', 'color', 'border-color', 'box-shadow'])
 
@@ -246,6 +251,23 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         if (options.library && !appearanceClasses && value.includes('--opus-color-placeholder')
           && !file.replaceAll('\\', '/').endsWith('styles/input-state.css')) {
           at('hint-color', 'input-state.css colors every hint. Remove this, and give a part that Sectile does not mark the opus-placeholder class.')
+        }
+        const drawn = readProperty.test(prop) ? 'ink' : edgeProperty.test(prop) ? 'line' : undefined
+        if (options.library && drawn) {
+          parsedValue.walk((node) => {
+            const role = node.type === 'word' ? roleFill.exec(node.value)?.[1] : undefined
+            if (role) at('color-role', `${node.value} fills an area. For ${prop} take var(--opus-color-${role}-${drawn}), which stays visible when a theme has a bright ${role} color.`)
+          })
+        }
+        // A solid fill is seen by its label or by its edge. A mark without them is drawn in the line color.
+        if (options.library && /^background(?:-color)?$/.test(prop)) {
+          const solid = /^var\(\s*(?:--[\w-]+\s*,\s*var\(\s*)?(--opus-color-[\w-]+)\s*\)*$/.exec(value.trim())?.[1]
+          const role = solid && roleFill.exec(solid)?.[1]
+          const seen = role && declaration.parent?.nodes.some(node => node.type === 'decl'
+            && (node.prop === 'color' ? node.value.includes(`--opus-color-on-${role}`) : edgeProperty.test(node.prop) && node.value.includes('-line')))
+          if (role && !seen) {
+            at('color-role', `${solid} alone can disappear on the surface. Draw a mark with var(--opus-color-${role}-line), or give the area var(--opus-color-on-${role}) as its color or an edge in the line color.`)
+          }
         }
         let usesPublicToken = false
         parsedValue.walk((node, index, siblings) => {

@@ -285,7 +285,7 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
 .order-brand svg {
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .order-content {
@@ -347,7 +347,7 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
 .order-detail__section h3 { margin: 0; font-size: var(--opus-font-size-body); }
 .order-note { margin: 0; padding: var(--opus-space-sm); border-radius: var(--opus-radius-sm); background: var(--opus-color-surface-muted); }
 .order-note, .order-history__empty { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
-.order-save-error { margin: 0; color: var(--opus-color-danger); font-size: var(--opus-font-size-body-sm); }
+.order-save-error { margin: 0; color: var(--opus-color-danger-ink); font-size: var(--opus-font-size-body-sm); }
 .order-history__empty { margin: 0; }
 .order-history { display: grid; gap: var(--opus-space-sm); margin: 0; padding-inline-start: var(--opus-space-lg); }
 .order-history time { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }

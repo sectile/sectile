@@ -143,12 +143,12 @@
 
   &:is([data-opus-selected="true"], :where([data-scope="listbox"], [data-opus-style-role="choice-row"])[aria-selected="true"]) {
     background: var(--opus-color-selected);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"]):is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not([aria-disabled="true"]) {
     background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   &:focus-visible {
@@ -201,7 +201,7 @@
   }
 
   &:not([aria-disabled="true"]) > :is(.opus-select-item__indicator, .opus-option-indicator, [data-part="item-indicator"]) {
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   > [data-part="item-chevron"]:not([hidden]) + [data-part="item-indicator"] {
@@ -255,7 +255,7 @@
 .opus-menu-item__check {
   order: -1;
 
-  [data-part="item"]:not([aria-disabled="true"]) > & { color: var(--opus-color-accent); }
+  [data-part="item"]:not([aria-disabled="true"]) > & { color: var(--opus-color-accent-ink); }
 }
 
 /* Drawn with a border, which forced colors keep. */
@@ -280,7 +280,7 @@
 }
 
 [data-part="item"][data-opus-menu-tone="danger"]:not([aria-disabled="true"]) {
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 
 :is(.opus-menu-item__chevron, [data-part="item-chevron"]) > svg {
@@ -408,8 +408,8 @@
   }
 
   &[aria-selected="true"] {
-    border-color: var(--opus-color-accent);
-    color: var(--opus-color-accent);
+    border-color: var(--opus-color-accent-line);
+    color: var(--opus-color-accent-ink);
   }
 
   /* The ring stays inside the tab so a scrolling strip does not clip it. */
@@ -515,7 +515,7 @@
   z-index: 1;
   block-size: 2px;
   margin-block-start: -2px;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
   pointer-events: none;
 
   &[data-animated] {
@@ -590,8 +590,8 @@
 .opus-tabs__viewport:has(.opus-reorder-group-shell[data-preview]) > .opus-tabs__indicator { visibility: hidden; }
 
 .opus-tabs__preview[data-selected] {
-  border-color: var(--opus-color-accent);
-  color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-tabs__reorder { display: block; min-inline-size: 0; }
@@ -890,7 +890,7 @@
 
     &:is([aria-pressed="true"], [aria-selected="true"]) {
       background: var(--opus-segmented-item-fill, var(--opus-color-selected));
-      color: var(--opus-segmented-item-ink, var(--opus-color-accent));
+      color: var(--opus-segmented-item-ink, var(--opus-color-accent-ink));
       outline-color: var(--opus-color-focus);
     }
   }
@@ -938,7 +938,7 @@
   inset: 0;
   pointer-events: none;
   background: var(--opus-color-selected);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font: var(--opus-font-weight-semibold) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
   &[data-animated] { transition: clip-path var(--opus-motion-standard) var(--opus-ease-out); }

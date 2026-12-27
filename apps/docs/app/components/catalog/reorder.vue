@@ -56,7 +56,7 @@ const items = ref<readonly string[]>(Object.keys(durations))
   /* The position sits at the item's padding like the handle, so it shares the handle's inner corners. */
   border-radius: var(--opus-reorder-handle-radius);
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-size: var(--opus-font-size-body-sm);
   font-variant-numeric: tabular-nums;
 }

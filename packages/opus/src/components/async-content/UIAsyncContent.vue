@@ -109,7 +109,7 @@ defineExpose({
   overflow-wrap: anywhere;
 }
 
-.opus-async-content > [data-notice="error"] { color: var(--opus-color-danger); }
+.opus-async-content > [data-notice="error"] { color: var(--opus-color-danger-ink); }
 
 /* A wait that an application draws stands where the content will. */
 .opus-async-content--shaped > [data-notice="loading"] {

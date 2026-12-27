@@ -162,7 +162,7 @@ function loadDeclarations() {
 
 .internal-reference__entries dt > code,
 .internal-reference__entries dt a > code {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-weight: 700;
 }
 

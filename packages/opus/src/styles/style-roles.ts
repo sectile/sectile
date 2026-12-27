@@ -43,21 +43,34 @@ export const fieldLayoutClasses = {
   temporal: 'opus-inset-frame opus-temporal-field',
 } as const
 
+/**
+ * The colors that the components draw on one another, as a foreground and its ground. A foreground that is read reaches a
+ * contrast of 4.5:1. A line and the focus ring, which are seen and not read, reach 3:1.
+ */
 export const styleColorPairs = {
   button: {
-    solid: [['color-on-accent', 'color-accent'], ['color-on-accent', 'color-accent-hover'], ['color-on-accent', 'color-accent-active']],
+    solid: [['color-on-accent', 'color-accent'], ['color-on-accent', 'color-accent-hover'], ['color-on-accent', 'color-accent-active'],
+      ['color-on-success', 'color-success'], ['color-on-success', 'color-success-hover'], ['color-on-success', 'color-success-active'],
+      ['color-on-warning', 'color-warning'], ['color-on-warning', 'color-warning-hover'], ['color-on-warning', 'color-warning-active'],
+      ['color-on-danger', 'color-danger'], ['color-on-danger', 'color-danger-hover'], ['color-on-danger', 'color-danger-active']],
     outline: [['color-text', 'color-surface'], ['color-text', 'color-surface-hover'], ['color-text', 'color-surface-active']],
-    soft: [['color-accent', 'color-accent-soft'], ['color-accent', 'color-selected-hover'], ['color-accent', 'color-selected-active']],
+    soft: [['color-accent-ink', 'color-accent-soft'], ['color-accent-ink-hover', 'color-accent-soft-hover'], ['color-accent-ink-hover', 'color-accent-soft-active'],
+      ['color-success-ink', 'color-success-soft'], ['color-success-ink-hover', 'color-success-soft-hover'], ['color-success-ink-hover', 'color-success-soft-active'],
+      ['color-warning-ink', 'color-warning-soft'], ['color-warning-ink-hover', 'color-warning-soft-hover'], ['color-warning-ink-hover', 'color-warning-soft-active'],
+      ['color-danger-ink', 'color-danger-soft'], ['color-danger-ink-hover', 'color-danger-soft-hover'], ['color-danger-ink-hover', 'color-danger-soft-active']],
   },
   field: {
-    text: [['color-text', 'color-surface'], ['color-placeholder', 'color-surface']],
+    text: [['color-text', 'color-surface'], ['color-placeholder', 'color-surface'], ['color-danger-ink', 'color-surface']],
+    line: [['color-danger-line', 'color-surface']],
     focus: [['color-focus', 'color-surface']],
   },
   'choice-row': {
-    text: [['color-text', 'color-surface'], ['color-text', 'color-surface-hover'], ['color-accent', 'color-selected']],
+    text: [['color-text', 'color-surface'], ['color-text', 'color-surface-hover'], ['color-accent-ink', 'color-selected'],
+      ['color-accent-ink', 'color-selected-hover'], ['color-accent-ink', 'color-selected-active']],
+    line: [['color-accent-line', 'color-surface']],
   },
   'overlay-surface': {
-    text: [['color-text', 'color-surface'], ['color-text-muted', 'color-surface']],
+    text: [['color-text', 'color-surface'], ['color-text-muted', 'color-surface'], ['color-accent-ink', 'color-surface'], ['color-accent-ink', 'color-surface-muted']],
   },
 } as const
 

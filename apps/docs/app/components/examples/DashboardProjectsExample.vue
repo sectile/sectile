@@ -160,7 +160,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
 }
 
 .project-card:hover { background: var(--opus-color-surface-hover); }
-.project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--opus-color-accent); }
+.project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--opus-color-accent-line); }
 .project-actions {
   display: flex;
   align-items: center;

@@ -27,7 +27,8 @@ const badgeRecipe = defineRecipe({
 
 <style scoped>
 .opus-badge {
-  --opus-badge-color: var(--opus-color-text-muted);
+  --opus-badge-fill: color-mix(in srgb, var(--opus-color-text-muted) 10%, var(--opus-color-surface));
+  --opus-badge-ink: var(--opus-color-text-muted);
 
   display: inline-flex;
   box-sizing: border-box;
@@ -38,8 +39,8 @@ const badgeRecipe = defineRecipe({
   gap: var(--opus-space-xs);
   padding: var(--opus-space-2xs) var(--opus-space-sm);
   border-radius: var(--opus-radius-sm);
-  background: color-mix(in srgb, var(--opus-badge-color) 10%, var(--opus-color-surface));
-  color: var(--opus-badge-color);
+  background: var(--opus-badge-fill);
+  color: var(--opus-badge-ink);
   font-size: var(--opus-font-size-metadata);
   font-weight: var(--opus-font-weight-semibold);
   line-height: var(--opus-line-height-body);
@@ -71,8 +72,8 @@ const badgeRecipe = defineRecipe({
   background: currentColor;
 }
 
-.opus-badge[data-tone="accent"] { --opus-badge-color: var(--opus-color-accent); }
-.opus-badge[data-tone="success"] { --opus-badge-color: var(--opus-color-success); }
-.opus-badge[data-tone="warning"] { --opus-badge-color: var(--opus-color-warning); }
-.opus-badge[data-tone="danger"] { --opus-badge-color: var(--opus-color-danger); }
+.opus-badge[data-tone="accent"] { --opus-badge-fill: var(--opus-color-accent-soft); --opus-badge-ink: var(--opus-color-accent-ink); }
+.opus-badge[data-tone="success"] { --opus-badge-fill: var(--opus-color-success-soft); --opus-badge-ink: var(--opus-color-success-ink); }
+.opus-badge[data-tone="warning"] { --opus-badge-fill: var(--opus-color-warning-soft); --opus-badge-ink: var(--opus-color-warning-ink); }
+.opus-badge[data-tone="danger"] { --opus-badge-fill: var(--opus-color-danger-soft); --opus-badge-ink: var(--opus-color-danger-ink); }
 </style>

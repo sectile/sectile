@@ -8,6 +8,10 @@
   --opus-button-tone-hover: var(--opus-color-accent-hover);
   --opus-button-tone-active: var(--opus-color-accent-active);
   --opus-button-tone-soft: var(--opus-color-accent-soft);
+  --opus-button-tone-soft-hover: var(--opus-color-accent-soft-hover);
+  --opus-button-tone-soft-active: var(--opus-color-accent-soft-active);
+  --opus-button-tone-ink: var(--opus-color-accent-ink);
+  --opus-button-tone-ink-hover: var(--opus-color-accent-ink-hover);
   --opus-button-fill: var(--opus-button-tone);
   --opus-button-ink: var(--opus-button-tone-on);
   --opus-button-border: transparent;
@@ -36,6 +40,10 @@
   --opus-button-tone-hover: color-mix(in srgb, var(--opus-color-text) 86%, var(--opus-color-surface));
   --opus-button-tone-active: color-mix(in srgb, var(--opus-color-text) 72%, var(--opus-color-surface));
   --opus-button-tone-soft: var(--opus-color-surface-muted);
+  --opus-button-tone-soft-hover: color-mix(in srgb, var(--opus-color-text) 17%, var(--opus-color-surface));
+  --opus-button-tone-soft-active: color-mix(in srgb, var(--opus-color-text) 24%, var(--opus-color-surface));
+  --opus-button-tone-ink: var(--opus-color-text);
+  --opus-button-tone-ink-hover: var(--opus-color-text);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="success"] {
@@ -44,6 +52,10 @@
   --opus-button-tone-hover: var(--opus-color-success-hover);
   --opus-button-tone-active: var(--opus-color-success-active);
   --opus-button-tone-soft: var(--opus-color-success-soft);
+  --opus-button-tone-soft-hover: var(--opus-color-success-soft-hover);
+  --opus-button-tone-soft-active: var(--opus-color-success-soft-active);
+  --opus-button-tone-ink: var(--opus-color-success-ink);
+  --opus-button-tone-ink-hover: var(--opus-color-success-ink-hover);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="warning"] {
@@ -52,6 +64,10 @@
   --opus-button-tone-hover: var(--opus-color-warning-hover);
   --opus-button-tone-active: var(--opus-color-warning-active);
   --opus-button-tone-soft: var(--opus-color-warning-soft);
+  --opus-button-tone-soft-hover: var(--opus-color-warning-soft-hover);
+  --opus-button-tone-soft-active: var(--opus-color-warning-soft-active);
+  --opus-button-tone-ink: var(--opus-color-warning-ink);
+  --opus-button-tone-ink-hover: var(--opus-color-warning-ink-hover);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="danger"] {
@@ -60,6 +76,10 @@
   --opus-button-tone-hover: var(--opus-color-danger-hover);
   --opus-button-tone-active: var(--opus-color-danger-active);
   --opus-button-tone-soft: var(--opus-color-danger-soft);
+  --opus-button-tone-soft-hover: var(--opus-color-danger-soft-hover);
+  --opus-button-tone-soft-active: var(--opus-color-danger-soft-active);
+  --opus-button-tone-ink: var(--opus-color-danger-ink);
+  --opus-button-tone-ink-hover: var(--opus-color-danger-ink-hover);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-block="true"] {
@@ -89,21 +109,32 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="soft"] {
-  --opus-button-ink: var(--opus-button-tone);
+  --opus-button-ink: var(--opus-button-tone-ink);
   --opus-button-fill: var(--opus-button-tone-soft);
-  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 17%, var(--opus-color-surface));
-  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 24%, var(--opus-color-surface));
+  --opus-button-hover: var(--opus-button-tone-soft-hover);
+  --opus-button-pressed: var(--opus-button-tone-soft-active);
 }
 
 /* A tone given to an outline or ghost button colors its ink, and its hover and pressed fills follow it. */
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone]:is([data-variant="outline"], [data-variant="ghost"]) {
-  --opus-button-ink: var(--opus-button-tone);
+  --opus-button-ink: var(--opus-button-tone-ink);
   --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 10%, var(--opus-color-surface));
   --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 16%, var(--opus-color-surface));
 }
 
+/* A tint that grows under the pointer or while pressed takes a stronger ink with it, so the text on it stays readable. */
+[data-opus-style-role="button"][data-opus-style-slot="root"]:is([data-variant="soft"], [data-tone]:is([data-variant="outline"], [data-variant="ghost"])) {
+  &:is([aria-pressed="true"], [data-opus-selected="true"]), &:active:not(:--opus-feedback-suppressed) {
+    --opus-button-ink: var(--opus-button-tone-ink-hover);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:--opus-feedback-suppressed) { --opus-button-ink: var(--opus-button-tone-ink-hover); }
+  }
+}
+
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone][data-variant="outline"] {
-  --opus-button-border: color-mix(in srgb, var(--opus-button-tone) 45%, var(--opus-color-surface));
+  --opus-button-border: color-mix(in srgb, var(--opus-button-tone-ink) 45%, var(--opus-color-surface));
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="outline"] {
@@ -152,7 +183,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"]:is([data-readonly], [aria-readonly="true"])[aria-pressed="true"]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"]:not(:disabled, [data-disabled])[data-loading] {
@@ -239,7 +270,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-active] {
-  --opus-button-ink: var(--opus-color-accent);
+  --opus-button-ink: var(--opus-color-accent-ink);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="neutral-icon"] {
@@ -257,7 +288,7 @@
 
   &[aria-expanded="true"]:not(:--opus-feedback-suppressed) {
     --opus-button-fill: var(--opus-color-accent-soft);
-    --opus-button-ink: var(--opus-color-accent);
+    --opus-button-ink: var(--opus-color-accent-ink);
     --opus-button-hover: var(--opus-color-selected-hover);
     --opus-button-pressed: var(--opus-color-selected-active);
   }
@@ -320,7 +351,7 @@
 }
 
 [data-opus-button-context="column-action"][data-opus-style-role="button"][data-opus-style-slot="root"]:is([data-active], [aria-expanded="true"], [aria-pressed="true"]) {
-  --opus-button-ink: var(--opus-color-accent);
+  --opus-button-ink: var(--opus-color-accent-ink);
 }
 
 [data-opus-button-context="inset"] [data-opus-style-role="button"][data-opus-style-slot="root"]:not(.opus-clear-button) {
@@ -422,7 +453,7 @@
 }
 
 [data-opus-style-role="choice-row"][data-opus-style-slot="leading"] {
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   display: grid;
   flex: none;
   place-items: center;

@@ -84,7 +84,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
 
 .reorder-board__count[data-full] {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .reorder-board__hint {

@@ -38,7 +38,7 @@ const { mark } = choiceRecipe()
 
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box,
 .opus-checkbox__box:has(> .opus-checkbox__control:is(:checked, :indeterminate, [aria-checked="true"], [aria-checked="mixed"])) {
-  border-color: var(--opus-refused-line, var(--opus-color-accent));
+  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-color-accent);
 }
 
@@ -74,7 +74,7 @@ const { mark } = choiceRecipe()
   inline-size: calc(var(--opus-choice-box-size) / 2);
   block-size: calc(var(--opus-choice-box-size) / 2);
   border-radius: 50%;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
   content: "";
   opacity: 0;
   pointer-events: none;
@@ -85,7 +85,7 @@ const { mark } = choiceRecipe()
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
-  border-color: var(--opus-refused-line, var(--opus-color-accent));
+  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-color-surface);
 }
 

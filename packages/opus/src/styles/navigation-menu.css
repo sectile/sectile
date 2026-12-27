@@ -59,7 +59,7 @@
 
     &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"]), [data-current]):not(:disabled, [aria-disabled="true"]) {
       background: var(--opus-color-accent-soft);
-      color: var(--opus-color-accent);
+      color: var(--opus-color-accent-ink);
     }
 
     &[data-part="item"][aria-disabled="true"] {
@@ -249,7 +249,7 @@
 
   &:is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) {
     background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   &:is(:disabled, [aria-disabled="true"]) {

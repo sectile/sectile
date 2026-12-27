@@ -341,7 +341,7 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette__icon {
   --opus-icon-size: var(--opus-control-size-icon);
 
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-command-palette__item-text {

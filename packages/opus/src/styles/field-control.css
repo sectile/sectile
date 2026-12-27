@@ -77,7 +77,7 @@
   &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input[aria-invalid="true"]),
     :has([data-scope="file-input"][data-part="trigger"][aria-invalid="true"])
   ) {
-    --opus-field-border: var(--opus-color-danger);
+    --opus-field-border: var(--opus-color-danger-line);
 
     &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)) {
       --opus-field-shadow: var(--opus-focus-ring-danger);
@@ -217,7 +217,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   }
 
   &:has([aria-invalid="true"]) {
-    border-color: var(--opus-color-danger);
+    border-color: var(--opus-color-danger-line);
   }
 
   &:is([data-opus-input-state="readonly"], [data-readonly], :has(input[readonly])) {

@@ -31,7 +31,10 @@ export type ColorScheme = 'light' | 'dark' | 'system'
 
 export interface ThemeDefinition {
   readonly colorScheme?: ColorScheme | undefined
+  /** Values for both palettes. */
   readonly tokens?: ThemeOverrides | undefined
+  /** Values that replace those of `tokens` where the palette is dark. A role color set here derives its own steps. */
+  readonly darkTokens?: ThemeOverrides | undefined
 }
 
 // Built on first use, so a module that only reads the theme scope does not pull the token table into its bundle.
@@ -47,7 +50,53 @@ function tokenForPath(path: string) {
   return pathNames.get(path)
 }
 
-function flatten(node: unknown, prefix: string, into: Record<`--opus-${string}`, string>, strict: boolean) {
+type PaletteValues = { readonly [Name in StyleTokenName]?: string }
+
+/** The explicit values of a scope, those of the enclosing scopes included, for each palette. */
+export interface ThemePalettes {
+  readonly light: PaletteValues
+  readonly dark: PaletteValues
+}
+
+const steps = new Map<StyleTokenName, readonly StyleTokenName[]>()
+/**
+ * The tokens that follow a color: those that derive from it and those on its path, such as the label on a fill. Every
+ * color mixes with the text and the surface, so these two lead the tokens on their paths alone.
+ */
+function stepsOf(name: StyleTokenName) {
+  const known = steps.get(name)
+  if (known) return known
+  const { path } = styleTokens[name]
+  const found = new Set<StyleTokenName>([name])
+  const names = Object.keys(styleTokens) as StyleTokenName[]
+  for (let size = 0; size !== found.size;) {
+    size = found.size
+    for (const other of names) {
+      const token = styleTokens[other]
+      const derives = [...found].some(leader => leader !== 'color-text' && leader !== 'color-surface' && token.defaultValue.includes(styleTokens[leader].reference))
+      if (derives || path && token.path?.startsWith(`${path}.`)) found.add(other)
+    }
+  }
+  found.delete(name)
+  const result = [...found]
+  steps.set(name, result)
+  return result
+}
+
+const initialValue = (name: StyleTokenName, palette: keyof ThemePalettes): string =>
+  palette === 'dark' && styleTokens[name].darkValue || styleTokens[name].defaultValue
+
+/** Puts values over those of `base`. A color that changes leaves the steps of the old one behind. */
+function overlay(base: PaletteValues | undefined, own: PaletteValues, palette: keyof ThemePalettes): PaletteValues {
+  if (!base) return own
+  const next = { ...base, ...own }
+  for (const name of Object.keys(own) as StyleTokenName[]) {
+    for (const step of stepsOf(name)) if (step in base && !(step in own)) next[step] = initialValue(step, palette)
+  }
+  return next
+}
+
+function flatten(node: unknown, prefix: string, into: Record<string, string>, strict: boolean) {
   if (typeof node !== 'object' || node === null) return
   for (const [key, value] of Object.entries(node)) {
     if (value === undefined) continue
@@ -57,7 +106,7 @@ function flatten(node: unknown, prefix: string, into: Record<`--opus-${string}`,
       continue
     }
     const name = tokenForPath(path)
-    if (typeof value === 'string' && name) into[styleTokens[name].variable] = value
+    if (typeof value === 'string' && name) into[name] = value
     else if (strict) throw new TypeError(`Theme token is not configurable: ${path}`)
   }
 }
@@ -69,14 +118,17 @@ function freeze<Tree extends object>(tree: Tree): Readonly<Tree> {
 
 export function defineTheme(theme: ThemeDefinition): Readonly<ThemeDefinition> {
   flatten(theme.tokens, '', {}, true)
-  return Object.freeze({ ...theme, tokens: theme.tokens && freeze(structuredClone(theme.tokens)) })
+  flatten(theme.darkTokens, '', {}, true)
+  const own = (overrides: ThemeOverrides | undefined) => overrides && freeze(structuredClone(overrides))
+  return Object.freeze({ ...theme, tokens: own(theme.tokens), ...theme.darkTokens ? { darkTokens: own(theme.darkTokens) } : {} })
 }
 
 export interface ThemeScope {
   readonly id: string
   /** The scheme in effect: this scope's own, else the nearest enclosing one. */
   readonly scheme: Readonly<Ref<ColorScheme | undefined>>
-  /** The theme variables of this scope merged over those of the enclosing ones. */
+  readonly palettes: Readonly<Ref<ThemePalettes>>
+  /** The theme variables of `palettes`. */
   readonly style: Readonly<Ref<CSSProperties>>
 }
 
@@ -86,8 +138,24 @@ export function useThemeScope() {
   return inject(themeScope, undefined)
 }
 
-export function themeStyle(theme: ThemeDefinition | undefined): CSSProperties {
+export function themePalettes(theme: ThemeDefinition | undefined, parent?: ThemePalettes): ThemePalettes {
+  const both = {}
+  const dark = {}
+  flatten(theme?.tokens, '', both, false)
+  flatten(theme?.darkTokens, '', dark, false)
+  return { light: overlay(parent?.light, both, 'light'), dark: overlay(overlay(parent?.dark, both, 'dark'), dark, 'dark') }
+}
+
+/**
+ * The variables of a scope. A value that the palettes do not share stands behind the switch of its palette: in each scope
+ * the token stylesheet leaves the switch in effect invalid, so that its fallback counts, and makes the other one empty.
+ */
+export function themeStyle({ light, dark }: ThemePalettes): CSSProperties {
   const variables: Record<`--opus-${string}`, string> = {}
-  flatten(theme?.tokens, '', variables, false)
+  for (const name of Object.keys({ ...light, ...dark }) as StyleTokenName[]) {
+    const bright = light[name] ?? initialValue(name, 'light')
+    const dim = dark[name] ?? initialValue(name, 'dark')
+    variables[styleTokens[name].variable] = bright === dim ? bright : `var(--opus-when-light, ${bright}) var(--opus-when-dark, ${dim})`
+  }
   return variables
 }

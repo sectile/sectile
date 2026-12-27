@@ -15,9 +15,9 @@ defineSlots<{ default?(state: FormSummarySlotProps): unknown }>()
 <style scoped>
 .opus-form-summary {
   padding: var(--opus-space-sm) var(--opus-space-md);
-  border: 1px solid var(--opus-color-danger);
+  border: 1px solid var(--opus-color-danger-line);
   border-radius: var(--opus-control-radius);
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
   font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }

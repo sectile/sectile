@@ -88,7 +88,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   --opus-switch-checked-fill: var(--opus-color-accent);
   --opus-switch-thumb-fill: var(--opus-color-surface);
   --opus-switch-checked-thumb-fill: var(--opus-color-on-accent);
-  --opus-switch-checked-thumb-ink: var(--opus-color-accent);
+  --opus-switch-checked-thumb-mark: var(--opus-color-accent);
 
   display: flex;
   flex: none;
@@ -107,7 +107,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   --opus-switch-checked-fill: var(--opus-color-surface);
   --opus-switch-thumb-fill: var(--opus-color-text-muted);
   --opus-switch-checked-thumb-fill: var(--opus-color-accent);
-  --opus-switch-checked-thumb-ink: var(--opus-color-on-accent);
+  --opus-switch-checked-thumb-mark: var(--opus-color-on-accent);
 
   background: var(--opus-color-surface);
 }
@@ -117,7 +117,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__track {
-  border-color: var(--opus-refused-line, var(--opus-color-accent));
+  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-switch-checked-fill);
 }
 
@@ -150,7 +150,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 
 .opus-switch[aria-checked="true"] .opus-switch__thumb {
   background: var(--opus-switch-checked-thumb-fill);
-  color: var(--opus-switch-checked-thumb-ink);
+  color: var(--opus-switch-checked-thumb-mark);
   inset-inline-start: var(--opus-switch-travel);
 }
 

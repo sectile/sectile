@@ -89,7 +89,7 @@ const selected = ref<string | null>('active')
 }
 
 .design-states__field p {
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 
 .design-states__note {

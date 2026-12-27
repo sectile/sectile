@@ -170,12 +170,12 @@ const { bindings: form } = defineFormHandlers({
 .booking-agenda__heading span, .booking-list span, .booking-empty { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
 .booking-list { list-style: none; margin: var(--opus-space-md) 0 0; padding: 0; }
 .booking-list li { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--opus-space-md); padding-block: var(--opus-space-md); border-block-start: 1px solid var(--opus-color-divider); }
-.booking-list time { font-variant-numeric: tabular-nums; color: var(--opus-color-accent); }
+.booking-list time { font-variant-numeric: tabular-nums; color: var(--opus-color-accent-ink); }
 .booking-list strong, .booking-list span { display: block; overflow-wrap: anywhere; }
 .booking-form, .booking-field { display: grid; gap: var(--opus-space-md); }
 .booking-field { gap: var(--opus-space-xs); }
 .booking-field label { font-size: var(--opus-font-size-body-sm); font-weight: 600; }
-.booking-error { margin: 0; color: var(--opus-color-danger); }
+.booking-error { margin: 0; color: var(--opus-color-danger-ink); }
 
 @container booking (inline-size <= 41rem) {
   .booking-body { grid-template-columns: minmax(0, 1fr); align-content: start; }

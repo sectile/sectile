@@ -96,7 +96,7 @@ function fail(error: unknown, reason: 'no-cell' | 'clipboard') {
   }
 
   .opus-tabular-copy__outcome > [data-kind="failed"] {
-    color: var(--opus-color-danger);
+    color: var(--opus-color-danger-ink);
   }
 
   /* The confirmation fades by itself, so no timer has to remove it; the live region keeps the text for readers. */

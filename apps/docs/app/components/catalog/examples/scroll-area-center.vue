@@ -88,6 +88,6 @@ const monthHandlers = defineComponentHandlers('MenuButton', {
 
 .inspection-history__list li[aria-current="true"] {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 </style>

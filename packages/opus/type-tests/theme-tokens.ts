@@ -18,6 +18,13 @@ defineTheme({
   },
 })
 
+defineTheme({
+  tokens: { color: { accent: { base: '#ffd400', on: '#171a1c', ink: { base: '#6b5900', hover: '#574800' }, line: '#6b5900', soft: { hover: '#fff1a6' } } } },
+  darkTokens: { color: { accent: { base: '#ffd400', ink: '#ffd400' } } },
+})
+// @ts-expect-error the dark values take the same tokens
+defineTheme({ darkTokens: { colour: {} } })
+
 const empty: ThemeOverrides = {}
 defineTheme({ tokens: empty })
 

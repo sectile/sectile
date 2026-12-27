@@ -28,9 +28,9 @@ defineProps<{
   gap: var(--opus-space-xs);
 }
 
-.opus-status-bar-text[data-tone="success"] { color: var(--opus-color-success); }
-.opus-status-bar-text[data-tone="warning"] { color: var(--opus-color-warning); }
-.opus-status-bar-text[data-tone="danger"] { color: var(--opus-color-danger); }
+.opus-status-bar-text[data-tone="success"] { color: var(--opus-color-success-ink); }
+.opus-status-bar-text[data-tone="warning"] { color: var(--opus-color-warning-ink); }
+.opus-status-bar-text[data-tone="danger"] { color: var(--opus-color-danger-ink); }
 
 .opus-status-bar-text__label {
   position: absolute;

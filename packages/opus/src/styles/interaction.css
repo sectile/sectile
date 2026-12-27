@@ -124,7 +124,7 @@
   inset-inline-start: var(--sectile-range-start, 0%);
   inset-inline-end: calc(100% - var(--sectile-range-end, var(--sectile-slider-percentage, 0%)));
   border-radius: inherit;
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
 
   @media (forced-colors: active) {
     forced-color-adjust: none;
@@ -169,7 +169,7 @@
     inset-block: var(--opus-slider-rail-inset);
     inset-inline-start: var(--opus-slider-range-origin);
     border-radius: var(--opus-slider-rail-thickness);
-    background: color-mix(in srgb, var(--opus-color-accent) 38%, var(--opus-color-surface));
+    background: color-mix(in srgb, var(--opus-color-accent-line) 38%, var(--opus-color-surface));
     pointer-events: none;
 
     @media (forced-colors: active) { background: Highlight; }
@@ -187,7 +187,7 @@
   min-inline-size: 0;
   min-block-size: 0;
   padding: 0;
-  border: 1px solid var(--opus-color-accent);
+  border: 1px solid var(--opus-color-accent-line);
   border-radius: var(--opus-inset-radius);
   background: var(--opus-color-surface);
   transform: translate(calc(-50% * var(--opus-direction)), -50%);
@@ -205,14 +205,14 @@
     @media (hover: hover) {
       &:hover {
         background-color: var(--opus-color-accent-soft);
-        box-shadow: inset 0 0 0 1px var(--opus-color-accent);
+        box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
       }
     }
 
     &:active {
       z-index: 3;
       background-color: var(--opus-color-selected-active);
-      box-shadow: inset 0 0 0 1px var(--opus-color-accent);
+      box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
       cursor: grabbing;
 
       @media (forced-colors: active) {
@@ -295,7 +295,7 @@
 }
 
 :where([data-scope="color-picker"])[data-part="area"]:active:not([aria-disabled="true"]) > [data-part="area-thumb"] {
-  box-shadow: 0 0 0 4px var(--opus-color-accent-active);
+  box-shadow: 0 0 0 4px var(--opus-color-accent-line);
 }
 
 /*
@@ -309,7 +309,7 @@
 }
 
 @keyframes opus-nudge-flash {
-  30%, 60% { border-color: var(--opus-color-danger); }
+  30%, 60% { border-color: var(--opus-color-danger-line); }
 }
 
 [data-opus-nudge] {

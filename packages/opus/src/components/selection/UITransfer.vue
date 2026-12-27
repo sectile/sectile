@@ -239,7 +239,7 @@ defineExpose({
 
 .opus-transfer__item[aria-selected="true"] {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-transfer__empty {

@@ -77,7 +77,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
   aspect-ratio: 1;
   border-radius: var(--opus-radius-sm);
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .example-label__icon > svg {

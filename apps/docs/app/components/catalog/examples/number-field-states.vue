@@ -57,6 +57,6 @@ const aboveLimit = computed(() => Number(values.limited) > 10)
 }
 
 .number-states small {
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 </style>

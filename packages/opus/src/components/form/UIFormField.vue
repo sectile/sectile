@@ -62,7 +62,7 @@ const nativeMessages: NonNullable<FormFieldProps['messages']> = (issue, details)
 }
 
 .opus-form-field__error {
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 
 .opus-form-field__required {

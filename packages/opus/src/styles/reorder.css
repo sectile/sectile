@@ -119,7 +119,7 @@
     outline: var(--opus-focus-ring-width) solid transparent;
     outline-offset: var(--opus-focus-ring-offset);
     background: var(--opus-color-accent-soft);
-    color: var(--opus-color-accent);
+    color: var(--opus-color-accent-ink);
   }
 
   @media (hover: hover) {
@@ -134,12 +134,12 @@
   }
 
   :where([data-opus-reorder-source="keyboard"]) {
-    border-color: var(--opus-color-accent);
+    border-color: var(--opus-color-accent-line);
     box-shadow: var(--opus-shadow-elevated);
   }
 
   :where([data-scope$="-reorder"][data-part="item"][data-selected]) {
-    border-color: var(--opus-color-accent);
+    border-color: var(--opus-color-accent-line);
   }
 }
 
@@ -160,7 +160,7 @@
 
 .opus-button[data-scope$="-reorder"][data-part="handle"][data-variant="ghost"]:focus-visible {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-reorder-group-shell {
@@ -227,16 +227,16 @@
   padding: var(--opus-space-2xs) var(--opus-space-sm);
   border-radius: var(--opus-radius-sm);
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .opus-reorder-projected-item[data-opus-reorder-ghost] {
   opacity: var(--opus-reorder-ghost-opacity, 0.78);
   border-style: dashed;
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-reorder-group [data-opus-reorder-indent] {
@@ -296,15 +296,15 @@
 .opus-reorder-blocked {
   display: grid;
   place-items: center;
-  border: 1px dashed var(--opus-color-danger);
+  border: 1px dashed var(--opus-color-danger-line);
   background: color-mix(in srgb, var(--opus-color-danger) 10%, transparent);
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 
 .opus-reorder-lift {
   z-index: calc(var(--opus-layer-floating) + 1);
   transform: scale(1.02);
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   box-shadow: var(--opus-shadow-elevated);
 }
 

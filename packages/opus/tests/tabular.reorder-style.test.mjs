@@ -41,7 +41,7 @@ test('the dragged column is lifted over the others and the columns the gap passe
 test('an open gap shows by the columns moving aside and the gap line remains, in the danger colour, for a refused move', () => {
   assert.match(reorder, /data-opus-reorder-source="pointer"/)
   assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop][data-reorder-drop-allowed="false"])::before'), /content: "";/)
-  assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop-allowed="false"])::before'), /var\(--opus-color-danger\)/)
+  assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop-allowed="false"])::before'), /var\(--opus-color-danger-line\)/)
 })
 
 test('reordered items animate to a new position only in the drag preview, never when a reflow moves them', () => {

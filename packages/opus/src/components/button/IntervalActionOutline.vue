@@ -120,7 +120,7 @@ onScopeDispose(() => {
   overflow: visible;
   pointer-events: none;
   fill: none;
-  stroke: var(--opus-interval-ink, var(--opus-color-accent));
+  stroke: var(--opus-interval-ink, var(--opus-color-accent-line));
   stroke-width: 2;
 }
 

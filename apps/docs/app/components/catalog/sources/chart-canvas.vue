@@ -150,7 +150,7 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
 .canvas-comparison__area {
   position: absolute;
   box-sizing: border-box;
-  border: 1px dashed var(--opus-color-accent);
+  border: 1px dashed var(--opus-color-accent-line);
   pointer-events: none;
 }
 

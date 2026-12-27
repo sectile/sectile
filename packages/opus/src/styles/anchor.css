@@ -5,7 +5,7 @@
 /* A standalone link reads as one by its place and color, so its underline appears only on hover and focus. */
 .opus-anchor {
   border-radius: var(--opus-radius-2xs);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
   text-decoration: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: max(1px, 0.0625em);
@@ -22,13 +22,13 @@
 }
 
 .opus-anchor:focus-visible:not([aria-disabled="true"], [aria-current]:not([aria-current="false"])) {
-  color: var(--opus-color-accent-hover);
+  color: var(--opus-color-accent-ink-hover);
   text-decoration-color: currentColor;
 }
 
 @media (hover: hover) {
   .opus-anchor:hover:not(:--opus-feedback-suppressed) {
-    color: var(--opus-color-accent-hover);
+    color: var(--opus-color-accent-ink-hover);
     text-decoration-color: currentColor;
   }
 }

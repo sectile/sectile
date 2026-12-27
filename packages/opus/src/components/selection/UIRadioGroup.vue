@@ -123,7 +123,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 
 .opus-radio-group__ring {
   --opus-radio-ring-color: var(--opus-color-border-strong);
-  --opus-radio-dot-color: var(--opus-color-accent);
+  --opus-radio-dot-color: var(--opus-color-accent-line);
   --opus-choice-box-size: calc(var(--opus-control-size-icon) + 0.125rem);
 
   display: grid;

@@ -4,15 +4,22 @@
 type TokenTuple = readonly [kind: string, defaultValue: string, theme: boolean, path?: string, dark?: string]
 
 const mix = (color: string, share: number, base: string) => `color-mix(in srgb, var(--opus-color-${color}) ${share}%, var(--opus-color-${base}))`
-const status = (name: string) => [
-  mix(name, 86, 'text'),
-  mix(name, 72, 'text'),
-  mix(name, 10, 'surface'),
-] as const
-const [accentHover, accentActive, accentSoft] = status('accent')
-const [successHover, successActive, successSoft] = status('success')
-const [warningHover, warningActive, warningSoft] = status('warning')
-const [dangerHover, dangerActive, dangerSoft] = status('danger')
+// A role color fills an area. Its ink is what is read and its line is an edge or a mark that stands alone, so a theme can
+// keep a bright fill whose text and edges are darker. `check:styles` keeps the three apart.
+const role = (name: string) => ({
+  hover: mix(name, 86, 'text'),
+  active: mix(name, 72, 'text'),
+  soft: mix(name, 10, 'surface'),
+  softHover: mix(name, 17, 'surface'),
+  softActive: mix(name, 24, 'surface'),
+  ink: `var(--opus-color-${name})`,
+  inkHover: mix(`${name}-ink`, 86, 'text'),
+  line: `var(--opus-color-${name}-ink)`,
+})
+const accent = role('accent')
+const success = role('success')
+const warning = role('warning')
+const danger = role('danger')
 
 const definitions = {
   'font-sans': ['font', '"Pretendard Variable", Pretendard, "Noto Sans KR", ui-sans-serif, system-ui, sans-serif', true, 'font.sans'],
@@ -30,10 +37,15 @@ const definitions = {
   'font-weight-bold': ['number', '650', true, 'fontWeight.bold'],
   'line-height-body': ['number', '1.5', true, 'lineHeight.body'],
   'color-accent': ['color', '#5046fa', true, 'color.accent', '#a8a3ff'],
-  'color-accent-hover': ['color', accentHover, true, 'color.accent.hover'],
-  'color-accent-active': ['color', accentActive, true, 'color.accent.active'],
-  'color-accent-soft': ['color', accentSoft, true, 'color.accent.soft'],
-  'color-on-accent': ['color', '#fff', true, 'color.accent.on', '#132030'],
+  'color-accent-hover': ['color', accent.hover, true, 'color.accent.hover'],
+  'color-accent-active': ['color', accent.active, true, 'color.accent.active'],
+  'color-accent-soft': ['color', accent.soft, true, 'color.accent.soft'],
+  'color-accent-soft-hover': ['color', accent.softHover, true, 'color.accent.soft.hover'],
+  'color-accent-soft-active': ['color', accent.softActive, true, 'color.accent.soft.active'],
+  'color-accent-ink': ['color', accent.ink, true, 'color.accent.ink'],
+  'color-accent-ink-hover': ['color', accent.inkHover, true, 'color.accent.ink.hover'],
+  'color-accent-line': ['color', accent.line, true, 'color.accent.line'],
+  'color-on-accent': ['color', '#F9FAFB', true, 'color.accent.on', '#132030'],
   'color-text': ['color', '#171a1c', true, 'color.text', '#edf2f6'],
   'color-text-muted': ['color', mix('text', 66, 'surface'), true, 'color.text.muted'],
   'color-placeholder': ['color', mix('text', 62, 'surface'), true, 'color.text.placeholder'],
@@ -49,7 +61,7 @@ const definitions = {
   'color-press-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 8%, transparent)', true, 'color.shade.press'],
   'color-selected': ['color', 'var(--opus-color-accent-soft)', true, 'color.selected'],
   'color-selected-hover': ['color', mix('accent', 12, 'surface'), true, 'color.selected.hover'],
-  'color-selected-active': ['color', mix('accent', 15, 'surface'), true, 'color.selected.active'],
+  'color-selected-active': ['color', mix('accent', 14, 'surface'), true, 'color.selected.active'],
   'color-border': ['color', mix('text', 14, 'surface'), true, 'color.border'],
   'color-border-hover': ['color', mix('text', 38, 'surface'), true, 'color.border.hover'],
   'color-border-strong': ['color', mix('text', 56, 'surface'), true, 'color.border.strong'],
@@ -57,26 +69,41 @@ const definitions = {
   'scrollbar-track': ['color', 'transparent', true, 'scrollbar.track'],
   'scrollbar-size': ['length', '0.375rem', true, 'scrollbar.size'],
   'color-divider': ['color', 'var(--opus-color-border)', true, 'color.divider'],
-  'color-focus': ['color', mix('accent', 70, 'surface'), true, 'color.focus'],
+  'color-focus': ['color', mix('accent-ink', 70, 'surface'), true, 'color.focus'],
   'color-success': ['color', '#20654d', true, 'color.success', '#82d5b2'],
-  'color-success-hover': ['color', successHover, true, 'color.success.hover'],
-  'color-success-active': ['color', successActive, true, 'color.success.active'],
-  'color-success-soft': ['color', successSoft, true, 'color.success.soft'],
-  'color-on-success': ['color', '#fff', true, 'color.success.on', '#132030'],
+  'color-success-hover': ['color', success.hover, true, 'color.success.hover'],
+  'color-success-active': ['color', success.active, true, 'color.success.active'],
+  'color-success-soft': ['color', success.soft, true, 'color.success.soft'],
+  'color-success-soft-hover': ['color', success.softHover, true, 'color.success.soft.hover'],
+  'color-success-soft-active': ['color', success.softActive, true, 'color.success.soft.active'],
+  'color-success-ink': ['color', success.ink, true, 'color.success.ink'],
+  'color-success-ink-hover': ['color', success.inkHover, true, 'color.success.ink.hover'],
+  'color-success-line': ['color', success.line, true, 'color.success.line'],
+  'color-on-success': ['color', '#F9FAFB', true, 'color.success.on', '#132030'],
   'color-warning': ['color', '#845417', true, 'color.warning', '#f1c988'],
-  'color-warning-hover': ['color', warningHover, true, 'color.warning.hover'],
-  'color-warning-active': ['color', warningActive, true, 'color.warning.active'],
-  'color-warning-soft': ['color', warningSoft, true, 'color.warning.soft'],
-  'color-on-warning': ['color', '#fff', true, 'color.warning.on', '#132030'],
+  'color-warning-hover': ['color', warning.hover, true, 'color.warning.hover'],
+  'color-warning-active': ['color', warning.active, true, 'color.warning.active'],
+  'color-warning-soft': ['color', warning.soft, true, 'color.warning.soft'],
+  'color-warning-soft-hover': ['color', warning.softHover, true, 'color.warning.soft.hover'],
+  'color-warning-soft-active': ['color', warning.softActive, true, 'color.warning.soft.active'],
+  'color-warning-ink': ['color', warning.ink, true, 'color.warning.ink'],
+  'color-warning-ink-hover': ['color', warning.inkHover, true, 'color.warning.ink.hover'],
+  'color-warning-line': ['color', warning.line, true, 'color.warning.line'],
+  'color-on-warning': ['color', '#F9FAFB', true, 'color.warning.on', '#132030'],
   'color-danger': ['color', '#b53a3a', true, 'color.danger', '#ff9b9d'],
-  'color-danger-hover': ['color', dangerHover, true, 'color.danger.hover'],
-  'color-danger-active': ['color', dangerActive, true, 'color.danger.active'],
-  'color-danger-soft': ['color', dangerSoft, true, 'color.danger.soft'],
-  'color-on-danger': ['color', '#fff', true, 'color.danger.on', '#132030'],
+  'color-danger-hover': ['color', danger.hover, true, 'color.danger.hover'],
+  'color-danger-active': ['color', danger.active, true, 'color.danger.active'],
+  'color-danger-soft': ['color', danger.soft, true, 'color.danger.soft'],
+  'color-danger-soft-hover': ['color', danger.softHover, true, 'color.danger.soft.hover'],
+  'color-danger-soft-active': ['color', danger.softActive, true, 'color.danger.soft.active'],
+  'color-danger-ink': ['color', danger.ink, true, 'color.danger.ink'],
+  'color-danger-ink-hover': ['color', danger.inkHover, true, 'color.danger.ink.hover'],
+  'color-danger-line': ['color', danger.line, true, 'color.danger.line'],
+  'color-on-danger': ['color', '#F9FAFB', true, 'color.danger.on', '#132030'],
   'focus-ring-width': ['length', '2px', false],
   'focus-ring-offset': ['length', 'calc(-1 * var(--opus-focus-ring-width) - var(--opus-space-2xs))', false],
   'focus-ring': ['shadow', 'inset 0 0 0 1px var(--opus-color-focus)', false],
-  'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--opus-focus-ring-width) color-mix(in srgb, var(--opus-color-danger) 45%, transparent)', false],
+  'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--opus-focus-ring-width) color-mix(in srgb, var(--opus-color-danger-line) 45%, transparent)', false],
   'shadow-elevated': ['shadow', '0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%), 0 0.5rem 1.5rem rgb(32 32 31 / 12%)', true, 'shadow.elevated', '0 0.5rem 1.5rem rgb(0 0 0 / 35%)'],
   'layer-floating': ['number', '200', false],
   'radius-2xs': ['length', '0.125rem', true, 'radius.2xs'],
@@ -125,7 +152,7 @@ const definitions = {
 
 /**
  * What `prefers-contrast: more` changes: boundaries reach 3:1 on the surface and on the muted surface, the inks step up
- * with them, and the focus ring takes the full accent and a wider line.
+ * with them, and the focus ring takes the full ink of the accent and a wider line.
  */
 const moreContrast = {
   'color-text-muted': mix('text', 80, 'surface'),
@@ -133,7 +160,7 @@ const moreContrast = {
   'color-border': mix('text', 55, 'surface'),
   'color-border-hover': mix('text', 70, 'surface'),
   'color-border-strong': mix('text', 85, 'surface'),
-  'color-focus': 'var(--opus-color-accent)',
+  'color-focus': 'var(--opus-color-accent-ink)',
   'focus-ring-width': '3px',
   'focus-ring': 'inset 0 0 0 var(--opus-focus-ring-width) var(--opus-color-focus)',
 } as const satisfies Partial<Record<keyof typeof definitions, string>>
@@ -180,10 +207,14 @@ export function styleTokenCss() {
   const declare = (list: typeof entries, value: (tuple: TokenTuple) => string | undefined) =>
     list.flatMap(([name, tuple]) => value(tuple) === undefined ? [] : [`--opus-${name}: ${value(tuple)}`])
   const based = entries.filter(([, tuple]) => tuple[4] !== undefined)
-  const light = declare(based, tuple => tuple[1])
-  const dark = declare(based, tuple => tuple[4])
+  // The switches of `themeStyle`: a theme writes `var(--opus-when-light, A) var(--opus-when-dark, B)`. An invalid switch
+  // gives its fallback and an empty one gives nothing. `light-dark()` is newer than the oldest supported browsers.
+  const inLight = ['--opus-when-light: initial', '--opus-when-dark: ']
+  const inDark = ['--opus-when-light: ', '--opus-when-dark: initial']
+  const light = [...declare(based, tuple => tuple[1]), ...inLight]
+  const dark = [...declare(based, tuple => tuple[4]), ...inDark]
   const derived = declare(entries, tuple => tuple[1].includes('var(') ? tuple[1] : undefined)
-  return block(':root', [...declare(entries, tuple => tuple[1]), 'color-scheme: light dark'])
+  return block(':root', [...declare(entries, tuple => tuple[1]), ...inLight, 'color-scheme: light dark'])
     // Direction inherits from the nearest `dir`. Styles read it here rather than from `:dir()`, which a build for browsers
     // without it, an application's own included, replaces with a list of languages that ignores the attribute.
     + block(':root, [dir="ltr"]', ['--opus-direction: 1', '--opus-reading-start: left'])

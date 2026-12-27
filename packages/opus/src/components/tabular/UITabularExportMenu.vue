@@ -124,7 +124,7 @@ async function run(id: string) {
 
   /* A failure stays until the next export; a finished export fades by itself and the live region keeps the text for readers. */
   .opus-tabular-export__outcome > [data-kind="failed"] {
-    color: var(--opus-color-danger);
+    color: var(--opus-color-danger-ink);
   }
 
   /* 2.4s at the default 220ms standard motion. Without motion the component marks the result `data-still`, which stays. */

@@ -197,13 +197,29 @@ role is a base (`accent`, `success`, `warning`, `danger`, `text`, `surface`) who
 steps (`hover`, `active`, `soft`, `on`, `muted`, `border` and so on) derive from it
 with `color-mix()` and are declared again on every theme scope, so a scope that
 changes a base recomputes its steps. A step given in the theme wins over the
-derivation. The foreground on a filled role (`on`) is a plain value, not computed.
+derivation, and a nested theme that changes a base also leaves the steps of the
+enclosing theme behind. The foreground on a filled role (`on`) is a plain value, not
+computed.
+
+A color can be good as a fill and unreadable as text: a bright yellow is one. So
+`accent`, `success`, `warning` and `danger` each have a color per use. The base,
+`hover`, `active` and the `soft` steps fill, `ink` is what is read, `line` is an edge
+or a mark that stands alone, and `on` lies on the fill. `ink` follows the base and
+`line` follows `ink` until a theme states them. The style check rejects a role fill
+used as text or as an edge, and a filled area with neither `on` text nor a `line`
+edge. `styleColorPairs` in `style-roles.ts` lists the colors that lie on one another;
+a new combination in the CSS adds its pair there, and a test measures all of them.
+`createTheme` makes a theme from one color with the same pairs, and
+`measureThemeContrast` measures any theme.
 
 Color schemes are `light`, `dark` and `system`, and `system` is the default. The
 generated token stylesheet keeps the dark base colors in `style-metadata.ts`
 beside the light ones and applies them by `data-opus-color-scheme` or, for
 `system`, by `prefers-color-scheme`; it does not use `light-dark()`, which is above
-the stylesheet's browser target and is not understood by canvas drawing. A chart
+the stylesheet's browser target and is not understood by canvas drawing. The same
+rules set `--opus-when-light` and `--opus-when-dark`, of which one is empty and the
+other invalid. A theme with `darkTokens` writes both of its values in one variable
+behind these two, so it follows the palette without a script. A chart
 rereads its colors when its scope, the system preference or `useColorScheme`
 changes.
 

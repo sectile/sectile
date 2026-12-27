@@ -41,7 +41,7 @@ function showNotice(toast: ToastProviderSlotProps['toast'], kind: keyof typeof n
 
 <style scoped>
 .toast-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--opus-space-sm); }
-.toast-kind-icon { color: var(--opus-color-accent); }
-.toast-kind-icon[data-kind="warning"] { color: var(--opus-color-warning); }
-.toast-kind-icon[data-kind="error"] { color: var(--opus-color-danger); }
+.toast-kind-icon { color: var(--opus-color-accent-ink); }
+.toast-kind-icon[data-kind="warning"] { color: var(--opus-color-warning-ink); }
+.toast-kind-icon[data-kind="error"] { color: var(--opus-color-danger-ink); }
 </style>

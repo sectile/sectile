@@ -102,7 +102,7 @@ const corners = [
 .design-geometry__gap::before,
 .design-geometry__gap::after {
   inline-size: var(--opus-space-md);
-  background: var(--opus-color-accent);
+  background: var(--opus-color-accent-line);
   content: "";
 }
 

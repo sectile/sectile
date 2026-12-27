@@ -491,7 +491,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 .internal-code-block :deep(.internal-code-fold[aria-expanded="false"]),
 .internal-code-block :deep(.internal-code-fold-marker) {
   background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
+  color: var(--opus-color-accent-ink);
 }
 
 .internal-code-block :deep(.internal-code-fold:focus-visible),

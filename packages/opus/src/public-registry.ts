@@ -457,6 +457,7 @@ export const utilityNames = [
   'koMessages',
   'koreaTelPolicies',
   'mapPasteRange',
+  'measureThemeContrast',
   'neutralizeTabularFormula',
   'parseTabularCSV',
   'parseTabularHTMLTable',

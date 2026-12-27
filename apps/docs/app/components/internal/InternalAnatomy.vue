@@ -167,7 +167,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
   inset: 0 auto auto 0;
   z-index: 1;
   box-sizing: border-box;
-  border: 2px dashed var(--opus-color-accent);
+  border: 2px dashed var(--opus-color-accent-line);
   border-radius: var(--opus-control-radius);
   opacity: 0;
   pointer-events: none;

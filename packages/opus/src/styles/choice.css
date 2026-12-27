@@ -32,7 +32,7 @@
 .opus-choice[data-variant="card"]:where([role="radio"], [role="switch"])[aria-checked="true"]:not(:where(
   :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
 )) {
-  border-color: var(--opus-color-accent);
+  border-color: var(--opus-color-accent-line);
   background: var(--opus-color-accent-soft);
 }
 

@@ -50,7 +50,7 @@
 
 @media (forced-colors: none) {
   :where([aria-invalid="true"], :is(.opus-transfer__pane, .opus-checkbox__box, [data-scope="slider"][data-part="track"]):has(> [aria-invalid="true"])) {
-    --opus-refused-line: var(--opus-color-danger);
+    --opus-refused-line: var(--opus-color-danger-line);
   }
 }
 

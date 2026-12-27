@@ -253,7 +253,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__diagram {
   --file-input-event-edge: var(--opus-color-border-strong);
-  --file-input-event-accent: var(--opus-color-accent);
+  --file-input-event-accent: var(--opus-color-accent-ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-xs);
@@ -312,7 +312,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 }
 
 .file-input-events__state[aria-current],
-.file-input-events__node[data-active] { border-color: var(--opus-color-accent); }
+.file-input-events__node[data-active] { border-color: var(--opus-color-accent-line); }
 
 .file-input-events__state[aria-current] { background: var(--opus-color-accent-soft); }
 
@@ -439,7 +439,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 }
 .file-input-events__junction > span[data-active] { background: var(--file-input-event-accent); }
 
-.file-input-events__graph [data-outcome="reject"] { --file-input-event-accent: var(--opus-color-danger); }
+.file-input-events__graph [data-outcome="reject"] { --file-input-event-accent: var(--opus-color-danger-ink); }
 
 .file-input-events__path .file-input-events__node[data-active] {
   border-color: var(--file-input-event-accent);

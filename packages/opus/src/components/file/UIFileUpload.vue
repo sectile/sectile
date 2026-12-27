@@ -161,6 +161,6 @@ defineSlots<{
 }
 
 .opus-file-upload__status :deep([role="alert"]) {
-  color: var(--opus-color-danger);
+  color: var(--opus-color-danger-ink);
 }
 </style>
