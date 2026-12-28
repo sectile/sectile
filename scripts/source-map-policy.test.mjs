@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { SourceMap } from 'node:module'
 import test from 'node:test'
+import { transform } from 'esbuild'
 import { validateSourceMapReport, validateSourceMapFiles } from './lib/source-map-policy.mjs'
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,19 +12,75 @@ test('JavaScript compaction retains full legal notices and pure annotations with
   const directory = await mkdtemp(join(tmpdir(), 'sectile-legal-'))
   const notice = '/*!\nCopyright fixture contributors.\nPermission to redistribute this fixture.\n*/'
   try {
-    for (const annotated of [false, true]) {
+    for (const annotation of ['', '/* @__PURE__ */', '/*#__PURE__*/']) {
       const path = join(directory, 'fixture.js')
-      await writeFile(path, `${notice}\nexport const value = ${annotated ? '/* @__PURE__ */ Object.freeze({})' : '{}'};\n//# sourceMappingURL=fixture.js.map\n`)
+      await writeFile(path, `${notice}\nexport const value = ${annotation} Object.freeze({});\n//# sourceMappingURL=fixture.js.map\n`)
       await writeFile(path + '.map', JSON.stringify({ version: 3, file: 'fixture.js', sources: ['fixture.js'], names: [], mappings: ';;;;AAAA' }))
       await compactJavaScriptModule(path)
       const code = await readFile(path, 'utf8')
       assert.ok(code.replace(/\s+/gu, ' ').includes(notice.replace(/\s+/gu, ' ')))
-      if (annotated) assert.ok(code.includes('@__PURE__'))
+      assert.equal(/=\s*\/\*\s*[@#]__PURE__\s*\*\/\s*Object/u.test(code), annotation !== '')
       const map = JSON.parse(await readFile(path + '.map', 'utf8'))
       assert.deepEqual(map.sources, ['fixture.js'])
       assert.equal(map.file, 'fixture.js')
       assert.match(code, /sourceMappingURL=fixture.js.map/u)
     }
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('a package without side effects gets a pure mark on each value that its modules make, with a map that still fits', async () => {
+  const lines = [
+    'import { h, defineComponent } from "vue";',
+    'import { parts } from "./parts.js";',
+    'export const plain = 1;',
+    'export const icon = h("svg", { size: h(1) }), dot = h("dot");',
+    'const extended = { ...parts, title: parts.title, size: h(2) };',
+    'export const fixed = Object.freeze([h(3)]);',
+    'export const text = `size-${icon}`;',
+    'export const later = () => h("later", extended);',
+    'export class Shape { area = h("area"); }',
+    'let count = 0;',
+    'export const next = ++count;',
+    'export const assigned = count = h("assigned");',
+    'export const marked = /* @__PURE__ */ h("marked");',
+    'export default defineComponent({ name: "Fixture" });',
+    'export enum Size { Small = 1 }',
+  ]
+  const directory = await mkdtemp(join(tmpdir(), 'sectile-pure-'))
+  const compact = async (options) => {
+    const path = join(directory, 'fixture.js')
+    const emitted = await transform(lines.join('\n'), { loader: 'ts', sourcemap: 'external', sourcefile: 'fixture.ts' })
+    await writeFile(path, `${emitted.code}//# sourceMappingURL=fixture.js.map\n`)
+    await writeFile(`${path}.map`, emitted.map)
+    await compactJavaScriptModule(path, options)
+    return { code: await readFile(path, 'utf8'), map: new SourceMap(JSON.parse(await readFile(`${path}.map`, 'utf8'))) }
+  }
+  try {
+    const { code, map } = await compact({ pureModules: true })
+    const pure = '/*@__PURE__*/'
+    for (const text of [
+      `icon=${pure}h("svg",{size:${pure}h(1)}),dot=${pure}h("dot")`,
+      // A bundler keeps a value that reads an object, so a pure function holds it. Its mark covers the calls in it.
+      `extended=${pure}(()=>({...parts,title:parts.title,size:h(2)}))()`,
+      // The name that a call reads is covered by the mark of the call.
+      `fixed=${pure}Object.freeze([${pure}h(3)])`,
+      `text=${pure}(()=>\`size-\${icon}\`)()`,
+      `${pure}defineComponent({name:"Fixture"})`,
+      // What runs later, and what changes a variable, stays as it is.
+      'later=()=>h("later",extended)', 'area=h("area")', 'next=++count', 'assigned=count=h("assigned")', 'plain=1',
+    ]) assert.ok(code.includes(text), `${text}\n${code}`)
+    assert.match(code, /marked=\/\* @__PURE__ \*\/h\("marked"\)/u)
+    for (const text of ['"dot"', 'title:', 'parts.title', 'icon}', '"later"', 'count;', '"marked"', '"Fixture"']) {
+      const line = lines.findIndex((value) => value.includes(text))
+      const { originalLine, originalColumn } = map.findEntry(0, code.indexOf(text))
+      assert.deepEqual([originalLine, originalColumn], [line, lines[line].indexOf(text)], text)
+    }
+    // The compiler calls the enum `Size2` where it fills it. Every other name stands in the code itself.
+    assert.deepEqual(map.payload.names, ['Size'])
+    assert.equal(map.findEntry(0, code.indexOf('Size2[')).name, 'Size')
+    const { code: unmarked } = await compact()
+    assert.match(unmarked, /icon=h\("svg"/u)
+    assert.match(unmarked, /marked=\/\* @__PURE__ \*\/h\("marked"\)/u)
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
 

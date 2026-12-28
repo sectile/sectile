@@ -19,6 +19,7 @@
     "sectile-check-signatures": "./public-signatures.mjs"
   },
   "dependencies": {
+    "acorn": "8.18.0",
     "esbuild": "0.28.2",
     "terser": "5.51.4"
   }

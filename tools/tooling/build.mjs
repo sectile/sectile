@@ -101,7 +101,14 @@ async function main() {
   const result = spawnSync(process.execPath, command.args, { cwd: command.cwd, stdio: 'inherit' })
   if (result.error) throw result.error
   if (result.status !== 0) { process.exitCode = result.status ?? 1; return }
-  if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined })
+  if (command.production) {
+    await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined, pureModules: hasPureModules(command.manifest) })
+  }
+}
+
+/** A package that lists no JavaScript among its side effects promises that its modules only define what they export. */
+function hasPureModules({ sideEffects }) {
+  return sideEffects === false || (Array.isArray(sideEffects) && sideEffects.every((path) => path.endsWith('.css')))
 }
 
 if (process.argv[1] && existsSync(process.argv[1])

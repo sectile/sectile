@@ -7,8 +7,13 @@ source maps, package files, or third-party replacement.
   exports unless the task explicitly requires them.
 - Import the narrow owning subpath. Avoid root imports that pull unrelated
   runtime families into a consumer closure.
-- Keep modules side-effect free. Mark construction pure only after proving the
-  constructor has no observable module or call-site effects.
+- Keep modules side-effect free. The build marks every value that a module makes
+  while it loads as pure when `sideEffects` lists no JavaScript, so a value that
+  must run for its effect belongs in a function. The consumer-bundle check fails
+  when a module keeps code that nothing uses.
+- Fetch code that only one setting needs once it is turned on. Until it arrives
+  the component shows the same content at the same size, keeps the focus, and
+  works with the keyboard where it can. In Opus `laterPart` does this.
 - Public host APIs expose Sectile-owned vocabulary, not implementation-library
   types, callbacks, middleware, or escape hatches.
 - Removing a third party means removing public type references, runtime imports,
