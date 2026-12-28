@@ -24,6 +24,7 @@ import {
   ChartResetView,
   ChartRoot,
   ChartScatter,
+  ChartSurface,
   ChartTicks,
   ChartViewControls,
   ChartWaterfall,
@@ -93,7 +94,7 @@ const view = ref<ChartViewState<ID> | null>(null)
       <ChartYAxis id="lane" scale="categorical" />
       <ChartInterval id="deployments" :data="deployments" x-axis="date" y-axis="lane" :get-start="row => row.start" />
     </ChartCartesian>
-    <ChartPlot><ChartRenderer /></ChartPlot>
+    <ChartPlot><ChartSurface class="surface" /></ChartPlot>
   </ChartRoot>
   <ChartRoot>
     <ChartRadial>

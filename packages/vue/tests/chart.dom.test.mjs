@@ -41,6 +41,7 @@ const {
   ChartResetView,
   ChartRoot,
   ChartScatter,
+  ChartSurface,
   ChartViewControls,
   ChartXAxis,
   ChartYAxis,
@@ -534,6 +535,59 @@ test('external Chart controls admit gestures and release their declaration witho
   app.unmount(); mounted = false
   assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, 0)
   assert.ok(host.querySelector('button') === null, 'the application unmount owns the external button lifetime')
+})
+
+test('a chart can do what its components bring, also when they join later', async (t) => {
+  const complete = shallowRef(false), errors = [], projections = []
+  let controller
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(ChartRoot, { dom: { renderer: mockRenderer(projections) }, onError: error => errors.push(error) }, {
+    default: state => {
+      controller = state.controller
+      return [
+        h(ChartCartesian, null, () => [
+          h(ChartXAxis, { id: 'x', scale: 'temporal', field: 'month' }, () => complete.value ? h(ChartAxisView) : null),
+          h(ChartYAxis, { id: 'y', scale: 'linear', field: 'revenue' }),
+          h(ChartLine, { id: 'series', data: initial, xAxis: 'x', yAxis: 'y' }),
+          complete.value ? h(ChartScatter, { id: 'points', data: [{ id: 3, month: 500, revenue: 15 }], xAxis: 'x', yAxis: 'y' }) : null,
+        ]),
+        complete.value ? [h(ChartExternalViewControls), h(ChartNavigation, { drag: 'pan' })] : null,
+        h(ChartPlot, null, () => h(ChartSurface)),
+      ]
+    },
+  }) })
+  t.after(() => { app.unmount(); host.remove() })
+  app.mount(host); await nextTick(); await nextTick()
+  assert.deepEqual(errors, [])
+  const canvas = host.querySelector('canvas')
+  assert.equal(canvas.getAttribute('data-part'), 'renderer')
+  assert.equal(host.querySelector('[data-chart-overlay]'), null, 'the axes belong to the renderer')
+  const zoom = { type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled' }
+  assert.equal(controller.dispatch(zoom).ok, false)
+  const owner = controller
+  complete.value = true; await nextTick(); await nextTick()
+  assert.deepEqual(errors, []); assert.equal(controller, owner)
+  assert.deepEqual(owner.getDefinition().layers.map(({ kind }) => kind), ['line', 'scatter'])
+  assert.equal(canvas.getAttribute('data-drag'), 'pan')
+  const before = owner.getSnapshot().state.view
+  assert.equal(owner.dispatch(zoom).ok, true)
+  assert.notDeepEqual(owner.getSnapshot().state.view, before)
+  complete.value = false; await nextTick(); await nextTick()
+  assert.deepEqual(errors, [])
+  assert.equal(canvas.hasAttribute('data-drag'), false)
+  assert.equal(owner.getSnapshot().state.view, null)
+})
+
+test('a surface without a renderer of its own is reported', async (t) => {
+  const errors = []
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(ChartRoot, { onError: error => errors.push(error) }, () => [
+    controlledChartDeclarations(), h(ChartPlot, null, () => h(ChartSurface)),
+  ]) })
+  t.after(() => { app.unmount(); host.remove() })
+  app.mount(host); await nextTick(); await nextTick()
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]), /requires a renderer/u)
 })
 
 test('ChartRoot surfaces later DOM projection failures through its existing onError contract', async () => {

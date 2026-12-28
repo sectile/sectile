@@ -47,7 +47,7 @@ test('createChartComponents returns one stable controller-bound namespace', () =
     'AxisTicks', 'AxisView', 'Band', 'Bar', 'Bars', 'BoxPlot', 'Canvas', 'Cartesian', 'Donut',
     'ExternalViewControls', 'Grid', 'GridLines', 'Heatmap', 'Interval', 'Legend', 'Line',
     'Navigation', 'PanControl', 'Pie', 'Plot', 'Provider', 'Radial', 'Renderer',
-    'ResetView', 'Root', 'Scatter', 'Ticks', 'ViewControls', 'Waterfall',
+    'ResetView', 'Root', 'Scatter', 'Surface', 'Ticks', 'ViewControls', 'Waterfall',
     'XAxis', 'YAxis', 'ZoomControl',
   ])
   controller.dispose()

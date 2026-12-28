@@ -2,6 +2,7 @@ import type { StableID } from '@sectile/core'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { UnitID } from '@sectile/core/units'
 import {
+  composeChartController,
   createChartController,
   type ChartController,
   type ChartControllerOptions,
@@ -28,6 +29,20 @@ import type {
   ChartViewState,
 } from '@sectile/chart/contract'
 import type { ChartDefinition, ChartDefinitionState, ResolvedChartLayer } from '@sectile/chart/definition'
+import {
+  chartBandFeature,
+  chartBarFeature,
+  chartBoxFeature,
+  chartCandlestickFeature,
+  chartHeatmapFeature,
+  chartIntervalFeature,
+  chartLineFeature,
+  chartPieFeature,
+  chartScatterFeature,
+  chartViewFeature,
+  chartWaterfallFeature,
+  type ChartFeature,
+} from '@sectile/chart/features'
 import type {
   ChartCommand,
   ChartControlledValues,
@@ -42,9 +57,13 @@ import type { ChartScaleKind } from '@sectile/chart/scale'
 import { reduceChartViewAction, type ChartAxisViewCapability, type ChartViewAction } from '@sectile/chart/view'
 import type { ResolvedChartAxis } from '@sectile/chart/layout'
 import {
-  createDOMChart,
+  composeDOMChart,
+  domChartGuidesFeature,
+  domChartNavigationFeature,
+  domChartRendererFeature,
   type DOMChartConnection,
   type DOMChartDragMode,
+  type DOMChartFeature,
   type DOMChartNavigation,
   type DOMChartOptions,
   type DOMChartPointerNavigation,
@@ -244,14 +263,27 @@ interface AssembledChart<ID extends StableID> {
   readonly definition: ChartDefinition<any, ID>
   readonly viewCapabilities: readonly ChartAxisViewCapability<ID>[]
   readonly navigation: DOMChartNavigation<ID>
+  /** What the declarations need of the controller and of the page. */
+  readonly features: readonly ChartFeature[]
+  readonly domFeatures: readonly DOMChartFeature[]
 }
 
 type DeclarationKind = 'coordinate' | 'axis' | 'layer' | 'view' | 'navigation' | 'controls'
+
+/**
+ * What a declaration needs of the chart. The component that makes the declaration brings it, so a chart carries the
+ * code of the components it is made of and no other.
+ */
+interface DeclarationFeatures {
+  readonly chart?: ChartFeature
+  readonly dom?: DOMChartFeature
+}
 
 interface DeclarationRecord {
   readonly token: number
   readonly kind: DeclarationKind
   readonly read: () => unknown
+  readonly features: DeclarationFeatures
 }
 
 class ChartDeclarations<ID extends StableID> {
@@ -274,9 +306,11 @@ class ChartDeclarations<ID extends StableID> {
   /** Whether a changed definition is about to be published. */
   public get scheduled(): boolean { return this.#scheduled }
 
-  public register(kind: DeclarationKind, read: () => unknown): { readonly touch: () => void; readonly dispose: () => void } {
+  public register(
+    kind: DeclarationKind, read: () => unknown, features: DeclarationFeatures = {},
+  ): { readonly touch: () => void; readonly dispose: () => void } {
     const token = ++this.#token
-    this.#records.set(token, { token, kind, read })
+    this.#records.set(token, { token, kind, read, features })
     this.schedule()
     let active = true
     return Object.freeze({
@@ -341,6 +375,8 @@ class ChartDeclarations<ID extends StableID> {
       }) as ChartDefinition<any, ID>,
       viewCapabilities: Object.freeze(capabilities),
       navigation: Object.freeze({ ...(navigation ?? {}), ...(alternative === undefined ? {} : { controlAlternative: alternative }) }),
+      features: Object.freeze([...new Set(records.flatMap(({ features }) => features.chart ?? []))]),
+      domFeatures: Object.freeze([...new Set(records.flatMap(({ features }) => features.dom ?? []))]),
     })
   }
 
@@ -355,10 +391,11 @@ class ChartDeclarations<ID extends StableID> {
 interface InternalChartContext<ID extends StableID> {
   readonly declarations: ChartDeclarations<ID>
   readonly controller: ShallowRef<ChartController<ID> | null>
-  readonly canvas: ShallowRef<HTMLCanvasElement | null>
+  /** The current view. Controls follow it alone, not every pointer or cursor change in the snapshot. */
+  readonly view: Readonly<ShallowRef<ChartViewState<ID> | null>>
+  /** Takes the canvas the chart is drawn on, and what the component that shows it brings to draw with. */
+  setCanvas(element: HTMLCanvasElement | null, features: readonly DOMChartFeature[]): void
   isAxisPointerOwned(axis: ID): boolean
-  /** Whether the action would change the current view; a control whose action would not is disabled. */
-  changesView(action: ChartViewAction<ID>): boolean
   dispatchViewControl(event: Extract<ChartEvent<ID>, { axisID: ID }>): void
 }
 
@@ -516,6 +553,7 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     const ownsController = ownerContext === undefined
     const root = shallowRef<HTMLElement | null>(null)
     const canvas = shallowRef<HTMLCanvasElement | null>(null)
+    let canvasFeatures: readonly DOMChartFeature[] = []
     const controller = shallowRef<ChartController | null>(ownerContext?.controller.value ?? null)
     const snapshot = shallowRef<RevisionSnapshot<ChartState> | null>(controller.value?.getSnapshot() ?? null)
     const projection = shallowRef<ChartProjection | null>(null)
@@ -581,11 +619,12 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       if (!mounted || owner === null || root.value === null || canvas.value === null || connection.value !== null) return
       const dom = props.dom ?? {}
       try {
-        connection.value = createDOMChart({
+        connection.value = composeDOMChart({
           ...dom,
           root: root.value,
           canvas: canvas.value,
           controller: owner,
+          features: [...canvasFeatures, ...assembled?.domFeatures ?? []],
           ...(assembled === null ? {} : { navigation: assembled.navigation }),
           onCommand: (command: ChartCommand) => { dom.onCommand?.(command) },
           onProjectionChange: (next) => { projection.value = next; dom.onProjectionChange?.(next) },
@@ -629,9 +668,10 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
         ...(!controlled.selection && props.defaultValue !== undefined ? { selection: props.defaultValue } : {}),
         ...(!controlled.view && props.defaultView !== undefined ? { view: props.defaultView } : {}),
       })
-      return createChartController({
+      return composeChartController({
         definition: next.definition,
         viewCapabilities: next.viewCapabilities,
+        features: next.features,
         ...(props.limits === undefined ? {} : { limits: props.limits }),
         ...controlledReplacement(heldValues()),
         ...(Object.keys(initialValues).length === 0 ? {} : { initialValues }),
@@ -647,14 +687,16 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
         return
       }
       refused.value = null
-      const replaced = owner.replaceDefinition(next.definition, { viewCapabilities: next.viewCapabilities, ...controlledReplacement(heldValues()) })
+      const replaced = owner.replaceDefinition(next.definition, {
+        viewCapabilities: next.viewCapabilities, features: next.features, ...controlledReplacement(heldValues()),
+      })
       if (!replaced.ok) { report(refusal(replaced.error)); return }
       publishSnapshot()
       if (unsubscribeSnapshots === null) { open(owner); return }
       const chart = connection.value
       if (chart === null || (attemptedNavigation !== undefined && sameNavigation(attemptedNavigation, next.navigation))) return
       attemptedNavigation = next.navigation
-      const navigation = chart.setNavigation(next.navigation)
+      const navigation = chart.setNavigation(next.navigation, { features: next.domFeatures })
       if (!navigation.ok) report(refusal(navigation.error))
     }
     // Between updates nothing of Vue is on the stack. Reported from a watcher, an error nobody takes goes where
@@ -668,19 +710,15 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     }, { flush: 'sync' })
     const declarations = new ChartDeclarations<StableID>(publishDefinition, raise, !ownsController)
     const isAxisPointerOwned = (axis: StableID): boolean => pointerNavigation.value?.axes.includes(axis) === true
-    // Controls follow the view alone, not every pointer or cursor change in the snapshot.
-    const viewState = computed(() => snapshot.value?.state.view ?? null)
     const context: InternalChartContext<StableID> = Object.freeze({
       declarations,
       controller,
-      canvas,
-      isAxisPointerOwned,
-      changesView(action: ChartViewAction<StableID>): boolean {
-        const view = viewState.value
-        if (view === null) return false
-        const result = reduceChartViewAction(view, action)
-        return result.ok && result.value.changed
+      view: computed(() => snapshot.value?.state.view ?? null),
+      setCanvas(element: HTMLCanvasElement | null, features: readonly DOMChartFeature[]): void {
+        canvas.value = element
+        canvasFeatures = features
       },
+      isAxisPointerOwned,
       dispatchViewControl(event: Extract<ChartEvent<StableID>, { axisID: StableID }>): void {
         if (isAxisPointerOwned(event.axisID)) return
         const result = controller.value?.dispatch(event)
@@ -797,7 +835,7 @@ export const ChartRoot = ChartRootRuntime as unknown as ChartRootComponent
 
 const coordinateProps = {}
 
-export const ChartCartesian = defineComponent({
+export const ChartCartesian = /* @__PURE__ */ defineComponent({
   name: 'SectileChartCartesian', props: coordinateProps,
   setup(_props, { slots }) {
     const context = useInternalChart()
@@ -807,7 +845,7 @@ export const ChartCartesian = defineComponent({
   },
 })
 
-export const ChartRadial = defineComponent({
+export const ChartRadial = /* @__PURE__ */ defineComponent({
   name: 'SectileChartRadial', props: coordinateProps,
   setup(_props, { slots }) {
     const context = useInternalChart()
@@ -866,8 +904,8 @@ function axisComponent(orientation: 'x' | 'y') {
   })
 }
 
-export const ChartXAxis = axisComponent('x') as unknown as GenericSemanticComponent<ChartAxisProps>
-export const ChartYAxis = axisComponent('y') as unknown as GenericSemanticComponent<ChartYAxisProps>
+export const ChartXAxis = /* @__PURE__ */ axisComponent('x') as unknown as GenericSemanticComponent<ChartAxisProps>
+export const ChartYAxis = /* @__PURE__ */ axisComponent('y') as unknown as GenericSemanticComponent<ChartYAxisProps>
 
 function axisDefinition(props: Record<string, unknown>, orientation: 'x' | 'y'): object {
   return defined({
@@ -1044,14 +1082,14 @@ const cartesianLayerProps = {
   getY: { type: Function as PropType<ChartAccessor<unknown, ChartAxisInputValue>>, default: undefined },
 }
 
-function layerComponent(kind: ChartLayerDefinition['kind'], extraProps: Record<string, unknown> = {}) {
+function layerComponent(kind: ChartLayerDefinition['kind'], feature: ChartFeature, extraProps: Record<string, unknown> = {}) {
   return defineComponent({
     name: `SectileChart${kind[0]?.toUpperCase()}${kind.slice(1)}`,
     props: { ...(kind === 'pie' || kind === 'donut' ? layerBaseProps : cartesianLayerProps), ...extraProps },
     setup(props) {
       const context = useInternalChart()
       const value = shallowRef(layerDefinition(props, kind))
-      const record = context.declarations.register('layer', () => value.value)
+      const record = context.declarations.register('layer', () => value.value, { chart: feature })
       watch(() => Object.values(props), () => { value.value = layerDefinition(props, kind); record.touch() }, { deep: false, flush: 'post' })
       onBeforeUnmount(record.dispose)
       return (): null => null
@@ -1059,57 +1097,57 @@ function layerComponent(kind: ChartLayerDefinition['kind'], extraProps: Record<s
   })
 }
 
-export const ChartLine = layerComponent('line', {
+export const ChartLine = /* @__PURE__ */ layerComponent('line', chartLineFeature, {
   missing: { type: String as PropType<'break'>, default: undefined },
   interpolation: { type: String as PropType<ChartLineProps['interpolation']>, default: undefined },
 }) as unknown as ChartLineComponent
-export const ChartScatter = layerComponent('scatter', {
+export const ChartScatter = /* @__PURE__ */ layerComponent('scatter', chartScatterFeature, {
   projection: { type: String as PropType<'raw' | 'density'>, default: 'raw' },
   size: { type: Object as PropType<ChartScatterSize>, default: undefined },
 }) as unknown as ChartScatterComponent
-export const ChartBand = layerComponent('band', {
+export const ChartBand = /* @__PURE__ */ layerComponent('band', chartBandFeature, {
   getLower: { type: Function as PropType<ChartBandProps['getLower']>, default: undefined },
   getUpper: { type: Function as PropType<ChartBandProps['getUpper']>, default: undefined },
 }) as unknown as ChartBandComponent
-export const ChartBoxPlot = layerComponent('box', {
+export const ChartBoxPlot = /* @__PURE__ */ layerComponent('box', chartBoxFeature, {
   getSummary: { type: Function as PropType<ChartBoxPlotProps['getSummary']>, default: undefined },
 }) as unknown as ChartBoxPlotComponent
-export const ChartCandlestick = layerComponent('candlestick', {
+export const ChartCandlestick = /* @__PURE__ */ layerComponent('candlestick', chartCandlestickFeature, {
   getOpen: { type: Function as PropType<ChartCandlestickProps['getOpen']>, default: undefined },
   getHigh: { type: Function as PropType<ChartCandlestickProps['getHigh']>, default: undefined },
   getLow: { type: Function as PropType<ChartCandlestickProps['getLow']>, default: undefined },
   getClose: { type: Function as PropType<ChartCandlestickProps['getClose']>, default: undefined },
   body: { type: Object as PropType<ChartCandlestickProps['body']>, default: undefined },
 }) as unknown as ChartCandlestickComponent
-export const ChartBar = layerComponent('bar', {
+export const ChartBar = /* @__PURE__ */ layerComponent('bar', chartBarFeature, {
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
   placement: { type: [String, Object] as PropType<ChartBarPlacement>, default: undefined },
   body: { type: Object as PropType<ChartBarBody>, default: undefined },
 }) as unknown as ChartBarComponent
 export const ChartBars = ChartBar
-export const ChartInterval = layerComponent('interval', {
+export const ChartInterval = /* @__PURE__ */ layerComponent('interval', chartIntervalFeature, {
   getStart: { type: Function as PropType<ChartIntervalProps['getStart']>, default: undefined },
   getEnd: { type: Function as PropType<ChartIntervalProps['getEnd']>, default: undefined },
   getLane: { type: Function as PropType<ChartIntervalProps['getLane']>, default: undefined },
 }) as unknown as ChartIntervalComponent
-export const ChartWaterfall = layerComponent('waterfall', {
+export const ChartWaterfall = /* @__PURE__ */ layerComponent('waterfall', chartWaterfallFeature, {
   openingValue: { type: Number, required: true },
   getCategory: { type: Function as PropType<ChartWaterfallProps['getCategory']>, default: undefined },
   getRole: { type: Function as PropType<ChartWaterfallProps['getRole']>, default: undefined },
   getDelta: { type: Function as PropType<ChartWaterfallProps['getDelta']>, default: undefined },
 }) as unknown as ChartWaterfallComponent
-export const ChartHeatmap = layerComponent('heatmap', {
+export const ChartHeatmap = /* @__PURE__ */ layerComponent('heatmap', chartHeatmapFeature, {
   getValue: { type: Function as PropType<ChartAccessor<unknown, number>>, default: undefined },
   valueField: { type: String, default: undefined },
   projection: { type: [String, Object] as PropType<ChartHeatmapProps['projection']>, default: 'raw' },
 }) as unknown as ChartHeatmapComponent
-export const ChartPie = layerComponent('pie', {
+export const ChartPie = /* @__PURE__ */ layerComponent('pie', chartPieFeature, {
   getValue: { type: Function as PropType<ChartAccessor<unknown, number>>, default: undefined },
   valueField: { type: String, default: undefined },
   getLabel: { type: Function as PropType<ChartAccessor<unknown, string>>, default: undefined },
   labelField: { type: String, default: undefined },
 }) as unknown as ChartPieComponent
-export const ChartDonut = layerComponent('donut', {
+export const ChartDonut = /* @__PURE__ */ layerComponent('donut', chartPieFeature, {
   getValue: { type: Function as PropType<ChartAccessor<unknown, number>>, default: undefined },
   valueField: { type: String, default: undefined },
   getLabel: { type: Function as PropType<ChartAccessor<unknown, string>>, default: undefined },
@@ -1143,7 +1181,7 @@ export interface ChartAxisViewProps<ID extends StableID = StableID> {
   readonly update?: ChartAxisViewUpdateMode
 }
 
-export const ChartAxisView = defineComponent({
+export const ChartAxisView = /* @__PURE__ */ defineComponent({
   name: 'SectileChartAxisView',
   props: {
     axis: { type: [String, Number] as PropType<StableID>, default: undefined },
@@ -1158,7 +1196,7 @@ export const ChartAxisView = defineComponent({
     const inheritedAxis = inject(chartAxisKey, undefined)
     const read = (): ChartAxisViewCapability => viewCapability(props, inheritedAxis?.value)
     const value = shallowRef(read())
-    const record = context.declarations.register('view', () => value.value)
+    const record = context.declarations.register('view', () => value.value, { chart: chartViewFeature })
     watch(() => [props.axis, inheritedAxis?.value, props.initial, props.trailing, props.minimumSpan, props.maximumSpan, props.update] as const, () => {
       value.value = read(); record.touch()
     }, { deep: false, flush: 'post' })
@@ -1185,7 +1223,7 @@ export interface ChartNavigationProps<ID extends StableID = StableID> {
   readonly keyboard?: boolean
 }
 
-export const ChartNavigation = defineComponent({
+export const ChartNavigation = /* @__PURE__ */ defineComponent({
   name: 'SectileChartNavigation',
   props: {
     axes: { type: Array as PropType<readonly StableID[]>, default: undefined },
@@ -1198,7 +1236,7 @@ export const ChartNavigation = defineComponent({
   setup(props) {
     const context = useInternalChart()
     const value = shallowRef(navigationDefinition(props))
-    const record = context.declarations.register('navigation', () => value.value)
+    const record = context.declarations.register('navigation', () => value.value, { chart: chartViewFeature, dom: domChartNavigationFeature })
     watch(() => [props.axes, props.drag, props.wheel, props.wheelModifier, props.pinch, props.keyboard] as const, () => {
       const next = navigationDefinition(props)
       if (sameNavigation(value.value, next)) return
@@ -1233,7 +1271,7 @@ function sameStableIDs(left: readonly StableID[] | undefined, right: readonly St
   return true
 }
 
-export const ChartViewControls = defineComponent({
+export const ChartViewControls = /* @__PURE__ */ defineComponent({
   name: 'SectileChartViewControls', inheritAttrs: false,
   props: { axis: { type: [String, Number] as PropType<StableID>, default: undefined } },
   setup(props, { attrs, slots }) {
@@ -1246,26 +1284,25 @@ export const ChartViewControls = defineComponent({
     watch(() => [props.axis, inheritedAxis?.value] as const, () => {
       axis.value = (props.axis ?? inheritedAxis?.value) as StableID
     }, { deep: false, flush: 'sync' })
-    const record = context.declarations.register('controls', () => 'built-in')
+    const record = context.declarations.register('controls', () => 'built-in', { chart: chartViewFeature })
     onBeforeUnmount(record.dispose)
     return (): VNodeChild => h('div', { ...attrs, 'data-scope': 'chart', 'data-part': 'view-controls' }, slots['default']?.())
   },
 })
 
-export const ChartExternalViewControls = defineComponent({
+export const ChartExternalViewControls = /* @__PURE__ */ defineComponent({
   name: 'SectileChartExternalViewControls',
   setup() {
     const context = useInternalChart()
-    const record = context.declarations.register('controls', () => 'external')
+    const record = context.declarations.register('controls', () => 'external', { chart: chartViewFeature })
     onBeforeUnmount(record.dispose)
     return (): null => null
   },
 })
 
-const axisControlProps = {
-  axis: { type: [String, Number] as PropType<StableID>, default: undefined },
-  label: { type: String, default: undefined },
-}
+// The controls name these one by one. A bundler keeps a component that nothing uses where its props spread another object.
+const controlAxisProp = { type: [String, Number] as PropType<StableID>, default: undefined }
+const controlLabelProp = { type: String, default: undefined }
 
 /**
  * Render one view control: disabled while its action would leave the view unchanged, such as a pan at
@@ -1276,7 +1313,7 @@ function useViewControl(part: string, read: (axis: StableID) => ChartViewAction<
   const context = useInternalChart()
   const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
   const axis = (): StableID => requiredControlAxis(axisProp(), inheritedAxis?.value)
-  const idle = computed(() => context.controller.value === null || !context.changesView(read(axis())))
+  const idle = computed(() => context.controller.value === null || !changesView(context.view.value, read(axis())))
   const press = (event: MouseEvent): void => {
     const control = event.currentTarget as HTMLButtonElement | null
     context.dispatchViewControl(read(axis()) as Extract<ChartEvent<StableID>, { axisID: StableID }>)
@@ -1289,6 +1326,13 @@ function useViewControl(part: string, read: (axis: StableID) => ChartViewAction<
     })
   }
   return { context, axis, idle, press, part }
+}
+
+/** Whether the action would change the current view; a control whose action would not is disabled. */
+function changesView(view: ChartViewState | null, action: ChartViewAction<StableID>): boolean {
+  if (view === null) return false
+  const result = reduceChartViewAction(view, action)
+  return result.ok && result.value.changed
 }
 
 function renderViewControl(
@@ -1305,9 +1349,12 @@ function renderViewControl(
   }, details.content)
 }
 
-export const ChartPanControl = defineComponent({
+export const ChartPanControl = /* @__PURE__ */ defineComponent({
   name: 'SectileChartPanControl', inheritAttrs: false,
-  props: { ...axisControlProps, direction: { type: String as PropType<'backward' | 'forward'>, required: true }, step: { type: Number, default: 0.1 } },
+  props: {
+    axis: controlAxisProp, label: controlLabelProp,
+    direction: { type: String as PropType<'backward' | 'forward'>, required: true }, step: { type: Number, default: 0.1 },
+  },
   setup(props, { attrs, slots }) {
     const control = useViewControl('pan-control', axisID => ({
       type: 'pan-axis-view', axisID, fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled',
@@ -1318,9 +1365,12 @@ export const ChartPanControl = defineComponent({
   },
 })
 
-export const ChartZoomControl = defineComponent({
+export const ChartZoomControl = /* @__PURE__ */ defineComponent({
   name: 'SectileChartZoomControl', inheritAttrs: false,
-  props: { ...axisControlProps, direction: { type: String as PropType<'in' | 'out'>, required: true }, factor: { type: Number, default: 1.25 } },
+  props: {
+    axis: controlAxisProp, label: controlLabelProp,
+    direction: { type: String as PropType<'in' | 'out'>, required: true }, factor: { type: Number, default: 1.25 },
+  },
   setup(props, { attrs, slots }) {
     const control = useViewControl('zoom-control', axisID => ({
       type: 'zoom-axis-view', axisID, factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled',
@@ -1331,9 +1381,9 @@ export const ChartZoomControl = defineComponent({
   },
 })
 
-export const ChartResetView = defineComponent({
+export const ChartResetView = /* @__PURE__ */ defineComponent({
   name: 'SectileChartResetView', inheritAttrs: false,
-  props: { ...axisControlProps, to: { type: String as PropType<'initial' | 'latest'>, default: 'initial' } },
+  props: { axis: controlAxisProp, label: controlLabelProp, to: { type: String as PropType<'initial' | 'latest'>, default: 'initial' } },
   setup(props, { attrs, slots }) {
     const control = useViewControl('reset-view', axisID => ({ type: 'reset-axis-view', axisID, to: props.to, phase: 'settled' }), () => props.axis)
     return (): VNodeChild => renderViewControl(control, attrs, {
@@ -1342,26 +1392,34 @@ export const ChartResetView = defineComponent({
   },
 })
 
-export const ChartPlot = defineComponent({
+export const ChartPlot = /* @__PURE__ */ defineComponent({
   name: 'SectileChartPlot', inheritAttrs: false,
   setup(_props, { attrs, slots }) {
     return (): VNodeChild => h('div', { ...attrs, 'data-scope': 'chart', 'data-part': 'plot' }, slots['default']?.())
   },
 })
 
-export const ChartRenderer = defineComponent({
-  name: 'SectileChartRenderer', inheritAttrs: false,
-  setup(_props, { attrs }) {
-    const context = useInternalChart()
-    return (): VNodeChild => h('canvas', {
-      ...attrs,
-      ref: (element: unknown) => { context.canvas.value = element as HTMLCanvasElement | null },
-      'aria-hidden': 'true', 'data-scope': 'chart', 'data-part': 'renderer',
-    })
-  },
-})
+function canvasComponent(name: string, features: readonly DOMChartFeature[]) {
+  return defineComponent({
+    name, inheritAttrs: false,
+    setup(_props, { attrs }) {
+      const context = useInternalChart()
+      return (): VNodeChild => h('canvas', {
+        ...attrs,
+        ref: (element: unknown) => { context.setCanvas(element as HTMLCanvasElement | null, features) },
+        'aria-hidden': 'true', 'data-scope': 'chart', 'data-part': 'renderer',
+      })
+    },
+  })
+}
+
+/** The canvas of the chart, with the default renderer and the axes, the grid and the legend that DOM draws. */
+export const ChartRenderer = /* @__PURE__ */ canvasComponent('SectileChartRenderer', [domChartRendererFeature, domChartGuidesFeature])
 
 export const ChartCanvas = ChartRenderer
+
+/** The canvas of a chart whose `dom.renderer` is a renderer object that draws everything, so the default one is not loaded. */
+export const ChartSurface = /* @__PURE__ */ canvasComponent('SectileChartSurface', [])
 
 function semanticMarker(name: string, part: string) {
   return defineComponent({
@@ -1370,10 +1428,10 @@ function semanticMarker(name: string, part: string) {
   })
 }
 
-export const ChartGrid = semanticMarker('SectileChartGrid', 'grid')
+export const ChartGrid = /* @__PURE__ */ semanticMarker('SectileChartGrid', 'grid')
 export const ChartGridLines = ChartGrid
-export const ChartLegend = semanticMarker('SectileChartLegend', 'legend')
-export const ChartAxisTicks = semanticMarker('SectileChartAxisTicks', 'axis-ticks')
+export const ChartLegend = /* @__PURE__ */ semanticMarker('SectileChartLegend', 'legend')
+export const ChartAxisTicks = /* @__PURE__ */ semanticMarker('SectileChartAxisTicks', 'axis-ticks')
 export const ChartTicks = ChartAxisTicks
 
 export type ChartBoundProviderPublicProps = VNodeProps & AllowedComponentProps & ComponentCustomProps
@@ -1421,6 +1479,7 @@ export interface ChartComponents<ID extends StableID = StableID> {
   readonly Plot: typeof ChartPlot
   readonly Renderer: typeof ChartRenderer
   readonly Canvas: typeof ChartCanvas
+  readonly Surface: typeof ChartSurface
   readonly Grid: typeof ChartGrid
   readonly GridLines: typeof ChartGridLines
   readonly Legend: typeof ChartLegend
@@ -1464,6 +1523,7 @@ export function createChartComponents<ID extends StableID>(controller: ChartCont
     Plot: ChartPlot,
     Renderer: ChartRenderer,
     Canvas: ChartCanvas,
+    Surface: ChartSurface,
     Grid: ChartGrid,
     GridLines: ChartGridLines,
     Legend: ChartLegend,
