@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { NavigationMenuEntry } from '@sectile/opus'
 import { BookOpen, Compass, LayoutGrid, Palette } from '@lucide/vue'
 
-const items = [
+const items: readonly NavigationMenuEntry[] = [
   { id: 'start', label: '시작하기', to: '/installation' },
   {
     id: 'system',

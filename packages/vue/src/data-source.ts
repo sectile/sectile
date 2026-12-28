@@ -9,7 +9,7 @@ import {
 } from '@sectile/dom/data-source'
 import { contentOf, copyQuery, sameQuery } from './internal/loaded-content.js'
 
-export { defineDataSource, getContentView, isRetryableError, startAsyncWork } from '@sectile/dom/data-source'
+export { getContentView, isRetryableError, startAsyncWork } from '@sectile/dom/data-source'
 export type {
   AsyncRun, AsyncWork, AsyncWorkContext, AsyncWorkOutcome, ContentState, ContentView, DataSnapshot, DataSource, DataValue,
   PagedQuery, PagedResult, PagedSource, PageRequest, StartAsyncWorkOptions,

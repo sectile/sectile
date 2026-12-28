@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import type { IntervalActionTrigger } from '@sectile/opus'
+
 withDefaults(defineProps<{ interval?: number; size?: 'sm' | 'md' | 'lg' }>(), {
   interval: 15,
   size: 'sm',
 })
 
-const lastChecked = defineModel<string>()
+const lastChecked = defineModel<IntervalActionTrigger>()
 const probes = defineModel<number>('probes', { default: 0 })
 
-function checkConnection(trigger: string) {
+function checkConnection(trigger: IntervalActionTrigger) {
   probes.value += 1
   lastChecked.value = trigger
 }

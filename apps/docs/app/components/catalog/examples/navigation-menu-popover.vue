@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { NavigationMenuEntry } from '@sectile/opus'
 import { Layers, MousePointer2 } from '@lucide/vue'
 import { ref } from 'vue'
 
 const open = ref(false)
 
-const items = [
+const items: readonly NavigationMenuEntry[] = [
   { id: 'design', label: '디자인 시스템', href: '/' },
   { id: 'components', label: '컴포넌트', icon: Layers, children: [
     { id: 'button', label: '버튼', href: '/components/button', icon: MousePointer2, description: '작업 실행과 아이콘 버튼' },

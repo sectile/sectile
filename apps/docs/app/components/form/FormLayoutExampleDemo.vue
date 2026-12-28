@@ -1,9 +1,11 @@
 <script lang="ts">
-export const controlSizes = ['sm', 'md', 'lg'] as const
+import type { ControlSize } from '@sectile/opus'
+
+export const controlSizes = ['sm', 'md', 'lg'] as const satisfies readonly ControlSize[]
 </script>
 
 <script setup lang="ts">
-import { defineFileUploadAdapter, defineFormHandlers } from '@sectile/opus'
+import { defineFormHandlers, type FileUploadAdapter } from '@sectile/opus'
 import { computed, ref, watch } from 'vue'
 
 const { group = 'text', selectedSize = 'default' } = defineProps<{
@@ -44,9 +46,9 @@ const sampleFile = new File(['예제 파일'], '정산 보고서 검토 및 배�
 
 const uploadItems = [{ id: 'report', file: sampleFile }]
 
-const upload = defineFileUploadAdapter(({ file, signal }) => ({
+const upload: FileUploadAdapter<File> = ({ file, signal }) => ({
   result: file.stream().pipeTo(new WritableStream(), { signal }),
-}))
+})
 
 const submitted = defineModel<string>('submitted', { default: '' })
 

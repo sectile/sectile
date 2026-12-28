@@ -1,18 +1,30 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from '@sectile/opus'
+import { defineComponentHandlers, type ToastProviderSlotProps } from '@sectile/opus'
 import { Archive, ArchiveRestore } from '@lucide/vue'
-import { shallowRef, useTemplateRef, watch } from 'vue'
+import { useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 
 const archived = defineModel<boolean>('archived', { default: false })
-const archiveButton = useTemplateRef('archiveButton')
-const notices = shallowRef<{ id: string; title: string; description: string; durationMs: number }[]>([])
+const duration = 10000
+const archiveButton = useTemplateRef<ComponentPublicInstance>('archiveButton')
 let nextID = 0
+let dismissArchiveNotice: (() => void) | undefined
 
-// Archiving shows the notice that offers to undo it. Restoring the document from anywhere closes that notice.
+function toggleArchive(toast: ToastProviderSlotProps['toast'], dismiss: ToastProviderSlotProps['dismiss']) {
+  if (archived.value) {
+    archived.value = false
+    return
+  }
+  archived.value = true
+  const id = `archive-${++nextID}`
+  toast({ id, title: '문서를 보관했습니다', description: '11월 정산 검토', durationMs: duration })
+  dismissArchiveNotice = () => dismiss(id)
+}
+
+// Restoring the document from anywhere closes the notice that offers to undo it.
 watch(archived, (isArchived) => {
-  notices.value = isArchived
-    ? [{ id: `archive-${++nextID}`, title: '문서를 보관했습니다', description: '11월 정산 검토', durationMs: 10000 }]
-    : []
+  if (isArchived) return
+  dismissArchiveNotice?.()
+  dismissArchiveNotice = undefined
 })
 
 const undoArchiveHandlers = defineComponentHandlers('Button', {
@@ -25,7 +37,7 @@ const undoArchiveHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <UIToastProvider v-model:toasts="notices" :hotkey="false" :max-visible="1" close-label="보관 알림 닫기" v-slot="{ toasts }">
+  <UIToastProvider :hotkey="false" :max-visible="1" close-label="보관 알림 닫기" v-slot="{ toasts, toast, dismiss }">
     <div class="toast-document">
       <strong>11월 정산 검토</strong>
       <!-- The control stays in place and changes its action, so keyboard focus is kept after archiving. -->
@@ -34,7 +46,7 @@ const undoArchiveHandlers = defineComponentHandlers('Button', {
         size="sm"
         variant="outline"
         :icon="archived ? ArchiveRestore : Archive"
-        @click="archived = !archived"
+        @click="toggleArchive(toast, dismiss)"
       >
         {{ archived ? '보관 취소' : '보관하기' }}
       </UIButton>

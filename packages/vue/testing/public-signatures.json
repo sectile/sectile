@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "86bb336d94fa470d037f0a44dead486306a3e3a35d45c419fa5d041baf04edfe",
+  "fingerprint": "beda3cca911c3f6ea8a3b7fd52e193e79e403daf1156ef15cc33ee81071e5fed",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -479,7 +479,7 @@
     },
     {
       "path": "dist/data-source.d.ts",
-      "sha256": "f00cdeb3acae46fe007fe317699d1b92d29a33706de66cb5fa720963eef934cb"
+      "sha256": "848206a41f7695e4b0dcbfd4096e90472ad112789f3dd5dfe9ae36c11f1952c5"
     },
     {
       "path": "dist/disclosure.d.ts",
@@ -527,7 +527,7 @@
     },
     {
       "path": "dist/form/file-upload.d.ts",
-      "sha256": "95254f1452fb627a577cb7886bfce0de3a780c85d38f6971765f946e0762d558"
+      "sha256": "619a6182d7fd27d1ec437e05f1f5b46aa17e3b20c8e6b5c032fd869c40ee19ef"
     },
     {
       "path": "dist/form/file-upload/group.d.ts",

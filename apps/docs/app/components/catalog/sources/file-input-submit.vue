@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { defineFormHandlers, type FileInput } from '@sectile/opus'
+
+const input = defineModel<InstanceType<typeof FileInput> | null>('input', { default: null })
 
 const submitted = defineModel<string>('submitted', { default: '' })
 
@@ -14,7 +16,7 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form">
     <UIFormField label="검토 문서" name="attachment">
-      <UIFileInput />
+      <UIFileInput ref="input" />
     </UIFormField>
     <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>

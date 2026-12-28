@@ -38,12 +38,6 @@ change of its `query` and shows what comes: a wait, nothing to show, a failure,
 or the content, which stays while it is loaded again.
 
 ```vue
-<script setup lang="ts">
-const orders = defineDataSource({
-  read: (status: string, { signal }) => readOrders({ status, signal }),
-})
-</script>
-
 <AsyncContent :source="orders" :query="status">
   <template #default="{ data, busy }"><OrderList :orders="data" :dimmed="busy" /></template>
   <template #loading>Loading…</template>
@@ -54,8 +48,6 @@ const orders = defineDataSource({
 </AsyncContent>
 ```
 
-- `defineDataSource`, from `@sectile/vue/data-source`, takes the types of the query
-  and of the content from `read`.
 - Keep the object of the source between renders, because another object is
   another source. Queries are compared by what they say, so a template may write
   one in place.

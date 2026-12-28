@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { type LightboxItem } from '@sectile/opus'
 import { pinkFlower, purpleFlowers } from '~/data/lightbox-media'
 import LightboxDemo from '../sources/lightbox-error.vue'
 
-const items = [
+const items: readonly LightboxItem[] = [
   {
     ...pinkFlower,
     label: '원본이 사라진 사진',

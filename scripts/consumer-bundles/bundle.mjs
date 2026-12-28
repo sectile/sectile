@@ -102,7 +102,6 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['vue:./tree-select', 'TreeSelectRoot'],
     ['vue:./drag-drop', 'useDragSource'],
     ['vue:./form/file-input', 'FileInputRoot'],
-    ['vue:./form/file-upload', 'useFileUpload'],
   ]).get(`${packageName}:${subpath}`)
   if (preferred !== undefined) {
     assert.ok(surface.runtimeExports.includes(preferred), `${packageName}:${subpath}: representative export missing`)

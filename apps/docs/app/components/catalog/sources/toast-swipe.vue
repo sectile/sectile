@@ -8,6 +8,7 @@ export const directions = [
 </script>
 
 <script setup lang="ts">
+import type { ToastProviderSlotProps } from '@sectile/opus'
 import { computed } from 'vue'
 
 const { selected = 'right', longerSwipe = false } = defineProps<{ selected?: string | null; longerSwipe?: boolean }>()
@@ -16,12 +17,12 @@ const direction = computed(() => directions.find(({ value }) => value === select
 
 let nextID = 0
 
-function swipeNotice() {
-  return {
+function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
+  toast({
     id: `swipe-${++nextID}`,
     title: '스와이프로 닫기',
     description: '알림 본문을 선택한 방향으로 밀어 보세요.',
-  }
+  })
 }
 </script>
 
@@ -30,7 +31,7 @@ function swipeNotice() {
     :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40" close-label="알림 닫기"
     v-slot="{ toasts, toast }"
   >
-    <UIButton @click="toast(swipeNotice())">스와이프 알림 표시</UIButton>
+    <UIButton @click="showSwipeNotice(toast)">스와이프 알림 표시</UIButton>
     <UIToastViewport class="swipe-viewport" position="bottom-center" label="스와이프 알림">
       <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
         <div>

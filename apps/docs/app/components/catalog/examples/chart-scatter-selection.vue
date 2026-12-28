@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { ChartSelection } from '@sectile/opus'
 import { computed, shallowRef } from 'vue'
-import Example, { samplesInSelection, slowRequests } from '../sources/chart-scatter-selection.vue'
+import Example, { samplesInSelection, slowRequests, type Selection } from '../sources/chart-scatter-selection.vue'
 
-const selection = shallowRef<ChartSelection>({ type: 'points', ids: [] })
+const selection = shallowRef<Selection>({ type: 'points', ids: [] })
 const summary = computed(() => {
   const samples = samplesInSelection(selection.value)
   if (!samples.length) return '선택한 요청 없음'

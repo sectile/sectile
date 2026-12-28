@@ -1,12 +1,17 @@
 <script lang="ts">
+import type { FileInput, FileInputDragCause } from '@sectile/opus'
+
 type EventName = 'dragChange' | 'update:modelValue' | 'change' | 'reject'
 export type TraceEntry = { sequence: number; name: EventName; detail: string }
-export type DragChange = { dragging: boolean; cause: string }
+export type DragChange = { dragging: boolean; cause: FileInputDragCause }
+
+type FileInputInstance = InstanceType<typeof FileInput>
 </script>
 
 <script setup lang="ts">
 import { defineComponentHandlers } from '@sectile/opus'
 
+const input = defineModel<FileInputInstance | null>('input', { default: null })
 const dragChange = defineModel<DragChange>('dragChange')
 
 const { disabled = false } = defineProps<{ disabled?: boolean }>()
@@ -33,7 +38,7 @@ const handlers = defineComponentHandlers('FileInput', {
 </script>
 
 <template>
-  <UIFileInput v-bind="handlers" class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+  <UIFileInput v-bind="handlers" ref="input" class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
 </template>
 
 <style scoped>

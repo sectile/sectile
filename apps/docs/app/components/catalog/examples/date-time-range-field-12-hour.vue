@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { DateTimeRange } from '@sectile/opus'
+import type { DateTimeRange, TemporalInputFormats } from '@sectile/opus'
 import { ref } from 'vue'
 
-const inputFormats = {
+const inputFormats: TemporalInputFormats = {
   time: { hourCycle: 'h12', dayPeriodPosition: 'before', dayPeriods: ['오전', '오후'] },
-} as const
+}
 
 const range = ref<DateTimeRange | null>({
   start: { date: { year: 2026, month: 8, day: 22 }, time: { hour: 9, minute: 0, second: 0, millisecond: 0 } },

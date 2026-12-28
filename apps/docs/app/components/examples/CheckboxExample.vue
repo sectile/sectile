@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { type CheckboxValue } from '@sectile/opus'
 import { ref } from 'vue'
 import Example from './CheckboxExampleDemo.vue'
 import source from './CheckboxExampleDemo.vue?example-code&raw'
 
-const checked = ref(false)
+const checked = ref<CheckboxValue>(false)
 
 const disabled = ref(false)
 

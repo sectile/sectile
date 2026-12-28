@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { FormCompositionDiagnostic } from '@sectile/opus'
+
 const { connected = true } = defineProps<{ connected?: boolean }>()
-const diagnostics = defineModel<readonly { fieldID: string; code: string; message: string }[]>('diagnostics', { default: () => [] })
+const diagnostics = defineModel<readonly FormCompositionDiagnostic[]>('diagnostics', { default: () => [] })
 </script>
 
 <template>

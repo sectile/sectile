@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { IntervalActionTrigger } from '@sectile/opus'
 import { ref } from 'vue'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import AppearanceDemo from '~/components/examples/IntervalActionAppearanceDemo.vue'
@@ -22,14 +23,14 @@ definePageMeta({
   visualStates: false,
 })
 
-const lastRefresh = ref<string>()
+const lastRefresh = ref<IntervalActionTrigger>()
 const pendingOrders = ref(7)
 const availableStock = ref(24)
-const lastChecked = ref<string>()
+const lastChecked = ref<IntervalActionTrigger>()
 const probes = ref(0)
-const lastLookup = ref<string>()
+const lastLookup = ref<IntervalActionTrigger>()
 const shipmentStatus = ref('집화 대기')
-const recoveredBy = ref<string>()
+const recoveredBy = ref<IntervalActionTrigger>()
 const connectionError = ref('')
 const resent = ref(0)
 const unreadNotifications = ref(3)

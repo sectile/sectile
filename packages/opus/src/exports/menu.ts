@@ -1,5 +1,5 @@
 export { default as CommandPalette } from '../components/menu/UICommandPalette.vue'
-export { defineCommandPaletteGroup, useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from '../components/menu/command-palette'
+export { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem, type CommandPaletteOptions, type CommandPaletteResult } from '../components/menu/command-palette'
 export {
   UIContextMenu as ContextMenu,
   UIMenu as Menu,

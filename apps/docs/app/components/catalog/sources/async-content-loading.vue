@@ -8,14 +8,10 @@ export interface StudioClass {
 </script>
 
 <script setup lang="ts">
-import { defineDataSource } from '@sectile/opus'
+import type { DataSource } from '@sectile/opus'
 
-// `readClasses` is the app's request for the classes of a day that still have a place.
-const { readClasses } = defineProps<{
-  readClasses: (day: string, options: { signal: AbortSignal }) => Promise<readonly StudioClass[]>
-}>()
-
-const classes = defineDataSource({ read: readClasses })
+// `classes.read(day, { signal })` answers the classes of a day that still have a place.
+const { classes } = defineProps<{ classes: DataSource<string, readonly StudioClass[]> }>()
 </script>
 
 <template>

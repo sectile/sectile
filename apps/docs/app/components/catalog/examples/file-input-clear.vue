@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
-import { selectInternalSampleFiles } from '~/utils/internal-sample-files'
+import type { FileInput } from '@sectile/opus'
+import { shallowRef } from 'vue'
 import Example from '../sources/file-input-clear.vue'
 
-const example = useTemplateRef('example')
+const attachment = shallowRef<InstanceType<typeof FileInput> | null>(null)
 
 const sample = new File(['신규 문서 검토'], '검토 메모.txt', { type: 'text/plain' })
 </script>
@@ -11,8 +11,8 @@ const sample = new File(['신규 문서 검토'], '검토 메모.txt', { type: '
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UIButton size="sm" variant="outline" @click="selectInternalSampleFiles(example, [sample])">검토 메모 선택</UIButton>
+      <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([sample])">검토 메모 선택</UIButton>
     </template>
-    <Example ref="example" />
+    <Example v-model:attachment="attachment" />
   </InternalExample>
 </template>

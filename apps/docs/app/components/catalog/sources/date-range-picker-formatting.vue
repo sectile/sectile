@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { type TemporalDisplayFormats } from '@sectile/opus'
 import { ref } from 'vue'
 
 const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } })
 
-const formats = {
+const formats: TemporalDisplayFormats = {
   date: { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' },
   yearMonth: { year: 'numeric', month: '2-digit' },
-} as const
+}
 
 const { showWeekday = false } = defineProps<{ showWeekday?: boolean }>()
 </script>

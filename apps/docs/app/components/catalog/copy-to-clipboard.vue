@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import type { CopyToClipboardStatusChange } from '@sectile/opus'
 import Example from './sources/copy-to-clipboard.vue'
 
-const status = ref('idle')
+const status = ref<CopyToClipboardStatusChange['current']>('idle')
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from '@sectile/opus'
+import { defineComponentHandlers, type ScrollAreaController } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
 
 const inspections = [
@@ -18,7 +18,7 @@ const inspections = [
 ].map((detail, index) => ({ id: String(index + 1), month: `${index + 1}월`, detail }))
 const months = inspections.map(({ id, month }) => ({ id, label: month, parentID: null }))
 const selected = ref<string>()
-const scrollArea = useTemplateRef('scrollArea')
+const scrollArea = useTemplateRef<Pick<ScrollAreaController, 'scrollToElement'>>('scrollArea')
 const rows = new Map<string, HTMLElement>()
 
 function setRow(id: string, element: unknown) {

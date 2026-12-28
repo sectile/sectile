@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { defineComponentHandlers, ResetIcon, ZoomInIcon, ZoomOutIcon } from '@sectile/opus'
+import { defineComponentHandlers, ResetIcon, ZoomInIcon, ZoomOutIcon, type MediaGestureInput } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
-
 const purpleFlowers = {
   'id': 'purple-flowers',
   'kind': 'image',
@@ -49,34 +48,36 @@ function reset() {
   setView(1, 0, 0)
 }
 
+function move(input: MediaGestureInput) {
+  dragging.value = true
+  if (input.kind === 'drag') {
+    pan(input.after.x - input.before.x, input.after.y - input.before.y)
+    return
+  }
+
+  const bounds = viewport.value?.getBoundingClientRect()
+  if (!bounds?.width || !bounds.height) return
+
+  const [beforeA, beforeB] = input.before
+  const [afterA, afterB] = input.after
+  const beforeDistance = Math.hypot(beforeA.x - beforeB.x, beforeA.y - beforeB.y)
+  if (beforeDistance < 1) return
+  const distance = Math.hypot(afterA.x - afterB.x, afterA.y - afterB.y)
+  const { scale, x, y } = view.value
+  const next = limitScale(scale * distance / beforeDistance)
+  const ratio = next / scale
+
+  // Keep the image point between the fingers under their moving midpoint.
+  const beforeX = ((beforeA.x + beforeB.x) / 2 - bounds.left) / bounds.width - 0.5
+  const beforeY = ((beforeA.y + beforeB.y) / 2 - bounds.top) / bounds.height - 0.5
+  const afterX = ((afterA.x + afterB.x) / 2 - bounds.left) / bounds.width - 0.5
+  const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5
+  setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio)
+}
+
 const gestureHandlers = defineComponentHandlers('MediaGesture', {
-  gestureMove(input) {
-    dragging.value = true
-    if (input.kind === 'drag') {
-      pan(input.after.x - input.before.x, input.after.y - input.before.y)
-      return
-    }
-
-    const bounds = viewport.value?.getBoundingClientRect()
-    if (!bounds?.width || !bounds.height) return
-
-    const [beforeA, beforeB] = input.before
-    const [afterA, afterB] = input.after
-    const beforeDistance = Math.hypot(beforeA.x - beforeB.x, beforeA.y - beforeB.y)
-    if (beforeDistance < 1) return
-    const distance = Math.hypot(afterA.x - afterB.x, afterA.y - afterB.y)
-    const { scale, x, y } = view.value
-    const next = limitScale(scale * distance / beforeDistance)
-    const ratio = next / scale
-
-    // Keep the image point between the fingers under their moving midpoint.
-    const beforeX = ((beforeA.x + beforeB.x) / 2 - bounds.left) / bounds.width - 0.5
-    const beforeY = ((beforeA.y + beforeB.y) / 2 - bounds.top) / bounds.height - 0.5
-    const afterX = ((afterA.x + afterB.x) / 2 - bounds.left) / bounds.width - 0.5
-    const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5
-    setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio)
-  },
-  gestureEnd() {
+  'gestureMove': input => move(input),
+  'gestureEnd'() {
     dragging.value = false
   },
 })

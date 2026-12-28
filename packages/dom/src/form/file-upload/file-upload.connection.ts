@@ -18,10 +18,6 @@ export interface FileUploadTask<Receipt> {
   readonly dispose?: () => void
 }
 export type FileUploadAdapter<T extends FileMetadata = FileMetadata, Receipt = unknown> = (request: FileUploadRequest<T>) => FileUploadTask<Receipt>
-/** Declares an adapter apart from where it is used. It uploads a `File` unless its request names another kind, and its receipt is what `result` resolves to. */
-export function defineFileUploadAdapter<T extends FileMetadata = File, Receipt = unknown>(adapter: FileUploadAdapter<T, Receipt>): FileUploadAdapter<T, Receipt> {
-  return adapter
-}
 export type FileUploadHostErrorCode = CoreErrorCode | FileUploadErrorCode
   | 'dom.file-upload-invalid' | 'dom.file-upload-unavailable' | 'dom.file-upload-inactive' | 'dom.file-upload-busy'
 export type FileUploadSnapshot<T extends FileMetadata = FileMetadata, Receipt = unknown> = RevisionSnapshot<FileUploadState<T, Receipt> | null>

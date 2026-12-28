@@ -9,7 +9,7 @@ export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState,
 export { useActionBinding, type ActionBinding, type ActionSource } from '../components/headless/action-binding'
 export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from '../components/headless/keyboard-shortcuts'
 export { createDOMActionSource } from '../components/headless/action-source'
-export { defineDataSource, useDataSource, usePagedSource, type ContentState, type DataController, type DataSnapshot, type DataSource, type DataSourceOptions, type DataValue,
+export { useDataSource, usePagedSource, type ContentState, type DataController, type DataSnapshot, type DataSource, type DataSourceOptions, type DataValue,
   type PagedQuery, type PagedResult, type PagedSource, type PagedSourceController, type PagedSourceOptions, type PagedSourcePagination } from '@sectile/vue/data-source'
 export { default as Fullscreen } from '../components/headless/UIFullscreen.vue'
 export { default as MediaGesture } from '../components/headless/UIMediaGesture.vue'

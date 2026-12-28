@@ -9,15 +9,12 @@ const days = ['월', '금', '토', '일'].map(value => ({ value, label: `${value
 </script>
 
 <script setup lang="ts">
-import { defineDataSource } from '@sectile/opus'
+import type { DataSource } from '@sectile/opus'
 import { ref } from 'vue'
 
-// `readClasses` is the app's request for the evening classes of a day that still have a place.
-const { readClasses } = defineProps<{
-  readClasses: (day: string, options: { signal: AbortSignal }) => Promise<readonly StudioClass[]>
-}>()
+// `classes.read(day, { signal })` answers the evening classes of a day that still have a place.
+const { classes } = defineProps<{ classes: DataSource<string, readonly StudioClass[]> }>()
 
-const classes = defineDataSource({ read: readClasses })
 const day = ref('금')
 </script>
 

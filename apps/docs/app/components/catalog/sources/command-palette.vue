@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { CommandPaletteGroup, CommandPaletteItem } from '@sectile/opus'
 import { ref } from 'vue'
 
 const query = ref('')
 const selected = defineModel<string>('selected', { default: '선택한 명령 없음' })
 
-const groups = [
+const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
   {
     id: 'view', label: '보기', items: [
       { id: 'appearance', label: '화면 설정' },

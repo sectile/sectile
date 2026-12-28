@@ -1,15 +1,7 @@
 <script setup lang="ts">
-interface Photo {
-  id: string
-  kind: 'image'
-  label: string
-  description?: string
-  alt: string
-  src: string
-  thumbnail?: string
-}
+import type { LightboxItem } from '@sectile/opus'
 
-const { items } = defineProps<{ items: readonly Photo[] }>()
+const { items } = defineProps<{ items: readonly LightboxItem[] }>()
 </script>
 
 <template>

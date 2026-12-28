@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import type { Chart } from '@sectile/opus'
+import { shallowRef } from 'vue'
 import Example from '../sources/chart-external-controls.vue'
 
-const visibleDates = ref<{ minimum: number; maximum: number }>()
+const state = shallowRef<ExampleResult['state']>()
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'state'>
 
 const formatDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 
@@ -11,11 +14,15 @@ defineOptions({ inheritAttrs: false })
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:visible-dates="visibleDates" />
+    <Example v-model:state="state" />
     <template #footer>
-      <output>
-        표시 범위 {{ visibleDates ? formatDate.formatRange(visibleDates.minimum, visibleDates.maximum) : '전체' }}
-      </output>
-    </template>
+        <output>
+          <template v-for="{ axisID, visible } in state?.view?.axes" :key="axisID">
+            <span v-if="axisID === 'date' && visible.kind === 'continuous'">
+              표시 범위 {{ formatDate.formatRange(visible.minimum, visible.maximum) }}
+            </span>
+          </template>
+        </output>
+      </template>
   </InternalExample>
 </template>

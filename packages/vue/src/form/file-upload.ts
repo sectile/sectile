@@ -11,7 +11,6 @@ import { currentAdapter, sameAdapter } from './file-upload/adapter.js'
 
 export * from './file-upload/group.js'
 
-export { defineFileUploadAdapter } from '@sectile/dom/form/file-upload'
 export type { FileUploadAdapter, FileUploadConnection, FileUploadHostErrorCode, FileUploadProgressInput, FileUploadRequest, FileUploadSnapshot, FileUploadTask } from '@sectile/dom/form/file-upload'
 export interface UseFileUploadOptions<T extends FileMetadata, Receipt = unknown> {
   readonly file: MaybeRefOrGetter<T>

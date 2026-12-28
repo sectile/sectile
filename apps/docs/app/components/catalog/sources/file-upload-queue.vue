@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { defineFileUploadAdapter } from '@sectile/opus'
+import type { FileUploadAdapter } from '@sectile/opus'
 
-// `send` is the app's upload request; it stops when its signal aborts.
-const { items, send } = defineProps<{
+const { items, adapter } = defineProps<{
   items: readonly { id: string; file: File }[]
-  send: (file: File, options: { signal: AbortSignal }) => Promise<unknown>
+  adapter: FileUploadAdapter<File>
 }>()
-
-const adapter = defineFileUploadAdapter(({ file, signal }) => ({ result: send(file, { signal }) }))
 </script>
 
 <template>

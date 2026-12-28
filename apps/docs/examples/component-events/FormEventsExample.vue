@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { defineFormHandlers, type FormState } from '@sectile/opus'
 import { maxValue, object, pipe, regex, string, transform } from 'valibot'
 
 type Step = 'native' | 'validate' | 'invalid' | 'send' | 'submit' | 'done' | 'edit' | 'reset'
-interface Statuses { validation: string; submission: string }
 
 const emit = defineEmits<{ trace: [step: Step, detail: string] }>()
-let previous: Statuses | undefined
+let previous: FormState | undefined
 // Set by the native submit, so the statuses that follow read as the steps of that submission.
 let attempting = false
 const { schema, bindings: formHandlers } = defineFormHandlers({
@@ -30,31 +29,32 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
       attempting = false
       emit('trace', 'reset', '입력값과 검증 상태를 초기화함')
     },
-    stateChange({ validation, submission, dirty }) {
-      const current = { validation: validation.status, submission: submission.status }
-      const from = previous ? `${previous.validation} / ${previous.submission}` : '폼 초기화 전'
-      const summary = `${from} → ${current.validation} / ${current.submission}`
-      emit('trace', stepOf(current, previous), dirty ? `${summary} / 입력 변경됨` : summary)
+    stateChange(current) {
+      const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : '폼 초기화 전'
+      const to = `${current.validation.status} / ${current.submission.status}`
+      const step = stepOf(current, previous)
       previous = current
+      const summary = `${from} → ${to}`
+      emit('trace', step, current.dirty ? `${summary} / 입력 변경됨` : summary)
     },
   },
 })
 
 // Typing changes the state too, and revalidates as it goes. Only a status that changed during a submit attempt is a step
 // of the submission; everything else is editing.
-function stepOf(current: Statuses, before?: Statuses): Step {
+function stepOf({ validation, submission }: FormState, before: FormState | undefined): Step {
   if (!attempting) return 'edit'
-  const validation = current.validation === before?.validation ? undefined : current.validation
-  const submission = current.submission === before?.submission ? undefined : current.submission
-  if (validation === 'validating') return 'validate'
-  if (validation === 'invalid') {
+  const validationChanged = validation.status !== before?.validation.status
+  const submissionChanged = submission.status !== before?.submission.status
+  if (validationChanged && validation.status === 'validating') return 'validate'
+  if (validationChanged && validation.status === 'invalid') {
     attempting = false
     return 'invalid'
   }
-  if (submission === 'submitting') return 'send'
-  if (submission && submission !== 'idle') {
+  if (submissionChanged && submission.status === 'submitting') return 'send'
+  if (submissionChanged && submission.status !== 'idle') {
     attempting = false
-    return submission === 'succeeded' ? 'done' : 'edit'
+    return submission.status === 'succeeded' ? 'done' : 'edit'
   }
   return 'edit'
 }

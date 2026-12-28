@@ -555,7 +555,7 @@ async function checkIndexes() {
 }
 
 /** What an example gives to the element that a component renders, rather than to the component. */
-const nativeNames = /^(?:class|style|id|key|ref|is|role|title|hidden|tabindex|autofocus|lang|dir|form|type|name|checked|disabled|placeholder|inputmode|maxlength|spellcheck|aria-.+|data-.+|@(?:click|input|submit|compositionend|focus|blur|focusin|focusout|key.+|pointer.+))$/
+const nativeNames = /^(?:class|style|id|key|ref|is|role|title|hidden|tabindex|lang|dir|form|type|name|checked|disabled|placeholder|inputmode|maxlength|spellcheck|aria-.+|data-.+|@(?:click|input|submit|compositionend|focus|blur|focusin|focusout|key.+|pointer.+))$/
 let checkedExampleNames = 0
 
 /** Vue passes a name that a component does not know on without a word, so an example that uses an older one still renders. */

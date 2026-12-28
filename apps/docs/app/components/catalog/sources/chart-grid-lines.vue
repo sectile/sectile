@@ -1,5 +1,13 @@
+<script lang="ts">
+import type { Chart } from '@sectile/opus'
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'projection'>
+</script>
+
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineComponent, watch } from 'vue'
+
+const projection = defineModel<ExampleResult['projection']>('projection')
 
 const readings = [
   { id: 'a', load: 8, latency: 26 },
@@ -20,8 +28,6 @@ const { vertical = true, horizontal = true, dense = false } = defineProps<{
   dense?: boolean
 }>()
 
-const drawnTicks = defineModel<number>('drawnTicks', { default: 0 })
-
 const grid = computed(() => vertical
   ? (horizontal ? 'both' : 'x')
   : (horizontal ? 'y' : 'none'))
@@ -39,18 +45,27 @@ const dom = {
     return reading ? `동시 요청 ${reading.load}건에 ${reading.latency} ms` : String(id)
   },
 }
+
+const ReportResult = defineComponent(
+  (props: ExampleResult) => {
+    watch(
+      () => [props.projection] as const,
+      ([value]) => { projection.value = value },
+      { immediate: true },
+    )
+    return () => null
+  },
+  { props: ['projection'] },
+)
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" :grid="grid" :dom="{
-    ...dom,
-    onProjectionChange: ({ layout }) => drawnTicks = layout?.axes[0]?.ticks.length ?? 0,
-  }">
-    <UIChartCartesian>
-      <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
-      <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
-      <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
-    </UIChartCartesian>
-    <UIChartPlot><UIChartRenderer /></UIChartPlot>
-  </UIChart>
+  <UIChart v-slot="{ projection }" :animate="{ update: true }" :grid="grid" :dom="dom">
+      <UIChartCartesian>
+          <UIChartXAxis id="load" scale="linear" field="load" :domain="loadDomain" :ticks="ticks" label="동시 요청 (건)" />
+          <UIChartYAxis id="latency" scale="linear" field="latency" :domain="latencyDomain" :ticks="ticks" label="응답 시간 (ms)" />
+          <UIChartScatter id="readings" :data="readings" x-axis="load" y-axis="latency" label="응답 시간 (ms)" />
+        </UIChartCartesian><UIChartPlot><UIChartRenderer /></UIChartPlot>
+        <ReportResult :projection="projection" />
+    </UIChart>
 </template>

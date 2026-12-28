@@ -173,44 +173,12 @@ function readOnlyModels(source: string): string[] {
   return unwritten
 }
 
-// The types an application writes itself: they name a value that a model or a ref holds and that can start empty.
-const valueTypes = new Set(['CanvasViewportView', 'ChartSelection', 'DateValue', 'TimeValue', 'DateTimeValue', 'DateTimeRange'])
-// The tables cannot take declared data in their composables yet.
-const annotatedTables = /(?:^|\/)(?:data-table|data-grid|data-tree-grid)\b[^/]*\.vue/
-
-/** Library types that annotate data or stand in for an inferred one; the define functions of Opus infer them. */
-function libraryTypeProblems(script: string): string[] {
-  const module = ts.createSourceFile('example.ts', script, ts.ScriptTarget.Latest, true)
-  const imported = new Set<string>()
-  const annotations = []
-  for (const statement of module.statements.filter(ts.isImportDeclaration)) {
-    if (!ts.isStringLiteral(statement.moduleSpecifier) || !/^@sectile\/opus(?:\/|$)/.test(statement.moduleSpecifier.text)) continue
-    const bindings = statement.importClause?.namedBindings
-    if (!bindings || !ts.isNamedImports(bindings)) continue
-    for (const { name, propertyName, isTypeOnly } of bindings.elements) {
-      imported.add(name.text)
-      const type = (propertyName ?? name).text
-      if ((isTypeOnly || statement.importClause?.isTypeOnly) && !valueTypes.has(type)) annotations.push(type)
-    }
-  }
-  const derived = new Set([...descendants(module)].flatMap(node => {
-    if (ts.isImportTypeNode(node)) return node.argument.getText().includes('@sectile/opus') ? [node.qualifier?.getText() ?? 'the package'] : []
-    return ts.isTypeQueryNode(node) && imported.has(node.exprName.getText()) ? [node.exprName.getText()] : []
-  }))
-  const problems = []
-  const plain = annotations.filter(name => !derived.has(name))
-  if (plain.length) problems.push(`Declare data without a library type; a define function infers it: ${plain.join(', ')}.`)
-  if (derived.size) problems.push(`Use the value a component or composable gives instead of deriving its type: ${[...derived].join(', ')}.`)
-  return problems
-}
-
 function copyableVueProblems(source: string, filename: string, bundledStyles?: ReadonlySet<string>): string[] {
   const { descriptor } = parse(source, { filename, sourceMap: false })
   const template = descriptor.template
   const script = [descriptor.script?.content, descriptor.scriptSetup?.content].join('\n')
   const usedNames = new Set(`${template?.content ?? ''}\n${script}`.match(/[\w-]+/g))
   const problems = []
-  if (!annotatedTables.test(filename)) problems.push(...libraryTypeProblems(script))
   const templateElements = [...elements(template?.ast?.children ?? [])]
   problems.push(...copyableTemplateProblems(templateElements, script, filename))
   const models = readOnlyModels(source)
@@ -422,23 +390,6 @@ test('example checks catch copied preview controls, internal styles, and unconne
   ].join('\n')
   assert.deepEqual(copyableVueProblems(models, 'ModelDemo.vue'),
     ['Pass a read-only setting as a prop; keep defineModel for state the example changes: disabled.'])
-
-  const annotated = [
-    '<script setup lang="ts">',
-    'import { CommandPalette, useDataTable, type CommandPaletteGroup, type DateValue } from "@sectile/opus"',
-    'const groups: readonly CommandPaletteGroup[] = []',
-    'const palette = shallowRef<InstanceType<typeof CommandPalette> | null>(null)',
-    'type Options = NonNullable<Parameters<typeof useDataTable>[0]>',
-    'const day = ref<DateValue | null>(null)',
-    'const names = groups.map(group => group.label) as readonly (typeof groups)[number]["label"][]',
-    '</script>',
-  ].join('\n')
-  assert.deepEqual(copyableVueProblems(annotated, 'PaletteDemo.vue'), [
-    'Declare data without a library type; a define function infers it: CommandPaletteGroup.',
-    'Use the value a component or composable gives instead of deriving its type: useDataTable, CommandPalette.',
-  ])
-  assert.match(copyableVueProblems('<script lang="ts">type Status = ReturnType<typeof import("@sectile/opus").useToast></script>', 'StatusDemo.vue').join('\n'),
-    /deriving its type: useToast/)
 
   const preview = [
     '<script setup lang="ts">', 'const count = ref(0);', '</script>',

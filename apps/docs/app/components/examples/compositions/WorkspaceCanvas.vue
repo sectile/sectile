@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CanvasViewportView } from '@sectile/opus'
+import type { CanvasViewportRulers, CanvasViewportView, MediaPointerAdmission } from '@sectile/opus'
 import { computed, useTemplateRef } from 'vue'
 
 const props = defineProps<{
@@ -11,12 +11,16 @@ const props = defineProps<{
 
 const view = defineModel<CanvasViewportView | null>('view', { required: true })
 const viewport = useTemplateRef('viewport')
-const rulers = computed(() => ({
+const rulers = computed<CanvasViewportRulers>(() => ({
   visible: !props.hideRulers,
   unit: props.canvas.unit,
   x: { step: props.canvas.step, label: '가로 눈금' },
   y: { step: props.canvas.step, label: '세로 눈금' },
 }))
+
+function admitPointer({ origin, pointerType, protectedOrigin }: MediaPointerAdmission) {
+  return !protectedOrigin || pointerType === 'touch' && Boolean(origin.closest('[data-object]'))
+}
 
 function fit() { viewport.value?.fit() }
 function zoomBy(percentagePoints: number) { viewport.value?.zoomBy(percentagePoints) }
@@ -26,8 +30,7 @@ defineExpose({ fit, zoomBy })
 <template>
   <UICanvasViewport ref="viewport" v-model:view="view" dir="ltr" label="시안 보기 영역" fill :controls="false"
     :width="canvas.width" :height="canvas.height" :pixels-per-unit="canvas.pixelsPerUnit"
-    :zoom-limits="zoomLimits" :grid="grid" :rulers="rulers" :admit-pointer="({ origin, pointerType, protectedOrigin }) =>
-      !protectedOrigin || pointerType === 'touch' && Boolean(origin.closest('[data-object]'))">
+    :zoom-limits="zoomLimits" :grid="grid" :rulers="rulers" :admit-pointer="admitPointer">
     <slot />
   </UICanvasViewport>
 </template>

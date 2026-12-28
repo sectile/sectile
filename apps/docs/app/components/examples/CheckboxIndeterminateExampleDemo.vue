@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const checked = defineModel<boolean | 'indeterminate'>({ default: 'indeterminate' })
+import { type CheckboxValue } from '@sectile/opus'
+
+const checked = defineModel<CheckboxValue>({ default: 'indeterminate' })
 
 const label = '선택 상태'
 </script>

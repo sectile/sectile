@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
-import { internalFileInputOf, selectInternalSampleFiles } from '~/utils/internal-sample-files'
+import type { FileInput } from '@sectile/opus'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import Example, { type DragChange, type TraceEntry } from '../sources/file-input-events.vue'
 
-const example = useTemplateRef('example')
-const mounted = ref(false)
-onMounted(() => { mounted.value = true })
-
+const input = shallowRef<InstanceType<typeof FileInput> | null>(null)
 const latest = shallowRef<DragChange>()
 
 type EventName = TraceEntry['name']
@@ -34,7 +31,7 @@ watch(latest, change => {
 
 const dragging = computed(() => latest.value?.dragging === true)
 
-const canUseSamples = computed(() => mounted.value && !disabled.value && !dragging.value)
+const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
 
 const exitReasons = ['leave', 'drop', 'unavailable'] as const
 
@@ -103,11 +100,11 @@ function sampleFile() {
 }
 
 function selectLargeSample() {
-  selectInternalSampleFiles(example.value, [new File(['x'.repeat(128)], '회의록 전문.txt', { type: 'text/plain' })])
+  input.value?.selectFiles([new File(['x'.repeat(128)], '회의록 전문.txt', { type: 'text/plain' })])
 }
 
 function dispatchSampleDrag(type: SampleDragEvent, dataTransfer: DataTransfer) {
-  internalFileInputOf(example.value)?.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+  input.value?.input?.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
 }
 
 function startSampleDrag() {
@@ -133,7 +130,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
     <template #header>
       <InternalExampleControl v-slot="{ labelID }" label="샘플 파일">
         <div class="file-input-events__actions" role="group" :aria-labelledby="labelID">
-          <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="selectInternalSampleFiles(example, [sampleFile()])">샘플 파일 선택</UIButton>
+          <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</UIButton>
         </div>
       </InternalExampleControl>
@@ -144,9 +141,9 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</UIButton>
         </div>
       </InternalExampleControl>
-      <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!mounted" />
+      <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
-    <Example ref="example" :disabled v-model:trace="trace" v-model:drag-change="latest" />
+    <Example :disabled v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
     <section class="file-input-events__diagram" :aria-labelledby="diagramId">
       <strong :id="diagramId">이벤트 전이도</strong>
       <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>

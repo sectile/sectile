@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import type { AsyncActionState, AsyncWork } from '@sectile/opus'
 import { Check, Download } from '@lucide/vue'
 
-// `createExport` is the app's request; it stops when its signal aborts.
-const { createExport } = defineProps<{ createExport: (input: void, options: { signal: AbortSignal }) => Promise<string> }>()
-const status = defineModel<string>('status', { default: 'idle' })
+const { createExport } = defineProps<{ createExport: AsyncWork<void, string> }>()
+const status = defineModel<AsyncActionState<string>['status']>('status', { default: 'idle' })
 </script>
 
 <template>

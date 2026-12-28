@@ -59,8 +59,6 @@ const region = createAsyncContent({ root, view: getContentView({ status: 'pendin
 orders.request('open')
 ```
 
-- `defineDataSource` declares a source apart from where it is used: the parameter
-  of `read` types the query, and its answer types the value.
 - `getContentView` names what to show in the place of the content: `loading`,
   `empty`, `error` or nothing, whether the content is there, and whether other
   content is on its way. `loaded` tells a value that was read as `null` from one

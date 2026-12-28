@@ -107,11 +107,6 @@ export interface DataSource<Query, Value> {
   readonly read: AsyncWork<Query, Value>
 }
 
-/** Declares a source apart from where it is used. The query is typed by the parameter of `read`, and the value by its answer. */
-export function defineDataSource<Query, Value>(source: DataSource<Query, Value>): DataSource<Query, Value> {
-  return source
-}
-
 export interface DataSourceConnectionOptions<Query, Value> {
   /** A value that is there from the start, such as one a server rendered. */
   readonly initial?: DataValue<Query, Value> | undefined

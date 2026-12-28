@@ -1,16 +1,9 @@
 <script setup lang="ts">
+import type { AsyncActionStatusChange, AsyncWork } from '@sectile/opus'
 import { ref } from 'vue'
 
-const statuses = { idle: '대기', pending: '준비 중', succeeded: '완료', failed: '실패' }
-
-interface StatusChange {
-  previous: keyof typeof statuses
-  current: keyof typeof statuses
-  reason: 'start' | 'succeeded' | 'failed' | 'canceled'
-}
-
 /** Prepares a report and resolves with its file name. */
-const { prepare } = defineProps<{ prepare: (title: string, options: { signal: AbortSignal }) => Promise<string> }>()
+const { prepare } = defineProps<{ prepare: AsyncWork<string, string> }>()
 /** The file name of the selected report's last successful preparation. */
 const fileName = defineModel<string>('fileName')
 /** The selected report's last status, or undefined until it changes. */
@@ -24,14 +17,18 @@ const reports = [
   { value: 'summary', label: '요약 보고서' },
   { value: 'detail', label: '상세 보고서' },
 ]
+const statuses = { idle: '대기', pending: '준비 중', succeeded: '완료', failed: '실패' }
+
 const selected = ref('summary')
 
-function observe({ previous, current, reason }: StatusChange, result?: string) {
-  status.value = current === 'idle' ? 'canceled' : current
-  fileName.value = result
-  const outcome = current === 'failed' ? '보고서를 준비하지 못함' : result
-  const transition = `${previous} → ${current} (${reason})`
-  emit('trace', reason, outcome ? `${transition} / ${outcome}` : transition)
+function observe(target: string, change: AsyncActionStatusChange<string>) {
+  if (target !== selected.value) return
+  status.value = change.current === 'idle' ? 'canceled' : change.current
+  fileName.value = change.current === 'succeeded' ? change.detail.result : undefined
+  const transition = `${change.previous} → ${change.current} (${change.reason})`
+  if (change.current === 'succeeded') emit('trace', change.reason, `${transition} / ${change.detail.result}`)
+  else if (change.current === 'failed') emit('trace', change.reason, `${transition} / 보고서를 준비하지 못함`)
+  else emit('trace', change.reason, transition)
 }
 
 function selectTarget(value: string | null) {
@@ -49,9 +46,7 @@ function selectTarget(value: string | null) {
     <UIRadioGroup :model-value="selected" :options="reports" label="이벤트를 받을 보고서" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="action-events__reports">
       <UIAsyncAction v-for="report in reports" :key="report.value" :work="prepare"
-        @status-change="change => {
-          if (selected === report.value) observe(change, change.current === 'succeeded' ? change.detail.result : undefined)
-        }" v-slot="{ state, run, cancel }">
+        @status-change="change => observe(report.value, change)" v-slot="{ state, run, cancel }">
         <div class="action-events__report" role="group" :aria-label="report.label" :data-selected="selected === report.value || undefined">
           <div class="action-events__title">
             <strong>{{ report.label }}</strong>
