@@ -71,7 +71,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "7ba5e9b51ed88e69315805754195035a254eba24267f85d6c829c143bda294d4",
+  "fingerprint": "64f4d11de0214f4dfa6b6170e750b558c1fb8c92e0de25c89df346498412c4b0",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -147,7 +147,7 @@
     },
     {
       "path": "dist/internal/motion/chart-frame.d.ts",
-      "sha256": "841c720b4e5d79a32eb7fde703e9f6f2ef326bbaf1b359b617259d216f5dbd52"
+      "sha256": "80950e698304a5385b9a09f0a97f2bac0bba205f80f822f7f8568a30c4c018d7"
     },
     {
       "path": "dist/internal/motion/easing.d.ts",
@@ -179,7 +179,7 @@
     },
     {
       "path": "dist/motion.d.ts",
-      "sha256": "b626b9b4512794437cda152566d4374d7cdf1a855cef588f001b9741199f0766"
+      "sha256": "33637a551d9b0ca5df8ec75a7a759b079ceabc68c3db72744ab4173a02d6c802"
     },
     {
       "path": "dist/projection.d.ts",

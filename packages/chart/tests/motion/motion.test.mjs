@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartController } from '../../.verification-dist/controller.js'
-import { chartEaseInOut, chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameLayerID } from '../../.verification-dist/motion.js'
+import {
+  chartEaseInOut, chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameLayerID, getChartFrameValueRange,
+} from '../../.verification-dist/motion.js'
 import { chartKinds, createRandom, randomProjections, viewport } from './random-charts.mjs'
 
 const seeds = 100
@@ -109,6 +111,20 @@ function radialSurfaces(frame) {
     .sort((first, second) => first - second)]
 }
 
+/** Where a value lies between those that a host gives its lightest and its darkest color. */
+function shadeOf(batch, value) {
+  const [minimum, maximum] = getChartFrameValueRange(batch)
+  return Math.min(1, Math.max(0, (value - minimum) / (maximum - minimum)))
+}
+
+/** Only the ticks that the next chart does not have say that they leave. */
+function assertLeavingTicks(frame, target, message) {
+  for (const { axis, ticks } of frame.layout?.axes ?? []) {
+    const stay = new Set(target.layout.axes.find(other => other.axis.id === axis.id).ticks.map(({ value }) => value))
+    for (const { value, leaving } of ticks) assert.equal(leaving, stay.has(value) ? undefined : true, `${message}: tick ${value} of ${axis.id}`)
+  }
+}
+
 /** What a person can see: where each mark is, its color and size and how opaque it is, by layer, part and datum. */
 function visibleMarks(frame) {
   const marks = new Map()
@@ -134,6 +150,7 @@ function visibleMarks(frame) {
       if ((marks.get(id)?.opacity ?? 0) > opacityOf(batch, index)) continue
       marks.set(id, {
         values, opacity: opacityOf(batch, index), radius: batch.radii?.[index], color: batch.colors?.slice(index * 4, index * 4 + 4),
+        ...(batch.type === 'cell' ? { shade: shadeOf(batch, values[4]) } : {}),
       })
     }
   }
@@ -148,7 +165,66 @@ function insidePlot(projection, id, { values }) {
   return x + width > plot.x + tolerance && x < plot.x + plot.width - tolerance && y + height > plot.y + tolerance && y < plot.y + plot.height - tolerance
 }
 
+/** Every place a line runs over and an area covers inside the plot, by layer, in steps of `raster` pixels. */
+function visiblePaths(frame, plot, raster) {
+  const places = new Map()
+  const [right, bottom] = [plot.x + plot.width, plot.y + plot.height]
+  const mark = (key, x, y) => {
+    if (x < plot.x - tolerance || x > right + tolerance || y < plot.y - tolerance || y > bottom + tolerance) return
+    if (!places.has(key)) places.set(key, new Set())
+    places.get(key).add(`${Math.round(x / raster)},${Math.round(y / raster)}`)
+  }
+  for (const batch of frame.batches) {
+    const key = `${batch.type}:${String(getChartFrameLayerID(frame, batch))}`
+    if (batch.type === 'polyline' && !batch.draw?.roles) {
+      if ((batch.batchOpacity ?? 1) < 0.02) continue
+      const segments = batch.draw ? Array.from({ length: batch.draw.segments.length / 4 }, (_, index) => batch.draw.segments.subarray(index * 4, index * 4 + 4))
+        : Array.from(batch.offsets.subarray(1)).flatMap((end, run) => Array.from({ length: Math.max(0, end - batch.offsets[run] - 1) },
+            (_, index) => batch.positions.subarray((batch.offsets[run] + index) * 2, (batch.offsets[run] + index) * 2 + 4)))
+      for (const [x1, y1, x2, y2] of segments) {
+        // Points that lie at one place have no line between them.
+        const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1))
+        if (!steps) continue
+        for (let step = 0; step <= steps; step += 1) mark(key, x1 + (x2 - x1) * step / steps, y1 + (y2 - y1) * step / steps)
+      }
+    }
+    if (batch.type !== 'polygon') continue
+    for (let index = 0; index < batch.identityIndices.length; index += 1) {
+      if (opacityOf(batch, index) < 0.02) continue
+      const corners = Array.from(batch.triangles.subarray(index * 3, index * 3 + 3), vertex => [batch.positions[vertex * 2], batch.positions[vertex * 2 + 1]])
+      const side = ([ax, ay], [bx, by], x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+      const [left, end, top, under] = [Math.max(plot.x, Math.min(...corners.map(([x]) => x))), Math.min(right, Math.max(...corners.map(([x]) => x))),
+        Math.max(plot.y, Math.min(...corners.map(([, y]) => y))), Math.min(bottom, Math.max(...corners.map(([, y]) => y)))]
+      for (let x = Math.ceil(left / raster) * raster; x <= end; x += raster) {
+        for (let y = Math.ceil(top / raster) * raster; y <= under; y += raster) {
+          const sides = corners.map((corner, place) => side(corner, corners[(place + 1) % 3], x, y))
+          if (sides.every(value => value >= 0) || sides.every(value => value <= 0)) mark(key, x, y)
+        }
+      }
+    }
+  }
+  return places
+}
+
+/** No part of a line or an area is there in one picture and missing in the other. */
+function assertSamePaths(actual, expected, projection, message) {
+  const plot = projection.layout?.plot ?? { x: 0, y: 0, ...projection.viewport }
+  const raster = 8
+  const [first, second] = [actual, expected].map(frame => visiblePaths(frame, plot, raster))
+  for (const [way, from, to] of [['appears', first, second], ['vanishes', second, first]]) {
+    for (const [key, places] of from) {
+      const others = to.get(key) ?? new Set()
+      const lost = [...places].filter((place) => {
+        const [column, row] = place.split(',').map(Number)
+        return ![-1, 0, 1].some(across => [-1, 0, 1].some(down => others.has(`${column + across},${row + down}`)))
+      })
+      assert.equal(lost.length, 0, `${message}: a part of ${key} ${way} at ${lost.slice(0, 4).map(place => place.split(',').map(value => value * raster).join()).join(' ')}`)
+    }
+  }
+}
+
 function assertSameMarks(actual, expected, projection, message) {
+  assertSamePaths(actual, expected, projection, message)
   const [first, second] = [actual, expected].map(frame => new Map([...visibleMarks(frame)].filter(([id, mark]) => insidePlot(projection, id, mark))))
   assert.deepEqual([...first.keys()].sort(), [...second.keys()].sort(), message)
   for (const [id, mark] of first) {
@@ -157,6 +233,7 @@ function assertSameMarks(actual, expected, projection, message) {
     assert.ok(Math.abs(mark.opacity - other.opacity) < tolerance, `${message} ${id} opacity`)
     assert.ok(mark.radius === other.radius || Math.abs(mark.radius - other.radius) < tolerance, `${message} ${id} radius: ${mark.radius} ${other.radius}`)
     assert.deepEqual(mark.color, other.color, `${message} ${id} color`)
+    assert.ok(mark.shade === other.shade || Math.abs(mark.shade - other.shade) < tolerance, `${message} ${id} shade: ${mark.shade} ${other.shade}`)
   }
   assert.deepEqual(pathColors(actual), pathColors(expected), `${message} colors of paths`)
   const [shapes, others] = [actual, expected].map(radialSurfaces)
@@ -216,6 +293,7 @@ for (const kind of Object.keys(chartKinds)) {
         for (const share of [0, 0.2, 0.7, 1]) {
           const between = motion.at(motion.start + (motion.end - motion.start) * share)
           assertWholeMarks(between, message)
+          assertLeavingTicks(between, next, `${message} at ${share}`)
           assertClosedRings(between, `${message} at ${share}`)
           assertOnSpokes(between, `${message} at ${share}`)
           if (kind === 'treemap') assertTilesApart(between, `${message} at ${share}`)

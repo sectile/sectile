@@ -40,13 +40,15 @@ import {
   copyColor,
   departingMarks,
   fadeBatch,
+  holdLineEnds,
   recolor,
+  rescaleCells,
   sameNumbers,
-  slideCategoryLine,
-  slideLineWindow,
+  slideLine,
   tweenCompoundMarks,
   tweenPolygonMembership,
   unbrokenPath,
+  wholeLine,
   withoutDraw,
   type BatchOf,
   type BatchTween,
@@ -208,9 +210,13 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     const plainPath = source.type === 'polyline' && (!source.draw || unbrokenPath(source))
       && (previousSource?.type !== 'polyline' || !previousSource.draw || unbrokenPath(previousSource))
     const batch = plainPath ? withoutDraw(source) : source
-    const previousBatch = plainPath && previousSource ? withoutDraw(previousSource) : previousSource
+    const shownBefore = plainPath && previousSource ? withoutDraw(previousSource) : previousSource
+    const previousBatch = plainPath && shownBefore ? wholeLine(shownBefore) : shownBefore
     const fadeIn = (): BatchTween => fadeBatch({ ...batch, batchOpacity: 0 }, 1)
     const resumeOpacity = (tween: BatchTween): BatchTween => resume(tween, previousBatch?.batchOpacity)
+    const holdEnds = (tween: BatchTween): BatchTween => previousPlot && layout && batch.type === 'polyline' && shownBefore?.type === 'polyline'
+      && batch.offsets.length === 2 && shownBefore.offsets.length === 2
+      ? holdLineEnds(tween, { batch: shownBefore, plot: previousPlot }, { batch, plot: layout.plot }) : tween
     if (batch.type === 'polygon' || (batch.type === 'polyline' && (batch.draw || (previousBatch?.type === 'polyline' && previousBatch.draw)))) {
       moves = true
       const compound = !previousBatch?.markOpacity && tweenCompoundMarks(previous, previousBatch, next, batch)
@@ -271,30 +277,25 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     const scrollX = rawCells ? travelOf(x) : 0
     const scrollY = rawCells ? travelOf(y) : 0
     const oldX = x && oldAxes.get(x.axis.id)
-    const oldY = y && oldAxes.get(y.axis.id)
-    const lineData = data?.geometry.type === 'polyline' ? data.geometry.positions : undefined
-    const shift = oldX && x ? timeWindowShift(oldX, x) : undefined
-    const movingLineWindow = batch.type === 'polyline' && oldX && x
-      && x.axis.scale !== 'categorical' && oldX.axis.scale === x.axis.scale
-      && (navigating || (shift !== undefined && (shift !== 0 || previousBatch?.lineData !== undefined)))
-    const lineScroll = (batch.type === 'polyline' || batch.type === 'point') && x?.axis.scale === 'categorical'
-      && y?.axis.scale !== 'categorical' && previous.generation !== next.generation ? travelOf(x) : 0
-    if (lineScroll && batch.type === 'polyline' && previousBatch?.type === 'polyline') {
-      const slide = slideCategoryLine(previous, previousBatch, next, batch, { enter, leave: carry(previous, previousBatch, false) })
+    if (batch.type === 'polyline' && previousBatch?.type === 'polyline') {
+      const shift = oldX && x ? timeWindowShift(oldX, x) : undefined
+      const rolls = x?.axis.scale === 'categorical'
+        ? y?.axis.scale !== 'categorical' && previous.generation !== next.generation && travelOf(x) !== 0
+        : oldX !== undefined && oldX.axis.scale === x?.axis.scale
+          && (navigating || (shift !== undefined && (shift !== 0 || previousBatch.retained !== undefined)))
+      const slide = rolls ? slideLine(previous, previousBatch, next, batch, { enter, leave: carry(previous, previousBatch, false) }) : undefined
       if (slide) {
         moves = true
-        return resumeOpacity(slide)
+        return resumeOpacity(holdEnds(slide))
       }
-    }
-    if (batch.type === 'polyline' && previousBatch?.type === 'polyline' && !movingLineWindow) {
       const oldIDs = previousBatch.identityIndices
       const newIDs = batch.identityIndices
-      const prefix = oldIDs.length <= newIDs.length
+      const prefix = !rolls && oldIDs.length <= newIDs.length
         && oldIDs.every((_, index) => getChartFrameDatumID(previous, previousBatch, index) === next.identities[newIDs[index]!])
       const appending = prefix && oldIDs.length < newIDs.length && batch.offsets.length === 2 && previousBatch.offsets.length === 2
       if (!appending && (!prefix || !sameNumbers(previousBatch.offsets, batch.offsets))) {
         // A removed interior mark rewires the line even when surviving points stay put.
-        retire(batchID, previousBatch)
+        retire(batchID, shownBefore!)
         moves = true
         return fadeIn()
       }
@@ -326,13 +327,13 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     }
     const turnedBars: number[] = []
     const turning = new Map<number, boolean>()
-    const fadeMarks = batch.type === 'point' || batch.type === 'cell' || (batch.type === 'rectangle' && !bar)
+    // A bar of a waterfall also fades, because it stands between connectors that otherwise pass its place.
+    const fadeMarks = batch.type === 'point' || batch.type === 'cell' || (batch.type === 'rectangle' && (!bar || layer?.kind === 'waterfall'))
     const radii = batch.type === 'point' ? batch.radii?.slice() : undefined
     const opacity = fadeMarks ? new Float32Array(batch.identityIndices.length).fill(1) : undefined
     let hasFadingMarks = false
     const easedBarOffsets: number[] = []
     let anchor: { readonly values: Float32Array; readonly offset: number; readonly index: number } | undefined
-    let anchorX: number | undefined
     for (let index = 0; index < target.length; index += stride) {
       const item = index / stride
       const id = next.identities[batch.identityIndices[item]!]
@@ -346,7 +347,6 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
       if (known) {
         moves = true
         anchor = known
-        anchorX = movingLineWindow && lineData ? oldX.scale.normalize(lineData[index]!) ?? undefined : undefined
         for (let offset = 0; offset < stride; offset += 1) from[index + offset] = known.values[known.offset + offset]!
         const offset = index + valueOffset
         // A change to the value axis keeps the existing bars in step with its grid.
@@ -366,22 +366,13 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
         if (now !== undefined) turning.set(item, now)
         from[offset]! += from[offset + 2]!
         from[offset + 2]! *= -1
-      } else if (batch.type === 'point' || lineScroll) {
-        from[index] = enter.x.at(target[index]!)
-        from[index + 1] = enter.y.at(target[index + 1]!)
-      } else if (batch.type === 'polyline' && anchor && !movingLineWindow && previous.generation !== next.generation) {
+      } else if (batch.type === 'polyline' && anchor && previous.generation !== next.generation) {
+        // A line that only grows draws on from its last point.
         from[index] = anchor.values[anchor.offset]!
         from[index + 1] = anchor.values[anchor.offset + 1]!
-      } else if (batch.type === 'polyline') {
-        const xValue = movingLineWindow && lineData ? lineData[index] : x?.scale.invert(target[index]!)
-        const yValue = movingLineWindow && lineData && y?.axis.scale !== 'categorical'
-          ? lineData[index + 1] : y?.scale.invert(target[index + 1]!)
-        if (xValue != null) {
-          const origin = oldX?.scale.normalize(xValue) ?? target[index]!
-          const offset = anchorX !== undefined && anchor ? anchor.values[anchor.offset]! - anchorX : 0
-          from[index] = origin + offset
-        }
-        if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1]!
+      } else if (batch.type === 'point' || batch.type === 'polyline') {
+        from[index] = enter.x.at(target[index]!)
+        from[index + 1] = enter.y.at(target[index + 1]!)
       } else if (bar) {
         moves = true
         const offset = index + valueOffset
@@ -417,12 +408,6 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     }
     const frame = { ...batch, [key]: values, ...(turning.size ? { turning } : {}) }
 
-    if (movingLineWindow && batch.offsets.length === 2 && lineData?.length && y && oldY?.axis.scale === y.axis.scale
-      && y.axis.scale !== 'categorical') {
-      const slide = slideLineWindow(previous, previousSource, { batch, data: lineData, from, colors: colors ?? batch.colors }, { x, y })
-      if (slide) return resumeOpacity(slide)
-    }
-
     if (categoricalBars && previousBatch?.type === 'rectangle' && previous.generation !== next.generation) {
       const leaving = visibleLeavers(previous, previousBatch, next, batch)
       if (leaving.length) {
@@ -445,6 +430,9 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
           if (now !== undefined) turning.set(batch.identityIndices.length + index, now)
         }
         const drawn = { ...batch, ...marks, rectangles, ...(turning.size ? { turning } : {}) }
+        const own = batch.identityIndices.length
+        const shares = opacity && Float32Array.from(marks.identityIndices, (_, item) => item < own ? opacity[item]! : previousBatch.markOpacity?.[leaving[item - own]!] ?? 1)
+        const markOpacity = shares && blendValues(shares, shares.map((_, item) => item < own ? 1 : 0))
         return resumeOpacity(recolor((progress) => {
           interpolate(rectangles, progress)
           const collapse = easeExistingBars ? chartEaseInOut(progress) : progress
@@ -452,7 +440,7 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
             for (const place of [categoryOffset, categoryOffset + 2]) rectangles[offset + place] = mix(rectangle[place]!, end[place]!, progress)
             for (const place of [valueOffset, valueOffset + 2]) rectangles[offset + place] = mix(rectangle[place]!, end[place]!, collapse)
           }
-          return drawn
+          return markOpacity ? { ...drawn, markOpacity: markOpacity(progress) } : drawn
         }, priorColors, marks.colors))
       }
     }
@@ -475,11 +463,11 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
         : opacity?.[item] || (isVisible(from, item * CHART_CELL_STRIDE, previousPlot) ? 0 : 1))
       const markOpacity = shares.some((share) => share !== 1) ? blendValues(shares, shares.map((share, item) => item < own ? 1 : share)) : undefined
       moves = true
-      return resumeOpacity(recolor((progress) => {
+      return resumeOpacity(rescaleCells(recolor((progress) => {
         interpolate(cells, progress)
         for (const { offset, cell, end } of rows) for (let place = 0; place < CHART_CELL_STRIDE; place += 1) cells[offset + place] = mix(cell[place]!, end[place]!, progress)
         return markOpacity ? { ...drawn, markOpacity: markOpacity(progress) } : drawn
-      }, priorColors, marks.colors))
+      }, priorColors, marks.colors), previousBatch, batch))
     }
     for (const { batch: left, tween } of parts?.leaving ?? []) {
       const departing = left.departing ?? departure(batchID, left)
@@ -496,12 +484,13 @@ export function tweenChartFrame(previous: ChartFrame, next: ChartFrame, options:
     moves ||= hasFadingMarks
     const markOpacity = hasFadingMarks && opacity ? blendValues(opacity, new Float32Array(opacity.length).fill(1)) : undefined
     const radiusTween = radii && batch.type === 'point' && batch.radii ? blendValues(radii, batch.radii) : undefined
-    return resumeOpacity(recolor((progress) => {
+    const tween = recolor((progress) => {
       interpolate(values, progress)
       if (frame.type === 'point' && radiusTween) return { ...frame, radii: radiusTween(progress), markOpacity: markOpacity?.(progress) }
       if (markOpacity) return { ...frame, markOpacity: markOpacity(progress) }
       return frame
-    }, colors, batch.colors))
+    }, colors, batch.colors)
+    return resumeOpacity(batch.type === 'cell' ? rescaleCells(tween, previousBatch, batch) : holdEnds(tween))
   }
 
   const tweens = next.batches.map(tweenBatch)
@@ -551,17 +540,19 @@ function visibleLeavers(previous: ChartFrame, before: AreaBatch, next: ChartProj
   const active = new Set(Array.from(after.identityIndices, (index) => next.identities[index]))
   const values = before.type === 'rectangle' ? before.rectangles : before.cells
   const stride = before.type === 'rectangle' ? CHART_RECTANGLE_STRIDE : CHART_CELL_STRIDE
+  // A change of nothing in a waterfall has no height, and a host draws it as a line.
+  const stroke = previous.definition?.layers[before.layerIndex]?.kind === 'waterfall' ? 1 : 0
   const rows: number[] = []
   for (let index = 0; index < before.identityIndices.length; index += 1) {
     const id = getChartFrameDatumID(previous, before, index)
     if (id === undefined || active.has(id)) continue
-    if (isVisible(values, index * stride, plot)) rows.push(index)
+    if (isVisible(values, index * stride, plot, stroke)) rows.push(index)
   }
   return rows
 }
 
-function isVisible(values: Float32Array, offset: number, plot: ChartPlotRect | undefined): boolean {
-  const area = { x: values[offset]!, y: values[offset + 1]!, width: values[offset + 2]!, height: values[offset + 3]! }
+function isVisible(values: Float32Array, offset: number, plot: ChartPlotRect | undefined, stroke = 0): boolean {
+  const area = { x: values[offset]!, y: values[offset + 1]! - stroke / 2, width: values[offset + 2]!, height: values[offset + 3]! + stroke }
   return area.width > 0 && area.height > 0 && (!plot || rectanglesIntersect(area, plot))
 }
 

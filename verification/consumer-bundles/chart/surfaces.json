@@ -199,7 +199,8 @@
         "createChartMotionPlanner",
         "getChartFrameDatumID",
         "getChartFrameDefinition",
-        "getChartFrameLayerID"
+        "getChartFrameLayerID",
+        "getChartFrameValueRange"
       ],
       "typeBearing": true,
       "optionalPeer": null,

@@ -2,12 +2,14 @@ import type { ChartTick } from '../../scale.js'
 import type { ChartDefinitionState } from '../definition/definition.contracts.js'
 import type { ChartAxisLayout, ChartPlotLayout } from '../layout/layout.contracts.js'
 import type { ChartTickPrecision } from '../layout/plot.js'
-import type { ChartProjection, ChartProjectionBatch, ChartRadialGuideLayout } from '../projection/project.js'
+import { CHART_CELL_STRIDE, type ChartProjection, type ChartProjectionBatch, type ChartRadialGuideLayout } from '../projection/project.js'
 import type { StableID } from '@sectile/core'
 
 export interface ChartFrameTick<Value extends number | string = number | string> extends ChartTick<Value> {
   /** How far the tick has appeared, from 0 to 1. A tick at rest leaves it out. */
   readonly opacity?: number
+  /** The chart no longer has this tick, so what names its value may not know it either. Keep the label it had. */
+  readonly leaving?: true
 }
 
 export type ChartFrameSpoke = ChartRadialGuideLayout['spokes'][number] & {
@@ -51,6 +53,8 @@ export interface ChartFrameRetainedMark {
   readonly definition?: ChartDefinitionState | undefined
 }
 
+export type ChartFrameValueRange = readonly [minimum: number, maximum: number]
+
 export type ChartFrameBatch = ChartProjectionBatch & {
   /** Opacity of the whole batch while it joins or leaves. */
   readonly batchOpacity?: number
@@ -59,8 +63,10 @@ export type ChartFrameBatch = ChartProjectionBatch & {
   readonly departing?: ChartFrameDeparture | undefined
   /** Marks of the frame before that this batch still draws, by index. */
   readonly retained?: ReadonlyMap<number, ChartFrameRetainedMark> | undefined
-  /** Data coordinates of the points of a line that slides with its axis. */
-  readonly lineData?: Float64Array
+  /** Where the axes have the points of a line that ends before them. Its `positions` are what to draw. */
+  readonly linePositions?: Float32Array
+  /** The values between which cells have their colors on the way. `getChartFrameValueRange` also knows them at rest. */
+  readonly valueRange?: ChartFrameValueRange
   /** Candles and bars that change their direction on the way, by index, and whether each rises now. */
   readonly turning?: ReadonlyMap<number, boolean> | undefined
 }
@@ -102,6 +108,25 @@ export function getChartFrameDefinition(frame: ChartFrame, batch: ChartFrameBatc
 export function retainMark(frame: ChartFrame, batch: ChartFrameBatch, index: number): ChartFrameRetainedMark | undefined {
   const id = getChartFrameDatumID(frame, batch, index)
   return id === undefined ? undefined : { id, definition: getChartFrameDefinition(frame, batch, index) }
+}
+
+/**
+ * The values between which a host colors the cells of a batch: the least and the greatest one of a batch at rest, and on
+ * the way what leads from those of one projection to those of the other. Equal values lie in the middle of their range.
+ */
+export function getChartFrameValueRange(batch: Extract<ChartFrameBatch, { type: 'cell' }>): ChartFrameValueRange {
+  if (batch.valueRange) return batch.valueRange
+  let minimum = Number.POSITIVE_INFINITY
+  let maximum = Number.NEGATIVE_INFINITY
+  for (let index = CHART_CELL_STRIDE - 1; index < batch.cells.length; index += CHART_CELL_STRIDE) {
+    const value = batch.cells[index]!
+    minimum = Math.min(minimum, value)
+    maximum = Math.max(maximum, value)
+  }
+  if (minimum < maximum) return [minimum, maximum]
+  const value = minimum === maximum ? minimum : 0
+  const reach = Math.max(1, Math.abs(value)) / 2
+  return [value - reach, value + reach]
 }
 
 /** The layer of a batch, also while the batch leaves. */

@@ -5331,6 +5331,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./motion:getChartFrameValueRange",
+      "package": "chart",
+      "subpath": "./motion",
+      "exportName": "getChartFrameValueRange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./projection:CHART_ARC_STRIDE",
       "package": "chart",
       "subpath": "./projection",
@@ -21832,6 +21841,15 @@
       "package": "vue",
       "subpath": "./primitive",
       "exportName": "renderPrimitive",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./primitive:templateScope",
+      "package": "vue",
+      "subpath": "./primitive",
+      "exportName": "templateScope",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

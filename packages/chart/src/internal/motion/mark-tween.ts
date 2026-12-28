@@ -1,4 +1,4 @@
-import type { ChartAxisLayout } from '../layout/layout.contracts.js'
+import type { ChartPlotRect } from '../layout/layout.contracts.js'
 import {
   CHART_ARC_STRIDE,
   CHART_CELL_STRIDE,
@@ -12,6 +12,7 @@ import { stillAxis, type AxisMaps } from './axis-tween.js'
 import {
   DRAWN_ONLY_INDEX,
   getChartFrameDatumID,
+  getChartFrameValueRange,
   retainMark,
   type ChartFrame,
   type ChartFrameBatch,
@@ -24,6 +25,9 @@ import type { StableID } from '@sectile/core'
 /** One batch at a moment of the motion. It may return the same object, with its arrays written again. */
 export type BatchTween = (progress: number) => ChartFrameBatch
 export type BatchOf<Type extends ChartFrameBatch['type']> = Extract<ChartFrameBatch, { type: Type }>
+
+/** Pixels within which two points of a line are at one place, which their packed numbers round. */
+const LINE_TOLERANCE = 0.01
 
 export function batchGeometry(batch: ChartProjectionBatch): { readonly key: string; readonly values: Float32Array; readonly stride: number } | undefined {
   switch (batch.type) {
@@ -159,6 +163,13 @@ export function recolor(tween: BatchTween, from: Uint8Array | undefined, to: Uin
   return colors ? (progress) => ({ ...tween(progress), colors: colors(progress) }) : tween
 }
 
+/** Moves the values between which cells have their colors from those on screen to those of the next projection. */
+export function rescaleCells(tween: BatchTween, before: ChartFrameBatch | undefined, after: BatchOf<'cell'>): BatchTween {
+  const to = getChartFrameValueRange(after)
+  const from = before?.type === 'cell' && before.cells.length ? getChartFrameValueRange(before) : to
+  return (progress) => ({ ...tween(progress), valueRange: [mix(from[0], to[0], progress), mix(from[1], to[1], progress)] })
+}
+
 /** Moves a polygon or a drawn path whose parts all stay, vertex by vertex. */
 export function tweenCompoundMarks(
   previous: ChartFrame, before: ChartFrameBatch | undefined, next: ChartProjection, after: ChartProjectionBatch,
@@ -280,140 +291,146 @@ export function departingMarks(previous: ChartFrame, before: ChartFrameBatch, ne
     case 'point': return { ...before, ...metadata, positions: select(before.positions, CHART_POINT_STRIDE), ...(before.radii === undefined ? {} : { radii: select(before.radii, 1) }) }
     case 'rectangle': return { ...before, ...metadata, rectangles: select(before.rectangles, CHART_RECTANGLE_STRIDE),
       ...(before.holders === undefined ? {} : { holders: Uint32Array.from(indices, (index) => before.holders![index]!) }) }
-    case 'cell': return { ...before, ...metadata, cells: select(before.cells, CHART_CELL_STRIDE) }
+    // Cells keep their colors, which they have among all cells of their batch.
+    case 'cell': return { ...before, ...metadata, cells: select(before.cells, CHART_CELL_STRIDE), valueRange: getChartFrameValueRange(before) }
     case 'arc': return { ...before, ...metadata, arcs: select(before.arcs, CHART_ARC_STRIDE) }
   }
 }
 
-/** Slides a line with its axis and keeps the points that leave the window until the plot no longer shows them. */
-export function slideLineWindow(
-  previous: ChartFrame,
-  before: ChartFrameBatch | undefined,
-  line: { readonly batch: ChartPolylineBatch; readonly data: Float64Array; readonly from: Float32Array; readonly colors: Uint8Array | undefined },
-  axes: { readonly x: ChartAxisLayout; readonly y: ChartAxisLayout },
-): BatchTween | undefined {
-  if (before?.type !== 'polyline' || before.offsets.length !== 2) return undefined
-  const { batch, data, from } = line
-  const { x, y } = axes
-  // Batches that leave shift the slots of a frame on its way, so the layer names the data.
-  const geometry = previous.dataBatches?.find((data) => data.type === 'polyline'
-    && data.layerIndex === before.layerIndex && (data.part ?? 0) === (before.part ?? 0))?.geometry
-  const beforeData = before.lineData ?? (geometry?.type === 'polyline' ? geometry.positions : undefined)
-  const plot = previous.layout?.plot
-  if (!plot || !beforeData?.length) return undefined
-
-  const stride = CHART_POINT_STRIDE
-  let first = 0
-  let last = beforeData.length
-  // Repeated navigation can interrupt a slide. Keep at most one point past each visible edge.
-  while (first + stride < last && before.positions[first + stride]! < plot.x) first += stride
-  while (last - stride > first && before.positions[last - 2 * stride]! > plot.x + plot.width) last -= stride
-  const minimum = data[0]!
-  const maximum = data[data.length - stride]!
-  if (beforeData[first]! > maximum || beforeData[last - stride]! < minimum) return undefined
-
-  let left = first
-  let right = last
-  while (beforeData[left]! < minimum) left += stride
-  while (beforeData[right - stride]! > maximum) right -= stride
-  if (first === left && right === last) return undefined
-
-  const lead = left - first
-  const end = lead + data.length
-  const positions = new Float32Array(end + last - right)
-  const lineData = new Float64Array(positions.length)
-  lineData.set(beforeData.subarray(first, left))
-  lineData.set(data, lead)
-  lineData.set(beforeData.subarray(right, last), end)
-  const identityIndices = new Uint32Array(positions.length / stride).fill(DRAWN_ONLY_INDEX)
-  identityIndices.set(batch.identityIndices, lead / stride)
-  const retained = new Map<number, ChartFrameRetainedMark>()
-  const carried: Array<readonly [number, number]> = []
-  const starts = new Float32Array(positions.length)
-  const ends = new Float32Array(positions.length)
-  starts.set(from, lead)
-  ends.set(batch.positions, lead)
-
-  // The old edges move with the axis until the plot clip hides them.
-  for (let index = 0; index < positions.length; index += stride) {
-    if (index >= lead && index < end) continue
-    const origin = index < lead ? first + index : right + index - end
-    const mark = retainMark(previous, before, origin / stride)
-    if (mark) retained.set(index / stride, mark)
-    carried.push([index / stride, origin / stride])
-    starts[index] = before.positions[origin]!
-    starts[index + 1] = before.positions[origin + 1]!
-    ends[index] = x.geometryScale.normalize(lineData[index]!) ?? starts[index]!
-    ends[index + 1] = y.geometryScale.normalize(lineData[index + 1]!) ?? starts[index + 1]!
+/** Whether a line shows each datum between its ends. One with more data than room shows some of them, and others in each window. */
+function showsEachDatum({ identityIndices }: ChartPolylineBatch): boolean {
+  let first = Number.POSITIVE_INFINITY
+  let last = -1
+  let count = 0
+  for (const identity of identityIndices) {
+    if (identity === DRAWN_ONLY_INDEX) continue
+    first = Math.min(first, identity)
+    last = Math.max(last, identity)
+    count += 1
   }
-
-  const rows = { count: identityIndices.length, first: lead / stride, carried }
-  const colors = carryColors(batch.colors, before, rows)
-  const drawn = { ...batch, ...(colors ? { colors } : {}), positions, identityIndices, retained, lineData, offsets: Uint32Array.of(0, rows.count) }
-  return recolor((progress) => {
-    for (let index = 0; index < positions.length; index += 1) positions[index] = mix(starts[index]!, ends[index]!, progress)
-    return drawn
-  }, carryColors(line.colors, before, rows), colors)
+  return last - first + 1 === count
 }
 
 /**
- * Slides a line whose window of categories drops its first ones and appends new ones. Points that leave keep moving
- * until the plot clip hides them, and arriving points come in from beyond the right edge.
+ * Slides a line with its axis. Points that leave its window go on beyond the plot, and points that join come in from
+ * where they were on the axis before. Undefined where the windows share no point, and where a point between the others
+ * joins or leaves, because the line then takes another way.
  */
-export function slideCategoryLine(
+export function slideLine(
   previous: ChartFrame, before: BatchOf<'polyline'>, next: ChartProjection, batch: ChartPolylineBatch,
   { enter, leave }: { readonly enter: AxisMaps; readonly leave: AxisMaps },
 ): BatchTween | undefined {
-  if (before.offsets.length !== 2 || batch.offsets.length !== 2) return undefined
+  const plot = previous.layout?.plot
+  if (!plot || before.offsets.length !== 2 || batch.offsets.length !== 2) return undefined
   const stride = CHART_POINT_STRIDE
-  const oldCount = before.identityIndices.length
-  const newCount = batch.identityIndices.length
-  const firstID = newCount ? next.identities[batch.identityIndices[0]!] : undefined
-  let lead = 0
-  while (lead < oldCount && getChartFrameDatumID(previous, before, lead) !== firstID) lead += 1
-  const kept = oldCount - lead
-  if (!lead || !kept || kept > newCount) return undefined
-  for (let index = 0; index < kept; index += 1) {
-    if (getChartFrameDatumID(previous, before, lead + index) !== next.identities[batch.identityIndices[index]!]) return undefined
-  }
+  const count = batch.identityIndices.length
+  const from = (index: number): number => before.positions[index * stride]!
+  // A slide that is interrupted again and again keeps one point past each visible edge.
+  let first = 0
+  let last = before.identityIndices.length
+  while (first + 1 < last && from(first + 1) < plot.x) first += 1
+  while (last - 1 > first && from(last - 2) > plot.x + plot.width) last -= 1
+  // Both windows overlap where the points of the one before arrive between the ends of the new line.
+  let left = first
+  let right = last
+  while (left < last && leave.x.at(from(left)) < batch.positions[0]! - LINE_TOLERANCE) left += 1
+  while (right > left && leave.x.at(from(right - 1)) > batch.positions[(count - 1) * stride]! + LINE_TOLERANCE) right -= 1
 
-  const positions = new Float32Array((lead + newCount) * stride)
-  const starts = new Float32Array(positions.length)
-  const ends = new Float32Array(positions.length)
-  const identityIndices = new Uint32Array(lead + newCount).fill(DRAWN_ONLY_INDEX)
+  const kept = new Map<StableID | undefined, number>()
+  for (let index = left; index < right; index += 1) kept.set(getChartFrameDatumID(previous, before, index), index)
+  const origins = Array.from(batch.identityIndices, (identity) => kept.get(next.identities[identity]!))
+  const known = origins.filter((origin) => origin !== undefined)
+  if (!known.length) return undefined
+  const joinsBefore = origins.indexOf(known[0])
+  const joinsAfter = count - joinsBefore - known.length
+  // Where a side of the line loses points, one that joins there lies between them and the others.
+  const sameWay = known.length === right - left && known.every((origin, index) => origin === left + index && origins[joinsBefore + index] === origin)
+    && (!joinsBefore || left === first) && (!joinsAfter || right === last)
+  if (!sameWay && showsEachDatum(before) && showsEachDatum(batch)) return undefined
+
+  const lead = left - first
+  const rows = { count: lead + count + last - right, first: lead, carried: [] as Array<readonly [row: number, origin: number]> }
+  const starts = new Float32Array(rows.count * stride)
+  const ends = new Float32Array(starts.length)
+  const identityIndices = new Uint32Array(rows.count).fill(DRAWN_ONLY_INDEX)
   identityIndices.set(batch.identityIndices, lead)
+  ends.set(batch.positions, lead * stride)
   const retained = new Map<number, ChartFrameRetainedMark>()
-  const carried: Array<readonly [number, number]> = []
-  for (let index = 0; index < lead; index += 1) {
-    const mark = retainMark(previous, before, index)
-    if (mark) retained.set(index, mark)
-    carried.push([index, index])
-    const offset = index * stride
-    starts.set(before.positions.subarray(offset, offset + stride), offset)
-    ends[offset] = leave.x.at(before.positions[offset]!)
-    ends[offset + 1] = leave.y.at(before.positions[offset + 1]!)
-  }
-  for (let index = 0; index < newCount; index += 1) {
-    const offset = (lead + index) * stride
-    const target = index * stride
-    ends.set(batch.positions.subarray(target, target + stride), offset)
-    if (index < kept) {
-      starts.set(before.positions.subarray(offset, offset + stride), offset)
-    } else {
-      starts[offset] = enter.x.at(batch.positions[target]!)
-      starts[offset + 1] = enter.y.at(batch.positions[target + 1]!)
+  for (let row = 0; row < rows.count; row += 1) {
+    const offset = row * stride
+    const joined = row >= lead && row < lead + count
+    const origin = joined ? origins[row - lead] : row < lead ? first + row : right + row - lead - count
+    if (origin === undefined) {
+      starts[offset] = enter.x.at(ends[offset]!)
+      starts[offset + 1] = enter.y.at(ends[offset + 1]!)
+      continue
     }
+    starts.set(before.positions.subarray(origin * stride, (origin + 1) * stride), offset)
+    if (joined) continue
+    ends[offset] = leave.x.at(starts[offset]!)
+    ends[offset + 1] = leave.y.at(starts[offset + 1]!)
+    const mark = retainMark(previous, before, origin)
+    if (mark) retained.set(row, mark)
+    rows.carried.push([row, origin])
   }
 
-  const rows = { count: identityIndices.length, first: lead, carried }
   const colors = carryColors(batch.colors, before, rows)
   const priorColors = colors?.slice()
-  if (priorColors && before.colors) for (let index = 0; index < lead + kept; index += 1) copyColor(priorColors, index, before.colors, index)
-  const drawn = { ...batch, ...(colors ? { colors } : {}), positions, identityIndices, retained, offsets: Uint32Array.of(0, rows.count) }
-  return recolor((progress) => {
-    for (let index = 0; index < positions.length; index += 1) positions[index] = mix(starts[index]!, ends[index]!, progress)
-    return drawn
-  }, priorColors, colors)
+  if (priorColors && before.colors) for (const [index, origin] of origins.entries()) if (origin !== undefined) copyColor(priorColors, lead + index, before.colors, origin)
+  const positions = blendValues(starts, ends)
+  const drawn = { ...batch, ...(colors ? { colors } : {}), identityIndices, retained, offsets: Uint32Array.of(0, rows.count) }
+  return recolor((progress) => ({ ...drawn, positions: positions(progress) }), priorColors, colors)
+}
+
+/** Where a line begins and where it ends across the plot. */
+function lineEnds({ positions }: ChartPolylineBatch, plot: ChartPlotRect): readonly [first: number, last: number] {
+  const within = (x: number): number => Math.min(plot.x + plot.width, Math.max(plot.x, x))
+  return [within(positions[0]!), within(positions[positions.length - CHART_POINT_STRIDE]!)]
+}
+
+/** Lays the points of a path that lie beyond `end` on the place where the path crosses it, from its first or its last point on. */
+function endPath(positions: Float32Array, end: number, from: 'first' | 'last'): void {
+  const last = positions.length - CHART_POINT_STRIDE
+  const [start, step] = from === 'first' ? [0, CHART_POINT_STRIDE] : [last, -CHART_POINT_STRIDE]
+  const beyond = (index: number): boolean => from === 'first' ? positions[index]! <= end : positions[index]! >= end
+  let next = start
+  while (next >= 0 && next <= last && beyond(next)) next += step
+  if (next === start || next < 0 || next > last) return
+  const edge = next - step
+  const share = (end - positions[edge]!) / (positions[next]! - positions[edge]!)
+  const y = mix(positions[edge + 1]!, positions[next + 1]!, share)
+  for (let index = start; index !== next; index += step) {
+    positions[index] = end
+    positions[index + 1] = y
+  }
+}
+
+/**
+ * Ends a line on its way between the place where it ended before and the place where it ends at rest. The points that
+ * its axis carries in or out lie beyond, and the path up to them would show only while the line moves.
+ */
+export function holdLineEnds(
+  tween: BatchTween, before: { readonly batch: ChartPolylineBatch; readonly plot: ChartPlotRect }, after: { readonly batch: ChartPolylineBatch; readonly plot: ChartPlotRect },
+): BatchTween {
+  if (!before.batch.positions.length || !after.batch.positions.length) return tween
+  const starts = lineEnds(before.batch, before.plot)
+  const ends = lineEnds(after.batch, after.plot)
+  const own = [lineEnds(tween(0) as ChartPolylineBatch, before.plot), lineEnds(tween(1) as ChartPolylineBatch, after.plot)] as const
+  const held = ([0, 1] as const).filter((end) => Math.abs(own[0][end] - starts[end]) > LINE_TOLERANCE || Math.abs(own[1][end] - ends[end]) > LINE_TOLERANCE)
+  if (!held.length) return tween
+  let positions: Float32Array | undefined
+  return (progress) => {
+    const batch = tween(progress) as BatchOf<'polyline'>
+    positions ??= new Float32Array(batch.positions.length)
+    positions.set(batch.positions)
+    for (const end of held) endPath(positions, mix(starts[end], ends[end], progress), end === 0 ? 'first' : 'last')
+    return { ...batch, positions, linePositions: batch.positions }
+  }
+}
+
+/** A line with its points where their axes have them, also where it ends before them. */
+export function wholeLine<Batch extends ChartFrameBatch>(batch: Batch): Batch {
+  return batch.type === 'polyline' && batch.linePositions ? { ...batch, positions: batch.linePositions } : batch
 }
 
 /** Whether the drawn segments of a line follow its points without a gap or a step. */

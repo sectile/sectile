@@ -263,7 +263,7 @@ function tweenTicks(before: RadialTicks, after: RadialTicks): (progress: number)
   ].sort((first, second) => first.value - second.value)
   return (progress) => moves.map(({ value, from, to, opacityFrom, opacityTo }) => {
     const opacity = mix(opacityFrom, opacityTo, progress)
-    return { value, position: mix(from, to, progress), ...(opacity === 1 ? {} : { opacity }) }
+    return { value, position: mix(from, to, progress), ...(opacity === 1 ? {} : { opacity }), ...(opacityTo ? {} : { leaving: true as const }) }
   })
 }
 

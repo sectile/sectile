@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createChartController } from '../../.verification-dist/controller.js'
 import { createChartFlowController } from '../../.verification-dist/flow.js'
 import { createChartRadarController } from '../../.verification-dist/radar.js'
-import { chartEaseOut, createChartMotionPlanner, getChartFrameDatumID } from '../../.verification-dist/motion.js'
+import { chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameValueRange } from '../../.verification-dist/motion.js'
 
 const viewport = { width: 800, height: 250 }
 const startTime = Date.UTC(2026, 0, 1)
@@ -390,6 +390,37 @@ test('a change of a waterfall that turns keeps the balance it starts from', (t) 
   assert.deepEqual([0, 0.25, 0.75, 1].map(bar), [[40, 60, true], [40, 54, true], [26, 40, false], [20, 40, false]])
 })
 
+test('a bar of a waterfall fades while it grows and closes, also when the motion is interrupted', (t) => {
+  const waterfall = (...ids) => {
+    const chart = definition('waterfall', { scale: 'categorical' }, [...ids.map(id => ({ id, x: id, role: 'change', delta: 10 })), { id: 'sum', x: 'sum', role: 'total' }])
+    return { ...chart, layers: [{ ...chart.layers[0], openingValue: 10 }] }
+  }
+  const charts = [waterfall('a', 'b'), waterfall('a', 'c', 'b'), waterfall('a', 'b')]
+  const [first, second, third] = projections(t, ...charts).map((projection, index) => ({ ...projection, definition: charts[index] }))
+  const opacities = frame => Object.fromEntries(frame.batches.flatMap(batch => Array.from(batch.identityIndices,
+    (_, index) => [getChartFrameDatumID(frame, batch, index), Math.round((batch.markOpacity?.[index] ?? 1) * 100) / 100])))
+  const joins = plan(first, second, { now: 0 })
+  assert.deepEqual([0, 0.5, 1].map(now => opacities(joins.at(now))), [0, 0.5, 1].map(c => ({ a: 1, b: 1, c, sum: 1 })))
+  const leaves = plan(second, third, { now: 0.5, running: joins })
+  assert.deepEqual([0.5, 1, 1.5].map(now => opacities(leaves.at(now))), [0.5, 0.25, 0].map(c => ({ a: 1, b: 1, c, sum: 1 })))
+})
+
+test('cells keep their colors when the greatest one leaves and take new ones on the way', (t) => {
+  const chart = (...values) => definition('heatmap', { scale: 'categorical' }, values.map((value, index) => ({ id: index, x: `c${index}`, y: 50, value })))
+  const [first, second] = projections(t, chart(0, 10, 20), chart(0, 10))
+  const at = tweenBetween(first, second)
+  const shades = frame => frame.batches.filter(batch => batch.batchOpacity !== 0).map((batch) => {
+    const [minimum, maximum] = getChartFrameValueRange(batch)
+    return Array.from({ length: batch.cells.length / 5 }, (_, index) => Math.round((batch.cells[index * 5 + 4] - minimum) / (maximum - minimum) * 100) / 100)
+  })
+  assert.deepEqual([shades(first), shades(second)], [[[0, 0.5, 1]], [[0, 1]]])
+  assert.deepEqual([0, 0.5, 1].map(now => shades(at(now))), [[[0, 0.5], [1]], [[0, 0.67], [1]], [[0, 1]]])
+  // One value alone lies in the middle, and it leaves the middle as others join.
+  const [alone, together] = projections(t, chart(8), chart(8, 0))
+  const joining = tweenBetween(alone, together)
+  assert.deepEqual([0, 0.5, 1].map(now => shades(joining(now))[0][0]), [0.5, 0.75, 1])
+})
+
 test('a rolling time window carries readable clock ticks and line points through the same edges', (t) => {
   const [before, after] = projections(t, timeSeries(119), timeSeries(120))
   const tween = tweenBetween(before, after)
@@ -430,31 +461,93 @@ test('an incoming category follows its bar from the right and keeps its position
   assertAligned(axisTick(next.at(next.end), hourLabel(18)).position, axisTick(revised, hourLabel(18)).position)
 })
 
-test('a categorical line window slides its path instead of crossfading a second copy', (t) => {
-  // Line charts break at missing values, which projects the path as a segment list.
-  const hourlyLine = last => ({ ...hourlyBars(last), layers: [{ ...hourlyBars(last).layers[0], kind: 'line', missing: 'break' }] })
+// Line charts break at missing values, which projects the path as a segment list.
+const hourlyLine = last => ({ ...hourlyBars(last), layers: [{ ...hourlyBars(last).layers[0], kind: 'line', missing: 'break' }] })
+const lines = frame => frame.batches.filter(batch => batch.type === 'polyline')
+/** The place of a point of the only line of a frame, also while the point leaves. */
+function linePoint(frame, id) {
+  const [path] = lines(frame)
+  const index = Array.from(path.identityIndices.keys()).find(index => getChartFrameDatumID(frame, path, index) === id)
+  assert.ok(index !== undefined, `Expected ${id} on the line`)
+  return path.positions.slice(index * 2, index * 2 + 2)
+}
+
+test('a categorical line window slides its path and ends where a line at rest ends', (t) => {
   const [before, after] = projections(t, hourlyLine(17), hourlyLine(18))
   const tween = tweenBetween(before, after)
+  const [start, end] = [markX(before, 10), markX(before, 17)]
   const first = tween(0)
-  const lines = frame => frame.batches.filter(batch => batch.type === 'polyline')
   assert.equal(lines(first).length, 1)
   assert.ok(lines(first).every(batch => (batch.batchOpacity ?? 1) === 1))
-  const incoming = axisTick(first, hourLabel(18)).position
-  assert.ok(incoming > before.layout.plot.x + before.layout.plot.width)
-  assertAligned(incoming, markX(first, 18))
+  assert.ok(axisTick(first, hourLabel(18)).position > before.layout.plot.x + before.layout.plot.width)
   assertAligned(markX(first, 12), markX(before, 12))
+  // The point that joins comes out of the last one, although its category is still beyond the plot.
+  assert.deepEqual(linePoint(first, 18), linePoint(before, 17))
 
   const middle = tween(0.5)
   assert.equal(lines(middle).length, 1)
   const kept = markX(middle, 12)
   assert.ok(kept < markX(before, 12) && kept > markX(after, 12))
   assertAligned(kept, axisTick(middle, hourLabel(12)).position)
-  const [path] = lines(middle)
-  const departing = Array.from(path.identityIndices.keys()).find(index => getChartFrameDatumID(middle, path, index) === 10)
-  assert.ok(departing !== undefined, 'the departing point stays on the path while it scrolls out')
-  assertAligned(path.positions[departing * 2] - markX(before, 10), kept - markX(before, 12))
+  // Both ends stay in the first and the last slot, on the path that slides through.
+  assertAligned(linePoint(middle, 10)[0], start)
+  assertAligned(linePoint(middle, 10)[1], (linePoint(before, 10)[1] + linePoint(before, 11)[1]) / 2)
+  assertAligned(linePoint(middle, 18)[0], end)
+  assert.deepEqual(linePoint(tween(1), 10), linePoint(after, 11))
+  assert.deepEqual(linePoint(tween(1), 18), linePoint(after, 18))
+})
 
-  assert.ok(lines(tween(1))[0].positions[departing * 2] < after.layout.plot.x)
+test('a line that rolls on before it arrives keeps its points with their ticks and gives up those beyond the plot', (t) => {
+  const steps = projections(t, ...Array.from({ length: 12 }, (_, index) => hourlyLine(17 + index)))
+  let running = null
+  for (let index = 1; index < steps.length; index += 1) {
+    const now = index * 0.5
+    const shown = running && { points: lines(running.at(now))[0].positions.slice(), last: linePoint(running.at(now), 16 + index) }
+    running = plan(steps[index - 1], steps[index], { now, running })
+    const resumed = running.at(now)
+    if (shown) assertAligned(linePoint(resumed, 16 + index)[0], shown.last[0])
+    assert.ok(lines(resumed)[0].identityIndices.length <= 11, `${lines(resumed)[0].identityIndices.length} points`)
+    // The point that joined in the motion before is half a slot late and is inside the plot again by now.
+    const later = running.at(now + 0.5)
+    assertAligned(linePoint(later, 16 + index)[0], axisTick(later, hourLabel(16 + index)).position)
+  }
+})
+
+test('a line on a time axis slides out with its points, with or without a break at missing values', (t) => {
+  const series = missing => (last) => {
+    const chart = timeSeries(last)
+    return { ...chart, layers: [{ ...chart.layers[0], data: chart.layers[0].data.slice(1, -4), ...(missing ? { missing } : {}) }] }
+  }
+  for (const missing of [undefined, 'break']) {
+    const line = series(missing)
+    const [before, after] = projections(t, line(119), line(124))
+    const tween = tweenBetween(before, after)
+    const [lastBefore, lastAfter] = [markX(before, 115), markX(after, 120)]
+    assertAligned(lastBefore, lastAfter)
+    for (const share of [0, 0.5, 1]) {
+      const frame = tween(share)
+      assert.equal(lines(frame).length, 1, `${missing} ${share}`)
+      const { positions } = lines(frame)[0]
+      assertAligned(positions.at(-2), lastBefore)
+      assert.ok(positions[0] <= frame.layout.plot.x + 0.001, `${missing} ${share}: the line reaches the edge of the plot`)
+    }
+  }
+})
+
+test('a line with more data than room slides although each window shows other points of it', (t) => {
+  const dense = (from) => {
+    const data = Array.from({ length: 20_000 }, (_, index) => ({ id: index, x: index, y: 50 + 40 * Math.sin(index * 1.7) }))
+    return definition('line', { scale: 'linear', domain: { kind: 'numeric', minimum: from, maximum: from + 15_000 } }, data)
+  }
+  const controller = createChartController({ definition: dense(1_000) })
+  t.after(() => controller.dispose())
+  const before = controller.project({ viewport, maximumRepresentatives: 4_000 }).value
+  assert.ok(controller.replaceDefinition(dense(1_500)).ok)
+  const after = controller.project({ viewport, maximumRepresentatives: 4_000 }).value
+  assert.ok(lines(after)[0].identityIndices.length < 15_000)
+  const middle = plan(before, after, { now: 0, view: 'settled' }).at(0.5)
+  assert.equal(lines(middle).length, 1)
+  assert.equal(lines(middle)[0].batchOpacity ?? 1, 1)
 })
 
 test('categorical bars ease into and out of changes in height', (t) => {

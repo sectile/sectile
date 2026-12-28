@@ -240,6 +240,7 @@ export function tweenAxis(previous: ChartFrameAxisLayout, next: ChartAxisLayout,
       value: tick.value,
       position: mix(tick.from, tick.to, progress),
       opacity: mix(tick.opacityFrom, tick.opacityTo, progress),
+      ...(tick.opacityTo ? {} : { leaving: true as const }),
     })).sort((first, second) => first.position - second.position),
   })
 }
