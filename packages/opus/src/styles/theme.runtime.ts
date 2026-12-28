@@ -126,15 +126,16 @@ function flatten(node: unknown, prefix: string, into: Record<string, string>, st
   }
 }
 
-function freeze<Tree extends object>(tree: Tree): Readonly<Tree> {
-  for (const value of Object.values(tree)) if (typeof value === 'object' && value !== null) freeze(value)
-  return Object.freeze(tree)
+/** A frozen copy of a tree of groups. It reads the groups one by one, because they may be reactive, which `structuredClone` refuses. */
+function frozenCopy<Tree extends object>(tree: Tree): Readonly<Tree> {
+  const entries = Object.entries(tree).map(([key, value]) => [key, typeof value === 'object' && value !== null ? frozenCopy(value) : value])
+  return Object.freeze(Object.fromEntries(entries))
 }
 
 export function defineTheme(theme: ThemeDefinition): Readonly<ThemeDefinition> {
   flatten(theme.tokens, '', {}, true)
   flatten(theme.darkTokens, '', {}, true)
-  const own = (overrides: ThemeOverrides | undefined) => overrides && freeze(structuredClone(overrides))
+  const own = (overrides: ThemeOverrides | undefined) => overrides && frozenCopy(overrides)
   return Object.freeze({ ...theme, tokens: own(theme.tokens), ...theme.darkTokens ? { darkTokens: own(theme.darkTokens) } : {} })
 }
 

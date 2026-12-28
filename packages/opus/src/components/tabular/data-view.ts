@@ -1,6 +1,9 @@
-import type { TabularAcceptedViewState, TabularQuery, TabularRequestState, TabularResolver, TabularResult, TabularRowSelection } from '@sectile/tabular'
+import type {
+  TabularAcceptedViewState, TabularCellAddress, TabularProjectedRow, TabularQuery, TabularRequestState, TabularResolver, TabularResult, TabularRowSelection,
+  TabularWireValue,
+} from '@sectile/tabular'
 import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularExportScope, TabularRangeProjection } from '@sectile/tabular/interchange'
-import type { TabularPageNavigation } from '@sectile/tabular/model'
+import { getTabularCellValue, type TabularPageNavigation } from '@sectile/tabular/model'
 import type { DataTableEvent, UseDataTableOptions } from '@sectile/vue/data-table'
 import { computed, h, watch, type Component, type VNodeChild } from 'vue'
 import UIPagination from '../navigation/UIPagination.vue'
@@ -153,9 +156,28 @@ export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<
     const chosen = (snapshot.tabular ?? snapshot).state?.rowSelection
     return chosen === undefined || (chosen.kind === 'explicit-rows' && chosen.rowIDs.length === 0)
   }
+  // Rows that are all here show as they are now, while the view keeps the cells it was read with. What leaves the
+  // table takes them from the rows as well.
+  const { all } = rows
+  const format = all && ((value: TabularWireValue, { rowID, columnID }: TabularCellAddress) => {
+    const row = all.row(rowID)
+    return row === undefined ? value : getTabularCellValue(row.cells, columnID)
+  })
+  const copied = {
+    getProjection(): TabularRangeProjection {
+      const projection = (view as unknown as { getProjection(): TabularRangeProjection }).getProjection()
+      if (all === undefined) return projection
+      return { ...projection, rows: projection.rows.map(entry => {
+        const cells = entry.row.kind === 'leaf' ? all.row(entry.row.id)?.cells : undefined
+        return cells === undefined ? entry : { row: { ...entry.row, cells } as TabularProjectedRow }
+      }) }
+    },
+  }
   const exporter = (adapter: TabularExportAdapter<TabularCSVExportResult>, options: Pick<TabularExportOptions, 'scope' | 'signal'>) => {
     const chunkSize = rows.exportPageSize?.()
-    return profile.exportRows(view, adapter, { ...options, columns: readVisibleColumns(view), ...(chunkSize === undefined ? {} : { chunkSize }) })
+    return profile.exportRows(view, adapter, {
+      ...options, columns: readVisibleColumns(view), ...(format ? { format } : {}), ...(chunkSize === undefined ? {} : { chunkSize }),
+    })
   }
 
   function actions() {
@@ -164,7 +186,7 @@ export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<
     const copyButton = profile.copyButton?.()
     if (copyButton) {
       buttons.push(h(copyButton, {
-        controller: view as unknown as { getProjection(): TabularRangeProjection },
+        controller: copied,
         ...(selectable ? { exclude: [SELECTION_COLUMN] } : {}),
         ...status,
         onCopied: (details: { readonly rowCount: number; readonly columnCount: number }) => props.onTransfer?.({ kind: 'copy', ok: true, ...details }),

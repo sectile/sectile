@@ -2,7 +2,7 @@ import type { TabularCellRecord, TabularRequest, TabularViewResponse } from '@se
 import { getTabularCellValue } from '@sectile/tabular/model'
 import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
 import { createClientTabularSource } from '@sectile/tabular/source'
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { stableIDs, type ColumnID, type TableColumn, type TableRow, type WireCells } from './table-columns'
 import type { TableData, TableRows, TableRowsContext } from './table-data'
 
@@ -24,14 +24,19 @@ const MATCHING_CHUNK = 10_000
 
 const LOCAL_POLICIES = Object.freeze({ comparators: createTabularComparators(), predicates: createTabularPredicates() })
 
+/** Reads everything a value holds, for a computed that has to follow all of it. */
+function readDeeply(value: unknown): void {
+  if (typeof value === 'object' && value !== null) for (const held of Object.values(value)) readDeeply(held)
+}
+
 function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, columnIDs, query, pageSize }: TableRowsContext): TableRows<Cells> {
   const rows = () => (data() as LocalTableData<Cells>).rows
   const rowIDs = computed<string[]>(previous => stableIDs(rows().map(row => row.id), previous))
   const rowsByID = computed(() => new Map(rows().map(row => [row.id, row])))
 
   // The client source slices, sorts, filters and rejects duplicate row IDs, and it indexes the rows when it is
-  // made, so it is kept until the rows, the columns, the schema revision or a deep change of the data replaces
-  // them. Cells render from the reactive rows and the source reads their values when it resolves.
+  // made, so it is kept until the rows, the columns, the schema revision or a cell that places a row replaces
+  // it. Cells render from the reactive rows and the source reads their values when it resolves.
   let version = 0
   let kept: { readonly rows: unknown; readonly ids: string[]; readonly columns: unknown; readonly revision: number; readonly version: number; readonly source: ReturnType<typeof createClientTabularSource> } | undefined
   function clientSource({ columnSchemaRevision: revision }: TabularRequest) {
@@ -51,12 +56,36 @@ function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, colum
     return kept.source
   }
 
+  const answeredQuery = shallowRef(query)
+  /**
+   * The columns whose cells place the rows: they sort, filter or merge them. A search over the row and a rule for the
+   * width of a cell read cells of their own choice, so then it is undefined and whole rows place them.
+   */
+  const placingIDs = computed<string[] | undefined>(previous => {
+    const descriptors = Object.values(answeredQuery.value).flat()
+    if (columns().some(column => column.colSpan) || descriptors.some(({ columnID }) => columnID === undefined)) return undefined
+    const merged = columns().filter(column => column.rowSpan).map(column => column.id)
+    return stableIDs([...new Set([...merged, ...descriptors.map(({ columnID }) => columnID!)])], previous)
+  })
+  /** Stands for the cells that place the rows: another object once one of them changes. */
+  const placingCells = computed(() => {
+    const ids = placingIDs.value
+    if (ids?.length !== 0) for (const row of rows()) {
+      if (ids === undefined) readDeeply(row.cells)
+      else for (const id of ids) getTabularCellValue(row.cells, id)
+    }
+    return {}
+  })
+
   /** The request that was answered last, whose query tells which rows match. */
   let latest: TabularRequest
-  const queried = ref(false)
+  /** The placing cells as they were when the query last chose other columns, which is no change of a cell. */
+  let chosen: object | undefined
   function answer(request: TabularRequest) {
     latest = request
-    queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
+    const former = placingIDs.value
+    answeredQuery.value = request.query
+    if (chosen === undefined || placingIDs.value !== former) chosen = placingCells.value
     return clientSource(request).resolve(request)
   }
   function resolve(request: TabularRequest): TabularViewResponse {
@@ -99,8 +128,8 @@ function connectLocalRows<Cells extends WireCells<Cells>>({ data, columns, colum
     follow(view) {
       const settle = () => { version += 1; view.reload() }
       watch([rowIDs, columnIDs], settle)
-      // Without a query a changed cell only draws itself again; with one it can move, leave or join the rows.
-      watch(() => queried.value ? rows() : undefined, (next, previous) => { if (next && previous) settle() }, { deep: true })
+      // Any other cell only draws itself again; one that places the rows can move, leave, join or merge them.
+      watch(placingCells, cells => { if (cells !== chosen) settle() })
     },
   }
 }

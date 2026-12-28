@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createSSRApp, h } from 'vue'
+import { computed, createSSRApp, h, isReactive, reactive, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { DescriptionList, HostPortal, HostProvider, ThemeProvider, defineTheme, measureThemeContrast } from '@sectile/opus'
 import { parse } from 'postcss'
@@ -50,6 +50,18 @@ test('defineTheme accepts nested groups, freezes them and rejects tokens that ar
   assert.throws(() => defineTheme({ tokens: { color: { sparkle: '#fff' } } }), /not configurable/)
   assert.throws(() => defineTheme({ tokens: { layer: { floating: '1' } } }), /not configurable/)
   assert.ok(defineTheme({ tokens: { motion: { fast: '1s', easeOut: 'linear' }, scrollbar: { size: '0.5rem', thumb: '#aa0000' } } }))
+})
+
+test('defineTheme copies reactive tokens, and a theme made in a computed follows them', () => {
+  const settings = ref({ light: { color: { accent: { base: '#123456' } } }, dark: { color: { accent: '#abcdef' } } })
+  const theme = computed(() => defineTheme({ tokens: settings.value.light, darkTokens: settings.value.dark }))
+  const before = theme.value
+  assert.deepEqual(before, { tokens: { color: { accent: { base: '#123456' } } }, darkTokens: { color: { accent: '#abcdef' } } })
+  assert.ok(!isReactive(before.tokens.color.accent) && Object.isFrozen(before.tokens.color.accent))
+  settings.value.light.color.accent.base = '#654321'
+  assert.equal(theme.value.tokens.color.accent.base, '#654321')
+  assert.equal(before.tokens.color.accent.base, '#123456')
+  assert.ok(defineTheme(reactive({ tokens: { radius: { md: '0.5rem' } } })))
 })
 
 /** The variables of the innermost scope around a text, as a browser reads them in one palette. */

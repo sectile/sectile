@@ -17,7 +17,10 @@ Object.assign(globalThis, {
   getComputedStyle: window.getComputedStyle.bind(window),
 })
 const { createApp, h, nextTick, reactive, shallowRef } = await import('vue')
-const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createDataTableComponents, createTableData, useDataTable } = await import('@sectile/opus')
+const {
+  DataTable, DataGrid, TabularColumnMenu, TabularCopyButton, TabularExportMenu, TabularFilterPopover, TabularFilterSummary,
+  createDataTableComponents, createTableData, createTabularCSVExportAdapter, useDataTable,
+} = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -447,6 +450,85 @@ test('replacing the rows with the same IDs and fewer matches moves the page back
   assert.equal(container.querySelector('[data-state="error"]'), null, 'the table did not fail to load')
   assert.equal(container.querySelector('nav [aria-current="page"]').textContent.trim(), '2')
   assert.deepEqual(names(), ['match 40', 'match 44'])
+})
+
+const bodyValues = (container, column) => Array.from(container.querySelectorAll(`[data-part="body"] [data-column-id="${column}"]`)).map(node => node.textContent.trim())
+
+test('an export and a copy take the cells as they show after a change in place', async t => {
+  let exporter, copied
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async text => { copied = text } } } })
+  t.after(() => { navigator ? Object.defineProperty(globalThis, 'navigator', navigator) : delete globalThis.navigator })
+  const exportMenu = { props: ['exporter'], setup: props => () => { exporter = props.exporter; return null } }
+  for (const defaultQuery of [undefined, { sort: [{ id: 'rank', columnID: 'rank', direction: 'ascending', comparator: 'number' }], filters: [], groups: [], aggregates: [], pivots: [] }]) {
+    const data = reactive(createTableData({
+      columns: [{ id: 'name', label: 'Name' }, { id: 'rank', label: 'Rank', type: 'number' }],
+      rows: Array.from({ length: 4 }, (_, index) => ({ id: `r${index}`, cells: { name: `n${index}`, rank: index } })),
+    }))
+    const container = mount(t, () => h(DataGrid, { data, label: 'Rows', pageSize: 2, exportMenu, copyButton: TabularCopyButton, ...defaultQuery ? { defaultQuery } : {} }))
+    await settle()
+    const read = async scope => (await exporter(createTabularCSVExportAdapter(), { scope })).value.text.trim().split(/\r?\n/).slice(1)
+    assert.deepEqual([await read('view'), await read('all-matching')], [['n0,0', 'n1,1'], ['n0,0', 'n1,1', 'n2,2', 'n3,3']])
+    data.rows[0].cells.name = 'shown'
+    data.rows[3].cells.name = 'on another page'
+    await settle()
+    assert.deepEqual(bodyValues(container, 'name'), ['shown', 'n1'])
+    assert.deepEqual([await read('view'), await read('all-matching')], [['shown,0', 'n1,1'], ['shown,0', 'n1,1', 'n2,2', 'on another page,3']])
+    container.querySelector('[data-part="body"] [data-part="cell"]').click()
+    await settle()
+    container.querySelector('.opus-tabular-copy button').click()
+    await settle()
+    assert.equal(copied, 'shown')
+  }
+})
+
+test('a sorted table follows the cells it sorts by and reads no others when one changes', async t => {
+  const reads = { note: 0, rank: 0 }
+  const rows = Array.from({ length: 40 }, (_, index) => {
+    const values = { note: `note ${index}`, rank: index + 1 }
+    return { id: `r${index}`, cells: Object.defineProperties({}, Object.fromEntries(Object.keys(values).map(key => [key, {
+      enumerable: true, get() { reads[key] += 1; return values[key] }, set(value) { values[key] = value },
+    }]))) }
+  })
+  const data = reactive(createTableData({ columns: [{ id: 'note', label: 'Note' }, { id: 'rank', label: 'Rank', type: 'number', sortFirstDirection: 'ascending' }], rows }))
+  const sort = columnID => ({ sort: [{ id: columnID, columnID, direction: 'ascending', comparator: columnID === 'rank' ? 'number' : 'text' }], filters: [], groups: [], aggregates: [], pivots: [] })
+  const state = shallowRef(sort('rank'))
+  const container = mount(t, () => h(DataTable, { data, label: 'Rows', pageSize: 3, query: state.value }))
+  await settle()
+  assert.deepEqual(bodyValues(container, 'note'), ['note 0', 'note 1', 'note 2'])
+
+  data.rows[30].cells.note = 'changed on another page'
+  // The assignment has read the old value, so the count starts behind it.
+  Object.assign(reads, { note: 0, rank: 0 })
+  await settle()
+  assert.deepEqual(reads, { note: 0, rank: 0 }, 'a cell that neither sorts nor shows costs nothing')
+
+  data.rows[30].cells.rank = 0
+  await settle()
+  assert.deepEqual(bodyValues(container, 'note'), ['changed on another page', 'note 0', 'note 1'], 'a cell that sorts moves its row')
+
+  // The view under the new rule is read before this change of a cell, which still has to move its row.
+  state.value = sort('note')
+  await nextTick()
+  data.rows[39].cells.note = 'a first note'
+  await settle()
+  assert.deepEqual(bodyValues(container, 'note'), ['a first note', 'changed on another page', 'note 0'])
+})
+
+test('merged cells and the width of a cell follow a change in place without a query', async t => {
+  const data = reactive(createTableData({
+    columns: [{ id: 'team', label: 'Team', rowSpan: true }, { id: 'note', label: 'Note', colSpan: ({ cells }) => cells.wide ? 2 : 1 }, { id: 'wide', label: 'Wide', type: 'boolean' }],
+    rows: ['a', 'a', 'b'].map((team, index) => ({ id: `r${index}`, cells: { team, note: `n${index}`, wide: false } })),
+  }))
+  const container = mount(t, () => h(DataTable, { data, label: 'Rows' }))
+  await settle()
+  const spans = (column, name) => Array.from(container.querySelectorAll(`[data-part="body"] [data-column-id="${column}"]`)).map(cell => [cell.textContent.trim(), cell.getAttribute(name)])
+  assert.deepEqual(spans('team', 'rowspan'), [['a', '2'], ['b', null]])
+  data.rows[1].cells.team = 'b'
+  data.rows[2].cells.wide = true
+  await settle()
+  assert.deepEqual(spans('team', 'rowspan'), [['a', null], ['b', '2']])
+  assert.deepEqual(spans('note', 'colspan'), [['n0', null], ['n1', null], ['n2', '2']])
 })
 
 const summaryColumns = [{ id: 'name', capabilities: ['filter'] }, { id: 'team', capabilities: ['filter'] }, { id: 'score', capabilities: ['filter'] }]
