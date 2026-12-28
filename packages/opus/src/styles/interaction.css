@@ -66,7 +66,8 @@
       outline-offset: -2px;
     }
 
-    :where([role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):where([data-highlighted]) {
+    :where([role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"],
+      [data-scope="tree-select"][role="treeitem"]):where([data-highlighted]) {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
@@ -76,7 +77,7 @@
       outline: 3px solid CanvasText;
       outline-offset: -3px;
 
-      &:where(:focus-visible, [role="option"][data-highlighted]) {
+      &:where(:focus-visible, :is([role="option"], [data-scope="tree-select"][role="treeitem"])[data-highlighted]) {
         outline-width: 5px !important;
         outline-style: double !important;
       }
