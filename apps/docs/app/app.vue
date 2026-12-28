@@ -128,7 +128,8 @@ onMounted(() => { mounted.value = true })
 </script>
 
 <template>
-  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="internal-theme" locale="ko-KR-u-hc-h23" :messages="koMessages"
+  <!-- The styles of a saved appearance are on the element before hydration. -->
+  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="internal-theme" data-allow-mismatch="style" locale="ko-KR-u-hc-h23" :messages="koMessages"
     :temporal="{ formatting: { timeZone: 'Asia/Seoul' } }" :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
   <NuxtPage v-if="$route.meta.layoutPreview" />
   <template v-else>
@@ -327,11 +328,6 @@ body {
 
 .internal-sidebar-link {
   min-inline-size: 0;
-}
-
-/* A visitor who saved another appearance sees nothing until it is applied, instead of the default one for a moment. */
-html[data-docs-appearance-pending] body {
-  visibility: hidden;
 }
 
 .internal-main {

@@ -108,6 +108,44 @@ async function verify(browser, url, screen, size) {
   return errors.map(error => `${browser.browserType().name()}, ${screen}, ${size}: ${error}`)
 }
 
+/**
+ * A reader who saved an appearance gets the page in it at once. The page without the scripts of the app is what the reader
+ * sees while they load, so it has to show its text and look as it does when the app is ready.
+ */
+async function verifyFirstPaint(browser, url) {
+  const saved = { sidebarCollapsed: true, appearance: { dashboard: 'flush', theme: 'dark', accent: 'teal', corners: 'rounded', density: 'spacious' } }
+  const look = async (cookie, scripts) => {
+    const context = await browser.newContext({ viewport: windows.wide, locale: 'ko-KR' })
+    try {
+      if (cookie) await context.addCookies([{ name: 'docs-preferences', value: encodeURIComponent(JSON.stringify(cookie)), url }])
+      if (!scripts) await context.route(/\/_nuxt\/.*\.js$/, route => route.abort())
+      const page = await context.newPage()
+      await page.goto(`${url}/components/slider`, { waitUntil: scripts ? 'networkidle' : 'load' })
+      if (scripts) await page.waitForFunction(() => !document.documentElement.hasAttribute('data-opus-sidebar-collapsed'))
+      return await page.evaluate(() => {
+        const title = document.querySelector('h1'), current = document.querySelector('.internal-panel-navigation [aria-current="page"]')
+        const style = getComputedStyle(current), box = title.getBoundingClientRect()
+        return {
+          visible: title.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+          title: [box.x, box.y].map(Math.round).join(' '),
+          height: current.getBoundingClientRect().height,
+          corners: style.borderRadius,
+          accent: style.color,
+          ground: getComputedStyle(document.querySelector('.internal-dashboard')).backgroundColor,
+        }
+      })
+    } finally { await context.close() }
+  }
+  try {
+    const [early, ready, plain] = await Promise.all([look(saved, false), look(saved, true), look(undefined, false)])
+    assert.ok(early.visible, 'the text shows before the app is ready')
+    assert.deepEqual(early, ready, 'the page keeps its look when the app is ready')
+    const same = Object.keys(plain).filter(key => key !== 'visible' && plain[key] === early[key])
+    assert.deepEqual(same, [], 'each choice of the reader changes the page')
+    return []
+  } catch (error) { return [`${browser.browserType().name()}, first paint: ${error.message}`] }
+}
+
 /** The docs as their host serves them, built again when their sources changed. */
 async function serve() {
   const port = await new Promise((resolve, reject) => {
@@ -127,9 +165,12 @@ try {
     const executablePath = name === 'chromium' ? process.env['SECTILE_CHROMIUM_PATH'] : undefined
     const browser = await engines[name].launch(executablePath ? { executablePath } : {})
     try {
-      return (await Promise.all(Object.keys(screens).flatMap(screen => Object.keys(windows).map(size => verify(browser, docs.url, screen, size))))).flat()
+      return (await Promise.all([
+        verifyFirstPaint(browser, docs.url),
+        ...Object.keys(screens).flatMap(screen => Object.keys(windows).map(size => verify(browser, docs.url, screen, size))),
+      ])).flat()
     } finally { await browser.close() }
   }))).flat()
   assert.deepEqual(problems, [])
-  console.log(`${Object.keys(screens).length} example screens work in ${names.join(' and ')}, wide and narrow`)
+  console.log(`${Object.keys(screens).length} example screens work in ${names.join(' and ')}, wide and narrow, and a saved appearance shows from the first paint`)
 } finally { docs.close() }

@@ -40,6 +40,8 @@ async function renderInteractionStyles(filename: string) {
   })
   return `${code.toString()}
 :host { --internal-interaction-visibility: visible; }
+/* A specimen holds one state. This sheet arrives after its markup, and a transition would show the way from the unstyled markup. */
+:host *, :host *::before, :host *::after { transition: none !important; }
 :host > * { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; }
 :host([data-fill]) > * { inline-size: 100%; }
 :host > :is([role="progressbar"], [data-scope][data-part="content"]) { inline-size: min(100%, 20rem); }
