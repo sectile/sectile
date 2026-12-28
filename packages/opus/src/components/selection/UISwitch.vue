@@ -89,14 +89,14 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 .opus-switch__track {
   --opus-control-size-height: var(--opus-switch-height);
   --opus-control-size-radius: var(--opus-switch-radius);
-  /* The thumb tells the state on both fills, so the track draws no line. */
+  /* The thumb tells the state on both fills, so the track draws no line. Off is quiet: a pale track with a small, dark thumb. */
   --opus-switch-line: transparent;
-  --opus-switch-fill: var(--opus-color-rail-off);
-  /* More of the ink that the rail is made of, so that the track gets stronger under a pointer and not weaker. */
-  --opus-switch-hover-fill: color-mix(in srgb, var(--opus-color-text) 8%, var(--opus-color-rail-off));
-  --opus-switch-active-fill: color-mix(in srgb, var(--opus-color-text) 18%, var(--opus-color-rail-off));
+  --opus-switch-fill: var(--opus-color-fill);
+  --opus-switch-hover-fill: var(--opus-color-fill);
+  --opus-switch-active-fill: var(--opus-color-surface-active);
   --opus-switch-checked-fill: var(--opus-color-accent);
-  --opus-switch-thumb-fill: var(--opus-color-thumb);
+  --opus-switch-thumb-fill: var(--opus-color-border-strong);
+  --opus-switch-thumb-mark: var(--opus-color-raised);
   --opus-switch-checked-thumb-fill: var(--opus-color-on-accent);
   --opus-switch-checked-thumb-mark: var(--opus-color-accent);
 
@@ -121,8 +121,6 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 
 /* The inset of the card stands around the track too. */
 .opus-switch[data-variant="card"] .opus-switch__track {
-  --opus-control-size-inset: min(var(--opus-frame-padding), var(--opus-space-2xs));
-
   margin-block: 0;
 }
 
@@ -132,13 +130,8 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   --opus-switch-hover-fill: var(--opus-color-raised-hover);
   --opus-switch-active-fill: var(--opus-color-raised-active);
   --opus-switch-checked-fill: var(--opus-color-raised);
-  --opus-switch-thumb-fill: var(--opus-color-text-muted);
   --opus-switch-checked-thumb-fill: var(--opus-color-accent);
   --opus-switch-checked-thumb-mark: var(--opus-color-on-accent);
-}
-
-.opus-switch[data-variant="outline"] .opus-switch__thumb {
-  box-shadow: none;
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__track {
@@ -149,7 +142,6 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 .opus-switch[aria-readonly="true"]:not(:disabled) .opus-switch__track {
   --opus-switch-line: var(--opus-color-border);
   --opus-switch-checked-fill: var(--opus-input-state-surface);
-  --opus-switch-thumb-fill: var(--opus-color-text-muted);
   --opus-switch-checked-thumb-fill: var(--opus-color-accent);
   --opus-switch-checked-thumb-mark: var(--opus-color-on-accent);
 
@@ -158,11 +150,15 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 
 @media (hover: hover) {
   .opus-switch:enabled:not(:--opus-feedback-suppressed):hover .opus-switch__track {
+    --opus-switch-thumb-fill: var(--opus-color-text-muted);
+
     background: var(--opus-switch-hover-fill);
   }
 }
 
 .opus-switch:enabled:not(:--opus-feedback-suppressed):active .opus-switch__track {
+  --opus-switch-thumb-fill: var(--opus-color-text-muted);
+
   background: var(--opus-switch-active-fill);
 }
 
@@ -176,11 +172,17 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   block-size: var(--opus-inset-size);
   border-radius: var(--opus-inset-radius);
   background: var(--opus-switch-thumb-fill);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--opus-color-text) 24%, transparent);
+  color: var(--opus-switch-thumb-mark);
   /* An own transition replaces the base one, so it lists the feedback properties again. */
   transition:
     inset-inline-start var(--opus-motion-standard) var(--opus-ease-spring),
+    scale var(--opus-motion-standard) var(--opus-ease-out),
     var(--opus-transition-feedback);
+}
+
+/* A thumb that holds an icon keeps the room for it. */
+.opus-switch:not([aria-checked="true"]) .opus-switch__thumb:empty {
+  scale: calc(2 / 3);
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__thumb {
@@ -200,7 +202,6 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
     forced-color-adjust: none;
     background: CanvasText;
     color: Canvas;
-    box-shadow: none;
   }
 }
 </style>

@@ -30,8 +30,9 @@ can stand beside a comfortable page.
 - Put the application's global navigation in the outer sidebar, and navigation
   within the page in the `sidebar` slot of `UIDashboardPanel`.
 - Mark the current place with `current` on a `UIDashboardNavItem`, or with
-  `aria-current` on a `UIButton layout="navigation"` in a list of your own. Its
-  ground is neutral, so the accent stays with the main action of the page.
+  `aria-current` on a `UIButton layout="navigation"` in a list of your own. It has
+  the tint and the ink of the accent, and the solid accent stays with the main
+  action of the page.
 - A `UIScrollArea` that fills a panel takes `:framed="false"`, because the panel
   has the frame.
 - Bind the open documents and the selected ID to the `items` and `v-model` of

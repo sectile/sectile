@@ -127,6 +127,13 @@
   aspect-ratio: 1;
 }
 
+/* A thumb and the chosen one of a row keep one thin distance to the edge of the ground they stand on, at every size and
+   density. The inset of a frame grows with the density, which leaves a small thumb with corners that do not follow the ground. */
+:where(.opus-segmented, .opus-switch__track, .opus-tabs__bar[data-variant="soft"] .opus-tabs__strip,
+  :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]) {
+  --opus-control-size-inset: var(--opus-space-2xs);
+}
+
 /* What one frame has of its own in place of the theme's. It stays on that frame: a control inside takes the theme's
    again. Only a theme sets a theme token, because everything below the element that sets one inherits it. */
 @property --opus-own-frame-padding { syntax: "*"; inherits: false; }

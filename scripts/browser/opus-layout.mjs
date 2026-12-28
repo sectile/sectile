@@ -10,10 +10,12 @@ const HEIGHTS = {
 }
 /** The corner of a control of each size in each density, in pixels. */
 const CORNERS = {
-  compact: { xs: 5, sm: 6, md: 8, lg: 8, xl: 8 },
-  comfortable: { xs: 6, sm: 8, md: 10, lg: 10, xl: 10 },
-  spacious: { xs: 8, sm: 12, md: 14, lg: 14, xl: 14 },
+  compact: { xs: 6, sm: 8, md: 10, lg: 10, xl: 10 },
+  comfortable: { xs: 8, sm: 10, md: 12, lg: 12, xl: 12 },
+  spacious: { xs: 10, sm: 12, md: 16, lg: 16, xl: 16 },
 }
+/** From a thumb to the edge of its ground, at every size and density, in pixels. */
+const THUMB_INSET = 3
 /** An avatar is round, and the others have no ground of their own: only the text or the marks in them show. */
 const OWN_CORNERS = ['Avatar', 'Breadcrumb', 'Rating', 'Skeleton of an avatar']
 /** A box, a ring or a number beside a text is about as large as the icon of the size. The ground or the frame of any other control has the whole height. */
@@ -213,6 +215,19 @@ async function verifyInsets(page) {
     for (const [name, sides] of Object.entries(cards)) {
       if (Object.values(sides).some(side => side < 4 || !near(side, sides.start))) problems.push(`the content of a ${name} card at the size ${size} in the density ${density} is ${JSON.stringify(sides)}px from its sides`)
     }
+    const thumbs = await page.evaluate(values => window.opusLayout.thumbs(...values), [size, density])
+    for (const [name, { distances, outer, inner }] of Object.entries(thumbs)) {
+      const at = `the thumb of ${name} at the size ${size} in the density ${density}`
+      if (distances.some(distance => !near(distance, THUMB_INSET))) problems.push(`${at} is ${distances.join(', ')}px from the edge of its ground, not ${THUMB_INSET}px`)
+      if (!near(inner, Math.max(0, outer - THUMB_INSET))) problems.push(`${at} has corners of ${inner}px in a ground with corners of ${outer}px`)
+    }
+  }
+  // A control of 200px stands beside a word where both fit, and beside a long text once that has 12rem.
+  for (const [width, together] of Object.entries({ 200: [], 320: ['word'], 480: ['word', 'long', 'described'] })) {
+    const rows = await page.evaluate(value => window.opusLayout.rows(value), width)
+    for (const [name, { beside, start, end }] of Object.entries(rows)) {
+      if (beside !== together.includes(name) || !near(start, 0) || beside && !near(end, 0)) problems.push(`a row with a label of the kind ${name} in ${width}px has its control ${beside ? 'beside' : 'below'}, ${start}px and ${end}px from its sides`)
+    }
   }
   const { start, end } = await page.evaluate(() => window.opusLayout.tabPanel())
   if (!near(start, 0) || !near(end, 0)) problems.push(`the content of a tab panel starts ${start}px and ends ${end}px inside the bar`)
@@ -291,7 +306,8 @@ async function verifyFeedback(page, names) {
       await page.mouse.move(x, y)
       await compare('under a pointer')
       await page.mouse.down()
-      await compare('pressed')
+      // A press chooses a tab at once, and the chosen one of a tray is raised.
+      if (!await page.evaluate(part => window.opusLayout.chosen(part), index)) await compare('pressed')
       // Let go beside the part, so that nothing is chosen, opened or followed.
       await page.mouse.move(0, 0)
       await page.mouse.up()

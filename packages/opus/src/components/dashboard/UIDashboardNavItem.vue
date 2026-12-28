@@ -201,7 +201,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 
 .opus-dashboard-nav-item[data-active] > .opus-dashboard-nav-item__entry,
 .opus-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
-  background-color: var(--opus-color-selected);
+  background-color: var(--opus-color-accent-soft);
 }
 
 .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
@@ -363,7 +363,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   color: var(--opus-color-text);
   font: inherit;
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
-  font-weight: var(--opus-font-weight-medium);
+  font-weight: var(--opus-font-weight-regular);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -381,7 +381,9 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 :slotted(:is(a, button):where([aria-current]:not([aria-current="false"]))) {
-  background: var(--opus-color-selected);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent-ink);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-dashboard-nav-item__row :slotted(:is(a, button)) {

@@ -8,28 +8,36 @@
   ground of a segmented control or a stage, takes `--opus-color-surface-muted`,
   which is darker than the layer it lies in.
 - `--opus-color-border` frames a control. `--opus-color-divider` frames a
-  container and separates its content. A raised part on a page has
-  `--opus-shadow-raised`, and one that floats has `--opus-shadow-elevated`.
+  container and separates its content. A card on a page has
+  `--opus-shadow-raised`, and what floats has `--opus-shadow-elevated`. A field and
+  a button are flat, because their line already tells where they are.
 - States are ink over whatever lies below, so they look the same on every layer:
   `--opus-color-surface-hover`, `--opus-color-surface-active` and
   `--opus-color-selected`, which has steps of its own for hover and press. A
   raised part covers what is below it and takes `--opus-color-raised-hover` and
   `-active`. Keyboard focus shows as an outline. Set the background and radius
   together on the element that draws the surface.
-- A place that is current or chosen in a list, a tree, a menu or a navigation is
-  neutral. The accent marks a value that is checked: a checkbox, a radio, a
-  switch, a chosen card, the chosen day of a calendar, the filled part of a
-  slider. In a row of tabs or segments the others have the muted text color. An
-  outline button that is pressed has the accent line and the tint of a chosen
-  card, and one with a tone of its own the line of that tone.
+- The accent tells where the reader is: the current place of a sidebar, a menu, a
+  navigation and a row of pages has `--opus-color-accent-soft` with
+  `--opus-color-accent-ink`, and the text of the chosen tab has that ink. It also
+  marks a value that is checked: a checkbox, a radio, a switch, a chosen card, the
+  chosen day of a calendar. A row that is chosen in a list or a tree and a branch
+  that is open are neutral, and so is the title of a group. `check:styles` reports
+  a current place with the neutral ground. In a row of tabs or segments the others
+  have the muted text color. An outline button that is pressed has the accent line
+  and the tint of a chosen card, and one with a tone of its own the line of that
+  tone.
+- A large area is quiet. The filled part of a slider, which can be as wide as the
+  page, has the tint of the accent, and the line of its thumb tells the value. A
+  switch that is off has a pale track with a small, dark thumb, which has a
+  contrast of 3:1 and grows as the switch turns on. A thumb with an icon has one
+  size.
 - A line is as light as its use allows. A neutral outline button has the line of a
   field. A fill that holds its mark or its thumb draws no line, because the mark
   tells the state on it: a checked box, the track of a switch, the filled part of
-  a slider, the current step. The rail of a switch that is off is
-  `--opus-color-rail-off`, on which the thumb has a contrast of 3:1. A progress
-  bar and a meter hold no mark, so their fill has a faint edge for a bright
-  accent. A reader who asks for more contrast gets the full line of a progress
-  bar, a meter and the track of a switch.
+  a slider, the current step. A progress bar and a meter hold no mark, so their
+  fill has a faint edge for a bright accent. A reader who asks for more contrast
+  gets the full line of a progress bar, a meter and the track of a switch.
 - Inline SVG icons in a control use the size the component sets. To change an
   icon, pass a component that renders the SVG. The status, clear, and move icons
   in a TagsInput chip follow the chip's font size.
@@ -101,9 +109,9 @@
 
   | Density | `xs`, `sm`, `md`, `lg`, `xl` | Caption, body, title, heading | Corners |
   | --- | --- | --- | --- |
-  | `compact` | 24, 26, 28, 32, 40px | 12, 14, 16, 20px | 5, 6, 8, 8, 8px |
-  | `comfortable`, the default | 24, 32, 36, 40, 48px | 12, 14, 16, 20px | 6, 8, 10, 10, 10px |
-  | `spacious` | 28, 36, 44, 52, 60px | 14, 16, 20, 28px | 8, 12, 14, 14, 14px |
+  | `compact` | 24, 26, 28, 32, 40px | 12, 14, 16, 20px | 6, 8, 10, 10, 10px |
+  | `comfortable`, the default | 24, 32, 36, 40, 48px | 12, 14, 16, 20px | 8, 10, 12, 12, 12px |
+  | `spacious` | 28, 36, 44, 52, 60px | 14, 16, 20, 28px | 10, 12, 16, 16, 16px |
 
 - `tokens.css` states what a size sets, and the default once, at the root of the
   theme. A style therefore reads `--opus-control-size-height`, `-font`, `-radius`
@@ -122,7 +130,7 @@
   description list is that of the theme for this part alone. A SpinButton with
   `layout="field"` is higher than its size, because each of its two stacked
   buttons is at least 24px high.
-- One size has one corner. What stands in a frame has the corner of the frame
+- One size has one corner, which is about a third of its height. What stands in a frame has the corner of the frame
   less the distance to it, which is `--opus-inset-radius`. A button with an icon
   alone has the corner of its size, in the corner of a panel too, and only
   `shape="circle"` is round. A frame that holds rows, such as a list, a tree or a
@@ -132,17 +140,26 @@
   above them.
 - What a control shows fills the height of its size, so that all controls of a
   row look equally high. Only a box, a ring or a number beside a text is as large
-  as its icon. A thumb moves on a ground of the full height in a Switch, a Slider
-  and a ToggleGroup, with the same distance to its edge and the same corners. The
-  filled part of a Slider holds the thumb, as the track of a Switch that is on
-  does. A Slider with `variant="outline"` has the frame of a field with a thin rail
-  in it, and its thumb keeps its size and its way. The browser check compares the
-  tallest ground or frame that shows with the height of the size.
+  as its icon. A thumb, or the chosen one of a row, moves on a ground of the full
+  height in a Switch, a Slider, a ToggleGroup and the tray of soft Tabs. It is 3px
+  from the edge of that ground at every size and density, and its corners have the
+  same center. `tokens.css` states this distance once for all of them, and the
+  browser check measures it. The inset of a frame grows with the density instead,
+  because a button stands in it. The filled part of a Slider holds the thumb, as
+  the track of a Switch that is on does. A Slider with `variant="outline"` has the
+  frame of a field with a thin rail in it, and its thumb keeps its size and its way.
+  The browser check compares the tallest ground or frame that shows with the height
+  of the size.
 - A choice in a card, `variant="card"` of a RadioGroup or a Switch, holds a setting
   and is no control in a row. It is higher than its size, because it has one inset
   on all four sides, which the size and the density give. The track of a Switch
   in it has the height of a button in a frame and keeps that inset too. The browser
   check measures the four sides at every size and density.
+- A row of settings, `layout="row"` of a FormField, has the control beside its
+  text wherever both fit, and below it where they do not. A text asks for its own
+  width and for 12rem at most, so rows of a few words have one arrangement and a
+  long text wraps beside a small control. The browser check draws three such rows
+  in three widths.
 - A control draws no line of its own beside its row, because it would not line up
   with the others then. A Slider and a MultiThumbSlider show no text of their
   values: a thumb tells its value to assistive technology, and the application
@@ -157,11 +174,15 @@
 - The text of a control, and the label, the description and the message around it,
   have the font and the text color of the theme, which `native-controls.css`
   states once. A part with another color states its own. The theme names three
-  weights. `--opus-font-weight-regular` is for text and descriptions, `-medium`
-  for values, labels and actions, and `-semibold` for titles and what is current.
-  An element that states a size starts with the medium one. `check:styles`
-  reports a weight that is written out, and the browser check a text that has the
-  font, a weight or the color of the page.
+  weights. `--opus-font-weight-regular` is for text, descriptions and the rows of a
+  list, a tree and a menu, `-medium` for values, labels and actions, and
+  `-semibold` for titles, a chosen row and the current place. A tab, a segment and
+  an entry of a bar keep the medium one when they are chosen, because a wider text
+  would move the others. A row of checkboxes in the popup of a table keeps the
+  regular one, because most of them are checked. An element that states a size
+  starts with the medium one. `check:styles` reports a weight that is written out,
+  and the browser check a text that has the font, a weight or the color of the page
+  and a row with the weight of a value.
 - A text has one of four roles. `--opus-font-size-caption` stands beside the text,
   `-body` is the text and the controls, `-title` names a container and `-heading`
   a page. Only `xs` controls take the caption, and only `xl` ones the title.

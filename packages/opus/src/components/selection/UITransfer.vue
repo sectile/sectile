@@ -236,6 +236,7 @@ defineExpose({
 .opus-transfer__item[aria-selected="true"] {
   background: var(--opus-color-selected);
   color: var(--opus-color-text);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .opus-transfer__empty {

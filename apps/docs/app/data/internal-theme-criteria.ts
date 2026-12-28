@@ -30,6 +30,6 @@ export const contrastCriteria = [
   { id: 'soft', title: '옅은 메인컬러 위의 글자', where: '연한 버튼, 선택한 항목', test: ({ foreground, background }: Pair) => foreground.startsWith('color-accent-ink') && !background.startsWith('color-surface') },
   { id: 'text', title: '본문과 안내 글자', where: '본문, 보조 설명, 입력 안내', test: ({ foreground }: Pair) => foreground.startsWith('color-text') || foreground === 'color-placeholder' },
   { id: 'status', title: '상태색의 글자', where: '성공, 주의, 오류', test: ({ foreground }: Pair) => /^color-(?:on-)?(?:success|warning|danger)(?!-line)/.test(foreground) },
-  { id: 'line', title: '선과 표시', where: '라디오, 탭의 밑줄, 스위치 손잡이', test: ({ foreground }: Pair) => foreground.endsWith('-line') || foreground === 'color-thumb' },
+  { id: 'line', title: '선과 표시', where: '라디오, 탭의 밑줄, 스위치 손잡이', test: ({ foreground }: Pair) => foreground.endsWith('-line') || foreground === 'color-border-strong' },
   { id: 'focus', title: '키보드 포커스 표시', where: '포커스 링', test: ({ foreground }: Pair) => foreground === 'color-focus' },
 ] as const

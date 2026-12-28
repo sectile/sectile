@@ -23,9 +23,13 @@
     font-weight: var(--opus-font-weight-regular);
   }
 
-  /* A value and the rows that offer one have one weight. A label, an action and a title state their own. */
+  /* A value stands out from the rows that offer one. A label, an action, a title and a chosen row state their own weight. */
   :where([data-opus-control-size]) {
     font-weight: var(--opus-font-weight-medium);
+  }
+
+  :where([data-opus-control-size] :is([role="option"], [role="treeitem"])) {
+    font-weight: var(--opus-font-weight-regular);
   }
 
   :where(button, input[type="search"]):where(

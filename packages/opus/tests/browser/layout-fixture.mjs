@@ -1,7 +1,7 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette, DateField, DateRangeField, DateTimeField, Disclosure,
-  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
+  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, FormField, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
   Pagination, Popover, QuantityField, RadioGroup, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Switch, Tabs, TagsInput, TextField, ThemeProvider,
   TimeRangeField, Timer, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
@@ -481,6 +481,42 @@ window.opusLayout = {
     }
     return measured
   },
+  /** How far a thumb, or the chosen one of a row, is from the edge of its ground, and the corners of both. */
+  async thumbs(size, density) {
+    const chosen = { label, options, modelValue: 'a' }
+    const grounds = {
+      'MultiThumbSlider': [() => h(MultiThumbSlider, { size, label, thumbs: ['a', 'b'], min: '0', max: '9', step: '1', modelValue: ['0', '2'] }), '[data-part="track"]', '[data-part="thumb"]'],
+      'RadioGroup of segments': [() => h(RadioGroup, { ...chosen, size, variant: 'segmented' }), '.opus-segmented', '[aria-checked="true"]'],
+      'Slider': [() => h(Slider, { size, label, min: '0', max: '9', step: '1', modelValue: '0' }), '[data-part="track"]', '[data-part="thumb"]'],
+      'Switch': [() => h(Switch, { size, label, modelValue: true }), '.opus-switch__track', '.opus-switch__thumb'],
+      'Switch in a card': [() => h(Switch, { size, label, variant: 'card', modelValue: true }), '.opus-switch__track', '.opus-switch__thumb'],
+      'Tabs in a tray': [() => h(Tabs, { size, label, items: options, variant: 'soft', modelValue: 'a' }), '.opus-tabs__strip', '[role="tab"][aria-selected="true"]'],
+      'ToggleGroup': [() => h(ToggleGroup, { size, label, options, type: 'single', modelValue: 'a' }), '.opus-segmented', '[aria-checked="true"], [aria-pressed="true"]'],
+    }
+    const measured = {}
+    for (const [name, [render, around, part]] of Object.entries(grounds)) {
+      await mount(() => h(ThemeProvider, { theme: { density } }, render), 'inline-size: 480px')
+      const ground = document.querySelector(around), thumb = document.querySelector(part), outer = box(ground), inner = box(thumb)
+      const corner = element => Number.parseFloat(getComputedStyle(element).borderStartStartRadius)
+      // The ground of a slider reaches past its track, which is the way of the middle of the thumb.
+      const start = name.endsWith('Slider') ? inner.top - outer.top : name.startsWith('Switch') ? outer.right - inner.right : inner.left - outer.left
+      measured[name] = { distances: [start, inner.top - outer.top, outer.bottom - inner.bottom], outer: corner(ground), inner: corner(thumb) }
+    }
+    return measured
+  },
+  /** Whether the control of a row is beside its text, for a label alone and one with a description, in a place of a given width. */
+  async rows(width) {
+    const long = 'A rather long label that needs more than the place beside the control'
+    const measured = {}
+    for (const [name, props] of Object.entries({ word: { label }, long: { label: long }, described: { label, description: long } })) {
+      await mount(() => h(FormField, { ...props, layout: 'row' }, () => h('div', { id: 'block', style: 'inline-size: 200px; block-size: 24px' })), `inline-size: ${width}px`)
+      const row = box(document.querySelector('.opus-form-field')), text = box(document.querySelector('.opus-form-field__label')), block = box(document.querySelector('#block'))
+      measured[name] = { beside: block.top < text.bottom, start: text.left - row.left, end: row.right - block.right, text: text.right - text.left }
+    }
+    return measured
+  },
+  /** Whether a tab was chosen by the press on it. */
+  chosen: index => pressed[index].matches('[role="tab"][aria-selected="true"]'),
   /** How far the content of a panel is inside the bar of its tabs on both sides. */
   async tabPanel() {
     await mount(() => h(Tabs, { label, items: options }, { panel: () => h('div', { id: 'block' }, 'Panel') }), 'inline-size: 480px')

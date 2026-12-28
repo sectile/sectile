@@ -23,12 +23,13 @@ const fields = ([
 </script>
 
 <template>
-  <UIPopover side="bottom" align="end">
+  <UIPopover side="bottom" align="end" sheet>
     <UIPopoverTrigger as-child>
       <UIIconButton v-bind="docsHeaderButton" layout="neutral-icon" :icon="SlidersHorizontal" label="문서 스타일" title="문서 스타일" />
     </UIPopoverTrigger>
     <UIPopoverPortal>
-      <UIPopoverContent class="internal-appearance-panel opus-scrollbar">
+      <!-- Wide enough for the longest row at every density, so that all rows have one arrangement. -->
+      <UIPopoverContent class="internal-appearance-panel opus-scrollbar" panel-width="24rem">
         <header class="internal-appearance-panel__header">
           <UIPopoverTitle>문서 스타일</UIPopoverTitle>
           <UIButton size="sm" variant="ghost" @click="appearance = { ...defaultInternalAppearance }">초기화</UIButton>
@@ -46,7 +47,6 @@ const fields = ([
 
 <style scoped>
 .internal-appearance-panel {
-  inline-size: min(22rem, calc(100vi - 2rem));
   max-block-size: min(36rem, 75dvh, var(--sectile-position-available-height, 75dvh));
   overscroll-behavior: contain;
 }

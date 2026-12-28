@@ -111,7 +111,7 @@
   border-radius: var(--opus-popup-row-radius, var(--opus-radius-sm));
   background: transparent;
   color: inherit;
-  font: var(--opus-font-weight-medium) var(--opus-option-row-font)/1.35 var(--opus-font-sans);
+  font: var(--opus-font-weight-regular) var(--opus-option-row-font)/1.35 var(--opus-font-sans);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -144,10 +144,17 @@
 
   &:is([data-opus-selected="true"], :where([data-scope="listbox"], [data-opus-style-role="choice-row"])[aria-selected="true"]) {
     background: var(--opus-color-selected);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
-  &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"]):is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not([aria-disabled="true"]) {
+  &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"])[aria-expanded="true"]:not([aria-disabled="true"]) {
     background: var(--opus-color-selected);
+  }
+
+  &:is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"])[aria-current]:not([aria-current="false"], [aria-disabled="true"]) {
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent-ink);
+    font-weight: var(--opus-font-weight-semibold);
   }
 
   &:focus-visible {
@@ -395,9 +402,10 @@
     border-end-end-radius: 0;
   }
 
+  /* The weight stays, because a wider text would move the tabs beside it. */
   &[aria-selected="true"] {
     border-color: var(--opus-color-accent-line);
-    color: var(--opus-color-text);
+    color: var(--opus-color-accent-ink);
   }
 
   /* The ring stays inside the tab so a scrolling strip does not clip it. */
@@ -589,7 +597,7 @@
 
 .opus-tabs__preview[data-selected] {
   border-color: var(--opus-color-accent-line);
-  color: var(--opus-color-text);
+  color: var(--opus-color-accent-ink);
 }
 
 .opus-tabs__reorder { display: block; min-inline-size: 0; }
@@ -627,19 +635,11 @@
 /* Soft: the tabs sit in one rounded sunken tray, and the selected tab is a raised chip inside it. There is
    no rule, as soft fields and buttons have no outline either. */
 .opus-tabs__bar[data-variant="soft"] {
-  /* The tray is a frame: the chips inside take its radius less its padding. */
+  /* The tray is the ground of a segmented control, as high as its size with the chips inside. */
   .opus-tabs__strip {
-    --opus-own-frame-radius: var(--opus-control-size-radius);
-    --opus-own-frame-padding: var(--opus-space-2xs);
-    --opus-own-frame-border-width: 0px;
-
-    padding: var(--opus-own-frame-padding);
-    border-radius: var(--opus-own-frame-radius);
+    padding: var(--opus-control-size-inset);
+    border-radius: var(--opus-control-size-radius);
     background: var(--opus-color-surface-muted);
-    box-shadow: none;
-
-    /* Forced colours drop the tray fill, so the tray is outlined instead of ruled. */
-    @media (forced-colors: active) { border: 1px solid CanvasText; }
   }
 
   /* Without fills the selected chip is only its ink, so forced colours outline it too. */
@@ -653,8 +653,16 @@
   .opus-tabs__indicator { display: none; }
 
   [data-scope="tabs"][data-part="trigger"] {
+    min-block-size: var(--opus-inset-size);
+    /* One line of text fits the height of the chip, as in a segment. */
+    padding-block: clamp(0px, (var(--opus-inset-size) - 1.35em) / 2, var(--opus-space-xs));
     border-width: 0;
     border-radius: var(--opus-inset-radius);
+  }
+
+  /* Stacked chips are not bound by the height of one row, so they stay large enough to press. */
+  &[data-orientation="vertical"] [data-scope="tabs"][data-part="trigger"] {
+    min-block-size: max(var(--opus-control-height-xs), var(--opus-inset-size));
   }
 
   :is([data-scope="tabs"][data-part="trigger"][aria-selected="true"], .opus-tabs__preview[data-selected]) {
@@ -771,8 +779,12 @@
   }
 }
 
-/* The soft tray has no rule beside it, in either axis, so it comes after the vertical bar's own rule. */
-.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip { box-shadow: none; }
+/* The soft tray has no rule beside it, in either axis, so it comes after the vertical bar's own rule. Forced colours drop its
+   fill and show its line. */
+.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip {
+  border: var(--opus-frame-border-width) solid transparent;
+  box-shadow: none;
+}
 
 /* Scroll buttons sit at the strip edges, over the faded part, and keep the strip scrollable. */
 .opus-tabs__strip { position: relative; }

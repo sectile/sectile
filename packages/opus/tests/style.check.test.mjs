@@ -147,6 +147,18 @@ test('a text takes one of the three weights of the theme', () => {
   assert.deepEqual(lines({}), [])
 })
 
+test('the current place has the accent, and a chosen row and an open branch the neutral ground', () => {
+  const source = `.a[aria-current]:not([aria-current="false"]) { background: var(--opus-color-selected); }
+  .b:is([aria-current="page"], [aria-expanded="true"]) { background-color: var(--opus-color-selected); }
+  .c { &[aria-current] { background: var(--opus-color-selected); } }
+  .d[aria-current]:not([aria-current="false"]) { background: var(--opus-color-accent-soft); }
+  .e[aria-selected="true"], .e[aria-current="date"] { background: var(--opus-color-selected); }
+  .f[aria-expanded="true"]:not([aria-current="false"]) { background: var(--opus-color-selected); }`
+  const lines = options => checkStyleSource(source, 'place.css', options).filter(issue => issue.rule === 'current-place').map(({ line }) => line)
+  assert.deepEqual(lines({ library: true }), [1, 2, 3])
+  assert.deepEqual(lines({}), [])
+})
+
 test('one rule colors the hint of every control', () => {
   const source = '.a::placeholder { color: var(--opus-color-placeholder); }', rules = (file, options) => checkStyleSource(source, file, options).map(issue => issue.rule)
   assert.deepEqual(rules('src/styles/field-control.css', { library: true }), ['hint-color'])

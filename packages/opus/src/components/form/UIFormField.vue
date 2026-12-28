@@ -91,9 +91,16 @@ function onInvalid(event: Event) {
 /* Beside the control the texts take the rest of the row. Below them the control has a line of its own and fills it. */
 .opus-form-field__texts {
   display: grid;
-  flex: 9999 1 min(100%, 12rem);
+  flex: 9999 1 auto;
   gap: var(--opus-space-2xs);
   min-inline-size: 0;
+
+  /* A text asks for its own width and for no more than 12rem, so the control stays beside a few words and beside a long text
+     that wraps. The percentage counts only once the row has its width, and the text fills its place then. */
+  > * {
+    min-inline-size: 100%;
+    max-inline-size: 12rem;
+  }
 }
 
 .opus-form-field__control {

@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "81f22c79b715c8170c52f25f93004d6cf0069f1bb16fa5eb7d7b242b22954b42",
+  "fingerprint": "a530d1afed89e9958ae89cbe322244c575da9fa84e0c413ac77702d443a625c4",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1567,7 +1567,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "de81b44df479ce569575491637eb7b18073e28a2e0235e4e6de6ab4d101de876"
+      "sha256": "7288b4fe6d2f3d73c0ae995d37ec99fbf9f51fd335145487d90c18166539538d"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",
@@ -1575,7 +1575,7 @@
     },
     {
       "path": "dist/styles/style-roles.d.ts",
-      "sha256": "a432d150cd73c08eacfa698d423383472fe9c1ff38863c047283eaf84f7c2740"
+      "sha256": "812a39e01b97a435586dba1e7b180271bb1b842353373f07024584fa176ffcf0"
     },
     {
       "path": "dist/styles/theme-contrast.d.ts",

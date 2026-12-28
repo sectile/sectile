@@ -150,8 +150,11 @@
     inline-size: 100%;
     padding-inline: var(--opus-space-sm) var(--opus-space-lg);
     border-radius: var(--opus-radius-sm);
+    font-weight: var(--opus-font-weight-regular);
     word-break: keep-all;
     overflow-wrap: anywhere;
+
+    .opus-choice__label { font-weight: inherit; }
 
     &:focus-visible { outline-offset: var(--opus-focus-ring-offset); }
 

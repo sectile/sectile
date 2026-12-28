@@ -22,9 +22,9 @@ const typeScale = [
   { label: '보조 글자', token: '--opus-font-size-caption' },
 ]
 const typeWeights = [
-  { label: '본문과 입력한 값', token: '--opus-font-weight-regular' },
-  { label: '버튼, 탭, 메뉴, 이름표', token: '--opus-font-weight-medium' },
-  { label: '제목과 현재 위치', token: '--opus-font-weight-semibold' },
+  { label: '본문, 메뉴와 목록', token: '--opus-font-weight-regular' },
+  { label: '입력한 값, 버튼, 탭, 이름표', token: '--opus-font-weight-medium' },
+  { label: '제목, 고른 항목, 현재 위치', token: '--opus-font-weight-semibold' },
 ]
 
 const themable = tokenInfos.filter(({ theme }) => theme)

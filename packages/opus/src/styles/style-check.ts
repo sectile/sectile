@@ -194,6 +194,12 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at('redundant-feedback-transition', 'The base rule in interaction.css already fades fill, ink, border and shadow here. Remove this declaration.')
           }
         }
+        // A place that is chosen in a list is neutral, and the one where the reader is has the accent, wherever it is shown.
+        const parentRule = declaration.parent?.type === 'rule' ? declaration.parent as Rule : undefined
+        if (options.library && !appearanceClasses && /^background(?:-color)?$/.test(prop) && /--opus-color-selected\b/.test(value)
+          && parentRule?.selectors.some(text => /\[aria-current(?!\s*=\s*["']?date)/i.test(text.replace(/\[aria-current\s*=\s*["']?false["']?\]/gi, '')))) {
+          at('current-place', 'The current place takes var(--opus-color-accent-soft) with var(--opus-color-accent-ink). The neutral ground marks a chosen row and an open branch.')
+        }
         // OverflowText and a table show the rest of a cut text on hover and focus. The time with a day period is shown over
         // its input, which the focus reveals. Anywhere else the rest would be lost.
         if (options.library && !appearanceClasses && prop === 'text-overflow' && /\bellipsis\b/i.test(value)

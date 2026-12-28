@@ -14,7 +14,7 @@
 )) {
   --opus-field-border: var(--opus-color-border);
   --opus-field-surface: var(--opus-color-raised);
-  --opus-field-shadow: var(--opus-shadow-raised);
+  --opus-field-shadow: none;
   --opus-field-outline: none;
 
   box-sizing: border-box;
@@ -41,7 +41,6 @@
   &[data-variant="soft"] {
     --opus-field-border: transparent;
     --opus-field-surface: var(--opus-color-fill);
-    --opus-field-shadow: none;
   }
 
   &:is([data-opus-input-state="readonly"], [data-opus-readonly], [readonly], [aria-readonly="true"], [data-readonly],
@@ -49,7 +48,6 @@
   ) {
     --opus-field-border: var(--opus-color-border);
     --opus-field-surface: var(--opus-input-state-surface, var(--opus-color-surface-readonly));
-    --opus-field-shadow: none;
     caret-color: transparent;
     cursor: var(--opus-input-state-cursor, default);
   }
@@ -123,12 +121,10 @@
 :where(.opus-number-control, .opus-quantity-control, [data-scope="spin-button"][data-part="root"], [data-scope="pin-input"][data-part="root"])[data-variant] {
   --opus-field-border: var(--opus-color-border);
   --opus-field-surface: var(--opus-color-raised);
-  --opus-field-shadow: var(--opus-shadow-raised);
 
   &[data-variant="soft"] {
     --opus-field-border: transparent;
     --opus-field-surface: var(--opus-color-fill);
-    --opus-field-shadow: none;
   }
 }
 
@@ -213,7 +209,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   border: var(--opus-frame-border-width) solid var(--opus-field-border, var(--opus-color-border));
   border-radius: var(--opus-control-size-radius);
   background: var(--opus-field-surface, var(--opus-color-raised));
-  box-shadow: var(--opus-field-shadow, var(--opus-shadow-raised));
   color: var(--opus-color-text);
   font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
 
@@ -227,7 +222,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
   &:is([data-opus-input-state="readonly"], [data-readonly], :has(input[readonly])) {
     background: var(--opus-input-state-surface, var(--opus-color-surface-readonly));
-    box-shadow: none;
     cursor: default;
   }
 

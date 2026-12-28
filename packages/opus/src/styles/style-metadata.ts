@@ -70,8 +70,6 @@ const definitions = {
   'color-fill': ['color', ink(8), true, 'color.fill', ink(11)],
   // The part of a rail that a value has not reached, on every layer: a slider in a frame, a meter, a progress bar.
   'color-rail': ['color', ink(16), true, 'color.rail'],
-  // A switch that is off has no line, so its rail alone tells the thumb from it.
-  'color-rail-off': ['color', ink(48), true, 'color.rail.off', ink(28)],
   // What slides in a rail is lighter than the rail in both modes, as everything that lies above something else.
   'color-thumb': ['color', 'var(--opus-color-raised)', true, 'color.thumb', mix('text', 84, 'surface')],
   'color-selected': ['color', ink(6), true, 'color.selected', ink(13)],
@@ -124,13 +122,14 @@ const definitions = {
   'shadow-elevated': ['shadow', '0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%), 0 0.5rem 1.5rem rgb(32 32 31 / 12%)', true, 'shadow.elevated', '0 0.5rem 1.5rem rgb(2 3 4 / 45%)'],
   'layer-floating': ['number', '200', false],
   // The sizes below, the spaces and the text sizes are those of the comfortable density. `densities` has the others.
+  // The corner of a control is about a third of its height in every density.
   'radius-2xs': ['length', '0.125rem', true, 'radius.2xs'],
   'radius-xs': ['length', '0.25rem', true, 'radius.xs'],
-  'radius-sm': ['length', '0.375rem', true, 'radius.sm'],
-  'radius-md': ['length', '0.5rem', true, 'radius.md'],
-  'radius-lg': ['length', '0.625rem', true, 'radius.lg'],
+  'radius-sm': ['length', '0.5rem', true, 'radius.sm'],
+  'radius-md': ['length', '0.625rem', true, 'radius.md'],
+  'radius-lg': ['length', '0.75rem', true, 'radius.lg'],
   'radius-full': ['length', '999px', true, 'radius.full'],
-  'panel-radius': ['length', '0.75rem', true, 'radius.panel'],
+  'panel-radius': ['length', '1rem', true, 'radius.panel'],
   'panel-padding': ['length', 'var(--opus-space-lg)', true, 'space.panel'],
   'control-height-xs': ['length', '1.5rem', true, 'control.height.xs'],
   'control-height-sm': ['length', '2rem', true, 'control.height.sm'],
@@ -201,8 +200,8 @@ const sizes = (text: readonly number[], heights: readonly number[], space: reado
 }
 /** What a density other than the comfortable one sets. The compact one keeps the text, which is hard to read any smaller. */
 export const densities = /* @__PURE__ */ (() => ({
-  compact: sizes([12, 14, 16, 20], [24, 26, 28, 32, 40], [2, 4, 6, 8, 12, 16, 20, 28], 2, [2, 4, 5, 6, 8, 10], [14, 16, 20]),
-  spacious: sizes([14, 16, 20, 28], [28, 36, 44, 52, 60], [2, 6, 10, 16, 20, 28, 36, 48], 6, [2, 4, 8, 12, 14, 20], [16, 20, 24]),
+  compact: sizes([12, 14, 16, 20], [24, 26, 28, 32, 40], [2, 4, 6, 8, 12, 16, 20, 28], 2, [2, 4, 6, 8, 10, 12], [14, 16, 20]),
+  spacious: sizes([14, 16, 20, 28], [28, 36, 44, 52, 60], [2, 6, 10, 16, 20, 28, 36, 48], 6, [2, 4, 10, 12, 16, 20], [16, 20, 24]),
 }))()
 
 type Definitions = typeof definitions

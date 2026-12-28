@@ -138,8 +138,6 @@
   --opus-button-hover: var(--opus-color-raised-hover);
   --opus-button-pressed: var(--opus-color-raised-active);
   --opus-button-border: var(--opus-color-border);
-
-  box-shadow: var(--opus-shadow-raised);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone][data-variant="outline"] {
@@ -281,12 +279,17 @@
   border: 0;
   border-radius: var(--opus-radius-md);
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
+  font-weight: var(--opus-font-weight-regular);
   text-align: start;
 }
 
 /* The current one of a list of places. An item of a sidebar marks its whole row instead. */
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"][aria-current]:not([aria-current="false"], [data-opus-button-active]) {
-  background: var(--opus-color-selected);
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"][aria-current]:not([aria-current="false"]) {
+  --opus-button-ink: var(--opus-color-accent-ink);
+
+  font-weight: var(--opus-font-weight-semibold);
+
+  &:not([data-opus-button-active]) { background: var(--opus-color-accent-soft); }
 }
 
 [data-opus-button-layout="navigation"] [data-opus-style-role="button"][data-opus-style-slot="content"] {
@@ -296,7 +299,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-active] {
-  --opus-button-ink: var(--opus-color-text);
+  --opus-button-ink: var(--opus-color-accent-ink);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="field-action"] {

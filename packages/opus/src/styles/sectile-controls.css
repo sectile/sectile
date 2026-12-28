@@ -49,9 +49,14 @@
   }
 
   :where([data-scope][data-part]):where([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"],
-    [aria-current]:not([aria-current="false"]), [data-state="selected"]) {
+    [aria-current="date"], [data-state="selected"]) {
     background: var(--opus-color-selected);
     color: var(--opus-color-text);
+  }
+
+  :where([data-scope][data-part]):where([aria-current]:not([aria-current="false"], [aria-current="date"])) {
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent-ink);
   }
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]) {

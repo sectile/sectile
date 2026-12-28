@@ -93,6 +93,7 @@ export const sized = {
   'Switch without a text': [draw(Switch, { 'aria-label': label }), '.opus-switch__track'],
   'Switch in a card': [draw(Switch, { variant: 'card', label }), '.opus-choice'],
   'Tabs': [draw(Tabs, { label, items: options }), '[role="tab"]'],
+  'Tabs in a tray': [draw(Tabs, { label, items: options, variant: 'soft' }), '.opus-tabs__strip'],
   'TagsInput': [draw(TagsInput, { label, modelValue: ['a'] }), '.opus-field-control, [data-part="root"]'],
   'TelField': [draw(TelField, { label }), field],
   'TextField': [draw(TextField, { label }), 'input'],

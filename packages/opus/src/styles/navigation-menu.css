@@ -57,9 +57,20 @@
       outline-offset: var(--opus-focus-ring-offset);
     }
 
-    &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"]), [data-current]):not(:disabled, [aria-disabled="true"]) {
+    &[data-part="item"][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
       background: var(--opus-color-selected);
-      color: var(--opus-color-text);
+    }
+
+    &[data-part="item"]:is([aria-current]:not([aria-current="false"]), [data-current]):not(:disabled, [aria-disabled="true"]) {
+      background: var(--opus-color-accent-soft);
+      color: var(--opus-color-accent-ink);
+    }
+
+    /* The links of a panel are the rows of a list. An entry of the bar is a button, whose text keeps its width beside the others. */
+    &[data-part="sub-content"] [data-part="item"] {
+      font-weight: var(--opus-font-weight-regular);
+
+      &:is([aria-current]:not([aria-current="false"]), [data-current]) { font-weight: var(--opus-font-weight-semibold); }
     }
 
     &[data-part="item"][aria-disabled="true"] {
@@ -247,9 +258,19 @@
     outline-offset: var(--opus-focus-ring-offset);
   }
 
-  &:is([aria-current]:not([aria-current="false"]), [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) {
+  &[aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
     background: var(--opus-color-selected);
-    color: var(--opus-color-text);
+  }
+
+  &[aria-current]:not([aria-current="false"], :disabled, [aria-disabled="true"]) {
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent-ink);
+  }
+
+  .opus-navigation-popover__links & {
+    font-weight: var(--opus-font-weight-regular);
+
+    &[aria-current]:not([aria-current="false"]) { font-weight: var(--opus-font-weight-semibold); }
   }
 
   &:is(:disabled, [aria-disabled="true"]) {

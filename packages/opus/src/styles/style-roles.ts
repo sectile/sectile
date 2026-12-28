@@ -67,11 +67,17 @@ export const styleColorPairs = {
   'choice-row': {
     text: [['color-text', 'color-surface-hover'], ['color-text-muted', 'color-surface-hover'],
       ['color-text', 'color-selected'], ['color-text', 'color-selected-hover'], ['color-text', 'color-selected-active'],
-      ['color-text-muted', 'color-selected']],
+      ['color-text-muted', 'color-selected'],
+      // The current place of a menu, a sidebar and the links of a page.
+      ['color-accent-ink', 'color-accent-soft'], ['color-text-muted', 'color-accent-soft']],
   },
-  /** The thumb of a switch that is off, which only its rail tells from the page. */
+  /** The thumb of a switch that is off, on its track and on the ground of an outline one. */
   switch: {
-    line: [['color-thumb', 'color-rail-off']],
+    line: [['color-border-strong', 'color-fill'], ['color-border-strong', 'color-raised']],
+  },
+  /** The line of the thumb on the part that the value has reached. */
+  slider: {
+    line: [['color-accent-line', 'color-accent-soft-active']],
   },
   /** What stands on each layer, a popup and a dialog among them. */
   'overlay-surface': {
