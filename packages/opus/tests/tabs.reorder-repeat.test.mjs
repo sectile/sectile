@@ -20,6 +20,14 @@ const { createApp, h, nextTick, ref } = await import('vue')
 const { Tabs } = await import('@sectile/opus')
 
 const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
+// Reordering is fetched once the tabs have appeared.
+const reorderReady = async container => {
+  for (const limit = performance.now() + 5_000; container.querySelector('.opus-tabs__reorder') === null;) {
+    assert.ok(performance.now() < limit, 'reordering did not come')
+    await drain()
+  }
+  await drain()
+}
 
 const pointer = (type, target, x, buttons = 1) => target.dispatchEvent(new window.PointerEvent(type, {
   pointerId: 1, isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : buttons, clientX: x, clientY: 10, bubbles: true, cancelable: true,
@@ -42,7 +50,7 @@ test('a tab can be dragged again right after a drag moved one', async t => {
   app.config.errorHandler = error => { errors.push(String(error?.stack ?? error).split('\n').slice(0, 4).join(' | ')) }
   app.mount(container)
   t.after(() => { app.unmount(); container.remove() })
-  await drain()
+  await reorderReady(container)
   assert.deepEqual(errors, [])
   // A started drag takes the pointer for the strip.
   const captures = []
@@ -91,7 +99,7 @@ test('pointer moves update the items of a reorder group without updating the gro
   })
   app.mount(container)
   t.after(() => { app.unmount(); container.remove() })
-  await drain()
+  await reorderReady(container)
   const root = container.querySelector('.opus-tabs__reorder')
   root.setPointerCapture = () => {}
   root.hasPointerCapture = () => true

@@ -121,6 +121,8 @@ window.opusReorder = {
     app = createApp({ setup: () => ({ list, board, numbered, styled, tabs, table }[kind](options ?? {})) })
     app.mount('#app')
     await nextTick()
+    // Tabs, tags and the columns of a table fetch reordering once they have appeared.
+    while (document.querySelector('[data-reorder-id]') === null) await new Promise(requestAnimationFrame)
   },
   read: () => ({ order: items.value.map(item => item.id ?? item), clicks: [...clicks] }),
 }

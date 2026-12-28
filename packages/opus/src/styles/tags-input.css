@@ -82,6 +82,7 @@
 }
 
 .opus-tags-input__sorter {
+  display: grid;
   min-inline-size: 0;
   max-inline-size: 100%;
 }

@@ -177,7 +177,7 @@ const definitions = {
  * What `prefers-contrast: more` changes: the edges of controls and of containers reach 3:1 on every layer, the inks step up
  * with them, and the focus ring takes the full ink of the accent and a wider line.
  */
-const moreContrast = {
+const moreContrast = () => ({
   'color-text-muted': mix('text', 80, 'surface'),
   'color-placeholder': mix('text', 75, 'surface'),
   'color-border': mix('text', 58, 'surface'),
@@ -187,7 +187,7 @@ const moreContrast = {
   'color-focus': 'var(--opus-color-accent-ink)',
   'focus-ring-width': '3px',
   'focus-ring': 'inset 0 0 0 var(--opus-focus-ring-width) var(--opus-color-focus)',
-} as const satisfies Partial<Record<keyof typeof definitions, string>>
+} satisfies Partial<Record<keyof typeof definitions, string>>)
 
 const rem = (pixels: number) => `${pixels / 16}rem`
 const sizes = (text: readonly number[], heights: readonly number[], space: readonly number[], frame: number, radius: readonly number[], icon: readonly number[]) => {
@@ -278,5 +278,5 @@ export function styleTokenCss() {
     + `@media screen and (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
     + `@media not print {\n${block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])}}\n`
     + `@media (prefers-contrast: more) {\n${block(':root, [data-opus-theme], [data-opus-color-scheme]',
-      Object.entries(moreContrast).map(([name, value]) => `--opus-${name}: ${value}`))}}\n`
+      Object.entries(moreContrast()).map(([name, value]) => `--opus-${name}: ${value}`))}}\n`
 }

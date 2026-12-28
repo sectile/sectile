@@ -18,6 +18,7 @@ const props = defineProps<{
   /** The selected tab, which its moving copy marks while the tabs are reordered. */
   active: string | null
   orientation: 'horizontal' | 'vertical'
+  wraps: boolean
   disabledItems: readonly string[]
   /** A disabled or read-only tabs keeps its order. */
   locked: boolean
@@ -93,7 +94,7 @@ const TabPreview = defineComponent({
     v-slot="{ interaction, getPreviewState }">
     <component :is="list" v-bind="listProps" as-child>
       <!-- The moving copy of the list takes only its classes, so the axis is a class as well as the list's orientation. -->
-      <UIReorderGroup :layout="orientation === 'vertical' ? 'list' : 'horizontal'" preview-item-class="opus-tabs__item"
+      <UIReorderGroup :layout="orientation === 'vertical' ? 'list' : wraps ? 'wrap' : 'horizontal'" preview-item-class="opus-tabs__item"
         :class="['opus-tabs__list', orientation === 'vertical' && 'opus-tabs__list--vertical']"
         :interaction="interaction" :get-preview-state="getPreviewState">
         <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value"

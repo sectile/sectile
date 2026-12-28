@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "2329b6ab784c6ae729310c707b6bcd3508805c86a96ebbd10219683cbebc87d8",
+  "fingerprint": "147111917053136acf4fafb2b11a02430ce7c7731bedf7c8d001d1e8b5319343",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -606,6 +606,10 @@
       "sha256": "ab357b08b3414cfd7b447e0a1be00920bd80401191f7f107a0f4f599e618afac"
     },
     {
+      "path": "dist/components/form/composite-value.d.ts",
+      "sha256": "af6d40038ee94c26a443802298f0871cceaa17f20acd0623a955c6eec2dc607e"
+    },
+    {
       "path": "dist/components/form/form-control.d.ts",
       "sha256": "07783e8a225091bb7ec9567fdd44299282747e235c1ba05a7330c8b92daa4b33"
     },
@@ -679,7 +683,7 @@
     },
     {
       "path": "dist/components/hierarchical/checkbox-tree.d.ts",
-      "sha256": "c72e634da3cd78b095e2007744e1d973d367fb9d045b7a39734defe2349cff02"
+      "sha256": "f810b7de529f60f4b8c6dadf9c0763fefdf27fbdcd1bcc74a72474ff3cdcb859"
     },
     {
       "path": "dist/components/hierarchical/hierarchical.messages.d.ts",
@@ -691,7 +695,7 @@
     },
     {
       "path": "dist/components/hierarchical/tree-choice.composition.d.ts",
-      "sha256": "9346bcbcb42b9ced7eb331b65be0f0eae82e295888a9b904d3e1040c53f7e1da"
+      "sha256": "5778dddcd614c572b24261634907d918d5ecba0b45469d8b605aaddff0863956"
     },
     {
       "path": "dist/components/image/UIImage.vue.d.ts",

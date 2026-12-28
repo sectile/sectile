@@ -2802,7 +2802,7 @@
           "allows": ["tabular-column-layout"]
         },
         "tabular-column-reorder": {
-          "reason": "Pointer and keyboard column reordering over the Sequence reorder connection, with one drag connection released when the last header is.",
+          "reason": "Keyboard column reordering on each header, and a pointer drag over the Sequence reorder connection that the first header fetches and the last one releases.",
           "allows": ["foundation", "tabular-contracts", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "controls"]
         },
         "tabular-editor": {
@@ -3262,6 +3262,7 @@
         "src/internal/live-region.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/page-configuration.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/pointer-focus.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/reorder-shortcuts.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/held-pointer.ts": { "role": "controls", "kind": "owner" },
         "src/internal/track-drag.ts": { "role": "controls", "kind": "owner" },
         "src/async-content.ts": { "role": "controls", "kind": "owner" },
@@ -3680,6 +3681,10 @@
         },
         "src/tabular/bindings/clipboard.ts": {
           "role": "tabular-clipboard",
+          "kind": "owner"
+        },
+        "src/tabular/bindings/column-drag.ts": {
+          "role": "tabular-column-reorder",
           "kind": "owner"
         },
         "src/tabular/bindings/column-layout.ts": {
@@ -6907,6 +6912,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/shared/later-part.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/link-adapter.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -7115,7 +7124,15 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tags-input/UIReorderableTagChips.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tags-input/UITagChip.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tags-input/UITagChipRow.vue": {
           "role": "components",
           "kind": "owner"
         },
