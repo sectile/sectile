@@ -23,7 +23,7 @@
   :is([data-scope="tree-view"], [data-scope="checkbox-tree"])[data-part="root"],
   :is([data-scope="meter"], [data-scope="meter-group"], [data-scope="feed"], [data-scope="color-picker"], [data-scope="quantity-field"])[data-part="root"],
   .opus-disclosure[data-variant="outline"]:has(> .opus-disclosure-trigger),
-  .opus-stepper, .opus-file-input, .opus-pagination--default, .opus-status-bar-progress
+  .opus-stepper, .opus-file-input, .opus-pagination--default, .opus-status-bar-progress, .opus-command-palette
 ) {
   display: grid;
   grid-template-columns: minmax(0, calc(var(--opus-preferred-width) - var(--opus-preferred-frame, 0px))) minmax(0, 1fr);

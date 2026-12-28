@@ -58,6 +58,7 @@ export function verifyOpusLayout(browser, aliases) {
       // Firefox has no such device here.
       ...browser.browserType().name() === 'firefox' ? [] : [undefined, 'compact'].map(density => measure(browser, url, page => verifyHeights(page, sized, HEIGHTS.spacious, density), TOUCH)),
       measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
+      measure(browser, url, verifyPalette),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
     assert.deepEqual(problems, [])
@@ -178,6 +179,26 @@ async function verifySurfaces(page) {
   // The panel of a menubar slides from one menu to the next.
   const { before: from, after: positions } = await page.evaluate(() => window.opusLayout.switched()), to = positions.at(-1)
   if (!(to > from + 40) || !positions.some(left => left > from + 4 && left < to - 4)) problems.push(`the panel of a menubar jumps from ${from} to ${to}: ${[...new Set(positions)].join(', ')}`)
+  return problems
+}
+
+/**
+ * The parts of a command palette share one line at the start, and its rows end with the search row. On a phone it fills
+ * the screen, and its way out stands at the end of the search row instead of below the list.
+ */
+async function verifyPalette(page) {
+  const problems = []
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [place, width] of Object.entries({ 'a window': 1200, 'a phone': 390 })) {
+    await page.setViewportSize({ width, height: 800 })
+    const { starts, clear, row, panel, list, buttons } = await page.evaluate(() => window.opusLayout.palette())
+    const names = buttons.map(({ name }) => name.replace(/\s.*/, '')).join(', '), close = buttons.at(-1), full = width < 576
+    const ends = [full ? close.right : clear.right, row.right]
+    if ([starts, ends].some(lines => lines.some(line => !near(line, lines[0])))) problems.push(`the parts of a palette in ${place} start at ${starts.join(', ')} and end at ${ends.join(', ')}`)
+    if (!near(panel.right - panel.left, full ? width : 642)) problems.push(`a palette in ${place} is ${panel.right - panel.left}px wide`)
+    if (names !== (full ? 'Close' : 'Open, Close')) problems.push(`a palette in ${place} shows the buttons ${names}`)
+    else if (full ? close.bottom > list.top || close.right > width : close.top < list.bottom) problems.push(`a palette in ${place} closes at ${close.top}px, and its list is from ${list.top}px to ${list.bottom}px`)
+  }
   return problems
 }
 

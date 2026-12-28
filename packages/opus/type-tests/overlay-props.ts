@@ -70,7 +70,7 @@ const lightbox: LightboxProps = {
   onOpenChangeRequest: details => { details.cancel() }, onAfterClose: () => {},
 }
 const palettes: PaletteProps[] = [
-  { groups: [], title: 'Commands', open: true, closeOnEscape: false, closeOnInteractOutside: false, unmountOnExit: true, shortcut: false,
+  { groups: [], label: 'Commands', open: true, closeOnEscape: false, closeOnInteractOutside: false, unmountOnExit: true, shortcut: false,
     onOpenChangeRequest: details => { details.cancel() }, onAfterClose: () => {} },
   { groups: [], inline: true, label: 'Commands' },
 ]
@@ -95,8 +95,6 @@ const paletteFocus: PaletteProps = { groups: [], closeOnFocusLeave: true }
 const inlineOpen: PaletteProps = { groups: [], inline: true, open: true }
 // @ts-expect-error an inline palette has nothing to close
 const inlineEscape: PaletteProps = { groups: [], inline: true, closeOnEscape: false }
-// @ts-expect-error an inline palette has no dialog title
-const inlineTitle: PaletteProps = { groups: [], inline: true, title: 'Commands' }
 void lightboxLabel
 void lightboxLabels
 void lightboxModal
@@ -106,7 +104,6 @@ void paletteModal
 void paletteFocus
 void inlineOpen
 void inlineEscape
-void inlineTitle
 
 // These become a sheet on a narrow screen.
 const sheets: [

@@ -1,6 +1,6 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
-  Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
+  Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette, DateField, DateRangeField, DateTimeField, Disclosure,
   AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
   Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField, ThemeProvider,
   TimeRangeField, Timer, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
@@ -28,6 +28,7 @@ const preferred = {
   'color-picker': () => h(ColorPicker, { label }),
   'combobox': () => h(Combobox, { label, options }),
   'combobox-clearable': () => h(Combobox, { label, options, clearable: true }),
+  'command-palette': () => h(CommandPalette, { inline: true, label, groups: [{ id: 'g', label, items: [{ id: 'a', label: 'Alpha', description: 'A rather long description of a command' }] }] }),
   'date-field': () => h(DateField, { label }),
   'date-range-field': () => h(DateRangeField, { label }),
   'date-time-field': () => h(DateTimeField, { label }),
@@ -457,6 +458,22 @@ window.opusLayout = {
       measured.push({ height: part?.offsetHeight, seen: part && seenHeight(part) })
     }
     return measured
+  },
+  /** Where the parts of a command palette start in its dialog, the boxes that end a row of it, and the buttons that show. */
+  async palette() {
+    const groups = [{ id: 'g', label, items: [{ id: 'a', label: 'Alpha', description: 'First', icon: () => h('svg') }] }]
+    await mount(() => h(CommandPalette, { ...shown, shortcut: false, label, modelValue: 'a', groups }))
+    await frames()
+    const dialog = document.querySelector('[role="dialog"]'), part = name => dialog.querySelector(`.opus-command-palette__${name}`)
+    const text = document.createRange()
+    text.selectNodeContents(part('label'))
+    const field = part('input'), row = dialog.querySelector('[role="option"]'), hint = part('hint')
+    const icon = [field, row].map(element => box(element.querySelector('.opus-item-icon')).left)
+    return {
+      starts: [...icon, box(text).left, ...hint.checkVisibility() ? [box(hint).left] : []],
+      clear: box(field.querySelector('.opus-clear-button')), row: box(row), panel: box(dialog), list: box(part('viewport')),
+      buttons: [...dialog.querySelectorAll('button:not(.opus-clear-button)')].filter(button => button.checkVisibility()).map(button => ({ name: button.textContent.trim(), ...box(button) })),
+    }
   },
   /** What the texts of a control have from the page around it instead of the theme. */
   async foreignText(name) {

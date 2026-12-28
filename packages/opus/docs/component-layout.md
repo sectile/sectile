@@ -53,6 +53,16 @@
   `--opus-field-surface`, which the look sets in `field-control.css` and a state
   replaces. `tests/form.control-list.test.mjs` tells which controls are such a
   field, and the browser check draws each in both looks, with a refusal too.
+- A field that is the first row of a larger frame has no frame of its own. A
+  CommandPalette is one frame with three rows, the search field, the results and
+  the footer, with a divider between them. The caret shows the focus of the
+  field in a dialog, where it is the only text field, and the frame shows it in a
+  page. The dialog shows no title, because the empty field already tells what it
+  searches. The search icon, the group labels and the rows start at one line. A
+  description stands beside its label and moves below it where both do not fit.
+  Where a finger is the main pointer nothing tells about keys, and on a phone the
+  close button stands at the end of the search row. The browser check measures
+  these lines.
 - A control with a preferred width keeps it wherever there is room and takes a
   narrower width from its container, a grid track of `auto` and an element that
   an application puts around it included. A control that stacks its parts states

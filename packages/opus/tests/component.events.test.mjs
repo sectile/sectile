@@ -157,41 +157,6 @@ test('the same pie series can change from a full sector to a ring', async t => {
   assert.deepEqual(segment(), { id: 'ok', value: 3, innerRadius: 0.6, outerRadius: 1 })
 })
 
-test('the command input handles navigation and selection outside IME composition', async t => {
-  const input = Object.assign(new EventTarget(), createNode(), {
-    tagName: 'INPUT', localName: 'input', value: '', selectionStart: null, selectionEnd: null,
-  })
-  const selected = []
-  const app = createTestRenderer(tag => tag === 'input' ? input : createNode()).createApp({
-    render: () => h(CommandPalette, {
-      inline: true,
-      groups: [{ id: 'commands', label: 'Commands', items: [{ id: 'open', label: 'Open' }, { id: 'save', label: 'Save' }] }],
-      onInvoke: item => selected.push(item.id),
-    }),
-  })
-  app.mount(createNode())
-  t.after(() => app.unmount())
-  await nextTick()
-
-  function press(key, options) {
-    const event = Object.assign(new Event('keydown', { cancelable: true }), { key, ...options })
-    for (const listener of [].concat(input.props.onKeydown)) listener(event)
-    return event.defaultPrevented
-  }
-
-  const first = input.props['aria-activedescendant']
-  assert.equal(press('ArrowDown', { isComposing: true }), false)
-  assert.equal(input.props['aria-activedescendant'], first)
-  assert.equal(press('ArrowDown'), true)
-  await nextTick()
-  assert.notEqual(input.props['aria-activedescendant'], first)
-  assert.equal(press('Enter', { isComposing: true }), false)
-  assert.equal(press('Enter', { isComposing: false, keyCode: 229 }), false)
-  assert.deepEqual(selected, [])
-  assert.equal(press('Enter'), true)
-  assert.deepEqual(selected, ['save'])
-})
-
 test('command links keep their destination and listbox selection semantics', async () => {
   const html = await renderToString(createSSRApp({
     render: () => h(CommandPalette, {

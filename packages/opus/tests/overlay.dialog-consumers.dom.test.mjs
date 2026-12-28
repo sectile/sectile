@@ -242,6 +242,39 @@ test('command palette: the close function of a custom footer asks like the built
   assert.deepEqual(log, ['request:close-button', 'open:false', 'after-close'])
 })
 
+test('command palette: the keys of the list act outside IME composition', async t => {
+  const { log, container } = await mount(t, CommandPalette, { groups, inline: true })
+  const field = container.querySelector('[role="combobox"]')
+  const highlighted = () => document.getElementById(field.getAttribute('aria-activedescendant')).textContent
+  function press(name, options = {}) {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })
+    for (const [property, value] of Object.entries(options)) Object.defineProperty(event, property, { value })
+    field.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  assert.equal(highlighted(), 'Zoom')
+  assert.equal(press('ArrowDown', { isComposing: true }), false)
+  await settle()
+  assert.equal(highlighted(), 'Zoom')
+  assert.equal(press('ArrowDown'), true)
+  await settle()
+  assert.equal(highlighted(), 'Fit')
+  assert.equal(press('Enter', { isComposing: true }), false)
+  assert.equal(press('Enter', { keyCode: 229 }), false)
+  assert.deepEqual(log, [])
+  assert.equal(press('Enter'), true)
+  assert.deepEqual(log, ['invoke:fit'])
+})
+
+test('command palette: its label names the dialog and the search field, and shows in the empty field', async t => {
+  await mount(t, CommandPalette, { groups, shortcut: false, defaultOpen: true, label: 'Search the site' })
+  const field = panel().querySelector('[role="combobox"]')
+  assert.equal(panel().getAttribute('aria-label'), 'Search the site')
+  assert.equal(field.getAttribute('aria-label'), 'Search the site')
+  assert.equal(field.placeholder, 'Search the site')
+})
+
 test('command palette: inline, it is part of the page and has nothing to close', async t => {
   const { log, instance, container } = await mount(t, CommandPalette, { groups, inline: true })
   assert.equal(panel(), null)

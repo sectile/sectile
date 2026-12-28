@@ -25,7 +25,9 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   groups: readonly CommandPaletteGroup<Item>[]
   active?: boolean
+  /** Names the dialog, the search field and the results. */
   label?: string
+  /** What an empty search field shows; the label without it. */
   placeholder?: string
   size?: ControlSize
   clearable?: boolean
@@ -33,7 +35,6 @@ const props = withDefaults(defineProps<{
 } & ({
   /** Shows the palette as part of the page instead of in a dialog. */
   inline?: false
-  title?: string
   open?: boolean | undefined
   defaultOpen?: boolean
   closeOnEscape?: boolean
@@ -43,7 +44,6 @@ const props = withDefaults(defineProps<{
   shortcutTarget?: HTMLElement | null
 } | {
   inline: true
-  title?: never
   open?: never
   defaultOpen?: never
   closeOnEscape?: never
@@ -67,7 +67,7 @@ const slots = defineSlots<{
   trigger?(scope: { open: boolean }): unknown
   item?(scope: { item: Item; highlighted: boolean }): unknown
   option?(scope: { item: Item; bindings: HTMLAttributes; invoke(): void }): unknown
-  /** `item` is the highlighted one, or undefined while there is no result. */
+  /** A bar below the results. `item` is the highlighted one, or undefined while there is no result. */
   footer?(scope: { item: Item | undefined; invoke(): void; close?: (() => void) | undefined }): unknown
 }>()
 
@@ -86,7 +86,7 @@ const activeOption = ref<string>()
 const palette = useTemplateRef<HTMLElement>('palette')
 const search = useTemplateRef<Pick<TextFieldExpose, 'element' | 'focus'>>('search')
 const viewport = useTemplateRef<HTMLDivElement>('viewport')
-const gutter = useScrollGutter(() => dialog.value ? viewport.value : null)
+const gutter = useScrollGutter(() => viewport.value)
 const inputElement = computed(() => {
   if (typeof HTMLInputElement === 'undefined') return
   const element = search.value?.element
@@ -189,17 +189,18 @@ function retrySearch(retry?: () => unknown) {
 </script>
 
 <template>
-  <CommandPaletteFrame ref="frame" :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined"
+  <CommandPaletteFrame ref="frame" :dialog :open :label="searchLabel" :input-element="dialog ? inputElement : undefined"
     :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit === true"
     @update:open="setOpen" @open-change-request="emit('openChangeRequest', $event)" @after-close="emit('afterClose')">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
-    <div ref="palette" v-bind="{ ...$attrs, ...outerAttrs($attrs), ...controlRecipe({ size }).root }" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }">
-      <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
-        :icon="SearchIcon" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
+    <div ref="palette" v-bind="{ ...$attrs, ...outerAttrs($attrs), ...controlRecipe({ size }).root }" class="opus-command-palette"
+      :class="dialog ? 'opus-command-palette--dialog' : 'opus-command-palette--inline'" :style="gutter">
+      <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder ?? searchLabel"
+        :icon="SearchIcon" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="highlighted?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
-      <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar" :style="gutter">
+      <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar">
         <div class="opus-command-palette__viewport-content" :data-empty="!options.length || undefined">
           <div :id="list" role="listbox" :aria-label="searchLabel" :aria-busy="pending" class="opus-command-palette__results">
             <div v-for="group in results" :key="group.id" v-show="group.items.length" class="opus-command-palette__group"
@@ -230,64 +231,86 @@ function retrySearch(retry?: () => unknown) {
           </div>
         </div>
       </div>
-      <slot name="footer" :item="highlighted?.item" :invoke="invokeHighlighted" :close="dialog ? close : undefined">
-        <div v-if="dialog" class="opus-command-palette__footer">
-          <span class="opus-command-palette__hint" aria-hidden="true"><UIKbd shortcut="ArrowUp" /><UIKbd shortcut="ArrowDown" /> {{ messages.navigate }}</span>
-          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!highlighted" @click="invokeHighlighted">
-            {{ messages.open }} <UIKbd shortcut="Enter" aria-hidden="true" />
+      <div v-if="$slots['footer']" class="opus-command-palette__footer">
+        <slot name="footer" :item="highlighted?.item" :invoke="invokeHighlighted" :close="dialog ? close : undefined" />
+      </div>
+      <div v-else-if="dialog" class="opus-command-palette__footer opus-command-palette__footer--keys">
+        <span class="opus-command-palette__hint" aria-hidden="true"><UIKbd shortcut="ArrowUp" /><UIKbd shortcut="ArrowDown" /> {{ messages.navigate }}</span>
+        <UIButton class="opus-command-palette__open" size="xs" variant="ghost" :disabled="!highlighted" @click="invokeHighlighted">
+          {{ messages.open }} <UIKbd shortcut="Enter" aria-hidden="true" />
+        </UIButton>
+        <DialogClose as-child>
+          <UIButton class="opus-command-palette__close" size="xs" variant="ghost">
+            {{ messages.close }} <UIKbd v-if="closeOnEscape" class="opus-command-palette__key" shortcut="Escape" aria-hidden="true" />
           </UIButton>
-          <DialogClose as-child>
-            <UIButton class="opus-command-palette__action" size="sm" variant="ghost">
-              {{ messages.close }} <UIKbd v-if="closeOnEscape" shortcut="Escape" aria-hidden="true" />
-            </UIButton>
-          </DialogClose>
-        </div>
-      </slot>
+        </DialogClose>
+      </div>
     </div>
   </CommandPaletteFrame>
 </template>
 
 <style scoped>
 .opus-command-palette {
-  --opus-command-palette-label-height: var(--opus-control-height-sm);
+  --opus-command-palette-label-height: calc(var(--opus-control-height-xs) + var(--opus-space-xs));
+  /* From a row to the edge of the palette. The scrollbar stands in this space, and both sides keep the same one. */
+  --opus-command-palette-inset: max(var(--opus-space-sm), var(--opus-scroll-gutter));
+  --opus-command-palette-row-padding: var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  /* The icon of the search field, the labels of the groups, the rows and the hint start at one line. */
+  --opus-command-palette-text-inset: calc(var(--opus-command-palette-inset) + var(--opus-command-palette-row-padding));
 
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--opus-command-palette-gap, var(--opus-space-md));
-  inline-size: min(100%, var(--opus-command-palette-width, 44rem));
-  min-inline-size: 0;
+  --opus-preferred-width: var(--opus-command-palette-width, 40rem);
+
+  grid-template-rows: auto minmax(0, auto) auto;
+  box-sizing: border-box;
   padding: 0;
 }
 
-.opus-command-palette--dialog {
-  --opus-command-palette-ground: var(--opus-color-raised);
+.opus-command-palette--dialog { min-block-size: 0; }
 
-  grid-template-rows: auto minmax(0, auto);
-  gap: var(--opus-command-palette-gap, var(--opus-command-palette-dialog-gap, var(--opus-space-md)));
-  min-block-size: 0;
+.opus-command-palette--inline {
+  --opus-preferred-frame: calc(2 * var(--opus-frame-border-width));
+
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-raised);
+  overflow: clip;
 }
 
+.opus-command-palette--inline:has(input:focus-visible) {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
+}
+
+/* The palette is the frame of its search field. In a dialog nothing else can have the focus of the text, which the caret shows. */
 .opus-command-palette__input {
-  --opus-control-size-padding-inline: var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  --opus-control-size-padding-inline: var(--opus-command-palette-text-inset);
+  --opus-own-frame-border-width: 0px;
 
   box-sizing: border-box;
-  inline-size: 100%;
+  inline-size: auto;
+  margin-block: var(--opus-space-sm);
+  /* The clear button, which has a smaller distance to its field, ends where the rows do. */
+  margin-inline-end: calc(var(--opus-command-palette-inset) - var(--opus-control-size-inset));
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
 }
 
 .opus-command-palette__viewport {
+  box-sizing: border-box;
   min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));
   max-block-size: var(--opus-command-palette-max-height, min(26rem, 52dvh));
+  padding-block-end: var(--opus-space-sm);
+  padding-inline: var(--opus-command-palette-inset) calc(var(--opus-command-palette-inset) - var(--opus-scroll-gutter));
+  border-block-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
   overflow: auto;
   overscroll-behavior: contain;
   /* The highlighted option stops below the group label that stays at the top. */
   scroll-padding-block-start: calc(var(--opus-command-palette-label-height) + var(--opus-space-2xs));
 }
 
-.opus-command-palette--dialog > .opus-command-palette__viewport {
-  min-block-size: 0;
-  /* The scrollbar takes its room from the padding of the dialog, so the rows end where the search field does. */
-  margin-inline-end: calc(-1 * min(var(--opus-scroll-gutter), var(--opus-command-palette-dialog-padding, var(--opus-space-lg))));
-}
+.opus-command-palette--dialog > .opus-command-palette__viewport { min-block-size: 0; }
 
 .opus-command-palette__viewport-content {
   min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));
@@ -305,7 +328,7 @@ function retrySearch(retry?: () => unknown) {
   gap: var(--opus-space-2xs);
 }
 
-.opus-command-palette__results { gap: var(--opus-space-md); }
+.opus-command-palette__results { gap: var(--opus-space-xs); }
 
 .opus-command-palette__label {
   position: sticky;
@@ -313,10 +336,10 @@ function retrySearch(retry?: () => unknown) {
   inset-block-start: 0;
   box-sizing: border-box;
   min-block-size: var(--opus-command-palette-label-height);
-  align-content: center;
-  padding: var(--opus-space-xs) var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  align-content: end;
+  padding: 0 var(--opus-command-palette-row-padding) var(--opus-space-2xs);
   color: var(--opus-color-text-muted);
-  background: var(--opus-command-palette-ground, var(--opus-color-surface));
+  background: var(--opus-color-raised);
   font-size: var(--opus-font-size-caption);
   font-weight: var(--opus-font-weight-medium);
 }
@@ -329,9 +352,8 @@ function retrySearch(retry?: () => unknown) {
   box-sizing: border-box;
   min-block-size: var(--opus-control-size-height);
   /* One line of text fits the height of the row at every size; more lines keep the padding. */
-  padding: min(var(--opus-space-sm), var(--opus-control-size-padding-block)) var(--opus-command-palette-padding-inline, var(--opus-space-md));
-  border: var(--opus-frame-border-width) solid transparent;
-  border-radius: var(--opus-control-size-radius);
+  padding: min(var(--opus-space-sm), var(--opus-control-size-padding-block)) var(--opus-command-palette-row-padding);
+  border-radius: var(--opus-radius-sm);
   color: var(--opus-color-text);
   font-size: var(--opus-control-size-font);
   cursor: pointer;
@@ -348,14 +370,19 @@ function retrySearch(retry?: () => unknown) {
   color: var(--opus-color-text-muted);
 }
 
+/* The description stands beside the label and moves below it where both do not fit. */
 .opus-command-palette__item-text {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
 .opus-command-palette__detail {
-  max-inline-size: min(13ch, 40%);
+  flex: none;
+  max-inline-size: 40%;
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-caption);
   text-align: end;
@@ -376,7 +403,7 @@ function retrySearch(retry?: () => unknown) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--opus-space-xs);
-  padding: var(--opus-space-sm);
+  padding: var(--opus-space-sm) var(--opus-command-palette-row-padding);
 }
 
 .opus-command-palette__status--error {
@@ -387,52 +414,57 @@ function retrySearch(retry?: () => unknown) {
 }
 
 .opus-command-palette__footer {
+  box-sizing: border-box;
+  padding: var(--opus-space-sm) var(--opus-command-palette-text-inset);
+  border-block-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
+}
+
+.opus-command-palette__footer--keys {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  justify-self: end;
   gap: var(--opus-space-2xs);
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  padding: var(--opus-space-2xs) var(--opus-space-xs);
-  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-full);
-  background: var(--opus-color-surface-floating);
-  backdrop-filter: var(--opus-floating-surface-filter);
-  box-shadow: var(--opus-shadow-elevated);
-}
-
-.opus-command-palette__action {
-  --opus-control-size-font: var(--opus-font-size-caption);
-  --opus-control-size-height: calc(var(--opus-control-height-sm) - 3 * var(--opus-space-2xs));
-  --opus-control-size-radius: var(--opus-radius-full);
-  --opus-control-size-padding-block: 0;
-  --opus-control-size-padding-inline: var(--opus-space-sm);
-
-  font-weight: var(--opus-font-weight-medium);
+  /* A button without a frame reaches past the line of the text, so that its own text ends there. */
+  padding-inline-end: calc(var(--opus-command-palette-text-inset) - var(--opus-space-sm));
 }
 
 .opus-command-palette__hint {
   display: inline-flex;
   align-items: center;
   gap: var(--opus-space-xs);
-  padding-inline: var(--opus-space-sm);
+  margin-inline-end: auto;
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-caption);
 }
 
+/* A finger opens a row by touching it and has no keys, so only the way out is left of the footer. */
+@media (width <= 36rem), (pointer: coarse) {
+  .opus-command-palette__footer--keys :is(.opus-command-palette__hint, .opus-command-palette__open, .opus-command-palette__key) { display: none; }
+}
+
+/* The dialog fills the screen, and its way out stands at the end of the search row. */
 @media (width <= 36rem), (height <= 36rem) and (pointer: coarse) {
   .opus-command-palette--dialog {
     flex: 1 1 auto;
-    grid-template-rows: auto minmax(0, 1fr);
-    inline-size: min(100%, var(--opus-command-palette-width, 100%));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    inline-size: 100%;
   }
 
-  .opus-command-palette--dialog > .opus-command-palette__viewport {
-    max-block-size: var(--opus-command-palette-max-height, none);
-  }
+  .opus-command-palette--dialog > .opus-command-palette__viewport { max-block-size: var(--opus-command-palette-max-height, none); }
+  .opus-command-palette--dialog > .opus-command-palette__footer--keys { display: contents; }
+  .opus-command-palette--dialog:has(> .opus-command-palette__footer--keys) > .opus-command-palette__input { grid-area: 1 / 1; }
 
-  .opus-command-palette__hint { display: none; }
+  .opus-command-palette__footer--keys > .opus-command-palette__close {
+    --opus-control-size-font: var(--opus-font-size-body);
+    --opus-control-size-height: var(--opus-control-height-md);
+    --opus-control-size-padding-inline: var(--opus-space-md);
+    --opus-control-size-radius: var(--opus-radius-md);
+
+    grid-area: 1 / 2;
+    align-self: center;
+    margin-inline-end: var(--opus-command-palette-inset);
+  }
 }
 </style>

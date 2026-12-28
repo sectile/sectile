@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "0b64b5d2339a285428dc20e8989bb4f8284783409920119cdc7ad53b4a70d438",
+  "fingerprint": "2cda4987b7bc31b8842952b36d852da3fa6f3232930025f02831ea7da4a0dcfb",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
-      "sha256": "618d831b2a9879a154b4c38c2813fd98e98484fc9d884b4809160f76bdc83573"
+      "sha256": "97f0b92aa7a72dadc9b3a5c091360d96f6665671c6f0c3473f47a5c948eef277"
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
