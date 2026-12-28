@@ -31,7 +31,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The highlight that an owner holds and the selection mode of a toggle group bring them to 393,170 bytes
   // (docs/engineering/package-boundary.md).
   core: { declarations: 396_000, sourceMaps: 570_000 },
-  chart: { declarations: 120_000, sourceMaps: 350_000 },
+  // What a frame on the way says of the ends of its lines, the range of its cells and the ticks that leave brings the
+  // declarations from 119,694 to 121,060 bytes (docs/engineering/package-boundary.md).
+  chart: { declarations: 122_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
   // The interchange subpath, the cell range and the rows access bring the declarations to 149,410 bytes (docs/decisions/tabular-async-first-budgets.md).

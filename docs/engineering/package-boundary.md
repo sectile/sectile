@@ -19,6 +19,15 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 charts that look the same on the way and at rest
+
+A frame on the way now says what a host needs to draw it like the chart at rest: where the
+axes have the points of a line that ends before them, the values between which cells have
+their colors, and which ticks leave. Declarations of Chart grow from 119,694 to 121,060
+bytes and its JavaScript from 432,252 to 432,936. The ceiling of declarations had 306 bytes
+left, less than these public members and `getChartFrameValueRange` take with their
+documentation, and moves from 120,000 to 122,000 bytes. No bundle leaves its budget.
+
 ## December 2026 one rule for what differs between components
 
 Controls of the same kind told a refusal, drew a frame, took their width and named their
