@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { FileUploadAdapter } from '@sectile/opus'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import FileUploadQueueDemo from './sources/file-upload-queue.vue'
 
@@ -12,10 +11,8 @@ const items = filenames.map(name => ({
 // The mock upload fails the first transfer once, so the queue shows a failed row to retry.
 const harness = createInternalPreviewHarness((file: File) => file.name, { settings: { delayMs: 1200 } })
 harness.failNext()
-
-const adapter: FileUploadAdapter<File, string> = ({ file, signal }) => ({ result: harness.read(file, { signal }) })
 </script>
 
 <template>
-  <FileUploadQueueDemo :items :adapter />
+  <FileUploadQueueDemo :items :send="harness.read" />
 </template>

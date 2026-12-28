@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { Button, type ControlSize } from '@sectile/opus'
-
-const size: ControlSize = 'md'
+import { Button } from '@sectile/opus'
 </script>
 
 <template>
-  <Button :size>
+  <Button variant="outline">
     저장
   </Button>
 </template>

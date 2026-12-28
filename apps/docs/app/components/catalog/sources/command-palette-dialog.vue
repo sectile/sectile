@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { CommandPaletteGroup, CommandPaletteItem } from '@sectile/opus'
 import { Search } from '@lucide/vue'
 import { useTemplateRef } from 'vue'
 
 const selected = defineModel<string>('selected', { default: '선택한 명령 없음' })
 const launcher = useTemplateRef<HTMLDivElement>('launcher')
 
-const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
+const groups = [
   {
     id: 'view', label: '보기', items: [
       { id: 'zoom-in', label: '확대' },

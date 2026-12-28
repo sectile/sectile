@@ -1,7 +1,5 @@
 <script lang="ts">
-import type { Chart } from '@sectile/opus'
-
-export type Selection = NonNullable<InstanceType<typeof Chart>['$props']['modelValue']>
+import type { ChartSelection } from '@sectile/opus'
 
 const samples = [
   [8, 44], [12, 51], [16, 39], [21, 67], [24, 58], [27, 83],
@@ -13,7 +11,7 @@ const axes = ['load', 'latency'] as const
 const loadLimit = 80
 const latencyLimit = 180
 
-export const slowRequests: Selection = {
+export const slowRequests: ChartSelection = {
   type: 'domain-region',
   xAxisID: 'load',
   xStart: 0,
@@ -23,7 +21,7 @@ export const slowRequests: Selection = {
   yEnd: latencyLimit,
 }
 
-export function samplesInSelection(selection: Selection) {
+export function samplesInSelection(selection: ChartSelection) {
   if (selection.type === 'points') return samples.filter(sample => selection.ids.includes(sample.id))
   if (selection.type !== 'domain-region') return []
   const minimumLoad = Math.min(selection.xStart, selection.xEnd)
@@ -36,7 +34,7 @@ export function samplesInSelection(selection: Selection) {
 </script>
 
 <script setup lang="ts">
-const selection = defineModel<Selection>({ default: () => ({ type: 'points', ids: [] }) })
+const selection = defineModel<ChartSelection>({ default: () => ({ type: 'points', ids: [] }) })
 
 const dom = {
   accessibilityLabel: '부하와 응답 시간에서 요청 구간 선택',

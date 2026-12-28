@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { CopiedIcon, CopyIcon } from '@sectile/opus'
-import type { CopyToClipboardStatusChange } from '@sectile/opus'
 
-const status = defineModel<CopyToClipboardStatusChange['current']>('status', { default: 'idle' })
+const status = defineModel<string>('status', { default: 'idle' })
 
 const orderNumber = 'ORD-2026-0148'
 </script>

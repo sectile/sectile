@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import type { FileUploadAdapter } from '@sectile/opus'
 import FileUploadDemo from './sources/file-upload.vue'
 
-const upload: FileUploadAdapter<File> = ({ file, signal }) => ({
-  result: file.stream().pipeTo(new WritableStream(), { signal }),
-})
+const send = (file: File, options: { signal: AbortSignal }) => file.stream().pipeTo(new WritableStream(), options)
 </script>
 
 <template>
-  <FileUploadDemo :adapter="upload" />
+  <FileUploadDemo :send />
 </template>

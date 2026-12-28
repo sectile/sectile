@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { FileListItem } from '@sectile/opus'
+interface ProjectFile { id: string; name: string; size?: number }
 
 const { items = [{ id: 'brief', name: '프로젝트 기획서.pdf', size: 189440 }] } = defineProps<{
-  items?: readonly FileListItem[]
+  items?: readonly ProjectFile[]
 }>()
-const emit = defineEmits<{ select: [item: FileListItem] }>()
+const emit = defineEmits<{ select: [file: ProjectFile] }>()
 </script>
 
 <template>

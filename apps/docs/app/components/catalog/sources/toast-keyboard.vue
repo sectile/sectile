@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from '@sectile/opus'
 import { X } from '@lucide/vue'
 
 const { closeOnEscape = true } = defineProps<{ closeOnEscape?: boolean }>()
 
 let nextID = 0
 
-function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
-  toast({ id: `keyboard-${++nextID}`, title: '새 검토 요청이 도착했습니다' })
+function reviewNotice() {
+  return { id: `keyboard-${++nextID}`, title: '새 검토 요청이 도착했습니다' }
 }
 </script>
 
@@ -15,7 +14,7 @@ function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
   <UIToastProvider :hotkey="['F9']" :close-on-escape="closeOnEscape" :default-duration-ms="null"
     :max-visible="1" close-label="검토 알림 닫기" v-slot="{ toasts, toast }"
   >
-    <UIButton @click="showReviewNotice(toast)">검토 알림 표시</UIButton>
+    <UIButton @click="toast(reviewNotice())">검토 알림 표시</UIButton>
     <UIToastViewport label="검토 알림">
       <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
         <UIToastTitle />

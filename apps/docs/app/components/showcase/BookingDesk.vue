@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, useOverlay, type DateValue, type TextFieldExpose } from '@sectile/opus'
+import { defineComponentHandlers, defineFormHandlers, useOverlay, type DateValue } from '@sectile/opus'
 import { Plus } from '@lucide/vue'
-import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 const initialDay = { year: 2026, month: 11, day: 26 }
 const rooms = [
@@ -32,7 +32,6 @@ const room = ref<string | null>(rooms[0]!.value)
 const time = ref<string | null>(null)
 const error = ref('')
 const formId = useId()
-const titleInput = useTemplateRef<TextFieldExpose>('titleInput')
 
 const dateKey = computed(() => {
   if (!day.value) return ''
@@ -86,12 +85,12 @@ const { bindings: form } = defineFormHandlers({
   <main class="booking-desk" aria-label="촬영실 예약">
     <header class="booking-header">
       <h1>촬영실 예약</h1>
-      <UIDialog :controller="dialog" v-bind="dialogHandlers" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.element">
+      <UIDialog :controller="dialog" v-bind="dialogHandlers" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다.">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
           <UIForm v-bind="form" :id="formId">
             <UIFormField name="title" label="촬영명">
-              <UITextField ref="titleInput" v-model="title" maxlength="45" />
+              <UITextField v-model="title" maxlength="45" autofocus />
             </UIFormField>
             <UIFormField name="room" label="촬영실">
               <UISelect v-model="room" :options="rooms" />

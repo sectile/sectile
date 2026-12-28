@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from '@sectile/opus'
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
 
 const notices = {
@@ -10,9 +9,9 @@ const notices = {
 }
 let nextID = 0
 
-function showNotice(toast: ToastProviderSlotProps['toast'], kind: keyof typeof notices) {
+function noticeOf(kind: keyof typeof notices) {
   const { title, description } = notices[kind]
-  toast({ id: `kind-${++nextID}`, kind, title, description })
+  return { id: `kind-${++nextID}`, kind, title, description }
 }
 </script>
 
@@ -20,7 +19,7 @@ function showNotice(toast: ToastProviderSlotProps['toast'], kind: keyof typeof n
   <UIToastProvider :hotkey="false" :max-visible="2" :default-duration-ms="6500" close-label="알림 닫기" v-slot="{ toasts, toast }">
     <div class="toast-kinds" role="group" aria-label="알림 유형">
       <UIButton :icon="notice.icon" v-for="(notice, kind) in notices" :key="kind" size="sm" variant="outline"
-        @click="showNotice(toast, kind)"
+        @click="toast(noticeOf(kind))"
       >
         {{ notice.label }}
       </UIButton>

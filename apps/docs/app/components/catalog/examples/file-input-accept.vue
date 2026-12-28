@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { FileInput } from '@sectile/opus'
-import { shallowRef } from 'vue'
+import { useTemplateRef } from 'vue'
+import { selectInternalSampleFiles } from '~/utils/internal-sample-files'
 import Example from '../sources/file-input-accept.vue'
 
-const attachment = shallowRef<InstanceType<typeof FileInput> | null>(null)
+const example = useTemplateRef('example')
 
 const csv = new File(['번호,현황\n1,완료'], '진행 현황.csv', { type: 'text/csv' })
 
@@ -13,9 +13,9 @@ const text = new File(['진행 현황'], '진행 현황.txt', { type: 'text/plai
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([csv])">CSV 선택</UIButton>
-      <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([text])">TXT 선택</UIButton>
+      <UIButton size="sm" variant="outline" @click="selectInternalSampleFiles(example, [csv])">CSV 선택</UIButton>
+      <UIButton size="sm" variant="outline" @click="selectInternalSampleFiles(example, [text])">TXT 선택</UIButton>
     </template>
-    <Example v-model:attachment="attachment" />
+    <Example ref="example" />
   </InternalExample>
 </template>

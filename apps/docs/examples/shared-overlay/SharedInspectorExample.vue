@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineComponentHandlers } from '@sectile/opus'
-import type { OverlayMotionSurface } from '@sectile/opus'
 import { Frame, Type, X } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef } from 'vue'
 
@@ -27,7 +26,7 @@ const open = ref(false)
 // The last target stays while the panel closes.
 const active = shallowRef<(typeof targets)[number]>()
 const opener = shallowRef<HTMLElement>()
-const panel = useTemplateRef<InstanceType<typeof OverlayMotionSurface>>('panel')
+const panel = useTemplateRef('panel')
 const panelID = useId()
 const titleID = useId()
 

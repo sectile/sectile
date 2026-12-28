@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import type { FormCompositionDiagnostic } from '@sectile/opus'
 import { ref, shallowRef } from 'vue'
 import Example from './FormDiagnosticsExampleDemo.vue'
 import source from './FormDiagnosticsExampleDemo.vue?example-code&raw'
 
 const connected = ref(true)
-const diagnostics = shallowRef<readonly FormCompositionDiagnostic[]>([])
+const diagnostics = shallowRef<readonly { fieldID: string; code: string; message: string }[]>([])
 </script>
 
 <template>

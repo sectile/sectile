@@ -10,7 +10,6 @@ export const positions = [
 </script>
 
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from '@sectile/opus'
 import { computed } from 'vue'
 
 const { selected = 'bottom-end' } = defineProps<{ selected?: string | null }>()
@@ -19,15 +18,15 @@ const position = computed(() => positions.find(option => option.value === select
 
 let sequence = 0
 
-function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
+function reviewNotice() {
   const number = ++sequence
-  toast({ id: `position-${number}`, title: `보고서 검토 요청 ${number}` })
+  return { id: `position-${number}`, title: `보고서 검토 요청 ${number}` }
 }
 </script>
 
 <template>
   <UIToastProvider :hotkey="false" :max-visible="1" close-label="알림 닫기" v-slot="{ toasts, toast }">
-    <UIButton @click="showReviewNotice(toast)">검토 알림 표시</UIButton>
+    <UIButton @click="toast(reviewNotice())">검토 알림 표시</UIButton>
     <UIToastPortal>
       <UIToastViewport :position="position" label="위치 비교 알림">
         <UIToast v-for="item in toasts" :key="item.id" :value="item.id">

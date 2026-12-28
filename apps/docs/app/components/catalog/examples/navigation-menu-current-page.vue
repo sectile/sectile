@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { NavigationMenuEntry } from '@sectile/opus'
-
-const items: readonly NavigationMenuEntry[] = [
+const items = [
   { id: 'home', label: '컴포넌트 목록', to: '/components' },
   {
     id: 'navigation',

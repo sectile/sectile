@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { AsyncActionState } from '@sectile/opus'
 import { ref } from 'vue'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import AsyncActionDemo from './sources/async-action.vue'
 
-const status = ref<AsyncActionState<string>['status']>('idle')
+const status = ref('idle')
 
 const rows = [['기록', '상태'], ['배포 확인', '완료'], ['안내 문서 검토', '대기']]
 

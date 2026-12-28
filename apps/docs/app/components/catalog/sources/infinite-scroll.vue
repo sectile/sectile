@@ -3,7 +3,7 @@ export type Activity = { id: number; label: string }
 </script>
 
 <script setup lang="ts">
-import type { DataSource, InfiniteScrollRequest } from '@sectile/opus'
+import { defineDataSource } from '@sectile/opus'
 import { shallowRef, useTemplateRef } from 'vue'
 
 const { initialRecords, total, readPage } = defineProps<{
@@ -16,7 +16,7 @@ const records = shallowRef(initialRecords)
 const loaded = defineModel<number>('loaded')
 const failed = defineModel<boolean>('failed', { default: false })
 
-const source: DataSource<InfiniteScrollRequest, void> = {
+const source = defineDataSource({
   async read(_, { signal }) {
     failed.value = false
     try {
@@ -29,7 +29,7 @@ const source: DataSource<InfiniteScrollRequest, void> = {
       throw error
     }
   },
-}
+})
 </script>
 
 <template>

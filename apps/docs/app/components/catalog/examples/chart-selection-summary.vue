@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useChartSelector, type Chart } from '@sectile/opus'
+import { useChartSelector, type ChartSelection } from '@sectile/opus'
 import { computed, defineComponent, h, ref } from 'vue'
 
 const teams = [
@@ -16,8 +16,7 @@ const dom = {
     return teams.find(team => team.id === id)?.name ?? String(id)
   },
 }
-type Selection = NonNullable<InstanceType<typeof Chart>['$props']['modelValue']>
-const selection = ref<Selection>({ type: 'points', ids: [] })
+const selection = ref<ChartSelection>({ type: 'points', ids: [] })
 const selectedTeams = computed({
   get: () => selection.value.type === 'points'
     ? selection.value.ids.filter(id => typeof id === 'string')

@@ -1,11 +1,4 @@
 <script lang="ts">
-import type { Chart } from '@sectile/opus'
-
-type ChartInstance = InstanceType<typeof Chart>
-type Projection = NonNullable<Parameters<NonNullable<ChartInstance['$slots']['default']>>[0]['projection']>
-type Viewport = Projection['viewport']
-type Plot = NonNullable<Projection['layout']>['plot']
-
 export const views = [
   { label: '기본 Canvas 해상도', scale: 1 },
   { label: '낮은 해상도', scale: 0.25 },
@@ -14,6 +7,10 @@ export const views = [
 
 <script setup lang="ts">
 import { nextTick } from 'vue'
+
+interface Size { width: number; height: number }
+interface Box extends Size { x: number; y: number }
+interface CanvasOwner { getCanvas(): HTMLCanvasElement | null }
 
 const bitmapSizes = defineModel<Partial<Record<number, string>>>('bitmapSizes', { default: () => ({}) })
 
@@ -37,7 +34,7 @@ const amplitudeDomain = { kind: 'numeric', minimum: -1.5, maximum: 1.5 } as cons
 
 const copied = new WeakMap<HTMLCanvasElement, string>()
 
-const charts = new Map<number, ChartInstance>()
+const charts = new Map<number, CanvasOwner>()
 
 const details = new Map<number, HTMLCanvasElement>()
 
@@ -46,14 +43,14 @@ function remember<T>(elements: Map<number, T>, scale: number, value: T | null) {
   else elements.delete(scale)
 }
 
-function bitmapSize(viewport: Viewport) {
-  const ratio = viewport.devicePixelRatio ?? 1
+function reportBitmapSize(scale: number, viewport: Size, ratio = 1) {
   const width = Math.round(viewport.width * ratio)
   const height = Math.round(viewport.height * ratio)
-  return `${number.format(width)} × ${number.format(height)} px (${number.format(width * height)} 픽셀)`
+  const size = `${number.format(width)} × ${number.format(height)} px (${number.format(width * height)} 픽셀)`
+  if (bitmapSizes.value[scale] !== size) bitmapSizes.value = { ...bitmapSizes.value, [scale]: size }
 }
 
-function detailBounds(plot: Plot) {
+function detailBounds(plot: Box) {
   const width = Math.min(64, plot.width)
   const height = Math.min(32, plot.height)
   return {
@@ -64,22 +61,19 @@ function detailBounds(plot: Plot) {
   }
 }
 
-function detailStyle(plot: Plot) {
+function detailStyle(plot: Box) {
   const { x, y, width, height } = detailBounds(plot)
   return { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` }
 }
 
-function copyDetail(scale: number, { layout, viewport }: Projection) {
-  const size = bitmapSize(viewport)
-  if (bitmapSizes.value[scale] !== size) bitmapSizes.value = { ...bitmapSizes.value, [scale]: size }
-  if (!layout) return
+function copyDetail(scale: number, viewport: Size, plot: Box) {
   void nextTick(() => {
     const source = charts.get(scale)?.getCanvas()
     const detail = details.get(scale)
     const context = detail?.getContext('2d')
     if (!source || !detail || !context) return
 
-    const bounds = detailBounds(layout.plot)
+    const bounds = detailBounds(plot)
     const scaleX = source.width / viewport.width
     const scaleY = source.height / viewport.height
     const x = Math.round(bounds.x * scaleX)
@@ -101,13 +95,16 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
   <div class="canvas-comparison">
     <div v-for="view in views" :key="view.scale">
       <UIChart
-        :ref="element => remember(charts, view.scale, element as ChartInstance | null)"
+        :ref="element => remember(charts, view.scale, element as CanvasOwner | null)"
         v-slot="{ projection }"
         :dom="{
           accessibilityLabel: `진동 센서 파형 (${view.label})`,
           accessibilityLimit: 48,
           renderPolicy: { type: 'fixed', renderScale: view.scale, maximumRepresentatives: 2_400 },
-          onProjectionChange: next => copyDetail(view.scale, next),
+          onProjectionChange: ({ viewport, layout }) => {
+            reportBitmapSize(view.scale, viewport, viewport.devicePixelRatio);
+            if (layout) copyDetail(view.scale, viewport, layout.plot);
+          },
           getAccessibleDatumLabel: id => {
             const sample = samples[Number(id)];
             return sample ? `${sample.time} ms에서 ${voltage.format(sample.amplitude)} V` : String(id);

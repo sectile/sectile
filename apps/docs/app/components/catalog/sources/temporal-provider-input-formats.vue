@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { defineFormHandlers, type DateTimeValue, type TemporalInputFormats } from '@sectile/opus'
+import { defineFormHandlers, type DateTimeValue } from '@sectile/opus'
 import { ref } from 'vue'
 
-const inputFormats: TemporalInputFormats = {
+const inputFormats = {
   date: { order: ['day', 'month', 'year'], separator: '/' },
   time: { hourCycle: 'h12', separator: '.', dayPeriods: ['오전', '오후'] },
   dateTime: { order: ['time', 'date'], separator: ', ' },
-}
+} as const
 
 const { custom = true } = defineProps<{ custom?: boolean }>()
 

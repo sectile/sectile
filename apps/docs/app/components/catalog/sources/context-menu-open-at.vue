@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ContextMenu } from '@sectile/opus'
+import { defineComponentHandlers } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
 
 const items = [{ id: 'complete', parentID: null }]
 const completed = ref(false)
-const task = useTemplateRef<HTMLElement>('task')
-const menu = useTemplateRef<InstanceType<typeof ContextMenu>>('menu')
+const task = useTemplateRef('task')
+const menu = useTemplateRef('menu')
 
 const menuHandlers = defineComponentHandlers('ContextMenu', {
   'invoke'(value) {

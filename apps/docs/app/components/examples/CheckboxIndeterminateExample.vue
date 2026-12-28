@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { CheckboxValue } from '@sectile/opus'
 import { ref } from 'vue'
 import Example from './CheckboxIndeterminateExampleDemo.vue'
 import source from './CheckboxIndeterminateExampleDemo.vue?example-code&raw'
 
-const checked = ref<CheckboxValue>('indeterminate')
+const checked = ref<boolean | 'indeterminate'>('indeterminate')
 </script>
 
 <template>

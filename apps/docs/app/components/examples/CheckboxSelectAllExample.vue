@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { type CheckboxValue } from '@sectile/opus'
 import { computed, ref } from 'vue'
 
-const build = ref<CheckboxValue>(false)
-const typecheck = ref<CheckboxValue>(false)
+const build = ref(false)
+const typecheck = ref(false)
 
-const all = computed<CheckboxValue>({
+const all = computed({
   get: () => build.value === typecheck.value ? build.value : 'indeterminate',
-  set: (checked) => {
-    build.value = checked === true
-    typecheck.value = checked === true
+  set: (checked: boolean) => {
+    build.value = checked
+    typecheck.value = checked
   },
 })
 </script>

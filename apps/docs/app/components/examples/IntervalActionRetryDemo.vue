@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { IntervalActionTrigger } from '@sectile/opus'
 
 const { connectServer } = defineProps<{ connectServer: () => Promise<unknown> }>()
 
-const recoveredBy = defineModel<IntervalActionTrigger>()
+const recoveredBy = defineModel<string>()
 const error = defineModel<string>('error', { default: '' })
 const paused = computed(() => !error.value || Boolean(recoveredBy.value))
 
-async function connect(trigger: IntervalActionTrigger) {
+async function connect(trigger: string) {
   await connectServer()
   error.value = ''
   recoveredBy.value = trigger

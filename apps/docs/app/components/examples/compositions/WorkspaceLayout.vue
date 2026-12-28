@@ -1,5 +1,4 @@
-<script setup lang="ts" generic="Item extends DescriptionItem">
-import { type DescriptionItem } from '@sectile/opus'
+<script setup lang="ts" generic="Item extends { id: string; label: string }">
 import type { VNodeChild } from 'vue'
 
 defineProps<{

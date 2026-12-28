@@ -13,6 +13,6 @@ const visit = ref(0)
     <template #header>
       <UIButton size="sm" variant="outline" @click="visit += 1">처음부터 다시 보기</UIButton>
     </template>
-    <Example :key="visit" :classes="harness" />
+    <Example :key="visit" :read-classes="harness.read" />
   </InternalExample>
 </template>

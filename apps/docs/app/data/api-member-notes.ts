@@ -111,7 +111,7 @@ const sharedNotes: Readonly<Record<string, string>> = {
 
 const overlayNotes: Readonly<Record<string, string>> = {
   modal: '팝업이 열려 있는 동안 바깥 영역의 조작을 제한하는 모달 모드를 켭니다.',
-  'initial-focus': '팝업이 열릴 때 먼저 포커스를 받을 요소를 지정합니다.',
+  'initial-focus': '팝업이 열릴 때 먼저 포커스를 받을 요소를 지정합니다. 팝업 안의 요소라면 이 속성 대신 그 요소에 `autofocus`를 붙입니다.',
   'auto-focus': '팝업이 열릴 때 내부로 포커스를 자동으로 옮길지 지정합니다.',
   'restore-focus': '팝업이 닫힐 때 이전 포커스로 돌아갈지 지정합니다.',
   'restore-focus-target': '팝업이 닫힐 때 포커스를 돌려줄 요소를 지정합니다.',

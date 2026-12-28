@@ -39,7 +39,7 @@ const selected = computed(() => activeDocument.value?.objects.find(object => obj
 const showGrid = ref(true)
 const showProperties = ref(true)
 const zoom = computed(() => activeDocument.value?.view?.zoom ?? 100)
-const preview = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>('preview')
+const preview = useTemplateRef('preview')
 const layoutId = useId()
 const dimensions = [
   { id: 'width', label: '가로' }, { id: 'height', label: '세로' },

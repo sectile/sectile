@@ -8,6 +8,6 @@ const harness = createInternalPreviewHarness((day: string) => internalStudioOpen
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
-    <Example :classes="harness" />
+    <Example :read-classes="harness.read" />
   </InternalExample>
 </template>

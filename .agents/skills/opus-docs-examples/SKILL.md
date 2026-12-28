@@ -287,12 +287,26 @@ only the range, count, or loading state the footer shows.
 
 ## Copyable source contract
 
-- The copyable Vue file has a `<script setup lang="ts">` with the imports and
-  data it needs, a `<template>`, and `<style scoped>` when needed. It uses only
+- The copyable Vue file has a `<template>`, a `<script setup lang="ts">` when it
+  needs imports or data, and `<style scoped>` when needed. It uses only
   `@sectile/opus`: public props, slots, events, and style tokens. Never import
   the headless Sectile packages or Opus source files.
 - Use components under their auto-registered names, such as `<UIFileList>` and
-  `<UIButton>`, and import types with `import type`.
+  `<UIButton>`.
+- Write data the way an application writes it, without a type of the library.
+  Plain items, options, groups and columns are plain literals; `as const` keeps a
+  fixed word. Data with a function in it takes its types from a public function:
+  `defineCommandPaletteGroup`, `defineDataSource`, `defineFileUploadAdapter`,
+  `defineComponentHandlers`, `defineFormHandlers`, `createTableData`,
+  `createChartData`. Where none fits, add one to the package that owns the type,
+  in the shape of these: it returns its argument and only infers. Never derive a
+  type from a component or a composable, such as `InstanceType<typeof …>` or
+  `Parameters<typeof useDataTable>`. A type may be imported for a value that a
+  `ref` or a model holds and that starts empty, such as `DateValue`;
+  `pnpm test:examples` holds the list.
+- Keep the template reference of a component untyped:
+  `useTemplateRef('dialog')`. A field that takes the focus of its dialog is
+  marked with `autofocus`.
 - Name the local constant that holds the components made by a factory after the
   component itself: `const DataTable = createDataTableComponents(table)`,
   `const DataGrid = createDataGridComponents(grid)` and
@@ -314,7 +328,9 @@ only the range, count, or loading state the footer shows.
   Link a detailed example to its main API entries with the guide's `example` and
   `parts`.
 - Preview-only controls, such as replaying a simulation, live in the frame
-  header. The copyable file keeps the defaults it needs to run and the styles the
+  header. A control that selects sample files hands them to the running example
+  with `selectInternalSampleFiles`, so the copyable file has no code for it. The
+  copyable file keeps the defaults it needs to run and the styles the
   screen uses. Copied code runs with the initial values written in the file.
 - Basic examples use a single root with props and `v-model` where possible. An
   example where several components really cooperate shows that composition. Keep

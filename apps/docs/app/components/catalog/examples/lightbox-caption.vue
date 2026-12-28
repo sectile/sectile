@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CopiedIcon, CopyIcon, type LightboxItem } from '@sectile/opus'
+import { CopiedIcon, CopyIcon } from '@sectile/opus'
+
 const flowering = {
   'id': 'flowering',
   'kind': 'video',
@@ -26,10 +27,6 @@ const pinkFlower = {
   'src': '/lightbox/pink-flower.jpg',
   'alt': '넓고 연분홍빛을 띠는 꽃잎 여러 장이 겹쳐 있는 모습'
 } as const
-
-function captionText({ label, description }: LightboxItem) {
-  return description ? `${label}\n${description}` : label
-}
 </script>
 
 <template>
@@ -46,7 +43,7 @@ function captionText({ label, description }: LightboxItem) {
           <strong>{{ item.label }}</strong>
           <p v-if="item.description">{{ item.description }}</p>
         </div>
-        <UICopyToClipboard :value="captionText(item)" v-slot="{ action, copied, status }">
+        <UICopyToClipboard :value="`${item.label}\n${item.description ?? ''}`.trim()" v-slot="{ action, copied, status }">
           <div class="media-caption__actions">
             <UIButton :action="action" :icon="copied ? CopiedIcon : CopyIcon" variant="outline" size="sm">
               {{ copied ? '복사 완료' : '캡션 복사' }}

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { type CheckboxValue } from '@sectile/opus'
 import { computed, ref } from 'vue'
 
 const selected = ref<string[]>([])
@@ -12,15 +11,15 @@ const requests = [
   ready: index % 3 !== 1,
   checked: computed({
     get: () => selected.value.includes(title),
-    set(checked: CheckboxValue) {
-      selected.value = checked === true
+    set(checked: boolean) {
+      selected.value = checked
         ? [...selected.value, title]
         : selected.value.filter(item => item !== title)
     },
   }),
 }))
-const readyOnly = ref<CheckboxValue>(false)
-const visible = computed(() => readyOnly.value === true ? requests.filter(request => request.ready) : requests)
+const readyOnly = ref(false)
+const visible = computed(() => readyOnly.value ?requests.filter(request => request.ready) : requests)
 </script>
 
 <template>

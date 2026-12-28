@@ -11,6 +11,6 @@ const harness = createInternalPreviewHarness((day: string) => internalStudioOpen
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example :classes="harness" />
+    <Example :read-classes="harness.read" />
   </InternalExample>
 </template>
