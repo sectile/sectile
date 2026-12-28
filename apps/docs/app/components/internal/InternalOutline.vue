@@ -16,31 +16,27 @@ const { scrollToElement } = useScrollArea(scroller)
 const entries = useTemplateRef<HTMLDivElement>('entries')
 const contentID = useId()
 const expanded = ref(false)
-const rail = shallowRef<{
-  path: string
-  length: number
-  segments: Map<string, { start: number; end: number }>
-}>()
+/** Where the link of each heading stands in the list. */
+const rows = shallowRef<Map<string, { top: number; bottom: number }>>()
 const { activeID, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
-// The indicator fills the part of the rail whose sections are on screen, from the viewport's top edge to its bottom one.
-const indicatorStyle = computed(() => {
+// The window lies over the current section and the ones of which most is on screen.
+const shownIDs = computed(() => {
   const range = visibleRange.value
-  if (!rail.value || !range) return
-  const { length, segments } = rail.value
-  const count = sections.value.length
-  const railPosition = (row: number) => {
-    const clamped = Math.min(Math.max(row, 0), count)
-    const index = Math.min(Math.floor(clamped), count - 1)
-    const segment = segments.get(sections.value[index]?.id ?? '')
-    return segment ? segment.start + (segment.end - segment.start) * (clamped - index) : undefined
+  if (!range) return []
+  const ids = sections.value.map(({ id }) => id)
+  const active = ids.indexOf(activeID.value ?? '')
+  let first = Math.round(range.start)
+  let end = Math.round(range.end)
+  if (active >= 0) {
+    first = Math.min(first, active)
+    end = Math.max(end, active + 1)
   }
-  const start = railPosition(range.start)
-  const end = railPosition(range.end)
-  if (start === undefined || end === undefined || end <= start) return
-  return {
-    strokeDasharray: `${end - start} ${length}`,
-    strokeDashoffset: -start,
-  }
+  return ids.slice(Math.max(first, 0), Math.max(end, 0))
+})
+const windowStyle = computed(() => {
+  const first = rows.value?.get(shownIDs.value[0] ?? '')
+  const last = rows.value?.get(shownIDs.value.at(-1) ?? '')
+  return first && last && { insetBlockStart: `${first.top}px`, blockSize: `${last.bottom - first.top}px` }
 })
 
 watch(() => route.path, () => { expanded.value = false })
@@ -76,56 +72,23 @@ watch(() => props.content, (content, _previous, onCleanup) => {
   onCleanup(() => observer.disconnect())
 }, { flush: 'post', immediate: true })
 
-function measureRail() {
-  if (!entries.value) {
-    rail.value = undefined
-    return
-  }
-  const rows = Array.from(entries.value.querySelectorAll<HTMLAnchorElement>('a'), link => ({
-    id: link.getAttribute('href')!.slice(1),
-    x: link.offsetLeft + 1,
-    top: link.offsetTop,
-    bottom: link.offsetTop + link.offsetHeight,
-  }))
-  const first = rows[0]
-  if (!first) {
-    rail.value = undefined
-    return
-  }
-
-  let { x, top: y } = first
-  let length = 0
-  const segments = new Map<string, { start: number; end: number }>()
-  const path = [`M ${x} ${y}`]
-  const lineTo = (nextX: number, nextY: number) => {
-    if (nextX === x && nextY === y) return
-    length += Math.hypot(nextX - x, nextY - y)
-    path.push(`L ${nextX} ${nextY}`)
-    x = nextX
-    y = nextY
-  }
-  for (const [index, row] of rows.entries()) {
-    const previous = rows[index - 1]
-    const next = rows[index + 1]
-    const start = length
-    const entry = previous ? Math.min(Math.abs(row.x - previous.x) / 2, (row.bottom - row.top) / 4) : 0
-    const exit = next ? Math.min(Math.abs(row.x - next.x) / 2, (row.bottom - row.top) / 4) : 0
-    lineTo(row.x, row.top + entry)
-    lineTo(row.x, row.bottom - exit)
-    if (next && exit) lineTo((row.x + next.x) / 2, row.bottom)
-    segments.set(row.id, { start, end: length })
-  }
-  rail.value = length > 0 ? { path: path.join(' '), length, segments } : undefined
+function measureRows() {
+  rows.value = entries.value
+    ? new Map(Array.from(entries.value.querySelectorAll('a'), link => [
+        link.getAttribute('href')!.slice(1),
+        { top: link.offsetTop, bottom: link.offsetTop + link.offsetHeight },
+      ]))
+    : undefined
 }
 
 watch(entries, (element, _previous, onCleanup) => {
-  measureRail()
+  measureRows()
   if (!element) return
-  const resize = new ResizeObserver(measureRail)
+  const resize = new ResizeObserver(measureRows)
   resize.observe(element)
   onCleanup(() => resize.disconnect())
 }, { flush: 'post' })
-watch(headings, measureRail, { flush: 'post' })
+watch(headings, measureRows, { flush: 'post' })
 
 watch(activeID, () => {
   const viewport = scroller.value
@@ -154,11 +117,8 @@ watch(activeID, () => {
           <div class="internal-outline__clip">
             <div ref="scroller" class="internal-outline__scroller">
               <div ref="entries" class="internal-outline__entries">
-                <svg v-if="rail" class="internal-outline__rail" aria-hidden="true">
-                  <path :d="rail.path" class="internal-outline__track" />
-                  <path v-if="indicatorStyle" :d="rail.path" class="internal-outline__indicator" :style="indicatorStyle" />
-                </svg>
-                <InternalOutlineLinks :headings="renderedHeadings" :activeID="activeID ?? undefined" @select="onOutlineClick" />
+                <div v-if="windowStyle" class="internal-outline__window" :style="windowStyle" />
+                <InternalOutlineLinks :headings="renderedHeadings" :activeID="activeID ?? undefined" :shownIDs @select="onOutlineClick" />
               </div>
             </div>
           </div>
@@ -182,7 +142,8 @@ watch(activeID, () => {
 }
 
 .internal-outline__title {
-  margin: 0 0 var(--opus-space-sm);
+  /* In line with the text of the links. */
+  margin: 0 0 var(--opus-space-xs) calc(var(--opus-space-xs) + var(--opus-space-sm));
   font-size: var(--opus-font-size-caption);
   font-weight: 700;
 }
@@ -202,23 +163,18 @@ watch(activeID, () => {
   position: relative;
 }
 
-.internal-outline__rail {
+.internal-outline__window {
   position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  fill: none;
+  inset-inline: 0;
+  box-sizing: border-box;
+  /* Forced colors draw the transparent line. */
+  border: 1px solid transparent;
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft) border-box;
   pointer-events: none;
-}
-
-.internal-outline__track {
-  stroke: var(--opus-color-divider);
-}
-
-.internal-outline__indicator {
-  stroke: var(--opus-color-accent-line);
-  stroke-width: 2;
-  stroke-linecap: round;
+  transition:
+    inset-block-start var(--opus-motion-standard) var(--opus-ease-out),
+    block-size var(--opus-motion-standard) var(--opus-ease-out);
 }
 
 .internal-outline :deep(ul) {
@@ -233,7 +189,8 @@ watch(activeID, () => {
 
 .internal-outline :deep(a) {
   display: block;
-  padding: 0.3125rem var(--opus-space-xs) 0.3125rem var(--opus-space-md);
+  padding: 0.3125rem var(--opus-space-sm);
+  border-radius: var(--opus-radius-sm);
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-caption);
   text-decoration: none;
@@ -242,7 +199,7 @@ watch(activeID, () => {
   transition: var(--opus-transition-feedback);
 }
 
-.internal-outline :deep(a:is(:hover, [aria-current])) {
+.internal-outline :deep(a:is(:hover, [data-shown])) {
   color: var(--opus-color-accent-ink);
 }
 
