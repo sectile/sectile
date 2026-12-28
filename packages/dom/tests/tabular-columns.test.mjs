@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
+import { BindingScope } from '../.verification-dist/tabular/bindings/scope.js'
 import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
 import { createDataTable, getDataTableColumnAttributes, getDataTableRootAttributes } from '../.verification-dist/tabular/data-table.js'
 import {
@@ -623,7 +624,62 @@ test('DOM column reorder swaps the arrows in right-to-left layout and ignores un
   connection.disconnect()
 })
 
-test('DOM column reorder drag marks the source, the gap and the root, and clears them on drop and on Escape', () => {
+/** The first header that can move fetches the pointer drag. */
+async function dragLoaded() {
+  await import('../.verification-dist/tabular/bindings/column-drag.js')
+  await new Promise((resolve) => setImmediate(resolve))
+}
+
+test('DOM column reorder answers the keyboard at once and fetches the pointer drag with the first header', async () => {
+  const { window } = setup()
+  // Another copy of the module, which has not fetched the drag yet.
+  const { ColumnReorder } = await import('../.verification-dist/tabular/bindings/column-reorder.js?before-the-drag')
+  const document = window.document
+  const mount = () => {
+    const root = document.createElement('div')
+    document.body.append(root)
+    const scope = new BindingScope()
+    const moves = []
+    const reorder = new ColumnReorder({
+      root, scope, partitions: () => ({ start: [], center: ['a', 'b'], end: [] }), allows: () => true,
+      move: (columnID, target) => { moves.push([columnID, target]); return true },
+    })
+    const headers = ['a', 'b'].map((columnID, index) => {
+      const header = document.createElement('div')
+      header.getBoundingClientRect = () => ({ left: index * 100, right: index * 100 + 100, top: 0, bottom: 40, width: 100, height: 40, x: index * 100, y: 0, toJSON: () => ({}) })
+      root.append(header)
+      return header
+    })
+    const release = headers.map((header, index) => reorder.bind(header, { columnID: 'ab'[index] }))
+    const drag = () => {
+      for (const [target, type, clientX] of [[headers[0], 'pointerdown', 50], [root, 'pointermove', 180], [root, 'pointerup', 180]]) {
+        target.dispatchEvent(new window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+      }
+    }
+    return { root, scope, headers, release, moves, drag }
+  }
+  const [kept, released, gone] = [mount(), mount(), mount()]
+  kept.headers[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', altKey: true, bubbles: true, cancelable: true }))
+  assert.deepEqual(kept.moves, [['a', 'end']], 'the keyboard waits for nothing')
+  const items = ({ headers }) => headers.filter((header) => header.hasAttribute('data-reorder-id')).length
+  assert.equal(items(kept), 0, 'no header is part of a drag yet')
+  // These go before the drag arrives.
+  for (const dispose of released.release) dispose()
+  gone.scope.disconnect()
+  await dragLoaded()
+  assert.deepEqual([kept, released, gone].map(items), [2, 0, 0], 'every bound header joins the drag, and no other')
+  kept.drag()
+  assert.deepEqual(kept.moves, [['a', 'end'], ['a', 'end']], 'a drop past the last column moves the column there')
+  for (const table of [released, gone]) {
+    table.drag()
+    assert.deepEqual(table.moves, [])
+  }
+  const next = mount()
+  assert.equal(items(next), 2, 'the next table has the drag from the start')
+  for (const { scope } of [kept, next]) scope.disconnect()
+})
+
+test('DOM column reorder drag marks the source, the gap and the root, and clears them on drop and on Escape', async () => {
   const env = setup()
   const { connection, headers, root } = mountGrid(env)
   const release = []
@@ -633,6 +689,7 @@ test('DOM column reorder drag marks the source, the gap and the root, and clears
     header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
     release.push(connection.bindColumnReorder(header, { columnID }))
   }
+  await dragLoaded()
   const order = () => [...connection.getProjection().columns.center].join('')
   // The root holds the pointer capture once the press starts, so moves and the release target the root.
   const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('a') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
@@ -663,7 +720,7 @@ test('DOM column reorder drag marks the source, the gap and the root, and clears
   assert.equal(root.hasAttribute('data-reorder-active'), false)
 })
 
-test('DOM column reorder drag marks a gap Tabular would refuse and leaves the order unchanged on drop', () => {
+test('DOM column reorder drag marks a gap Tabular would refuse and leaves the order unchanged on drop', async () => {
   const env = setup()
   const columnState = { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a'], pinnedEnd: [] }
   const { connection, headers, root } = mountGrid(env, { initialValues: { columnState } })
@@ -674,6 +731,7 @@ test('DOM column reorder drag marks a gap Tabular would refuse and leaves the or
     header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
     release.push(connection.bindColumnReorder(header, { columnID }))
   }
+  await dragLoaded()
   const center = () => [...connection.getProjection().columns.center].join('')
   const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('d') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
   pointer('pointerdown', 350)
@@ -694,7 +752,7 @@ test('DOM column reorder drag marks a gap Tabular would refuse and leaves the or
   connection.disconnect()
 })
 
-test('DOM column reorder drag lifts the column, opens the gap by moving the passed columns aside, and releases after the drop is rendered', () => {
+test('DOM column reorder drag lifts the column, opens the gap by moving the passed columns aside, and releases after the drop is rendered', async () => {
   const env = setup()
   const { connection, headers, cells, root } = mountGrid(env)
   root.getBoundingClientRect = () => ({ left: 0, right: 400, top: 0, bottom: 200, width: 400, height: 200, x: 0, y: 0, toJSON: () => ({}) })
@@ -708,6 +766,7 @@ test('DOM column reorder drag lifts the column, opens the gap by moving the pass
   const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('a') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
   const shifts = () => ['a', 'b', 'c', 'd'].map((id) => headers.get(id).getAttribute('data-reorder-shift') ?? '-').join('')
   const none = '----'
+  await dragLoaded()
   pointer('pointerdown', 50)
   pointer('pointermove', 260)
   assert.equal(headers.get('a').hasAttribute('data-reorder-lifted'), true, 'the header is lifted')
@@ -732,7 +791,7 @@ test('DOM column reorder drag lifts the column, opens the gap by moving the pass
   connection.disconnect()
 })
 
-test('DOM column reorder drag keeps to the pointer and to the scrolled places while the table scrolls', () => {
+test('DOM column reorder drag keeps to the pointer and to the scrolled places while the table scrolls', async () => {
   const env = setup()
   const { connection, headers, root } = mountGrid(env, { initialValues: { columnState: { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a'], pinnedEnd: [] } } })
   // The table moves with what scrolls it, except for the pinned column.
@@ -751,6 +810,7 @@ test('DOM column reorder drag keeps to the pointer and to the scrolled places wh
   const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('b') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
   const drop = () => [...headers].filter(([, header]) => header.hasAttribute('data-reorder-drop')).map(([id, header]) => `${id} ${header.getAttribute('data-reorder-drop')}`)
   const scrollTo = (left) => { scrolled = left; root.dispatchEvent(new env.window.Event('scroll')) }
+  await dragLoaded()
   pointer('pointerdown', 150)
   pointer('pointermove', 180)
   assert.equal(property(headers.get('b'), '--sectile-reorder-dx'), '30px')
@@ -767,7 +827,7 @@ test('DOM column reorder drag keeps to the pointer and to the scrolled places wh
   connection.disconnect()
 })
 
-test('DOM column reorder drag judges header groups declared at creation before the first view', () => {
+test('DOM column reorder drag judges header groups declared at creation before the first view', async () => {
   const env = setup()
   const headerNodes = [
     { kind: 'group', id: 'g', label: 'G', children: [{ kind: 'column', id: 'a-h', columnID: 'a' }, { kind: 'column', id: 'b-h', columnID: 'b' }] },
@@ -784,6 +844,7 @@ test('DOM column reorder drag judges header groups declared at creation before t
     release.push(connection.bindColumnReorder(header, { columnID }))
   }
   const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('d') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  await dragLoaded()
   pointer('pointerdown', 350)
   pointer('pointermove', 110)
   assert.equal(headers.get('b').getAttribute('data-reorder-drop'), 'before', 'the gap sits inside the group')

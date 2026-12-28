@@ -39,6 +39,7 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DragScroll } from './internal/drag-scroll.js'
 import { focusedElementOf } from './internal/focus-loss.js'
 import { POINTER_FOCUS } from './internal/pointer-focus.js'
+import { REORDER_SHORTCUTS } from './internal/reorder-shortcuts.js'
 
 export type ReorderOrientation = 'horizontal' | 'vertical'
 
@@ -91,9 +92,7 @@ export function getReorderItemAttributes(options: ReorderItemAttributesOptions =
     tabindex: options.tabStop !== undefined ? options.tabStop ? 0 : -1
       : options.tabIndex !== undefined && options.tabIndex >= 0 ? options.tabIndex : 0,
     ...(options.fixed === true ? {} : {
-      'aria-keyshortcuts': options.columns !== true ? 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'
-        : options.column === true ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End'
-          : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
+      'aria-keyshortcuts': REORDER_SHORTCUTS[options.columns !== true ? 'row' : options.column === true ? 'column' : 'card'],
     }),
   })
 }
