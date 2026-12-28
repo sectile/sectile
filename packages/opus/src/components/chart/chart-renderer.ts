@@ -8,6 +8,7 @@ import {
   getChartFrameDatumID,
   getChartFrameDefinition,
   getChartFrameLayerID,
+  getChartFrameValueRange,
   type ChartFrame,
   type ChartFrameBatch,
   type ChartFramePlotLayout,
@@ -445,14 +446,20 @@ function paintGrid(
   context.restore()
 }
 
+/** What the ticks of each axis say. */
+type ChartTickTexts = ReadonlyMap<ChartID, ReadonlyMap<string | number, { readonly label: string; readonly squeezable: boolean }>>
+
+/** Paints the axes and returns their texts for the next frame, where a tick that leaves keeps the one it has. */
 function paintAxes(
   context: AxisContext,
   layout: ChartFramePlotLayout,
   style: ChartPaintStyle,
   hasExternalTitles: boolean,
   formats: ChartFormats,
-  formatTick?: ChartTickFormatter,
-) {
+  formatTick: ChartTickFormatter | undefined,
+  written: ChartTickTexts | undefined,
+): ChartTickTexts {
+  const texts = new Map<ChartID, ReadonlyMap<string | number, { label: string; squeezable: boolean }>>()
   const { plot, viewport } = layout
   const plotEndY = plot.y + plot.height
   context.save()
@@ -474,19 +481,28 @@ function paintAxes(
     const plotStart = horizontal ? plot.x : plot.y
     const plotEnd = plotStart + (horizontal ? plot.width : plot.height)
     const occupied: { start: number; end: number }[] = []
-
-    for (const { value, position, opacity = 1 } of order) {
-      if (opacity < 0.12 || position < plotStart - 0.5 || position > plotEnd + 0.5) continue
+    const before = written?.get(axis.id)
+    const own = new Map<string | number, { label: string; squeezable: boolean }>()
+    texts.set(axis.id, own)
+    const write = (value: string | number) => {
       const customLabel = formatTick?.(value, axis)
       let label = customLabel ?? (typeof value === 'number' && !categorical ? labels.full(value) : String(value))
-      if (!label) continue
       let squeezable = false
-      if (customLabel === undefined && typeof value === 'number' && !categorical && labels.short
+      if (label && customLabel === undefined && typeof value === 'number' && !categorical && labels.short
         && context.measureText(label).width > labelWidth) {
         const short = labels.short(value)
         if (context.measureText(short).width < context.measureText(label).width) label = short
         squeezable = context.measureText(label).width * minimumTickScale <= labelWidth
       }
+      return { label, squeezable }
+    }
+
+    for (const { value, position, opacity = 1, leaving } of order) {
+      if (opacity < 0.12 || position < plotStart - 0.5 || position > plotEnd + 0.5) continue
+      const text = (leaving ? before?.get(value) : undefined) ?? write(value)
+      own.set(value, text)
+      const { label, squeezable } = text
+      if (!label) continue
       const lines = categorical ? wrapAxisText(context, label, labelWidth) : [label]
       if (!lines.length) continue
       const natural = Math.max(...lines.map(line => context.measureText(line).width))
@@ -529,6 +545,7 @@ function paintAxes(
     context.fillText(fitted.text, horizontal ? plot.x + plot.width / 2 : axisX, horizontal ? plotEndY + 32 : plot.y / 2)
   }
   context.restore()
+  return texts
 }
 
 function paintRadialGrid(context: CanvasRenderingContext2D, guides: ChartFrameRadialGuideLayout, style: ChartPaintStyle) {
@@ -637,6 +654,12 @@ function fillLineArea(context: CanvasRenderingContext2D, area: LineArea) {
   context.restore()
 }
 
+/** The share of the way between two places after which a line has reached one side of the plot. */
+function plotEntry(from: number, to: number, start: number, size: number) {
+  const edge = from < start ? start : from > start + size ? start + size : from
+  return edge === from ? 0 : (edge - from) / (to - from)
+}
+
 function paintLine(
   context: CanvasRenderingContext2D,
   batch: Extract<ChartFrameBatch, { type: 'polyline' }>,
@@ -698,8 +721,6 @@ function paintLine(
     }
 
     let runStart: number | undefined
-    let pathLength = 0
-    let measuredThrough = start
     for (let index = start + CHART_POINT_STRIDE; index < end; index += CHART_POINT_STRIDE) {
       const previous = index - CHART_POINT_STRIDE
       const x = positions[index]!, beforeX = positions[previous]!
@@ -712,11 +733,9 @@ function paintLine(
         if (runStart === undefined) {
           runStart = previous
           if (dashed) {
-            for (; measuredThrough < previous; measuredThrough += CHART_POINT_STRIDE) {
-              const next = measuredThrough + CHART_POINT_STRIDE
-              pathLength += Math.hypot(positions[next]! - positions[measuredThrough]!, positions[next + 1]! - positions[measuredThrough + 1]!)
-            }
-            context.lineDashOffset = -pathLength
+            // Dashes begin where the line enters the plot, as they do on the clipped segments of a line at rest.
+            const hidden = Math.min(1, Math.max(0, plotEntry(beforeX, x, plot.x, plot.width), plotEntry(beforeY, y, plot.y, plot.height)))
+            context.lineDashOffset = -hidden * Math.hypot(x - beforeX, y - beforeY)
           }
         }
       } else if (runStart !== undefined) {
@@ -798,7 +817,7 @@ function paintPolygon(
 
 function paintLineMarkers(
   context: CanvasRenderingContext2D,
-  positions: Float32Array,
+  { positions, retained }: Extract<ChartFrameBatch, { type: 'polyline' }>,
   appearance: ChartPaintStyle,
   base: ChartPointStyle | undefined,
   seriesColor: string,
@@ -807,7 +826,8 @@ function paintLineMarkers(
   datumStyle?: PaintMarkStyles,
   opacityOf?: (mark: number) => number,
 ) {
-  const sparse = positions.length / CHART_POINT_STRIDE <= 16
+  // Points that a motion still draws on their way out do not count, or a line would lose its dots while it moves.
+  const sparse = positions.length / CHART_POINT_STRIDE - (retained?.size ?? 0) <= 16
   if (!sparse && base?.visible !== true && !highlight && !datumStyle) return
   if (base?.visible === false && !datumStyle) return
 
@@ -920,22 +940,17 @@ function paintPoints(
 
 function paintCells(
   context: CanvasRenderingContext2D,
-  { cells, reduction, markOpacity }: Extract<ChartFrameBatch, { type: 'cell' }>,
+  batch: Extract<ChartFrameBatch, { type: 'cell' }>,
   appearance: ChartPaintStyle,
   base: ChartMarkStyles['cell'],
   plot: ChartPlotRect | undefined,
   highlight?: MarkHighlighter,
   datumStyle?: PaintMarkStyles,
 ) {
+  const { cells, reduction, markOpacity } = batch
   const { ramp, colors, ink } = appearance
   const opacity = context.globalAlpha
-  let minimum = Infinity
-  let maximum = -Infinity
-  for (let index = 4; index < cells.length; index += CHART_CELL_STRIDE) {
-    const value = cells[index]!
-    minimum = Math.min(minimum, value)
-    maximum = Math.max(maximum, value)
-  }
+  const [minimum, maximum] = getChartFrameValueRange(batch)
   for (let index = 0; index < cells.length; index += CHART_CELL_STRIDE) {
     const mark = index / CHART_CELL_STRIDE
     const cell = mergeChartMarkStyle(base, datumStyle?.(mark)?.cell)
@@ -953,7 +968,7 @@ function paintCells(
     const markWidth = radius ? 2 * radius : width - inset * 2
     const markHeight = radius ? 2 * radius : height - inset * 2
     if (!markWidth || !markHeight || !intersectsChartPlot(plot, left, top, markWidth, markHeight)) continue
-    const fraction = maximum === minimum ? 0.5 : (cells[index + 4]! - minimum) / (maximum - minimum)
+    const fraction = Math.min(1, Math.max(0, (cells[index + 4]! - minimum) / (maximum - minimum)))
     context.fillStyle = ink(cell?.fill, ramp[Math.round(fraction * (ramp.length - 1))]!)
     context.beginPath()
     if (radius) {
@@ -1172,6 +1187,7 @@ export function createUIChartRenderer(
   let style: ChartPaintStyle | undefined
   let paintFont: { requested: string; applied: string } | undefined
   let axisLayer: OffscreenCanvasRenderingContext2D | null | undefined
+  let tickTexts: ChartTickTexts | undefined
   let drawCalls = 0
   let shown: ChartFrame | undefined
   let target: ChartProjection | undefined
@@ -1452,7 +1468,7 @@ export function createUIChartRenderer(
           lineClip.rect(plot.x - overflow, plot.y - overflow, plot.width + overflow * 2, plot.height + overflow * 2)
           context.clip(lineClip)
         }
-        const dash = chartDash(line?.dash, batch.draw || batch.layerIndex === 0 ? [] : [5, 4])
+        const dash = chartDash(line?.dash, [])
         context.lineWidth = lineWidth || 2.5
         context.lineJoin = line?.join ?? 'round'
         // Square ends keep the median inside the box outline.
@@ -1497,7 +1513,9 @@ export function createUIChartRenderer(
         const categoryStep = categoryScale ? (categoryScale.normalize(1) ?? 0) - (categoryScale.normalize(0) ?? 0) : 0
         const barSlotSize = layer?.barBodies ? Math.abs(categoryStep) / layer.barBodies.slots.length : 0
         const joins = stackJoins?.get(batch)
-        let previousBalance: { x: number; y: number } | undefined
+        // The ends of the bars that the next connector may start from, and how much each of them does: a bar that joins
+        // or leaves takes its place between two others only as far as it is there.
+        const balances: { x: number; y: number; share: number }[] = []
         // Bars on their way out come last in their batch, and the connectors follow the bars from left to right.
         const order = waterfall && batch.retained?.size
           ? Array.from(batch.identityIndices, (_, mark) => mark * CHART_RECTANGLE_STRIDE).sort((first, second) => rectangles[first]! - rectangles[second]!) : undefined
@@ -1553,20 +1571,27 @@ export function createUIChartRenderer(
             const start = change ? (falls ? y : y + barHeight) : endpoint
             fill = appearance.waterfall[change ? (falls ? 1 : 0) : 2]!
             const connectorWidth = chartStyleNumber(line?.width, 1)
-            if (previousBalance && connectorWidth && Math.abs(previousBalance.y - start) < 1) {
+            for (const balance of balances) {
+              // On the way two bars can stand apart that meet in the end, and their connector appears as they do.
+              const apart = Math.abs(balance.y - start)
+              const meeting = projection.progress === undefined ? (apart < 1 ? 1 : 0) : Math.max(0, 1 - apart / 12)
+              if (!meeting || !connectorWidth) continue
               context.save()
               context.strokeStyle = ink(line?.stroke, appearance.label)
               context.lineWidth = connectorWidth
-              context.globalAlpha *= chartStyleNumber(line?.opacity, 1, 1)
+              context.globalAlpha *= balance.share * meeting * chartStyleNumber(line?.opacity, 1, 1)
               context.lineCap = line?.cap ?? 'butt'
               context.setLineDash(chartDash(line?.dash, [3, 3]))
               context.beginPath()
-              context.moveTo(previousBalance.x, previousBalance.y)
-              context.lineTo(x, previousBalance.y)
+              context.moveTo(balance.x, balance.y)
+              context.lineTo(x, balance.y)
               context.stroke()
               context.restore()
             }
-            previousBalance = { x: x + barWidth, y: endpoint }
+            const share = batch.markOpacity?.[mark] ?? 1
+            if (share === 1) balances.length = 0
+            for (const balance of balances) balance.share *= 1 - share
+            balances.push({ x: x + barWidth, y: endpoint, share })
             if (barHeight < 2) {
               y -= 1
               barHeight = 2
@@ -1620,7 +1645,7 @@ export function createUIChartRenderer(
         if (lineReveal) {
           context.clip(lineReveal)
         }
-        paintLineMarkers(context, batch.positions, appearance, chartMarkStyle(options, 'point', series),
+        paintLineMarkers(context, batch, appearance, chartMarkStyle(options, 'point', series),
           ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle,
           // A point appears and goes with the spoke it lies on.
           radialGuides && (mark => radialGuides.spokes[mark]?.opacity ?? 1))
@@ -1665,7 +1690,8 @@ export function createUIChartRenderer(
       }
       if (hasAxes) {
         const formats = axisFormats()
-        if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('opus-chart-plot__stage') === true, formats, getTickFormatter())
+        const titled = canvas.parentElement?.classList.contains('opus-chart-plot__stage') === true
+        if (layout) tickTexts = paintAxes(axes, layout, appearance, titled, formats, getTickFormatter(), tickTexts)
         if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width, formats)
       }
       if (progress > 0) names?.paint(axes, projection, { style: appearance, reveal: fade })

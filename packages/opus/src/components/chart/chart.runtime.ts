@@ -201,9 +201,11 @@ function themedRoot(
       onMounted(() => {
         if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.()
       })
+      // Getters only: with a shallow ref among its sources Vue calls the watcher for equal values too, and each call
+      // paints the chart before its new data arrives.
       watch(
         [animateUpdates, enterDelay, animateLeave, animationThreshold,
-          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value, () => theme?.scheme.value, colorScheme,
+          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value, () => theme?.scheme.value, () => colorScheme.value,
           () => temporal.value?.locale, () => temporal.value?.timeZone],
         () => renderer?.refreshAppearance(),
         { flush: 'post' },

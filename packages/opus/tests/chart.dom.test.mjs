@@ -23,8 +23,9 @@ window.HTMLElement.prototype.getBoundingClientRect = () => ({
 window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
 // happy-dom never reports an intersection, and a chart out of sight is not painted.
 window.IntersectionObserver = undefined
-// A canvas that keeps the bars of its last painting.
+// A canvas that keeps the bars of its last painting and every text it has written.
 const painted = []
+const texts = []
 const noop = () => {}
 const context = new Proxy({}, {
   get(target, key) {
@@ -33,6 +34,7 @@ const context = new Proxy({}, {
     if (key === 'measureText') return text => ({ width: text.length * 6 })
     if (key === 'createLinearGradient') return () => ({ addColorStop: noop })
     if (key === 'clearRect') return () => { painted.length = 0 }
+    if (key === 'fillText') return text => { texts.push(text) }
     if (key === 'roundRect' || key === 'rect') return (x, y, width, height) => { painted.push({ x, y, width, height }) }
     return noop
   },
@@ -152,6 +154,16 @@ test('a histogram shows every value whatever the width of its bins', async t => 
     const labels = Array.from(container.querySelectorAll('[role="option"]'), option => option.getAttribute('aria-label') ?? option.textContent)
     assert.equal(labels.reduce((sum, label) => sum + Number(label.split(', ').at(-1)), 0), props.data.length, labels.join(' | '))
   }))
+})
+
+test('new data does not paint the chart before it with the names of the new data', async t => {
+  // The bin of the last value leaves, and only its own data knows its range.
+  const chart = await mount(t, HistogramChart, { data: [45, 55, 65], binWidth: 10, animate: { update: true } })
+  assert.ok(texts.includes('60–70'), texts.join())
+  texts.length = 0
+  await chart.set({ data: [45, 55], animate: { update: true } })
+  assert.ok(texts.includes('50–60'), texts.join())
+  assert.ok(!texts.includes('60'), texts.join())
 })
 
 test('the legend of a heatmap shows the values of the data', async t => {

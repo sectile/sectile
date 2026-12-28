@@ -79,7 +79,7 @@ function paintedHeight(bars, bar) {
 }
 
 function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller,
-  isPointerNavigating, isHoverSuspended, formatting, emphasis, grid = () => 'auto' } = {}) {
+  isPointerNavigating, isHoverSuspended, formatting, formatTick, emphasis, grid = () => 'auto' } = {}) {
   const labels = new Map()
   const lineVertices = []
   const bars = []
@@ -105,6 +105,9 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   const strokes = []
   const customPoints = []
   let dash = []
+  let pathStart = [0, 0]
+  let pathEnd = [0, 0]
+  const saved = []
   const noop = () => {}
   const context = {
     canvas: { clientHeight: viewport.height },
@@ -112,10 +115,21 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     set font(value) { font = value; fontWrites++ },
     arc(_x, _y, radius) { radii.push(radius) },
     closePath() { closedPaths++ },
-    beginPath: noop, clip: noop, moveTo: noop, rect: noop, restore: noop,
-    fill() { fills.push(this.fillStyle) },
-    save: noop, setLineDash(value) { dash = value }, setTransform: noop,
-    stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, dash, cap: this.lineCap }) },
+    lineDashOffset: 0,
+    globalAlpha: 1,
+    moveTo(x, y) { pathStart = [x, y] },
+    beginPath: noop, clip: noop, rect: noop,
+    save() { saved.push([this.lineDashOffset, this.globalAlpha]) },
+    restore() { [this.lineDashOffset, this.globalAlpha] = saved.pop() ?? [0, 1] },
+    fill() {
+      fills.push(this.fillStyle)
+      if (bars.length) Object.assign(bars.at(-1), { fill: this.fillStyle, alpha: this.globalAlpha })
+    },
+    setLineDash(value) { dash = value }, setTransform: noop,
+    stroke() {
+      strokes.push({ color: this.strokeStyle, width: this.lineWidth, dash, dashStart: pathStart[0] - this.lineDashOffset, cap: this.lineCap,
+        alpha: this.globalAlpha, from: pathStart, to: pathEnd })
+    },
     createLinearGradient: () => ({ addColorStop: noop }),
     clearRect() {
       paints++; labels.clear(); lineVertices.length = 0; bars.length = 0; radii.length = 0
@@ -123,7 +137,10 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
     fillText(label, x) { labels.set(label, x) },
     measureText(text) { return { width: text.length * 6 } },
-    lineTo(x, y) { if (this.lineWidth === 2.5) lineVertices.push([x, y]) },
+    lineTo(x, y) {
+      pathEnd = [x, y]
+      if (this.lineWidth === 2.5) lineVertices.push([x, y])
+    },
     roundRect(x, y, width, height, corners) { bars.push({ x, y, width, height, corners }) },
   }
   const view = {
@@ -163,7 +180,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     })
   }
   const renderer = createUIChartRenderer(() => canvas, () => controller,
-    () => animateUpdates, grid, () => undefined,
+    () => animateUpdates, grid, () => formatTick,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
     undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, emphasis, formatting && (() => formatting))
   t.after(() => renderer.disconnect())
@@ -380,6 +397,66 @@ test('mark styles override widths, line dashes and point shapes through one char
   })))
 })
 
+test('a line has the same dashes on its way as at rest', t => {
+  const forecast = (shift, last) => {
+    const lines = definition('line', { scale: 'temporal', domain: { kind: 'temporal', minimum: seconds(last - 8), maximum: seconds(last) } }, [])
+    const data = series => Array.from({ length: 10 }, (_, index) => ({ id: `${series}:${last - 9 + index}`, x: seconds(last - 9 + index), y: 40 + shift }))
+    return { ...lines, layers: ['actual', 'target'].map(id => ({ ...lines.layers[0], id, missing: 'break', data: data(id) })) }
+  }
+  const controller = createChartController({ definition: forecast(0, 20) })
+  t.after(() => controller.dispose())
+  let settings = chartStylePresentation({ palette: ['#385999', '#b66629'] })
+  const canvas = canvasRenderer(t, { controller, chartStyles: () => settings })
+  const show = () => {
+    const { value } = controller.project({ viewport })
+    canvas.renderer.render(value)
+    return value.layout.plot.x
+  }
+  const seriesLines = () => canvas.strokes.filter(({ color }) => color === '#385999' || color === '#b66629')
+  show()
+  canvas.frame(1_000)
+  // Without a dash of its own a line is solid, also where a motion draws it from its points.
+  for (const now of [1_000, 1_100, 3_000]) {
+    if (now === 1_000) {
+      assert.ok(controller.replaceDefinition(forecast(10, 20)).ok)
+      show()
+    }
+    canvas.frame(now)
+    assert.deepEqual(seriesLines().map(({ dash }) => dash), [[], []], `${now}`)
+  }
+
+  // The first dash begins at the edge of the plot while the window rolls on, because it begins there at rest.
+  settings = chartStylePresentation({ palette: ['#385999', '#b66629'], line: { dash: [7, 5] } })
+  assert.ok(controller.replaceDefinition(forecast(10, 21)).ok)
+  const edge = show()
+  for (const now of [3_000, 3_050, 3_120, 6_000]) {
+    canvas.frame(now)
+    assert.deepEqual(seriesLines().map(({ dash }) => dash.join()), ['7,5', '7,5'])
+    for (const { dashStart } of seriesLines()) assert.ok(Math.abs(dashStart - edge) < 0.01, `${now}: ${dashStart} ${edge}`)
+  }
+})
+
+test('a line keeps the dots of its points while a motion draws more of them', t => {
+  const rolling = last => definition('line', {
+    scale: 'temporal', domain: { kind: 'temporal', minimum: seconds(last - 15), maximum: seconds(last) },
+  }, Array.from({ length: 16 }, (_, index) => ({ id: last - 15 + index, x: seconds(last - 15 + index), y: 40 })))
+  const canvas = canvasRenderer(t)
+  const [projection, ...updates] = projections(t, rolling(20), rolling(21), rolling(22))
+  canvas.renderer.render(projection)
+  canvas.frame(1_000)
+  assert.equal(canvas.radii.length, 16)
+  // The second motion begins on the way of the first, so it also has the points that the first one lets go.
+  for (const [index, now] of [1_000, 1_100].entries()) {
+    canvas.renderer.render(updates[index])
+    for (const at of [now, now + 50, now + 90]) {
+      canvas.frame(at)
+      assert.ok(canvas.radii.length >= 15, `${at}: ${canvas.radii.length}`)
+    }
+  }
+  canvas.frame(6_000)
+  assert.equal(canvas.radii.length, 16)
+})
+
 test('an individual scatter accent keeps runs of points with a shared fill batched', t => {
   const [projection] = projections(t, definition('scatter', { scale: 'linear' },
     Array.from({ length: 128 }, (_, id) => ({ id, x: id, y: 20 + id % 10 }))))
@@ -461,6 +538,69 @@ test('a bar that leaves a waterfall keeps its color and its connectors, also whe
   canvas.frame(3_000)
   assert.deepEqual(canvas.fills, [rises, total])
   assert.equal(connectors(), 1)
+})
+
+test('a waterfall and a heatmap look the same before and after a motion as at its two ends', t => {
+  const styles = chartStylePresentation({ rise: '#1a7f37', fall: '#cf222e', total: '#0969da', bySeries: new Map([['balance', { line: { stroke: '#57606a' } }]]) })
+  const waterfall = rows => ({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' },
+      { id: 'y', orientation: 'y', scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 100 } },
+    ] },
+    layers: [{ id: 'balance', kind: 'waterfall', openingValue: 40, xAxis: 'x', yAxis: 'y', data: [
+      ...rows.map(([id, delta]) => ({ id, category: id, role: 'change', delta })), { id: 'total', category: 'total', role: 'total' },
+    ] }],
+  })
+  const heatmap = rows => ({
+    coordinate: { kind: 'cartesian', axes: ['x', 'y'].map(id => ({ id, orientation: id, scale: 'categorical' })) },
+    layers: [{ id: 'heat', kind: 'heatmap', xAxis: 'x', yAxis: 'y', data: rows.map(([id, value]) => ({ id, x: id, y: 'row', value })) }],
+  })
+  for (const [chart, ...steps] of [
+    // A bar of a change of nothing is drawn too, and it joins and leaves like the others.
+    [waterfall, [['sales', 40], ['rent', -30]], [['sales', 40], ['bonus', 10], ['none', 0], ['rent', -30]], [['sales', 40], ['rent', -30]]],
+    [heatmap, [['a', 0], ['b', 5], ['c', 40]], [['a', 0], ['b', 5]], [['a', 0], ['b', 5], ['d', 20]]],
+  ]) {
+    const controller = createChartController({ definition: chart(steps[0]) })
+    t.after(() => controller.dispose())
+    const canvas = canvasRenderer(t, { controller, chartStyles: () => styles, grid: () => 'none' })
+    const round = value => Math.round(value * 10) / 10
+    // Every bar, cell and connector that can be seen.
+    const picture = () => [
+      ...canvas.bars.filter(({ alpha }) => alpha > 0.02).map(({ x, y, width, height, fill }) => [fill, x, y, width, height]),
+      ...canvas.strokes.filter(({ color, alpha }) => color === '#57606a' && alpha > 0.02).map(({ color, from, to }) => [color, ...from, ...to]),
+    ].map(mark => mark.map(value => typeof value === 'number' ? round(value) : value).join()).sort()
+    canvas.renderer.render(controller.project({ viewport }).value)
+    canvas.frame(1_000)
+    let now = 1_000
+    for (const [index, step] of steps.slice(1).entries()) {
+      const before = picture()
+      assert.ok(controller.replaceDefinition(chart(step)).ok)
+      canvas.renderer.render(controller.project({ viewport }).value)
+      canvas.frame(now)
+      assert.deepEqual(picture(), before, `${chart.name} ${index} starts`)
+      canvas.frame(now + 219.99)
+      const last = picture()
+      canvas.frame(now += 1_000)
+      assert.deepEqual(last, picture(), `${chart.name} ${index} ends`)
+    }
+  }
+})
+
+test('a tick that leaves keeps its text, which the app may no longer know', t => {
+  const names = new Map([[14, 'two'], [15, 'three']])
+  const canvas = canvasRenderer(t, { formatTick: value => names.get(Number.parseInt(value)) ?? value })
+  const [first, second] = projections(t, hourlyBars(14), hourlyBars(15))
+  names.set(7, 'first')
+  canvas.renderer.render(first)
+  canvas.frame(1_000)
+  assert.ok(canvas.labels.has('first'), [...canvas.labels.keys()].join())
+  names.delete(7)
+  canvas.renderer.render(second)
+  canvas.frame(1_000)
+  canvas.frame(1_040)
+  assert.ok(canvas.labels.has('first') && !canvas.labels.has(hourLabel(7)), [...canvas.labels.keys()].join())
+  canvas.frame(3_000)
+  assert.ok(!canvas.labels.has('first'))
 })
 
 test('a composed interval uses interval styles without the data-first wrapper', t => {
