@@ -196,12 +196,13 @@ watch([board, styles, specimen], ([container, library, sample]) => {
 <style>
 .internal-visual-states {
   min-inline-size: 0;
+  margin-block-end: var(--internal-example-trailing-space, 0px);
 }
 
 .internal-visual-states h3 {
   margin: 0 0 var(--opus-space-md);
   font-size: var(--internal-example-title-size);
-  font-weight: 680;
+  font-weight: var(--opus-font-weight-semibold);
   letter-spacing: var(--internal-section-title-tracking);
 }
 

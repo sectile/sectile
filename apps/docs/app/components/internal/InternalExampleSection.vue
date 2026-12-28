@@ -11,11 +11,12 @@ defineProps<{ id: string; title: string }>()
 
 <style scoped>
 .internal-example-section {
-  --internal-example-trailing-space: 0px;
+  /* The heading is nearer to its first example than two examples are to each other. */
+  --internal-example-trailing-space: 1.5rem;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: clamp(1.5rem, 3vw, 2.25rem);
+  row-gap: 1.5rem;
   margin-block-end: clamp(2.5rem, 4vw, 3.5rem);
 }
 

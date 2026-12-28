@@ -23,7 +23,7 @@ defineProps<{ layout: 'dashboard' | 'workspace' }>()
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-gallery-card-width, 17rem)), 1fr));
   gap: var(--opus-space-md);
-  margin: 0;
+  margin: 0 0 var(--internal-example-trailing-space, 0px);
   padding: 0;
   list-style: none;
 }

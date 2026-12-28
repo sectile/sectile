@@ -16,10 +16,12 @@
 .internal-guide h3 {
   margin: var(--opus-space-xl) 0 0;
   font-size: var(--internal-example-title-size);
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 .internal-guide p {
   margin: var(--opus-space-sm) 0;
+  line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

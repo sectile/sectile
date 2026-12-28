@@ -146,6 +146,29 @@ async function verifyFirstPaint(browser, url) {
   } catch (error) { return [`${browser.browserType().name()}, first paint: ${error.message}`] }
 }
 
+/** The accent of the two lists beside a page marks the page that is open and no other, also under the pointer. */
+async function verifyCurrentPage(browser, url) {
+  const page = await browser.newPage({ viewport: windows.wide, locale: 'ko-KR' })
+  try {
+    await page.goto(`${url}/components/slider`, { waitUntil: 'networkidle' })
+    const lists = page.locator('#internal-section-sidebar, .internal-panel-navigation')
+    const accented = () => lists.locator('a').evaluateAll((links) => {
+      const accent = getComputedStyle(links.find(link => link.getAttribute('aria-current') === 'page')).color
+      return links.filter(link => getComputedStyle(link).color === accent).map(link => link.textContent.trim())
+    })
+    assert.deepEqual(await accented(), ['Slider'])
+    const other = page.locator('.internal-panel-navigation').getByRole('link', { name: 'Button', exact: true })
+    const color = () => other.evaluate(link => getComputedStyle(link).color), rest = await color()
+    await other.hover()
+    await page.waitForTimeout(400)
+    const name = await page.locator('.internal-panel-navigation .opus-dashboard-nav-group__label').first().evaluate(label => getComputedStyle(label).color)
+    assert.notEqual(rest, name, 'an item is lighter than the name of its group')
+    assert.equal(await color(), name, 'an item under the pointer has the text color')
+    return []
+  } catch (error) { return [`${browser.browserType().name()}, current page: ${error.message}`] }
+  finally { await page.close() }
+}
+
 /** The docs as their host serves them, built again when their sources changed. */
 async function serve() {
   const port = await new Promise((resolve, reject) => {
@@ -167,10 +190,11 @@ try {
     try {
       return (await Promise.all([
         verifyFirstPaint(browser, docs.url),
+        verifyCurrentPage(browser, docs.url),
         ...Object.keys(screens).flatMap(screen => Object.keys(windows).map(size => verify(browser, docs.url, screen, size))),
       ])).flat()
     } finally { await browser.close() }
   }))).flat()
   assert.deepEqual(problems, [])
-  console.log(`${Object.keys(screens).length} example screens work in ${names.join(' and ')}, wide and narrow, and a saved appearance shows from the first paint`)
+  console.log(`${Object.keys(screens).length} example screens work in ${names.join(' and ')}, wide and narrow, a saved appearance shows from the first paint, and the accent marks the open page alone`)
 } finally { docs.close() }

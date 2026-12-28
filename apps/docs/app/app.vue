@@ -153,6 +153,7 @@ onMounted(() => { mounted.value = true })
         <UIDashboardNavGroup>
           <UIDashboardNavItem v-for="item in docsSections" :key="item.id" :to="item.path" :label="item.title"
             :icon="icons[item.id]"
+            :active="section.id === item.id"
             :current="section.id === item.id ? (route.path === item.path ? 'page' : 'location') : undefined" />
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
@@ -245,12 +246,6 @@ html,
 }
 
 html {
-  --internal-section-title-size: 1.375rem;
-  --internal-section-title-weight: 700;
-  --internal-section-title-tracking: -0.02em;
-  --internal-example-title-size: 1.125rem;
-  /* A document is read for longer than a control, so its text is larger than the body text of the theme. */
-  --internal-prose-size: 1rem;
   --internal-code-size: 0.8125rem;
   --internal-scroll-padding: var(--internal-header-size);
   scroll-padding-block-start: max(var(--internal-scroll-padding), var(--internal-measured-scroll-padding, 0px));
@@ -261,9 +256,14 @@ body {
   margin: 0;
 }
 
-.internal-document { font-size: var(--internal-prose-size); }
-
+/* Each level of a document is about 1.3 times as large as the one below it: 2, 1.5 and 1.125rem over the body text of the
+   theme. The title of an example grows with a density that has larger text. */
 .internal-theme {
+  --internal-section-title-size: 1.5rem;
+  --internal-section-title-weight: 700;
+  --internal-section-title-tracking: -0.02em;
+  --internal-example-title-size: max(1.125rem, var(--opus-font-size-title));
+
   /* Korean breaks between words, not inside them; a word too long for its box still wraps. */
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -355,6 +355,8 @@ body {
   }
 }
 
+.internal-document { font-size: var(--opus-font-size-body); }
+
 .internal-document:focus {
   outline: none;
 }
@@ -369,7 +371,7 @@ body {
   border-radius: var(--opus-radius-xs);
   background: var(--opus-color-surface-muted);
   font-family: var(--opus-font-mono);
-  font-size: 0.875em;
+  font-size: var(--internal-code-size);
   overflow-wrap: anywhere;
 }
 
@@ -409,6 +411,7 @@ body {
   max-inline-size: 52ch;
   margin: var(--opus-space-sm) 0 0;
   color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-title);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

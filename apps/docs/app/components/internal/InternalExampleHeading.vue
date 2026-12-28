@@ -11,14 +11,15 @@ defineProps<{ id: string; title: string; description?: string }>()
 h3 {
   margin: 0;
   font-size: var(--internal-example-title-size);
-  font-weight: 680;
+  font-weight: var(--opus-font-weight-semibold);
   letter-spacing: var(--internal-section-title-tracking);
   overflow-wrap: anywhere;
 }
 
 p {
-  margin: 0.625rem 0 0;
+  margin: var(--opus-space-sm) 0 0;
   color: var(--opus-color-text-muted);
+  line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

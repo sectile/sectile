@@ -168,6 +168,10 @@ watch(activeID, () => {
     var(--opus-transition-feedback);
 }
 
+.internal-outline :deep([data-section] > a) {
+  font-weight: var(--opus-font-weight-semibold);
+}
+
 /* The names of the sections on screen take the accent by their nearness to the current one. The others get a little
    smaller and paler with the distance from it. */
 .internal-outline__entries[data-focused] :deep(a:not([aria-current]) > span) {
