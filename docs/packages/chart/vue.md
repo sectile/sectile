@@ -98,6 +98,21 @@ If your renderer draws any of the axes, grid, or legend, set that layer to `'ren
 
 Marks jump to new data by default. To move them there, add `motion: createChartMotionPlanner({ duration: 240 })` from `@sectile/chart/motion` to the `dom` options. See [Move marks to their new places](./dom.md#move-marks-to-their-new-places).
 
+## Load only what the chart uses
+
+Each component brings its own code. A page with `ChartLine` does not load bars or pies, and one without `ChartAxisView`, `ChartNavigation` or the view controls does not load pan and zoom. You do not name anything yourself.
+
+`ChartRenderer` brings the default renderer with the axes, the grid and the legend that DOM draws. When `dom.renderer` is a renderer of your own that draws all of these, put `ChartSurface` in its place to leave them out.
+
+```vue
+<ChartRoot :dom="{ renderer, overlay: { axes: 'renderer', grid: 'renderer', legend: 'renderer' } }">
+  <!-- declarations -->
+  <ChartPlot><ChartSurface /></ChartPlot>
+</ChartRoot>
+```
+
+A controller from `createChartController` accepts every kind of chart and loads all of them, also when you pass it to `ChartProvider`. To pass one that carries less, see [Load only what the chart uses](./dom.md#load-only-what-the-chart-uses) for the DOM package.
+
 ## Build a pie or donut chart
 
 ```vue

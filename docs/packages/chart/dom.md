@@ -138,6 +138,34 @@ renderPolicy: {
 
 The item limit follows the detail rules in [Large datasets](./performance.md). Adaptive rendering may lower Canvas resolution to meet the frame budget, but it does not change values, IDs, selection, or visible axis ranges.
 
+## Load only what the chart uses
+
+`createChartController` and `createDOMChart` accept every kind of chart, so they load the code of all of them. When you know what a chart shows, name it. This line chart with axes loads about two thirds of the code.
+
+```ts
+import { composeChartController } from '@sectile/chart/controller'
+import { chartLineFeature } from '@sectile/chart/features'
+import { composeDOMChart, domChartGuidesFeature, domChartRendererFeature } from '@sectile/dom/chart'
+
+const controller = composeChartController({ definition, features: [chartLineFeature] })
+const chart = composeDOMChart({
+  root,
+  canvas,
+  controller,
+  features: [domChartRendererFeature, domChartGuidesFeature],
+})
+```
+
+| What the chart needs | Feature |
+| --- | --- |
+| A kind of layer | `chartLineFeature`, `chartScatterFeature`, `chartBandFeature`, `chartBarFeature`, `chartIntervalFeature`, `chartBoxFeature`, `chartCandlestickFeature`, `chartWaterfallFeature`, `chartHeatmapFeature`, or `chartPieFeature`, which also draws donuts |
+| `viewCapabilities`, to pan and zoom | `chartViewFeature` |
+| A `renderer` given by its name | `domChartRendererFeature` |
+| Axes, a grid, or a legend that DOM draws | `domChartGuidesFeature` |
+| `navigation` | `domChartNavigationFeature` |
+
+Without `domChartRendererFeature`, pass a renderer object. A definition or an option that needs a missing feature is refused with an error that names what is missing, and nothing of the chart changes. A later definition may bring features of its own: `controller.replaceDefinition(nextDefinition, { features: [chartBarFeature] })` adds them to those the chart has. A composed controller always takes a definition, not a raw `model`.
+
 ## Clean up
 
 ```ts

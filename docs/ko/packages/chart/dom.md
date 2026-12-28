@@ -136,6 +136,34 @@ renderPolicy: {
 
 그리기 항목 수는 [대규모 데이터](./performance.md)에 설명한 상세도 규칙을 따릅니다. 적응형 렌더링은 프레임 예산을 맞추려고 Canvas 해상도를 낮출 수 있지만 값, ID, 선택, 축의 표시 범위는 바꾸지 않습니다.
 
+## 차트가 쓰는 코드만 불러오기
+
+`createChartController`와 `createDOMChart`는 모든 종류의 차트를 받으므로 그 코드를 전부 불러옵니다. 차트에 무엇을 그릴지 정해져 있다면 필요한 기능만 적으세요. 다음처럼 축이 있는 선 차트를 만들면 불러오는 코드가 3분의 2 정도로 줄어듭니다.
+
+```ts
+import { composeChartController } from '@sectile/chart/controller'
+import { chartLineFeature } from '@sectile/chart/features'
+import { composeDOMChart, domChartGuidesFeature, domChartRendererFeature } from '@sectile/dom/chart'
+
+const controller = composeChartController({ definition, features: [chartLineFeature] })
+const chart = composeDOMChart({
+  root,
+  canvas,
+  controller,
+  features: [domChartRendererFeature, domChartGuidesFeature],
+})
+```
+
+| 차트에 필요한 것 | 기능 |
+| --- | --- |
+| 레이어 종류 | `chartLineFeature`, `chartScatterFeature`, `chartBandFeature`, `chartBarFeature`, `chartIntervalFeature`, `chartBoxFeature`, `chartCandlestickFeature`, `chartWaterfallFeature`, `chartHeatmapFeature`, 그리고 도넛도 그리는 `chartPieFeature` |
+| 이동과 확대, 축소에 쓰는 `viewCapabilities` | `chartViewFeature` |
+| 이름으로 고른 `renderer` | `domChartRendererFeature` |
+| DOM이 그리는 축, 그리드, 범례 | `domChartGuidesFeature` |
+| `navigation` | `domChartNavigationFeature` |
+
+`domChartRendererFeature`를 빼면 렌더러 객체를 전달해야 합니다. 정의나 옵션에 필요한 기능이 빠져 있으면 무엇이 없는지 알려 주는 오류로 거절하고, 차트는 그대로 둡니다. 나중에 바꾸는 정의에 다른 기능이 필요하면 `controller.replaceDefinition(nextDefinition, { features: [chartBarFeature] })`처럼 함께 전달하세요. 이미 있는 기능에 더해집니다. 이렇게 만든 컨트롤러는 `model`이 아니라 정의만 받습니다.
+
 ## 사용한 자원 정리하기
 
 ```ts

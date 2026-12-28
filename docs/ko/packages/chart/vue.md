@@ -98,6 +98,21 @@ const dom = {
 
 기본값에서는 표시가 새 데이터의 자리로 바로 바뀝니다. 움직이게 하려면 `dom` 옵션에 `@sectile/chart/motion`의 `createChartMotionPlanner({ duration: 240 })`를 `motion`으로 추가하세요. [바뀐 자리로 표시 옮기기](./dom.md#바뀐-자리로-표시-옮기기)를 참고하세요.
 
+## 차트가 쓰는 코드만 불러오기
+
+컴포넌트마다 자기 코드만 가져옵니다. `ChartLine`을 쓴 페이지는 막대나 파이 코드를 불러오지 않고, `ChartAxisView`, `ChartNavigation`, 표시 범위 조작 버튼이 없으면 이동과 확대, 축소 코드도 불러오지 않습니다. 따로 적을 것은 없습니다.
+
+`ChartRenderer`에는 기본 렌더러와 함께 DOM이 그리는 축, 그리드, 범례가 들어 있습니다. `dom.renderer`에 이 모두를 직접 그리는 렌더러를 전달한다면 `ChartSurface`를 대신 넣어 이 코드를 빼세요.
+
+```vue
+<ChartRoot :dom="{ renderer, overlay: { axes: 'renderer', grid: 'renderer', legend: 'renderer' } }">
+  <!-- declarations -->
+  <ChartPlot><ChartSurface /></ChartPlot>
+</ChartRoot>
+```
+
+`createChartController`로 만든 컨트롤러는 모든 종류의 차트를 받으므로 `ChartProvider`에 전달할 때도 전부 불러옵니다. 필요한 코드만 가진 컨트롤러를 만드는 방법은 DOM 문서의 [차트가 쓰는 코드만 불러오기](./dom.md#차트가-쓰는-코드만-불러오기)를 참고하세요.
+
 ## 파이 또는 도넛 차트 만들기
 
 ```vue
