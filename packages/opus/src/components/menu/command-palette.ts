@@ -22,9 +22,18 @@ export type CommandPaletteGroup<Item extends CommandPaletteItem> = {
   readonly id: string
   readonly label: string
 } & (
-  | { readonly items: readonly Item[]; readonly filter?: (query: string, items: readonly Item[]) => readonly Item[]; readonly source?: never }
+  // `filter` is a method, so a group stands beside groups whose items have other fields: it is given its own items alone.
+  | { readonly items: readonly Item[]; filter?(query: string, items: readonly Item[]): readonly Item[]; readonly source?: never }
   | { readonly source: DataSource<string, readonly Item[]>; readonly initial?: DataValue<string, readonly Item[]>; readonly items?: never }
 )
+
+/**
+ * Declares a group whose `filter` or `source` needs its types: their parameters are typed, and own fields of an item
+ * stay known where the palette gives the item back. A group of plain items needs no function.
+ */
+export function defineCommandPaletteGroup<Item extends CommandPaletteItem>(group: CommandPaletteGroup<Item>): CommandPaletteGroup<Item> {
+  return group
+}
 
 interface Reader<Item extends CommandPaletteItem> {
   readonly scope: EffectScope

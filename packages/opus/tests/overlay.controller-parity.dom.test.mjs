@@ -20,7 +20,7 @@ window.HTMLElement.prototype.getClientRects = () => [{}]
 const computed = window.getComputedStyle.bind(window)
 window.getComputedStyle = (...args) => new Proxy(computed(...args), { get: (style, key) => key === 'visibility' ? 'visible' : style[key] })
 const { createApp, h, onMounted, ref, shallowRef, watch } = await import('vue')
-const { Dialog, Drawer, Popover, useOverlay } = await import('@sectile/opus')
+const { Dialog, Drawer, Popover, TextField, useOverlay } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 const panel = () => document.querySelector('[role="dialog"][data-state="open"]')
@@ -53,6 +53,23 @@ for (const [name, options] of [['its input', undefined], ['load', { load: () => 
     }
   })
 }
+
+test('a field marked with autofocus takes the opening focus of its dialog on every opening', async t => {
+  for (const options of [undefined, { load: () => settle(5) }]) {
+    const out = mount(t, out => {
+      out.controller = useOverlay(options)
+      return () => h(Dialog, { controller: out.controller, title: 'Edit' }, {
+        body: () => [h('input'), h(TextField, { class: 'target', autofocus: true })],
+      })
+    })
+    for (let round = 0; round < 2; round++) {
+      await out.controller.requestOpen()
+      await settle()
+      assert.ok(document.activeElement?.closest('.target'), `round ${round}: ${document.activeElement?.outerHTML}`)
+      await out.controller.close()
+    }
+  }
+})
 
 test('a popover opens at coordinates and, when modal, stays open although its trigger becomes inert', async t => {
   for (const props of [{ anchorRect: { x: 10, y: 10, width: 1, height: 1 } }, { modal: true, triggerLabel: 'Open' }]) {

@@ -59,6 +59,8 @@ const region = createAsyncContent({ root, view: getContentView({ status: 'pendin
 orders.request('open')
 ```
 
+- `defineDataSource` declares a source apart from where it is used: the parameter
+  of `read` types the query, and its answer types the value.
 - `getContentView` names what to show in the place of the content: `loading`,
   `empty`, `error` or nothing, whether the content is there, and whether other
   content is on its way. `loaded` tells a value that was read as `null` from one
@@ -162,7 +164,8 @@ sync()
 - `null` returns to the placement and the modality the overlay was made with.
 - `modal` is `true` unless given. A modal overlay isolates the page, locks its
   scroll and keeps focus inside. Focus that was outside moves to `initialFocus`,
-  then to the current item, then to the surface.
+  then to the current item, then to the element marked with `autofocus` or the
+  first tabbable one, then to the surface.
 - `backdrop` and `handle` belong to the edge placement and may change while the
   overlay is open. Without `backdrop` the one the overlay was made with stays.
 - An open overlay stays open. Its focus, selection, scroll offset, layer and open

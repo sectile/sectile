@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "2cda4987b7bc31b8842952b36d852da3fa6f3232930025f02831ea7da4a0dcfb",
+  "fingerprint": "feab66818b78cc3191bf3b0bfca3fbfca33e02184466d1c44a5774737a8e31b8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -723,7 +723,7 @@
     },
     {
       "path": "dist/components/menu/command-palette.d.ts",
-      "sha256": "2b3ab3bf1ec1e67420e71618edf60e6d150e7f1f878d190f8d8457981d51c5f1"
+      "sha256": "5802fa139bae05ddad7dee6f4d19a609a1acb379958b985d7cc0faecfe8aaccc"
     },
     {
       "path": "dist/components/menu/menu-item-link.d.ts",
@@ -1391,7 +1391,7 @@
     },
     {
       "path": "dist/exports/chart.d.ts",
-      "sha256": "9f4fdb10c553d1345b6c138e59553b1a352207690070a24601c6171bf2d34674"
+      "sha256": "d2e5a2f34fefa31b2b443ac096217dbbc65d5d18c91bf29e9e2613133f1d39e7"
     },
     {
       "path": "dist/exports/clear.d.ts",
@@ -1423,7 +1423,7 @@
     },
     {
       "path": "dist/exports/file.d.ts",
-      "sha256": "143d819b0e997228b2777b978bd0515c1b35fc2cd7153b6636c9a96639f7fdb5"
+      "sha256": "80114b0cba169500031f399b186a702e50300c0e57baaaba44affbb11e0991e9"
     },
     {
       "path": "dist/exports/form.d.ts",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "dist/exports/headless.d.ts",
-      "sha256": "b8c195bd1844d11f71f76137b517644cc328cadf2b85617c45fa0cc80c6d7ae7"
+      "sha256": "c2c744e8ee57cf68f71dfd8583bbb5d8e7b56beeac5c774a05982a35d2596784"
     },
     {
       "path": "dist/exports/hierarchical.d.ts",
@@ -1455,7 +1455,7 @@
     },
     {
       "path": "dist/exports/menu.d.ts",
-      "sha256": "d27c5a8d67fbade6c0c7fd6de7cc39444240e82fa9c4e8caabfb4ce9cc955091"
+      "sha256": "8ef97a352ba875bf4cf45937bd65b1595c6b4fcbadbf0747d7227cbc36e69c32"
     },
     {
       "path": "dist/exports/navigation.d.ts",
@@ -1555,7 +1555,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "bceea41a716e273ec2d9a445b8cb7d9fce0d4962b43c9f4a7d6ce4bb31610418"
+      "sha256": "b8dbbb3334230140c3ddacaa343156b6c668d5e7324ad8d1b2dfc9feb79dccf4"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

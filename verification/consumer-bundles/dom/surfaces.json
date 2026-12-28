@@ -505,6 +505,7 @@
       "runtimeExports": [
         "createDataSource",
         "createPagedSource",
+        "defineDataSource",
         "getContentView",
         "isRetryableError",
         "startAsyncWork"
@@ -683,6 +684,7 @@
       "runtimeExports": [
         "createFileUpload",
         "createFileUploadGroup",
+        "defineFileUploadAdapter",
         "reportAsync",
         "tryCreateFileUpload",
         "tryCreateFileUploadGroup"

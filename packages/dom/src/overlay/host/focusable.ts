@@ -15,6 +15,16 @@ export function firstFocusable(root: HTMLElement): HTMLElement | null { return f
 export function lastFocusable(root: HTMLElement): HTMLElement | null { return focusable(root).at(-1) ?? null }
 
 /**
+ * Where focus goes in a surface that opens without a target of its own: to the element marked with `autofocus`, as in a
+ * native `dialog`, or to the first tabbable one. A marked element may be outside the Tab order, like a heading.
+ */
+export function openingFocusable(root: HTMLElement): HTMLElement | null {
+  const marked = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    .find((element) => element.hasAttribute('autofocus') && availableFocusTarget(element))
+  return marked ?? firstFocusable(root)
+}
+
+/**
  * Whether Tab, or Shift+Tab when `backward`, still has somewhere to go inside `root` from `from`.
  * `from` may itself be outside the Tab order.
  */

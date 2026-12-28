@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "e61fabf99a8d0ed3331b2ffd6ba1c6a4d49c9f09b01d1a7cac5c29e42edaa45e",
+  "fingerprint": "ab7068603f8bfe3821f27976d9ae9fc849d4a18fb7e44e80a41ac46f2d08467a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/data-source.d.ts",
-      "sha256": "adec9ae0eec83f9274dfeb1b3f8877f37a0d0f947c2b6377a465df54e65a60e1"
+      "sha256": "7e7c775d8c6bdc261a60582b3a493520aa47c80f771b7b63f912a4f16c618f17"
     },
     {
       "path": "dist/dialog.d.ts",
@@ -551,7 +551,7 @@
     },
     {
       "path": "dist/form/file-upload/file-upload.connection.d.ts",
-      "sha256": "f4232554c45f9a099df4f59dd20ffa3f9e9b7accf33904696abd59e5f69a0d30"
+      "sha256": "253f200b4f3ecfcec6a6e766408e5ca87f8c93c0c1fc2a423292bdb9c9d4c0ae"
     },
     {
       "path": "dist/form/file-upload/group.d.ts",

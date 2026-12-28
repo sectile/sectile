@@ -58,6 +58,7 @@ export interface PopupRootProps extends AnchoredPositionOptions {
   readonly label?: string
   /** Omit to reference the mounted Description part. */
   readonly describedBy?: string
+  /** The element that takes the focus on opening. One inside the overlay needs no reference: mark it with `autofocus`. */
   readonly initialFocus?: HTMLElement
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean

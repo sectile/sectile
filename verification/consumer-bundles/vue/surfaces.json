@@ -642,6 +642,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "defineDataSource",
         "getContentView",
         "isRetryableError",
         "startAsyncWork",
@@ -911,6 +912,7 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "defineFileUploadAdapter",
         "useFileUpload",
         "useFileUploadGroup"
       ],

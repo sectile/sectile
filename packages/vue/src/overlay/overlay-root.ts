@@ -115,6 +115,7 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly label?: string
   readonly labelledBy?: string
   readonly describedBy?: string
+  /** The element that takes the focus on opening. One inside the overlay needs no reference: mark it with `autofocus`. */
   readonly initialFocus?: HTMLElement
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean

@@ -295,6 +295,35 @@ test('an initial focus target that arrives before the panel is shown still gets 
   }
 })
 
+test('the opening focus goes to the element marked with autofocus unless an initial focus target is named', () => {
+  for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
+    const window = new Window(), document = window.document
+    const trigger = document.createElement('button'), root = document.createElement('section')
+    const [close, disabled, heading, field] = ['button', 'input', 'h2', 'input'].map(name => root.appendChild(document.createElement(name)))
+    const group = root.appendChild(document.createElement('div'))
+    document.body.append(trigger, root)
+    disabled.disabled = true
+    heading.tabIndex = -1
+    const popup = create({ root, trigger, modal: true, autoFocus: true, position: false })
+    const opened = () => {
+      popup.handleEvent('open')
+      const active = document.activeElement
+      popup.handleEvent('close')
+      return active
+    }
+    // Neither an element that takes no focus nor a disabled one is a target, so the first tabbable one stays.
+    group.setAttribute('autofocus', ''); disabled.setAttribute('autofocus', '')
+    assert.ok(opened() === close, create.name)
+    field.setAttribute('autofocus', '')
+    assert.ok(opened() === field, create.name)
+    heading.setAttribute('autofocus', '')
+    assert.ok(opened() === heading, `${create.name}: outside the Tab order`)
+    popup.syncBehavior({ modal: true, autoFocus: true, restoreFocus: true, trapFocus: true, initialFocus: close })
+    assert.ok(opened() === close, `${create.name}: named target`)
+    popup.destroy(); window.close()
+  }
+})
+
 test('dialog-family behavior updates preserve focus and paint while reconciling native effects and future openings', () => {
   for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
     const window = new Window(), document = window.document

@@ -10,7 +10,7 @@ import type { createSurfaceSwipe } from '../surface-swipe.js'
 import type { SwipeSide, SwipeThresholds } from '../swipe-gesture.js'
 import type { OverlayPlacementSource, OverlayPlacementSwitch, OverlaySwitchHost, PlacementErrorCode, PlacementOptions } from './capability.contracts.js'
 import { createEdgePlacement } from './edge-placement.js'
-import { firstFocusable } from './focusable.js'
+import { openingFocusable } from './focusable.js'
 import { createModality } from './modality.js'
 
 /** The gesture and its settings, which arrive only with a value that swipes. */
@@ -188,7 +188,7 @@ class EdgeSwitch implements OverlayPlacementSwitch {
     if (!this.#wantsFocus || surface.hidden) return
     if (this.#holdsFocus()) { this.#wantsFocus = false; return }
     const wanted = host.focusTarget()
-    const target = (wanted !== undefined && availableFocusTarget(wanted) ? wanted : firstFocusable(surface)) ?? surface
+    const target = (wanted !== undefined && availableFocusTarget(wanted) ? wanted : openingFocusable(surface)) ?? surface
     focusElement(target)
     if (target === surface && !this.#holdsFocus() && !surface.hasAttribute('tabindex')) {
       this.#ownsTabStop = true

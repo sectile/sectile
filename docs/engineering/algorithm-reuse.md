@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 802; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 803; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 802; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | bounded-small | 71 |
 | migration-required | 139 |
 | result-proportional | 286 |
-| reuse | 306 |
+| reuse | 307 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 802; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 102 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 18 |
-| raw-full-domain-scan | 556 |
+| raw-full-domain-scan | 557 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 20 |
 
@@ -160,8 +160,8 @@ Findings: 802; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:207` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:295` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:159` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:553` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:655` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:554` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:656` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:156` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:370` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:651` | controller-rebuild |

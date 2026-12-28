@@ -58,4 +58,5 @@ export {
 } from '../components/chart/chart.components'
 export { createChartFlowController, tryCreateChartFlowController } from '@sectile/chart/flow'
 export { createChartHierarchyController, tryCreateChartHierarchyController } from '@sectile/chart/hierarchy'
+export type { ChartSelection } from '@sectile/chart/interaction'
 export { createChartRadarController, tryCreateChartRadarController } from '@sectile/chart/radar'
