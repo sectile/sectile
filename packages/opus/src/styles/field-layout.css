@@ -76,9 +76,8 @@
       grid-column: 1;
       grid-row: 1;
       align-self: center;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      /* A long label wraps, as above its field, because a finger has no way to see the rest of one that is cut. */
+      overflow-wrap: anywhere;
     }
 
     > :not(.opus-form-field__label) {

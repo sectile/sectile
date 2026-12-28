@@ -194,6 +194,13 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at('redundant-feedback-transition', 'The base rule in interaction.css already fades fill, ink, border and shadow here. Remove this declaration.')
           }
         }
+        // OverflowText and a table show the rest of a cut text on hover and focus. The time with a day period is shown over
+        // its input, which the focus reveals. Anywhere else the rest would be lost.
+        if (options.library && !appearanceClasses && prop === 'text-overflow' && /\bellipsis\b/i.test(value)
+          && !/(?:^|\/)(?:overflow-text\/UIOverflowText\.vue|styles\/tabular\.css)$/.test(file.replaceAll('\\', '/'))
+          && !selector.startsWith('.opus-temporal-period-input__value')) {
+          at('cut-text', 'An ellipsis hides the rest of a text. Show the text with UIOverflowText, which reveals it, or let it wrap.')
+        }
         // Sources that arrange components of the library, as the documentation does, lay out their own elements.
         if (options.library && !appearanceClasses && prop === 'inline-size') {
           const beside = (name: string, matches: (text: string) => boolean) => declaration.parent?.nodes.some(node =>

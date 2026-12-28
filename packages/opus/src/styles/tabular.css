@@ -622,8 +622,8 @@
     align-content: center;
   }
 
-  /* The line that is scrolled to show cut-off text shows no ellipsis while it moves. */
-  :where([data-part="root"]) :where([data-revealing]) {
+  /* The line under the pointer or the focus gives its ellipsis up at once, and then scrolls. A still table offers a title instead. */
+  :where([data-part="root"]:not([data-still])) :where([data-revealing]) {
     text-overflow: clip;
   }
 

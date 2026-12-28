@@ -32,8 +32,8 @@ const { bindings: form } = defineFormHandlers({
       <UISelect v-model="density" :options="options" clearable />
     </UIFormField>
     <UIFormActions>
-      <UIButton type="submit" size="sm">제출</UIButton>
-      <UIFormReset size="sm">초기화</UIFormReset>
+      <UIButton type="submit">제출</UIButton>
+      <UIFormReset>초기화</UIFormReset>
     </UIFormActions>
   </UIForm>
 </template>

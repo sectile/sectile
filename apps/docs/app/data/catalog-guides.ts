@@ -354,9 +354,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'text': 'basic-example', 'preserve-extension': 'basic-example', 'trigger': 'basic-example',
     },
-    description: '넘친 텍스트는 말줄임표로 표시하고, 호버나 포커스에서 원문을 한 번 스크롤합니다. 모션을 줄인 환경에서는 움직임 없이 원문 전체를 그 자리에 펼칩니다.',
+    description: '넘친 텍스트는 말줄임표로 표시하고, 호버나 포커스를 받으면 말줄임표를 바로 없앤 뒤 원문을 한 번 스크롤합니다. 모션을 줄인 환경에서는 움직임 없이 원문 전체를 그 자리에 펼칩니다.',
     api: {
-      text: '한 줄로 표시할 텍스트입니다. 공간이 부족하면 말줄임표를 표시하고, 호버 또는 키보드 포커스가 유지되면 숨겨진 끝까지 한 번 이동합니다. 모션을 줄이도록 설정했거나 `--opus-motion-standard`가 `0s`이면 원문 전체를 그 자리에 펼치며, <kbd>Escape</kbd>로 접을 수 있습니다.',
+      text: '한 줄로 표시할 텍스트입니다. 공간이 부족하면 말줄임표를 표시합니다. 호버 또는 키보드 포커스를 받으면 말줄임표가 바로 사라지고, 그대로 유지되면 숨겨진 끝까지 한 번 이동합니다. 모션을 줄이도록 설정했거나 `--opus-motion-standard`가 `0s`이면 원문 전체를 그 자리에 펼치며, <kbd>Escape</kbd>로 접을 수 있습니다.',
       suffix: '확장자처럼 항상 제자리에 남길 문자열입니다. 필요한 점이나 공백을 포함해 전달합니다.',
       'preserve-extension': 'text에 파일명을 넘기면 마지막 확장자를 분리해 제자리에 둡니다. suffix를 전달하면 그 값을 사용합니다.',
       trigger: '호버와 포커스를 감지할 요소입니다. 기본값은 자신이며, `parent` 또는 `HTMLElement`를 지정할 수 있습니다.',

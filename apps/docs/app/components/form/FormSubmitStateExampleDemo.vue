@@ -19,7 +19,7 @@ const { bindings: form } = defineFormHandlers({
 
 <template>
   <UIForm v-bind="form" @state-change="state => succeeded = state.submission.status === 'succeeded'">
-    <UIFormSubmit v-slot="{ submitting }" size="sm">
+    <UIFormSubmit v-slot="{ submitting }">
       {{ submitting ? "저장 중" : "저장" }}
     </UIFormSubmit>
   </UIForm>

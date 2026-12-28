@@ -441,7 +441,9 @@ window.opusLayout = {
     const measured = {}
     for (const [place, style] of Object.entries({ room: 'inline-size: 700px', narrow: 'inline-size: 160px', row: 'display: flex; inline-size: 1100px' })) {
       const subject = await mount(filling[name], style), { width, height } = subject.firstElementChild.getBoundingClientRect()
-      const inside = [subject.firstElementChild, ...subject.firstElementChild.querySelectorAll('*')].filter(element => element.checkVisibility() && !element.closest('[aria-hidden="true"]'))
+      // The line in the viewport of an OverflowText is longer than what shows of it.
+      const inside = [subject.firstElementChild, ...subject.firstElementChild.querySelectorAll('*')]
+        .filter(element => element.checkVisibility() && !element.closest('[aria-hidden="true"], .opus-overflow-text__viewport > *'))
       measured[place] = { width, height, right: Math.max(...inside.map(element => element.getBoundingClientRect().right)) - subject.getBoundingClientRect().left }
     }
     return measured

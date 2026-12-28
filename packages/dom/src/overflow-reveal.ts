@@ -29,6 +29,11 @@ export interface OverflowRevealOptions {
   readonly find?: (target: Element) => HTMLElement | null
   /** How long the pointer or the focus rests before the text is measured, in milliseconds. Defaults to 300. */
   readonly delay?: number
+  /**
+   * Answers the pointer or the focus at once, before the delay, as by taking the ellipsis away. Nothing is measured yet,
+   * so a box whose text fits is given too, but none that holds a control. Returns what puts the box back.
+   */
+  readonly prepare?: (box: HTMLElement) => () => void
   /** Shows the whole text. It is not asked for text that fits, or that holds a control, which must not move. */
   readonly show: (text: CutOffText) => ShownText
 }
@@ -47,13 +52,13 @@ const WINDOW_GAP = 8
  * Follows one box at a time. Text that fits costs one measurement per rest, and only the box that is rested on is
  * observed, so the cost follows what a person does and not how many boxes there are.
  */
-export function createOverflowReveal({ root, find, delay, show }: OverflowRevealOptions): OverflowRevealConnection {
+export function createOverflowReveal({ root, find, delay, prepare, show }: OverflowRevealOptions): OverflowRevealConnection {
   const wait = hoverDelay(delay, DELAY)
   const view = root.ownerDocument.defaultView
   if (view === null) return { refresh() {}, disconnect() {} }
   let pointed: HTMLElement | null = null, focused: HTMLElement | null = null
   let box: HTMLElement | null = null, width = 0
-  let shown: ShownText | undefined
+  let shown: ShownText | undefined, putBack: (() => void) | undefined
   let timer: number | undefined, frame = 0
   let size: ResizeObserver | undefined, content: MutationObserver | undefined
 
@@ -63,15 +68,18 @@ export function createOverflowReveal({ root, find, delay, show }: OverflowReveal
   }
   const hide = (): void => {
     view.clearTimeout(timer)
-    const held = shown
-    shown = undefined
+    const held = shown, prepared = putBack
+    shown = putBack = undefined
     view.removeEventListener('keydown', dismiss, true)
     view.removeEventListener('scroll', refresh, true)
     held?.hide()
+    prepared?.()
   }
   const refresh = (): void => {
     hide()
-    if (box !== null) timer = view.setTimeout(measure, wait)
+    if (box === null) return
+    if (prepare !== undefined && box.querySelector(CONTROLS) === null) putBack = prepare(box)
+    timer = view.setTimeout(measure, wait)
   }
   // The text can cover its neighbours, so this Escape is for it and for nothing below it.
   const dismiss = (event: KeyboardEvent): void => {

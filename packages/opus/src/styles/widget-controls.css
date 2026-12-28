@@ -41,7 +41,6 @@
   color: var(--opus-input-state-ink, inherit);
   text-align: start;
   overflow: hidden;
-  text-overflow: ellipsis;
   overflow-wrap: anywhere;
 }
 

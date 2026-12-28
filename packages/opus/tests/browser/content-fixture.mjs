@@ -1,7 +1,7 @@
 // Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, the rows and pages of a server, and content that is waited for.
 import {
-  AsyncContent, BarChart, CanvasViewport, DataGrid, DataTable, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Pagination, Popover, Ruler, SpinButton,
-  TabularFilterPopover, createChartData, createRemoteTableData, useControlledOverlay, usePagedSource,
+  AsyncContent, BarChart, CanvasViewport, DataGrid, DataTable, Dialog, Drawer, FileUpload, Listbox, Menu, MenuButton, Menubar, OverflowText, Pagination, Popover, Ruler,
+  SpinButton, StatusBarProgress, TabularFilterPopover, TreeSelect, createChartData, createRemoteTableData, createTableData, useControlledOverlay, usePagedSource,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, onMounted, shallowRef } from 'vue'
@@ -32,6 +32,7 @@ const Owned = {
 const sales = createChartData('bar', {
   data: [{ id: 'apr', month: 'April', sold: 24 }, { id: 'may', month: 'May', sold: 31 }], category: 'month', series: [{ field: 'sold', label: 'Sold' }],
 })
+const cutRows = createTableData({ columns: [{ id: 'name', label: 'Name', size: 200 }], rows: [{ id: 'a', cells: { name: long } }] })
 const bookColumns = [{ id: 'title', label: 'Title' }, { id: 'loans', label: 'Loans', type: 'number', filterable: false }]
 const books = Array.from({ length: 23 }, (_, index) => ({ id: `b${index + 1}`, cells: { title: `Book ${index + 1}`, loans: index } }))
 const answers = {
@@ -80,6 +81,15 @@ const views = {
     h('button', { id: 'short', style: { width: '160px' } }, h(OverflowText, { trigger: 'parent', text: 'Report' })),
     h('div', { style: { height: '600px' } }),
   ]),
+  /** Every kind of place that cuts a text, too narrow for it. */
+  cuts: () => h('div', { style: { display: 'grid', gap: '24px', width: '220px', padding: '20px' } }, Object.entries({
+    text: () => h(OverflowText, { text: long }),
+    tree: () => h(TreeSelect, { label: 'Report', nodes: [{ id: 'long', parentID: null, label: long }], modelValue: 'long' }),
+    progress: () => h(StatusBarProgress, { label: long, value: 40 }),
+    status: () => h(FileUpload, { file: new File(['a'], 'a.pdf'), adapter: { upload: () => new Promise(() => {}) } }, { status: () => long }),
+    table: () => h(DataTable, { label: 'Reports', data: cutRows }),
+    grid: () => h(DataGrid, { label: 'Report grid', data: cutRows }),
+  }).map(([id, render]) => h('div', { id, style: { minWidth: 0 } }, render()))),
   list: ({ rendered }) => h(Listbox, {
     label: 'Events', options: events, selectionMode: 'single', modelValue: state.value.selected ?? [],
     ...(rendered && { renderedItems: rendered }), 'onUpdate:modelValue': (selected) => { state.value = { selected } },
@@ -143,6 +153,11 @@ const views = {
 
 window.opusContent = {
   long: `${long}.pdf`,
+  /** Whether the box of a text shows an ellipsis where it cuts the line, and whether the line has moved. */
+  line(box) {
+    const { textOverflow, textIndent } = getComputedStyle(box)
+    return { cut: textOverflow === 'ellipsis', moved: box.scrollLeft !== 0 || textIndent !== '0px' || box.closest('[data-revealed]') !== null }
+  },
   invoked: [],
   requests: [],
   bodies: 0,

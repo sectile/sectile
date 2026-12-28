@@ -176,6 +176,14 @@
   `outerAttrs(attrs)` from `control.attributes.ts` to that element and
   `innerAttrs(attrs)` to the input. The trigger stands for a menu that opens as a
   popup. `tests/form.control-list.test.mjs` checks all controls.
+- A text that has one line and too little room shows an ellipsis through
+  `UIOverflowText`. The ellipsis goes as soon as the pointer or the keyboard focus
+  comes, and the line slides to its end after the delay; without motion a panel
+  shows the whole text. A table does the same for its cells with one connection
+  (`tabular.connection.ts`). A name that a person has to read before acting, such
+  as the label of a field or an option, wraps instead, because a finger reveals
+  nothing. `check:styles` reports an ellipsis anywhere else, and the browser check
+  points at every place that cuts a text.
 - An action inside a control, such as one that clears it, takes its size from the
   frame. A small action of a surface, such as the close button of a Dialog,
   states `sm`.

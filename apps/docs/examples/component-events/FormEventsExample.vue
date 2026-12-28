@@ -66,8 +66,8 @@ function stepOf({ validation, submission }: FormState, before: FormState | undef
       <UINumberField placeholder="1–99" />
     </UIFormField>
     <UIFormActions>
-      <UIFormSubmit size="sm">제출</UIFormSubmit>
-      <UIFormReset size="sm" variant="outline">초기화</UIFormReset>
+      <UIFormSubmit>제출</UIFormSubmit>
+      <UIFormReset variant="outline">초기화</UIFormReset>
     </UIFormActions>
   </UIForm>
 </template>

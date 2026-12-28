@@ -47,8 +47,8 @@ const { bindings: form } = defineFormHandlers({
         </UIFormControl>
       </UIFormField>
       <UIFormActions>
-        <UIFormReset size="sm">초기화</UIFormReset>
-        <UIFormSubmit size="sm">참조 번호 제출</UIFormSubmit>
+        <UIFormReset>초기화</UIFormReset>
+        <UIFormSubmit>참조 번호 제출</UIFormSubmit>
       </UIFormActions>
     </UIForm>
   </div>

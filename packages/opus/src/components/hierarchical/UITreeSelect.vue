@@ -239,6 +239,7 @@ defineExpose({
         :variant="props.variant"
         :placeholder="props.placeholder ?? messages.searchOrSelect"
         :selection="labelOf(state.value)"
+        :open="state.open"
       />
       <HostPortal :disabled="!props.portal">
         <TreeSelectPopup v-bind="controlRecipe({ size: props.size }).root">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 import UIProgress from '../progress/UIProgress.vue'
 
 defineProps<{
@@ -11,7 +12,7 @@ defineProps<{
 <template>
   <UIProgress class="opus-status-bar-progress" :label="label" :value="value" v-bind="max === undefined ? {} : { max }">
     <template #value="{ percentage }">
-      <span class="opus-status-bar-progress__label">{{ label }}</span>
+      <UIOverflowText :text="label" trigger="parent" />
       <span v-if="percentage !== null" class="opus-status-bar-progress__value">{{ Math.round(percentage) }}%</span>
     </template>
   </UIProgress>
@@ -34,12 +35,6 @@ defineProps<{
   min-inline-size: 0;
   margin: 0;
   font-size: var(--opus-font-size-caption);
-}
-
-.opus-status-bar-progress__label {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .opus-status-bar-progress__value { flex: none; }

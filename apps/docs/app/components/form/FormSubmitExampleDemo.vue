@@ -23,8 +23,8 @@ const { schema, bindings: form } = defineFormHandlers({
       <UITextField />
     </UIFormField>
     <UIFormActions>
-      <UIFormReset size="sm">초기화</UIFormReset>
-      <UIFormSubmit size="sm">제출</UIFormSubmit>
+      <UIFormReset>초기화</UIFormReset>
+      <UIFormSubmit>제출</UIFormSubmit>
     </UIFormActions>
   </UIForm>
 </template>

@@ -263,6 +263,9 @@ const reveal = createOverflowReveal({
 - One connection serves every box inside `root`. It measures only the box that is
   rested on, after `delay` milliseconds, 300 unless given, and observes nothing
   else.
+- `prepare` answers as soon as the pointer or the focus comes, before the delay,
+  as by taking the ellipsis away, and returns how to put it back. Nothing is
+  measured by then, so it also gets a box whose text fits.
 - `show` receives how much is hidden and the direction of the text, and returns
   how to put it back. It is not called for text that fits, or that holds a link,
   a button or another control.

@@ -9,7 +9,7 @@ export function verifyOpusContent(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openContent(browser, url)).close()
     // One page for each group: Firefox does not load many of them at the same time.
-    const groups = [[stillText, slidingText, covered, owned], [options, rulers, holding, content], [canvas, menus, pages, retries, query]], problems = []
+    const groups = [[stillText, slidingText, answersAtOnce, covered, owned], [options, rulers, holding, content], [canvas, menus, pages, retries, query]], problems = []
     await Promise.all(groups.map(async (group) => {
       const page = await openContent(browser, url)
       page.on('pageerror', error => problems.push(error.message))
@@ -103,6 +103,34 @@ async function slidingText(page) {
   await page.hover('#long')
   await page.waitForSelector('#long [data-revealed]', { timeout: 3000 })
   assert.equal(await page.locator(panel).count(), 0)
+}
+
+/** Every place that cuts a text gives its ellipsis up as soon as the pointer comes, moves the line after that, and puts both back. */
+async function answersAtOnce(page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await mount(page, 'cuts')
+  const problems = []
+  for (const id of ['text', 'tree', 'progress', 'status', 'table', 'grid']) {
+    const box = (await page.evaluateHandle(id => [...document.querySelectorAll(`#${id} :is(.opus-overflow-text__viewport, [data-part="cell"])`)]
+      .find(box => box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1) ?? null, id)).asElement()
+    if (box === null) { problems.push(`${id}: no text is cut`); continue }
+    const becomes = (cut, moved, what) => page.waitForFunction(([box, cut, moved]) => {
+      const line = window.opusContent.line(box)
+      return line.cut === cut && line.moved === moved
+    }, [box, cut, moved], { timeout: 3000 }).catch(() => { problems.push(`${id}: ${what}`) })
+    await becomes(true, false, 'the text is not cut before the pointer comes')
+    // Two frames after the pointer came, long before the line moves.
+    const first = box.evaluate(box => new Promise(resolve => document.addEventListener('pointerover', () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.opusContent.line(box))))
+    }, { once: true })))
+    const { x, y, width, height } = await box.boundingBox()
+    await page.mouse.move(x + width / 2, y + height / 2)
+    if ((await first).cut) problems.push(`${id}: the ellipsis stays when the pointer comes`)
+    await becomes(false, true, 'the line does not move')
+    await page.mouse.move(700, 600)
+    await becomes(true, false, 'the text is not put back')
+  }
+  assert.deepEqual(problems, [])
 }
 
 /** Escape hides what the pointer shows over a dialog, and only the next one closes the dialog. */

@@ -6,7 +6,7 @@ import { createOverflowReveal, placeWholeText } from '../.verification-dist/over
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 
 /** A list of boxes, each with the width of its line. Its connection waits for no time, so a rest ends in the next task. */
-function fixture(t, texts, { covers = false, direction = 'ltr' } = {}) {
+function fixture(t, texts, { covers = false, direction = 'ltr', prepares = false } = {}) {
   const window = new Window({ url: 'http://localhost/' }), { document } = window
   const sizes = new Set()
   window.ResizeObserver = class {
@@ -30,6 +30,11 @@ function fixture(t, texts, { covers = false, direction = 'ltr' } = {}) {
   const connection = createOverflowReveal({
     root, delay: 0,
     find: (target) => target.closest('p'),
+    ...(prepares && { prepare: (box) => {
+      const name = boxes.indexOf(box)
+      log.push(`prepare ${name}`)
+      return () => { log.push(`put back ${name}`) }
+    } }),
     show: ({ box, hidden, direction }) => {
       const name = boxes.indexOf(box)
       log.push(`show ${name} ${hidden} ${direction}`)
@@ -75,6 +80,26 @@ test('a passing pointer, a finger and a drag measure nothing', async (t) => {
   await rest(boxes[0], { buttons: 1 })
   assert.deepEqual(take(), [])
   assert.deepEqual(boxes.map((box) => box.measured), [0, 0])
+})
+
+test('a box is prepared as soon as the pointer comes, and put back when it leaves', async (t) => {
+  const { boxes, take, rest, point, connection } = fixture(t, [['one', 160], ['short', 100], ['<a href="/two">two</a>', 160]], { prepares: true })
+  point('pointerover', boxes[0])
+  assert.deepEqual([take(), boxes[0].measured], [['prepare 0'], 0], 'before the delay and without a measurement')
+  await wait(5)
+  assert.deepEqual(take(), ['show 0 60 ltr'])
+  await rest(boxes[1])
+  assert.deepEqual(take(), ['hide 0', 'put back 0', 'prepare 1'], 'text that fits is prepared too')
+  await rest(boxes[2])
+  assert.deepEqual(take(), ['put back 1'], 'a control stays as it is')
+  await rest(boxes[0], { pointerType: 'touch' })
+  assert.deepEqual(take(), [])
+  await rest(boxes[0])
+  boxes[0].textContent = 'another'
+  await wait(10)
+  assert.deepEqual(take(), ['prepare 0', 'show 0 60 ltr', 'hide 0', 'put back 0', 'prepare 0', 'show 0 60 ltr'])
+  connection.disconnect()
+  assert.deepEqual(take(), ['hide 0', 'put back 0'])
 })
 
 test('text that holds a control stays where it is', async (t) => {

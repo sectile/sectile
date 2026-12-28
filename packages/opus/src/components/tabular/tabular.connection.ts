@@ -41,23 +41,31 @@ function titleCell({ box }: CutOffText): ShownText {
   return { hide() { cell.removeAttribute('title') } }
 }
 
-/** Scrolls the line of a cell to its end, with one scroll-position write per frame. */
-function scrollCell({ box, hidden, direction }: CutOffText): ShownText {
+/**
+ * Moves the line of a cell to its end, with one write per frame. Firefox scrolls no `td`, so there the indent moves a cell
+ * of text alone. It sizes no column, because a cell that cuts its text claims no width for it.
+ */
+function slideCell(text: CutOffText): ShownText {
+  const { box, hidden, direction } = text
   const end = direction === 'rtl' ? -hidden : hidden
+  box.scrollLeft = end
+  const scrolls = box.scrollLeft !== 0
+  box.scrollLeft = 0
+  if (!scrolls && box.childElementCount > 0) return titleCell(text)
   const duration = overflowRevealDuration(hidden)
   const start = performance.now()
   const step = (now: number): void => {
     const progress = Math.min(1, (now - start) / duration)
-    box.scrollLeft = end * progress
+    if (scrolls) box.scrollLeft = end * progress
+    else box.style.textIndent = `${-hidden * progress}px`
     if (progress < 1) frame = requestAnimationFrame(step)
   }
-  box.setAttribute('data-revealing', '')
   let frame = requestAnimationFrame(step)
   return {
     hide() {
       cancelAnimationFrame(frame)
-      box.scrollLeft = 0
-      box.removeAttribute('data-revealing')
+      if (scrolls) box.scrollLeft = 0
+      else box.style.removeProperty('text-indent')
     },
   }
 }
@@ -79,7 +87,11 @@ export function useTabularOverflowReveal(root: Readonly<Ref<HTMLElement | undefi
       const cell = target.closest(CELL)
       return cell !== null && root.value?.contains(cell) ? revealTarget(cell) : null
     },
-    show: text => isMotionEnabled(text.box) ? scrollCell(text) : titleCell(text),
+    prepare(box) {
+      box.setAttribute('data-revealing', '')
+      return () => { box.removeAttribute('data-revealing') }
+    },
+    show: text => isMotionEnabled(text.box) ? slideCell(text) : titleCell(text),
   })
   watch(root, (element, _, onCleanup) => {
     if (element === undefined) return

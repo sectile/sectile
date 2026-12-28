@@ -115,9 +115,19 @@ function styleBindingProblems(expression: string, line: number): string[] {
   return problems
 }
 
+const literalValue = (node: TemplateElement, name: string) => node.props.flatMap(prop => prop.type === 6 && prop.name === name ? prop.value?.content : [])[0]
+/** A button that sends or resets a form, which stands below its fields. */
+const isFormButton = (node: TemplateElement) => /^UIForm(?:Submit|Reset)$/.test(node.tag)
+  || node.tag === 'UIButton' && /^(?:submit|reset)$/.test(literalValue(node, 'type') ?? '')
+
 function copyableTemplateProblems(templateElements: readonly TemplateElement[], script: string, filename: string): string[] {
   const problems = []
+  const fieldSizes = new Set(templateElements.filter(node => !/Button$|^UIForm/.test(node.tag)).map(node => literalValue(node, 'size')))
   for (const node of templateElements) {
+    const size = isFormButton(node) ? literalValue(node, 'size') : undefined
+    if (size !== undefined && !fieldSizes.has(size)) {
+      problems.push(`Give the form button at line ${node.loc.start.line} the size of the fields above it, which is not ${size}.`)
+    }
     for (const prop of node.props) {
       const line = prop.loc.start.line
       if (prop.type === 6) {
@@ -376,6 +386,13 @@ test('example checks catch copied preview controls, internal styles, and unconne
     '<style scoped>.row { --opus-color-accent: var(--opus-color-success); }</style>',
   ].join('\n')
   assert.deepEqual(copyableVueProblems(allowed, 'AllowedDemo.vue'), [])
+
+  const form = (field: string, button: string) => copyableVueProblems(`<template><UIForm>${field}${button}</UIForm></template>`, 'FormDemo.vue').join('\n')
+  for (const button of ['<UIButton type="submit" size="sm">제출</UIButton>', '<UIFormReset size="sm">초기화</UIFormReset>']) {
+    assert.match(form('<UITextField />', button), /form button at line 1 the size of the fields/)
+    assert.equal(form('<UITextField size="sm" />', button), '')
+  }
+  assert.equal(form('<UITextField />', '<UIButton size="sm">안건 추가</UIButton><UIFormSubmit>제출</UIFormSubmit>'), '')
 
   const models = [
     '<script setup lang="ts">',

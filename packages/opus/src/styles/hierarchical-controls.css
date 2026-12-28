@@ -199,11 +199,8 @@
     inset-inline: calc(var(--opus-frame-border-width) + var(--opus-control-size-padding-inline))
       calc(var(--opus-frame-border-width) + var(--opus-tree-select-text-end));
     align-content: center;
-    overflow: hidden;
     color: var(--opus-color-text);
     font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
-    text-overflow: ellipsis;
-    white-space: nowrap;
     pointer-events: none;
   }
 

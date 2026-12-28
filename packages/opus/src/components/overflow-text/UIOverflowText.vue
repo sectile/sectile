@@ -23,6 +23,8 @@ const label = computed(() => {
 const root = useTemplateRef<HTMLElement>('root')
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const panel = useTemplateRef<HTMLElement>('panel')
+/** The text answers the pointer at once: its ellipsis goes, and the line slides after the delay. */
+const revealing = ref(false)
 const offset = ref(0)
 /** Without motion the whole text appears at once, in a panel over the cut-off one. */
 const whole = ref(false)
@@ -35,6 +37,10 @@ useOverflowReveal({
   root: () => (props.trigger === 'parent' ? root.value?.parentElement : props.trigger) ?? root.value,
   disabled: () => props.disabled,
   find: () => viewport.value,
+  prepare(box) {
+    revealing.value = isMotionEnabled(box)
+    return () => { revealing.value = false }
+  },
   show({ box, hidden, direction }) {
     if (isMotionEnabled(box)) {
       offset.value = direction === 'rtl' ? hidden : -hidden
@@ -49,7 +55,7 @@ watch(panel, element => { if (element && root.value) placeWholeText(element, roo
 </script>
 
 <template>
-  <span ref="root" class="opus-overflow-text" :data-revealed="offset !== 0 || undefined">
+  <span ref="root" class="opus-overflow-text" :data-revealing="revealing || undefined" :data-revealed="offset !== 0 || undefined">
     <span ref="viewport" class="opus-overflow-text__viewport">
       <span class="opus-overflow-text__track" :style="motionStyle"><slot>{{ label.text }}</slot></span>
     </span><span v-if="label.suffix" class="opus-overflow-text__suffix">{{ label.suffix }}</span>
@@ -97,7 +103,7 @@ watch(panel, element => { if (element && root.value) placeWholeText(element, roo
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .opus-overflow-text[data-revealed] .opus-overflow-text__viewport {
+  .opus-overflow-text[data-revealing] .opus-overflow-text__viewport {
     text-overflow: clip;
   }
 

@@ -31,6 +31,6 @@ const { schema, bindings: form } = defineFormHandlers({
         <UISelect v-bind="bindModel('channel')" :options="channels" />
       </UIFormField>
     </UIFormFieldGroup>
-    <UIButton type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit">제출</UIButton>
   </UIForm>
 </template>

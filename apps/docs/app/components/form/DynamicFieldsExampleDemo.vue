@@ -42,8 +42,8 @@ const { bindings: form } = defineFormHandlers({
       </UIButton>
     </div>
     <UIFormActions>
-      <UIButton type="button" size="sm" variant="outline" v-bind="addAgendaHandlers">안건 추가</UIButton>
-      <UIButton type="submit" size="sm">회의 안건 등록</UIButton>
+      <UIButton type="button" variant="outline" v-bind="addAgendaHandlers">안건 추가</UIButton>
+      <UIButton type="submit">회의 안건 등록</UIButton>
     </UIFormActions>
   </UIForm>
 </template>

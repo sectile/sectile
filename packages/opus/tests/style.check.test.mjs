@@ -183,6 +183,17 @@ test('the shared feedback transition alone is redundant unless it overrides or r
   assert.deepEqual(issues.filter(issue => issue.rule === 'redundant-feedback-transition').map(({ line }) => line), [1, 5, 8])
 })
 
+test('a text is cut only where its rest can be shown', () => {
+  const cut = '.opus-name { overflow: hidden; text-overflow: ellipsis; }'
+  const rules = (file, options = { library: true }) => checkStyleSource(cut, file, options).map(({ rule }) => rule)
+  assert.deepEqual(rules('src/styles/field-layout.css'), ['cut-text'])
+  for (const file of ['src/components/overflow-text/UIOverflowText.vue', 'src/styles/tabular.css']) {
+    const source = file.endsWith('.vue') ? `<style scoped>${cut}</style>` : cut
+    assert.deepEqual(checkStyleSource(source, file, { library: true }), [])
+  }
+  assert.deepEqual(rules('app.css', {}), [], 'an application decides for itself')
+})
+
 test('component-local layout and semantic token expressions remain available', () => {
   const issues = checkStyleSource(`.picker-layout {
     display: grid;

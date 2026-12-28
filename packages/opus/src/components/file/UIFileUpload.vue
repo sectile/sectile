@@ -7,6 +7,7 @@ import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { CancelIcon, NextIcon, RetryIcon, UploadIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 import UIProgress from '../progress/UIProgress.vue'
 import UIFileInput from './UIFileInput.vue'
 import UIFileRow from './UIFileRow.vue'
@@ -101,9 +102,11 @@ defineSlots<{
     </template>
     <template #metadata>
       <small class="opus-file-upload__status">
-        <slot name="status" :status="state?.status">
-          <span v-if="(file && attempt?.error) || state?.status === 'failed'" role="alert">{{ messages.uploadFailed }}</span>
-        </slot>
+        <UIOverflowText trigger="parent">
+          <slot name="status" :status="state?.status">
+            <span v-if="(file && attempt?.error) || state?.status === 'failed'" role="alert">{{ messages.uploadFailed }}</span>
+          </slot>
+        </UIOverflowText>
       </small>
     </template>
     <UIProgress v-if="state?.status === 'uploading'" class="opus-file-upload__progress" :value="progress" :label="messages.uploadProgress" />
@@ -161,14 +164,12 @@ defineSlots<{
   pointer-events: none;
 }
 
-.opus-file-upload__status:empty {
+.opus-file-upload__status:has(.opus-overflow-text__track:empty) {
   display: none;
 }
 
 .opus-file-upload__status {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .opus-file-upload__status :deep([role="alert"]) {

@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "e61fabf99a8d0ed3331b2ffd6ba1c6a4d49c9f09b01d1a7cac5c29e42edaa45e",
+  "fingerprint": "001b3722cda709c7f183a2f7bd5806f5fd4bdde13208f9f54223c68df29b662f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -699,7 +699,7 @@
     },
     {
       "path": "dist/overflow-reveal.d.ts",
-      "sha256": "476461b5b89020829dd5eba45b0406a8c85727b192af94a02b773bea0d8b50c2"
+      "sha256": "c712d288aebc7422fcf5ffa5871ea2b76c5e6224733a7638437d3e415ecf0bd6"
     },
     {
       "path": "dist/overlay/anchor-availability.d.ts",

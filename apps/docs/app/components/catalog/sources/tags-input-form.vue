@@ -28,8 +28,8 @@ const { schema, bindings: form } = defineFormHandlers({
       <UITagsInput v-model="tags" :aria-labelledby="labelID" :aria-describedby="describedBy" />
     </UIFormField>
     <UIFormActions>
-      <UIButton type="reset" size="sm" variant="outline">초기화</UIButton>
-      <UIButton type="submit" size="sm">제출</UIButton>
+      <UIButton type="reset" variant="outline">초기화</UIButton>
+      <UIButton type="submit">제출</UIButton>
     </UIFormActions>
   </UIForm>
 </template>
