@@ -281,15 +281,28 @@
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
   font-weight: var(--opus-font-weight-regular);
   text-align: start;
+
+  &:where([data-variant="ghost"]) { --opus-button-ink: var(--opus-dashboard-nav-ink, var(--opus-color-text)); }
+
+  @media (hover: hover) {
+    &:where([data-variant="ghost"]:hover:not(:--opus-feedback-suppressed)) { --opus-button-ink: var(--opus-color-text); }
+  }
+}
+
+/* The list of a sidebar states the weight of its level. */
+:where([data-opus-button-context="navigation-row"]) [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"] {
+  font-weight: inherit;
 }
 
 /* The current one of a list of places. An item of a sidebar marks its whole row instead. */
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"][aria-current]:not([aria-current="false"]) {
-  --opus-button-ink: var(--opus-color-accent-ink);
-
   font-weight: var(--opus-font-weight-semibold);
 
-  &:not([data-opus-button-active]) { background: var(--opus-color-accent-soft); }
+  &:not([data-opus-button-active]) {
+    --opus-button-ink: var(--opus-color-accent-ink);
+
+    background: var(--opus-color-accent-soft);
+  }
 }
 
 [data-opus-button-layout="navigation"] [data-opus-style-role="button"][data-opus-style-slot="content"] {
@@ -300,6 +313,13 @@
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-active] {
   --opus-button-ink: var(--opus-color-accent-ink);
+}
+
+/* A place that holds the current one. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-active="within"] {
+  --opus-button-ink: var(--opus-color-text);
+
+  font-weight: var(--opus-font-weight-semibold);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="field-action"] {

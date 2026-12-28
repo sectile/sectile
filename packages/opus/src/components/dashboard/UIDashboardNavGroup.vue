@@ -26,9 +26,9 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 .opus-dashboard-nav-group__label {
   margin: 0 0 var(--opus-space-xs);
   padding-inline: var(--opus-space-sm);
-  color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-caption);
-  font-weight: var(--opus-font-weight-medium);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body);
+  font-weight: var(--opus-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -58,6 +58,14 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
   gap: var(--opus-space-2xs);
   margin: 0;
   padding: 0;
+  font-weight: var(--opus-font-weight-medium);
   list-style: none;
+}
+
+/* The places of a group with a name are below that name, and the others are of the first level. */
+.opus-dashboard-nav-group__items[aria-labelledby] {
+  --opus-dashboard-nav-ink: var(--opus-color-text-muted);
+
+  font-weight: var(--opus-font-weight-regular);
 }
 </style>

@@ -33,6 +33,15 @@ can stand beside a comfortable page.
   `aria-current` on a `UIButton layout="navigation"` in a list of your own. It has
   the tint and the ink of the accent, and the solid accent stays with the main
   action of the page.
+- Mark a place that holds the current one with `active`, such as the section of a
+  page whose panel has a sidebar of its own, or the parent of nested items. It has
+  the neutral ground of a chosen row, so only one place has the accent. An item
+  with `current="page"` keeps the accent.
+- Navigation has three levels of text. An item in a `UIDashboardNavGroup` without
+  a name is of the first level: medium weight in the text color. The name of a
+  group is a title: semibold in the size of its items. The items below a name and
+  the children of an item are regular and muted, and take the text color under
+  the pointer.
 - A `UIScrollArea` that fills a panel takes `:framed="false"`, because the panel
   has the frame.
 - Bind the open documents and the selected ID to the `items` and `v-model` of

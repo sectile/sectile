@@ -32,8 +32,9 @@
   navigation and a row of pages has `--opus-color-accent-soft` with
   `--opus-color-accent-ink`, and the text of the chosen tab has that ink. It also
   marks a value that is checked: a checkbox, a radio, a switch, a chosen card, the
-  chosen day of a calendar. A row that is chosen in a list or a tree and a branch
-  that is open are neutral, and so is the title of a group. `check:styles` reports
+  chosen day of a calendar. A row that is chosen in a list or a tree, a branch
+  that is open and an item of a sidebar that holds the current place are neutral,
+  and so is the title of a group. `check:styles` reports
   a current place with the neutral ground. In a row of tabs or segments the others
   have the muted text color. An outline button that is pressed has the accent line
   and the tint of a chosen card, and one with a tone of its own the line of that
@@ -186,8 +187,9 @@
   have the font and the text color of the theme, which `native-controls.css`
   states once. A part with another color states its own. The theme names three
   weights. `--opus-font-weight-regular` is for text, descriptions and the rows of a
-  list, a tree and a menu, `-medium` for values, labels and actions, and
-  `-semibold` for titles, a chosen row and the current place. A tab, a segment and
+  list, a tree and a menu, `-medium` for values, labels, actions and the places of
+  the first level in a sidebar, and `-semibold` for titles, a chosen row and the
+  current place. A tab, a segment and
   an entry of a bar keep the medium one when they are chosen, because a wider text
   would move the others. A row of checkboxes in the popup of a table keeps the
   regular one, because most of them are checked. An element that states a size

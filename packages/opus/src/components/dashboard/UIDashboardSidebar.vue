@@ -234,7 +234,7 @@ function onNavigationClick(event: MouseEvent) {
 .opus-dashboard-sidebar__navigation-items {
   display: flex;
   flex-direction: column;
-  gap: var(--opus-space-lg);
+  gap: var(--opus-space-2xl);
   padding: var(--opus-space-md);
   /* The room for the scrollbar is a part of the inset, so the items end where the header above them ends. */
   padding-inline-end: max(0px, calc(var(--opus-space-md) - var(--opus-scroll-gutter)));

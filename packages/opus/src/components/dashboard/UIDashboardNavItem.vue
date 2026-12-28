@@ -24,7 +24,9 @@ const { label, description, shortLabel, icon, href, to, current, active, disclos
   icon?: Component
   href?: string
   to?: LinkDestination
+  /** 지금 보고 있는 곳입니다. 강조색으로 표시합니다. */
   current?: AriaAttributes['aria-current']
+  /** 지금 보고 있는 곳을 담은 상위 항목입니다. 회색 바탕으로 표시합니다. `current`가 `page`이면 강조색이 우선합니다. */
   active?: boolean
   disclosureLabel?: string
 }>()
@@ -34,7 +36,11 @@ const sidebar = useDashboardSidebar()
 const messages = useMessages('dashboard', dashboardMessages)
 const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const isLink = computed(() => (to ?? href) != null)
-const isCurrent = computed(() => active || (!!current && current !== 'false'))
+/** Whether the item is the current place, or holds it. */
+const place = computed(() => {
+  if (active && current !== 'page') return 'within'
+  return current && current !== 'false' ? 'current' : undefined
+})
 const tooltipOpen = ref(false)
 const entry = useTemplateRef<HTMLDivElement>('entry')
 const contentID = useId()
@@ -82,9 +88,9 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
     v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentID } : {}"
     class="opus-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
-    :data-active="isCurrent || undefined"
+    :data-active="place"
   >
-    <div ref="entry" v-bind="interactionStyleAttributes({ selected: isCurrent })"
+    <div ref="entry" v-bind="interactionStyleAttributes({ selected: place !== undefined })"
       class="opus-dashboard-nav-item__entry" data-opus-button-context="navigation-row">
       <UITooltip :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" side="right" v-bind="tooltipHandlers">
         <TooltipTrigger as-child>
@@ -92,7 +98,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
           <component :is="!isLink && $slots['children'] ? DisclosureTrigger : Primitive" as-child>
           <UIButton class="opus-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
-            :data-opus-button-active="isCurrent ? '' : undefined"
+            :data-opus-button-active="place"
             :aria-describedby="!collapsed && description ? descriptionID : undefined"
             :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
             v-bind="actionHandlers"
@@ -122,7 +128,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
       </UITooltip>
       <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
         <UIIconButton class="opus-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
-          :data-opus-button-active="isCurrent ? '' : undefined"
+          :data-opus-button-active="place"
           :icon="BranchIcon" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
       </DisclosureTrigger>
     </div>
@@ -202,6 +208,11 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 .opus-dashboard-nav-item[data-active] > .opus-dashboard-nav-item__entry,
 .opus-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
   background-color: var(--opus-color-accent-soft);
+}
+
+/* The accent stays with the current place alone, and what holds that place is neutral like an open branch. */
+.opus-dashboard-nav-item[data-active="within"] > .opus-dashboard-nav-item__entry {
+  background-color: var(--opus-color-selected);
 }
 
 .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
@@ -350,6 +361,8 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 :slotted(:is(a, button)) {
+  --opus-anchor-ink-hover: var(--opus-color-text);
+
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -360,10 +373,9 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   border: 0;
   border-radius: var(--opus-radius-md);
   background: transparent;
-  color: var(--opus-color-text);
+  color: var(--opus-dashboard-nav-ink, var(--opus-color-text));
   font: inherit;
   font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
-  font-weight: var(--opus-font-weight-regular);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -373,6 +385,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 @media (hover: hover) {
   :slotted(:is(a, button):where(:hover:not(:--opus-feedback-suppressed))) {
     background: var(--opus-dashboard-nav-hover-background, var(--opus-color-surface-hover));
+    color: var(--opus-color-text);
   }
 }
 
@@ -402,7 +415,10 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__children {
+  --opus-dashboard-nav-ink: var(--opus-color-text-muted);
+
   display: grid;
+  font-weight: var(--opus-font-weight-regular);
   gap: var(--opus-space-2xs);
   margin-block: var(--opus-space-2xs) var(--opus-space-xs);
   /* The guide line stands under the middle of the icon above it. */

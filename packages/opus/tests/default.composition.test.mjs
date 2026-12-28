@@ -183,6 +183,17 @@ test('dashboard nav items expose their children through the disclosure trigger',
   assert.ok(leaf.every(({ attrs }) => !attrs.has('aria-expanded') && !attrs.has('aria-controls')))
 })
 
+test('a dashboard nav item tells the current place from one that holds it', async () => {
+  for (const [props, place] of [
+    [{}, undefined], [{ current: 'false' }, undefined], [{ current: 'page' }, 'current'], [{ current: 'location' }, 'current'],
+    [{ active: true }, 'within'], [{ active: true, current: 'location' }, 'within'], [{ active: true, current: 'page' }, 'current'],
+  ]) {
+    const [item, ...rest] = renderedElements(await render(DashboardNavItem, { label: 'Projects', href: '/projects', ...props }))
+    assert.equal(item.attrs.get('data-active'), place, JSON.stringify(props))
+    assert.equal(rest.find(({ attrs }) => attrs.has('href')).attrs.get('aria-current'), props.current, JSON.stringify(props))
+  }
+})
+
 test('a dashboard navbar title takes the small control frame from its prop or slot and is omitted without either', async () => {
   const titleOf = elements => elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-dashboard-navbar__title'))
   const fromProp = titleOf(renderedElements(await render(DashboardNavbar, { title: 'Weekly plan' }, { trailing: () => h('button', 'Copy') })))

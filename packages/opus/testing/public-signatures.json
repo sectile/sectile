@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "46903663261064ebe98f8f7f6cd27e300c533f6649ec90d5e52b9518dc836adb",
+  "fingerprint": "9452229ff518b1ac5f3d64843f8afcce518c07a2954047d01683dc9cdf966265",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -491,7 +491,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavItem.vue.d.ts",
-      "sha256": "1b40220c4ace70ffcd1fbf604a29fb03b050d476c682b714aa2ea51445ee0ac4"
+      "sha256": "52a99a30a0bf10e965079a497dbdab2ce9612227d83a4008f3748df9ce4bef04"
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavbar.vue.d.ts",
