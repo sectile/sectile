@@ -14,6 +14,11 @@ export interface CalendarListScrollOptions {
   readonly row: HTMLElement
   readonly title: HTMLElement
   /**
+   * The element in the scroller that is as high as the list. It gets a least height, which keeps the position of a list
+   * that is laid out narrower or without a width for a moment: the browser moves a list that is too low for its position.
+   */
+  readonly content?: HTMLElement
+  /**
    * Default is 1. A browser rounds every length, to 1/64 pixel for example, and the position of a period multiplies the
    * height of a row by thousands. Elements that are as many times higher keep that error below a pixel.
    */
@@ -46,8 +51,9 @@ const BUFFER = 1
  * list scrolls. Owns one scroll listener and one resize observer until it disconnects.
  */
 export function createCalendarListScroll(options: CalendarListScrollOptions): CalendarListScroll {
-  const { scroller, row, title, scale = 1, center = false, onChange } = options
+  const { scroller, row, title, content, scale = 1, center = false, onChange } = options
   let { list } = options
+  let least = ''
   // What the list shows at its top: a period and how far it has scrolled, as a part of its height. A period that was
   // asked for has the row to keep in view instead, and a later change of size places it again.
   let anchor: { readonly index: number; readonly part: number; readonly row?: number } = { index: list.around, part: 0, row: 0 }
@@ -69,8 +75,13 @@ export function createCalendarListScroll(options: CalendarListScrollOptions): Ca
     range = { first, last, top }
     onChange(range)
   }
+  // Every change of the list or of its sizes places it again, so the least height is the one the list has.
+  const keepHeight = (next: string): void => {
+    if (content !== undefined && next !== least) content.style.minBlockSize = least = next
+  }
   const place = (): void => {
     const { index, part, row: asked } = anchor, top = start(index), size = start(index + 1) - top
+    keepHeight(`${Math.floor(start(list.size))}px`)
     scroller.scrollTop = asked === undefined ? top + part * size
       : Math.max(top - (center ? Math.max(0, height - size) / 2 : 0), top + sizes.title + (asked + 1) * sizes.row - height)
     publish()
@@ -114,6 +125,7 @@ export function createCalendarListScroll(options: CalendarListScrollOptions): Ca
       connected = false
       observer.disconnect()
       scroller.removeEventListener('scroll', scrolled)
+      keepHeight('')
     },
   }
 }

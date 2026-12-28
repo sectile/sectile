@@ -57,7 +57,7 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
   const extent = (rows: number, titles: number): string => titled ? `calc(${rows} * ${row} + ${titles} * ${title})` : `calc(${rows} * ${row})`
   const root = usePickerMonthRoot(part)
   provide(monthListKey, true)
-  const scroller = useTemplateRef<HTMLElement>('scroller')
+  const scroller = useTemplateRef<HTMLElement>('scroller'), content = useTemplateRef<HTMLElement>('content')
   const rowProbe = useTemplateRef<HTMLElement>('row'), titleProbe = useTemplateRef<HTMLElement>('title')
   const firstRange = ({ around, size }: CalendarList<Period>): CalendarListScrollRange => ({ first: around, last: Math.min(around + 2, size - 1), top: around })
   const list = shallowRef(create(root.state.value.highlightedValue, root))
@@ -116,10 +116,10 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
   }, { flush: 'post' })
   watch(() => root.state.value.open, open => { if (open) show(root.state.value.highlightedValue) }, { flush: 'post' })
   watch(scroller, (element, _previous, onCleanup) => {
-    if (element === null || rowProbe.value === null || titleProbe.value === null) return
+    if (element === null || content.value === null || rowProbe.value === null || titleProbe.value === null) return
     mounted.value = true
     const connection = scroll = createCalendarListScroll({
-      scroller: element, row: rowProbe.value, title: titleProbe.value, scale, list: list.value, center: !titled,
+      scroller: element, content: content.value, row: rowProbe.value, title: titleProbe.value, scale, list: list.value, center: !titled,
       onChange: next => { range.value = next },
     })
     place(root.state.value.highlightedValue)
@@ -138,7 +138,7 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
         h('div', { ref: 'row', style: { blockSize: extent(scale, 0) } satisfies CSSProperties }),
         h('div', { ref: 'title', style: { blockSize: extent(0, scale) } satisfies CSSProperties }),
       ]),
-      h('div', { style: { position: 'relative', blockSize: extent(periods.rowsBefore(end) - before, end - origin) } satisfies CSSProperties },
+      h('div', { ref: 'content', style: { position: 'relative', blockSize: extent(periods.rowsBefore(end) - before, end - origin) } satisfies CSSProperties },
         rendered.value.map(entry => h('div', {
           key: entry.index, role: 'rowgroup', 'aria-label': label?.(entry.period), 'data-scope': root.scope, 'data-part': parts[1],
           style: {

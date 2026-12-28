@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "bf10045f4562a9e3c60cd22b3e698834f634eee6f3725416ead5e96b34ae43d5",
+  "fingerprint": "29162d2b48b60a3a3604eb864dbe1fa15f4c331fed52e5eec8581ef474c76132",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -1015,7 +1015,7 @@
     },
     {
       "path": "dist/temporal/internal/list-scroll.d.ts",
-      "sha256": "aab31a27864f4f6f25825b3f1da0bb454c2c5757032abf8921c177fbd433b4ae"
+      "sha256": "20a23c160652278e05bfe4e87b2dedc45889acb4ac4b62dd9b310111d76c47ba"
     },
     {
       "path": "dist/temporal/internal/picker-controller.d.ts",

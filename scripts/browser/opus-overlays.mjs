@@ -457,7 +457,7 @@ async function listRange(page, url) {
   assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('booking')))), { 'stay.start': '2026-08-31', 'stay.end': '2026-10-06' })
 }
 
-/** A sheet that becomes a popover and back keeps the month being read. */
+/** A sheet that becomes a popover and back keeps the month being read, and so does a list that is narrow within one frame. */
 async function listResize(page, url) {
   await openList(page, url, 'date')
   await settle(page)
@@ -470,6 +470,18 @@ async function listResize(page, url) {
     await settle(page)
     const { top: shown, covered } = await readList(page)
     assert.deepEqual([shown, covered], [top, true], `at ${width}px`)
+  }
+  const { position } = await readList(page)
+  for (const width of ['0px', '80px']) {
+    await page.locator('.opus-temporal-picker__calendar').evaluate((calendar, narrow) => {
+      const list = calendar.querySelector('[data-part="month-list"]')
+      calendar.style.inlineSize = narrow
+      // Both make the browser lay the list out, which moves it when it is too low for its position.
+      void [list.scrollHeight, list.scrollTop]
+      calendar.style.inlineSize = ''
+    }, width)
+    await settle(page)
+    assert.equal((await readList(page)).position, position, `${width} wide for a moment`)
   }
 }
 
