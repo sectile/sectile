@@ -312,6 +312,8 @@ test('chart view controls disable at the view bounds and keep keyboard focus ins
     await nextTick(); await nextTick()
     const [pan, zoomIn, zoomOut, reset] = [...host.querySelectorAll('[data-scope="chart"][data-part$="-control"], [data-part="reset-view"]')]
     assert.deepEqual([pan, zoomIn, zoomOut, reset].map(button => button.disabled), [true, false, true, true])
+    assert.deepEqual([pan, zoomIn, zoomOut, reset].map(button => button.getAttribute('aria-label')),
+      ['Pan 7 backward', 'Zoom 7 in', 'Zoom 7 out', 'Reset 7 view'])
 
     zoomIn.focus()
     zoomIn.click()

@@ -1360,7 +1360,7 @@ export const ChartPanControl = /* @__PURE__ */ defineComponent({
       type: 'pan-axis-view', axisID, fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled',
     }), () => props.axis)
     return (): VNodeChild => renderViewControl(control, attrs, {
-      label: props.label ?? `Pan${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
+      label: props.label ?? `Pan ${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
     })
   },
 })
@@ -1376,7 +1376,7 @@ export const ChartZoomControl = /* @__PURE__ */ defineComponent({
       type: 'zoom-axis-view', axisID, factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled',
     }), () => props.axis)
     return (): VNodeChild => renderViewControl(control, attrs, {
-      label: props.label ?? `Zoom${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
+      label: props.label ?? `Zoom ${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
     })
   },
 })
@@ -1387,7 +1387,7 @@ export const ChartResetView = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) {
     const control = useViewControl('reset-view', axisID => ({ type: 'reset-axis-view', axisID, to: props.to, phase: 'settled' }), () => props.axis)
     return (): VNodeChild => renderViewControl(control, attrs, {
-      label: props.label ?? `Reset${String(control.axis())} view`, content: slots['default']?.() ?? 'Reset',
+      label: props.label ?? `Reset ${String(control.axis())} view`, content: slots['default']?.() ?? 'Reset',
     })
   },
 })
