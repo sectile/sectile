@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { bundleFixture, deriveFixtures, fixtureSource } from './consumer-bundles/bundle.mjs'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { bundleFixture, bundleUnusedModules, deriveFixtures, fixtureSource } from './consumer-bundles/bundle.mjs'
 import {
   selectFixtureShard,
   validateBaseline,
   validateCurrentResults,
   validateGranularClosures,
+  validateUnusedModules,
 } from './consumer-bundles/check.mjs'
 
 test('intentional uncovered public subpath changes fixture coverage', () => {
@@ -22,6 +24,11 @@ test('Vue Temporal picker fixtures select the principal root component', () => {
     subpath: './temporal/year-picker', platform: 'browser', runtimeExports: ['YearPickerCell', 'YearPickerRoot'], fixtureModes: ['named'],
   }] }]
   assert.equal(deriveFixtures(fragments)[0].exportName, 'YearPickerRoot')
+  const [surface] = fragments[0].surfaces
+  const field = (runtimeExports) => deriveFixtures([{ package: 'vue', surfaces: [{ ...surface, subpath: './temporal/date-range-field', runtimeExports }] }])[0].exportName
+  assert.equal(field(['DateRangeFieldEndInput', 'DateRangeFieldRoot']), 'DateRangeFieldRoot')
+  assert.equal(field(['DateRangeField', 'useOther']), 'DateRangeField')
+  assert.throws(() => field(['DateRangeFieldEndInput']), /principal root export missing/u)
 })
 
 test('a named fixture imports one export or a list of them', () => {
@@ -104,6 +111,66 @@ test('a chart of one kind fails with the code of another, or with its tooltip or
   ], 100)
   assert.throws(() => validateGranularClosures([painted]), /a renderer or a navigation that it never uses/u)
   assert.doesNotThrow(() => validateGranularClosures([{ ...painted, modules: painted.modules.slice(0, 2) }]))
+})
+
+test('a component that loads reordering at once, or that has none to load, fails', () => {
+  const reorder = '@sectile/dom/dist/reorder.js'
+  const drag = '@sectile/dom/dist/tabular/bindings/column-drag.js'
+  const later = { raw: 10, gzip: 10, brotli: 10, modules: [reorder] }
+  for (const id of ['opus:./navigation:named:Tabs', 'opus:./tags-input:named:TagsInput', 'opus:./tabular:named', 'opus:./tabular:named:DataTable', 'dom:./tabular:named', 'vue:./data-table:named']) {
+    const check = (modules, part = later) => () => validateGranularClosures([{ ...fixtureResult(id, 'named', modules, 1), later: part }])
+    assert.doesNotThrow(check(['@sectile/dom/dist/tabular/bindings/column-reorder.js', '@sectile/dom/dist/internal/reorder-shortcuts.js']))
+    for (const module of [reorder, drag, '@sectile/vue/dist/reorder.js', '@sectile/opus/dist/components/reorder/reorder-item.js']) {
+      assert.throws(check([module]), /loads reordering at once/u)
+    }
+    assert.throws(check([], null), /has no reordering to fetch/u)
+  }
+})
+
+test('a component that brings the code of another one of its file fails, at once or later', () => {
+  for (const [id, module] of [
+    ['opus:./hierarchical:named:TreeView', '@sectile/vue/dist/checkbox-tree.js'],
+    ['opus:./navigation:named:Stepper', '@sectile/dom/dist/reorder.js'],
+    ['opus:./navigation:named:Stepper', '@sectile/opus/dist/components/navigation/TabStrip2.vue.js'],
+    ['opus:./virtual:named:VirtualList', '@sectile/virtual/dist/layout/masonry/masonry-layout.js'],
+  ]) {
+    const own = fixtureResult(id, 'named', ['@sectile/vue/dist/tree-view.js'], 1)
+    assert.doesNotThrow(() => validateGranularClosures([own]))
+    assert.throws(() => validateGranularClosures([{ ...own, modules: [module] }]), /brings the code of another component/u)
+    assert.throws(() => validateGranularClosures([{ ...own, later: { modules: [module] } }]), /brings the code of another component/u)
+  }
+})
+
+test('esbuild may load more at once with a direct import that has later files, but never with one from the root', () => {
+  const fixtures = [
+    { id: 'opus:./tabular:named', mode: 'other' },
+    { id: 'opus:./tabular:root-named', mode: 'root-named', pair: 'opus:./tabular:named' },
+  ]
+  const [shared, table, menu] = ['core/dist/shared', 'vue/dist/data-table', 'vue/dist/menu'].map((path) => `@sectile/${path}.js`)
+  const result = (bundler, id, modules, later) => ({ ...fixtureResult(id, 'other', modules, 1), bundler, ...(later === undefined ? {} : { later: { modules: later } }) })
+  const check = (esbuildRoot, viteRoot) => () => validateCurrentResults(fixtures, [
+    result('esbuild', fixtures[0].id, [shared, table], [shared]), result('esbuild', fixtures[1].id, esbuildRoot),
+    result('vite', fixtures[0].id, [table], [shared]), result('vite', fixtures[1].id, viteRoot, [shared]),
+  ])
+  assert.doesNotThrow(check([table], [table]))
+  assert.throws(check([menu, table], [table]), /esbuild:.+ root named closure differs/u)
+  assert.throws(check([table], [shared, table]), /vite:.+ root named closure differs/u)
+})
+
+test('a package whose modules keep code that nothing uses fails with that code', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sectile-unused-'))
+  const directory = join(root, 'packages/fixture/dist/parts')
+  try {
+    await mkdir(directory, { recursive: true })
+    const values = (mark) => writeFile(join(directory, 'values.js'), `import{size}from"./size.js";import{h}from"vue";export const icon=${mark}h("svg",{width:size});\n`)
+    await writeFile(join(directory, 'size.js'), 'export const size=16;\n')
+    await values('/*@__PURE__*/')
+    assert.equal(await bundleUnusedModules(root, 'fixture'), '')
+    await values('')
+    const code = await bundleUnusedModules(root, 'fixture')
+    assert.match(code, /h\("svg"/u)
+    assert.throws(() => validateUnusedModules('fixture', code), /keeps their code/u)
+  } finally { await rm(root, { recursive: true, force: true }) }
 })
 
 test('targeted consumer bundle checks compare only selected package fixtures', () => {

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { realpathSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 
@@ -113,18 +114,20 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['vue:./checkbox-tree', 'CheckboxTreeRoot'],
     ['vue:./tree-select', 'TreeSelectRoot'],
     ['vue:./drag-drop', 'useDragSource'],
+    ['vue:./form', 'FormRoot'],
     ['vue:./form/file-input', 'FileInputRoot'],
+    ['vue:./virtual/core', 'VirtualizerRoot'],
   ]).get(`${packageName}:${subpath}`)
   if (preferred !== undefined) {
     assert.ok(surface.runtimeExports.includes(preferred), `${packageName}:${subpath}: representative export missing`)
     return preferred
   }
-  const temporalPicker = packageName === 'vue'
-    ? /^\.\/temporal\/(calendar|range-calendar|(?:date|date-range|date-time|date-time-range|month|month-range|year|year-range)-picker)$/u.exec(subpath)
-    : null
-  if (temporalPicker !== null) {
-    const principal = `${temporalPicker[1].split('-').map((part) => `${part[0].toUpperCase()}${part.slice(1)}`).join('')}Root`
-    assert.ok(surface.runtimeExports.includes(principal), `${packageName}:${subpath}: principal root export missing`)
+  // The root carries what a family of parts costs. A field without parts has none.
+  const temporalFamily = packageName === 'vue' ? /^\.\/temporal\/(.+-(?:calendar|field|picker)|calendar)$/u.exec(subpath) : null
+  if (temporalFamily !== null) {
+    const name = temporalFamily[1].split('-').map((part) => `${part[0].toUpperCase()}${part.slice(1)}`).join('')
+    const principal = [`${name}Root`, name].find((candidate) => surface.runtimeExports.includes(candidate))
+    assert.ok(principal !== undefined, `${packageName}:${subpath}: principal root export missing`)
     return principal
   }
   return surface.rootEquivalentExport ?? surface.runtimeExports[0]
@@ -238,6 +241,38 @@ async function bundleWithVite(repoRoot, fixture, source) {
     dynamicImports,
   }))
   return splitByLoad(files, 'fixture.js')
+}
+
+/**
+ * The code that the modules of a package keep when a page loads all of them and uses nothing. A bundler skips a module
+ * that nothing is used of, but keeps such code next to whatever else the module exports.
+ */
+export async function bundleUnusedModules(repoRoot, packageName) {
+  const directory = resolve(repoRoot, 'packages', packageName, 'dist')
+  const modules = (await readdir(directory, { recursive: true })).filter((file) => file.endsWith('.js')).sort().map((file) => resolve(directory, file))
+  assert.ok(modules.length > 0, `${packageName}: build the package first`)
+  const entry = `\0sectile-unused:${packageName}`
+  const result = await viteBuild({
+    configFile: false,
+    root: repoRoot,
+    logLevel: 'silent',
+    plugins: [{
+      name: 'sectile-unused-modules',
+      enforce: 'pre',
+      resolveId(id, importer) {
+        if (id === entry.slice(1)) return entry
+        const path = importer === entry ? id : id.startsWith('.') ? resolve(dirname(importer), id) : null
+        return path === null ? { id, external: true, moduleSideEffects: false } : { id: path, moduleSideEffects: true }
+      },
+      load(id) { return id === entry ? modules.map((path) => `import ${JSON.stringify(path)};`).join('\n') : null },
+    }],
+    build: {
+      write: false, minify: false, target: 'es2022', modulePreload: false,
+      rollupOptions: { input: entry.slice(1), treeshake: true, onwarn() {} },
+    },
+  })
+  // The list of modules in the output is from before its code was reduced, so only the code tells what is left.
+  return result.output.filter(({ type }) => type === 'chunk').map(({ code }) => code.trim()).join('\n')
 }
 
 // The files a page loads together with the import, and the files that `import()` fetches afterwards. A bundler may also

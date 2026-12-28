@@ -983,6 +983,14 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "CascadeSelect",
+      "namedGroups": [
+        [
+          "TreeView"
+        ],
+        [
+          "CheckboxTree"
+        ]
+      ],
       "fixtureModes": [
         "side-effect"
       ]
@@ -1095,6 +1103,14 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Anchor",
+      "namedGroups": [
+        [
+          "Tabs"
+        ],
+        [
+          "Stepper"
+        ]
+      ],
       "fixtureModes": [
         "side-effect"
       ]
@@ -1568,6 +1584,11 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "DataGrid",
+      "namedGroups": [
+        [
+          "DataTable"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named",
@@ -1584,6 +1605,11 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "TagsInput",
+      "namedGroups": [
+        [
+          "TagsInput"
+        ]
+      ],
       "fixtureModes": [
         "side-effect"
       ]
@@ -1762,6 +1788,11 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "VirtualGrid",
+      "namedGroups": [
+        [
+          "VirtualList"
+        ]
+      ],
       "fixtureModes": [
         "side-effect"
       ]

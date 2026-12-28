@@ -62,6 +62,7 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
       : subpath === './tooltip' ? packageName === 'vue' ? 'TooltipRoot' : 'createTooltip'
       : subpath === './popover' ? packageName === 'vue' ? 'PopoverRoot' : 'createPopover'
       : subpath === './password-field' ? packageName === 'vue' ? 'PasswordFieldRoot' : 'connectPasswordField'
+      : packageName === 'vue' && subpath === './listbox' ? 'ListboxRoot'
       : packageName === 'vue' && subpath === './primitive' ? 'Primitive' : undefined)
     const rootEquivalentExport = subpath === '.' ? null
       : exports.find((name) => name === rootOwner && rootRuntime.includes(name)) ?? exports.find((name) => rootRuntime.includes(name)) ?? null
@@ -200,9 +201,17 @@ const namedTogether = new Map([
   ['opus:./overlay', [['Dialog'], ['Popover']]],
   ['opus:./select', [['Select']]],
   ['opus:./temporal', [['DateField'], ['TimeField']]],
+  // What fetches reordering once it needs it, and steps, which are tabs without it.
+  ['opus:./navigation', [['Tabs'], ['Stepper']]],
+  ['opus:./tabular', [['DataTable']]],
+  ['opus:./tags-input', [['TagsInput']]],
+  // Components of one file, each on its own, so that none brings the code of another.
+  ['opus:./hierarchical', [['TreeView'], ['CheckboxTree']]],
+  ['opus:./virtual', [['VirtualList']]],
   ['dom:./popover', [['createPopover', 'createPopoverHover']]],
   ['vue:./dialog', [['DialogRoot', 'DialogHandle']]],
   ['vue:./menu-button', [['MenuButtonRoot', 'MenuButtonHandle']]],
+  ['vue:./password-field', [['PasswordFieldRoot', 'PasswordFieldInput']]],
   ['vue:./popover', [['PopoverRoot', 'PopoverHandle']]],
   ['vue:./select', [['SelectRoot', 'SelectHandle']]],
 ])

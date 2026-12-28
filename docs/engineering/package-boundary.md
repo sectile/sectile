@@ -19,6 +19,73 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 components that bring only their own code
+
+A bundler keeps a value that a module makes while it loads, unless the call that makes it has
+a pure mark. About 140 modules of Vue and Opus had none on some of their values, so a component
+brought the others of its file and everything they use: a page that loads all modules of Vue
+and uses none kept 500,071 bytes of them, and of Opus 515,287. The build now marks the values
+of every package that lists no JavaScript among its side effects, and holds a value that reads
+an object in a pure function, whose one mark covers every call in it. The same step used to drop
+the marks that Vue writes as `#__PURE__`.
+
+What is left was code that only one setting needs. The tabs, the tags and the columns of a
+table whose order can change fetch reordering once they have appeared. Until then they show
+the same content at the same size, a column moves with the keyboard, and the control with the
+focus keeps it.
+
+Bytes with gzip, without Vue, for an import from `@sectile/opus` with Vite:
+
+| Import | Before | At once | Later |
+| --- | ---: | ---: | ---: |
+| `TreeView` | 81,536 | 31,729 | |
+| `CheckboxTree` | 82,292 | 35,738 | |
+| `VirtualList` | 41,978 | 26,884 | |
+| `Feed` | 35,599 | 19,158 | |
+| `Meter` | 16,786 | 5,437 | |
+| `DisclosureTrigger` | 14,194 | 6,645 | |
+| `Tabs` | 53,780 | 29,627 | 25,046 |
+| `Stepper` | 53,780 | 21,255 | |
+| `TagsInput` | 48,676 | 25,423 | 24,182 |
+| `DataTable` | 170,975 | 155,643 | 16,132 |
+| `DataGrid` | 191,717 | 176,407 | 16,132 |
+| `Calendar` | 143,015 | 141,898 | |
+
+`Calendar` stays whole. Its popup, the list of years and the choice of a time each bring the
+popup code, so leaving out one of them saves almost nothing. Without all three it takes 72,000
+to 100,000 bytes on its own, but a page that also has a dialog, a select and a popover saves
+4,400 of them, for another way to choose a year and more public names in Vue. The choice of a
+time fetched later would fill its columns while a person looks at them.
+
+The marks send more modules through Terser, whose maps repeat every identifier of the code. A
+name that stands in the code itself is now left out. All positions are the same, and every
+package takes less room once it is installed:
+
+| Package | JavaScript in bytes | Source maps in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: | ---: |
+| Core | 609,489 → 608,449 | 467,768 → 435,421 | 1,487,091 → 1,453,704 | -2.25% |
+| Chart | 451,708 → 451,417 | 365,613 → 350,712 | 977,065 → 961,873 | -1.55% |
+| Tabular | 357,316 → 355,653 | 266,006 → 235,462 | 800,183 → 767,976 | -4.02% |
+| Temporal | 160,662 → 160,599 | 132,189 → 116,498 | 447,480 → 431,726 | -3.52% |
+| Virtual | 199,307 → 198,036 | 154,678 → 136,129 | 421,792 → 401,972 | -4.70% |
+| Form | 91,157 → 91,165 | 66,696 → 64,649 | 195,734 → 193,695 | -1.04% |
+| DOM | 1,326,343 → 1,327,721 | 1,086,528 → 961,348 | 3,187,544 → 3,065,098 | -3.84% |
+| Terminal | 134,106 → 134,157 | 96,156 → 94,452 | 413,772 → 412,119 | -0.40% |
+| Vue | 964,820 → 970,862 | 827,155 → 630,692 | 2,906,419 → 2,715,998 | -6.55% |
+| Opus | 1,483,820 → 1,492,102 | 1,016,680 → 753,371 | 4,132,616 → 3,881,777 | -6.07% |
+
+esbuild pays for the later files when it splits a bundle and a page imports from the root: it
+loads at once whatever the fetched files share with that root. `Button` takes 46,449 bytes
+there, after 12,796 with the tooltip of the charts alone, and `Dialog` 90,781. Neither changes
+for an import from `@sectile/opus/button`, with 3,338 bytes, or `@sectile/opus/overlay`, with
+60,049, and Vite, which Nuxt uses too, does not do this. A page of Vue that is bundled by
+esbuild itself, split, and imported from the root is rare enough to accept it.
+
+The consumer-bundle check now loads all modules of each package and fails when one keeps
+anything. It also states what a component of a shared file must not bring, and that reordering
+comes later. Some of its imports measured a whole family only because the parts came together.
+They name the root of the family now.
+
 ## December 2026 a chart that loads what it draws
 
 A page with one line chart of Opus loaded the code of all fifteen kinds, the renderers of

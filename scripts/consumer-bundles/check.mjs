@@ -57,10 +57,14 @@ export function validateCurrentResults(fixtures, results) {
       const root = byKey.get(`${bundler}:${fixture.id}`)
       const direct = byKey.get(`${bundler}:${fixture.pair}`)
       assert.ok(root !== undefined && direct !== undefined, `${fixture.id}: root/direct pair missing`)
-      // esbuild measures an import from a root without the files that come later.
-      for (const part of bundler === 'esbuild' ? ['first'] : ['first', 'later']) {
+      // esbuild measures an import from a root without the files that come later, and loads at once what these share with the
+      // first ones. So the direct import may have more of both.
+      const compared = bundler === 'esbuild' && direct.later !== undefined ? ['first'] : ['first', 'later']
+      for (const part of compared) {
         const modules = (result) => libraryModules((part === 'first' ? result : result.later)?.modules ?? [])
-        assert.deepEqual(modules(root), modules(direct), `${bundler}:${fixture.id}: root named closure differs from direct subpath`)
+        const expected = modules(direct)
+        assert.deepEqual(modules(root), compared.length === 1 ? expected.filter((path) => root.modules.includes(path)) : expected,
+          `${bundler}:${fixture.id}: root named closure differs from direct subpath`)
       }
     }
   }
@@ -122,6 +126,25 @@ function validateChartClosure(result) {
     `${name}: brings a renderer or a navigation that it never uses`)
 }
 
+/** Every value that a module makes while it loads goes with the names that nothing imports, whichever file it shares. */
+export function validateUnusedModules(packageName, code) {
+  assert.equal(code, '', `${packageName}: a page that uses none of these modules keeps their code. A value that changes nothing else `
+    + `needs a pure mark, which the build adds to the values of a package without side effects:\n${code.slice(0, 2_000)}`)
+}
+
+// Reordering is fetched once a page shows something that a person can reorder: with the first column of a table, and with
+// tabs or tags whose order may change.
+const reorderCode = /^@sectile\/(?:(?:core|dom|vue)\/dist\/reorder|dom\/dist\/tabular\/bindings\/column-drag|opus\/dist\/components\/reorder\/.+)\.js$/u
+const reordersLater = /^(?:dom:\.\/tabular:named|vue:\.\/data-(?:table|grid|tree-grid):named|opus:\.\/(?:navigation:named:Tabs|tags-input:named:TagsInput|tabular:named(?::DataTable)?))$/u
+
+// Components that share a file with others, and the code of the others.
+const siblingCode = new Map([
+  ['opus:./hierarchical:named:TreeView', /\/(?:checkbox-tree|UICheckboxBox\d*\.vue|composite-value)\.js$/u],
+  // Steps are tabs that keep their order and their line.
+  ['opus:./navigation:named:Stepper', /\/(?:reorder|later-part|TabStrip\d*\.vue)\.js$/u],
+  ['opus:./virtual:named:VirtualList', /\/(?:track-grid-layout|masonry-layout|spatial-layout)\.js$/u],
+])
+
 export function validateGranularClosures(results) {
   const virtualStrategies = Object.freeze({
     core: null,
@@ -132,6 +155,15 @@ export function validateGranularClosures(results) {
   })
   for (const result of results.filter(({ mode }) => mode === 'named')) {
     if (/^opus:\.\/chart:named:/u.test(result.id)) validateChartClosure(result)
+    if (reordersLater.test(result.id)) {
+      assert.deepEqual(result.modules.filter((path) => reorderCode.test(path)), [], `${result.bundler}:${result.id}: loads reordering at once`)
+      assert.ok(result.later?.modules.includes('@sectile/dom/dist/reorder.js'), `${result.bundler}:${result.id}: has no reordering to fetch`)
+    }
+    const siblings = siblingCode.get(result.id)
+    if (siblings !== undefined) {
+      assert.deepEqual([...result.modules, ...result.later?.modules ?? []].filter((path) => siblings.test(path)), [],
+        `${result.bundler}:${result.id}: brings the code of another component`)
+    }
     if (result.id === 'chart:./controller:named:composeChartController') validateChartLayers(result, [])
     if (result.id.startsWith('vue:./chart:named:') && result.id.endsWith('ChartSurface')) {
       validateChartLayers(result, ['line'])

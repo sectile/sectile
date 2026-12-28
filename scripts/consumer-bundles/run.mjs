@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { bundleFixture, deriveFixtures } from './bundle.mjs'
-import { selectFixtureShard, validateBaseline, validateCurrentResults } from './check.mjs'
+import { bundleFixture, bundleUnusedModules, deriveFixtures } from './bundle.mjs'
+import { selectFixtureShard, validateBaseline, validateCurrentResults, validateUnusedModules } from './check.mjs'
 import {
   PACKAGE_NAMES,
   deriveSurfaceFragment,
@@ -30,6 +30,11 @@ for (const packageName of packageNames) {
   const fragment = fragments.find((entry) => entry.package === packageName)
   assert.ok(fragment !== undefined, `${packageName}: missing consumer surface fragment`)
   validateSurfaceFragment(fragment, await deriveSurfaceFragment(repoRoot, packageName))
+}
+
+// Every module of a package at once, so one shard is enough.
+if (shard === undefined || shard.index === 1) {
+  for (const packageName of packageNames) validateUnusedModules(packageName, await bundleUnusedModules(repoRoot, packageName))
 }
 
 const allFixtures = deriveFixtures(fragments)

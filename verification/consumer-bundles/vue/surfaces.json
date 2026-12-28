@@ -1031,7 +1031,7 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "ListboxItem",
+      "rootEquivalentExport": "ListboxRoot",
       "fixtureModes": [
         "side-effect",
         "named",
@@ -1289,6 +1289,12 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "PasswordFieldRoot",
+      "namedGroups": [
+        [
+          "PasswordFieldRoot",
+          "PasswordFieldInput"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named",
