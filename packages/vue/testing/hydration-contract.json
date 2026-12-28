@@ -55,6 +55,11 @@
       "id": "HYD-10",
       "contract": "Grid, TreeView, Toolbar and Menu render the DOM-owned roving Tab stop, roles, names and ARIA states on the server and keep them unchanged through hydration and connection",
       "evidence": "tests/hydration.dom.test.mjs"
+    },
+    {
+      "id": "HYD-12",
+      "contract": "Calendars without a reference date hydrate on the day of the server's markup, then mark the browser's day and start at it, without an event; a day the application gives stays the day on both sides",
+      "evidence": "tests/calendar-day.dom.test.mjs"
     }
   ],
   "unverified": [

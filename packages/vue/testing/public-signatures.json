@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "15492823b251f346043d695bd33fd73f15c572e0f69ffd8bcafaf9cf4bf9be94",
+  "fingerprint": "e9547ccfa527e132b19ed4afd2515885e9390f8bc18e2276797045c1231cec3a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -867,7 +867,7 @@
     },
     {
       "path": "dist/temporal/internal/editing-format-contract.d.ts",
-      "sha256": "fe3c5fd7913af8539c2039040a6a60fe99b62f87dc8b8a1ccc4cb4cef19d6f99"
+      "sha256": "974e6444025cf694a603bb69b46ff4110f1c995b7ae89ee44e625ac94f6923bf"
     },
     {
       "path": "dist/temporal/internal/editing-format.d.ts",
@@ -907,7 +907,7 @@
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "627348f379bf8ea3767f9f60b47ec791aa14064212a38f67f7c224839066ad7e"
+      "sha256": "eb008924f32b7541f68a59b1bc1356e919ec06e4f93899008d11af157f48fae6"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",
@@ -915,7 +915,7 @@
     },
     {
       "path": "dist/temporal/temporal-provider.d.ts",
-      "sha256": "4aa2e7d54c2b2d06b808a989c9eb01c317992a19870625b586857830a854cff2"
+      "sha256": "c02190c0c55e8b09982ce0a3142ffa5572b34b2c607ed7715e5ea1931e1a6e0c"
     },
     {
       "path": "dist/temporal/temporal.capability.d.ts",

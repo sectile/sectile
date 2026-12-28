@@ -43,12 +43,12 @@ import { createClosePart, createHandlePart, createOverlayPart, type PopupPartCom
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import type { PickerPopupBinding } from './internal/picker-popup.js'
 import { useInlinePicker, type PickerCellPlace, type PickerSurface, type PickerSurfaceFamily } from './internal/picker-surface.js'
+import { useCalendarDay } from './internal/reference-date.js'
 import { useFieldConfiguration } from './internal/segment-field.js'
 import type {
   PickerCalendarState, PickerConnection, PickerController, PickerEndpoint, PickerEvent, PickerFamilyCapability, PickerField, PickerInputPart,
   PickerRangeInputs, PickerState, PickerValue,
 } from './temporal.capability.js'
-import { useTemporalReferenceDate } from './temporal-provider.js'
 export type {
   ChoicePopupOpenChangeRequestHandler as PickerOpenChangeRequestHandler, ChoicePopupRootExpose as PickerRootExpose,
 } from '../overlay/popup-choice.js'
@@ -244,7 +244,7 @@ interface Context {
   readonly active: Readonly<Ref<boolean>>
   readonly state: ComputedRef<PickerRootSlotProps>
   readonly rangeAnchor: ComputedRef<DateValue | null>
-  readonly referenceDate: ComputedRef<DateValue>
+  readonly today: ComputedRef<DateValue | null>
   readonly configuration: Readonly<ShallowRef<PickerConfiguration>>
   /** What the field around the picker says of it. */
   readonly controlProps: FormControlParticipation['controlProps']
@@ -317,18 +317,14 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       // An inlinable root reads its `inline` prop once: an always-presented calendar does not turn into a popup later.
       const inline = popup === undefined || props.inline === true
       const start = { value: props.defaultValue as PickerValue, highlightedValue: props.defaultHighlightedValue, open: inline || props.defaultOpen === true }
-      const hostReferenceDate = useTemporalReferenceDate()
-      const referenceDate = computed<DateValue>((previous) => {
-        const next = props.referenceDate ?? hostReferenceDate.value
-        return previous !== undefined && compare(previous, next) === 0 ? previous : next
-      })
+      const { referenceDate, today, rendered } = useCalendarDay(scope, () => props.referenceDate)
       const style = capability.useStyle?.(props)
       const wanted = useFieldConfiguration<PickerConfiguration>(props, () => ({
         ...(props.label === undefined ? {} : { label: props.label }), ...style?.value,
       }))
       const configuration = inline ? wanted : disabledAfterRender(wanted)
 
-      // Set while the owner's open state is given to the control, and while a form resets it.
+      // Set while the owner's open state is given to the control, and while the control starts anew.
       let passing = false, resetting = false
       const family: PickerSurfaceFamily = {
         scope, connect: capability.connect,
@@ -380,7 +376,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         // A calendar is not a thing that opens.
         values: kind === 'calendar' || popup === undefined ? values as typeof values & { readonly open: typeof open } : { ...values, open },
         create: (options) => capability.create({
-          ...options, referenceDate: referenceDate.value, defaultViewMode: props.defaultView,
+          ...options, referenceDate: rendered ?? referenceDate.value, defaultViewMode: props.defaultView,
           ...(overlay === undefined ? {} : { onOpenChangeRequest: overlay.openChange.request, onOpenChange: overlay.openChange.change }),
         }),
       })
@@ -423,6 +419,27 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           : Object.freeze({ ...current, ...pickerTimes(kind, control.state.value), sheet: overlay?.context.sheet.value === true })
       })
 
+      /** Starts anew from what the owner holds, or from the defaults. The day it goes to is no move of a person. */
+      const startAnew = (prepare: () => boolean): void => {
+        resetting = true
+        try {
+          const isOpen = prepare()
+          expect(controller.reset({
+            value: props.modelValue === undefined ? start.value : props.modelValue, referenceDate: referenceDate.value,
+            ...defined({ highlightedValue: props.highlightedValue ?? start.highlightedValue }),
+            ...(kind === 'calendar' || popup === undefined ? {} : { open: inline || isOpen }),
+          }))
+        } finally { resetting = false }
+      }
+      if (rendered !== null) {
+        onMounted(() => {
+          // It shows the day of the server's markup, unless a value or somebody chose another one.
+          if (control.state.value.value === null && compare(highlighted.value, rendered) === 0 && compare(referenceDate.value, rendered) !== 0) {
+            startAnew(() => surface.open.value)
+          }
+        })
+      }
+
       const elements = new Map<PickerPart, HTMLElement>(), inputs = new Map<PickerInputPart, ShownInput>()
       const composing = shallowReactive(new Set<PickerInputPart>())
       const rangeInputs = shallowRef<PickerRangeInputs>()
@@ -457,15 +474,11 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           return parts.length === 0 ? JSON.stringify(controller.getSnapshot().state.value) : parts.map(part => inputs.get(part)!.field.getSubmittedText())
         },
         reset: () => {
-          resetting = true
-          try {
-            surface.reset(props.open ?? start.open)
-            expect(controller.reset({
-              value: props.modelValue === undefined ? start.value : props.modelValue, referenceDate: referenceDate.value,
-              ...defined({ highlightedValue: props.highlightedValue ?? start.highlightedValue }),
-              ...(kind === 'calendar' || popup === undefined ? {} : { open: inline || (props.open ?? start.open) }),
-            }))
-          } finally { resetting = false }
+          startAnew(() => {
+            const isOpen = props.open ?? start.open
+            surface.reset(isOpen)
+            return isOpen
+          })
           // The browser put back the texts as they were first rendered.
           for (const { reconnect } of inputs.values()) reconnect?.()
           range?.reconnect()
@@ -492,7 +505,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         return rules === undefined ? undefined : capability.calendarPolicies?.(rules) ?? rules as CalendarPolicies
       })
       provide(key, {
-        kind, scope, surface, active, state, rangeAnchor, referenceDate, read,
+        kind, scope, surface, active, state, rangeAnchor, today, read,
         configuration: control.configuration, controlProps: participation.controlProps, message: participation.message,
         field: (part) => {
           const create = fields[part]
@@ -663,13 +676,13 @@ function useCell<Value extends PickerYearValue, Slot extends CellState<Value> = 
   })
   // A cell reads the whole calendar here and nowhere else, so that a move draws only the cells that look different.
   const shown = computed<{ readonly slot: Slot; readonly semantics: ReturnType<typeof getCalendarCellAttributes> }>((previous) => {
-    const { date } = place.value, { value: today } = root.referenceDate, calendar = root.read()
+    const { date } = place.value, { value: today } = root.today, calendar = root.read()
     const { selected, inRange, highlighted, available } = calendar.readCell(date, unit)
     return keepEqual(previous, {
       semantics: keepEqual(previous?.semantics, getCalendarCellAttributes(calendar, date, unit)),
       slot: keepEqual(previous?.slot, {
         value: read(), selected, inRange, highlighted,
-        current: date.year === today.year && (unit === 'year' || date.month === today.month) && (unit !== 'day' || date.day === today.day),
+        current: today !== null && date.year === today.year && (unit === 'year' || date.month === today.month) && (unit !== 'day' || date.day === today.day),
         disabled: root.configuration.value.disabled || !available,
         ...extend?.(),
       } as Slot),

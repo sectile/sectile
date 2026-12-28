@@ -5464,6 +5464,7 @@
           "role": "temporal-provider",
           "kind": "owner"
         },
+        "src/temporal/internal/reference-date.ts": { "role": "temporal-provider", "kind": "owner" },
         "src/temporal/internal/editing-format.ts": { "role": "temporal-presentation", "kind": "owner" },
         "src/temporal/internal/segment-field.ts": { "role": "temporal-fields", "kind": "owner" },
         "src/temporal/internal/range-field.ts": { "role": "temporal-fields", "kind": "owner" },

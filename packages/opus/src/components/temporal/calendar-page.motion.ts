@@ -21,6 +21,8 @@ interface Move {
 
 const captured = new WeakMap<HTMLElement, Move>()
 const running = new WeakMap<HTMLElement, () => void>()
+/** The grids that no frame has shown since they were mounted. */
+const unshown = new WeakSet<HTMLElement>()
 
 /** The rows that turn with the page: the names of the weekdays stay where they are. */
 const pageRows = (grid: HTMLElement) => (Array.from(grid.children) as HTMLElement[]).filter(row => row.querySelector('[role="columnheader"]') === null)
@@ -60,13 +62,18 @@ function turnPage(grid: HTMLElement, { leaving, from }: Move, { duration, forwar
  * out and the new one follows it from the side the calendar moves toward. The grid itself shows the new page at once and
  * a copy without input shows the old one, so a press during the motion acts on the page that arrives. A page that is
  * turned while it moves goes on from where it stands. A change of unit, such as from the days of a month to the months
- * of a year, turns no page.
+ * of a year, turns no page, and neither does a calendar that is not on the screen yet: one that a server rendered last
+ * month goes to this month while the page loads.
  *
  * One turn copies one grid, animates its rows and removes the copy when it ends, is replaced or the grid goes.
  */
 export const vCalendarPage: ObjectDirective<HTMLElement, CalendarPage> = {
+  mounted(grid) {
+    unshown.add(grid)
+    grid.ownerDocument.defaultView?.requestAnimationFrame(() => { unshown.delete(grid) })
+  },
   beforeUpdate(grid, { value, oldValue }) {
-    if (!turns(value, oldValue)) return
+    if (!turns(value, oldValue) || unshown.has(grid)) return
     const stop = running.get(grid)
     if (typeof grid.animate !== 'function' || !grid.offsetWidth || !isMotionEnabled(grid)) {
       stop?.()

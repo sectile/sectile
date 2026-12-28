@@ -11,15 +11,14 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { DateFieldFormat, DateValue } from '@sectile/temporal/date-field'
-import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
-import type { TimeFieldFormat, TimeFieldPrecision } from '@sectile/temporal/time-field'
+import type { DateValue } from '@sectile/temporal/date-field'
 import { unwrap } from '@sectile/core/result'
 import { createTemporalFormatter, type TemporalFormatter, type TemporalFormatterOptions } from '@sectile/dom/temporal/format'
-import type { TemporalEditingFormatter } from './internal/editing-format-contract.js'
+import type { TemporalEditingFormats, TemporalEditingFormatter } from './internal/editing-format-contract.js'
+import { currentReferenceDate, temporalContextKey } from './internal/reference-date.js'
 
 export type { TemporalFormatter, TemporalFormatterOptions } from '@sectile/dom/temporal/format'
-export type { TemporalEditingFormatter } from './internal/editing-format-contract.js'
+export type { TemporalEditingFormats, TemporalEditingFormatter } from './internal/editing-format-contract.js'
 
 export interface TemporalProviderProps {
   readonly referenceDate?: DateValue
@@ -27,21 +26,6 @@ export interface TemporalProviderProps {
   readonly formatting?: TemporalFormatterOptions
   readonly editingFormats?: TemporalEditingFormats
 }
-
-export interface TemporalEditingFormats {
-  readonly date?: DateFieldFormat
-  readonly time?: Readonly<Partial<Record<TimeFieldPrecision, TimeFieldFormat>>>
-  readonly dateTime?: Readonly<Partial<Record<TimeFieldPrecision, DateTimeFieldFormat>>>
-}
-
-interface TemporalContext {
-  readonly referenceDate: ComputedRef<DateValue>
-  readonly referenceInstant: ComputedRef<number | undefined>
-  readonly formatter: ComputedRef<TemporalFormatter | undefined>
-  readonly editingFormats: ComputedRef<TemporalEditingFormats | undefined>
-}
-
-const temporalContextKey = Symbol('SectileTemporal')
 
 export const TemporalProvider = /* @__PURE__ */ defineComponent({
   name: 'SectileTemporalProvider',
@@ -54,7 +38,7 @@ export const TemporalProvider = /* @__PURE__ */ defineComponent({
   },
   slots: Object as SlotsType<{ default: () => VNodeChild }>,
   setup(props, { slots }) {
-    const parent = inject<TemporalContext | undefined>(temporalContextKey, undefined)
+    const parent = inject(temporalContextKey, undefined)
     let fallbackInstant = props.referenceDate === undefined && props.referenceInstant === undefined && parent === undefined ? Date.now() : undefined
     const formatter = computed(() => props.formatting === undefined ? parent?.formatter.value : createTemporalFormatter(props.formatting))
     const editingFormats = computed<TemporalEditingFormats | undefined>(() => {
@@ -91,26 +75,29 @@ export const TemporalProvider = /* @__PURE__ */ defineComponent({
     void formatter.value
     void editingFormats.value
     void referenceDate.value
-    provide<TemporalContext>(temporalContextKey, { referenceDate, referenceInstant, formatter, editingFormats })
+    provide(temporalContextKey, {
+      referenceDate, referenceInstant, formatter, editingFormats,
+      isGiven: () => props.referenceDate !== undefined || referenceInstant.value !== undefined || parent?.isGiven() === true,
+    })
     return (): VNodeChild => h(Fragment as Component, null, slots['default']?.() ?? [])
   },
 })
 
 export function useTemporalReferenceDate(): ComputedRef<DateValue> {
-  const context = inject<TemporalContext | undefined>(temporalContextKey, undefined)
+  const context = inject(temporalContextKey, undefined)
   if (context !== undefined) return context.referenceDate
   const fallback = currentReferenceDate()
   return computed(() => fallback)
 }
 
 export function useTemporalFormatter(): ComputedRef<TemporalFormatter | undefined> {
-  const context = inject<TemporalContext | undefined>(temporalContextKey, undefined)
+  const context = inject(temporalContextKey, undefined)
   return context?.formatter ?? computed(() => undefined)
 }
 
 /** Resolve inherited editing formats without changing locale display or reference-date policy. */
 export function useTemporalEditingFormatter(): TemporalEditingFormatter {
-  const context = inject<TemporalContext | undefined>(temporalContextKey, undefined)
+  const context = inject(temporalContextKey, undefined)
   return {
     dateFieldFormat(localeFallback = true) {
       const formatter = localeFallback ? context?.formatter.value : undefined
@@ -126,12 +113,4 @@ export function useTemporalEditingFormatter(): TemporalEditingFormatter {
         ?? (formatter === undefined ? undefined : unwrap(formatter.dateTimeFieldFormat(precision)))
     },
   }
-}
-
-function currentReferenceDate(now: Date = new Date()): DateValue {
-  return Object.freeze({
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-    day: now.getDate(),
-  })
 }

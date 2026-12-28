@@ -146,7 +146,7 @@ test('Vue Temporal capability adapters, presentation and provider remain below p
   const formatContract = 'packages/vue/src/temporal/internal/editing-format-contract.ts'
   for (const { path: source } of lower) {
     const role = classes.get(source).role
-    const allowed = role === 'temporal-presentation' ? ['temporal-provider'] : ['temporal-capability']
+    const allowed = role === 'temporal-presentation' || role === 'temporal-provider' ? ['temporal-provider'] : ['temporal-capability']
     if (/\/capabilities\/date(?:-time)?(?:-range)?-picker\.capability\.ts$/u.test(source)) allowed.push('temporal-presentation')
     for (const edge of graph.edges.filter((edge) => edge.source === source && edge.target !== null)) {
       const target = classes.get(edge.target)

@@ -40,9 +40,10 @@ function calendar(options = {}) {
   return { component, list, top }
 }
 
-async function mount(t, options) {
+async function mount(t, options, html = '') {
   const made = calendar(options), container = document.body.appendChild(document.createElement('div'))
-  const app = createApp(made.component)
+  container.innerHTML = html
+  const app = (html === '' ? createApp : createSSRApp)(made.component)
   app.mount(container)
   t.after(() => { app.unmount(); container.remove() })
   await settle()
@@ -147,6 +148,17 @@ test('server and client render the same months, and nothing remains after unmoun
     assert.equal(observers.size, count - 1)
   }
   assert.deepEqual(warnings, [])
+})
+
+test('a list that the server rendered in another month shows the month of the browser', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 31, 12) })
+  const options = { referenceDate: undefined }, html = await renderToString(createSSRApp(calendar(options).component))
+  assert.ok(html.includes('aria-label="2026-12"'))
+  t.mock.timers.setTime(new Date(2027, 0, 2, 12).getTime())
+  const { container, resize, top } = await mount(t, options, html)
+  await resize()
+  assert.deepEqual(top.value, { year: 2027, month: 1 })
+  assert.deepEqual([...container.querySelectorAll('[tabindex="0"], [aria-current]')].map(cell => cell.dataset.sectilePickerDate), ['2027-01-02'])
 })
 
 async function mountPeriods(t, { root, content, grid, list, cell, rows }, props) {

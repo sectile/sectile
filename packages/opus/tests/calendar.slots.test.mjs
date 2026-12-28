@@ -13,7 +13,8 @@ Object.assign(globalThis, {
   HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
   MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver,
 })
-const { createApp, h, ref } = await import('vue')
+const { createApp, createSSRApp, h, ref } = await import('vue')
+const { renderToString } = await import('vue/server-renderer')
 const { Calendar, DateField, DateRangeField, DateTimeField, DateTimeRangeField, RangeCalendar } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 50))
@@ -283,4 +284,18 @@ test('a calendar turns its page toward the side it moves, and not for a change o
   motion.textContent = '* { --opus-motion-standard: 0ms }'
   assert.deepEqual(await press(container, 'next-page'), [], 'nothing moves while motion is off')
   assert.equal(copies(container).length, 0)
+
+  motion.textContent = '* { --opus-motion-standard: 220ms }'
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 31, 12) })
+  const page = { render: () => h(Calendar) }, loaded = document.body.appendChild(document.createElement('div'))
+  loaded.innerHTML = await renderToString(createSSRApp(page))
+  assert.equal(labelled(loaded, 'December 31, 2026').getAttribute('aria-current'), 'date')
+  t.mock.timers.setTime(new Date(2027, 0, 2, 12).getTime())
+  const app = createSSRApp(page)
+  app.mount(loaded)
+  t.after(() => { app.unmount(); loaded.remove() })
+  await settle()
+  assert.equal(labelled(loaded, 'January 2, 2027').getAttribute('aria-current'), 'date')
+  assert.deepEqual([runs.splice(0), copies(loaded).length], [[], 0], 'a page that loads in another month than the one of its markup turns no page')
+  assert.ok((await press(loaded, 'next-month')).length > 0, 'and turns the page that a person asks for')
 })

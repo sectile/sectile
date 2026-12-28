@@ -299,7 +299,7 @@ defineOptions({ inheritAttrs: false })
 
 Vue 컴포넌트는 서버 렌더링 중에 브라우저 전용 자원을 만들지 않습니다. 서버에서 만든 구조와 첫 브라우저 렌더링이 일치하도록 제어 값, 기본 상태, 읽기 방향, ID처럼 초기 구조에 영향을 주는 입력을 같게 유지합니다.
 
-애플리케이션 전체에서 같은 실행 환경 기본값이 필요하면 `HostProvider`를 사용합니다. Temporal 컨트롤의 첫 달력 화면을 일정하게 만들어야 한다면 `TemporalProvider`나 명시적인 `referenceDate`를 사용할 수 있습니다. 서버에서 Virtual 항목을 미리 렌더링하는 경우에는 Virtual 안내에서 요구하는 초기 화면 범위를 지정합니다.
+애플리케이션 전체에서 같은 실행 환경 기본값이 필요하면 `HostProvider`를 사용합니다. Temporal 컨트롤의 첫 달력 화면을 일정하게 만들어야 한다면 `TemporalProvider`나 명시적인 `referenceDate`를 사용할 수 있습니다. 기준 날짜가 없으면 달력은 서버가 그린 날짜로 연결된 뒤 [브라우저의 오늘로 옮겨 갑니다](temporal/determinism.md#다른-날에-만든-페이지). 서버에서 Virtual 항목을 미리 렌더링하는 경우에는 Virtual 안내에서 요구하는 초기 화면 범위를 지정합니다.
 
 Portal 구성 요소는 Vue Teleport 동작을 따릅니다. 대상이 같은 Vue 마운트나 갱신 주기 안에서 조금 늦게 만들어질 때만 `defer`를 사용합니다. 이미 존재하는 대상에는 지연 설정이 필요하지 않습니다.
 

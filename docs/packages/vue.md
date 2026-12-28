@@ -342,7 +342,7 @@ Each domain package continues to own its renderer-neutral rules. The Vue layer m
 
 Vue components support server rendering without acquiring browser-only resources during the server render. Keep controlled values, default state, reading direction, IDs, and other inputs that affect the initial structure consistent between the server and the first client render.
 
-Use `HostProvider` when the application needs deterministic shared host defaults. Temporal controls can use `TemporalProvider` or an explicit `referenceDate` when their first calendar view must be deterministic. Virtual surfaces that need server-rendered items should provide the deterministic initial viewport required by their Virtual guide.
+Use `HostProvider` when the application needs deterministic shared host defaults. Temporal controls can use `TemporalProvider` or an explicit `referenceDate` when their first calendar view must be deterministic. Without one, a calendar hydrates on the day the server rendered and then [goes to the day of the browser](temporal/determinism.md#pages-rendered-on-another-day). Virtual surfaces that need server-rendered items should provide the deterministic initial viewport required by their Virtual guide.
 
 Portal parts follow Vue Teleport behavior. Use their `defer` option only when the target is created later in the same Vue mount or update tick; an already available target needs no deferral.
 
