@@ -111,7 +111,8 @@ export function useCanvasViewportView(area: Readonly<Ref<HTMLElement | null>>, p
     active,
     admitPointer: input => props.admitPointer?.(input) ?? !input.protectedOrigin,
     onStart() {
-      area.value?.focus({ preventScroll: true })
+      // A pointer did it, so the ring of the keyboard stays away.
+      area.value?.focus({ preventScroll: true, focusVisible: false })
       held = undefined
       panning.value = true
       return true

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { parse as parseVue } from 'vue/compiler-sfc'
-import { parse as parseCss, type Rule } from 'postcss'
+import { parse as parseCss, type Declaration, type Rule } from 'postcss'
 import parseValue from 'postcss-value-parser'
 import { densities, styleTokens, type StyleTokenKind } from './style-metadata.ts'
 import { styleRoles, type StyleRole } from './style-roles.ts'
@@ -199,6 +199,14 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         if (options.library && !appearanceClasses && /^background(?:-color)?$/.test(prop) && /--opus-color-selected\b/.test(value)
           && parentRule?.selectors.some(text => /\[aria-current(?!\s*=\s*["']?date)/i.test(text.replace(/\[aria-current\s*=\s*["']?false["']?\]/gi, '')))) {
           at('current-place', 'The current place takes var(--opus-color-accent-soft) with var(--opus-color-accent-ink). The neutral ground marks a chosen row and an open branch.')
+        }
+        // A ring outside its element is cut where something around the element clips it.
+        if (options.library && !appearanceClasses) {
+          const inside = (text: string) => /^(?:var\(--opus-focus-ring-(?:mark-)?offset\)|calc\(-1 \* .+\)|-[\d.]+\w+)$/i.test(text.trim())
+          const offsets = declaration.parent?.nodes.filter((node): node is Declaration => node.type === 'decl' && node.prop.toLowerCase() === 'outline-offset') ?? []
+          if (prop === 'outline-offset' && !inside(value) || prop === 'outline' && /--opus-focus-ring-width\b/.test(value) && !offsets.length) {
+            at('ring-inside', 'A focus ring stays inside its element. Give outline-offset var(--opus-focus-ring-offset), or var(--opus-focus-ring-mark-offset) for a mark or a thumb.')
+          }
         }
         // OverflowText and a table show the rest of a cut text on hover and focus. The time with a day period is shown over
         // its input, which the focus reveals. Anywhere else the rest would be lost.

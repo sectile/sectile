@@ -572,10 +572,22 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   }
 }
 
+/* The picture reaches the edge and would cover an outline inside it, so the ring lies over the picture. */
 :is(.opus-lightbox__trigger, .opus-lightbox__choice):focus-visible {
-  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-  outline-offset: 2px;
+  position: relative;
+  outline: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    border: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    border-radius: inherit;
+    pointer-events: none;
+    content: "";
+  }
 }
+
+.opus-lightbox__trigger:focus-visible::after { inset: -1px; }
 
 .opus-lightbox__overlay {
   background: color-mix(in srgb, var(--opus-color-media-overlay) 88%, transparent);

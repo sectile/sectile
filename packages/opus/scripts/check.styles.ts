@@ -17,7 +17,7 @@ const roleOwners: Record<string, StyleCheckOptions['roleOwner']> = {
     && ['--opus-button-icon-radius', 'min-block-size', 'color'].includes(property),
   'src/styles/reorder.css': (selector, property) =>
     selector.startsWith('.opus-button[data-scope$="-reorder"][data-part="handle"]')
-    && ['border-radius', 'cursor', 'outline', 'background', 'color'].includes(property),
+    && ['border-radius', 'cursor', 'outline', 'outline-offset', 'background', 'color'].includes(property),
   'src/styles/inset-icon.css': (_selector, property, roles) =>
     roles.length > 0 && roles.every(role => role === 'button' || role === 'choice-row')
     && ['inline-size', 'block-size', 'opacity'].includes(property),

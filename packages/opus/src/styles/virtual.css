@@ -14,9 +14,10 @@
     overscroll-behavior: contain;
   }
 
+  /* The items reach the frame and cover what is inside it, so the ring is the line of the frame. */
   :where([data-opus-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]):focus-visible {
-    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-    outline-offset: var(--opus-space-2xs);
+    outline: var(--opus-frame-border-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-frame-border-width));
   }
 
   :where([data-opus-virtual-scrollport] > [data-scope="virtualizer"][data-part="root"]) {

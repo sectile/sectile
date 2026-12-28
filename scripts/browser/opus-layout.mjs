@@ -57,6 +57,7 @@ export function verifyOpusLayout(browser, aliases) {
         ...await verifyHeights(page, sized, HEIGHTS[density], density), ...await verifyHeights(page, withoutDefault, HEIGHTS[density], density),
       ])),
       measure(browser, url, page => verifyFeedback(page, pressable)),
+      measure(browser, url, page => verifyRings(page, sized)),
       ...Object.keys(CORNERS).map(density => measure(browser, url, page => verifyCorners(page, [...sized, ...framed], density))),
       // A finger gets the largest heights in every density, and a text of at least 16px, which must not raise the smallest controls.
       // Firefox has no such device here.
@@ -75,7 +76,8 @@ async function openLayout(browser, url, device = {}) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, ...device })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(`${url}/layout`)
+  // The cases load side by side from one development server, which takes longer than a single page beside other work.
+  await page.goto(`${url}/layout`, { timeout: 90000 })
   await page.waitForFunction(() => window.opusLayout !== undefined, null, { timeout: 20000 })
     .catch(() => { throw new Error(`Opus layout fixture did not load: ${errors.join('; ')}`) })
   return page
@@ -314,6 +316,34 @@ async function verifyFeedback(page, names) {
     }
   }
   return problems
+}
+
+/** The keyboard shows a ring that stays inside its element, where nothing around it can cut the ring. A press shows none. */
+async function verifyRings(page, names) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const problems = []
+  for (const name of names) {
+    const { x, y } = await page.evaluate(control => window.opusLayout.focusable(control), name)
+    for (let step = 0; step < 4; step += 1) {
+      await page.keyboard.press('Tab')
+      const focused = await page.evaluate(() => window.opusLayout.rings())
+      if (!focused) break
+      for (const { part, reach } of focused.rings) {
+        if (reach > 0) problems.push(`the ring of ${part} in ${name} reaches ${reach}px out of it`)
+      }
+      if (focused.marked && focused.rings.length === 0) problems.push(`${name} shows no ring under the keyboard`)
+    }
+    // A press gives the focus to a page that has none, which a browser takes for the keyboard unless it is told otherwise.
+    await page.evaluate(() => window.opusLayout.leave())
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 4, y)
+    const pressed = await page.evaluate(() => window.opusLayout.rings())
+    if (pressed && !pressed.text && pressed.rings.length > 0) problems.push(`${name} shows a ring at ${pressed.rings.map(({ part }) => part).join(', ')} while a pointer presses it`)
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+  }
+  return [...new Set(problems)]
 }
 
 /** All controls of one size have one corner, and all frames around rows have that of the largest sizes. */

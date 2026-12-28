@@ -155,7 +155,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   box-sizing: border-box;
   inline-size: var(--opus-choice-box-size);
   block-size: var(--opus-choice-box-size);
-  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-radio-ring-color));
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-radio-ring-color)));
   border-radius: 50%;
   background-color: var(--opus-choice-mark-fill, var(--opus-color-raised));
 }
@@ -168,7 +168,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 }
 
 .opus-choice[aria-checked="true"] .opus-radio-group__ring {
-  border-color: var(--opus-refused-line, var(--opus-radio-dot-color));
+  border-color: var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-radio-dot-color)));
 }
 
 .opus-choice[aria-checked="true"] .opus-radio-group__dot {

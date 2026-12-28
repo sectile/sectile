@@ -159,6 +159,20 @@ test('the current place has the accent, and a chosen row and an open branch the 
   assert.deepEqual(lines({}), [])
 })
 
+test('a focus ring stays inside its element', () => {
+  const source = `.a:focus-visible { outline: var(--opus-focus-ring-width) solid var(--opus-color-focus); }
+  .b:focus-visible { outline: var(--opus-focus-ring-width) solid var(--opus-color-focus); outline-offset: 2px; }
+  .c:focus-visible { outline-offset: var(--opus-space-2xs); }
+  .d { outline: var(--opus-focus-ring-width) dashed var(--opus-color-focus); outline-offset: 0; }
+  .e:focus-visible { outline: var(--opus-focus-ring-width) solid var(--opus-color-focus); outline-offset: var(--opus-focus-ring-offset); }
+  .f:focus-visible { outline: var(--opus-focus-ring-width) solid var(--opus-color-focus); outline-offset: var(--opus-focus-ring-mark-offset); }
+  .g:focus-visible { outline: var(--opus-focus-ring-width) solid transparent; outline-offset: calc(-1 * var(--opus-focus-ring-width)); }
+  .h { outline: none; }`
+  const lines = options => checkStyleSource(source, 'ring.css', options).filter(issue => issue.rule === 'ring-inside').map(({ line }) => line)
+  assert.deepEqual(lines({ library: true }), [1, 2, 3, 4])
+  assert.deepEqual(lines({}), [])
+})
+
 test('one rule colors the hint of every control', () => {
   const source = '.a::placeholder { color: var(--opus-color-placeholder); }', rules = (file, options) => checkStyleSource(source, file, options).map(issue => issue.rule)
   assert.deepEqual(rules('src/styles/field-control.css', { library: true }), ['hint-color'])

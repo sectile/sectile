@@ -155,6 +155,7 @@
 .opus-button[data-scope$="-reorder"][data-part="handle"]:focus-visible {
   /* Forced colors draw the transparent outline. */
   outline: var(--opus-focus-ring-width) solid transparent;
+  outline-offset: var(--opus-focus-ring-offset);
   background: var(--opus-button-hover);
 }
 

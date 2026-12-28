@@ -29,7 +29,7 @@ const { mark } = choiceRecipe()
   box-sizing: border-box;
   inline-size: var(--opus-choice-box-size);
   block-size: var(--opus-choice-box-size);
-  border: 1px solid var(--opus-refused-line, var(--opus-color-border-strong));
+  border: 1px solid var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-color-border-strong)));
   border-radius: var(--opus-radius-xs);
   background: var(--opus-choice-mark-fill, var(--opus-color-raised));
   color: var(--opus-color-on-accent);
@@ -38,6 +38,8 @@ const { mark } = choiceRecipe()
 
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box,
 .opus-checkbox__box:has(> .opus-checkbox__control:is(:checked, :indeterminate, [aria-checked="true"], [aria-checked="mixed"])) {
+  --opus-choice-mark-ring-color: var(--opus-color-on-accent);
+
   /* The mark tells the state on the fill, so the box draws no line. */
   border-color: var(--opus-refused-line, transparent);
   background: var(--opus-color-accent);
@@ -46,7 +48,9 @@ const { mark } = choiceRecipe()
 
 /* Read-only keeps the mark and gives up the fill, which asks for a press. */
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-readonly="true"], [aria-readonly="true"] *):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box {
-  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
+  --opus-choice-mark-ring-color: var(--opus-color-focus);
+
+  border-color: var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-color-accent-line)));
   background: var(--opus-choice-mark-fill, var(--opus-color-raised));
   color: var(--opus-color-accent-line);
 }
@@ -70,7 +74,9 @@ const { mark } = choiceRecipe()
 /* A control that holds one choice among several is a radio: a ring with a dot instead of a filled box with a mark. */
 /* A radio group with nothing chosen is `:indeterminate`, which must not fill the ring like a mixed checkbox. */
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
-  border-color: var(--opus-refused-line, var(--opus-color-border-strong));
+  --opus-choice-mark-ring-color: var(--opus-color-focus);
+
+  border-color: var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-color-border-strong)));
   border-radius: 50%;
   background: var(--opus-color-raised);
 }
@@ -94,7 +100,7 @@ const { mark } = choiceRecipe()
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
-  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
+  border-color: var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-color-accent-line)));
   background: var(--opus-color-raised);
 }
 
@@ -110,6 +116,8 @@ const { mark } = choiceRecipe()
  */
 @media (forced-colors: active) {
   .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
+    --opus-choice-mark-ring-color: Highlight;
+
     forced-color-adjust: none;
     border-color: ButtonText;
     background: Canvas;
@@ -123,15 +131,12 @@ const { mark } = choiceRecipe()
     border-color: Highlight;
     background: Canvas;
   }
-
-  .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):focus-visible) {
-    outline-color: Highlight;
-  }
 }
 
+/* The control lies over the box and is not seen, so the box shows its focus, as the mark of a choice does (choice.css). */
 .opus-checkbox__box:has(> .opus-checkbox__control:focus-visible) {
-  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-  outline-offset: var(--opus-focus-ring-offset);
+  --opus-choice-mark-ring: solid;
+  --opus-choice-mark-line: var(--opus-color-focus);
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:disabled) {

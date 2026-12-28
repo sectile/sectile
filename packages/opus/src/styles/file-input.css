@@ -18,7 +18,7 @@
 .opus-file-input__drop-feedback {
   border-radius: var(--opus-radius-md);
   outline: var(--opus-focus-ring-width) dashed var(--opus-color-accent-line);
-  outline-offset: 0;
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 .opus-file-input__drop-feedback {

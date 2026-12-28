@@ -82,7 +82,7 @@ defineExpose({
 
 .opus-async-content:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-  outline-offset: 2px;
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 /* A reload that ends within a moment leaves the content as it is. */

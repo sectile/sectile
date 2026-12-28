@@ -141,9 +141,32 @@
     inline-size: var(--sectile-columns-size, 100%);
   }
 
+  /* The header and the pinned cells reach the frame and cover what is inside it, so the ring is the line of the frame. */
   :where([data-opus-tabular-scroll][tabindex]):focus-visible {
-    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-    outline-offset: var(--opus-space-2xs);
+    outline: var(--opus-frame-border-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-frame-border-width));
+  }
+
+  :where([data-opus-tabular-scroll][tabindex]:has(> [data-opus-tabular-framed="false"])):focus-visible {
+    outline-width: var(--opus-focus-ring-width);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
+
+    /* The part of the ring that the header covers. It stays with the header and takes no room. */
+    &::before {
+      position: sticky;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      z-index: 6;
+      display: block;
+      box-sizing: border-box;
+      inline-size: 100%;
+      block-size: 3rem;
+      margin-block-end: -3rem;
+      border: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+      border-block-end: 0;
+      pointer-events: none;
+      content: "";
+    }
   }
 
   /*
@@ -800,6 +823,7 @@
     &:where([data-part="column-resize-handle"]):focus-visible {
       /* Forced colors draw the transparent outline. */
       outline: var(--opus-focus-ring-width) solid transparent;
+      outline-offset: calc(-1 * var(--opus-focus-ring-width));
     }
 
     /*

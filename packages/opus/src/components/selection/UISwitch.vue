@@ -110,7 +110,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   margin-block: calc((var(--opus-choice-mark-size) - var(--opus-switch-height)) / 2);
   margin-inline-start: auto;
   padding: var(--opus-control-size-inset);
-  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-switch-line));
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-choice-mark-line, var(--opus-switch-line)));
   border-radius: var(--opus-switch-radius);
   background: var(--opus-switch-fill);
 }
@@ -136,6 +136,11 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 
 .opus-switch[aria-checked="true"] .opus-switch__track {
   background: var(--opus-switch-checked-fill);
+}
+
+.opus-switch[aria-checked="true"]:not([data-variant="outline"], [aria-readonly="true"]) .opus-switch__track {
+  --opus-choice-mark-line: var(--opus-switch-line);
+  --opus-choice-mark-ring-color: var(--opus-color-on-accent);
 }
 
 /* Read-only keeps the thumb and gives up the fill of the track, as a checkbox does. */
@@ -179,6 +184,9 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
     scale var(--opus-motion-standard) var(--opus-ease-out),
     var(--opus-transition-feedback);
 }
+
+/* The ring takes the room around the thumb, so the thumb leaves some of its own between them. */
+.opus-switch:focus-visible .opus-switch__thumb { scale: 0.8; }
 
 /* A thumb that holds an icon keeps the room for it. */
 .opus-switch:not([aria-checked="true"]) .opus-switch__thumb:empty {

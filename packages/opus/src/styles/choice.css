@@ -30,18 +30,34 @@
 }
 
 /* Without a frame a choice starts at its mark or its text, in line with the fields and the text around it. The pointer
-   answers on the mark, and the focus ring stands outside. */
+   and the focus show on the mark: a ring around the row would leave it, and what clips the row would cut the ring. */
 :is(.opus-choice:not([data-variant="card"]), [data-scope="checkbox-group"][data-part="item"]) {
   padding-inline: 0;
   border-inline-width: 0;
 
-  &:focus-visible { outline-offset: var(--opus-space-2xs); }
+  &:focus-visible {
+    --opus-choice-mark-ring: solid;
+    --opus-choice-mark-line: var(--opus-color-focus);
+
+    outline: none;
+
+    @media (forced-colors: active) {
+      --opus-choice-mark-ring-color: Highlight;
+      --opus-choice-mark-line: Highlight;
+    }
+  }
 
   &:active:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) { --opus-choice-mark-fill: var(--opus-color-raised-active); }
 
   @media (hover: hover) {
     &:hover:not(:active, :--opus-feedback-suppressed, [aria-readonly="true"] *) { --opus-choice-mark-fill: var(--opus-color-raised-hover); }
   }
+}
+
+/* The ring makes the line of a mark thicker. A filled mark states the color of what stands on it, as a filled button does. */
+.opus-checkbox__box, .opus-radio-group__ring, .opus-switch__track {
+  outline: var(--opus-focus-ring-width) var(--opus-choice-mark-ring, none) var(--opus-choice-mark-ring-color, var(--opus-color-focus));
+  outline-offset: var(--opus-focus-ring-mark-offset);
 }
 
 /* A card holds a setting and is no control in a row, so its content is higher than the size and has one inset on all sides. */
@@ -156,7 +172,13 @@
 
     .opus-choice__label { font-weight: inherit; }
 
-    &:focus-visible { outline-offset: var(--opus-focus-ring-offset); }
+    &:focus-visible {
+      --opus-choice-mark-ring: none;
+      --opus-choice-mark-line: initial;
+
+      outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+      outline-offset: var(--opus-focus-ring-offset);
+    }
 
     &:not([aria-disabled="true"], [aria-readonly="true"], :disabled, [aria-readonly="true"] *) {
       &[aria-checked="true"] { background: var(--opus-color-selected); }

@@ -15,8 +15,19 @@
   `--opus-color-surface-hover`, `--opus-color-surface-active` and
   `--opus-color-selected`, which has steps of its own for hover and press. A
   raised part covers what is below it and takes `--opus-color-raised-hover` and
-  `-active`. Keyboard focus shows as an outline. Set the background and radius
-  together on the element that draws the surface.
+  `-active`. Set the background and radius together on the element that draws the
+  surface.
+- Keyboard focus shows as an outline that stays inside its element, because
+  whatever clips the element would also clip a ring around it. A control takes
+  `--opus-focus-ring-offset`. A small mark or a thumb takes
+  `--opus-focus-ring-mark-offset`, which puts the ring right inside its border: an
+  empty one has the border in `--opus-color-focus` too, and a filled one a ring in
+  `--opus-color-on-accent`. A layer in the element that reaches its edge covers an
+  outline inside it. The frame of a table or a virtual collection takes the color
+  of the focus instead, and a picture has its ring drawn over it. `check:styles`
+  reports an outline of the width `--opus-focus-ring-width` that has no offset
+  toward the inside. A press shows no ring, so code that gives the focus after a
+  press passes `focusVisible: false`.
 - The accent tells where the reader is: the current place of a sidebar, a menu, a
   navigation and a row of pages has `--opus-color-accent-soft` with
   `--opus-color-accent-ink`, and the text of the chosen tab has that ink. It also

@@ -119,7 +119,6 @@
   --opus-slider-range-line: transparent;
   --opus-slider-thumb-fill: var(--opus-color-thumb);
   --opus-slider-thumb-line: var(--opus-color-accent-line);
-  --opus-slider-ring-offset: calc(var(--opus-inset-distance) + var(--opus-space-2xs));
   --opus-preferred-width: 18rem;
 
   align-content: center;
@@ -146,7 +145,6 @@
     --opus-slider-rail-edge: calc((var(--opus-slider-track-size) - var(--opus-slider-rail-thickness)) / 2 - var(--opus-slider-edge));
     --opus-slider-range-reach: 0px;
     --opus-slider-range-fill: var(--opus-color-accent-line);
-    --opus-slider-ring-offset: var(--opus-focus-ring-offset);
   }
 }
 
@@ -226,11 +224,14 @@
   transform: translate(calc(-50% * var(--opus-direction)), -50%);
   touch-action: none;
 
-  /* The ring of a thumb in a filled part stands around that part, where its color shows. */
+  /* The ring makes the line of the thumb thicker. The light thumb of a dark palette would hide it. */
   &:focus-visible {
+    --opus-slider-thumb-fill: var(--opus-color-raised);
+    --opus-slider-thumb-line: var(--opus-color-focus);
+
     z-index: 3;
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-    outline-offset: var(--opus-slider-ring-offset);
+    outline-offset: var(--opus-focus-ring-mark-offset);
   }
 
   &:not(:where([aria-disabled="true"], [aria-readonly="true"], [data-disabled] *, [data-readonly] *)) {

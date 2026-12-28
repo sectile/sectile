@@ -116,6 +116,8 @@ const definitions = {
   'color-on-danger': ['color', '#F9FAFB', true, 'color.danger.on', '#132030'],
   'focus-ring-width': ['length', '2px', false],
   'focus-ring-offset': ['length', 'calc(-1 * var(--opus-focus-ring-width) - var(--opus-space-2xs))', false],
+  // A mark or a thumb has no room for a gap, so its ring lies right inside its line.
+  'focus-ring-mark-offset': ['length', 'calc(-1 * var(--opus-focus-ring-width) - var(--opus-frame-border-width))', false],
   'focus-ring': ['shadow', 'inset 0 0 0 1px var(--opus-color-focus)', false],
   'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--opus-focus-ring-width) color-mix(in srgb, var(--opus-color-danger-line) 45%, transparent)', false],
   'shadow-raised': ['shadow', '0 1px 2px rgb(23 26 28 / 6%)', true, 'shadow.raised', '0 1px 2px rgb(2 3 4 / 40%)'],

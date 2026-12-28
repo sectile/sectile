@@ -288,6 +288,30 @@ window.opusLayout = {
     await frames()
     return [pressed[index], ...pressed[index].querySelectorAll('span')].map(lightnessOf)
   },
+  /** Draws a control with the focus right before it, and tells where to press it. */
+  async focusable(name) {
+    const subject = await mount(() => [h('button', { id: 'before' }, 'Before'), sized[name][0]({})], 'inline-size: 480px')
+    await frames()
+    subject.querySelector('#before').focus()
+    const { left, right, top, bottom } = box([...document.querySelectorAll(sized[name][1])].find(element => element.offsetHeight > 1))
+    return { x: (left + right) / 2, y: (top + bottom) / 2 }
+  },
+  leave() { document.activeElement?.blur() },
+  /** The rings that show beside the focused element, how far each one reaches out of its element, and whether the element takes a text. */
+  async rings() {
+    await frames()
+    const active = document.activeElement
+    if (active === document.body || active.id === 'before') return
+    return {
+      text: active.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable]'),
+      marked: active.matches('input:is([type="checkbox"], [type="radio"]), [role="checkbox"], [role="radio"], [role="switch"], [role="slider"]'),
+      rings: [...document.querySelectorAll('#subject *, body > :not(#app) *')].flatMap((element) => {
+        const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(element)
+        return outlineStyle === 'none' || outlineWidth === '0px' || /^(rgba\(.*, 0\)|transparent)$/.test(outlineColor) || !element.checkVisibility() ? []
+          : [{ part: element.className || element.dataset.part || element.localName, reach: Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset) }]
+      }),
+    }
+  },
   /** The corners of a control at each size:of its row, or of the outermost frame around that, and whether the frame holds more than the row. */
   async corners(name, sizes, density) {
     const [render, row] = sized[name] ?? framed[name], measured = []
