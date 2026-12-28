@@ -5,9 +5,15 @@ import { computed } from 'vue'
 import { UIChartBar } from './chart-bar'
 import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from './cartesian-series'
 import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from './chart-data'
+import type { ChartPainters } from './chart-painter'
+import { paintBars } from './painters/bars'
+import { paintLines } from './painters/lines'
+import { plotGuides } from './painters/plot-guides'
+import { paintPoints } from './painters/points'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintBars, polyline: paintLines, point: paintPoints }, guides: [plotGuides] }
 const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, 'bar' | 'line' | 'point' | 'area'>, 'series'> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>
   y?: ChartAxisSettings
@@ -33,7 +39,7 @@ const xScale = computed(() => props.series.some(series => series.kind === 'bar')
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="dom.getAccessibleDatumLabel" :styles="plotStyles" :animate :grid :format-tick="formatTick"
+  <UIDataChartFrame :painters :label :datum-label="dom.getAccessibleDatumLabel" :styles="plotStyles" :animate :grid :format-tick="formatTick"
     :tooltip :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>

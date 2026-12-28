@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartFlowController } from '@sectile/chart/flow'
+import { getChartFrameDatumID } from '@sectile/chart/frame'
 import { createChartHierarchyController } from '@sectile/chart/hierarchy'
-import { createChartMotionPlanner, getChartFrameDatumID } from '@sectile/chart/motion'
-import { chartMarkDetails, treemapSpacing, withMarkDetails } from '../dist/components/chart/chart-mark-details.js'
+import { createChartMotionPlanner } from '@sectile/chart/motion'
+import { chartMarkDetails, withMarkDetails } from '../dist/components/chart/chart-mark-details.js'
+import { treemapSpacing } from '../dist/components/chart/chart-treemap.js'
 import { createChartMarkNames } from '../dist/components/chart/chart-mark-names.js'
 
 const viewport = { width: 800, height: 400 }

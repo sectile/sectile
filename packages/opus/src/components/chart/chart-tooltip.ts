@@ -13,8 +13,8 @@ import {
 } from '@sectile/chart/projection'
 import { createChartAxisBands, type ChartHit } from '@sectile/chart/query'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
-import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
-import type { ChartTickFormatter } from './chart-renderer'
+import { onScopeDispose, shallowRef, watch, type Ref } from 'vue'
+import type { ChartTickFormatter } from './chart-painter'
 import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartDay, chartDayData, createChartFormats, type ChartFormats } from './chart-format'
@@ -34,7 +34,6 @@ export interface ChartTooltipText {
 }
 type ChartTooltipDetails = Pick<ChartTooltipDatum, 'title' | 'value'> & { series?: string; seriesID?: ChartTooltipID }
 export type ChartTooltipDetailsGetter = (id: ChartTooltipID) => ChartTooltipDetails | undefined
-export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol('chartTooltipDetails')
 
 interface ChartTooltipItem {
   readonly colorIndex: number
@@ -176,34 +175,6 @@ export function placeChartTooltipNearPoint(
   const y = vertical === 'below' ? anchor.y + offset : anchor.y - offset - height
   const placed = clampRect({ x, y, width, height }, { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) })
   return { x: placed.x, y: placed.y, side, vertical }
-}
-
-export interface ChartTooltipGeometry {
-  readonly x: number
-  readonly y: number
-  readonly width: number
-  readonly height: number
-}
-
-/** Time constant of the tooltip's follow motion in milliseconds. */
-export const chartTooltipFollowTime = 120
-
-/**
- * Advances the presented geometry toward the target by a share of the remaining gap.
- * The speed is proportional to the distance, so a long move starts fast and every move
- * slows down as it lands.
- */
-export function followChartTooltip(current: ChartTooltipGeometry, target: ChartTooltipGeometry, elapsed: number) {
-  const share = 1 - Math.exp(-Math.min(64, Math.max(0, elapsed)) / chartTooltipFollowTime)
-  const next = {
-    x: current.x + (target.x - current.x) * share,
-    y: current.y + (target.y - current.y) * share,
-    width: current.width + (target.width - current.width) * share,
-    height: current.height + (target.height - current.height) * share,
-  }
-  const settled = Math.max(Math.abs(target.x - next.x), Math.abs(target.y - next.y),
-    Math.abs(target.width - next.width), Math.abs(target.height - next.height)) < 0.25
-  return { geometry: settled ? target : next, settled }
 }
 
 const polylineIdentities = new WeakMap<ChartProjection, ReadonlySet<ChartTooltipID>>()

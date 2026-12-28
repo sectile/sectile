@@ -6,10 +6,13 @@ import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from './cartesian-series'
 import { chartMessages } from './chart.messages'
 import { chartCategory, chartFieldValue, chartNumber, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
-import type { ChartGrid } from './chart-renderer'
+import type { ChartGrid, ChartPainters } from './chart-painter'
+import { plotGuides } from './painters/plot-guides'
+import { paintWaterfalls } from './painters/waterfalls'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintWaterfalls }, guides: [plotGuides] }
 type WaterfallDeltaField<Row> = Row extends unknown ? ChartValueField<Row> : never
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
@@ -43,7 +46,7 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="waterfall">
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="waterfall">
     <UIChartLegend v-if="legend && rows.length" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis v-bind="categoryAxis" id="category" scale="categorical" />

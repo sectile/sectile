@@ -1,13 +1,16 @@
 <script setup lang="ts" generic="Datum extends object">
-import { ChartCartesian, ChartRenderer, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import { UIChartBar } from './chart-bar'
-import { UIChart } from './chart.runtime'
 import type { ChartTooltipDatum } from './chart-tooltip'
 import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartCategoryField } from './cartesian-series'
+import type { ChartPainters } from './chart-painter'
+import { paintBars } from './painters/bars'
+import { plotGuides } from './painters/plot-guides'
 import UIChartLegend from './UIChartLegend.vue'
-import UIChartPlot from './UIChartPlot.vue'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintBars }, guides: [plotGuides] }
 const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, 'bar'> & {
   category: ChartCategoryField<NoInfer<Datum>>
   categoryAxis?: ChartAxisOptions
@@ -40,8 +43,8 @@ const bars = computed(() => layers.value.map(layer => ({
 </script>
 
 <template>
-  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip
-    :tooltip-group="tooltipGroup">
+  <UIDataChartFrame :painters :label :datum-label="dom.getAccessibleDatumLabel" :styles="plotStyles" :animate :grid :format-tick="formatTick"
+    :tooltip :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis v-bind="x" />
@@ -50,7 +53,6 @@ const bars = computed(() => layers.value.map(layer => ({
         :get-x="point => horizontal ? point.value : point.axis" :get-y="point => horizontal ? point.axis : point.value"
         :orientation :placement="placement === 'stacked' ? stack : 'grouped'" />
     </ChartCartesian>
-    <UIChartPlot><ChartRenderer /></UIChartPlot>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
-  </UIChart>
+  </UIDataChartFrame>
 </template>

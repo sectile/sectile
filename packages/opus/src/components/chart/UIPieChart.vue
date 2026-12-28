@@ -6,10 +6,13 @@ import type { ChartCategoryField, ChartValueField } from './cartesian-series'
 import { chartCategory, chartFieldValue, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import { useChartFormats } from './chart-format'
 import { UIChartPie } from './chart-pie'
+import type { ChartPainters } from './chart-painter'
+import { paintArcs } from './painters/arcs'
 import UIChartCenter from './UIChartCenter.vue'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { arc: paintArcs }, guides: [] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'slice'> & {
   category?: ChartCategoryField<NoInfer<Datum>>
   value?: ChartValueField<NoInfer<Datum>>
@@ -58,7 +61,7 @@ const inner = computed(() => props.innerRadius ?? 0)
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip>
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip>
     <UIChartLegend v-if="legend" :items />
     <ChartRadial><UIChartPie id="slices" :data="rows" :inner-radius="inner" :outer-radius="outer" label-field="label" value-field="value" /></ChartRadial>
     <template v-if="center && inner" #overlay>

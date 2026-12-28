@@ -8,11 +8,12 @@ import { chartStylesKey, chartSwatch } from './chart.style'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
 import UIOverlayMotionSurface from '../overlay/UIOverlayMotionSurface.vue'
 import { queryChartColumn } from '@sectile/chart/query'
-import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip,
-  placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey,
-  type ChartTooltipDatum, type ChartTooltipGeometry, type ChartTooltipGroup, type ChartTooltipID, type ChartTooltipSide,
-  type ChartTooltipTarget, type ChartTooltipVerticalSide } from './chart-tooltip'
-import type { ChartTickFormatter } from './chart-renderer'
+import { chartPolylineIdentities, createSharedChartTooltip, placeChartTooltipHorizontally, placeChartTooltipNearPoint,
+  resolveChartTooltip, useChartTooltipHoverKey, type ChartTooltipDatum, type ChartTooltipGroup, type ChartTooltipID,
+  type ChartTooltipSide, type ChartTooltipTarget, type ChartTooltipVerticalSide } from './chart-tooltip'
+import type { ChartTickFormatter } from './chart-painter'
+import { followChartBounds, type ChartBounds } from './chart.motion'
+import { chartTooltipDetailsKey } from './chart-data'
 import { chartEmphasisKey } from './chart-emphasis'
 import { chartMessages } from './chart.messages'
 import { useChartFormats } from './chart-format'
@@ -57,8 +58,8 @@ let placementVertical: ChartTooltipVerticalSide = 'below'
 // The latest pointer position over the canvas in projection coordinates, which the panel follows.
 let pointerAt: { x: number; y: number } | undefined
 let pointerFrame: number | undefined
-let presented: ChartTooltipGeometry | undefined
-let followTarget: ChartTooltipGeometry | undefined
+let presented: ChartBounds | undefined
+let followTarget: ChartBounds | undefined
 let followFrame: number | undefined
 let followTime = 0
 let transformOrigin = 'left center'
@@ -308,7 +309,7 @@ function startFollow() {
   const step = (now: number) => {
     followFrame = undefined
     if (!presented || !followTarget) return
-    const { geometry: next, settled } = followChartTooltip(presented, followTarget, now - followTime)
+    const { bounds: next, settled } = followChartBounds(presented, followTarget, now - followTime)
     followTime = now
     presented = next
     presentGeometry()

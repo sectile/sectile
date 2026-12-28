@@ -1,7 +1,10 @@
-import { getChartFrameDatumID, type ChartFrame, type ChartFrameBatch } from '@sectile/chart/motion'
+import { getChartFrameDatumID, type ChartFrame, type ChartFrameBatch } from '@sectile/chart/frame'
 import { CHART_ARC_STRIDE, CHART_RECTANGLE_STRIDE, type ChartProjection } from '@sectile/chart/projection'
-import { chartMarkDetails, treemapHeader, type ChartMarkDetails } from './chart-mark-details'
-import { fitAxisText, type AxisContext, type ChartPaintStyle } from './chart-renderer'
+import { fitChartText } from './chart-axis-text'
+import { chartMarkDetails, type ChartMarkDetails } from './chart-mark-details'
+import type { ChartPaintStyle } from './chart-paint.style'
+import type { ChartTextContext } from './chart-painter'
+import { treemapHeader } from './chart-treemap'
 import type { ChartID } from './chart-data'
 
 /** Where a name goes on a mark, how wide it can be there, and whether the mark has the room for it. */
@@ -30,7 +33,7 @@ export interface ChartMarkNames {
   /** Starts a motion from the names last painted to those of `target`. */
   move(target: ChartProjection): void
   /** Paints the names at the marks of a frame. `reveal` tells how far the marks of a chart have appeared. */
-  paint(context: AxisContext, frame: ChartFrame, look: { readonly style: ChartPaintStyle; readonly reveal: number }): void
+  paint(context: ChartTextContext, frame: ChartFrame, look: { readonly style: ChartPaintStyle; readonly reveal: number }): void
 }
 
 /** Names the marks of a hierarchy or a flow, on their way as well as at rest. */
@@ -68,7 +71,7 @@ export function createChartMarkNames(): ChartMarkNames {
         const nextWeight = details.tile?.group ? 750 : 600
         if (weight !== nextWeight) context.font = `${weight = nextWeight} ${textHeight}px ${family}`
         const chip = batch.type === 'arc'
-        const name = fitAxisText(context, details.label, chip ? room - 8 : room)
+        const name = fitChartText(context, details.label, chip ? room - 8 : room)
         // A closing slice can leave room for the dots alone, which name nothing.
         if (!name || name.text === '…') continue
         context.globalAlpha = alpha

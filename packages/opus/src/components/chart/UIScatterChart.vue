@@ -4,8 +4,13 @@ import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import { computed } from 'vue'
 import { chartAxisValue, type ChartValueField } from './cartesian-series'
 import { chartFieldValue, useChartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import type { ChartPainters } from './chart-painter'
+import { paintCells } from './painters/cells'
+import { plotGuides } from './painters/plot-guides'
+import { paintPoints } from './painters/points'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { point: paintPoints, cell: paintCells }, guides: [plotGuides] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>
   y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>
@@ -33,7 +38,7 @@ const sizeOptions = computed(() => props.size && {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip>
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip>
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" field="x" id="x" />
       <ChartYAxis scale="linear" v-bind="y" field="y" id="y" />

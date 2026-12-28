@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "8736fbf3521dd749bf880e8625616b99d01c825f07828a5b4a2f38223a0bd99a",
+  "fingerprint": "2329b6ab784c6ae729310c707b6bcd3508805c86a96ebbd10219683cbebc87d8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -331,7 +331,7 @@
     },
     {
       "path": "dist/components/chart/UIHeatmapChart.vue.d.ts",
-      "sha256": "e42d3a3f8ee100d8b175f7515f1fa4c4336147269ffe937797f5e8497c40ecc1"
+      "sha256": "9bc31ae0da1093c5d7c66afb234dfe03be102a43494d917c5e6661b746172b34"
     },
     {
       "path": "dist/components/chart/UIHierarchyChart.vue.d.ts",
@@ -343,7 +343,7 @@
     },
     {
       "path": "dist/components/chart/UIIntervalChart.vue.d.ts",
-      "sha256": "87ad5f0e65f965a27bf40e629499763a24d99ff63a884d68a34caff1be0b1d0c"
+      "sha256": "960d52c931dba402563dfc1f1cffe6761cb81a4c4dd450cc4ced2b91aa51754a"
     },
     {
       "path": "dist/components/chart/UILineChart.vue.d.ts",
@@ -367,11 +367,11 @@
     },
     {
       "path": "dist/components/chart/UIWaterfallChart.vue.d.ts",
-      "sha256": "347c3287bfaad49b022c5291c53d6e7271b3399757fce920fb423a0fdb059f6f"
+      "sha256": "075dbd7cd3fa2092a09059751b3b339f7a813c9b4f56c3f920e64cb611f28f32"
     },
     {
       "path": "dist/components/chart/cartesian-series.d.ts",
-      "sha256": "5653fda07a0e71b5e6abf58911999b0593a9a10f16cd9bd0cbbf4954a5f2e645"
+      "sha256": "79b840494c309312703fabdf239a4474f90f5c82aa062062dbe02fcb142b34af"
     },
     {
       "path": "dist/components/chart/chart-bar.d.ts",
@@ -383,7 +383,7 @@
     },
     {
       "path": "dist/components/chart/chart-data.d.ts",
-      "sha256": "7f4107f53149e883b1069eeb27d4204b6096df78e4b090f4b52446db083116f9"
+      "sha256": "85887b59b2730c2fd8f0e0977ac92aa800cee88858ab52359f1a160e60fa51f0"
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
@@ -395,19 +395,27 @@
     },
     {
       "path": "dist/components/chart/chart-mark-names.d.ts",
-      "sha256": "4da150c7fdd1152a6181db1189203c010ef2a4d4e7f61049f384e901116cfb7a"
+      "sha256": "d8b18d6ee5f3d02dae125a306c148c6c76f47c97010c0ff750d23188b022468d"
+    },
+    {
+      "path": "dist/components/chart/chart-paint.style.d.ts",
+      "sha256": "e2307fadcc84eef5e21bd8bf554c1903828cd4bed841b44fa0c4bc43251bb54a"
+    },
+    {
+      "path": "dist/components/chart/chart-painter.d.ts",
+      "sha256": "aba39c2e8d9669314c342aadd756126dbbf935fea232d885c1a39625b14514c3"
     },
     {
       "path": "dist/components/chart/chart-pie.d.ts",
       "sha256": "a86a379e7d4bd01c12c736dcae604d987905a88c30b3549c58b314bfeb7255b4"
     },
     {
-      "path": "dist/components/chart/chart-renderer.d.ts",
-      "sha256": "d73c8924d7b4c57ad4990e0b27db88c22c9d2620d9628a079bc0dae20ef38c69"
+      "path": "dist/components/chart/chart-root.d.ts",
+      "sha256": "6a8a2d6161443b73b0be4ac8b02d41c66a6b34229c661a42d66a732838d46d63"
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
-      "sha256": "254d72e06d1485aa639ebcadb99a91a3b8b1d345732c4476798cabb243ac8c3d"
+      "sha256": "6c9b6464db94cdcec49cabce0ec25f1fef3fc48f108341097b09794437c44064"
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",
@@ -419,7 +427,7 @@
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
-      "sha256": "1b06a4ea96d998ab458752dff86e3574a2a865ae481ebfa1980869ee043f7669"
+      "sha256": "d1dee8d00fe727df448a96205115b4871a0de10fd02284a655c7aba0fa52c9b8"
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
@@ -627,7 +635,7 @@
     },
     {
       "path": "dist/components/headless/UIInView.vue.d.ts",
-      "sha256": "e3743b5e710a4d38c5bd5c5cfad5dfd45717e1c29a610ed622a3797d41595003"
+      "sha256": "46c4efab020d0677a2d1b0e00a7d08790b4ebf222f16a14075a7d21c496b10b1"
     },
     {
       "path": "dist/components/headless/UIMediaGesture.vue.d.ts",
@@ -659,7 +667,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "c9cf5a8da18e18e1070183fb7e163e6d4ba778abadfbeb844f3b74bc345dde45"
+      "sha256": "956bb5b06b2a12d2388dfeb83e428a61842aa1942bddd870976d6d7d5ee13eb4"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -935,7 +943,7 @@
     },
     {
       "path": "dist/components/scroll/UIScrollArea.vue.d.ts",
-      "sha256": "d272e928664ff776f41a6b400bf53c5457d29e83e2a5b2c91d0496461c34221c"
+      "sha256": "c82e3af5ee5d357606627d43ee8387fd9e54eb39821448e9f773193462b2876d"
     },
     {
       "path": "dist/components/scroll/UIScrollFade.vue.d.ts",

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartController } from '@sectile/chart/controller'
+import { createChartMotionPlanner } from '@sectile/chart/motion'
 import { chartRevealProgress } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
+import { everyChartPainter } from '../dist/components/chart/painters/every-painter.js'
 import { chartBarSpan, chartStylePresentation } from '../dist/components/chart/chart.style.js'
 import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js'
 
@@ -179,10 +181,21 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
       else delete globalThis[name]
     })
   }
-  const renderer = createUIChartRenderer(() => canvas, () => controller,
-    () => animateUpdates, grid, () => formatTick,
-    { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
-    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, emphasis, formatting && (() => formatting))
+  const renderer = createUIChartRenderer({
+    painters: everyChartPainter,
+    getCanvas: () => canvas,
+    getController: () => controller,
+    shouldAnimate: () => animateUpdates,
+    getMotionPlanner: () => createChartMotionPlanner,
+    getGrid: grid,
+    getTickFormatter: () => formatTick,
+    motion: { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
+    getStyles: chartStyles,
+    isPointerNavigating,
+    isHoverSuspended,
+    emphasis,
+    getFormatting: formatting && (() => formatting),
+  })
   t.after(() => renderer.disconnect())
   return {
     renderer, labels, lineVertices, bars, radii, preference, fills, strokes, customPoints,

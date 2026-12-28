@@ -5,8 +5,8 @@ import { queryChartColumn } from '@sectile/chart/query'
 import { createChartRadarController } from '@sectile/chart/radar'
 import { effectScope, shallowRef } from 'vue'
 import { useOverlayLayoutMotion } from '../dist/components/overlay/overlay-layout.motion.js'
-import { chartPolylineIdentities, createSharedChartTooltip, followChartTooltip, placeChartTooltipHorizontally,
-  placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from '../dist/components/chart/chart-tooltip.js'
+import { followChartBounds } from '../dist/components/chart/chart.motion.js'
+import { chartPolylineIdentities, createSharedChartTooltip, placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from '../dist/components/chart/chart-tooltip.js'
 
 const bounds = { start: 8, end: 392, gap: 8 }
 
@@ -410,11 +410,11 @@ test('a point tooltip sits diagonally off the mark and moves with every mark it 
 
 test('a chart tooltip follows its target faster from farther away and lands exactly', () => {
   const at = x => ({ x, y: 0, width: 100, height: 40 })
-  const far = followChartTooltip(at(0), at(100), 16).geometry.x
-  const near = followChartTooltip(at(90), at(100), 16).geometry.x - 90
+  const far = followChartBounds(at(0), at(100), 16).bounds.x
+  const near = followChartBounds(at(90), at(100), 16).bounds.x - 90
   assert.ok(far > 10 && far < 15)
   assert.ok(Math.abs(far / near - 10) < 1e-9)
-  assert.deepEqual(followChartTooltip(at(99.9), at(100), 16), { geometry: at(100), settled: true })
+  assert.deepEqual(followChartBounds(at(99.9), at(100), 16), { bounds: at(100), settled: true })
   // A stalled frame does not jump the whole way.
-  assert.ok(followChartTooltip(at(0), at(100), 1_000).geometry.x < 50)
+  assert.ok(followChartBounds(at(0), at(100), 1_000).bounds.x < 50)
 })

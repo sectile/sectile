@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useChartLocale } from './chart-format'
 import type { ChartValueField, FieldOf } from './cartesian-series'
 import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
-import type { ChartTickFormatter } from './chart-renderer'
+import type { ChartTickFormatter } from './chart-painter'
 import UIHeatmapChart from './UIHeatmapChart.vue'
 
 const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, 'cell'>, 'getID'> & {

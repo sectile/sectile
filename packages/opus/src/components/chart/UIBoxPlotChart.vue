@@ -6,8 +6,13 @@ import type { ChartAxisOptions, ChartCategoryField, FieldOf } from './cartesian-
 import { chartCategory, chartFieldValue, useChartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import { useChartFormats } from './chart-format'
 import { chartMessages } from './chart.messages'
+import type { ChartPainters } from './chart-painter'
+import { paintLines } from './painters/lines'
+import { plotGuides } from './painters/plot-guides'
+import { paintBoxes } from './painters/rectangles'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintBoxes, polyline: paintLines }, guides: [plotGuides] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'box' | 'line' | 'point'> & {
   category?: ChartCategoryField<NoInfer<Datum>>
   summary?: FieldOf<NoInfer<Datum>, ChartBoxSummary>
@@ -36,7 +41,7 @@ function summaryValue(value: number) {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip kind="distribution">
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip kind="distribution">
     <ChartCartesian>
       <ChartXAxis v-bind="categoryAxis" id="category" scale="categorical" field="category" />
       <ChartYAxis v-bind="valueAxis" id="value" scale="linear" />

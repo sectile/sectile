@@ -7,10 +7,13 @@ import { useMessages } from '../shared/opus.messages'
 import type { ChartValueField } from './cartesian-series'
 import { chartMessages } from './chart.messages'
 import { chartCategory, chartFieldValue, chartNumber, useChartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
-import type { ChartTickFormatter } from './chart-renderer'
+import type { ChartPainters, ChartTickFormatter } from './chart-painter'
+import { paintCells } from './painters/cells'
+import { plotGuides } from './painters/plot-guides'
 import UIChartScaleLegend from './UIChartScaleLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { cell: paintCells }, guides: [plotGuides] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartID>
   y?: ChartFieldAxis<NoInfer<Datum>, ChartID>
@@ -69,7 +72,7 @@ function range(projection: ChartProjection | null) {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" grid="none">
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" grid="none">
     <template #default="{ projection }">
       <ChartCartesian>
         <ChartXAxis scale="categorical" v-bind="x" id="x" field="x" />

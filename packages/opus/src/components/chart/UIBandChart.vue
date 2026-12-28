@@ -3,8 +3,12 @@ import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import { ChartBand, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { chartAxisValue, type ChartValueField } from './cartesian-series'
 import { chartFieldValue, useChartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import type { ChartPainters } from './chart-painter'
+import { plotGuides } from './painters/plot-guides'
+import { paintPolygons } from './painters/polygons'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { polygon: paintPolygons }, guides: [plotGuides] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>
   y?: ChartAxisSettings
@@ -27,7 +31,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
 
 <template>
   <!-- The tooltip describes the observation nearest the pointer, marked by a guide through its bounds. -->
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip="tooltip ? 'shared' : false" kind="band">
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip="tooltip ? 'shared' : false" kind="band">
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" id="x" field="x" />
       <ChartYAxis scale="linear" v-bind="y" id="y" />

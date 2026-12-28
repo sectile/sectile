@@ -2,9 +2,9 @@ import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import type { ChartAxisProps, ChartRootProps } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import { chartDayData, useChartFormats } from './chart-format'
-import type { ChartGrid, ChartTickFormatter } from './chart-renderer'
+import type { ChartGrid, ChartTickFormatter } from './chart-painter'
+import type { ChartAppearanceProps } from './chart-root'
 import type { ChartTooltipGroup } from './chart-tooltip'
-import type { ChartAppearanceProps } from './chart.runtime'
 import type { ChartMarkStyles, ChartStyles } from './chart.style'
 
 export type FieldOf<Datum, Value> = {

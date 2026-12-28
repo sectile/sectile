@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { tryCreateChartFlowController, type ChartFlowDefinition } from '@sectile/chart/flow'
+import { ChartProvider } from '@sectile/vue/chart'
 import { provide } from 'vue'
 import { chartMarkNamesKey } from './chart.style'
 import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
 import { withMarkDetails } from './chart-mark-details'
 import { createChartMarkNames } from './chart-mark-names'
+import type { ChartPainters } from './chart-painter'
+import { paintPolygons } from './painters/polygons'
+import { paintNodes } from './painters/rectangles'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 defineOptions({ inheritAttrs: false })
+const painters: ChartPainters = { marks: { rectangle: paintNodes, polygon: paintPolygons }, guides: [] }
 const props = withDefaults(defineProps<DataChartProps<'node' | 'link'> & { data: ChartFlowDefinition }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
-const { chart, components } = useChartDefinition(
+const chart = useChartDefinition(
   () => props.data,
   definition => {
     const result = tryCreateChartFlowController<ChartID>(definition)
@@ -36,10 +41,10 @@ function tooltipDetails(id: ChartID) {
 </script>
 
 <template>
-  <component :is="components.Provider" v-if="components">
-    <UIDataChartFrame v-bind="$attrs" :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="sankey">
+  <ChartProvider v-if="chart" :controller="chart.controller">
+    <UIDataChartFrame v-bind="$attrs" :painters :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="sankey">
       <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
-  </component>
+  </ChartProvider>
   <div v-else v-bind="$attrs" role="img" :aria-label="label" />
 </template>

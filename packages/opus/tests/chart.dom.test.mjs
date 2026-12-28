@@ -20,7 +20,8 @@ window.HTMLElement.prototype.getBoundingClientRect = () => ({
   x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 300, width: 400, height: 300, toJSON() {},
 })
 // Reduced motion, so that a chart is painted as it ends up.
-window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+const reducedMotion = { matches: true, addEventListener() {}, removeEventListener() {} }
+window.matchMedia = () => reducedMotion
 // happy-dom never reports an intersection, and a chart out of sight is not painted.
 window.IntersectionObserver = undefined
 // A canvas that keeps the bars of its last painting and every text it has written.
@@ -103,6 +104,71 @@ test('charts take rows that arrive later and rows that all go away', async t => 
     await full.set({ data: [] })
     assert.equal(full.options(), 0, `${name}: gives up its rows`)
   }))
+})
+
+test('a chart of each kind paints every mark it can have', async t => {
+  // A chart brings the painters of its own marks alone, and painting a mark without one is an error that `mount` reports.
+  const spokes = ['a', 'b', 'c'].map(id => ({ id, label: id }))
+  const nodes = [{ id: 'root', parentID: null, label: 'root' }, { id: 'group', parentID: 'root', label: 'group' },
+    { id: 'leaf', parentID: 'group', label: 'leaf', weight: 2 }, { id: 'other', parentID: 'root', label: 'other', weight: 1 }]
+  // The value between two gaps has no line to be on.
+  const rows = [3, null, 5, null, 4, 6].map((v, id) => ({ id, x: id, c: `c${id}`, v, w: id, s: id + 1 }))
+  const day = 86_400_000
+  const charts = [
+    [LineChart, { x: { field: 'x' }, series: [{ field: 'v' }] }, rows],
+    [LineChart, { x: { field: 'x' }, series: [{ field: 'v' }], interpolation: 'step-after', styles: { point: { visible: true }, area: { fill: 'red' } } }, rows],
+    [BarChart, { category: 'c', series: [{ field: 'v' }, { field: 'w' }], placement: 'stacked' }, rows],
+    [ComboChart, { x: { field: 'c' }, series: [{ field: 'w', kind: 'bar' }, { field: 'v', kind: 'line' }, { field: 's', kind: 'scatter' }] }, rows],
+    [ScatterChart, { y: { field: 'w' }, size: { field: 's', maximumRadius: 9 } }, rows],
+    [ScatterChart, { y: { field: 'w' }, density: true }, rows],
+    [BandChart, { lower: 'w', upper: 's' }, rows],
+    [HistogramChart, {}, [1, 2, 2, 3, 9]],
+    [BoxPlotChart, {}, [{ id: 1, category: 'A', summary: [1, 2, 3, 4, 5] }]],
+    [CandlestickChart, {}, [{ date: day, open: 1, high: 3, low: 0, close: 2 }, { date: 2 * day, open: 2, high: 3, low: 0, close: 1 }]],
+    [IntervalChart, {}, [{ id: 1, lane: 'A', start: 0, end: day }]],
+    [WaterfallChart, {}, [{ id: 1, category: 'A', role: 'change', delta: 3 }, { id: 2, category: 'All', role: 'total' }]],
+    [HeatmapChart, {}, [{ id: 1, x: 'a', y: 'r', value: 3 }]],
+    [PieChart, { innerRadius: 0.5 }, [{ id: 1, label: 'a', value: 3 }]],
+    [HierarchyChart, {}, nodes],
+    [HierarchyChart, { layout: 'sunburst' }, nodes],
+    [SankeyChart, {}, { stages: ['from', 'to'].map(id => ({ id: `${id} stage`, nodes: [{ id, label: id }] })), links: [{ id: 'link', source: 'from', target: 'to', weight: 2 }] }],
+    [RadarChart, {}, { domain: { kind: 'numeric', minimum: 0, maximum: 5 }, spokes, series: [{ id: 's', fill: true, values: spokes.map(({ id }, index) => ({ id: index, spokeID: id, value: index })) }] }],
+  ]
+  for (const [index, [component, props, data]] of charts.entries()) {
+    const chart = await mount(t, component, { ...props, data })
+    assert.ok(chart.options() > 0, `${index} ${component.__name}`)
+    assert.deepEqual(chart.errors, [], `${index} ${component.__name}`)
+  }
+})
+
+test('the tooltip and the motion of updates come to the charts that use them once these have appeared', async t => {
+  const chart = await mount(t, BarChart, { category: 'c', series: [{ field: 'v' }], data: [{ id: 1, c: 'A', v: 20 }],
+    valueAxis: { domain: { kind: 'numeric', minimum: 0, maximum: 100 } } })
+  const tooltips = () => document.querySelectorAll('.opus-chart-tooltip').length
+  assert.equal(tooltips(), 0)
+  await chart.set({ tooltip: true })
+  assert.equal(tooltips(), 1)
+  await chart.set({ tooltip: false })
+  assert.equal(tooltips(), 0)
+
+  // happy-dom does not hand the tokens of a theme down to a canvas.
+  const { getComputedStyle } = globalThis
+  globalThis.getComputedStyle = element => ({
+    fontSize: '12px', fontWeight: '400', fontFamily: 'sans-serif', direction: 'ltr',
+    getPropertyValue: name => name.startsWith('--opus-motion') || name.endsWith('-duration') ? '5s' : getComputedStyle(element).getPropertyValue(name),
+  })
+  reducedMotion.matches = false
+  t.after(() => {
+    globalThis.getComputedStyle = getComputedStyle
+    reducedMotion.matches = true
+  })
+  const height = () => Math.max(...painted.map(bar => bar.y > 0 && bar.width < 390 ? bar.height : 0))
+  const moving = await mount(t, BarChart, { category: 'c', series: [{ field: 'v' }], data: [{ id: 1, c: 'A', v: 20 }],
+    valueAxis: { domain: { kind: 'numeric', minimum: 0, maximum: 100 } }, animate: { update: true } })
+  const before = height()
+  await moving.set({ data: [{ id: 1, c: 'A', v: 80 }] })
+  const between = height()
+  assert.ok(between > before && between < before * 4, `${between} is on the way from ${before} to ${before * 4}`)
 })
 
 test('every chart tells its listener, or Vue, about data it refuses and keeps showing the data before', async t => {

@@ -6,9 +6,13 @@ import type { ChartAxisOptions } from './cartesian-series'
 import { chartMessages } from './chart.messages'
 import { chartDay, chartDayData, useChartFormats } from './chart-format'
 import { chartNumber, chartTime, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import type { ChartPainters } from './chart-painter'
+import { paintCandles } from './painters/candles'
+import { plotGuides } from './painters/plot-guides'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { candle: paintCandles }, guides: [plotGuides] }
 type Candle = Readonly<{ date: Date | number; open: number; high: number; low: number; close: number }>
 const props = withDefaults(defineProps<DataChartProps<'candle'> & {
   data: readonly Candle[]
@@ -85,7 +89,7 @@ function candleLabel(id: ChartID) {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="candleLabel" :styles :animate :tooltip="tooltip ? 'shared' : false">
+  <UIDataChartFrame :painters :label :datum-label="candleLabel" :styles :animate :tooltip="tooltip ? 'shared' : false">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis v-bind="dateAxis" id="date" field="date" />

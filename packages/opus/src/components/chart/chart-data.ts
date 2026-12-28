@@ -1,13 +1,15 @@
 import type { ChartAxisProps } from '@sectile/vue/chart'
-import { computed } from 'vue'
-import type { ChartAppearanceProps } from './chart.runtime'
+import { computed, type InjectionKey } from 'vue'
+import type { ChartAppearanceProps } from './chart-root'
 import type { ChartMarkStyles, ChartStyles } from './chart.style'
 import { chartRowID, type ChartAxisOptions, type FieldOf } from './cartesian-series'
 import { chartDayData, useChartFormats } from './chart-format'
-import type { ChartTooltipDatum } from './chart-tooltip'
+import type { ChartTooltipDatum, ChartTooltipDetailsGetter } from './chart-tooltip'
 
 export type ChartID = number | string
 export type ChartTooltipSlots = { tooltip?(datum: ChartTooltipDatum): unknown }
+/** What a chart tells its tooltip of a mark that the definition of the chart does not describe. */
+export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol('chartTooltipDetails')
 export type ChartAxisSettings = ChartAxisOptions & { readonly scale?: NonNullable<ChartAxisProps['scale']> }
 export type ChartFieldAxis<Datum, Value> = ChartAxisSettings & { readonly field?: FieldOf<Datum, Value> }
 

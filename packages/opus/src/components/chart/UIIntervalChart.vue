@@ -4,9 +4,12 @@ import { ChartCartesian, ChartInterval, ChartXAxis, ChartYAxis } from '@sectile/
 import { computed } from 'vue'
 import type { ChartAxisOptions, ChartCategoryField, FieldOf } from './cartesian-series'
 import { chartCategory, chartFieldValue, chartTime, useChartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
-import type { ChartGrid } from './chart-renderer'
+import type { ChartGrid, ChartPainters } from './chart-painter'
+import { plotGuides } from './painters/plot-guides'
+import { paintIntervals } from './painters/rectangles'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintIntervals }, guides: [plotGuides] }
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'interval'> & {
   lane?: ChartCategoryField<NoInfer<Datum>>
   start?: FieldOf<NoInfer<Datum>, ChartTemporalValue>
@@ -35,7 +38,7 @@ const laneTicks = computed(() => {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="interval">
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip :grid kind="interval">
     <ChartCartesian>
       <ChartXAxis v-bind="timeAxis" id="time" scale="temporal" />
       <ChartYAxis :domain :ticks="laneTicks" v-bind="laneAxis" id="lane" scale="categorical" />

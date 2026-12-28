@@ -1,20 +1,26 @@
 <script setup lang="ts">
 import { tryCreateChartRadarController, type ChartRadarDefinition } from '@sectile/chart/radar'
+import { ChartProvider } from '@sectile/vue/chart'
 import { computed, provide } from 'vue'
 import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
+import type { ChartPainters } from './chart-painter'
+import { paintLines } from './painters/lines'
+import { paintPolygons } from './painters/polygons'
+import { radialGuides } from './painters/radial-guides'
 import UIChartLegend from './UIChartLegend.vue'
 import { chartSeriesIDsKey } from './chart.style'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 defineOptions({ inheritAttrs: false })
+const painters: ChartPainters = { marks: { polygon: paintPolygons, polyline: paintLines }, guides: [radialGuides] }
 const props = withDefaults(defineProps<DataChartProps<'line' | 'point' | 'area'> & {
   data: ChartRadarDefinition
   legend?: boolean
 }>(), { tooltip: false, legend: true })
 defineSlots<ChartTooltipSlots>()
 
-const { chart, components } = useChartDefinition(
+const chart = useChartDefinition(
   () => props.data,
   tryCreateChartRadarController<ChartID>,
   (chart, definition) => chart.replace(definition),
@@ -34,11 +40,11 @@ function tooltipDetails(id: ChartID) {
 </script>
 
 <template>
-  <component :is="components.Provider" v-if="components">
-    <UIDataChartFrame v-bind="$attrs" :root="components.Root" :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="radar">
+  <ChartProvider v-if="chart" :controller="chart.controller">
+    <UIDataChartFrame v-bind="$attrs" :painters :label :styles :animate :tooltip :datum-label="labelDatum" :tooltip-details="tooltipDetails" kind="radar">
       <UIChartLegend v-if="legend" :items="legendItems" />
       <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
     </UIDataChartFrame>
-  </component>
+  </ChartProvider>
   <div v-else v-bind="$attrs" role="img" :aria-label="label" />
 </template>

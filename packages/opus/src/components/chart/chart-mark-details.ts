@@ -1,8 +1,8 @@
-import { chartTreemapHeader, type ChartTreemapSpacing } from '@sectile/chart/hierarchy'
 import type { ChartProjection } from '@sectile/chart/projection'
 import type { ChartRootSlotProps } from '@sectile/vue/chart'
 import { retainChartColorSlots } from './chart.style'
 import type { ChartID } from './chart-data'
+import type { ChartMarks, ChartPaint } from './chart-painter'
 
 /** What a projection of a hierarchy or a flow leaves to the painter, which only knows the marks by their IDs. */
 export interface ChartMarkDetails {
@@ -21,15 +21,14 @@ interface DescribedChart {
 /** The marks of each projection by its identities, which a mark keeps while it leaves for the next projection. */
 const projections = new WeakMap<ChartProjection['identities'], ReadonlyMap<ChartID, ChartMarkDetails>>()
 
-/** Spacing the hierarchy owner applies when it nests treemap children. */
-export const treemapSpacing = { gap: 3, header: 28, padding: 6 } as const satisfies ChartTreemapSpacing
-
 export function chartMarkDetails({ identities }: Pick<ChartProjection, 'identities'>) {
   return projections.get(identities)
 }
 
-export function treemapHeader({ width, height }: { readonly width: number; readonly height: number }) {
-  return chartTreemapHeader(treemapSpacing.header, width, height)
+/** The palette color of each mark of a batch: the one its details keep for it, or the one of its place. */
+export function chartOwnColors({ frame, style: { palette } }: ChartPaint, { batch, datumAt }: ChartMarks) {
+  const details = chartMarkDetails(batch.departing ?? frame)
+  return (mark: number) => palette[(details?.get(datumAt(mark)!)?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!
 }
 
 function readTiles({ identities }: ChartProjection, parentOf: (id: ChartID) => ChartID | null | undefined) {

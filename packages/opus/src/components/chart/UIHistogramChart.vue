@@ -4,9 +4,12 @@ import { computed } from 'vue'
 import type { ChartAxisOptions } from './cartesian-series'
 import { chartNumber, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartFormats } from './chart-format'
-import type { ChartTickFormatter } from './chart-renderer'
+import type { ChartPainters, ChartTickFormatter } from './chart-painter'
+import { paintBars } from './painters/bars'
+import { plotGuides } from './painters/plot-guides'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
+const painters: ChartPainters = { marks: { rectangle: paintBars }, guides: [plotGuides] }
 const props = withDefaults(defineProps<DataChartProps<'bar'> & {
   data: readonly number[]
   binWidth?: number
@@ -57,7 +60,7 @@ const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && ty
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
+  <UIDataChartFrame :painters :label :datum-label="datumLabel" :styles :animate :tooltip :format-tick="formatTick" kind="distribution" adjoining-bars>
     <ChartCartesian>
       <ChartXAxis v-bind="xAxis" id="bins" field="lower" scale="categorical" />
       <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />

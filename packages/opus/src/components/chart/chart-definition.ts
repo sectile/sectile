@@ -1,7 +1,6 @@
 import type { ChartError, ChartResult } from '@sectile/chart/result'
 import type { ChartRootSlotProps } from '@sectile/vue/chart'
-import { computed, onScopeDispose, shallowRef, useAttrs, watch, type ComputedRef, type ShallowRef } from 'vue'
-import { createUIChartComponents } from './chart.runtime'
+import { onScopeDispose, shallowRef, useAttrs, watch, type ShallowRef } from 'vue'
 
 /**
  * Keeps the controller of a chart that is described by one definition. A definition the chart refuses goes to the
@@ -11,10 +10,7 @@ export function useChartDefinition<Definition, Controller extends { controller: 
   definition: () => Definition,
   create: (definition: Definition) => ChartResult<Controller>,
   replace: (chart: Controller, definition: Definition) => ChartResult<unknown>,
-): {
-  chart: ShallowRef<Controller | undefined>
-  components: ComputedRef<ReturnType<typeof createUIChartComponents> | undefined>
-} {
+): ShallowRef<Controller | undefined> {
   const attrs = useAttrs()
   const chart = shallowRef<Controller>()
   function report(refused: ChartError) {
@@ -29,7 +25,6 @@ export function useChartDefinition<Definition, Controller extends { controller: 
     if (!result.ok) report(result.error)
     else if (!chart.value) chart.value = result.value as Controller
   }, { immediate: true, deep: true })
-  const components = computed(() => chart.value && createUIChartComponents(chart.value.controller))
   onScopeDispose(() => chart.value?.controller.dispose())
-  return { chart, components }
+  return chart
 }

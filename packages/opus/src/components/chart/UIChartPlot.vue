@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChartPlot, useChartContext } from '@sectile/vue/chart'
 import { computed } from 'vue'
-import { chartAxisTitle } from './chart-renderer'
+import { chartAxisTitle } from './chart-axis-text'
 
 const { controls = 'auto' } = defineProps<{
   /**

@@ -1,13 +1,22 @@
+<script lang="ts">
+import { ChartRoot } from '@sectile/vue/chart'
+import { themedRoot } from './chart-root'
+
+const DataChartRoot = /* @__PURE__ */ themedRoot(ChartRoot)
+</script>
+
 <script setup lang="ts">
-import { computed, provide, type Component } from 'vue'
-import { ChartRenderer, type ChartRootSlotProps } from '@sectile/vue/chart'
-import { UIChart, type ChartAppearanceProps } from './chart.runtime'
-import type { ChartID, ChartTooltipSlots } from './chart-data'
-import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from './chart-tooltip'
+import { computed, provide } from 'vue'
+import { ChartSurface, type ChartRootSlotProps } from '@sectile/vue/chart'
+import type { ChartAppearanceProps } from './chart-root'
+import { chartPaintersKey, type ChartPainters } from './chart-painter'
+import { chartTooltipDetailsKey, type ChartID, type ChartTooltipSlots } from './chart-data'
+import type { ChartTooltipDetailsGetter } from './chart-tooltip'
 import UIChartPlot from './UIChartPlot.vue'
 
 const props = withDefaults(defineProps<Pick<ChartAppearanceProps, 'styles' | 'animate' | 'grid' | 'formatTick' | 'tooltip' | 'tooltipGroup'> & {
-  root?: Component
+  /** What this kind of chart draws, so that it leaves out the code of the others. */
+  painters: ChartPainters
   label: string
   datumLabel?: (id: ChartID) => string
   tooltipDetails?: ChartTooltipDetailsGetter
@@ -15,20 +24,24 @@ const props = withDefaults(defineProps<Pick<ChartAppearanceProps, 'styles' | 'an
   kind?: 'distribution' | 'band' | 'interval' | 'radar' | 'hierarchy' | 'sankey' | 'waterfall'
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(): unknown }>()
-const dom = computed(() => ({ accessibilityLabel: props.label, getAccessibleDatumLabel: props.datumLabel }))
+const dom = computed(() => ({
+  accessibilityLabel: props.label,
+  ...(props.datumLabel === undefined ? {} : { getAccessibleDatumLabel: props.datumLabel }),
+}))
 provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
+provide(chartPaintersKey, props.painters)
 </script>
 
 <template>
-  <component :is="root ?? UIChart" :dom :styles :animate :grid :format-tick="formatTick" :tooltip :tooltip-group="tooltipGroup"
+  <DataChartRoot :dom :styles :animate :grid :format-tick="formatTick" :tooltip :tooltip-group="tooltipGroup"
     :data-opus-chart-kind="kind">
     <template #default="scope">
       <slot v-bind="scope" />
       <UIChartPlot :data-opus-chart-adjoining-bars="adjoiningBars ? '' : undefined">
-        <ChartRenderer />
+        <ChartSurface />
         <slot name="overlay" />
       </UIChartPlot>
     </template>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
-  </component>
+  </DataChartRoot>
 </template>
