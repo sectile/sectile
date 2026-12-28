@@ -5,9 +5,16 @@
     row-gap: var(--opus-space-sm);
   }
 
+  /* A panel has no frame, so its content starts and ends in line with the bar and with what stands around the tabs. */
   :where([data-scope="tabs"][data-part="content"]:not(.opus-stepper__content)) {
-    padding: var(--opus-space-md);
+    padding-block-start: var(--opus-space-md);
     color: var(--opus-color-text-muted);
+  }
+
+  /* Beside a column of tabs its first line stands level with the name of the first tab. */
+  :where(.opus-tabs__bar[data-orientation="vertical"]) ~ :where([data-scope="tabs"][data-part="content"]) {
+    padding-block-start: var(--opus-space-sm);
+    padding-inline-start: var(--opus-space-lg);
   }
 
   :where([data-scope="tree-view"][data-part="root"], [data-scope="checkbox-tree"][data-part="root"],

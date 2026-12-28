@@ -22,7 +22,8 @@ const ThemePortalBoundary = defineComponent({
 <script setup lang="ts">
 import { provideHostPortal } from '@sectile/vue/host-provider'
 import { Primitive, type PrimitiveAs } from '@sectile/vue/primitive'
-import { computed, provide, useId } from 'vue'
+import { computed, nextTick, provide, useId, watch } from 'vue'
+import { holdFades, observeColorScheme } from '../../styles/color-scheme.runtime'
 import { themePalettes, themeScope, themeStyle, type ThemeDefinition } from '../../styles/theme.runtime'
 
 const props = withDefaults(defineProps<{
@@ -39,6 +40,10 @@ const palettes = computed(() => themePalettes(props.theme, parent?.palettes.valu
 const style = computed(() => themeStyle(palettes.value))
 provide(themeScope, { id, scheme, density, palettes, style })
 provideHostPortal(ThemePortalBoundary)
+// A changed preference of the system changes the colors of the page without a render.
+observeColorScheme()
+// The scopes below and the open portals take the change in the same flush, which this tick ends.
+watch([scheme, style], () => { void nextTick(holdFades()) })
 </script>
 
 <template>

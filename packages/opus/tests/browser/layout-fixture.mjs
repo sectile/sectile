@@ -2,7 +2,7 @@
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette, DateField, DateRangeField, DateTimeField, Disclosure,
   AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
-  Pagination, Popover, QuantityField, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Tabs, TagsInput, TextField, ThemeProvider,
+  Pagination, Popover, QuantityField, RadioGroup, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Switch, Tabs, TagsInput, TextField, ThemeProvider,
   TimeRangeField, Timer, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
 } from '@sectile/opus'
@@ -458,6 +458,32 @@ window.opusLayout = {
       measured.push({ height: part?.offsetHeight, seen: part && seenHeight(part) })
     }
     return measured
+  },
+  /** How far the content of a card with a choice is from the sides of the card. The text of a radio does not reach the end. */
+  async cards(size, density) {
+    const cards = {
+      Switch: () => h(Switch, { variant: 'card', size, label }),
+      RadioGroup: () => h(RadioGroup, { variant: 'card', size, label, options: [{ value: 'a', label: 'Alpha', description: 'First' }] }),
+    }
+    const measured = {}
+    for (const [name, render] of Object.entries(cards)) {
+      await mount(() => h(ThemeProvider, { theme: { density } }, render), 'inline-size: 480px')
+      const card = document.querySelector('.opus-choice[data-variant="card"]'), frame = box(card)
+      const parts = [...card.children].filter(part => part.offsetWidth > 1).map(box)
+      measured[name] = {
+        start: Math.min(...parts.map(part => part.left)) - frame.left,
+        top: Math.min(...parts.map(part => part.top)) - frame.top,
+        bottom: frame.bottom - Math.max(...parts.map(part => part.bottom)),
+        ...name === 'Switch' ? { end: frame.right - Math.max(...parts.map(part => part.right)) } : {},
+      }
+    }
+    return measured
+  },
+  /** How far the content of a panel is inside the bar of its tabs on both sides. */
+  async tabPanel() {
+    await mount(() => h(Tabs, { label, items: options }, { panel: () => h('div', { id: 'block' }, 'Panel') }), 'inline-size: 480px')
+    const bar = box(document.querySelector('.opus-tabs__bar')), block = box(document.querySelector('#block'))
+    return { start: block.left - bar.left, end: bar.right - block.right }
   },
   /** Where the parts of a command palette start in its dialog, the boxes that end a row of it, and the buttons that show. */
   async palette() {

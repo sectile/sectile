@@ -69,6 +69,10 @@ export const styleColorPairs = {
       ['color-text', 'color-selected'], ['color-text', 'color-selected-hover'], ['color-text', 'color-selected-active'],
       ['color-text-muted', 'color-selected']],
   },
+  /** The thumb of a switch that is off, which only its rail tells from the page. */
+  switch: {
+    line: [['color-thumb', 'color-rail-off']],
+  },
   /** What stands on each layer, a popup and a dialog among them. */
   'overlay-surface': {
     text: /* @__PURE__ */ (['color-text', 'color-text-muted', 'color-accent-ink', 'color-success-ink', 'color-warning-ink', 'color-danger-ink'] as const)

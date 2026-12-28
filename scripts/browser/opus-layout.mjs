@@ -18,6 +18,8 @@ const CORNERS = {
 const OWN_CORNERS = ['Avatar', 'Breadcrumb', 'Rating', 'Skeleton of an avatar']
 /** A box, a ring or a number beside a text is about as large as the icon of the size. The ground or the frame of any other control has the whole height. */
 const MARKS = ['Checkbox', 'CheckboxGroup', 'CheckboxTree', 'RadioGroup', 'Stepper']
+/** A card holds a setting and is higher than its size, which `verifyInsets` measures. */
+const CARD = 'Switch in a card'
 const TOUCH = { hasTouch: true, isMobile: true }
 const GROUPS = { A: ['a1', 'a2'], Z: ['z1', 'z2'] }
 const SIZES = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
@@ -59,6 +61,7 @@ export function verifyOpusLayout(browser, aliases) {
       ...browser.browserType().name() === 'firefox' ? [] : [undefined, 'compact'].map(density => measure(browser, url, page => verifyHeights(page, sized, HEIGHTS.spacious, density), TOUCH)),
       measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
       measure(browser, url, verifyPalette),
+      measure(browser, url, verifyInsets),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
     assert.deepEqual(problems, [])
@@ -202,6 +205,20 @@ async function verifyPalette(page) {
   return problems
 }
 
+/** What stands in a card has one distance to all sides of it, and what stands in a panel under tabs has none to those of the bar. */
+async function verifyInsets(page) {
+  const problems = []
+  for (const [density, heights] of Object.entries(HEIGHTS)) for (const size of Object.keys(heights)) {
+    const cards = await page.evaluate(values => window.opusLayout.cards(...values), [size, density])
+    for (const [name, sides] of Object.entries(cards)) {
+      if (Object.values(sides).some(side => side < 4 || !near(side, sides.start))) problems.push(`the content of a ${name} card at the size ${size} in the density ${density} is ${JSON.stringify(sides)}px from its sides`)
+    }
+  }
+  const { start, end } = await page.evaluate(() => window.opusLayout.tabPanel())
+  if (!near(start, 0) || !near(end, 0)) problems.push(`the content of a tab panel starts ${start}px and ends ${end}px inside the bar`)
+  return problems
+}
+
 /** A mark is on the selected part from the first frame on, however that part came to its place, and slides only to a new selection. */
 async function verifyMarks(page, names, panels) {
   const problems = []
@@ -231,7 +248,7 @@ async function verifyReopened(page) {
 async function verifyHeights(page, names, expected, density) {
   const problems = []
   const sizes = Object.keys(expected)
-  for (const name of names) {
+  for (const name of names.filter(name => name !== CARD)) {
     const heights = await page.evaluate(values => window.opusLayout.heights(...values), [name, sizes.map(size => size === 'none' ? null : size), density])
     sizes.forEach((size, index) => {
       const { height, seen } = heights[index], at = `${name} at the size ${size}${density ? ` in the density ${density}` : ''}`

@@ -89,10 +89,12 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 .opus-switch__track {
   --opus-control-size-height: var(--opus-switch-height);
   --opus-control-size-radius: var(--opus-switch-radius);
-  --opus-switch-fill: var(--opus-color-rail);
+  /* The thumb tells the state on both fills, so the track draws no line. */
+  --opus-switch-line: transparent;
+  --opus-switch-fill: var(--opus-color-rail-off);
   /* More of the ink that the rail is made of, so that the track gets stronger under a pointer and not weaker. */
-  --opus-switch-hover-fill: color-mix(in srgb, var(--opus-color-text) 6%, var(--opus-color-rail));
-  --opus-switch-active-fill: color-mix(in srgb, var(--opus-color-text) 14%, var(--opus-color-rail));
+  --opus-switch-hover-fill: color-mix(in srgb, var(--opus-color-text) 8%, var(--opus-color-rail-off));
+  --opus-switch-active-fill: color-mix(in srgb, var(--opus-color-text) 18%, var(--opus-color-rail-off));
   --opus-switch-checked-fill: var(--opus-color-accent);
   --opus-switch-thumb-fill: var(--opus-color-thumb);
   --opus-switch-checked-thumb-fill: var(--opus-color-on-accent);
@@ -108,16 +110,24 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   margin-block: calc((var(--opus-choice-mark-size) - var(--opus-switch-height)) / 2);
   margin-inline-start: auto;
   padding: var(--opus-control-size-inset);
-  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-color-border-strong));
+  border: var(--opus-frame-border-width) solid var(--opus-refused-line, var(--opus-switch-line));
   border-radius: var(--opus-switch-radius);
   background: var(--opus-switch-fill);
 }
 
+@media (prefers-contrast: more) {
+  .opus-switch__track { --opus-switch-line: var(--opus-color-border-strong); }
+}
+
+/* The inset of the card stands around the track too. */
 .opus-switch[data-variant="card"] .opus-switch__track {
   --opus-control-size-inset: min(var(--opus-frame-padding), var(--opus-space-2xs));
+
+  margin-block: 0;
 }
 
 .opus-switch[data-variant="outline"] .opus-switch__track {
+  --opus-switch-line: var(--opus-color-border);
   --opus-switch-fill: var(--opus-color-raised);
   --opus-switch-hover-fill: var(--opus-color-raised-hover);
   --opus-switch-active-fill: var(--opus-color-raised-active);
@@ -132,12 +142,12 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__track {
-  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-switch-checked-fill);
 }
 
 /* Read-only keeps the thumb and gives up the fill of the track, as a checkbox does. */
 .opus-switch[aria-readonly="true"]:not(:disabled) .opus-switch__track {
+  --opus-switch-line: var(--opus-color-border);
   --opus-switch-checked-fill: var(--opus-input-state-surface);
   --opus-switch-thumb-fill: var(--opus-color-text-muted);
   --opus-switch-checked-thumb-fill: var(--opus-color-accent);

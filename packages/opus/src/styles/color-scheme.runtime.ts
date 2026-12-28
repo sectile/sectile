@@ -8,7 +8,24 @@ const epoch = shallowRef(0)
 let observers = 0
 let query: MediaQueryList | undefined
 
-const onChange = () => { epoch.value++ }
+/**
+ * Holds the fades of the colors until the returned function runs, which gives the page its new colors first. The page then
+ * changes as a whole instead of element after element.
+ */
+export function holdFades(): () => void {
+  const page = document.documentElement
+  page.setAttribute('data-opus-recolor', '')
+  return () => {
+    // Reading a size takes the new colors in. Without it the fades would start as soon as they are not held any more.
+    void page.offsetWidth
+    page.removeAttribute('data-opus-recolor')
+  }
+}
+
+const onChange = () => {
+  holdFades()()
+  epoch.value++
+}
 
 // The browser shares one preference. A server renders each request with a fresh one, so requests never share state.
 const browserPreference = shallowRef<ColorScheme>('system')
@@ -30,7 +47,9 @@ export function useColorScheme(): WritableComputedRef<ColorScheme> {
       if (!isScheme(value)) throw new TypeError(`Unknown color scheme: ${String(value)}`)
       preference.value = value
       if (typeof document === 'undefined') return
+      const showFades = holdFades()
       document.documentElement.setAttribute(colorSchemeAttribute, value)
+      showFades()
       try { localStorage.setItem(colorSchemeStorageKey, value) } catch { /* Storage can be blocked; the choice still applies to this page. */ }
       epoch.value++
     },

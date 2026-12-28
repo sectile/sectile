@@ -81,7 +81,7 @@ const waiting = ref(true)
   gap: var(--opus-space-xl);
   min-inline-size: 0;
   padding: var(--opus-space-2xl);
-  border: 1px solid var(--opus-color-border);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-panel-radius);
   background: var(--opus-color-surface);
   color: var(--opus-color-text);
@@ -90,9 +90,11 @@ const waiting = ref(true)
 .internal-theme-preview > header {
   display: grid;
   gap: var(--opus-space-2xs);
+  margin-block-end: calc(var(--opus-space-sm) - var(--opus-space-xl));
 
   h3 { margin: 0; }
-  /* Room for two lines, so that the sample below stays where it is while the color changes. */
+  /* Room for two lines, so that the sample below stays where it is while the color changes. Where one line is enough, the
+     other one is the gap to the sample. */
   p { min-block-size: 2lh; margin: 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body); }
 }
 
@@ -125,6 +127,7 @@ const waiting = ref(true)
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: var(--opus-space-sm);
+    align-content: start;
     align-items: center;
   }
 
@@ -136,6 +139,7 @@ const waiting = ref(true)
 
 .internal-theme-preview__chip {
   grid-row: 1 / span 2;
+  align-self: start;
   inline-size: 2.25rem;
   block-size: 2.25rem;
   border-radius: var(--opus-radius-sm);

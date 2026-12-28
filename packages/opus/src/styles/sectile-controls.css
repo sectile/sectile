@@ -143,7 +143,10 @@
     inline-size: var(--sectile-meter-percentage, calc(attr(data-percentage type(<number>), 0) * 1%));
     border-radius: var(--opus-radius-sm);
     background: var(--opus-meter-fill, var(--opus-color-accent));
-    box-shadow: inset 0 0 0 1px var(--opus-meter-line, var(--opus-color-accent-line));
+    /* As the edge of a progress bar. */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus-meter-line, var(--opus-color-accent-line)) 35%, transparent);
+
+    @media (prefers-contrast: more) { box-shadow: inset 0 0 0 1px var(--opus-meter-line, var(--opus-color-accent-line)); }
   }
 
   :where([data-scope="meter"][data-zone="suboptimal"]) {

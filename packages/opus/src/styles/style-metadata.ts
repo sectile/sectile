@@ -68,8 +68,10 @@ const definitions = {
   'color-surface-hover': ['color', ink(4), true, 'color.surface.hover', ink(7)],
   'color-surface-active': ['color', ink(9), true, 'color.surface.active', ink(16)],
   'color-fill': ['color', ink(8), true, 'color.fill', ink(11)],
-  // The part of a rail that a value has not reached, on every layer: a slider in a frame, a meter, a progress bar, a switch that is off.
+  // The part of a rail that a value has not reached, on every layer: a slider in a frame, a meter, a progress bar.
   'color-rail': ['color', ink(16), true, 'color.rail'],
+  // A switch that is off has no line, so its rail alone tells the thumb from it.
+  'color-rail-off': ['color', ink(48), true, 'color.rail.off', ink(28)],
   // What slides in a rail is lighter than the rail in both modes, as everything that lies above something else.
   'color-thumb': ['color', 'var(--opus-color-raised)', true, 'color.thumb', mix('text', 84, 'surface')],
   'color-selected': ['color', ink(6), true, 'color.selected', ink(13)],

@@ -42,7 +42,8 @@ export const colorRoles: Readonly<Record<string, string>> = {
   'color-surface-floating': '떠 있는 패널의 반투명 바탕',
   'color-surface-readonly': '읽기 전용 입력',
   'color-fill': '배지, 태그, 연한 입력란의 채움',
-  'color-rail': '진행 막대와 테두리를 두른 슬라이더의 빈 구간, 꺼진 스위치',
+  'color-rail': '진행 막대와 테두리를 두른 슬라이더의 빈 구간',
+  'color-rail-off': '꺼진 스위치',
   'color-thumb': '스위치와 슬라이더의 손잡이',
   'color-border': '입력과 버튼의 테두리',
   'color-border-hover': '포인터를 올린 테두리',
@@ -82,7 +83,7 @@ export const colorGroups = [
     id: 'state',
     label: '상태',
     summary: '텍스트색을 투명하게 깔아 만들기 때문에 어느 층 위에서도 같은 차이로 보입니다.',
-    names: ['color-surface-hover', 'color-surface-active', 'color-selected', 'color-selected-hover', 'color-selected-active', 'color-fill', 'color-rail', 'color-thumb'],
+    names: ['color-surface-hover', 'color-surface-active', 'color-selected', 'color-selected-hover', 'color-selected-active', 'color-fill', 'color-rail', 'color-rail-off', 'color-thumb'],
   },
   {
     id: 'border',

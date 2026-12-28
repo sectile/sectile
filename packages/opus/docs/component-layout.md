@@ -19,7 +19,17 @@
 - A place that is current or chosen in a list, a tree, a menu or a navigation is
   neutral. The accent marks a value that is checked: a checkbox, a radio, a
   switch, a chosen card, the chosen day of a calendar, the filled part of a
-  slider. In a row of tabs or segments the others have the muted text color.
+  slider. In a row of tabs or segments the others have the muted text color. An
+  outline button that is pressed has the accent line and the tint of a chosen
+  card, and one with a tone of its own the line of that tone.
+- A line is as light as its use allows. A neutral outline button has the line of a
+  field. A fill that holds its mark or its thumb draws no line, because the mark
+  tells the state on it: a checked box, the track of a switch, the filled part of
+  a slider, the current step. The rail of a switch that is off is
+  `--opus-color-rail-off`, on which the thumb has a contrast of 3:1. A progress
+  bar and a meter hold no mark, so their fill has a faint edge for a bright
+  accent. A reader who asks for more contrast gets the full line of a progress
+  bar, a meter and the track of a switch.
 - Inline SVG icons in a control use the size the component sets. To change an
   icon, pass a component that renders the SVG. The status, clear, and move icons
   in a TagsInput chip follow the chip's font size.
@@ -126,9 +136,13 @@
   and a ToggleGroup, with the same distance to its edge and the same corners. The
   filled part of a Slider holds the thumb, as the track of a Switch that is on
   does. A Slider with `variant="outline"` has the frame of a field with a thin rail
-  in it, and its thumb keeps its size and its way. In a card the track of a Switch
-  has the height of a button in a frame. The browser check compares the tallest
-  ground or frame that shows with the height of the size.
+  in it, and its thumb keeps its size and its way. The browser check compares the
+  tallest ground or frame that shows with the height of the size.
+- A choice in a card, `variant="card"` of a RadioGroup or a Switch, holds a setting
+  and is no control in a row. It is higher than its size, because it has one inset
+  on all four sides, which the size and the density give. The track of a Switch
+  in it has the height of a button in a frame and keeps that inset too. The browser
+  check measures the four sides at every size and density.
 - A control draws no line of its own beside its row, because it would not line up
   with the others then. A Slider and a MultiThumbSlider show no text of their
   values: a thumb tells its value to assistive technology, and the application
@@ -153,7 +167,9 @@
   a page. Only `xs` controls take the caption, and only `xl` ones the title.
 - The inset of a container is `--opus-panel-padding`, for a card, a dialog, a
   drawer, a popover and a panel of a dashboard alike, and its corner
-  `--opus-panel-radius`.
+  `--opus-panel-radius`. A place without a frame has no inset: the panel of tabs
+  has a distance to its bar only, so its content starts and ends in line with the
+  bar and with what stands around the tabs.
 - `class` and `style` of an application land on the outermost element of a
   control, together with the scope of the application's own styles. A component
   with several roots, or one that draws its popup beside it, passes
@@ -296,6 +312,14 @@ other invalid. A theme with `darkTokens` writes both of its values in one variab
 behind these two, so it follows the palette without a script. A chart
 rereads its colors when its scope, the system preference or `useColorScheme`
 changes.
+
+A page takes another theme or palette at once. A text color is inherited, so with
+the fades of the controls each element would start again as long as the one around
+it still fades, and a deep page would take seconds. `holdFades` in
+`color-scheme.runtime.ts` therefore takes the colors out of
+`--opus-transition-feedback` for the frame of the change, which `useColorScheme`,
+the preference of the system and `ThemeProvider` do. A style that fades a color uses
+that token, or the change does not reach it. A part that moves goes on.
 
 Icons that Opus draws itself are components from `components/shared/icons.ts`, one
 export per purpose, and read replacements from `UIAppProvider`'s `icons`. Components

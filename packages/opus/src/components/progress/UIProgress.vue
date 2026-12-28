@@ -43,8 +43,11 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
   block-size: 100%;
   border-radius: inherit;
   background: var(--opus-color-accent);
-  box-shadow: inset 0 0 0 1px var(--opus-color-accent-line);
+  /* A faint edge for a bright accent, and the full one for a reader who asks for more contrast. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus-color-accent-line) 35%, transparent);
   transition: inline-size var(--opus-motion-standard) var(--opus-ease-out);
+
+  @media (prefers-contrast: more) { box-shadow: inset 0 0 0 1px var(--opus-color-accent-line); }
 }
 
 /*

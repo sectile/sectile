@@ -46,8 +46,27 @@ export function verifyOpusTheme(browser, aliases) {
       await check(`${what}, printed`, 'outer', 'light')
       await check(`${what}, printed`, 'inner', 'light')
     }
+    await verifyAtOnce(page, problems)
     await page.close()
     assert.deepEqual(problems, [])
     return [{ id: 'opus-theme', cases: CASES.length, result: 'passed' }]
   })
+}
+
+/** The page takes the colors of another palette at once, whoever chose it, while a control still fades its own under the pointer. */
+async function verifyAtOnce(page, problems) {
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.evaluate(() => window.opusTheme.choose())
+  await page.waitForTimeout(300)
+  const { theme, page: whole, moves, held } = await page.evaluate(() => window.opusTheme.fades())
+  if (theme > 0 || whole > 0) problems.push(`${theme} colors fade after a change of the theme and ${whole} after one of the scheme`)
+  if (!moves) problems.push('a part stops its motion when the theme changes')
+  if (held) problems.push('the fades are held after the change')
+  const system = page.evaluate(() => window.opusTheme.watch(500))
+  await page.emulateMedia({ media: 'screen', colorScheme: 'dark', reducedMotion: 'no-preference' })
+  const faded = await system
+  if (faded > 0) problems.push(`${faded} colors fade after a change of the system`)
+  const pointed = page.evaluate(() => window.opusTheme.watch(500))
+  await page.locator('#outer > .fill').hover()
+  if (await pointed === 0) problems.push('a button under the pointer does not fade')
 }

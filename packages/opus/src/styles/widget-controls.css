@@ -281,7 +281,7 @@
 }
 
 :where(.opus-stepper__list) > :where([role="tab"][aria-selected="true"])::before {
-  border-color: var(--opus-color-accent-line);
+  border-color: transparent;
   background: var(--opus-color-accent);
   color: var(--opus-color-on-accent);
 }

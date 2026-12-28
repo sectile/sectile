@@ -44,8 +44,15 @@
   }
 }
 
+/* A card holds a setting and is no control in a row, so its content is higher than the size and has one inset on all sides. */
 .opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
+  --opus-choice-card-inset: var(--opus-space-md);
+
+  &:where([data-opus-control-size="xs"], [data-opus-control-size="sm"]) { --opus-choice-card-inset: var(--opus-space-sm); }
+  &:where([data-opus-control-size="xl"]) { --opus-choice-card-inset: var(--opus-space-lg); }
+
   inline-size: 100%;
+  padding: var(--opus-choice-card-inset);
   border-color: var(--opus-color-border);
   background: var(--opus-color-raised);
   box-shadow: var(--opus-shadow-raised);

@@ -148,6 +148,21 @@
   --opus-button-border: color-mix(in srgb, var(--opus-button-tone-ink) 45%, var(--opus-color-surface));
 }
 
+/* The line of a neutral button names no color, so it is as light as that of a field. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="neutral"][data-variant="outline"] {
+  --opus-button-border: var(--opus-color-border);
+}
+
+/* A chosen one has the line and the tint of a chosen card. Another tone keeps its own color. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="outline"]:is([aria-pressed="true"], [data-opus-selected="true"]) {
+  &:not([data-tone]), &:is([data-tone="neutral"], [data-tone="accent"]) {
+    --opus-button-pressed: color-mix(in srgb, var(--opus-color-accent) 10%, var(--opus-color-raised));
+    --opus-button-border: var(--opus-color-accent-line);
+  }
+
+  &:is([data-tone="success"], [data-tone="warning"], [data-tone="danger"]) { --opus-button-border: var(--opus-button-tone-ink); }
+}
+
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="ghost"] {
   --opus-button-fill: transparent;
 }

@@ -114,6 +114,8 @@
   /* How far the filled part goes past the middle of the thumb. */
   --opus-slider-range-reach: var(--opus-slider-edge);
   --opus-slider-range-fill: var(--opus-color-accent);
+  /* The thumb tells the value on the fill, so that draws no line. */
+  --opus-slider-range-line: transparent;
   --opus-slider-thumb-fill: var(--opus-color-on-accent);
   --opus-slider-thumb-line: transparent;
   --opus-slider-ring-offset: calc(var(--opus-inset-distance) + var(--opus-space-2xs));
@@ -132,6 +134,7 @@
   /* Read-only keeps the thumb and gives up the fill, as a switch does. */
   &:where([aria-readonly="true"], [data-readonly]) {
     --opus-slider-range-fill: var(--opus-input-state-surface);
+    --opus-slider-range-line: var(--opus-color-accent-line);
     --opus-slider-thumb-fill: var(--opus-color-accent);
   }
 
@@ -158,7 +161,7 @@
   box-sizing: border-box;
   inset-block: var(--opus-slider-rail-inset);
   inset-inline: var(--opus-slider-range-start) var(--opus-slider-range-end);
-  border: var(--opus-frame-border-width) solid var(--opus-color-accent-line);
+  border: var(--opus-frame-border-width) solid var(--opus-slider-range-line);
   border-radius: var(--opus-slider-rail-radius);
   background: var(--opus-slider-range-fill);
   pointer-events: none;

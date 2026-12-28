@@ -8,6 +8,13 @@
     box-shadow var(--opus-motion-fast) var(--opus-ease-out);
 }
 
+/* While a theme or a palette changes, every color is new at once. A text color is inherited, so each element would start its
+   fade again as long as the one around it still fades. Motion of a part goes on. The name matches no property: a list
+   without the colors also ends the fades that run, and a browser can start them before it reports a change of the system. */
+:root[data-opus-recolor], :root[data-opus-recolor] [data-opus-theme] {
+  --opus-transition-feedback: --opus-recolor 0s;
+}
+
 /*
  * A control that stacks its parts and has a preferred width states it as `--opus-preferred-width`, less the padding and
  * border in `--opus-preferred-frame`. It is that wide where there is room and as wide as its container otherwise, and an

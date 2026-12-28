@@ -38,12 +38,15 @@ const { mark } = choiceRecipe()
 
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box,
 .opus-checkbox__box:has(> .opus-checkbox__control:is(:checked, :indeterminate, [aria-checked="true"], [aria-checked="mixed"])) {
-  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
+  /* The mark tells the state on the fill, so the box draws no line. */
+  border-color: var(--opus-refused-line, transparent);
   background: var(--opus-color-accent);
+  color: var(--opus-color-on-accent);
 }
 
 /* Read-only keeps the mark and gives up the fill, which asks for a press. */
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-readonly="true"], [aria-readonly="true"] *):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box {
+  border-color: var(--opus-refused-line, var(--opus-color-accent-line));
   background: var(--opus-choice-mark-fill, var(--opus-color-raised));
   color: var(--opus-color-accent-line);
 }
