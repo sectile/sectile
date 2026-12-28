@@ -16,34 +16,47 @@ const { scrollToElement } = useScrollArea(scroller)
 const entries = useTemplateRef<HTMLDivElement>('entries')
 const contentID = useId()
 const expanded = ref(false)
-/** Where the link of each heading stands in the list. */
-const rows = shallowRef<Map<string, { top: number; bottom: number }>>()
 const { activeID, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
-// The window lies over the current section and the ones of which most is on screen.
+// The sections of which most is on screen.
 const shownIDs = computed(() => {
   const range = visibleRange.value
-  if (!range) return []
-  const ids = sections.value.map(({ id }) => id)
-  const active = ids.indexOf(activeID.value ?? '')
-  let first = Math.round(range.start)
-  let end = Math.round(range.end)
-  if (active >= 0) {
-    first = Math.min(first, active)
-    end = Math.max(end, active + 1)
-  }
-  return ids.slice(Math.max(first, 0), Math.max(end, 0))
+  return range ? sections.value.slice(Math.max(Math.round(range.start), 0), Math.max(Math.round(range.end), 0)).map(({ id }) => id) : []
 })
-const windowStyle = computed(() => {
-  const first = rows.value?.get(shownIDs.value[0] ?? '')
-  const last = rows.value?.get(shownIDs.value.at(-1) ?? '')
-  return first && last && { insetBlockStart: `${first.top}px`, blockSize: `${last.bottom - first.top}px` }
-})
+// A long outline that opens around its marks would push the place of the reader out of its region, so that place stays where it is.
+let held: { link: HTMLElement; middle: number } | undefined
+let open = false
 
 watch(() => route.path, () => { expanded.value = false })
 
 function onOutlineClick(event: MouseEvent, id: string) {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   markTarget(id)
+}
+
+function onOpen(event: PointerEvent | FocusEvent) {
+  const link = event.type === 'focusin' && event.target instanceof HTMLAnchorElement
+    ? event.target
+    : entries.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
+  if (!open && link) held = { link, middle: middleOf(link) }
+  open = true
+}
+
+function middleOf(link: HTMLElement) {
+  const { top, height } = link.getBoundingClientRect()
+  return top + height / 2
+}
+
+function onClose() {
+  held = undefined
+  open = false
+}
+
+function keepPlace() {
+  if (held && scroller.value) scroller.value.scrollTop += middleOf(held.link) - held.middle
+}
+
+function onOpened(event: TransitionEvent) {
+  if (event.propertyName === 'grid-template-rows') held = undefined
 }
 
 watch(() => props.content, (content, _previous, onCleanup) => {
@@ -72,23 +85,12 @@ watch(() => props.content, (content, _previous, onCleanup) => {
   onCleanup(() => observer.disconnect())
 }, { flush: 'post', immediate: true })
 
-function measureRows() {
-  rows.value = entries.value
-    ? new Map(Array.from(entries.value.querySelectorAll('a'), link => [
-        link.getAttribute('href')!.slice(1),
-        { top: link.offsetTop, bottom: link.offsetTop + link.offsetHeight },
-      ]))
-    : undefined
-}
-
 watch(entries, (element, _previous, onCleanup) => {
-  measureRows()
   if (!element) return
-  const resize = new ResizeObserver(measureRows)
+  const resize = new ResizeObserver(keepPlace)
   resize.observe(element)
   onCleanup(() => resize.disconnect())
 }, { flush: 'post' })
-watch(headings, measureRows, { flush: 'post' })
 
 watch(activeID, () => {
   const viewport = scroller.value
@@ -102,7 +104,7 @@ watch(activeID, () => {
 </script>
 
 <template>
-  <div class="internal-outline">
+  <div class="internal-outline" @pointerenter="onOpen" @pointerleave="onClose" @focusin="onOpen" @focusout="onClose">
     <nav :key="route.path" aria-label="이 페이지" :data-internal-outline-empty="renderedHeadings.length ? undefined : ''">
       <h2 id="internal-outline-title" class="internal-outline__title">이 페이지</h2>
       <div class="internal-outline__disclosure">
@@ -116,8 +118,7 @@ watch(activeID, () => {
         <div :id="contentID" class="internal-outline__content" :data-expanded="expanded || undefined">
           <div class="internal-outline__clip">
             <div ref="scroller" class="internal-outline__scroller">
-              <div ref="entries" class="internal-outline__entries">
-                <div v-if="windowStyle" class="internal-outline__window" :style="windowStyle" />
+              <div ref="entries" class="internal-outline__entries" @transitionend="onOpened">
                 <InternalOutlineLinks :headings="renderedHeadings" :activeID="activeID ?? undefined" :shownIDs @select="onOutlineClick" />
               </div>
             </div>
@@ -142,8 +143,7 @@ watch(activeID, () => {
 }
 
 .internal-outline__title {
-  /* In line with the text of the links. */
-  margin: 0 0 var(--opus-space-xs) calc(var(--opus-space-xs) + var(--opus-space-sm));
+  margin: 0 0 var(--opus-space-xs);
   font-size: var(--opus-font-size-caption);
   font-weight: 700;
 }
@@ -155,26 +155,7 @@ watch(activeID, () => {
 .internal-outline__scroller {
   max-block-size: max(0px, calc(var(--internal-outline-height) - 2.25rem));
   overflow-y: auto;
-  padding: var(--opus-space-xs);
-}
-
-.internal-outline__entries,
-.internal-outline :deep(ul) {
-  position: relative;
-}
-
-.internal-outline__window {
-  position: absolute;
-  inset-inline: 0;
-  box-sizing: border-box;
-  /* Forced colors draw the transparent line. */
-  border: 1px solid transparent;
-  border-radius: var(--opus-radius-sm);
-  background: var(--opus-color-accent-soft) border-box;
-  pointer-events: none;
-  transition:
-    inset-block-start var(--opus-motion-standard) var(--opus-ease-out),
-    block-size var(--opus-motion-standard) var(--opus-ease-out);
+  padding-block: var(--opus-space-sm);
 }
 
 .internal-outline :deep(ul) {
@@ -183,24 +164,82 @@ watch(activeID, () => {
   list-style: none;
 }
 
-.internal-outline :deep(li) {
-  padding-inline-start: calc(var(--outline-depth) * var(--opus-space-md));
-}
-
 .internal-outline :deep(a) {
-  display: block;
-  padding: 0.3125rem var(--opus-space-sm);
-  border-radius: var(--opus-radius-sm);
+  position: relative;
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  align-content: center;
+  padding: 0.3125rem 0 0.3125rem calc(2rem + var(--outline-depth) * var(--opus-space-sm));
+  border-radius: var(--opus-radius-xs);
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-caption);
   text-decoration: none;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  transition: var(--opus-transition-feedback);
+  transition:
+    grid-template-rows var(--opus-motion-standard) var(--opus-ease-out),
+    padding-block var(--opus-motion-standard) var(--opus-ease-out),
+    var(--opus-transition-feedback);
 }
 
-.internal-outline :deep(a:is(:hover, [data-shown])) {
+/* The mark of a heading, longer for a higher level and the longest for the current one. */
+.internal-outline :deep(a::before) {
+  position: absolute;
+  inset-block-start: calc(50% - 1px);
+  inset-inline-start: 0;
+  inline-size: calc(1rem - var(--outline-depth) * 0.375rem);
+  border-block-start: 2px solid var(--opus-color-border);
+  border-radius: 1px;
+  content: "";
+  transition:
+    inline-size var(--opus-motion-standard) var(--opus-ease-out),
+    var(--opus-transition-feedback);
+}
+
+.internal-outline :deep(a[data-shown]::before) {
+  border-color: color-mix(in srgb, var(--opus-color-accent-line) 50%, transparent);
+}
+
+.internal-outline :deep(a[aria-current]::before) {
+  inline-size: 1.5rem;
+  border-color: var(--opus-color-accent-line);
+}
+
+.internal-outline :deep(a > span) {
+  align-self: center;
+  min-block-size: 0;
+  transition:
+    opacity var(--opus-motion-standard) var(--opus-ease-out),
+    translate var(--opus-motion-standard) var(--opus-ease-out);
+}
+
+.internal-outline :deep(a:is(:hover, [aria-current])) {
   color: var(--opus-color-accent-ink);
+}
+
+/* Beside the page only the marks and the current heading show until a pointer or the keyboard comes. A finger cannot ask for the rest, so it has them all. */
+@media (hover: hover) {
+  @container internal-document (inline-size >= 65rem) {
+    /* The marks of a long page move together, so that all of them are in view. An open row keeps this height too: a list
+       that gets lower while it opens would leave the pointer and close again. */
+    .internal-outline :deep(a) {
+      min-block-size: min(0.8125rem, calc((var(--internal-outline-height) - 3.5rem) / var(--outline-count)));
+    }
+
+    .internal-outline:not(:hover, :has(:focus-visible)) .internal-outline__scroller {
+      overflow: hidden;
+    }
+
+    .internal-outline:not(:hover, :has(:focus-visible)) :deep(a) {
+      grid-template-rows: 0fr;
+      padding-block: 0;
+    }
+
+    .internal-outline:not(:hover, :has(:focus-visible)) :deep(a:not([aria-current]) > span) {
+      opacity: 0;
+      translate: calc(-0.375rem * var(--opus-direction, 1));
+    }
+  }
 }
 
 .internal-outline :deep(a:focus-visible) {
@@ -216,6 +255,7 @@ watch(activeID, () => {
 
   .internal-outline__scroller {
     max-block-size: min(40dvh, 16rem);
+    padding: var(--opus-space-xs) var(--opus-space-sm);
   }
 }
 </style>
