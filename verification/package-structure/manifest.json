@@ -901,10 +901,12 @@
           "role": "exports",
           "kind": "facade"
         },
+        "src/features.ts": { "role": "exports", "kind": "facade" },
         "src/flow.ts": {
           "role": "layout-family",
           "kind": "owner"
         },
+        "src/frame.ts": { "role": "exports", "kind": "facade" },
         "src/hierarchy.ts": {
           "role": "layout-family",
           "kind": "owner"
@@ -925,10 +927,27 @@
           "role": "bar-layout",
           "kind": "owner"
         },
+        "src/internal/definition/category-ranges.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/definition.state.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/every-layer.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/band.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/bar.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/box.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/candlestick.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/heatmap.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/interval.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/line.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/pie.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/scatter.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/kinds/waterfall.rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/layer-rules.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/line-runs.ts": { "role": "definition", "kind": "owner" },
+        "src/internal/definition/point-values.ts": { "role": "definition", "kind": "owner" },
         "src/internal/definition/resolve.ts": {
           "role": "definition",
           "kind": "owner"
         },
+        "src/internal/interaction/chart-features.ts": { "role": "controller", "kind": "owner" },
         "src/internal/interaction/interaction.controller.ts": {
           "role": "controller",
           "kind": "owner"
@@ -1021,10 +1040,31 @@
           "role": "motion",
           "kind": "owner"
         },
+        "src/internal/projection/arcs.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/batches.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/cells.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/every-layer.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/band.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/bar.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/box.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/candlestick.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/heatmap.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/interval.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/line.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/pie.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/scatter.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/kinds/waterfall.projector.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/layer-projection.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/points.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/project-definition.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/project-model.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/projection-delta.ts": { "role": "projection", "kind": "owner" },
         "src/internal/projection/projection.input.ts": {
           "role": "projection",
           "kind": "owner"
         },
+        "src/internal/projection/ranges.ts": { "role": "projection", "kind": "owner" },
+        "src/internal/projection/rectangles.ts": { "role": "projection", "kind": "owner" },
         "src/internal/projection/box-parts.ts": {
           "role": "projection",
           "kind": "owner"
@@ -3267,6 +3307,7 @@
           "role": "controls",
           "kind": "facade"
         },
+        "src/internal/chart/chart-features.ts": { "role": "chart-connection", "kind": "owner" },
         "src/internal/chart/chart.connection.ts": {
           "role": "chart-connection",
           "kind": "owner"
@@ -3279,6 +3320,7 @@
           "role": "chart-api",
           "kind": "owner"
         },
+        "src/internal/chart/guides.ts": { "role": "chart-overlay", "kind": "owner" },
         "src/internal/chart/motion-player.ts": {
           "role": "chart-connection",
           "kind": "owner"
@@ -3291,6 +3333,7 @@
           "role": "chart-navigation",
           "kind": "owner"
         },
+        "src/internal/chart/overlay-svg.ts": { "role": "chart-overlay", "kind": "owner" },
         "src/internal/chart/overlay.ts": {
           "role": "chart-overlay",
           "kind": "owner"
@@ -3303,6 +3346,7 @@
           "role": "chart-renderers",
           "kind": "owner"
         },
+        "src/internal/chart/renderers/create-renderer.ts": { "role": "chart-renderers", "kind": "owner" },
         "src/internal/chart/renderers/webgl2.ts": {
           "role": "chart-renderers",
           "kind": "owner"
@@ -5868,6 +5912,7 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-axis-text.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart-bar.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart-data-builder.ts": {
           "role": "components",
@@ -5897,6 +5942,8 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-paint.style.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/chart-painter.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart-pie.ts": {
           "role": "components",
           "kind": "owner"
@@ -5905,10 +5952,13 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-root.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart-tooltip.ts": {
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart-treemap.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/chart-update.motion.ts": { "role": "components", "kind": "owner" },
         "src/components/chart/chart.components.ts": {
           "role": "components",
           "kind": "owner"
@@ -5933,6 +5983,18 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/painters/arcs.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/bars.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/candles.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/cells.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/every-painter.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/lines.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/plot-guides.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/points.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/polygons.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/radial-guides.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/rectangles.ts": { "role": "components", "kind": "owner" },
+        "src/components/chart/painters/waterfalls.ts": { "role": "components", "kind": "owner" },
         "src/components/clear/UIClearButton.vue": {
           "role": "components",
           "kind": "owner"

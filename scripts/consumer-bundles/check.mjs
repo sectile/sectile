@@ -22,8 +22,12 @@ export function validateBaseline(baseline, current) {
     const before = expected.get(`${result.bundler}:${result.id}`)
     assert.ok(before !== undefined, `${result.bundler}:${result.id}: missing baseline`)
     for (const size of ['raw', 'gzip', 'brotli']) {
-      const budget = before[size] === 0 ? 0 : Math.ceil(before[size] * 1.05) + 16
-      assert.ok(result[size] <= budget, `${result.bundler}:${result.id}: ${size} ${result[size]} exceeds ${budget}`)
+      for (const [part, now, then] of [['', result, before], ['later ', result.later, before.later]]) {
+        const bytes = now?.[size] ?? 0
+        const recorded = then?.[size] ?? 0
+        const budget = recorded === 0 ? 0 : Math.ceil(recorded * 1.05) + 16
+        assert.ok(bytes <= budget, `${result.bundler}:${result.id}: ${part}${size} ${bytes} exceeds ${budget}`)
+      }
     }
     assert.deepEqual(
       result.dependencies.filter((dependency) => !before.dependencies.includes(dependency)),
@@ -53,14 +57,69 @@ export function validateCurrentResults(fixtures, results) {
       const root = byKey.get(`${bundler}:${fixture.id}`)
       const direct = byKey.get(`${bundler}:${fixture.pair}`)
       assert.ok(root !== undefined && direct !== undefined, `${fixture.id}: root/direct pair missing`)
-      assert.deepEqual(
-        libraryModules(root.modules),
-        libraryModules(direct.modules),
-        `${bundler}:${fixture.id}: root named closure differs from direct subpath`,
-      )
+      // esbuild measures an import from a root without the files that come later.
+      for (const part of bundler === 'esbuild' ? ['first'] : ['first', 'later']) {
+        const modules = (result) => libraryModules((part === 'first' ? result : result.later)?.modules ?? [])
+        assert.deepEqual(modules(root), modules(direct), `${bundler}:${fixture.id}: root named closure differs from direct subpath`)
+      }
     }
   }
   validateGranularClosures(results)
+}
+
+// What each chart of Opus draws: the layers or the layouts of its marks, and the painters that draw these.
+const chartCode = Object.freeze({
+  BandChart: { layers: ['band'], painters: ['plot-guides', 'polygons'] },
+  BarChart: { layers: ['bar'], painters: ['bars', 'plot-guides', 'rectangles'] },
+  BoxPlotChart: { layers: ['box'], painters: ['lines', 'plot-guides', 'rectangles'] },
+  CalendarHeatmap: { layers: ['heatmap'], painters: ['cells', 'plot-guides'] },
+  CandlestickChart: { layers: ['candlestick'], painters: ['candles', 'plot-guides'] },
+  ComboChart: { layers: ['bar', 'line', 'scatter'], painters: ['bars', 'lines', 'plot-guides', 'points', 'rectangles'] },
+  HeatmapChart: { layers: ['heatmap'], painters: ['cells', 'plot-guides'] },
+  HierarchyChart: { layouts: ['hierarchy'], painters: ['arcs', 'rectangles'] },
+  HistogramChart: { layers: ['bar'], painters: ['bars', 'plot-guides', 'rectangles'] },
+  IntervalChart: { layers: ['interval'], painters: ['plot-guides', 'rectangles'] },
+  LineChart: { layers: ['line'], painters: ['lines', 'plot-guides', 'points'] },
+  PieChart: { layers: ['pie'], painters: ['arcs'] },
+  RadarChart: { layouts: ['radar'], painters: ['lines', 'polygons', 'radial-guides'] },
+  // The names on its nodes leave the room that a treemap has for them.
+  SankeyChart: { layouts: ['flow', 'hierarchy'], painters: ['polygons', 'rectangles'] },
+  ScatterChart: { layers: ['scatter'], painters: ['cells', 'plot-guides', 'points'] },
+  WaterfallChart: { layers: ['waterfall'], painters: ['plot-guides', 'rectangles', 'waterfalls'] },
+})
+
+// The parts of a chart in the DOM that a page adds to it by name.
+const domChartParts = /^@sectile\/dom\/dist\/internal\/chart\/(?:renderers\/(?:canvas2d|webgl2)|chart\.navigation|navigation-options|guides)\.js$/u
+
+const matchedFiles = (modules, pattern) => [...new Set(modules.map((path) => pattern.exec(path)?.[1]).filter((file) => file !== undefined))].sort()
+
+function validateChartLayers(result, layers) {
+  for (const [owner, role] of [['definition', 'rules'], ['projection', 'projector']]) {
+    assert.deepEqual(
+      matchedFiles(result.modules, new RegExp(`^@sectile/chart/dist/internal/${owner}/kinds/(.+)\\.${role}\\.js$`, 'u')),
+      layers,
+      `${result.bundler}:${result.id}: the ${owner} of a layer that this chart does not have`,
+    )
+  }
+}
+
+function validateChartClosure(result) {
+  const name = `${result.bundler}:${result.id}`
+  const code = chartCode[[result.exportName].flat().join('+')]
+  assert.ok(code !== undefined, `${name}: state what this chart draws in chartCode`)
+  validateChartLayers(result, code.layers ?? [])
+  assert.deepEqual(matchedFiles(result.modules, /^@sectile\/chart\/dist\/(flow|hierarchy|radar)\.js$/u), code.layouts ?? [],
+    `${name}: a layout that this chart does not have`)
+  assert.deepEqual(matchedFiles(result.modules, /^@sectile\/opus\/dist\/components\/chart\/painters\/(.+)\.js$/u), code.painters,
+    `${name}: painters of marks that this chart does not have`)
+  // A tooltip and the motion between two states of a chart are fetched once the chart has appeared.
+  const deferred = /^@sectile\/(?:chart\/dist\/internal\/motion\/(?:.+-tween|motion-planner)|opus\/dist\/components\/(?:chart\/(?:UIChartTooltip\w*\.vue|chart-tooltip|chart-update\.motion)|overlay\/.+))\.js$/u
+  assert.deepEqual(result.modules.filter((path) => deferred.test(path)), [], `${name}: loads its tooltip or its motion at once`)
+  assert.ok(result.later?.modules.some((path) => path.endsWith('/chart-tooltip.js')), `${name}: has no tooltip to fetch`)
+  assert.ok(result.later.modules.some((path) => path.endsWith('/motion-planner.js')), `${name}: has no motion to fetch`)
+  // Opus paints its charts and gives them their own controls.
+  assert.deepEqual([...result.modules, ...result.later.modules].filter((path) => domChartParts.test(path)), [],
+    `${name}: brings a renderer or a navigation that it never uses`)
 }
 
 export function validateGranularClosures(results) {
@@ -72,6 +131,13 @@ export function validateGranularClosures(results) {
     spatial: 'layout/spatial-layout',
   })
   for (const result of results.filter(({ mode }) => mode === 'named')) {
+    if (/^opus:\.\/chart:named:/u.test(result.id)) validateChartClosure(result)
+    if (result.id === 'chart:./controller:named:composeChartController') validateChartLayers(result, [])
+    if (result.id.startsWith('vue:./chart:named:') && result.id.endsWith('ChartSurface')) {
+      validateChartLayers(result, ['line'])
+      assert.deepEqual(result.modules.filter((path) => domChartParts.test(path)), [],
+        `${result.bundler}:${result.id}: brings a renderer or a navigation that it never uses`)
+    }
     const chart = /^chart:\.\/(controller|flow|hierarchy|radar):named$/u.exec(result.id)
     if (chart !== null) {
       const layouts = result.modules.filter((path) => /^@sectile\/chart\/dist\/(flow|hierarchy|radar)\.js$/u.test(path))

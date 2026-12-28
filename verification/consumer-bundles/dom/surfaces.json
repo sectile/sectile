@@ -353,10 +353,15 @@
       "classification": "optional-domain",
       "platform": "browser",
       "runtimeExports": [
+        "composeDOMChart",
         "createChartRenderer",
         "createDOMChart",
         "detectChartRendererCapabilities",
+        "domChartGuidesFeature",
+        "domChartNavigationFeature",
+        "domChartRendererFeature",
         "normalizeDOMChartNavigation",
+        "tryComposeDOMChart",
         "tryCreateChartRenderer",
         "tryCreateDOMChart",
         "tryNormalizeDOMChartNavigation"

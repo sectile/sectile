@@ -17,7 +17,6 @@ export async function bundleFixture(repoRoot, fixture, bundler) {
     : bundler === 'vite'
       ? await bundleWithVite(repoRoot, fixture, source)
       : assert.fail(`unknown bundler ${bundler}`)
-  const bytes = Buffer.from(report.code)
   return Object.freeze({
     id: fixture.id,
     bundler,
@@ -25,12 +24,23 @@ export async function bundleFixture(repoRoot, fixture, bundler) {
     source: fixture.source,
     exportName: fixture.exportName,
     platform: fixture.platform,
-    raw: bytes.byteLength,
-    gzip: gzipSync(bytes, { level: 9 }).byteLength,
-    brotli: brotliCompressSync(bytes).byteLength,
-    modules: Object.freeze([...new Set(report.modules.map((path) => normalizeModule(repoRoot, path)))].sort()),
+    ...measurePart(repoRoot, report.first),
+    // Absent for the fixtures that load everything at once.
+    ...(report.later === null ? {} : { later: Object.freeze(measurePart(repoRoot, report.later)) }),
     dependencies: Object.freeze([...new Set(report.dependencies)].sort()),
   })
+}
+
+// Every file travels and is compressed on its own.
+function measurePart(repoRoot, { codes, modules }) {
+  const files = codes.map((code) => Buffer.from(code))
+  const total = (size) => files.reduce((sum, bytes) => sum + size(bytes), 0)
+  return {
+    raw: total((bytes) => bytes.byteLength),
+    gzip: total((bytes) => gzipSync(bytes, { level: 9 }).byteLength),
+    brotli: total((bytes) => brotliCompressSync(bytes).byteLength),
+    modules: Object.freeze([...new Set(modules.map((path) => normalizeModule(repoRoot, path)))].sort()),
+  }
 }
 
 export function deriveFixtures(fragments) {
@@ -83,7 +93,9 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['core:./tel-text', 'normalizeTelText'],
     ['core:./tel-format', 'koreaTelPolicies'],
     ['core:./range', 'formatExactRatioPercentage'],
+    ['chart:./controller', 'createChartController'],
     ['chart:./projection', 'cloneChartProjection'],
+    ['dom:./chart', 'createChartRenderer'],
     ['dom:./identity', 'stableIDElementToken'],
     ['dom:./checkbox-tree', 'createCheckboxTree'],
     ['opus:./text-input', 'TextField'],
@@ -130,6 +142,13 @@ export function fixtureSource(fixture) {
   return `import { ${names.map((name, index) => `${name} as ${aliases[index]}`).join(', ')} } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = ${value};`
 }
 
+const withoutLaterFiles = Object.freeze({
+  name: 'without-later-files',
+  setup(build) {
+    build.onResolve({ filter: /^\./ },({ kind, path }) => kind === 'dynamic-import' ? { path, external: true } : null)
+  },
+})
+
 async function bundleWithEsbuild(repoRoot, fixture, source) {
   if (fixture.mode === 'stylesheet') {
     // A stylesheet import emits CSS beside the JavaScript; bundle the stylesheet itself.
@@ -141,7 +160,7 @@ async function bundleWithEsbuild(repoRoot, fixture, source) {
     const output = result.outputFiles.find(({ path }) => path.endsWith('.css'))
     assert.ok(output !== undefined, `${fixture.id}: esbuild stylesheet output missing`)
     const modules = Object.values(result.metafile.outputs).flatMap(({ inputs = {} }) => Object.keys(inputs))
-    return { code: output.text.trim(), modules, dependencies: [] }
+    return { first: { codes: [output.text.trim()], modules }, later: null, dependencies: [] }
   }
   const result = await esbuild({
     stdin: { contents: source, loader: 'js', resolveDir: repoRoot, sourcefile: `fixture-${fixture.id}.mjs` },
@@ -154,22 +173,27 @@ async function bundleWithEsbuild(repoRoot, fixture, source) {
     metafile: true,
     treeShaking: true,
     write: false,
+    splitting: true,
+    outdir: 'out',
+    // For an import from a root, esbuild also loads whatever a file behind that root fetches later, although the import
+    // does not reach that file. Such an import is measured by what it needs at once, which is what the pair compares.
+    // docs/engineering/package-boundary.md has what esbuild adds.
+    plugins: fixture.mode === 'root-named' ? [withoutLaterFiles] : [],
     external: ['vue', 'node:*'],
     logLevel: 'silent',
   })
-  const output = result.outputFiles.find(({ path }) => path.endsWith('<stdout>')) ?? result.outputFiles[0]
-  assert.ok(output !== undefined, `${fixture.id}: esbuild output missing`)
-  const modules = []
-  for (const outputMetadata of Object.values(result.metafile.outputs)) {
-    for (const [path, input] of Object.entries(outputMetadata.inputs ?? {})) {
-      if ((input.bytesInOutput ?? 0) > 0) modules.push(path)
+  const files = Object.entries(result.metafile.outputs).map(([name, { inputs = {}, imports = [] }]) => {
+    const output = result.outputFiles.find(({ path }) => path === resolve(repoRoot, name))
+    assert.ok(output !== undefined, `${fixture.id}: esbuild output ${name} missing`)
+    return {
+      name,
+      code: output.text,
+      modules: Object.entries(inputs).filter(([, { bytesInOutput = 0 }]) => bytesInOutput > 0).map(([path]) => path),
+      imports: imports.filter(({ kind }) => kind === 'import-statement').map(({ path }) => path),
+      dynamicImports: imports.filter(({ kind, path }) => kind === 'dynamic-import' && !path.startsWith('.')).map(({ path }) => path),
     }
-  }
-  const dependencies = Object.values(result.metafile.outputs)
-    .flatMap(({ imports = [] }) => imports)
-    .filter(({ external }) => external)
-    .map(({ path }) => dependencyName(path))
-  return { code: output.text.trim(), modules, dependencies }
+  })
+  return splitByLoad(files, 'out/stdin.js')
 }
 
 async function bundleWithVite(repoRoot, fixture, source) {
@@ -204,16 +228,49 @@ async function bundleWithVite(repoRoot, fixture, source) {
     const styles = result.output.filter((entry) => entry.type === 'asset' && entry.fileName.endsWith('.css'))
     assert.equal(styles.length, 1, `${fixture.id}: expected one Vite stylesheet output`)
     const modules = chunks.flatMap(({ modules: chunkModules }) => Object.keys(chunkModules)).filter((path) => path.endsWith('.css'))
-    return { code: String(styles[0].source).trim(), modules, dependencies: [] }
+    return { first: { codes: [String(styles[0].source).trim()], modules }, later: null, dependencies: [] }
   }
-  const code = chunks.map(({ code: chunkCode }) => chunkCode.trim()).filter(Boolean).join('\n')
-  const modules = chunks.flatMap(({ modules: chunkModules }) => Object.entries(chunkModules)
-    .filter(([, metadata]) => (metadata.renderedLength ?? 0) > 0)
-    .map(([path]) => path))
-  const dependencies = chunks.flatMap(({ imports }) => imports)
-    .filter((path) => !chunks.some(({ fileName }) => fileName === path))
-    .map(dependencyName)
-  return { code, modules, dependencies }
+  const files = chunks.map(({ fileName, code, modules, imports, dynamicImports }) => ({
+    name: fileName,
+    code,
+    modules: Object.entries(modules).filter(([, { renderedLength = 0 }]) => renderedLength > 0).map(([path]) => path),
+    imports,
+    dynamicImports,
+  }))
+  return splitByLoad(files, 'fixture.js')
+}
+
+// The files a page loads together with the import, and the files that `import()` fetches afterwards. A bundler may also
+// write files that nothing it kept asks for, and no page loads these.
+function splitByLoad(files, entryName) {
+  const byName = new Map(files.map((file) => [file.name, file]))
+  assert.ok(byName.has(entryName), `bundle output ${entryName} missing`)
+  const reached = (kinds) => {
+    const found = new Set()
+    const pending = [entryName]
+    while (pending.length > 0) {
+      const file = byName.get(pending.pop())
+      if (file === undefined || found.has(file)) continue
+      found.add(file)
+      for (const kind of kinds) pending.push(...file[kind])
+    }
+    return found
+  }
+  const first = reached(['imports'])
+  const all = reached(['imports', 'dynamicImports'])
+  const later = [...all].filter((file) => !first.has(file))
+  return {
+    first: joinFiles([...first]),
+    later: later.length === 0 ? null : joinFiles(later),
+    dependencies: [...all].flatMap(({ imports, dynamicImports }) => [...imports, ...dynamicImports])
+      .filter((path) => !byName.has(path))
+      .map(dependencyName),
+  }
+}
+
+function joinFiles(files) {
+  const codes = files.map(({ code }) => code.trim()).filter(Boolean)
+  return { codes: codes.length === 0 ? [''] : codes, modules: files.flatMap(({ modules }) => modules) }
 }
 
 function normalizeModule(repoRoot, path) {

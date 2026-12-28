@@ -136,18 +136,25 @@ chart/
   navigation-options.ts
   chart.result.ts
   create.ts
+  chart-features.ts
   chart.connection.ts
   chart.navigation.ts
   overlay.ts
+  overlay-svg.ts
+  guides.ts
   renderers/
+    create-renderer.ts
     canvas2d.ts
     webgl2.ts
 ```
 
 Contracts contain only types. Navigation option normalization and construction
 errors are lower-level operations shared by creation and reconfiguration.
-`create.ts` selects renderers and constructs connections; navigation imports
-normalization directly, not the public composition entrypoint. The common error
+`chart-features.ts` holds the default renderer, the guides and the navigation as
+values that a page adds to a chart; a connection reads them from there and
+imports none of the three itself. `create.ts` constructs connections, with every
+feature or with those it is given, and `renderers/create-renderer.ts` selects the
+renderer. Navigation imports normalization directly, not the public composition entrypoint. The common error
 constructor in `chart.result.ts` preserves the same construction result contract
 without depending on renderer or connection initialization.
 
@@ -495,21 +502,40 @@ model/
 definition/
   definition.contracts.ts     # resolved definition and layer metadata
   resolve.ts                  # capture, axis resolution and model composition
+  layer-rules.ts              # what the rules of one kind of layer answer
+  kinds/*.rules.ts            # how one kind reads its data, takes its room and is compiled
+  every-layer.rules.ts        # the rules of all kinds
+  definition.state.ts         # definitions of any kind without a controller
 
 layout/
   layout.contracts.ts         # resolved axes, viewport and plot contracts
   plot.ts                     # axis and plot layout construction
 
 projection/
-  project.ts                  # packed projections and owner-bound geometry/color caches
+  project.ts                  # projections of any kind without a controller, and their copies
+  project-definition.ts       # the projection of a definition, layer by layer
+  project-model.ts            # the projection of a raw model
+  layer-projection.ts         # what the projector of one kind of layer answers
+  kinds/*.projector.ts        # how one kind is measured and drawn
+  every-layer.projector.ts    # the projectors of all kinds
+  batches.ts                  # packed batches and owner-bound geometry/color caches
   query-index.ts              # retained projection query indexes
   projection.query.ts         # hit testing
 
 interaction/
+  chart-features.ts           # the kinds and the view as values that a chart is given
   interaction.state.ts        # selection, cursor and semantic event transitions
   interaction.view.ts         # axis-view transitions
   interaction.controller.ts   # publication, subscriptions and composition
 ```
+
+A kind of layer has its rules and its projector in one file each. Whatever more
+than one kind reads lies beside `kinds/`, so a file inside it belongs to one kind.
+Only `every-layer.rules.ts`, `every-layer.projector.ts` and `chart-features.ts`
+name the kinds. The first two are for the owners that take any definition, such as
+`createChartController`; `composeChartController` takes the values of the third and
+reaches no kind by itself. The consumer-bundle check reads the names of these files
+to tell whether a chart loads the code of a kind it does not draw.
 
 Model storage depends on lower model contracts rather than model construction.
 Resolved layout contracts are shared below view, definition and projection

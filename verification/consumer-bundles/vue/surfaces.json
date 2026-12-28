@@ -457,6 +457,7 @@
         "ChartResetView",
         "ChartRoot",
         "ChartScatter",
+        "ChartSurface",
         "ChartTicks",
         "ChartViewControls",
         "ChartWaterfall",
@@ -473,6 +474,14 @@
       "typeBearing": true,
       "optionalPeer": "@sectile/chart",
       "rootEquivalentExport": null,
+      "namedGroups": [
+        [
+          "ChartRoot",
+          "ChartCartesian",
+          "ChartLine",
+          "ChartSurface"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named"

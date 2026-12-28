@@ -67,12 +67,19 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "composeChartController",
         "createChartController",
+        "tryComposeChartController",
         "tryCreateChartController"
       ],
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": null,
+      "namedGroups": [
+        [
+          "composeChartController"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named"
@@ -96,6 +103,30 @@
       ]
     },
     {
+      "subpath": "./features",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "chartBandFeature",
+        "chartBarFeature",
+        "chartBoxFeature",
+        "chartCandlestickFeature",
+        "chartHeatmapFeature",
+        "chartIntervalFeature",
+        "chartLineFeature",
+        "chartPieFeature",
+        "chartScatterFeature",
+        "chartViewFeature",
+        "chartWaterfallFeature"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./flow",
       "classification": "named-subpath",
       "platform": "browser",
@@ -109,6 +140,25 @@
       "fixtureModes": [
         "side-effect",
         "named"
+      ]
+    },
+    {
+      "subpath": "./frame",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "chartEaseInOut",
+        "chartEaseOut",
+        "getChartFrameDatumID",
+        "getChartFrameDefinition",
+        "getChartFrameLayerID",
+        "getChartFrameValueRange"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
       ]
     },
     {
@@ -194,13 +244,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "chartEaseInOut",
-        "chartEaseOut",
-        "createChartMotionPlanner",
-        "getChartFrameDatumID",
-        "getChartFrameDefinition",
-        "getChartFrameLayerID",
-        "getChartFrameValueRange"
+        "createChartMotionPlanner"
       ],
       "typeBearing": true,
       "optionalPeer": null,

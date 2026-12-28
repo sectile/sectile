@@ -63,6 +63,47 @@ test('intentional byte and dependency regressions fail the baseline', () => {
     results: [{ ...before, dependencies: ['unexpected'] }],
   }
   assert.throws(() => validateBaseline(baseline, dependency), /dependency closure expanded/u)
+  const laterPart = (raw) => ({ raw, gzip: raw, brotli: raw, modules: [] })
+  const withLater = (raw) => ({ schemaVersion: 1, fixtures: baseline.fixtures, results: [{ ...before, later: laterPart(raw) }] })
+  assert.throws(() => validateBaseline(baseline, withLater(1)), /later raw 1 exceeds 0/u)
+  assert.doesNotThrow(() => validateBaseline(withLater(1000), withLater(1000)))
+  assert.doesNotThrow(() => validateBaseline(withLater(1000), baseline))
+  assert.throws(() => validateBaseline(withLater(1000), withLater(1100)), /later raw 1100 exceeds 1066/u)
+})
+
+test('a chart of one kind fails with the code of another, or with its tooltip or motion at once', () => {
+  const layer = (owner, kind) => `@sectile/chart/dist/internal/${owner}/kinds/${kind}.${owner === 'definition' ? 'rules' : 'projector'}.js`
+  const painter = (name) => `@sectile/opus/dist/components/chart/painters/${name}.js`
+  const planner = '@sectile/chart/dist/internal/motion/motion-planner.js'
+  const tooltip = '@sectile/opus/dist/components/chart/chart-tooltip.js'
+  const line = {
+    ...fixtureResult('opus:./chart:named:LineChart', 'named', [
+      ...['definition', 'projection'].map((owner) => layer(owner, 'line')),
+      ...['lines', 'plot-guides', 'points'].map(painter),
+    ], 100),
+    exportName: ['LineChart'],
+    later: { raw: 10, gzip: 10, brotli: 10, modules: [planner, tooltip] },
+  }
+  const having = (...modules) => [{ ...line, modules: [...line.modules, ...modules] }]
+  assert.doesNotThrow(() => validateGranularClosures([line]))
+  assert.throws(() => validateGranularClosures(having(layer('definition', 'pie'))), /the definition of a layer that this chart does not have/u)
+  assert.throws(() => validateGranularClosures(having(layer('projection', 'pie'))), /the projection of a layer that this chart does not have/u)
+  assert.throws(() => validateGranularClosures(having(painter('arcs'))), /painters of marks that this chart does not have/u)
+  assert.throws(() => validateGranularClosures(having('@sectile/chart/dist/radar.js')), /a layout that this chart does not have/u)
+  for (const module of [planner, tooltip]) {
+    assert.throws(() => validateGranularClosures(having(module)), /loads its tooltip or its motion at once/u)
+  }
+  assert.throws(() => validateGranularClosures(having('@sectile/dom/dist/internal/chart/renderers/webgl2.js')), /a renderer or a navigation that it never uses/u)
+  assert.throws(() => validateGranularClosures([{ ...line, later: undefined }]), /has no tooltip to fetch/u)
+  assert.throws(() => validateGranularClosures([{ ...line, exportName: ['FunnelChart'] }]), /state what this chart draws/u)
+
+  const composed = fixtureResult('chart:./controller:named:composeChartController', 'named', [layer('definition', 'line')], 100)
+  assert.throws(() => validateGranularClosures([composed]), /the definition of a layer that this chart does not have/u)
+  const painted = fixtureResult('vue:./chart:named:ChartRoot+ChartLine+ChartSurface', 'named', [
+    layer('definition', 'line'), layer('projection', 'line'), '@sectile/dom/dist/internal/chart/renderers/canvas2d.js',
+  ], 100)
+  assert.throws(() => validateGranularClosures([painted]), /a renderer or a navigation that it never uses/u)
+  assert.doesNotThrow(() => validateGranularClosures([{ ...painted, modules: painted.modules.slice(0, 2) }]))
 })
 
 test('targeted consumer bundle checks compare only selected package fixtures', () => {

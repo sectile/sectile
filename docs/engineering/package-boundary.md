@@ -19,6 +19,51 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 a chart that loads what it draws
+
+A page with one line chart of Opus loaded the code of all fifteen kinds, the renderers of
+the DOM package that Opus never uses, and the tooltip and the motion whether the chart had
+them or not. Each kind now has its own file in Chart, a controller and a DOM chart can be
+composed from the features they need, the parts of Vue bring theirs, and each chart of Opus
+names its painters. The tooltip and the motion between two states of the data are fetched
+once the chart has appeared.
+
+Bytes with gzip, without Vue, as the consumer-bundle check measures them with esbuild and
+Vite:
+
+| Import | Before | At once | Later |
+| --- | ---: | ---: | ---: |
+| `LineChart` of `@sectile/opus/chart` | 138,323 / 137,111 | 68,628 / 66,770 | 36,118 / 35,277 |
+| `ComboChart`, the largest | 138,879 / 137,594 | 76,710 / 74,541 | 36,124 / 35,277 |
+| `PieChart`, the smallest | 139,068 / 137,698 | 62,775 / 60,965 | 36,105 / 35,277 |
+| Everything of `@sectile/opus` | 936,311 / 904,324 | 925,213 / 889,648 | 23,940 / 23,955 |
+| A line chart of `@sectile/vue/chart` | 81,572 / 81,776 | 57,607 / 57,717 | |
+| The same with `ChartSurface` | | 47,564 / 47,608 | |
+| `createChartFlowController` | 50,827 / 51,046 | 27,351 / 27,438 | |
+
+One file for each kind repeats what it imports, so the packages take more room once they are
+installed, which no page loads:
+
+| Package | JavaScript in bytes | Declarations in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: | ---: |
+| Chart | 432,936 → 451,708 | 121,060 → 152,868 | 901,568 → 970,189 | 7.61% |
+| DOM | 1,322,382 → 1,326,343 | 748,514 → 753,775 | 3,154,308 → 3,166,646 | 0.39% |
+| Vue | 963,005 → 964,820 | 1,091,644 → 1,092,247 | 2,880,416 → 2,884,222 | 0.13% |
+| Opus | 1,471,635 → 1,483,820 | 772,070 → 785,087 | 4,085,270 → 4,118,247 | 0.81% |
+
+The ceilings of Chart move from 434,000 to 454,000 bytes of JavaScript, from 122,000 to
+154,000 of declarations and from 350,000 to 368,000 of source maps. Smaller steps were
+measured first: without the DOM renderers, the tooltip and pan and zoom alone the line chart
+stays at 104,000 bytes, and with the kinds apart as well at 82,000. The rest was the raw
+models and their patches, the guides of DOM and the motion.
+
+esbuild has two habits that Vite does not share. When it splits a bundle
+and a page imports anything from the root `@sectile/opus`, it also loads the modules behind
+that root which the fetched tooltip uses: `Button` takes 12,796 bytes instead of 3,646. When
+it does not split, everything above that comes later is part of the one file. An import from
+`@sectile/opus/button` or `@sectile/opus/chart` avoids the first. The check measures the root
+by what the import itself needs, so that it still compares the root with the subpath.
+
 ## December 2026 charts that look the same on the way and at rest
 
 A frame on the way now says what a host needs to draw it like the chart at rest: where the

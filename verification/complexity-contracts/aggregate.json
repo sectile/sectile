@@ -4980,10 +4980,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./controller:composeChartController",
+      "package": "chart",
+      "subpath": "./controller",
+      "exportName": "composeChartController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./controller:createChartController",
       "package": "chart",
       "subpath": "./controller",
       "exportName": "createChartController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./controller:tryComposeChartController",
+      "package": "chart",
+      "subpath": "./controller",
+      "exportName": "tryComposeChartController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5034,6 +5052,105 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./features:chartBandFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartBandFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartBarFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartBarFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartBoxFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartBoxFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartCandlestickFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartCandlestickFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartHeatmapFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartHeatmapFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartIntervalFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartIntervalFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartLineFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartLineFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartPieFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartPieFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartScatterFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartScatterFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartViewFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartViewFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./features:chartWaterfallFeature",
+      "package": "chart",
+      "subpath": "./features",
+      "exportName": "chartWaterfallFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./flow:createChartFlowController",
       "package": "chart",
       "subpath": "./flow",
@@ -5047,6 +5164,60 @@
       "package": "chart",
       "subpath": "./flow",
       "exportName": "tryCreateChartFlowController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:chartEaseInOut",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "chartEaseInOut",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:chartEaseOut",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "chartEaseOut",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:getChartFrameDatumID",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "getChartFrameDatumID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:getChartFrameDefinition",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "getChartFrameDefinition",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:getChartFrameLayerID",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "getChartFrameLayerID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./frame:getChartFrameValueRange",
+      "package": "chart",
+      "subpath": "./frame",
+      "exportName": "getChartFrameValueRange",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5277,64 +5448,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "chart:./motion:chartEaseInOut",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "chartEaseInOut",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "chart:./motion:chartEaseOut",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "chartEaseOut",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "chart:./motion:createChartMotionPlanner",
       "package": "chart",
       "subpath": "./motion",
       "exportName": "createChartMotionPlanner",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "chart:./motion:getChartFrameDatumID",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "getChartFrameDatumID",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "chart:./motion:getChartFrameDefinition",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "getChartFrameDefinition",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "chart:./motion:getChartFrameLayerID",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "getChartFrameLayerID",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "chart:./motion:getChartFrameValueRange",
-      "package": "chart",
-      "subpath": "./motion",
-      "exportName": "getChartFrameValueRange",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6114,6 +6231,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./chart:composeDOMChart",
+      "package": "dom",
+      "subpath": "./chart",
+      "exportName": "composeDOMChart",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./chart:createChartRenderer",
       "package": "dom",
       "subpath": "./chart",
@@ -6141,10 +6267,46 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./chart:domChartGuidesFeature",
+      "package": "dom",
+      "subpath": "./chart",
+      "exportName": "domChartGuidesFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./chart:domChartNavigationFeature",
+      "package": "dom",
+      "subpath": "./chart",
+      "exportName": "domChartNavigationFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./chart:domChartRendererFeature",
+      "package": "dom",
+      "subpath": "./chart",
+      "exportName": "domChartRendererFeature",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./chart:normalizeDOMChartNavigation",
       "package": "dom",
       "subpath": "./chart",
       "exportName": "normalizeDOMChartNavigation",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./chart:tryComposeDOMChart",
+      "package": "dom",
+      "subpath": "./chart",
+      "exportName": "tryComposeDOMChart",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -19420,6 +19582,15 @@
       "package": "vue",
       "subpath": "./chart",
       "exportName": "ChartScatter",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./chart:ChartSurface",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartSurface",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"

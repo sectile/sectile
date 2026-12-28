@@ -72,7 +72,8 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
     if (namedExports !== undefined) {
       for (const name of namedExports) assert.ok(exports.includes(name), `${packageName}:${subpath}: per-export named fixture ${name} is not exported`)
     }
-    const namedGroups = namedTogether.get(`${packageName}:${subpath}`)
+    const together = namedTogether.get(`${packageName}:${subpath}`)
+    const namedGroups = typeof together === 'function' ? together(exports) : together
     for (const name of namedGroups?.flat() ?? []) assert.ok(exports.includes(name), `${packageName}:${subpath}: combined named fixture ${name} is not exported`)
     surfaces.push(Object.freeze({
       subpath,
@@ -189,6 +190,11 @@ const perExportNamed = new Map([
 // the second one brings stays measured: a Handle adds the swipe to a root that is measured without it, and a hover
 // adds its timing to a popover.
 const namedTogether = new Map([
+  // Every chart of one kind, each on its own, so that none brings the code of another kind.
+  ['opus:./chart', (names) => names.filter((name) => /^(?!Chart)[A-Z]\w*(?:Chart|Heatmap)$/u.test(name)).map((name) => [name])],
+  // The same chart without Opus: a controller that is given its layers, and a chart that its page paints.
+  ['chart:./controller', [['composeChartController']]],
+  ['vue:./chart', [['ChartRoot', 'ChartCartesian', 'ChartLine', 'ChartSurface']]],
   // The overlays that turn into a sheet, one of each implementation.
   ['opus:./menu', [['MenuButton']]],
   ['opus:./overlay', [['Dialog'], ['Popover']]],
