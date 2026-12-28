@@ -1,7 +1,8 @@
 import type { StableID } from '@sectile/core'
 import type { ChartController } from '@sectile/chart/controller'
+import type { ChartFrame } from '@sectile/chart/frame'
 import type { ChartCommand } from '@sectile/chart/interaction'
-import type { ChartFrame, ChartMotion, ChartMotionPlanner } from '@sectile/chart/motion'
+import type { ChartMotion, ChartMotionPlanner } from '@sectile/chart/motion'
 import type { ChartProjection } from '@sectile/chart/projection'
 
 type ViewPhase = Extract<ChartCommand, { type: 'view-phase' }>['phase']

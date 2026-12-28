@@ -151,11 +151,12 @@ test('Chart rendering is exposed only through its optional subpath', async () =>
 
   const chartModule = await import('../.verification-dist/chart.js')
   assert.deepEqual(Object.keys(chartModule).sort(), [
-    'createChartRenderer', 'createDOMChart', 'detectChartRendererCapabilities',
-    'normalizeDOMChartNavigation', 'tryCreateChartRenderer', 'tryCreateDOMChart',
+    'composeDOMChart', 'createChartRenderer', 'createDOMChart', 'detectChartRendererCapabilities',
+    'domChartGuidesFeature', 'domChartNavigationFeature', 'domChartRendererFeature',
+    'normalizeDOMChartNavigation', 'tryComposeDOMChart', 'tryCreateChartRenderer', 'tryCreateDOMChart',
     'tryNormalizeDOMChartNavigation',
   ].sort())
-  for (const value of Object.values(chartModule)) assert.equal(typeof value, 'function')
+  for (const [name, value] of Object.entries(chartModule)) assert.equal(typeof value, name.endsWith('Feature') ? 'object' : 'function')
   assert.deepEqual(chartModule.normalizeDOMChartNavigation(), {
     axes: undefined, drag: 'none', wheel: 'native', wheelModifier: 'none',
     pinch: false, keyboard: false, controlAlternative: undefined,

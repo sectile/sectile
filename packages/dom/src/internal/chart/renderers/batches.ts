@@ -1,5 +1,5 @@
 import { getChartDataBatch, type ChartDataBatch, type ChartPolygonBatch, type ChartProjectionBatch } from '@sectile/chart/projection'
-import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/motion'
+import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/frame'
 import type { ChartRGBA, NormalizedChartRenderStyle } from '../chart.contracts.js'
 
 type ChartPaintBatch = { readonly kind: 'screen'; readonly batch: ChartFrameBatch }

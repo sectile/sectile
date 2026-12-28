@@ -2,76 +2,47 @@ import type { Result, StableID } from '@sectile/core'
 import { SectileResultError, unwrap } from '@sectile/core/result'
 import type { ChartErrorCode } from '@sectile/chart/result'
 import type {
-  ChartRendererCapabilities,
-  ChartRendererOptions,
   ChartRenderer,
+  ChartRendererMode,
+  ComposedDOMChartOptions,
+  DOMChartFeature,
   DOMChartOptions,
   DOMChartOverlayOptions,
   DOMChartConnection,
   ChartRenderPolicy,
   NormalizedChartRenderPolicy,
 } from './chart.contracts.js'
-import { Canvas2DChartRenderer } from './renderers/canvas2d.js'
-import { WebGL2ChartRenderer } from './renderers/webgl2.js'
+import { domChartAbilities, everyDOMChartFeature, tryReadDOMChartNavigation } from './chart-features.js'
 import { DOMChart } from './chart.connection.js'
-import { tryNormalizeDOMChartNavigation } from './navigation-options.js'
 import { invalidRenderer } from './chart.result.js'
-import { normalizeRenderStyle } from './chart.style.js'
 
-export function detectChartRendererCapabilities(canvas: HTMLCanvasElement): ChartRendererCapabilities {
-  const probe = canvas.ownerDocument.createElement('canvas')
-  const webgl2 = probe.getContext('webgl2')
-  return Object.freeze({
-    canvas2d: true,
-    webgl2: webgl2 !== null,
-    asynchronousGPUTiming: webgl2?.getExtension('EXT_disjoint_timer_query_webgl2') !== null,
-  })
-}
-
-export function createChartRenderer(canvas: HTMLCanvasElement, options: ChartRendererOptions = {}): ChartRenderer {
-  return unwrap(tryCreateChartRenderer(canvas, options))
-}
-
-export function tryCreateChartRenderer(
-  canvas: HTMLCanvasElement,
-  options: ChartRendererOptions = {},
-): Result<ChartRenderer> {
-  try {
-    if (canvas === null || typeof canvas !== 'object' || typeof canvas.getContext !== 'function') return invalidRenderer('Chart renderer requires a canvas.')
-    if (options === null || typeof options !== 'object') return invalidRenderer('Chart renderer options must be an object.')
-    const style = normalizeRenderStyle(options.style)
-    if (!style.ok) return style
-    const mode = options.mode ?? 'auto'
-    if (mode !== 'auto' && mode !== 'webgl2' && mode !== 'canvas2d') return invalidRenderer('Chart renderer mode is invalid.')
-    if (mode !== 'canvas2d') {
-      const context = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: false, preserveDrawingBuffer: false })
-      if (context !== null) {
-        try {
-          return { ok: true, value: new WebGL2ChartRenderer(canvas, context, style.value) }
-        } catch (error) {
-          if (mode === 'webgl2') return invalidRenderer(error instanceof Error ? error.message : 'WebGL2 chart renderer initialization failed.')
-        }
-      }
-      if (mode === 'webgl2') return invalidRenderer('WebGL2 is unavailable for the chart canvas.')
-    }
-    const context = canvas.getContext('2d')
-    return context === null
-      ? invalidRenderer('Canvas2D is unavailable for the chart canvas.')
-      : { ok: true, value: new Canvas2DChartRenderer(context, style.value) }
-  } catch {
-    return invalidRenderer('Chart renderer construction failed.')
-  }
-}
-
+/** Connects a chart that can do everything in the page. */
 export function createDOMChart<ID extends StableID>(options: DOMChartOptions<ID>): DOMChartConnection<ID> {
   return unwrap(tryCreateDOMChart(options))
 }
 
 export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<ID>): Result<DOMChartConnection<ID>, ChartErrorCode> {
+  return connectChart(options, everyDOMChartFeature)
+}
+
+/** Connects a chart that can do in the page what its features say and nothing else, so a page carries the code of those features alone. */
+export function composeDOMChart<ID extends StableID>(options: ComposedDOMChartOptions<ID>): DOMChartConnection<ID> {
+  return unwrap(tryComposeDOMChart(options))
+}
+
+export function tryComposeDOMChart<ID extends StableID>(options: ComposedDOMChartOptions<ID>): Result<DOMChartConnection<ID>, ChartErrorCode> {
+  return connectChart(options, options?.features)
+}
+
+function connectChart<ID extends StableID>(
+  options: DOMChartOptions<ID>, features: readonly DOMChartFeature[],
+): Result<DOMChartConnection<ID>, ChartErrorCode> {
   let renderer: ChartRenderer | undefined
   let ownsRenderer = false
   try {
     if (!isDOMChartOptionsShape(options)) return invalidRenderer('DOM Chart requires compatible root, canvas, and controller objects.')
+    const abilities = domChartAbilities(features)
+    if (abilities === null) return invalidRenderer('DOM Chart features must be an array of DOM Chart features.')
     const view = options.root.ownerDocument.defaultView
     if (view === null || typeof view !== 'object'
       || typeof view.requestAnimationFrame !== 'function'
@@ -87,14 +58,17 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
     }
     const borrowedRenderer = options.renderer !== undefined && typeof options.renderer === 'object'
     if (borrowedRenderer && !isChartRenderer(options.renderer)) return invalidRenderer('Borrowed Chart renderer has an invalid method contract.')
-    const navigation = tryNormalizeDOMChartNavigation(options.navigation)
+    const navigation = tryReadDOMChartNavigation(abilities.navigation, options.navigation)
     if (!navigation.ok) return navigation
-    const overlay = normalizeOverlay(options.overlay)
+    const overlay = normalizeOverlay(options.overlay, abilities.Guides === null ? 'renderer' : 'dom')
     if (!overlay.ok) return overlay
     if (options.motion !== undefined && typeof options.motion !== 'function') return invalidRenderer('DOM Chart motion must be a motion planner.')
-    const rendererResult = borrowedRenderer
+    if (!borrowedRenderer && abilities.createRenderer === null) {
+      return invalidRenderer('A composed DOM Chart requires a renderer object or domChartRendererFeature.')
+    }
+    const rendererResult = borrowedRenderer || abilities.createRenderer === null
       ? { ok: true as const, value: options.renderer as ChartRenderer }
-      : tryCreateChartRenderer(options.canvas, { mode: options.renderer ?? 'auto',
+      : abilities.createRenderer(options.canvas, { mode: (options.renderer as ChartRendererMode | undefined) ?? 'auto',
         ...(options.renderStyle === undefined ? {} : { style: options.renderStyle }) })
     if (!rendererResult.ok) return rendererResult
     renderer = rendererResult.value
@@ -105,7 +79,9 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
       const styled = setter.call(renderer, options.renderStyle)
       if (!styled.ok) return invalidRenderer(styled.error.message)
     }
-    return { ok: true, value: new DOMChart(options, renderer, ownsRenderer, policy.value, accessibilityLimit, view, navigation.value, overlay.value) }
+    return { ok: true, value: new DOMChart(options, {
+      renderer, ownsRenderer, accessibilityLimit, view, abilities, policy: policy.value, navigation: navigation.value, overlay: overlay.value,
+    }) }
   } catch (error) {
     if (ownsRenderer && renderer !== undefined) {
       try { renderer.disconnect() }
@@ -126,11 +102,16 @@ export function tryCreateDOMChart<ID extends StableID>(options: DOMChartOptions<
   }
 }
 
-function normalizeOverlay(overlay: DOMChartOverlayOptions = {}): Result<Required<DOMChartOverlayOptions>> {
+function normalizeOverlay(
+  overlay: DOMChartOverlayOptions = {}, owner: 'dom' | 'renderer',
+): Result<Required<DOMChartOverlayOptions>> {
   if (overlay === null || typeof overlay !== 'object') return invalidRenderer('DOM Chart overlay options must be an object.')
-  const { axes = 'dom', grid = 'dom', legend = 'dom' } = overlay
-  if ([axes, grid, legend].some((owner) => owner !== 'dom' && owner !== 'renderer')) {
+  const { axes = owner, grid = owner, legend = owner } = overlay
+  if ([axes, grid, legend].some((value) => value !== 'dom' && value !== 'renderer')) {
     return invalidRenderer('DOM Chart overlay owners must be DOM or renderer.')
+  }
+  if (owner === 'renderer' && [axes, grid, legend].includes('dom')) {
+    return invalidRenderer('Axes, a grid or a legend that DOM draws require domChartGuidesFeature.')
   }
   return { ok: true, value: { axes, grid, legend } }
 }

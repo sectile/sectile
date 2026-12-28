@@ -1,7 +1,8 @@
 import type { Result, StableID } from '@sectile/core'
 import type { ChartController } from '@sectile/chart/controller'
+import type { ChartFrame } from '@sectile/chart/frame'
 import type { ChartCommand } from '@sectile/chart/interaction'
-import type { ChartFrame, ChartMotionPlanner } from '@sectile/chart/motion'
+import type { ChartMotionPlanner } from '@sectile/chart/motion'
 import type { ChartProjection, ChartProjectionBatch, ChartViewport } from '@sectile/chart/projection'
 import type { ChartError } from '@sectile/chart/result'
 
@@ -117,7 +118,7 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
   /** Initial fallback paint; borrowed renderers must support setStyle. */
   readonly renderStyle?: ChartRenderStyle
   readonly renderPolicy?: ChartRenderPolicy
-  /** Visual layer ownership for this connection. Each layer defaults to DOM. */
+  /** Visual layer ownership for this connection. Each layer defaults to DOM, or to the renderer in a composed chart without guides. */
   readonly overlay?: DOMChartOverlayOptions
   readonly accessibilityLimit?: number
   readonly accessibilityLabel?: string
@@ -134,6 +135,18 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
    * Without it a change shows at once, as it does for a person who asks for reduced motion.
    */
   readonly motion?: ChartMotionPlanner
+}
+
+declare const domChartFeature: unique symbol
+
+/** Something a chart can do in the page, such as following a drag. A page carries the code of the features it gives a chart and no other. */
+export interface DOMChartFeature {
+  readonly [domChartFeature]: true
+}
+
+export interface ComposedDOMChartOptions<ID extends StableID = StableID> extends DOMChartOptions<ID> {
+  /** What the chart can do in the page. An option that needs another feature is refused. */
+  readonly features: readonly DOMChartFeature[]
 }
 
 export interface DOMChartLifecycleDiagnostics {
@@ -155,7 +168,8 @@ export interface DOMChartConnection<ID extends StableID = StableID> {
   setAccessibilityLabel(label?: string): void
   /** Repaints the retained projection without querying or measuring. */
   setRenderStyle(style: ChartRenderStyle): Result<boolean>
-  setNavigation(navigation?: DOMChartNavigation<ID>): Result<void>
+  /** Changes how a person moves the view. A composed chart takes `domChartNavigationFeature` here when it starts without it. */
+  setNavigation(navigation?: DOMChartNavigation<ID>, options?: { readonly features?: readonly DOMChartFeature[] }): Result<void>
   /**
    * Add an element ID, such as a tooltip showing the cursor datum, to the descriptions of the
    * chart root and the current datum option. The description follows the cursor; omit the ID to remove it.

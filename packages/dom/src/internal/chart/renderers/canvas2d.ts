@@ -9,7 +9,7 @@ import type {
   ChartProjection,
   ChartProjectionBatch,
 } from '@sectile/chart/projection'
-import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/motion'
+import type { ChartFrame, ChartFrameBatch } from '@sectile/chart/frame'
 import type {
   ChartRenderer,
   ChartRenderStyle,

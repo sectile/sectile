@@ -1,10 +1,16 @@
 import {
+  composeDOMChart,
   createChartRenderer,
   createDOMChart,
+  domChartGuidesFeature,
+  domChartNavigationFeature,
+  domChartRendererFeature,
   normalizeDOMChartNavigation,
+  tryComposeDOMChart,
   tryCreateDOMChart,
   tryNormalizeDOMChartNavigation,
 } from '@sectile/dom/chart'
+import { chartLineFeature } from '@sectile/chart/features'
 import { createChartMotionPlanner } from '@sectile/chart/motion'
 import type { ChartError, ChartErrorCode } from '@sectile/chart/result'
 import type { ChartRenderer, DOMChartConnection, DOMChartNavigation, DOMChartOptions, DOMChartOverlayOptions, DOMChartPointerNavigation } from '@sectile/dom/chart'
@@ -45,6 +51,16 @@ const renderer: ChartRenderer = {
   },
 }
 createDOMChart({ ...options, renderer })
+composeDOMChart({ ...options, features: [domChartRendererFeature, domChartGuidesFeature] }).refresh()
+const composed = tryComposeDOMChart({ ...options, renderer, features: [] })
+if (!composed.ok) composed.error.code satisfies ChartErrorCode
+connection.setNavigation(navigation, { features: [domChartNavigationFeature] })
+// @ts-expect-error A composed chart names what it can do.
+composeDOMChart(options)
+// @ts-expect-error A feature is one that the package gives.
+composeDOMChart({ ...options, features: [{ createRenderer: null }] })
+// @ts-expect-error A chart feature belongs to the controller, not to the page.
+composeDOMChart({ ...options, features: [chartLineFeature] })
 const changed = connection.setRenderStyle({ color: [0.1, 0.2, 0.3, 1], pointRadius: 3, lineWidth: 2 })
 if (changed.ok) changed.value satisfies boolean
 // @ts-expect-error RGBA paint requires four channels.

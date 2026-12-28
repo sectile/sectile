@@ -2,7 +2,7 @@ import type { Result, StableID } from '@sectile/core'
 import { SectileResultError } from '@sectile/core/result'
 import { chartSelectionContains, type ChartCommand, type ChartSelection } from '@sectile/chart/interaction'
 import type { ChartController } from '@sectile/chart/controller'
-import type { ChartFrame } from '@sectile/chart/motion'
+import type { ChartFrame } from '@sectile/chart/frame'
 import type { ChartProjection, ChartViewport } from '@sectile/chart/projection'
 import { hitTestChartProjection } from '@sectile/chart/query'
 import type {
@@ -13,12 +13,14 @@ import type {
   ChartRenderStyle,
   ChartRendererDiagnostics,
   DOMChartConnection,
+  DOMChartFeature,
   DOMChartOptions,
   DOMChartOverlayOptions,
   NormalizedDOMChartNavigation,
   NormalizedChartRenderPolicy,
 } from './chart.contracts.js'
-import { ChartNavigationAdapter } from './chart.navigation.js'
+import { domChartAbilities, tryReadDOMChartNavigation, type DOMChartAbilities } from './chart-features.js'
+import type { ChartNavigationAdapter } from './chart.navigation.js'
 import { ChartMotionPlayer } from './motion-player.js'
 import { ChartOverlay } from './overlay.js'
 import { invalidRenderer } from './chart.result.js'
@@ -47,6 +49,18 @@ interface ChartProjectionBasis<ID extends StableID> {
   readonly view: ReturnType<ChartController<ID>['getSnapshot']>['state']['view']
 }
 
+/** What a chart connects with once its options are checked. */
+interface DOMChartSetup<ID extends StableID> {
+  readonly renderer: ChartRenderer
+  readonly ownsRenderer: boolean
+  readonly policy: NormalizedChartRenderPolicy
+  readonly accessibilityLimit: number
+  readonly view: ChartWindow
+  readonly abilities: DOMChartAbilities
+  readonly navigation: NormalizedDOMChartNavigation<ID> | null
+  readonly overlay: Required<DOMChartOverlayOptions>
+}
+
 export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   public readonly controller: ChartController<ID>
   readonly #options: DOMChartOptions<ID>
@@ -59,7 +73,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #list: HTMLDivElement
   readonly #live: HTMLDivElement
   readonly #overlay: ChartOverlay<ID>
-  readonly #navigation: ChartNavigationAdapter<ID>
+  #navigation: ChartNavigationAdapter<ID> | null = null
   readonly #player: ChartMotionPlayer<ID> | undefined
   readonly #nodes = new Map<ID, HTMLElement>()
   readonly #rootAttributes: AttributeSnapshot
@@ -90,13 +104,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
 
   public constructor(
     options: DOMChartOptions<ID>,
-    renderer: ChartRenderer,
-    ownsRenderer: boolean,
-    policy: NormalizedChartRenderPolicy,
-    accessibilityLimit: number,
-    view: ChartWindow,
-    navigation: NormalizedDOMChartNavigation<ID>,
-    overlay: Required<DOMChartOverlayOptions>,
+    { renderer, ownsRenderer, policy, accessibilityLimit, view, abilities, navigation, overlay }: DOMChartSetup<ID>,
   ) {
     const cleanup: Array<() => void> = []
     this.#options = options
@@ -124,16 +132,10 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#live.setAttribute('aria-live', 'polite')
       cleanup.push(() => { this.#list.remove(); this.#live.remove() })
       options.root.append(this.#list, this.#live)
-      this.#overlay = new ChartOverlay(options.root, overlay)
+      this.#overlay = new ChartOverlay(options.root, overlay, abilities.Guides)
       cleanup.push(() => this.#overlay.disconnect())
-      this.#navigation = new ChartNavigationAdapter(
-        options.root, options.canvas, this.controller, view, navigation, () => this.#projection,
-        (value) => {
-          if (value !== null) this.#pendingPointer = null
-          this.#options.onPointerNavigationChange?.(value)
-        },
-      )
-      cleanup.push(() => this.#navigation.disconnect())
+      if (abilities.navigation !== null && navigation !== null) this.#connectNavigation(abilities.navigation, navigation)
+      cleanup.push(() => this.#navigation?.disconnect())
       this.#unsubscribe = this.controller.subscribeCommands(this.#handleCommand)
       if (typeof this.#unsubscribe !== 'function') throw new TypeError('Chart controller subscription must return an unsubscribe function.')
       cleanup.push(() => this.#unsubscribe())
@@ -172,16 +174,16 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
 
   public getViewport(): ChartViewport { return this.#viewport }
   public getProjection(): ChartProjection<ID> | null { return this.#projection }
-  public getPointerNavigation(): DOMChartPointerNavigation<ID> | null { return this.#navigation.getPointerNavigation() }
+  public getPointerNavigation(): DOMChartPointerNavigation<ID> | null { return this.#navigation?.getPointerNavigation() ?? null }
   public getRendererDiagnostics(): ChartRendererDiagnostics | null { return this.#renderer.getDiagnostics() }
   public getLifecycleDiagnostics(): DOMChartLifecycleDiagnostics {
     if (!this.#active) return Object.freeze({ listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 })
-    const navigation = this.#navigation.diagnostics()
+    const navigation = this.#navigation?.diagnostics()
     return Object.freeze({
-      listeners: 4 + navigation.listeners,
+      listeners: 4 + (navigation?.listeners ?? 0),
       observers: this.#resizeObserver === null ? 0 : 1,
       frames: this.#frame === 0 ? 0 : 1,
-      timers: navigation.timers,
+      timers: navigation?.timers ?? 0,
       subscriptions: 1,
       overlayNodes: 1,
     })
@@ -192,8 +194,28 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#options.root.setAttribute('aria-label', name)
     this.#list.setAttribute('aria-label', name)
   }
-  public setNavigation(navigation?: DOMChartNavigation<ID>): Result<void> {
-    return this.#navigation.setNavigation(navigation)
+  public setNavigation(
+    navigation?: DOMChartNavigation<ID>, options: { readonly features?: readonly DOMChartFeature[] } = {},
+  ): Result<void> {
+    if (this.#navigation !== null) return this.#navigation.setNavigation(navigation)
+    const abilities = domChartAbilities(options.features ?? [])
+    if (abilities === null) return invalidRenderer('DOM Chart features must be an array of DOM Chart features.')
+    const read = tryReadDOMChartNavigation(abilities.navigation, navigation)
+    if (!read.ok) return read
+    if (this.#active && abilities.navigation !== null && read.value !== null) {
+      this.#connectNavigation(abilities.navigation, read.value).refreshCapabilities(this.#projection)
+    }
+    return { ok: true, value: undefined }
+  }
+
+  #connectNavigation(
+    { Adapter }: NonNullable<DOMChartAbilities['navigation']>, navigation: NormalizedDOMChartNavigation<ID>,
+  ): ChartNavigationAdapter<ID> {
+    const { root, canvas } = this.#options
+    return this.#navigation = new Adapter(root, canvas, this.controller, this.#view, navigation, () => this.#projection, (value) => {
+      if (value !== null) this.#pendingPointer = null
+      this.#options.onPointerNavigationChange?.(value)
+    })
   }
 
   public setCursorDescription(elementID?: string): Result<void> {
@@ -280,7 +302,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     let failure: readonly [unknown] | undefined
     const pointer = this.#pendingPointer
     this.#pendingPointer = null
-    if (pointer !== null && this.#navigation.getPointerNavigation() === null) {
+    if (pointer !== null && this.getPointerNavigation() === null) {
       this.#handlingPointer = true
       try {
         this.controller.dispatch({ type: 'pointer-candidate', id: hitAt(projected.value, geometry, pointer.clientX, pointer.clientY) })
@@ -294,7 +316,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#paintPending ||= previous !== projected.value || (!this.#ownsRenderer && explicit) || this.#player?.moving === true
     let frame: ChartFrame = projected.value
     try {
-      this.#player?.follow(previous, projected.value, this.#navigation.getPointerNavigation() !== null)
+      this.#player?.follow(previous, projected.value, this.getPointerNavigation() !== null)
       frame = this.#player?.frame(projected.value) ?? projected.value
       if (this.#player?.moving) this.#requestFrame()
     } catch (error) { failure ??= [error] }
@@ -316,7 +338,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#overlay.synchronizeViewport(geometry)
       this.#overlay.render(projected.value, this.controller.getSnapshot().state, frame)
     } catch (error) { failure ??= [error] }
-    try { this.#navigation.refreshCapabilities(projected.value) }
+    try { this.#navigation?.refreshCapabilities(projected.value) }
     catch (error) { failure ??= [error] }
     try { this.#refreshAccessibility(undefined, refreshLabels) }
     catch (error) { failure ??= [error] }
@@ -357,7 +379,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#resizeObserver?.disconnect()
     this.#unsubscribe()
     let failure: readonly [unknown] | undefined
-    try { this.#navigation.disconnect() }
+    try { this.#navigation?.disconnect() }
     catch (error) { failure = [error] }
     this.#options.canvas.removeEventListener('pointermove', this.#handlePointerMove)
     this.#options.canvas.removeEventListener('pointerleave', this.#handlePointerLeave)
@@ -410,17 +432,17 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#overlay.synchronizeViewport(this.#readGeometry())
   }
   readonly #handlePointerMove = (event: PointerEvent): void => {
-    if (this.#navigation.getPointerNavigation() !== null) return
+    if (this.getPointerNavigation() !== null) return
     this.#pendingPointer = Object.freeze({ clientX: event.clientX, clientY: event.clientY })
     this.#schedule()
   }
   readonly #handlePointerLeave = (): void => {
     this.#pendingPointer = null
-    if (this.#navigation.getPointerNavigation() !== null) return
+    if (this.getPointerNavigation() !== null) return
     this.controller.dispatch({ type: 'pointer-candidate', id: null })
   }
   readonly #handleClick = (event: MouseEvent): void => {
-    if (this.#navigation.consumeClick(event)) return
+    if (this.#navigation?.consumeClick(event)) return
     const hit = this.#hitAt(event.clientX, event.clientY)
     if (hit === null) return
     let failure: readonly [unknown] | undefined
@@ -431,7 +453,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (failure !== undefined) throw failure[0]
   }
   readonly #handleKeyDown = (event: KeyboardEvent): void => {
-    if (this.#navigation.handleKeyDown(event)) return
+    if (this.#navigation?.handleKeyDown(event)) return
     if (this.#accessibilityLimit === 0 || event.ctrlKey || event.metaKey || event.altKey) return
     const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 'next'
       : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'previous'

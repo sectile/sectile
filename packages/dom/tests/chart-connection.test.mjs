@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createChartController } from '@sectile/chart/controller'
-import { createChartRenderer, createDOMChart, tryCreateDOMChart, tryNormalizeDOMChartNavigation } from '../.verification-dist/chart.js'
+import {
+  composeDOMChart, createChartRenderer, createDOMChart, domChartGuidesFeature, domChartNavigationFeature, domChartRendererFeature,
+  tryComposeDOMChart, tryCreateDOMChart, tryNormalizeDOMChartNavigation,
+} from '../.verification-dist/chart.js'
 
 function fixture(profile = 'point', data = [
   { id: 1, x: 0, y: 0 }, { id: '1', x: 1, y: 1 },
@@ -135,6 +138,85 @@ test('DOM Chart captures separate visual overlay owners and retains interaction'
     assert.equal(value.disconnected(), 0)
     assert.equal(value.root.querySelector('svg'), null)
   }
+})
+
+test('a composed DOM Chart does what its features say, as a complete one does, and refuses what needs another', () => {
+  const definition = {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear', field: 'x' }, { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+    ] },
+    layers: [{ id: 'series', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [0, 0.5, 1].map((x, id) => ({ id, x, y: x })) }],
+  }
+  const navigation = { drag: 'pan', wheel: 'zoom', keyboard: true, controlAlternative: 'external' }
+  const open = (connect, options = {}) => {
+    const value = fixture()
+    value.canvas.setPointerCapture = () => {}
+    const controller = createChartController({ definition, viewCapabilities: [{ axisID: 'x', minimumSpan: 0.1 }] })
+    const result = connect({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer, ...options })
+    return { ...value, controller, result, connection: result.value }
+  }
+  const drawn = ({ root }) => [...root.querySelector('svg').children].map((group) => [group.getAttribute('data-chart-overlay'), group.innerHTML])
+  const drag = ({ canvas, window, controller }) => {
+    const before = controller.getSnapshot().state.view
+    for (const [type, clientX] of [['pointerdown', 40], ['pointermove', 60], ['pointerup', 60]]) {
+      canvas.dispatchEvent(new window.PointerEvent(type, { pointerId: 1, button: 0, clientX, clientY: 50 }))
+    }
+    return controller.getSnapshot().state.view !== before
+  }
+
+  const whole = open(tryCreateDOMChart, { navigation })
+  const composed = open(tryComposeDOMChart, { navigation, features: [domChartGuidesFeature, domChartNavigationFeature] })
+  for (const chart of [whole, composed]) {
+    chart.controller.dispatch({ type: 'zoom-axis-view', axisID: 'x', factor: 2, anchor: 0.5, phase: 'settled' })
+    chart.controller.dispatch({ type: 'set-cursor', id: 1 })
+    chart.connection.flush()
+  }
+  assert.deepEqual(drawn(composed).map(([name]) => name), ['grid', 'axes', 'legend', 'interaction'])
+  assert.deepEqual(drawn(composed), drawn(whole))
+  assert.deepEqual(composed.connection.getLifecycleDiagnostics(), whole.connection.getLifecycleDiagnostics())
+  assert.deepEqual([drag(composed), drag(whole)], [true, true])
+  whole.connection.disconnect(); composed.connection.disconnect()
+
+  const bare = open(tryComposeDOMChart, { features: [], navigation: { controlAlternative: 'external' } })
+  bare.controller.dispatch({ type: 'set-cursor', id: 2 })
+  bare.connection.flush()
+  assert.deepEqual(drawn(bare).map(([name]) => name), ['interaction'], 'guides belong to the renderer')
+  assert.equal(bare.connection.getPointerNavigation(), null)
+  assert.equal(bare.connection.getLifecycleDiagnostics().listeners, 4)
+  assert.equal(drag(bare), false)
+  assert.match(bare.connection.setNavigation(navigation).error.message, /domChartNavigationFeature/u)
+  assert.equal(bare.connection.setNavigation({}).ok, true)
+  assert.equal(bare.connection.setNavigation(navigation, { features: [null] }).ok, false)
+  assert.equal(bare.connection.setNavigation(navigation, { features: [domChartNavigationFeature] }).ok, true, 'a chart learns to move later')
+  assert.equal(bare.canvas.getAttribute('data-drag'), 'pan')
+  bare.controller.dispatch({ type: 'zoom-axis-view', axisID: 'x', factor: 2, anchor: 0.5, phase: 'settled' })
+  bare.connection.flush()
+  assert.equal(drag(bare), true)
+  bare.connection.disconnect()
+  assert.equal(bare.canvas.hasAttribute('data-drag'), false)
+  assert.equal(bare.connection.setNavigation(navigation, { features: [domChartNavigationFeature] }).ok, true)
+  assert.equal(drag(bare), false, 'a disconnected chart stays disconnected')
+
+  for (const [options, message] of [
+    [{ features: [], navigation }, /domChartNavigationFeature/u],
+    [{ features: [], overlay: { axes: 'dom' } }, /domChartGuidesFeature/u],
+    [{ features: [domChartGuidesFeature], renderer: 'auto' }, /domChartRendererFeature/u],
+    [{ features: [domChartGuidesFeature], renderer: undefined }, /domChartRendererFeature/u],
+    [{}, /features/u], [{ features: ['guides'] }, /features/u],
+  ]) {
+    const refused = open(tryComposeDOMChart, options)
+    assert.equal(refused.result.ok, false)
+    assert.match(refused.result.error.message, message)
+    assert.equal(refused.root.querySelector('svg'), null)
+  }
+  assert.equal(tryComposeDOMChart(null).ok, false)
+
+  const own = open((options) => ({ value: composeDOMChart(options) }), {
+    features: [domChartRendererFeature], renderer: 'canvas2d',
+    canvas: Object.assign(fixture().canvas, { getContext: () => ({ setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() {} }) }),
+  })
+  assert.equal(own.connection.getRendererDiagnostics().mode, 'canvas2d')
+  own.connection.disconnect()
 })
 
 test('DOM Chart paint updates reuse the canonical projection and recover failed draws without queries', () => {

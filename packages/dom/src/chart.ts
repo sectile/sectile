@@ -17,6 +17,8 @@ export type {
   NormalizedChartRenderStyle,
   DOMChartOverlayOptions,
   DOMChartOptions,
+  DOMChartFeature,
+  ComposedDOMChartOptions,
   DOMChartLifecycleDiagnostics,
   DOMChartConnection,
   NormalizedChartRenderPolicy,
@@ -25,7 +27,12 @@ export {
   detectChartRendererCapabilities,
   createChartRenderer,
   tryCreateChartRenderer,
+} from './internal/chart/renderers/create-renderer.js'
+export {
   createDOMChart,
   tryCreateDOMChart,
+  composeDOMChart,
+  tryComposeDOMChart,
 } from './internal/chart/create.js'
+export { domChartGuidesFeature, domChartNavigationFeature, domChartRendererFeature } from './internal/chart/chart-features.js'
 export { normalizeDOMChartNavigation, tryNormalizeDOMChartNavigation } from './internal/chart/navigation-options.js'
