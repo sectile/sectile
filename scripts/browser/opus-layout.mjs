@@ -39,9 +39,9 @@ export function verifyOpusLayout(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     const first = await openLayout(browser, url)
     await first.waitForLoadState('networkidle')
-    const { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks } = await first.evaluate(() => {
-      const { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks } = window.opusLayout
-      return { controls, filling, frameless, containers, sized, framed, pressable, withoutDefault, panels, marks }
+    const { controls, filling, frameless, containers, sized, edged, framed, pressable, withoutDefault, panels, marks } = await first.evaluate(() => {
+      const { controls, filling, frameless, containers, sized, edged, framed, pressable, withoutDefault, panels, marks } = window.opusLayout
+      return { controls, filling, frameless, containers, sized, edged, framed, pressable, withoutDefault, panels, marks }
     })
     await first.close()
     const problems = (await Promise.all([
@@ -65,10 +65,11 @@ export function verifyOpusLayout(browser, aliases) {
       measure(browser, url, async page => [...await verifyPanels(page, panels), ...await verifySurfaces(page), ...await verifyMarks(page, marks, panels)]),
       measure(browser, url, verifyPalette),
       measure(browser, url, verifyInsets),
+      measure(browser, url, page => verifyEnds(page, edged)),
       ...['table', 'grid'].map(kind => measure(browser, url, page => verifyColumns(page, kind))),
     ])).flat()
     assert.deepEqual(problems, [])
-    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, panels: panels.length, marks: marks.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
+    return [{ id: 'opus-layout', controls: controls.length, containers: containers.length, sized: sized.length, edged: edged.length, panels: panels.length, marks: marks.length, columns: Object.keys(CHANGES).length, result: 'passed' }]
   })
 }
 
@@ -233,6 +234,29 @@ async function verifyInsets(page) {
   }
   const { start, end } = await page.evaluate(() => window.opusLayout.tabPanel())
   if (!near(start, 0) || !near(end, 0)) problems.push(`the content of a tab panel starts ${start}px and ends ${end}px inside the bar`)
+  return problems
+}
+
+/**
+ * What stands at an end of a control is as far from that end as from the top, and the text starts where its square ends.
+ * A button in the place of an icon has the icon at the same point, and a clear button moves nothing at the end.
+ */
+async function verifyEnds(page, names) {
+  const problems = []
+  const pages = [...Object.keys(HEIGHTS).map(density => [density, 'ltr', Object.keys(HEIGHTS[density])]), ['comfortable', 'rtl', ['md']]]
+  for (const name of names) for (const [density, direction, sizes] of pages) {
+    const measured = await page.evaluate(values => window.opusLayout.ends(...values), [name, sizes, density, direction])
+    sizes.forEach((size, index) => {
+      for (const [kind, { drawn, given, start, end, last, top, text, height }] of Object.entries(measured[index])) {
+        const at = `${name} with ${kind} at the size ${size} in the density ${density}, ${direction},`, { icons } = measured[index]
+        if (drawn !== given) problems.push(`${at} draws ${drawn} of the ${given} icons it takes`)
+        else if (!near(start, top[0]) || !near(end, top[1])) problems.push(`${at} has its icons ${start}px and ${end}px from its ends and ${top.join('px and ')}px from its top`)
+        else if (!near(last, icons.last)) problems.push(`${at} has what stands at its end ${last}px from there, and with icons ${icons.last}px`)
+        // The square is inside the line of the frame.
+        if (!near(text, height - 1)) problems.push(`${at} is ${height}px high and starts its text at ${text}px`)
+      }
+    })
+  }
   return problems
 }
 

@@ -31,4 +31,7 @@ export const interactionStateSelectors = {
       > :is(input, textarea):disabled, > [data-part="trigger"]:disabled
     )
   )`,
+  // An input that a group in the frame of a field holds, such as one end of a range or the text after the tags.
+  ':--opus-grouped-input': `:is(label, [role="group"], .opus-temporal-period-input, .opus-tags-input__body)
+    > :is(.opus-temporal-input, :where(.opus-tags-input__body > input))`,
 } as const

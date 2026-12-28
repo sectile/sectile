@@ -1,31 +1,25 @@
 <script setup lang="ts">
 import { CascadeSelectTrigger } from '@sectile/vue/cascade-select'
-import type { MenuPartProps } from '@sectile/vue/menu'
 import { mergeProps } from 'vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
-import UIControlClearFrame from '../clear/UIControlClearFrame.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
+import UIControlEdges from '../clear/UIControlEdges.vue'
 
 defineOptions({ inheritAttrs: false })
-const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartProps & {
+const { icon, trailingIcon, size = 'md', variant = 'outline' } = defineProps<ControlEdgeProps & {
   size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
 }>()
+defineSlots<ControlEdgeSlots & { default(): unknown }>()
 </script>
 
 <template>
-  <UIControlClearFrame :indicator="!asChild" :size="size" :active="!asChild">
-    <CascadeSelectTrigger
-      v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)), ...(as === undefined ? {} : { as }) }"
-      v-slot="state"
-      :as-child="asChild"
-    >
-      <slot v-if="asChild" v-bind="state" />
-      <UIPopupTriggerContent v-else :hide-indicator="state.readonly">
-        <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
-        <slot v-bind="state" />
-        <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
-      </UIPopupTriggerContent>
+  <UIControlEdges own-opener :size="size" :icon="icon" :trailing-icon="trailingIcon">
+    <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
+    <CascadeSelectTrigger v-slot="state" v-bind="mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)">
+      <UIPopupTriggerContent :hide-indicator="state.readonly"><slot /></UIPopupTriggerContent>
     </CascadeSelectTrigger>
-  </UIControlClearFrame>
+    <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
+  </UIControlEdges>
 </template>

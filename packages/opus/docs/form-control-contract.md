@@ -24,6 +24,11 @@ When an input or selection button has a border, the clear button sits inside
 it. Lists and trees place the clear button in the same panel, apart from the
 items. After clearing, keyboard focus returns to the control.
 
+Such a control also takes an icon at each end as `icon` and `trailing-icon`, and
+a button or anything else in `#leading` and `#trailing`. What stands there is not
+part of the value and is not submitted. A button in a slot has its own label and
+takes focus by itself. A disabled control does not disable it.
+
 ## Contracts by control
 
 | Controls | Contract |

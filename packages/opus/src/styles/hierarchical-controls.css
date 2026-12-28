@@ -175,20 +175,6 @@
 }
 
 .opus-tree-select-field {
-  --opus-tree-select-text-end: var(--opus-field-secondary-icon-inset);
-
-  position: relative;
-  min-inline-size: 0;
-  padding: 0;
-
-  &:has(> .opus-clear-button) {
-    --opus-tree-select-text-end: calc(var(--opus-field-secondary-icon-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
-  }
-
-  > input {
-    padding-inline-end: var(--opus-tree-select-text-end);
-  }
-
   /* The name of the choice covers the text of the search. An indent hides that text in forced colors too. */
   > input[data-display="selection"] {
     text-indent: -9999px;
@@ -197,8 +183,8 @@
   > .opus-tree-select-value {
     position: absolute;
     inset-block: 0;
-    inset-inline: calc(var(--opus-frame-border-width) + var(--opus-control-size-padding-inline))
-      calc(var(--opus-frame-border-width) + var(--opus-tree-select-text-end));
+    inset-inline: var(--opus-frame-border-width);
+    padding-inline: var(--opus-control-edges-start) var(--opus-control-edges-end);
     align-content: center;
     color: var(--opus-color-text);
     font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
@@ -209,15 +195,7 @@
     opacity: 0.5;
   }
 
-  > .opus-tree-select-field__indicator {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: var(--opus-field-end-inset);
-    translate: 0 -50%;
-    color: var(--opus-color-text-muted);
-  }
-
-  &:has(> input[aria-expanded="true"]) .opus-opening-chevron {
+  &:has(> input[aria-expanded="true"]) > .opus-control-edges__side--end > .opus-control-edge > .opus-inset-icon > .opus-opening-chevron {
     rotate: 180deg;
   }
 }

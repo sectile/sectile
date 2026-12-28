@@ -1424,7 +1424,8 @@
 :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
   [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]
   :where([data-opus-style-role="button"][data-variant="ghost"]:only-child:not([data-opus-control-shape], [data-opus-icon-button-shape])) {
-  margin-inline: calc(-1 * (var(--opus-control-size-padding-inline) + var(--opus-frame-border-width)));
+  margin-inline: calc(-1 * (var(--opus-button-padding-start, var(--opus-control-size-padding-inline)) + var(--opus-frame-border-width)))
+    calc(-1 * (var(--opus-button-padding-end, var(--opus-control-size-padding-inline)) + var(--opus-frame-border-width)));
 }
 
 /* A narrow column cuts such a text off at its end, as it does the others, and not at both sides. */

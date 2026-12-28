@@ -22,7 +22,7 @@
 /* Size inline SVGs in control parts and icon slots without touching illustration content. */
 :where(
   .opus-anchor, .opus-button__content, .opus-checkbox__marks, .opus-choice, .opus-image__fallback,
-  .opus-input__slot, .opus-select-item__leading, .opus-reorder-handle-visual, .opus-reorder-blocked,
+  .opus-control-edge, .opus-select-item__leading, .opus-reorder-handle-visual, .opus-reorder-blocked,
   [data-scope="tags-input"][data-part="item"],
   :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"],
     [data-scope="combobox"], [data-scope="listbox"], [data-scope="cascade-select"], [data-scope="cascade-list"],
@@ -56,7 +56,7 @@
   --opus-icon-size: var(--opus-icon-size-sm);
 }
 
-:where(.opus-button__content, .opus-input__slot) {
+:where(.opus-button__content) {
   --opus-icon-size: var(--opus-control-size-icon);
 }
 
@@ -104,9 +104,6 @@
   }
 }
 
-:where(.opus-popup-trigger, .opus-tree-select-field, .opus-clearable-control--trigger) {
+:where(.opus-popup-trigger, .opus-control-edge) {
   --opus-icon-frame-glyph: var(--opus-control-size-icon);
-  --opus-field-end-inset: var(--opus-inset-distance);
-  --opus-field-icon-gap: var(--opus-control-size-inset);
-  --opus-field-secondary-icon-inset: calc(var(--opus-field-end-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
 }

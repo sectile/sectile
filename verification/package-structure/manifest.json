@@ -5937,7 +5937,7 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/clear/UIControlClearFrame.vue": {
+        "src/components/clear/UIControlEdges.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6797,6 +6797,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/shared/UIControlEdge.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/UIItemIcon.vue": {
           "role": "foundation",
           "kind": "owner"
@@ -6806,6 +6810,10 @@
           "kind": "owner"
         },
         "src/components/shared/appearance.motion.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/control-edge.ts": {
           "role": "foundation",
           "kind": "owner"
         },

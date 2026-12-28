@@ -15,6 +15,7 @@ import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { computed, defineComponent, h, mergeProps, onUpdated, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
+import { controlEdgeIconProp, controlEdgeSlots, type ControlEdgeProps, type ControlEdgeSlots } from '../shared/control-edge'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -84,7 +85,7 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
   'onUpdate:endTime'?: (time: TimeValue | null) => void
 }
 
-export type CalendarPickerOptions = {
+export type CalendarPickerOptions = ControlEdgeProps & {
   picker?: boolean; portal?: boolean; size?: ControlSize; variant?: FieldVariant; unmountOnExit?: boolean
   /**
    * Presents the picker as a sheet at the bottom of a narrow screen. The app provider sets that width. A calendar does
@@ -117,7 +118,7 @@ export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (
 
 export type CalendarFormComponent<Root, Extra = object> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Instance & { $props: Props & { name?: string; form?: string } & CalendarCellProps & Extra; $slots: CalendarSlots }
+    ? new () => Instance & { $props: Props & { name?: string; form?: string } & CalendarCellProps & Extra; $slots: CalendarSlots & ControlEdgeSlots }
     : Root
   : Root
 
@@ -191,6 +192,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
       cellDescription: Function as PropType<CalendarCellDescription>,
       paging: String as PropType<CalendarPaging>,
+      icon: controlEdgeIconProp,
+      trailingIcon: controlEdgeIconProp,
     },
     emits: ['update:open', 'update:highlightedValue', 'update:time', 'update:startTime', 'update:endTime'],
     setup(props, { attrs, slots, emit, expose }) {
@@ -468,11 +471,12 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           }, { calendar: () => calendar(state, labels), footer: () => footer(state) })
           : h(PickerPopup, surface, () => [calendar(state, labels), footer(state)])
         return [
-          h(anchor, mergeProps({ size: props.size, variant: props.variant }, inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), () => [
-            renderPickerInputs(),
-            value,
-            canOpen && h(UIDatePickerTrigger, { ref: trigger, label: triggerLabel }),
-          ]),
+          h(anchor, mergeProps({ size: props.size, variant: props.variant, icon: props.icon, trailingIcon: props.trailingIcon },
+            inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), {
+            ...controlEdgeSlots(slots),
+            default: () => [renderPickerInputs(), value],
+            action: () => canOpen && h(UIDatePickerTrigger, { ref: trigger, label: triggerLabel }),
+          }),
           canOpen && (props.portal ? h(DatePickerPortal, null, popup) : popup()),
         ]
       }

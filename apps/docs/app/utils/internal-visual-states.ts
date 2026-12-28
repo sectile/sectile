@@ -36,7 +36,7 @@ const collectionItem = ':is([role="option"], [role="treeitem"], [role="gridcell"
 const groupedControl = [
   '.opus-number-control', '.opus-quantity-control', '.opus-input--with-slots',
   '.opus-choice', '.opus-checkbox', '.opus-file-input__picker', '.opus-file-row', '.opus-navigation-rail', '[role=tablist]',
-  '.opus-clearable-control--trigger', '.opus-tree-select-field',
+  '.opus-control-edges',
   pickerAnchor, calendarContent, '[data-scope="feed"][data-part="item"]',
   '[data-scope][data-part=root]', '[data-opus-tabular-scroll]',
 ].join(',')

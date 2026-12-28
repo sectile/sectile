@@ -65,13 +65,16 @@ interface TextFieldControl {
   clear(): boolean
 }
 
-/** The editable element a text field renders inside `root`, found without the hidden submission input. */
+/**
+ * The editable element of a text field: `root` itself, or the one that stands in the frame `root`. The hidden submission
+ * input and an input that an application puts at an end of the frame are others.
+ */
 export function textElementIn(root: unknown): HTMLInputElement | HTMLTextAreaElement | undefined {
   // Duck-typed so a handler that runs without DOM globals never throws.
   const element = root as Element | null | undefined
   const tag = element?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA') return element as HTMLInputElement | HTMLTextAreaElement
-  return element?.querySelector?.('input:not([type="hidden"]), textarea') as HTMLInputElement | HTMLTextAreaElement | null ?? undefined
+  return element?.querySelector?.(':scope > input:not([type="hidden"]), :scope > textarea') as HTMLInputElement | HTMLTextAreaElement | null ?? undefined
 }
 
 /**

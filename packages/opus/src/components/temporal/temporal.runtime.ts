@@ -35,11 +35,11 @@ import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from '@sectile/vue/
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from '@sectile/vue/temporal/year-range-picker'
 import { withClearableModel, withControlModel } from '../clear/clearable.composition'
 import { useFieldClear } from '../clear/clearable'
-import UIFieldClear from '../clear/UIFieldClear.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { provideOverlaySheet } from '../overlay/overlay-sheet'
 import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 import { PopoverPanel } from '../overlay/popover-panel'
+import { controlEdgeIconProp, controlEdgeSlots, type ControlEdgeSlots } from '../shared/control-edge'
 import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, fieldVariantProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
@@ -50,7 +50,7 @@ import { withDateTimePopup } from './date-time-popup'
 import UIScrollFade from '../scroll/UIScrollFade.vue'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from './temporal.input'
-import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
+import { temporalFrameParts, withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
 import { temporalFrameStyle } from './temporal-field.style'
 import {
   calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPagingOption, type CalendarPickerOptions, type CalendarTimeModels,
@@ -201,8 +201,8 @@ const TimePickerDefaultParts = /* @__PURE__ */ defineComponent({
   props: {
     id: String as PropType<string | undefined>, label: String as PropType<string | undefined>,
     picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean,
-    requestClose: { type: Function as PropType<() => void>, required: true } },
-  setup(props) {
+    requestClose: { type: Function as PropType<() => void>, required: true }, icon: controlEdgeIconProp, trailingIcon: controlEdgeIconProp },
+  setup(props, { slots }) {
     const messages = useMessages('temporal', temporalMessages)
     // The label of a field around the control names the input.
     const inField = useFormFieldDefaults() !== undefined
@@ -215,11 +215,11 @@ const TimePickerDefaultParts = /* @__PURE__ */ defineComponent({
       }, {
         default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part)),
       })
-      return [
-        h(UITimePickerInput, definedProps({ id: props.id, label: props.label ?? (inField ? undefined : label) })),
-        canOpen.value && h(TimeFieldTrigger),
-        canOpen.value && (props.portal ? h(TimePickerPortal, null, popup) : popup()),
-      ]
+      return temporalFrameParts(props, {
+        ...controlEdgeSlots(slots),
+        default: () => h(UITimePickerInput, definedProps({ id: props.id, label: props.label ?? (inField ? undefined : label) })),
+        action: () => canOpen.value && [h(TimeFieldTrigger), props.portal ? h(TimePickerPortal, null, popup) : popup()],
+      })
     }
   },
 })
@@ -254,6 +254,7 @@ type TimePickerInstance = InstanceType<typeof TimePickerRoot>
 type TimePickerWithInline = new () => Omit<TimePickerInstance, '$props' | '$slots' | '$emit'> & {
   $props: Omit<TimePickerInstance['$props'], 'asChild'>
     & CalendarPickerOptions & { id?: string; inline?: boolean }
+  $slots: ControlEdgeSlots
 }
 
 const TimePickerComposition = /* @__PURE__ */ defineComponent({
@@ -262,8 +263,9 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
   props: {
     id: String, inline: Boolean, picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true },
     size: controlSizeProp, variant: fieldVariantProp, format: Object as PropType<TimeFieldFormat>, sheet: { type: Boolean, default: undefined },
+    icon: controlEdgeIconProp, trailingIcon: controlEdgeIconProp,
   },
-  setup(props, { attrs, expose }) {
+  setup(props, { attrs, expose, slots }) {
     const sheet = provideOverlaySheet({
       wanted: () => props.inline ? undefined : props.sheet,
       open: () => controlFlag(attrs['open']),
@@ -272,7 +274,6 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const messages = useMessages('temporal', temporalMessages)
     provideTemporalIssues(messages, 'timeRequired')
-    const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
     const requestClose = (reason?: LayerCloseReason) => picker.value?.requestClose(reason)
     expose({
@@ -305,8 +306,9 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
             readonly: state.readonly,
             open: state.open,
             requestClose,
-          }),
-          !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
+            icon: props.icon,
+            trailingIcon: props.trailingIcon,
+          }, controlEdgeSlots(slots)),
         ]),
       })
     }
@@ -432,6 +434,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     open: { type: Boolean, default: undefined }, defaultOpen: Boolean,
     closeOnEscape: { type: Boolean, default: true }, closeOnInteractOutside: { type: Boolean, default: true },
     closeOnFocusLeave: { type: Boolean, default: true }, sheet: { type: Boolean, default: undefined },
+    icon: controlEdgeIconProp, trailingIcon: controlEdgeIconProp,
   },
   emits: { 'update:modelValue': (_value: TimeRange | null) => true, 'update:open': (_open: boolean) => true },
   setup(props, { attrs, emit, slots, expose }) {
@@ -494,11 +497,11 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
         if (controlFlag(attrs['asChild'] ?? attrs['as-child'])) return custom
         const start = ((attrs['startLabel'] ?? attrs['start-label']) as string | undefined) ?? messages.value.start
         const end = ((attrs['endLabel'] ?? attrs['end-label']) as string | undefined) ?? messages.value.end
-        return [
-          custom ?? [h(UITimeRangeFieldStartInput, { 'aria-label': start }), h(UITimeRangeFieldEndInput, { 'aria-label': end })],
-          props.picker && !state.readonly && renderPicker(state, start, end),
-          clear?.enabled.value && h(UIFieldClear),
-        ]
+        return temporalFrameParts(props, {
+          ...controlEdgeSlots(slots),
+          default: () => custom ?? [h(UITimeRangeFieldStartInput, { 'aria-label': start }), h(UITimeRangeFieldEndInput, { 'aria-label': end })],
+          action: () => props.picker && !state.readonly && renderPicker(state, start, end),
+        })
       },
     })
   },

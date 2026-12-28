@@ -10,10 +10,13 @@ import {
   type StandardQuantityUnitSystem,
 } from '@sectile/vue/quantity-field'
 import { computed, defineComponent, h, type Component } from 'vue'
+import { useFieldClear } from '../clear/clearable'
 import UIFieldClear from '../clear/UIFieldClear.vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { definedProps, splitSpokenAttrs } from '../shared/control.attributes'
 import { fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
+import UIControlEdge from '../shared/UIControlEdge.vue'
 import UISelect from '../select/UISelect.vue'
 import { useNumberFormat, type NumberFormat } from './number-format'
 import { provideNumberIssues } from './text-field.composition'
@@ -23,7 +26,7 @@ defineOptions({ inheritAttrs: false })
 
 type QuantityPolicies = QuantityFieldRootProps['policies']
 
-const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' | 'disabled' | 'readonly'> & {
+const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' | 'disabled' | 'readonly'> & ControlEdgeProps & {
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   unit: string
@@ -51,12 +54,13 @@ const emit = defineEmits<{
   'update:displayUnit': [unit: string]
   'commit': [details: { value: QuantityFieldRootSlotProps['value']; expression: string; displayUnit: string }]
 }>()
-const slots = defineSlots<{
+const slots = defineSlots<ControlEdgeSlots & {
   default?(state: QuantityFieldRootSlotProps): unknown
   unit?(state: { unit: string; symbol: string }): unknown
 }>()
 
 const messages = useMessages('textInput', textInputMessages)
+const clearable = useFieldClear()?.enabled
 const usesDefaultContent = computed(() => !slots.default && !props.asChild)
 const numberFormat = useNumberFormat(() => props.format)
 const policies = computed<QuantityPolicies>(() => {
@@ -113,9 +117,11 @@ function unitSymbol(unit: string) {
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="opus-quantity-control" v-bind="fieldFrameRecipe({ size, appearance: variant }).root">
+        <UIControlEdge v-if="icon || $slots['leading']" side="start" :icon="icon"><slot name="leading" /></UIControlEdge>
         <QuantityFieldInput
           v-bind="{ ...splitSpokenAttrs($attrs).spoken, ...definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder }) }"
         />
+        <UIControlEdge v-if="clearable" side="end"><UIFieldClear /></UIControlEdge>
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions(state.displayUnit).length > 1"
           :unit="state.displayUnit"
@@ -127,7 +133,7 @@ function unitSymbol(unit: string) {
         <slot v-else name="unit" :unit="state.displayUnit" :symbol="unitSymbol(state.displayUnit)">
           <span class="opus-numeric-unit">{{ unitSymbol(state.displayUnit) }}</span>
         </slot>
-        <UIFieldClear />
+        <UIControlEdge v-if="trailingIcon || $slots['trailing']" side="end" :icon="trailingIcon"><slot name="trailing" /></UIControlEdge>
       </div>
     </slot>
   </QuantityFieldRoot>

@@ -1,7 +1,7 @@
 // Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
 import {
   Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, CommandPalette, DateField, DateRangeField, DateTimeField, Disclosure,
-  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, FormField, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
+  AlertDialog, Carousel, Dialog, DisclosureTrigger, Drawer, Feed, FileInput, FileUpload, FormField, HostProvider, IconButton, Listbox, Menu, MenuButton, Menubar, Meter, MultiThumbSlider, NumberField,
   Pagination, Popover, QuantityField, RadioGroup, SearchField, Select, Sheet, Slider, SpinButton, Stepper, Switch, Tabs, TagsInput, TextField, ThemeProvider,
   TimeRangeField, Timer, ToggleGroup, TreeSelect, TreeView, VirtualGrid, VirtualList, createDataGridComponents,
   createDataTableComponents, useDataGrid, useDataTable,
@@ -10,7 +10,7 @@ import { CanvasViewport } from '@sectile/opus/canvas'
 import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowRef } from 'vue'
-import { sized, withoutDefault } from './sized-controls.mjs'
+import { edged, edgedButtons, sized, withoutDefault } from './sized-controls.mjs'
 import { foreignText } from './theme-text.mjs'
 
 const label = 'Label'
@@ -482,6 +482,63 @@ window.opusLayout = {
       // An opening popup is drawn a little smaller, which its layout does not show.
       const part = document.querySelector(row)
       measured.push({ height: part?.offsetHeight, seen: part && seenHeight(part) })
+    }
+    return measured
+  },
+  edged: [...edged, ...edgedButtons],
+  /**
+   * At each size, how far the outermost icon at each end of a control is from that end and from the top, and how far its
+   * text starts from the start: with icons, with a button in the place of each, and beside a clear button.
+   */
+  async ends(name, sizes, density, direction) {
+    const [render, row] = sized[name], measured = []
+    const icon = () => h('svg', { 'viewBox': '0 0 24 24', 'data-end': '' })
+    const button = () => h(IconButton, { icon, label, size: 'xs' })
+    const cases = {
+      icons: [name === 'MenuButtonTrigger' ? { icon } : { icon, trailingIcon: icon }],
+      ...edged.includes(name) ? { buttons: [{}, { leading: button, trailing: button }] } : {},
+      // A tag is removed by itself, and a password shows its characters there.
+      ...edged.includes(name) && !['PasswordField', 'TagsInput'].includes(name) ? { cleared: [{ icon, trailingIcon: icon, clearable: true }] } : {},
+    }
+    // A chosen value stands in a part of its own. A chip of a tag has an inset before its text, so there is none.
+    const values = { CascadeSelect: 'b', Combobox: 'a', Select: 'a', TagsInput: [], TreeSelect: 'a' }, given = Object.hasOwn(values, name) ? { modelValue: values[name] } : {}
+    /** Where the value or the hint of an input starts in its box, which has no text that can be measured. */
+    const written = (input) => {
+      const style = getComputedStyle(input), room = input.clientWidth - Number.parseFloat(style.paddingInlineStart) - Number.parseFloat(style.paddingInlineEnd)
+      paint.font = style.font
+      const slack = style.textAlign === 'center' ? Math.max(0, room - paint.measureText(input.value || input.placeholder).width) / 2 : 0
+      return Number.parseFloat(style.borderInlineStartWidth) + Number.parseFloat(style.paddingInlineStart) + slack
+    }
+    for (const size of sizes) {
+      const seen = {}
+      for (const [kind, [props, parts]] of Object.entries(cases)) {
+        const themed = () => h(ThemeProvider, { theme: { density } }, () => render({ size, ...given, ...props }, parts))
+        const subject = await mount(() => h('div', { dir: direction }, h(HostProvider, { direction }, themed)), 'inline-size: 900px')
+        const around = [[...document.querySelectorAll(row)].find(element => !element.closest('.opus-control-edge'))]
+        for (let parent = around[0].parentElement; parent.id !== 'subject'; parent = parent.parentElement) around.push(parent)
+        const control = around.findLast(element => hasFrame(element)) ?? around[0], frame = box(control)
+        const from = part => direction === 'rtl' ? { start: frame.right - part.right, end: part.left - frame.left } : { start: part.left - frame.left, end: frame.right - part.right }
+        // The marks that the control draws itself stand at an end too, and those that do not show have no part in it.
+        const icons = [...subject.querySelectorAll('svg')].filter(element => element.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(box)
+          .filter(part => part.top >= frame.top && part.bottom <= frame.bottom && part.right > part.left)
+        const start = icons.toSorted((left, right) => from(left).start - from(right).start)[0], end = icons.toSorted((left, right) => from(left).end - from(right).end)[0]
+        const own = [...subject.querySelectorAll('svg[data-end]')].map(box)
+        // An indent hides the text of a search under the chosen value.
+        const input = [...subject.querySelectorAll('input, textarea')].find(element => element.offsetWidth > 1 && getComputedStyle(element).textIndent === '0px')
+        const texts = []
+        for (const nodes = document.createTreeWalker(subject, NodeFilter.SHOW_TEXT); nodes.nextNode();) {
+          const range = document.createRange()
+          range.selectNodeContents(nodes.currentNode)
+          if (nodes.currentNode.data.trim() && range.getBoundingClientRect().width > 1) texts.push(from(box(range)).start)
+        }
+        if (input) texts.push(from(box(input)).start + written(input))
+        seen[kind] = {
+          drawn: own.length, given: Object.keys(parts ?? props).filter(part => part !== 'clearable').length, start: from(start).start, end: from(end).end, top: [start, end].map(part => part.top - frame.top),
+          // The place of what the application gave at the end, which a button of the control can stand beyond.
+          last: Math.min(...own.map(part => from(part).end)), text: Math.min(...texts), height: control.offsetHeight,
+        }
+      }
+      measured.push(seen)
     }
     return measured
   },

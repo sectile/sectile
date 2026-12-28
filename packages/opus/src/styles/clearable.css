@@ -13,67 +13,10 @@
 :where(
   .opus-inset-frame,
   .opus-file-row__actions,
-  .opus-number-control,
-  .opus-quantity-control,
-  .opus-tree-select-field
+  .opus-control-edge
 ) > .opus-clear-button {
   --opus-clear-size: var(--opus-inset-size, var(--opus-control-height-sm));
   --opus-clear-radius: var(--opus-inset-radius, var(--opus-radius-sm));
-}
-
-:where(.opus-clearable-control) {
-  --opus-clear-size: var(--opus-inset-size);
-  --opus-clear-radius: var(--opus-inset-radius);
-  --opus-clear-offset: var(--opus-inset-distance);
-
-  position: relative;
-}
-
-:where(.opus-clearable-control, .opus-tree-select-field) > .opus-clear-button.opus-button {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: var(--opus-clear-offset);
-  translate: 0 -50%;
-}
-
-.opus-clearable-control {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  padding: 0;
-
-  &:has(> .opus-clear-button) > :is(input, [role="combobox"], .opus-popup-trigger, .opus-input--with-slots) {
-    padding-inline-end: calc(var(--opus-clear-offset) + var(--opus-clear-size) + var(--opus-space-xs));
-  }
-}
-
-.opus-clearable-control:has(> .opus-clear-button) > input[data-scope="quantity-field"] {
-  inline-size: 100%;
-}
-
-.opus-clearable-control--trigger:has(> .opus-popup-trigger > .opus-popup-trigger__indicator),
-.opus-tree-select-field {
-  --opus-clear-offset: var(--opus-field-secondary-icon-inset);
-}
-
-.opus-clearable-control--trigger:has(> .opus-clear-button) > .opus-popup-trigger:has(> .opus-popup-trigger__indicator) {
-  padding-inline-end: var(--opus-control-size-inset);
-
-  > .opus-popup-trigger__indicator {
-    padding-inline-start: calc(var(--opus-inset-size) + var(--opus-field-icon-gap));
-  }
-}
-
-:is(.opus-number-control, .opus-quantity-control):has(> .opus-clear-button) {
-  align-items: center;
-  padding-inline-end: var(--opus-control-size-inset);
-
-  > .opus-numeric-unit { padding-inline-end: var(--opus-space-sm); }
-}
-
-.opus-quantity-control > .opus-clearable-control {
-  flex: 1 1 auto;
 }
 
 :where([data-scope="pin-input"][data-part="root"]) {

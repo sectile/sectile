@@ -142,7 +142,7 @@
 
 /* Resolve on each frame so its children inherit the geometry of their immediate parent. A button in the frame states a
    size of its own, so what it takes from the frame has a name of its own too. */
-:where(.opus-inset-frame, .opus-clearable-control, .opus-tree-select-field, .opus-popup-trigger,
+:where(.opus-inset-frame, .opus-control-edges, .opus-popup-trigger,
   .opus-tags-input__chip, .opus-number-control, .opus-quantity-control, .opus-color-sample,
   [data-scope="editable"][data-part="area"],
   .opus-segmented, .opus-switch[data-variant="card"], .opus-switch__track, .opus-tabs__bar[data-variant="soft"] .opus-tabs__strip,

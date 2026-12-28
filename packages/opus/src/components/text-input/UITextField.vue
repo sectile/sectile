@@ -1,25 +1,22 @@
 <script setup lang="ts" generic="Value extends string | number = string">
 import { TextField, type TextFieldProps } from '@sectile/vue/text'
-import { computed, useTemplateRef, type Component } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ClearableProps } from '../clear/clearable'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { provideNativeTextMessages, textElementIn, useFieldText } from './text-field.composition'
 import type { TextFieldExpose } from './text-input.contracts'
 import UITextFieldFrame from './UITextFieldFrame.vue'
 
 defineOptions({ inheritAttrs: false })
-defineSlots<{
-  leading?(): unknown
-  trailing?(): unknown
-}>()
+defineSlots<ControlEdgeSlots>()
 
-const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, maxRows, ...fieldProps } = defineProps<
-  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder' | 'type'> & FormControlProps & ClearableProps & {
+const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, trailingIcon, rows, maxRows, ...fieldProps } = defineProps<
+  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder' | 'type'> & FormControlProps & ClearableProps & ControlEdgeProps & {
     id?: string
     placeholder?: string | undefined
     label?: string
-    icon?: Component
     modelValue?: Value
     size?: ControlSize
     variant?: 'outline' | 'soft'
@@ -66,10 +63,11 @@ function inputBindings(attrs: Record<string, unknown>) {
 
 <template>
   <UITextFieldFrame
-    v-if="icon || $slots['leading'] || $slots['trailing'] || clearable"
+    v-if="icon || trailingIcon || $slots['leading'] || $slots['trailing'] || clearable"
     :size="size"
     :variant="variant"
     :icon="icon"
+    :trailing-icon="trailingIcon"
     :disabled="state.disabled.value"
     :readonly="state.readonly.value"
     :clearable="clearable"
@@ -112,7 +110,9 @@ function inputBindings(attrs: Record<string, unknown>) {
     resize: none;
   }
 
-  /* Inside a frame the frame carries the padding and the line. */
-  .opus-input__control[data-opus-text-grows] { --opus-text-frame: 0px; }
+  /* The frame around it carries the line and its own inset. */
+  .opus-input__control[data-opus-text-grows] {
+    --opus-text-frame: max(0px, calc(2 * (var(--opus-control-size-padding-block) - var(--opus-control-size-inset))));
+  }
 }
 </style>

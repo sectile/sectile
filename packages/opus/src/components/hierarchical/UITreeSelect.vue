@@ -19,6 +19,7 @@ import {
 import { computed, getCurrentInstance, h, useSlots, useTemplateRef } from 'vue'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, splitSpokenAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
@@ -35,7 +36,7 @@ const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent)
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID, Mode>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'
-  | 'position' | 'avoidCollisions' | 'flip' | 'shift' | 'closeOnEscape' | 'closeOnInteractOutside' | 'closeOnFocusLeave'> & ClearableProps & {
+  | 'position' | 'avoidCollisions' | 'flip' | 'shift' | 'closeOnEscape' | 'closeOnInteractOutside' | 'closeOnFocusLeave'> & ClearableProps & ControlEdgeProps & {
   open?: boolean | undefined
   position?: boolean | undefined
   avoidCollisions?: boolean | undefined
@@ -72,7 +73,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID, Mode>, 'node
   closeOnSelect: undefined,
 })
 const emit = defineEmits<TreeSelectEmits<ID, Mode>>()
-defineSlots<TreeSelectSlots<ID, Mode> & {
+defineSlots<TreeSelectSlots<ID, Mode> & ControlEdgeSlots & {
   item?(state: TreeItemSlotProps<Item> & { readonly selected: boolean }): unknown
   empty?(state: { inputValue: string }): unknown
 }>()
@@ -113,7 +114,7 @@ const matches = computed(() => {
 
 const rootProps = computed(() => {
   const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size, variant: _variant,
-    portal: _portal, eligible, selectable, closeOnSelect, ...nativeProps } = props
+    portal: _portal, icon: _icon, trailingIcon: _trailingIcon, eligible, selectable, closeOnSelect, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
     matches: matches.value,
@@ -240,7 +241,12 @@ defineExpose({
         :placeholder="props.placeholder ?? messages.searchOrSelect"
         :selection="labelOf(state.value)"
         :open="state.open"
-      />
+        :icon="props.icon"
+        :trailing-icon="props.trailingIcon"
+      >
+        <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
+        <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
+      </UITreeSelectField>
       <HostPortal :disabled="!props.portal">
         <TreeSelectPopup v-bind="controlRecipe({ size: props.size }).root">
           <Rows v-if="state.getChildren(null).length" :state="state" />

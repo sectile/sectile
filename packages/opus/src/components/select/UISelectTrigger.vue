@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { SelectTrigger } from '@sectile/vue/select'
 import { mergeProps } from 'vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { fieldRecipe } from '../shared/control.style'
-import UIControlClearFrame from '../clear/UIControlClearFrame.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 import { definedProps } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
+import UIControlEdges from '../clear/UIControlEdges.vue'
 import UISelectValue from './UISelectValue.vue'
 import { useSelectContext, type SelectOption } from './select.context'
 import { selectMessages } from './select.messages'
 
 defineOptions({ inheritAttrs: false })
-defineProps<{ variant?: 'outline' | 'soft' | undefined }>()
-defineSlots<{
+defineProps<ControlEdgeProps & { variant?: 'outline' | 'soft' | undefined }>()
+defineSlots<ControlEdgeSlots & {
   value?(scope: { value: string | null; option: SelectOption | undefined }): unknown
 }>()
 
@@ -40,7 +41,8 @@ function triggerBindings(attrs: Record<string, unknown>) {
 </script>
 
 <template>
-  <UIControlClearFrame indicator :size="size">
+  <UIControlEdges own-opener :size="size" :icon="icon" :trailing-icon="trailingIcon">
+    <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
     <SelectTrigger
       v-bind="mergeProps(triggerBindings($attrs), fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
       class="opus-select-trigger"
@@ -55,5 +57,6 @@ function triggerBindings(attrs: Record<string, unknown>) {
         </UISelectValue>
       </UIPopupTriggerContent>
     </SelectTrigger>
-  </UIControlClearFrame>
+    <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
+  </UIControlEdges>
 </template>

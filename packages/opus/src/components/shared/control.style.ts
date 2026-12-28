@@ -46,6 +46,8 @@ export const buttonRecipe = defineRecipe({
     shape: attributeVariants('root', ['data-opus-control-shape'], ['square']),
     layout: attributeVariants('root', ['data-opus-button-layout'], ['navigation', 'inline', 'neutral-icon', 'field-action', 'sidebar-toggle', 'status-bar', 'surface', 'spread']),
     width: { block: { root: { 'data-block': 'true' } } },
+    /** The ends that an icon stands at. */
+    edges: attributeVariants('root', ['data-opus-edges'], ['start', 'end', 'both']),
     activity: { loading: { root: { 'data-loading': 'true' } } },
     interaction: { disabled: { root: { 'data-disabled': 'true' } } },
   },

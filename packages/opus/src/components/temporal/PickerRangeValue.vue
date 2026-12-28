@@ -45,8 +45,13 @@ defineProps<{
   text-align: center;
 }
 
+/* Both ends are in the middle of their half, and beside a part in front of the field the text starts there. */
 .opus-picker-range-value > :not(.opus-picker-range-value__separator) {
-  justify-content: center;
+  justify-content: var(--opus-temporal-text-align, center);
+}
+
+.opus-picker-range-value:not([data-layout="stacked"]) > .opus-picker-range-value__separator ~ * {
+  --opus-temporal-text-align: center;
 }
 
 .opus-picker-range-value__separator {

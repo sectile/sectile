@@ -56,7 +56,7 @@
   padding-inline: var(--opus-temporal-text-padding);
   overflow: hidden;
   pointer-events: none;
-  text-align: center;
+  text-align: var(--opus-temporal-text-align, center);
   text-overflow: ellipsis;
   white-space: nowrap;
 
@@ -71,10 +71,12 @@
   --opus-temporal-text-padding: var(--opus-space-xs);
   --opus-temporal-icon-size: var(--opus-control-size-icon);
   --opus-temporal-action-extent: calc(var(--opus-inset-size) + var(--opus-temporal-gap));
-  --opus-temporal-frame-width: calc(var(--opus-temporal-width) + var(--opus-temporal-clear-width, 0px));
+  --opus-temporal-frame-width: calc(var(--opus-temporal-width) + var(--opus-temporal-clear-width, 0px)
+    + var(--opus-temporal-start-width, 0px) + var(--opus-temporal-end-width, 0px));
 
   display: grid;
-  grid-template-columns: var(--opus-temporal-editors) var(--opus-temporal-picker-track,) var(--opus-temporal-clear-track,);
+  grid-template-columns: var(--opus-temporal-start-track,) var(--opus-temporal-editors) var(--opus-temporal-clear-track,)
+    var(--opus-temporal-end-track,) var(--opus-temporal-picker-track,);
   align-items: center;
   gap: var(--opus-temporal-gap);
   /* Like a native field: the frame width when sized by content, and whatever narrower width its container offers. */
@@ -90,6 +92,31 @@
   &:has(> .opus-clear-button) { --opus-temporal-clear-width: var(--opus-temporal-action-extent); }
   &:has(> .opus-clear-button:not(.opus-clear-button--hidden)) { --opus-temporal-clear-track: var(--opus-inset-size); }
   > .opus-clear-button.opus-clear-button--hidden { display: none; }
+
+  /* The frame grows by the square of a part at an end, so the text keeps its room. */
+  &:has(> .opus-control-edge--start) {
+    --opus-temporal-start-width: var(--opus-temporal-action-extent);
+    --opus-temporal-start-track: minmax(0, max-content);
+    --opus-temporal-dash-column: 3;
+  }
+
+  &:has(> .opus-control-edge--end) {
+    --opus-temporal-end-width: var(--opus-temporal-action-extent);
+    --opus-temporal-end-track: minmax(0, max-content);
+  }
+
+  /* The frame keeps its inset on every side, and an editor has a space of its own, which the part before it takes in. */
+  > .opus-control-edge { --opus-control-edge-frame: var(--opus-control-size-inset); }
+  > .opus-control-edge--start { margin-inline-end: calc(-1 * (var(--opus-temporal-gap) + var(--opus-temporal-text-padding))); }
+  > .opus-control-edge--end { --opus-control-edge-beside: var(--opus-control-size-inset); }
+
+  /* An editor is a little wider than its text, which starts beside a part in front of it. */
+  > .opus-control-edge--start + *,
+  > .opus-control-edge--start ~ .opus-picker-range-value { --opus-temporal-text-align: start; }
+  > .opus-control-edge--start + * > input ~ input { --opus-temporal-text-align: center; }
+
+  /* The button that opens the picker stays at the end, also where an application writes the parts itself. */
+  > .opus-temporal-trigger { order: 1; }
 
   &:has(> .opus-temporal-input--fit, > :is(label, [role="group"]) > .opus-temporal-input--fit) {
     --opus-temporal-track: minmax(0, max-content);
@@ -132,7 +159,7 @@
     --opus-temporal-editor-count: 2;
 
     &::after {
-      grid-area: 1 / 2;
+      grid-area: 1 / var(--opus-temporal-dash-column, 2);
       inline-size: var(--opus-space-xs);
       block-size: 1px;
       background: var(--opus-color-text-muted);

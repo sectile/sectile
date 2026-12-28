@@ -9,11 +9,13 @@ import {
   DateRangePickerPreviousMonth, DateRangePickerNextMonth, DateRangePickerPreviousYear,
   DateRangePickerNextYear,
 } from '@sectile/vue/temporal/date-range-picker'
-import { defineComponent, h, mergeProps, type Component } from 'vue'
-import { hasCustomControlContent } from '../shared/control.attributes'
+import { defineComponent, h, mergeProps, type Component, type VNodeChild } from 'vue'
+import UIFieldClear from '../clear/UIFieldClear.vue'
+import { controlEdgeIconProp, type ControlEdgeProps, type ControlEdgeSlots } from '../shared/control-edge'
+import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
 import { controlSizeProp, fieldVariantProp } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
-import { withClearableControl } from '../clear/clearable.composition'
+import UIControlEdge from '../shared/UIControlEdge.vue'
 import { temporalFrameStyle, temporalTriggerIconStyle, temporalTriggerStyle } from './temporal-field.style'
 import { temporalMessages, type TemporalMessages } from './temporal.messages'
 
@@ -72,13 +74,23 @@ export function withTimePickerTrigger<Part extends Component>(part: Part, range 
   return temporalButton(part, TimeIcon, range ? 'openTimeRangePicker' : 'openTimePicker', true)
 }
 
+/** What stands in the frame of a temporal field: its inputs, what an application puts at the ends, and `action` as the last. */
+export function temporalFrameParts(
+  { icon, trailingIcon }: ControlEdgeProps,
+  { leading, trailing, default: inputs, action }: ControlEdgeSlots & { default?(): VNodeChild; action?(): VNodeChild },
+): VNodeChild[] {
+  const edge = (side: 'start' | 'end', mark: Component | undefined, content: (() => unknown) | undefined) =>
+    mark || content ? h(UIControlEdge, { side, icon: mark }, content && { default: content }) : null
+  return [edge('start', icon, leading), inputs?.(), h(UIFieldClear), edge('end', trailingIcon, trailing), action?.()]
+}
+
 export function withTemporalPickerAnchor<Part extends Component>(part: Part): Part {
-  const anchor = withClearableControl(part, 'anchor')
   return defineComponent({
     inheritAttrs: false,
-    props: { size: controlSizeProp, variant: fieldVariantProp },
+    props: { size: controlSizeProp, variant: fieldVariantProp, icon: controlEdgeIconProp, trailingIcon: controlEdgeIconProp },
     setup(props, { attrs, slots }) {
-      return () => h(anchor, mergeProps(temporalFrameStyle(props), attrs), slots)
+      return () => h(part, mergeProps(temporalFrameStyle(props), attrs),
+        controlFlag(attrs['asChild'] ?? attrs['as-child']) ? slots : () => temporalFrameParts(props, slots))
     },
   }) as unknown as Part
 }

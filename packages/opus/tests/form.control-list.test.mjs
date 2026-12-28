@@ -6,7 +6,7 @@ import { componentExports } from './published.types.mjs'
 
 globalThis.__VUE_DEVTOOLS_GLOBAL_HOOK__ ??= { emit() {} }
 const { controls, fields, filled } = await import('./browser/form-controls.mjs')
-const { sized } = await import('./browser/sized-controls.mjs')
+const { edged, sized } = await import('./browser/sized-controls.mjs')
 const library = await import('@sectile/opus')
 
 /** Components with `required` that are no control of a form of their own. */
@@ -23,7 +23,7 @@ const noFields = [
   'RangeCalendar', 'Rating', 'Slider', 'Switch', 'Transfer',
 ]
 
-test('every exported field has the two looks of a field', () => {
+test('every exported field has the two looks of a field and takes an icon or a part of the application at each end', () => {
   const names = new Map(Object.entries(library).map(([name, component]) => [component, name]))
   const looks = new Set(componentExports('variant', values => values.toSorted().join() === 'outline,soft'))
   const all = { ...controls, ...filled }
@@ -31,6 +31,8 @@ test('every exported field has the two looks of a field', () => {
   assert.deepEqual([...drawn].filter(name => !looks.has(name)), [])
   const named = new Set(Object.values(all).map(([component]) => names.get(component)))
   assert.deepEqual([...named].filter(name => !drawn.has(name)).toSorted(), noFields)
+  // The boxes of a PIN hold one character each, and a SpinButton has a button of its own at each end.
+  assert.deepEqual([...drawn].filter(name => !edged.includes(name)).toSorted(), ['PinInput', 'SpinButton'])
 })
 
 test('the scoped styles of an application reach the element that takes its class', async () => {

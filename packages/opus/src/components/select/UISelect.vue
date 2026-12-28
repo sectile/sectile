@@ -6,6 +6,7 @@ import { computed, mergeProps, provide, ref, shallowRef, useId, watch, type Aria
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, innerAttrs, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
@@ -26,7 +27,7 @@ type SelectPosition = Pick<SelectRootProps,
 const props = withDefaults(defineProps<Pick<SelectRootProps,
   'modelValue' | 'defaultValue' | 'highlightedValue' | 'defaultHighlightedValue' | 'defaultOpen' |
   'formOptions' | 'renderedItems' | 'textValue' | 'typeahead' | 'unmountOnExit' | 'name' | 'form'
-> & SelectPosition & ClearableProps & {
+> & SelectPosition & ClearableProps & ControlEdgeProps & {
   open?: boolean | undefined
   disabled?: boolean | undefined
   readonly?: boolean | undefined
@@ -71,7 +72,7 @@ const emit = defineEmits<{
   'afterClose': []
   'update:highlightedValue': [value: string | null]
 }>()
-defineSlots<{
+defineSlots<ControlEdgeSlots & {
   value?(state: { value: string | null; option: Option | undefined }): unknown
   'option-leading'?(state: { option: Option; selected: boolean; disabled: boolean }): unknown
 }>()
@@ -185,10 +186,12 @@ provide(selectKey, {
       @update:model-value="selection.set"
       @update:highlighted-value="emit('update:highlightedValue', $event)"
     >
-      <UISelectTrigger v-bind="innerAttrs($attrs)" :variant="variant">
+      <UISelectTrigger v-bind="innerAttrs($attrs)" :variant="variant" :icon="icon" :trailing-icon="trailingIcon">
+        <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
         <template v-if="$slots['value']" #value="state">
           <slot name="value" :value="state.value" :option="(state.option as Option | undefined)" />
         </template>
+        <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
       </UISelectTrigger>
       <HostPortal :disabled="!portal">
         <UISelectContent :width="contentWidth" :sheet="state.sheet">

@@ -297,6 +297,13 @@ function retrySearch(retry?: () => unknown) {
   outline: none;
 }
 
+/* The icon and the text of the search stand above those of the rows. */
+.opus-command-palette__input :deep(.opus-control-edge--start) {
+  --opus-control-edge-track: max-content;
+  --opus-control-edge-outside: var(--opus-control-size-padding-inline);
+  --opus-control-edge-inside: var(--opus-space-sm);
+}
+
 .opus-command-palette__viewport {
   box-sizing: border-box;
   min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));

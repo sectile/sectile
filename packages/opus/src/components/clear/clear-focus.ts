@@ -6,12 +6,16 @@ const targets = [
 ].join(', ')
 
 export function resolveClearFocus(event: MouseEvent) {
-  const parent = event.currentTarget instanceof HTMLElement ? event.currentTarget.parentElement : null
+  const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  const end = button?.closest('.opus-control-edges__side') ?? button?.closest('.opus-control-edge') ?? button
+  const parent = end?.parentElement
   const root = parent?.closest<HTMLElement>('[data-part="root"]')
   return () => {
     for (const scope of [parent, root]) {
-      const candidates = scope?.querySelectorAll<HTMLElement>(targets) ?? []
-      const target = Array.from(candidates).find(element => element.getClientRects().length && !element.closest('[inert]'))
+      if (!scope) continue
+      // What an application puts at an end of the control is no part of it.
+      const target = Array.from(scope.querySelectorAll<HTMLElement>(targets)).find(element =>
+        element.getClientRects().length && !element.closest('[inert]') && !scope.contains(element.closest('.opus-control-edge')))
       if (target) {
         target.focus({ preventScroll: true })
         return

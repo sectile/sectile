@@ -63,6 +63,28 @@
   axes and `--opus-inset-radius` for its corners, which is the frame radius minus
   `--opus-inset-distance`. Nested frames and selection lists follow the same
   relation.
+- The two ends of a control have one rule, which `control-edge.css` states. An
+  end is a square as high as the control. An icon or a button stands in the
+  middle of it and the text starts where it ends, so an icon is as far from the
+  end as from the top, and a button in its place does not move it. A text at an
+  end, such as a unit, keeps the space of a text.
+- Every field with a frame takes `icon` and `trailingIcon`, which are only
+  drawn, and `#leading` and `#trailing` for a button or anything else, which
+  replace the icon of their end. A PinInput, which has a box for each character,
+  and a SpinButton, which has a button of its own at each end, do not. A
+  `UIIconButton` in a slot takes the size and
+  the corners of its place. From the text outward, the end holds the clear
+  button, what the application gives, and the button of the control itself, such
+  as the one that opens its list. The clear button stands closest to the text
+  because it keeps its place while it is hidden. A control with its input in a
+  frame puts `UIControlEdge` in that frame. A control that is its own frame, such
+  as the button of a Select, lies under `UIControlEdges`, which leaves the parts
+  their room. A button with an icon takes the same distance through
+  `--opus-control-edge-space`. `tests/control.size.test.mjs` and
+  `tests/form.control-list.test.mjs` report a control that takes one of these
+  names and is not measured, and the browser check compares the distances at
+  every size and density. A row of a menu or a list, a CommandPalette and the
+  header of a Disclosure have lines of their own and are not such a control.
 - `--opus-frame-padding` and `--opus-frame-border-width` are the theme's frame,
   and only a theme sets them; `check:styles` reports a component that does. They
   reach everything inside a panel, so a component whose frame differs states
@@ -453,9 +475,10 @@ the button.
 | `[]` | TreeSelect with several choices, FileInput |
 | `""` | TextField, EmailField, URLField, SearchField (clearable by default) |
 
-The clear button uses the control's default border and background. In a picker,
-the clear button sits next to the open button. A custom trigger without a default
-layout can compose `UIFieldClear`.
+The clear button uses the control's default border and background. It is the
+first thing after the text, in front of what the application puts at that end
+and of the button that opens a picker. A custom trigger without a default layout
+can compose `UIFieldClear`.
 
 FileInput shows its clear button by default, which `:clearable="false"` hides.
 The button stands in the picker that holds the value: at the end of the field, in

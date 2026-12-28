@@ -22,9 +22,19 @@ const icon = () => h('svg', { viewBox: '0 0 24 24' })
 /** An open popup, which stands outside the drawn element. */
 const shown = { defaultOpen: true }
 
-const draw = (component, props, slots) => size => h(component, { ...props, ...size }, slots)
-const within = (parent, props, component, own = {}, slots = text) => size => h(parent, props, () => h(component, { ...own, ...size }, slots))
+/** The slots of a case with those that a measurement adds. */
+const joined = (slots, parts) => parts ? { ...typeof slots === 'function' ? { default: slots } : slots, ...parts } : slots
+const draw = (component, props, slots) => (size, parts) => h(component, { ...props, ...size }, joined(slots, parts))
+const within = (parent, props, component, own = {}, slots = text) => (size, parts) => h(parent, props, () => h(component, { ...own, ...size }, joined(slots, parts)))
 const field = '.opus-field-control'
+
+/** Fields with an icon at each end, or a part of the application there. */
+export const edged = [
+  'CascadeSelect', 'Combobox', 'DateField', 'DateRangeField', 'DateTimeField', 'DateTimeRangeField', 'EmailField', 'NumberField', 'PasswordField',
+  'QuantityField', 'SearchField', 'Select', 'TagsInput', 'TelField', 'TextField', 'TimeField', 'TimeRangeField', 'TreeSelect', 'URLField',
+]
+/** Buttons with an icon at each end. The one of a menu has the mark that opens the menu at its end. */
+export const edgedButtons = ['Button', 'FormReset', 'FormSubmit', 'IntervalActionButton', 'MenuButtonTrigger', 'ToggleButton']
 
 /** A name is that of the export, and what is measured of it where a control has a list of its own too. */
 export const sized = {

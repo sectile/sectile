@@ -1,9 +1,7 @@
 import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/vue/form-boundary'
-import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from 'vue'
-import UIFieldClear from './UIFieldClear.vue'
+import { defineComponent, h, mergeProps, shallowRef, type Component } from 'vue'
 import type { ClearMessages } from './clear.messages'
-import { clearRecipe } from './clear.style'
-import { hasClearableValue, provideClearable, useFieldClear, type ClearableProps } from './clearable'
+import { hasClearableValue, provideClearable, type ClearableProps } from './clearable'
 import { controlFlag } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 
@@ -26,8 +24,6 @@ type ControlModelOptions = { expose?: readonly string[] | undefined }
 type ClearOptions = {
   /** Built-in label of the clear control; `selection` by default. */
   message?: keyof ClearMessages
-  placement?: 'inset' | 'end'
-  defaultParts?: (attrs: Attrs) => VNode[]
 }
 
 export function withControlModel<Part extends Component>(
@@ -94,56 +90,11 @@ function wrapControlModel<Part extends Component>(
           'onUpdate:modelValue': model.set,
         })
       }
-      return () => {
-        const defaultParts = clearOptions?.defaultParts
-        const asChild = isAsChild(attrs)
-        const content = slots['default'] || asChild || !defaultParts ? slots : { ...slots, default: () => defaultParts(attrs) }
-        if (!clearOptions?.placement || !props.clearable || asChild) return h(part, bindings(), content)
-        if (clearOptions.placement === 'end') {
-          return h(part, bindings(), appendClear(content))
-        }
-        return h('span', clearRecipe({ placement: 'inset' }).frame, [
-          h(part, bindings(), content),
-          h(UIFieldClear),
-        ])
-      }
+      return () => h(part, bindings(), slots)
     },
   }) as unknown as Part
 }
 
 function readAttr<Value>(attrs: Attrs, camel: string, kebab: string): Value | undefined {
   return (attrs[camel] === undefined ? attrs[kebab] : attrs[camel]) as Value | undefined
-}
-
-function isAsChild(attrs: Attrs) {
-  return controlFlag(readAttr(attrs, 'asChild', 'as-child'))
-}
-
-function appendClear(slots: Slots) {
-  return {
-    ...slots,
-    default: (...args: unknown[]): VNodeChild => [
-      slots['default']?.(...args),
-      h(UIFieldClear),
-    ],
-  }
-}
-
-export function withClearableControl<Part extends Component>(part: Part, placement: 'anchor' | 'input'): Part {
-  return defineComponent({
-    inheritAttrs: false,
-    ...inheritFormComponentMetadata(part),
-    setup(_, { attrs, slots }) {
-      const clear = useFieldClear()
-      return () => {
-        if (!clear?.enabled.value || isAsChild(attrs)) return h(part, attrs, slots)
-        return placement === 'anchor'
-          ? h(part, attrs, appendClear(slots))
-          : h('span', {
-            ...clearRecipe({ placement: 'input' }).frame,
-            'data-opus-control-size': attrs['data-opus-control-size'],
-          }, [h(part, attrs, slots), h(UIFieldClear)])
-      }
-    },
-  }) as unknown as Part
 }

@@ -5,11 +5,13 @@ import {
   type TagsInputChange,
   type TagsInputRootProps,
 } from '@sectile/vue/tags-input'
-import { computed, mergeProps, nextTick, ref, watch, type SetupContext } from 'vue'
+import { computed, mergeProps, nextTick, ref, useTemplateRef, watch, type SetupContext } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { useControlValue } from '../shared/control-model'
 import { definedProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
+import UIControlEdge from '../shared/UIControlEdge.vue'
 import { useCompositeValueForm } from '../form/composite-value'
 import { useNudge } from '../shared/nudge'
 import { useMessages } from '../shared/opus.messages'
@@ -17,7 +19,7 @@ import { tagsInputMessages } from './tags-input.messages'
 import UITagChips from './UITagChips.vue'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
-const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'policies' | 'disabled' | 'readonly' | 'required'> & {
+const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'policies' | 'disabled' | 'readonly' | 'required'> & ControlEdgeProps & {
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   required?: boolean | undefined
@@ -36,14 +38,16 @@ const emit = defineEmits<{
   'update:inputValue': [value: string]
   announce: [change: TagsInputChange]
 }>()
-defineSlots<{
+defineSlots<ControlEdgeSlots & {
   'tag-icon'?(state: { tag: string }): unknown
 }>()
 
 const messages = useMessages('tagsInput', tagsInputMessages)
 const policies = computed(() => definedProps({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
-  const { size, variant, placeholder, reorderable, overflow, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
+  const {
+    size, variant, placeholder, reorderable, overflow, name, form, required, maxTags, normalize, allowDuplicate, icon, trailingIcon, ...nativeProps
+  } = props
   return definedProps({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? messages.value.remove,
@@ -53,7 +57,7 @@ const notice = ref('')
 const tags = useControlValue(() => props.modelValue, props.defaultValue ?? [], value => emit('update:modelValue', value))
 // The limit itself is the headless policy's; this only draws the input as closed once no tag fits.
 const full = computed(() => props.maxTags !== undefined && tags.value.value.length >= props.maxTags)
-const rootRef = ref<{ $el?: Element | null } | null>(null)
+const body = useTemplateRef<HTMLElement>('body')
 
 // Typing or pasting past the limit is refused with a short nudge of the field instead of any text. A text that is
 // already there can still be deleted, cut or undone.
@@ -68,8 +72,7 @@ function refuse(event: Event) {
 watch(() => tags.value.value.length, async (count, previous) => {
   if (props.overflow !== 'scroll' || count <= previous) return
   await nextTick()
-  const element = rootRef.value?.$el
-  if (element instanceof HTMLElement) element.scrollLeft = element.scrollWidth
+  if (body.value) body.value.scrollLeft = body.value.scrollWidth
 })
 const draft = useControlValue(() => props.inputValue, props.defaultInputValue ?? '', value => emit('update:inputValue', value))
 const renderForm = useCompositeValueForm(props, {
@@ -119,7 +122,6 @@ async function announce(change: TagsInputChange) {
 <template>
   <FormValue v-slot="bindings">
     <TagsInputRoot
-      ref="rootRef"
       v-bind="mergeProps(rootProps, $attrs, bindings, { policies, label: label ?? $attrs['aria-label'] }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers, nudgeAttributes())"
       v-slot="state"
       :data-overflow="overflow"
@@ -131,26 +133,30 @@ async function announce(change: TagsInputChange) {
       @update:input-value="draft.set"
       @announce="announce"
     >
-      <UITagChips
-        :value="state.value"
-        :readonly="state.readonly"
-        :reorderable="!!reorderable && !state.readonly && !state.disabled && state.value.length > 1"
-        :overflow="overflow"
-        v-bind="chipHandlers"
-      >
-        <template v-if="$slots['tag-icon']" #icon="{ tag }">
-          <slot name="tag-icon" :tag="tag" />
-        </template>
-      </UITagChips>
-      <TagsInputInput
-        :placeholder="placeholder ?? messages.placeholder"
-        :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
-        :aria-describedby="bindings['aria-describedby'] ?? $attrs['aria-describedby']"
-        :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
-        :aria-disabled="(full && draft.value.value === '') || undefined"
-        @beforeinput="refuse"
-        @paste="refuse"
-      />
+      <UIControlEdge v-if="icon || $slots['leading']" side="start" :icon="icon"><slot name="leading" /></UIControlEdge>
+      <div ref="body" class="opus-tags-input__body">
+        <UITagChips
+          :value="state.value"
+          :readonly="state.readonly"
+          :reorderable="!!reorderable && !state.readonly && !state.disabled && state.value.length > 1"
+          :overflow="overflow"
+          v-bind="chipHandlers"
+        >
+          <template v-if="$slots['tag-icon']" #icon="{ tag }">
+            <slot name="tag-icon" :tag="tag" />
+          </template>
+        </UITagChips>
+        <TagsInputInput
+          :placeholder="placeholder ?? messages.placeholder"
+          :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
+          :aria-describedby="bindings['aria-describedby'] ?? $attrs['aria-describedby']"
+          :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
+          :aria-disabled="(full && draft.value.value === '') || undefined"
+          @beforeinput="refuse"
+          @paste="refuse"
+        />
+      </div>
+      <UIControlEdge v-if="trailingIcon || $slots['trailing']" side="end" :icon="trailingIcon"><slot name="trailing" /></UIControlEdge>
       <span class="opus-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>

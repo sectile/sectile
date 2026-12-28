@@ -236,6 +236,37 @@
   block-size: 100%;
 }
 
+/* An icon at an end of a button stands as far from the end as from the top, as one at an end of a field does; see
+   control-edge.css. A row of a list, a heading and a button in a text keep the space of a text. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-edges]:not(:where(
+  .opus-opening-trigger, [data-opus-button-layout]:not([data-opus-button-layout="surface"], [data-opus-button-layout="spread"])
+)) {
+  --opus-control-edge-space: calc((var(--opus-button-height, var(--opus-control-size-height)) - var(--opus-control-size-icon)) / 2 - var(--opus-frame-border-width));
+
+  &:is([data-opus-edges="start"], [data-opus-edges="both"]) {
+    > [data-opus-style-slot="content"] > [data-opus-style-slot="icon"]:first-child {
+      margin-inline-end: calc(var(--opus-control-edge-space) - var(--opus-space-sm));
+    }
+
+    /* The content of a wide button is in its middle, where the space at an end has no part. */
+    &:not([data-block="true"]) {
+      --opus-button-padding-start: var(--opus-control-edge-space);
+      padding-inline-start: var(--opus-button-padding-start);
+    }
+  }
+
+  &:is([data-opus-edges="end"], [data-opus-edges="both"]) {
+    > [data-opus-style-slot="content"] > [data-opus-style-slot="icon"]:last-child {
+      margin-inline-start: calc(var(--opus-control-edge-space) - var(--opus-space-sm));
+    }
+
+    &:not([data-block="true"]) {
+      --opus-button-padding-end: var(--opus-control-edge-space);
+      padding-inline-end: var(--opus-button-padding-end);
+    }
+  }
+}
+
 [data-opus-style-role="button"][data-opus-style-slot="spinner"] {
   position: absolute;
   inset: 0;
@@ -400,6 +431,8 @@
 }
 
 [data-opus-button-context="inset"] [data-opus-style-role="button"][data-opus-style-slot="root"]:not(.opus-clear-button) {
+  --opus-button-height: var(--opus-inset-size);
+
   min-block-size: 0;
   block-size: var(--opus-inset-size);
   border-radius: var(--opus-inset-radius);
@@ -411,10 +444,13 @@
   min-inline-size: 0;
 }
 
-.opus-input__slot > :is(button, [data-opus-style-role="button"][data-opus-style-slot="root"]) {
+/* A button at an end of a control fills the square of its frame, whatever size of its own it has. */
+:is(.opus-control-edge, .opus-control-edge > [data-scope][data-part="root"]) > :is(button, [data-opus-style-role="button"][data-opus-style-slot="root"]) {
   --opus-control-size-height: var(--opus-inset-size);
   --opus-control-size-padding-block: 0px;
   --opus-control-size-radius: var(--opus-inset-radius);
+  --opus-button-icon-radius: var(--opus-inset-radius);
+  --opus-field-action-icon-size: var(--opus-inset-icon-size);
 
   box-sizing: border-box;
   flex: none;

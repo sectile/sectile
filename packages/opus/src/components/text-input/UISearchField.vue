@@ -4,8 +4,10 @@ import { SearchField, type SearchFieldProps, type SearchFieldSearchDetails } fro
 import { useTemplateRef, type Component } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
 import UISpinner from '../progress/UISpinner.vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import UIItemIcon from '../shared/UIItemIcon.vue'
 import { useMessages } from '../shared/opus.messages'
 import { provideNativeTextMessages, textElementIn, useFieldText } from './text-field.composition'
 import type { ClearableInputFieldExpose } from './text-input.contracts'
@@ -13,19 +15,16 @@ import { textInputMessages } from './text-input.messages'
 import UITextFieldFrame from './UITextFieldFrame.vue'
 
 defineOptions({ inheritAttrs: false })
-defineSlots<{
-  leading?(): unknown
-  trailing?(): unknown
-}>()
+defineSlots<ControlEdgeSlots>()
 
-const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable = true, clearLabel, label, icon, loading, ...fieldProps } = defineProps<
-  Omit<SearchFieldProps, 'name' | 'form' | 'disabled' | 'readonly'> & FormControlProps & ClearableProps & {
+const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable = true, clearLabel, label, icon, trailingIcon, loading, ...fieldProps } = defineProps<
+  Omit<SearchFieldProps, 'name' | 'form' | 'disabled' | 'readonly'> & FormControlProps & ClearableProps & Omit<ControlEdgeProps, 'icon'> & {
     id?: string
     disabled?: boolean | undefined
     readonly?: boolean | undefined
     label?: string
     /** Replaces the search icon in front of the text. */
-    icon?: Component
+    icon?: Component | undefined
     /** Shows that a request is running. The field sets no busy state: the results region the application owns does. */
     loading?: boolean
     size?: ControlSize
@@ -84,9 +83,9 @@ function fieldBindings(attrs: Record<string, unknown>) {
   >
     <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
     <SearchField ref="control" v-bind="fieldBindings($attrs)" class="opus-input__control" @snapshot-change="sync" />
-    <template v-if="loading || $slots['trailing']" #trailing>
+    <template v-if="loading || trailingIcon || $slots['trailing']" #trailing>
       <UISpinner v-if="loading" :label="messages.searching" />
-      <slot name="trailing" />
+      <slot name="trailing"><UIItemIcon :icon="trailingIcon" /></slot>
     </template>
   </UITextFieldFrame>
 </template>

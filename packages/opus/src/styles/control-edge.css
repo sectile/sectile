@@ -1,0 +1,140 @@
+/*
+ * The two ends of a control. An icon or a button at an end is in the middle of a square as high as the control, and the
+ * text starts where that square ends, so an icon and a button in its place stand at one point and are as far from the end
+ * as from the top. A text at an end, such as a unit, keeps the space of a text. Every control with a part at an end takes
+ * this rule, a button through `--opus-control-edge-space` in roles.css.
+ */
+.opus-control-edge {
+  --opus-icon-size: var(--opus-control-size-icon);
+  --opus-control-edge-track: minmax(0, max-content);
+  --opus-control-edge-outside: var(--opus-control-size-padding-inline);
+  --opus-control-edge-inside: var(--opus-space-sm);
+
+  box-sizing: border-box;
+  display: grid;
+  flex: 0 1 auto;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--opus-control-edge-track);
+  align-items: center;
+  justify-items: center;
+  gap: var(--opus-control-size-inset);
+  min-inline-size: 0;
+  padding-inline: calc(var(--opus-control-edge-outside) - var(--opus-control-edge-frame, 0px)) var(--opus-control-edge-inside);
+  color: var(--opus-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.opus-control-edge--end {
+  padding-inline: var(--opus-control-edge-inside) calc(var(--opus-control-edge-outside) - var(--opus-control-edge-frame, 0px));
+}
+
+.opus-control-edge:has(svg, img, button, .opus-button, .opus-avatar, .opus-spinner) {
+  --opus-control-edge-track: minmax(var(--opus-icon-frame-size, var(--opus-inset-size)), max-content);
+  --opus-control-edge-outside: var(--opus-control-size-inset);
+  --opus-control-edge-inside: calc(var(--opus-control-size-inset) - var(--opus-control-edge-beside, 0px));
+
+  flex: none;
+}
+
+/* Two parts at one end are as far apart as a part is from the frame. */
+.opus-control-edge--end:has(+ .opus-control-edge--end) {
+  padding-inline-end: 0;
+}
+
+:is(.opus-input--with-slots, .opus-popup-trigger):has(> .opus-control-edge--start) {
+  padding-inline-start: 0;
+}
+
+:is(.opus-input--with-slots, .opus-popup-trigger):has(> .opus-control-edge--end) {
+  padding-inline-end: 0;
+}
+
+/* The icon of the chosen option stands where an icon of the control would, or after it. */
+.opus-popup-trigger:has(:where(.opus-select-value) > .opus-control-edge--start) {
+  padding-inline-start: 0;
+}
+
+.opus-select-value > .opus-control-edge--start {
+  color: inherit;
+}
+
+/* How wide the content of an application at an end is. It belongs to one control and to none in that content. */
+@property --opus-control-edges-start-size { syntax: "*"; inherits: false; }
+@property --opus-control-edges-end-size { syntax: "*"; inherits: false; }
+
+/* A control that is its own frame leaves room for the parts that lie over its ends. */
+.opus-control-edges {
+  --opus-control-edges-square: calc(var(--opus-inset-size) + var(--opus-control-size-inset));
+  --opus-control-edges-start: var(--opus-control-size-padding-inline);
+  --opus-control-edges-end: var(--opus-control-size-padding-inline);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0;
+
+  &:has(> .opus-control-edges__side--start) {
+    --opus-control-edges-start: var(--opus-control-edges-start-size, calc(var(--opus-control-edges-square) + var(--opus-control-size-inset)));
+  }
+
+  &:has(> .opus-control-edges__side--end) {
+    --opus-control-edges-end: var(--opus-control-edges-end-size, calc(var(--opus-control-edges-square) + var(--opus-control-size-inset)));
+  }
+
+  &:has(> .opus-control-edges__side--end > :nth-child(2)) {
+    --opus-control-edges-end: var(--opus-control-edges-end-size, calc(2 * var(--opus-control-edges-square) + var(--opus-control-size-inset)));
+  }
+
+  &:has(> .opus-control-edges__side--end > :nth-child(3)) {
+    --opus-control-edges-end: var(--opus-control-edges-end-size, calc(3 * var(--opus-control-edges-square) + var(--opus-control-size-inset)));
+  }
+
+  &:has(> .opus-control-edges__side--start) > :not(.opus-control-edges__side) {
+    padding-inline-start: var(--opus-control-edges-start);
+
+    .opus-select-value > .opus-control-edge--start { padding-inline-start: 0; }
+  }
+
+  &:has(> .opus-control-edges__side--end) > :not(.opus-control-edges__side) {
+    padding-inline-end: var(--opus-control-edges-end);
+
+    /* The mark that opens the popup stays the last, so the room is in front of it. */
+    &:has(> .opus-popup-trigger__indicator) { padding-inline-end: 0; }
+    > .opus-popup-trigger__indicator { padding-inline-start: var(--opus-control-edges-end); }
+  }
+
+  /* What stands over a control fades with it, unless what holds both is disabled and fades as a whole. */
+  &:has(> :is(:disabled, [aria-disabled="true"], [data-disabled])):where(:not(:--opus-disabled-control *)) > .opus-control-edges__side {
+    opacity: 0.5;
+  }
+}
+
+/* A disabled control is a layer of its own, which would cover what stands in front of it. */
+.opus-control-edges__side {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  font: var(--opus-font-weight-medium) var(--opus-control-size-font)/1.35 var(--opus-font-sans);
+  pointer-events: none;
+
+  :is(a, button, input, label, select, [tabindex], [role="button"]) {
+    pointer-events: auto;
+  }
+}
+
+.opus-control-edges__side--start {
+  inset-inline-start: var(--opus-frame-border-width);
+}
+
+.opus-control-edges__side--end {
+  inset-inline-end: var(--opus-frame-border-width);
+}
+
+.opus-control-edges--own-opener:has(> .opus-popup-trigger > .opus-popup-trigger__indicator) > .opus-control-edges__side--end {
+  inset-inline-end: calc(var(--opus-frame-border-width) + var(--opus-control-edges-square));
+}

@@ -169,6 +169,7 @@ export default defineComponent({
         size: props.size,
         layout: props.layout,
         shape: iconOnly ? 'square' : undefined,
+        edges: iconOnly ? undefined : hasLeading ? hasTrailing ? 'both' : 'start' : hasTrailing ? 'end' : undefined,
       }).root, routerLink.value ? { onClickCapture: onClick } : { onClick })
 
       const children = [content, spinner]

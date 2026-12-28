@@ -64,28 +64,28 @@
     cursor: not-allowed;
   }
 
-  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)),
+  &:is(:focus-visible, :has(> :focus-visible, > :--opus-grouped-input:focus-visible)),
   &:is([data-opus-open="true"], [data-state="open"], [aria-expanded="true"], :has(> [data-part="trigger"][aria-expanded="true"])):where(:not(.opus-select-trigger, :disabled, [data-disabled], [aria-disabled="true"])) {
     --opus-field-border: var(--opus-color-focus);
   }
 
-  &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)) {
+  &:is(:focus-visible, :has(> :focus-visible, > :--opus-grouped-input:focus-visible)) {
     --opus-field-outline: var(--opus-focus-ring-width) solid transparent;
     --opus-field-shadow: var(--opus-focus-ring);
   }
 
-  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input[aria-invalid="true"]),
+  &:is([data-invalid="true"], [aria-invalid="true"], :has(> [aria-invalid="true"], > :--opus-grouped-input[aria-invalid="true"]),
     :has([data-scope="file-input"][data-part="trigger"][aria-invalid="true"])
   ) {
     --opus-field-border: var(--opus-color-danger-line);
 
-    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)) {
+    &:is(:focus-visible, :has(> :focus-visible, > :--opus-grouped-input:focus-visible)) {
       --opus-field-shadow: var(--opus-focus-ring-danger);
     }
   }
 
   @media (forced-colors: active) {
-    &:is(:focus-visible, :has(> :focus-visible, > :is(label, [role="group"], .opus-temporal-period-input) > .opus-temporal-input:focus-visible)) {
+    &:is(:focus-visible, :has(> :focus-visible, > :--opus-grouped-input:focus-visible)) {
       --opus-field-outline: var(--opus-focus-ring-width) solid Highlight;
     }
   }
@@ -153,16 +153,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   text-align: center;
 }
 
-.opus-clearable-control--temporal {
-  inline-size: min(100%, var(--opus-temporal-input-width, 16rem));
-
-  > input.opus-temporal-input { inline-size: 100%; }
-
-  &:has(> .opus-clear-button--hidden) > input.opus-temporal-input {
-    padding-inline-end: var(--opus-control-size-padding-inline);
-  }
-}
-
 .opus-field-control.opus-temporal-field {
   padding: var(--opus-control-size-inset);
 
@@ -172,7 +162,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
     --opus-field-inner-padding: 0 var(--opus-temporal-text-padding);
     --opus-field-inner-height: var(--opus-inset-size);
     --opus-field-inner-radius: var(--opus-inset-radius);
-    text-align: center;
+    text-align: var(--opus-temporal-text-align, center);
 
     &:focus-visible {
       --opus-field-segment-shadow: var(--opus-focus-ring);
@@ -281,15 +271,9 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 }
 
 :where(.opus-number-control) {
-  --opus-number-frame: calc(2 * var(--opus-frame-border-width));
-
   inline-size: min(var(--opus-available-inline-size), 14rem);
   contain: inline-size;
-  contain-intrinsic-inline-size: calc(min(14rem, 100cqi) - var(--opus-number-frame));
-
-  &:has(> .opus-clear-button) {
-    --opus-number-frame: calc(2 * var(--opus-frame-border-width) + var(--opus-control-size-inset));
-  }
+  contain-intrinsic-inline-size: calc(min(14rem, 100cqi) - 2 * var(--opus-frame-border-width));
 
   > .opus-numeric-unit {
     box-sizing: border-box;
@@ -404,6 +388,12 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   white-space: nowrap;
 }
 
+/* A part at an end brings the space beside it. */
+:is(.opus-number-control, .opus-quantity-control) {
+  > .opus-control-edge--start + input { padding-inline-start: 0; }
+  > :is(input, .opus-numeric-unit):has(+ .opus-control-edge--end) { padding-inline-end: 0; }
+}
+
 .opus-quantity-control {
   inline-size: 100%;
 }
@@ -411,7 +401,8 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 .opus-quantity-control > :where(.opus-select) {
   flex: none;
   align-self: center;
-  margin-inline-end: var(--opus-control-size-inset);
+
+  &:not(:has(+ .opus-control-edge--end)) { margin-inline-end: var(--opus-control-size-inset); }
 }
 
 .opus-quantity-control .opus-select-trigger {
@@ -427,7 +418,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 
 .opus-quantity-control .opus-select-trigger:has(> .opus-popup-trigger__indicator) {
   --opus-icon-frame-size: calc(var(--opus-inset-size) - 2 * var(--opus-control-size-inset));
-  padding-inline-end: var(--opus-control-size-inset);
+  padding-inline-end: 0;
 }
 
 @media (hover: hover) {

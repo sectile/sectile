@@ -5,19 +5,24 @@ import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { clearMessages } from '../clear/clear.messages'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { definedProps, innerAttrs, useInputState } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import { fieldFrameRecipe, type ControlSize, type FieldVariant } from '../shared/control.style'
+import UIControlEdge from '../shared/UIControlEdge.vue'
 import { useNumberFormat, type NumberFormat } from './number-format'
 import { provideNumberIssues } from './text-field.composition'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
 
 type Evaluate = NonNullable<NonNullable<NumberFieldProps['policies']>['evaluator']>['evaluate']
-const { unit, size, variant, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined, min, max, evaluate, format, ...fieldProps } =
-  defineProps<Omit<NumberFieldProps, 'policies'> & ClearableProps & {
-    unit?: string; size?: ControlSize; variant?: FieldVariant; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate; format?: NumberFormat
-  }>()
+const {
+  unit, icon, trailingIcon, size, variant, clearable, clearLabel, disabled = undefined, readonly = undefined, required = undefined,
+  min, max, evaluate, format, ...fieldProps
+} = defineProps<Omit<NumberFieldProps, 'policies'> & ClearableProps & ControlEdgeProps & {
+  unit?: string; size?: ControlSize; variant?: FieldVariant; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate; format?: NumberFormat
+}>()
+defineSlots<ControlEdgeSlots>()
 const numberFormat = useNumberFormat(() => format)
 const policies = computed(() => definedProps({ min, max, evaluator: evaluate ? { evaluate } : undefined, format: numberFormat.value }))
 const clearText = useMessages('clear', clearMessages)
@@ -83,12 +88,16 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
     @focusout="pointerFocus = false"
     @click.self="focusInput"
   >
+    <UIControlEdge v-if="icon || $slots['leading']" side="start" :icon="icon"><slot name="leading" /></UIControlEdge>
     <NumberField
       ref="control"
       v-bind="inputBindings($attrs)"
       @update:model-value="emit('update:modelValue', $event)"
     />
+    <UIControlEdge v-if="clearable" side="end">
+      <UIClearButton :visible="canClear" :label="clearLabel ?? clearText.quantity" v-bind="clearHandlers" />
+    </UIControlEdge>
     <span v-if="unit" :id="unitId" class="opus-numeric-unit">{{ unit }}</span>
-    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? clearText.quantity" v-bind="clearHandlers" />
+    <UIControlEdge v-if="trailingIcon || $slots['trailing']" side="end" :icon="trailingIcon"><slot name="trailing" /></UIControlEdge>
   </span>
 </template>

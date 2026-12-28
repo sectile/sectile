@@ -8,26 +8,25 @@ import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, shallowRef, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { createSearchMatch } from '../../utils/search-text'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
-import { withClearableControl } from '../clear/clearable.composition'
 import { provideRequiredMessage } from '../form/required-message'
+import { controlEdgeIconProp, controlEdgeSlots, type ControlEdgeProps, type ControlEdgeSlots } from '../shared/control-edge'
 import { controlFlag, definedProps, splitSpokenAttrs } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, fieldFrameRecipe, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
+import UIControlEdges from '../clear/UIControlEdges.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { useSelectionOptions, type SelectionOption } from '../selection/selection-options'
 import { selectMessages } from './select.messages'
 
-const SearchInput = withClearableControl(ComboboxInput, 'input')
-const CustomEditor = withClearableControl(ComboboxEditor, 'input')
 const Suggestions = withAnimatedOverlayPart(ComboboxContent)
 
 type Instance = InstanceType<typeof ComboboxRoot>
 type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
-type DefaultProps = ClearableProps & { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; variant?: FieldVariant; matches?: ComboboxMatches; portal?: boolean }
-type ComboboxSlots = { editor?(state: { size: ControlSize; variant: FieldVariant }): VNodeChild }
+type DefaultProps = ClearableProps & ControlEdgeProps & { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; variant?: FieldVariant; matches?: ComboboxMatches; portal?: boolean }
+type ComboboxSlots = ControlEdgeSlots & { editor?(state: { size: ControlSize; variant: FieldVariant }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
   $props: Omit<Instance['$props'], 'items' | 'disabledItems' | 'asChild'>
     & DefaultProps & { options: readonly ComboboxOption[] }
@@ -54,6 +53,8 @@ export const ComboboxComposition = defineComponent({
     defaultOpen: Boolean,
     inline: Boolean,
     portal: { type: Boolean, default: true },
+    icon: controlEdgeIconProp,
+    trailingIcon: controlEdgeIconProp,
   },
   emits: {
     'update:modelValue': (_value: string | null) => true, 'update:inputValue': (_value: string) => true,
@@ -140,8 +141,11 @@ export const ComboboxComposition = defineComponent({
             },
           }
           return [
-            slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md', variant: props.variant ?? 'outline' }))
-              : h(SearchInput, { ...input, ...editorAttrs, ...fieldFrameRecipe({ size: props.size, appearance: props.variant }).root, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
+            h(UIControlEdges, { size: props.size, icon: props.icon, trailingIcon: props.trailingIcon }, {
+              ...controlEdgeSlots(slots),
+              default: () => slots.editor ? h(ComboboxEditor, editorAttrs, () => slots.editor?.({ size: props.size ?? 'md', variant: props.variant ?? 'outline' }))
+                : h(ComboboxInput, { ...input, ...editorAttrs, ...fieldFrameRecipe({ size: props.size, appearance: props.variant }).root, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
+            }),
             // An inline list is part of the content around it.
             h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, sizeAttrs, () => [
               h(ComboboxResults, null, {

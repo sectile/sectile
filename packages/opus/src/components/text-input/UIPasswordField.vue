@@ -4,8 +4,9 @@ import {
   PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle,
   type PasswordFieldAutocomplete, type PasswordFieldRevealChange, type PasswordFieldRootProps,
 } from '@sectile/vue/password-field'
-import { useTemplateRef, type Component } from 'vue'
+import { useTemplateRef } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useFormFieldLabel } from '../shared/field-label'
@@ -16,12 +17,12 @@ import { textInputMessages } from './text-input.messages'
 import UITextFieldFrame from './UITextFieldFrame.vue'
 
 defineOptions({ inheritAttrs: false })
-defineSlots<{ leading?(): unknown }>()
+defineSlots<ControlEdgeSlots>()
 
 const {
-  size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, label, icon,
+  size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, label, icon, trailingIcon,
   revealable = true, revealed = undefined, defaultRevealed = undefined, concealOn, ...fieldProps
-} = defineProps<FormControlProps & Pick<PasswordFieldRootProps, 'concealOn'> & {
+} = defineProps<FormControlProps & Pick<PasswordFieldRootProps, 'concealOn'> & ControlEdgeProps & {
   id?: string
   modelValue?: string
   defaultValue?: string
@@ -31,7 +32,6 @@ const {
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   label?: string
-  icon?: Component
   size?: ControlSize
   variant?: 'outline' | 'soft'
   /** Offers the button that shows the password. Without it the browser's own control, if any, stays. */
@@ -79,6 +79,7 @@ function inputBindings(attrs: Record<string, unknown>) {
       :size="size"
       :variant="variant"
       :icon="icon"
+      :trailing-icon="trailingIcon"
       :disabled="state.disabled.value"
       :readonly="state.readonly.value"
       :class="$attrs.class"
@@ -86,7 +87,8 @@ function inputBindings(attrs: Record<string, unknown>) {
     >
       <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
       <PasswordFieldInput v-bind="inputBindings($attrs)" class="opus-input__control" />
-      <template v-if="revealable" #trailing>
+      <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
+      <template v-if="revealable" #action>
         <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label ?? fieldLabel())">
           <UIIconButton layout="field-action" variant="ghost" :size="size" :icon="shown ? ShowIcon : HideIcon"
             :label="messages.showPassword(label ?? fieldLabel())" />

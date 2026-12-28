@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { SelectValue } from '@sectile/vue/select'
 import { computed } from 'vue'
-import UIItemIcon from '../shared/UIItemIcon.vue'
 import { defineRecipe } from '../shared/recipe-variants'
+import UIControlEdge from '../shared/UIControlEdge.vue'
 import { useSelectContext, type SelectOption } from './select.context'
 
 defineSlots<{ default?(state: { value: string | null; option: SelectOption | undefined }): unknown }>()
@@ -25,7 +25,7 @@ const optionFor = (value: string | null) => options.value.find(option => option.
   >
     <template v-if="$slots['default'] || hasIcons" #default="{ value }">
       <slot :value="value" :option="optionFor(value)">
-        <UIItemIcon :icon="optionFor(value)?.icon" />
+        <UIControlEdge v-if="optionFor(value)?.icon" side="start" :icon="optionFor(value)?.icon" />
         <span>{{ value === null ? placeholder : textValue(value) }}</span>
       </slot>
     </template>
@@ -41,6 +41,5 @@ const optionFor = (value: string | null) => options.value.find(option => option.
 .opus-select-value[data-option-icons] {
   display: inline-flex;
   align-items: center;
-  gap: var(--opus-space-xs);
 }
 </style>

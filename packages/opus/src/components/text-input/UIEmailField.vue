@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { EmailField, type EmailFieldIssue, type EmailFieldProps } from '@sectile/vue/email-field'
-import { useTemplateRef, type Component } from 'vue'
+import { useTemplateRef } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { definedProps, innerAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { textElementIn, useFieldText, useIssueMessages } from './text-field.composition'
@@ -9,18 +10,14 @@ import type { ClearableInputFieldExpose } from './text-input.contracts'
 import UITextFieldFrame from './UITextFieldFrame.vue'
 
 defineOptions({ inheritAttrs: false })
-defineSlots<{
-  leading?(): unknown
-  trailing?(): unknown
-}>()
+defineSlots<ControlEdgeSlots>()
 
-const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, ...fieldProps } = defineProps<
-  Omit<EmailFieldProps, 'name' | 'form' | 'required' | 'disabled' | 'readonly' | 'messages'> & FormControlProps & ClearableProps & {
+const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, trailingIcon, ...fieldProps } = defineProps<
+  Omit<EmailFieldProps, 'name' | 'form' | 'required' | 'disabled' | 'readonly' | 'messages'> & FormControlProps & ClearableProps & ControlEdgeProps & {
     id?: string
     disabled?: boolean | undefined
     readonly?: boolean | undefined
     label?: string
-    icon?: Component
     size?: ControlSize
     variant?: 'outline' | 'soft'
   }
@@ -67,6 +64,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     :size="size"
     :variant="variant"
     :icon="icon"
+    :trailing-icon="trailingIcon"
     :disabled="state.disabled.value"
     :readonly="state.readonly.value"
     :clearable="clearable"

@@ -1009,13 +1009,21 @@
 .opus-popup-trigger {
   display: flex;
   align-items: center;
-  gap: var(--opus-space-md);
+  /* A part at an end brings the space beside it. */
+  gap: 0;
   text-align: start;
 }
 
-.opus-popup-trigger:has(> .opus-popup-trigger__indicator) {
+.opus-popup-trigger__content {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--opus-space-md);
+  min-inline-size: 0;
+}
+
+.opus-popup-trigger:has(> .opus-control-edge) {
   padding-block: var(--opus-control-size-inset);
-  padding-inline-end: var(--opus-control-size-inset);
 }
 
 :where([data-scope="context-menu"][data-part="trigger"]:not(button, a)) {
@@ -1040,27 +1048,10 @@
   background: var(--opus-color-surface-active);
 }
 
-.opus-popup-trigger__leading {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: var(--opus-control-size-icon);
-  color: var(--opus-color-text-muted);
-}
-
 .opus-popup-trigger__indicator {
-  display: flex;
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--opus-color-text-muted);
   pointer-events: none;
 }
 
-.opus-popup-trigger__leading > svg {
-  inline-size: 100%;
-  block-size: auto;
-}
-
-.opus-popup-trigger:is(:disabled, [aria-disabled="true"]) :is(.opus-popup-trigger__leading, .opus-popup-trigger__indicator) {
+.opus-popup-trigger:is(:disabled, [aria-disabled="true"]) > .opus-control-edge {
   color: inherit;
 }

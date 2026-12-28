@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "9452229ff518b1ac5f3d64843f8afcce518c07a2954047d01683dc9cdf966265",
+  "fingerprint": "8736fbf3521dd749bf880e8625616b99d01c825f07828a5b4a2f38223a0bd99a",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -435,7 +435,7 @@
     },
     {
       "path": "dist/components/clear/clearable.composition.d.ts",
-      "sha256": "b666bb16713909b899eaf08717e94d9e2f2f108f1643e5ba9d8ad4a5d74d483e"
+      "sha256": "109914436ac85163862b697abed15cedee953c3d9e8a00b12d4c659edefcc060"
     },
     {
       "path": "dist/components/clear/clearable.d.ts",
@@ -659,11 +659,11 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "4ec5a9afba8115b0cdcdda90cecfd38d28162ee466d1eb7070d40c2a5cf0e222"
+      "sha256": "c9cf5a8da18e18e1070183fb7e163e6d4ba778abadfbeb844f3b74bc345dde45"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
-      "sha256": "e0e9571fc347f60e45375ccf0146b26dcac255be3937265d8b5d50a536349ff1"
+      "sha256": "785701b5073b23ad6d8263474d8be6858aaf703423d36637eebc3d371a58782b"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.d.ts",
@@ -935,7 +935,7 @@
     },
     {
       "path": "dist/components/scroll/UIScrollArea.vue.d.ts",
-      "sha256": "ab3c960b0f37e6dbfdfb240be4d05c9094593ee6a26672d8c87c4e2359a6e6a2"
+      "sha256": "d272e928664ff776f41a6b400bf53c5457d29e83e2a5b2c91d0496461c34221c"
     },
     {
       "path": "dist/components/scroll/UIScrollFade.vue.d.ts",
@@ -959,11 +959,11 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "3c53f424e563859061e4c13919d51729d17675915152a2634dbbc5cd70aa2df1"
+      "sha256": "adcd48499f53aea7cecb0f6a3341663bbe1d03633607aef118a47588e92db434"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
-      "sha256": "4c3de4706497925d9d09e21f75ba7c5027db679e72db85da6af12ff6bfcdaf10"
+      "sha256": "488e5f608de7886a226cf27034e02cad63b9f05439b6444cd525922a9bdd4a38"
     },
     {
       "path": "dist/components/select/combobox.d.ts",
@@ -1014,12 +1014,16 @@
       "sha256": "df9e2e1458789856b252b01bbc9a5a82bb303deb3139006f7eb2489beb0a6d63"
     },
     {
+      "path": "dist/components/shared/control-edge.d.ts",
+      "sha256": "a951d50a5a2b96c658b7445e2059372ad14c2be8613151c8a30d25b48c23fc3b"
+    },
+    {
       "path": "dist/components/shared/control.attributes.d.ts",
       "sha256": "97860d05a5e5c5cd507ff1842bdba8d11dfdd538226e9c109d5c41d8dd5f7e12"
     },
     {
       "path": "dist/components/shared/control.style.d.ts",
-      "sha256": "181ba12e26a80a0d013eb1cd551c202caab163daad641f796dd40967f20f17c3"
+      "sha256": "3916f4e40a810eaf39b4a62d1eec8a9d239aa588eea694e5c313a62c0e13e29a"
     },
     {
       "path": "dist/components/shared/icons.d.ts",
@@ -1211,7 +1215,7 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "7d4385d88f28922cfd975814ede80346d6e16179cebb43e74d54444accafb7ef"
+      "sha256": "3d87a9e0bef0e9fdf656e3f82dd88b711f78ee757249e6e01aa3aebb7896e8ce"
     },
     {
       "path": "dist/components/tags-input/tags-input.messages.d.ts",
@@ -1251,7 +1255,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "6b0a69a0774dbb98931db5f1429c4579d58fedb3d974e29a36befafb3c27b644"
+      "sha256": "92d968f1c7ec649b80c4556e1d66eba609e5282814bec51c50ca22350143d260"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
@@ -1259,43 +1263,43 @@
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
-      "sha256": "c40208727767ba12bb65ff84233cda1cca15cb20c12760fab4ee036735ab7b37"
+      "sha256": "f50f19bf1c833ab18bd81f580764e518a05eaeda1f47b036a2c9b4f4d07180b9"
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "d1556a2bd74d8f02259e993280e852a38704a634dfb5745d9b44f425b9cfbbad"
+      "sha256": "f3a2f53e76e64b5deb60629b5ba4d4578d04f4cb9de539d4f7a9bc5d92925e94"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
-      "sha256": "234ffe5ad1a985f5d425aa9cb53eb1dc116d66524aa53666811e03b223b607fc"
+      "sha256": "9fd0c095cf26c996d6e63db1d5d055a92653585c1c25cc54fbcc39eb8fd75e15"
     },
     {
       "path": "dist/components/text-input/UIEmailField.vue.d.ts",
-      "sha256": "fc47b636e9edf60c9b193af5e2bd364930fdc4b51780917713e344c691d5e3cc"
+      "sha256": "bc26cb7178db9facbcd6a1253a13649bd7c8584cef3aae68ad10dc0f4bda9f70"
     },
     {
       "path": "dist/components/text-input/UINumberField.vue.d.ts",
-      "sha256": "36d029b42340f148497ba81b22074b9d32902af5efdd2b140611256e5437254d"
+      "sha256": "cfed8d2bc9493abd1e0aafa7e51f0b381b4338dba4d7d63561a71b2ec2576f08"
     },
     {
       "path": "dist/components/text-input/UIPasswordField.vue.d.ts",
-      "sha256": "e108a1ac3d7f1cb9a0a8dcfe2c3940b41b4aa57b5659d7848369bdbeb9e8c5d3"
+      "sha256": "86d1151be9b939d67f42cc099e3d0a81604fc908f615a7356276bc5adb1377e1"
     },
     {
       "path": "dist/components/text-input/UISearchField.vue.d.ts",
-      "sha256": "4b80f692cab38fc417ac660fe57e6239c98cda8e43ba07a741dff588453a7b48"
+      "sha256": "55ae440ae3398bde71c5ffc97231b956f94fa3fd0ebb8ea98c949af16b19e3d7"
     },
     {
       "path": "dist/components/text-input/UITelField.vue.d.ts",
-      "sha256": "d722857a5df260bcb1690fee0c5943e43964a4f6fffddb8aaceed82c0618768c"
+      "sha256": "fe19f91e483de74a0d1fa4d246e8ffb401b3bc744cd1d92d366834ff8fdb297a"
     },
     {
       "path": "dist/components/text-input/UITextField.vue.d.ts",
-      "sha256": "33cb56ac31705609e75eec11d444fc6de4ddbb47223c12eb2a0927f5949df499"
+      "sha256": "b95fda4ed89731655d3714145f84337edb00621e694c66dcfdc4bde14c0579aa"
     },
     {
       "path": "dist/components/text-input/UIURLField.vue.d.ts",
-      "sha256": "3addaf9c9c497f07fece8f68eb73be1e72b90145f775fae2c6303756a24f4200"
+      "sha256": "c64091598c8a7a18e40fff90ceaffea4723a47cf74d7dc58de7a1ad8c8095b13"
     },
     {
       "path": "dist/components/text-input/editable.d.ts",

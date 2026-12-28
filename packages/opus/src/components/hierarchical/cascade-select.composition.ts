@@ -13,6 +13,7 @@ import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { provideRequiredMessage } from '../form/required-message'
+import { controlEdgeIconProp, controlEdgeSlots, type ControlEdgeProps, type ControlEdgeSlots } from '../shared/control-edge'
 import { controlFlag, definedProps, inputStateAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, fieldVariantProp, type ControlSize, type FieldVariant } from '../shared/control.style'
 import { BranchIcon, SelectedIcon } from '../shared/icons'
@@ -34,6 +35,7 @@ type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, '$props' | '$slots' | '$emit'> & {
       $props: Omit<Props, 'asChild'> & Options
+      $slots: ControlEdgeSlots
     }
     : Root
   : Root
@@ -84,9 +86,9 @@ export const CascadeSelectComposition = defineComponent({
   __sectileFormLabelMode: (props: Readonly<Record<string, unknown>>) => controlFlag(props['inline']) === true ? 'labelledby' : 'for',
   props: {
     inline: Boolean, size: controlSizeProp, variant: fieldVariantProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true },
-    sheet: { type: Boolean, default: undefined },
+    sheet: { type: Boolean, default: undefined }, icon: controlEdgeIconProp, trailingIcon: controlEdgeIconProp,
   },
-  setup(props, { attrs, expose }) {
+  setup(props, { attrs, expose, slots }) {
     const root = shallowRef<CascadeSelectRootExpose | null>(null)
     expose({ requestClose: (reason) => { root.value?.requestClose(reason) } } satisfies CascadeSelectRootExpose)
     const sheet = provideOverlaySheet({
@@ -136,6 +138,8 @@ export const CascadeSelectComposition = defineComponent({
         default: sheet.slot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
+            icon: props.icon,
+            trailingIcon: props.trailingIcon,
             ...definedProps({
               variant: props.variant,
               ...buttonAttrs,
@@ -144,18 +148,20 @@ export const CascadeSelectComposition = defineComponent({
               'aria-description': buttonAttrs['aria-description'] ?? (state.readonly && !state.disabled ? messages.value.readOnly : undefined),
             }),
             ...inputStateAttrs(state.disabled, state.readonly),
-          },
-            () => [
+          }, {
+            ...controlEdgeSlots(slots),
+            default: () => [
               label && h('span', { id: labelID, hidden: true }, String(label)),
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
-            ]),
+            ],
+          }),
           h(HostPortal, props.portal ? null : { disabled: true },
             () => h(CascadePopup, { ...sizeAttrs }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts))),
         ]),
       })
     }
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & {
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & ControlEdgeProps & {
   inline?: boolean; placeholder?: string; portal?: boolean
   /** The look of the field, which a list in place does not have. */
   variant?: FieldVariant

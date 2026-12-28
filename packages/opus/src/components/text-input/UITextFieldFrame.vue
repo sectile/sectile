@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
 import UIClearButton from '../clear/UIClearButton.vue'
+import type { ControlEdgeProps, ControlEdgeSlots } from '../shared/control-edge'
 import { inputStateAttrs } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
-import UIItemIcon from '../shared/UIItemIcon.vue'
+import UIControlEdge from '../shared/UIControlEdge.vue'
+import { textElementIn } from './text-field.composition'
 
-// The frame of every text field that carries a leading icon, a clear button or a trailing control.
+// The frame of every text field that has a part at an end.
 // It holds presentation only: the field inside decides the value, and the owner reacts to `clear`.
-const { size, variant, icon, prefix, disabled, readonly, clearable, canClear, clearLabel } = defineProps<{
+const { size, variant, icon, trailingIcon, prefix, disabled, readonly, clearable, canClear, clearLabel } = defineProps<ControlEdgeProps & {
   /** Fixed left-to-right text drawn before the value, such as the scheme of a URL field. */
   prefix?: string | undefined
   size: ControlSize
   variant: 'outline' | 'soft'
-  icon?: Component | undefined
   disabled: boolean
   readonly: boolean
   clearable?: boolean | undefined
@@ -20,10 +20,10 @@ const { size, variant, icon, prefix, disabled, readonly, clearable, canClear, cl
   clearLabel?: string | undefined
 }>()
 const emit = defineEmits<{ clear: [] }>()
-defineSlots<{
-  leading?(): unknown
+defineSlots<ControlEdgeSlots & {
   default(): unknown
-  trailing?(): unknown
+  /** A button of the field itself, after everything else. */
+  action?(): unknown
 }>()
 
 function focusFromFrame(event: MouseEvent) {
@@ -36,7 +36,7 @@ function focusFromFrame(event: MouseEvent) {
     )) return
   }
 
-  if (event.currentTarget instanceof Element) event.currentTarget.querySelector<HTMLElement>('input:not([type="hidden"]), textarea')?.focus()
+  textElementIn(event.currentTarget)?.focus()
 }
 </script>
 
@@ -48,13 +48,12 @@ function focusFromFrame(event: MouseEvent) {
     :dir="prefix === undefined ? undefined : 'ltr'"
     @click="focusFromFrame"
   >
-    <div v-if="icon || $slots['leading']" class="opus-input__slot opus-input__slot--leading">
-      <slot name="leading"><UIItemIcon :icon="icon" /></slot>
-    </div>
+    <UIControlEdge v-if="icon || $slots['leading']" side="start" :icon="icon"><slot name="leading" /></UIControlEdge>
     <span v-if="prefix !== undefined" class="opus-input__prefix" aria-hidden="true">{{ prefix }}</span>
     <slot />
-    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" @click="emit('clear')" />
-    <div v-if="$slots['trailing']" class="opus-input__slot opus-input__slot--trailing"><slot name="trailing" /></div>
+    <UIControlEdge v-if="clearable" side="end"><UIClearButton :visible="canClear" :label="clearLabel" @click="emit('clear')" /></UIControlEdge>
+    <UIControlEdge v-if="trailingIcon || $slots['trailing']" side="end" :icon="trailingIcon"><slot name="trailing" /></UIControlEdge>
+    <UIControlEdge v-if="$slots['action']" side="end"><slot name="action" /></UIControlEdge>
   </div>
 </template>
 
@@ -66,36 +65,21 @@ function focusFromFrame(event: MouseEvent) {
 .opus-input--with-slots {
   display: flex;
   align-items: center;
-  gap: var(--opus-space-sm);
   padding-block: var(--opus-control-size-inset);
 }
 
+/* The first line of a longer text stands beside the parts at the ends, which stay at the top. */
 .opus-input--with-slots:has(> textarea) {
+  --opus-field-inner-padding: max(0px, calc(var(--opus-control-size-padding-block) - var(--opus-control-size-inset))) 0;
+
   align-items: flex-start;
-}
 
-.opus-input--with-slots:has(> .opus-input__slot--leading > :is(button, .opus-button)) {
-  padding-inline-start: var(--opus-control-size-inset);
-}
-
-.opus-input--with-slots:has(> .opus-input__slot--trailing > :is(button, .opus-button)) {
-  padding-inline-end: var(--opus-control-size-inset);
-}
-
-.opus-input--with-slots:has(> .opus-clear-button):not(:has(> .opus-input__slot--trailing)) {
-  padding-inline-end: var(--opus-control-size-inset);
-}
-
-.opus-input__slot {
-  display: inline-flex;
-  align-items: center;
-  min-inline-size: 0;
-  color: var(--opus-color-text-muted);
-  overflow-wrap: anywhere;
+  > .opus-control-edge { min-block-size: var(--opus-inset-size); }
 }
 
 .opus-input__prefix {
   flex: none;
+  margin-inline-end: var(--opus-space-sm);
   padding-inline-end: var(--opus-space-sm);
   border-inline-end: 1px solid var(--opus-color-border);
   color: var(--opus-color-text-muted);

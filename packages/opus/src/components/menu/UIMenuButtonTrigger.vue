@@ -2,7 +2,6 @@
 import { MenuButtonTrigger, type MenuPartProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import { mergeProps, type Component } from 'vue'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
-import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 import UISpinner from '../progress/UISpinner.vue'
 import { useMenuSize } from './menu.context'
@@ -30,10 +29,8 @@ const menuSize = useMenuSize()
     :as-child="asChild"
   >
     <slot v-if="asChild" v-bind="state" />
-    <UIPopupTriggerContent v-else>
-      <template v-if="icon || $slots['leading']" #leading>
-        <slot name="leading"><UIItemIcon :icon="icon!" /></slot>
-      </template>
+    <UIPopupTriggerContent v-else :icon="icon">
+      <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
       <slot v-bind="state" />
       <template v-if="$slots['trailing'] || loading" #trailing>
         <UISpinner v-if="loading" aria-hidden="true" />
