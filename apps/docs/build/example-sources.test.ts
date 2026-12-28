@@ -511,7 +511,7 @@ test('a catalog preview with a separate source never copies the preview', async 
   const context = { addWatchFile() {} }
   const load = (path: string) => loader.call(context, fileURLToPath(new URL(path + '.vue', root)) + '?example-code&raw')
   for (const preview of [
-    'media-gesture', 'virtual-list', 'examples/chart-canvas', 'examples/chart-density', 'examples/data-table-retry',
+    'media-gesture', 'virtual-list', 'examples/chart-canvas', 'examples/chart-density', 'examples/data-table-states',
     'examples/file-input-events', 'examples/file-input-submit', 'examples/scroll-area-infinite',
   ]) {
     assert.equal(await load(preview), 'export default undefined;')

@@ -18,7 +18,7 @@ interface ChartCatalogEntry {
 export const chartCatalog: readonly ChartCatalogEntry[] = [
   {
     slug: 'heatmap-chart', title: 'HeatmapChart', description: '행과 열의 값을 색상으로 비교합니다.', primary: 'chart-heatmap',
-    examples: ['chart-aggregate-heatmap', 'chart-live-heatmap'],
+    examples: ['chart-aggregate-heatmap'],
     api: { data: '열, 행과 수치를 담은 관측값 배열입니다. 기본 필드는 x, y, value입니다.', x: axis, y: axis, value: '셀의 색을 정할 수치 필드입니다.',
       styles: { description: '`scale.low`, `scale.mid`, `scale.high`는 값의 색상 척도를 정합니다. `cell`로 셀의 여백과 모서리를 바꿀 수 있습니다.', example: 'basic-example' },
       'value-label': '색 범례와 툴팁에 사용할 값의 이름입니다.', reduction: '같은 셀에 있는 관측값을 합계, 평균, 최솟값 또는 최댓값으로 집계합니다.',
@@ -33,7 +33,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
   },
   {
     slug: 'pie-chart', title: 'PieChart', description: '전체에서 차지하는 비중을 원형이나 도넛으로 표시합니다.', primary: 'chart-pie',
-    examples: ['chart-pie-distribution', 'chart-donut', 'chart-donut-top-share', 'chart-live-donut', 'chart-provider'],
+    examples: ['chart-donut', 'chart-donut-top-share', 'chart-provider'],
     api: { data: '범주와 수치를 담은 배열입니다. 기본 필드는 label과 value입니다. 양수 값이 원의 각도를 결정합니다.', category, value: '조각의 크기를 정할 수치 필드입니다.',
       styles: { description: '`palette`로 조각의 순서별 색을 지정합니다. `slice`로 조각의 색, 투명도, 테두리를 설정하고 `byID`로 개별 조각을 강조할 수 있습니다.', example: 'chart#chart-colors' },
       'inner-radius': { description: '0부터 1 미만의 비율입니다. 0보다 큰 값을 지정하면 가운데가 빈 도넛을 그립니다.', example: 'chart-donut' },
@@ -42,7 +42,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
   },
   {
     slug: 'scatter-chart', title: 'ScatterChart', description: '두 값의 관계를 점으로 표시하고 점 크기로 세 번째 값을 비교합니다.', primary: 'chart-scatter',
-    examples: ['chart-bubble', 'chart-log-scatter', 'chart-density', 'chart-scatter-selection', 'chart-live-scatter'],
+    examples: ['chart-bubble', 'chart-log-scatter', 'chart-density', 'chart-scatter-selection'],
     api: { data: '각 점의 X축과 Y축 값을 담은 관측값 배열입니다. 기본 필드는 x와 y입니다.', x: axis, y: axis,
       styles: { description: '`point`에 점의 모양, 색, 반경을 지정합니다. `size`로 값의 크기를 연결하면 데이터가 반경을 정하고, 밀도 보기에서는 `cell`로 집계 표시의 외형을 바꿉니다.', example: 'chart#chart-mark-styles' },
       size: { description: '점의 넓이를 정할 필드와 최대 반지름을 지정합니다.', example: 'chart-bubble' },
@@ -107,7 +107,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
   },
   {
     slug: 'combo-chart', title: 'ComboChart', description: '한 플롯에서 막대, 선, 점을 조합하고 보조 Y축을 사용할 수 있습니다.', primary: 'chart-combination',
-    examples: ['chart-pareto', 'chart-combination-update'],
+    examples: ['chart-pareto'],
     api: { data: '공통 X값과 각 계열의 값을 하나의 행에 담은 배열입니다. 공통 X값의 기본 필드는 x입니다.',
       series: '필드와 계열 이름, 막대(bar), 선(line), 점(scatter) 중 그릴 형태와 값을 표시할 Y축을 지정합니다.',
       x: axis, y: axisDisplay, 'secondary-y': { description: 'axis를 secondary로 지정한 계열의 오른쪽 Y축입니다.', example: 'chart-pareto' },
@@ -119,7 +119,6 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
 export const chartGuideSlugs = ['line-chart', 'bar-chart', ...chartCatalog.map(({ slug }) => slug)]
 
 export const chartTimeSection = { section: 'over-time', heading: { title: '데이터 갱신' } } as const
-export const chartMembershipSection = { section: 'data-membership', heading: { title: '항목 추가와 제거' } } as const
 
 type ChartUpdateExample = readonly [title: string, description: string]
 

@@ -6,7 +6,6 @@ import TextFieldLongValueExampleSource from '~/components/examples/TextFieldLong
 import TextFieldExample from '~/components/examples/TextFieldExample.vue'
 import TextFieldGrowingExample from '~/components/examples/TextFieldGrowingExample.vue'
 import textFieldGrowingSource from '~/components/examples/TextFieldGrowingExample.vue?example-code&raw'
-import TextFieldLateAnswerExample from '~/components/examples/TextFieldLateAnswerExample.vue'
 import TextFieldLeadingExample from '~/components/examples/TextFieldLeadingExample.vue'
 import textFieldLeadingSource from '~/components/examples/TextFieldLeadingExample.vue?example-code&raw'
 import TextFieldStatesExample from '~/components/examples/TextFieldStatesExample.vue'
@@ -61,7 +60,6 @@ definePageMeta({
       >
         <TextFieldStatesExample />
       </InternalExample>
-      <TextFieldLateAnswerExample />
       <InternalExample id="text-field-long" title="긴 입력에서 아이콘과 지우기 버튼 배치"
         description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="TextFieldLongValueExampleSource"
         preview-inline-size="15rem">

@@ -5,8 +5,6 @@ import SwitchIconExample from '~/components/examples/SwitchIconExample.vue'
 import iconSource from '~/components/examples/SwitchIconExample.vue?example-code&raw'
 import SwitchThumbExample from '~/components/examples/SwitchThumbExample.vue'
 import thumbSource from '~/components/examples/SwitchThumbExample.vue?example-code&raw'
-import SwitchDefaultExample from '~/components/examples/SwitchDefaultExample.vue'
-import SwitchDefaultExampleSource from '~/components/examples/SwitchDefaultExample.vue?example-code&raw'
 import SwitchExample from '~/components/examples/SwitchExample.vue'
 import SwitchFormExample from '~/components/form/SwitchFormExample.vue'
 import formSource from '~/components/form/SwitchFormExampleDemo.vue?example-code&raw'
@@ -26,10 +24,6 @@ definePageMeta({
       <InternalExample id="switch-card" title="넓은 카드형 스위치"
         description="카드 전체를 눌러 설정을 켜고 끌 수 있습니다. 여러 설정을 배치하면 손잡이가 오른쪽에 나란히 정렬됩니다." :source="cardSource">
         <SwitchCardExample />
-      </InternalExample>
-      <InternalExample id="switch-default" title="초기값"
-        description="`default-value`를 지정하면 스위치 자체가 관리하는 상태를 켜진 채로 시작합니다." :source="SwitchDefaultExampleSource">
-        <SwitchDefaultExample />
       </InternalExample>
       <InternalExample
         id="switch-icon"

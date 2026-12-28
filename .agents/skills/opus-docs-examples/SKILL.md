@@ -33,6 +33,18 @@ examples across the whole documentation. Paths below are relative to
   configuration and behavior, practical examples, composition and extension, or
   the API links already cover the capability. Let a single example switch the
   settings a comparison needs.
+- A reader who only looks at the example and tries it must see what it is for.
+  Do not add an example of these kinds; put the fact in the place named beside
+  it.
+
+| Not an example | Where the fact belongs |
+| --- | --- |
+| A corrected defect or an internal guarantee, such as a slow answer that keeps newer text or a file that can be chosen again | A test of the package |
+| A technique of the application that needs no feature of the component, such as details beside a table | Nowhere, or a guide of its own |
+| A value that is refused or not complete yet, such as an invalid date or a range without its end | The description of the model prop |
+| The same prop on another component, such as `portal` on every field | One example, linked with `page#example` from the other references |
+| The basic example with other values, more rows, or keys that also work there | The description of the basic example |
+| Two features at once that do not change each other, such as sorting and filtering | The example of each feature |
 
 ## Choose the documentation phase
 
@@ -254,7 +266,8 @@ use only the body and the result footer.
 ## Register an example and its copyable source
 
 Catalog sources live under `app/components/catalog/`. The basic Combobox is
-`combobox.vue`, and the request retry example is `examples/data-table-retry.vue`.
+`combobox.vue`, and the example of the load states is
+`examples/data-table-states.vue`.
 
 Register the title, description, and example ID in `app/data/catalog-guides.ts`.
 To place an input state comparison under configuration, for example, add
@@ -269,12 +282,12 @@ example when merging duplicates. Register a new page's route in
 | --- | --- | --- |
 | Running and copying | The Vue file that runs is passed to the example formatter, and the code view and copy button use the same result. A framed catalog example names its runnable file in `catalog/sources/` with `sourceFile`. | FileList receives its list through the `items` prop. The formatter shows `:items="items"` as `:items`. |
 | Settings and results | Bind only the values the frame's `#header` and `#footer` need. Pass read-only settings as named props, and receive changing values through `v-model` or events. | A PIN input receives the `length` prop and returns its value through `v-model:code`; the footer shows the number of digits entered. |
-| Service calls | The example receives request functions or adapters as props, and the preview passes functions that reproduce the case. Loading, failure and empty cases come from the preview harness, never from a timer or a switch in the copyable file. | A form's `saveTitle` prop receives the save function; a table's `readStatuses` prop receives `harness.read`. |
+| Service calls | The example receives request functions or adapters as props, and the preview passes functions that reproduce the case. Loading, failure and empty cases come from the preview harness, never from a timer or a switch in the copyable file. | A form's `saveTitle` prop receives the save function; a table's `source` prop receives `harness.read`. |
 
-The request failure example uses `sourceFile: "data-table-retry"`, so its
-[preview](../../../apps/docs/app/components/catalog/examples/data-table-retry.vue)
+The example of the load states uses `sourceFile: "data-table-states"`, so its
+[preview](../../../apps/docs/app/components/catalog/examples/data-table-states.vue)
 renders the
-[Vue source](../../../apps/docs/app/components/catalog/sources/data-table-retry.vue).
+[Vue source](../../../apps/docs/app/components/catalog/sources/data-table-states.vue).
 State any error or mock request the preview reproduces in the example
 description.
 
