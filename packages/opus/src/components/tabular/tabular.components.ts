@@ -302,7 +302,7 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
             }
             element.setAttribute('aria-rowindex', String(headerRows + 1))
           } else {
-            // The element is reused between the kinds, and a notice above kept rows has no index of its own.
+            // A failure keeps its element when rows come to stand below it, and has no index of its own there.
             element.removeAttribute('aria-rowindex')
           }
           if (!table && cell !== null) {
@@ -312,9 +312,9 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
           }
         })
       }
-      // A body renders at most one status row, and the element is reused between its kinds, so one ref made once
-      // keeps one observer: a render that keeps the row and its header keeps the observer, and a row that goes, a
-      // header that is replaced or the body's unmount lets it go.
+      // A body renders at most one status row, so one ref made once keeps one observer: a render that keeps the row
+      // and its header keeps the observer, and a row that goes or gives way to the row of another kind, a header that
+      // is replaced or the body's unmount lets it go.
       let statusIndexed = true
       let unmounted = false
       let followed: { element: HTMLElement, header: Element, stop: () => void } | null = null

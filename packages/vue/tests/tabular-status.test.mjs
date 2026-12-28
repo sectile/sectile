@@ -51,13 +51,18 @@ test('Body renders loading, empty, error and retry in place of rows, and rows st
     assert.equal(root().getAttribute('data-state'), 'loading-initial')
     assert.equal(root().getAttribute('aria-busy'), 'true')
     assert.deepEqual(notices(), ['loading'])
-    assert.equal(body().querySelector('[data-notice]').getAttribute('data-notice-status'), 'loading-initial')
+    const loading = body().querySelector('[data-notice]')
+    assert.equal(loading.getAttribute('data-notice-status'), 'loading-initial')
 
     release()
     await waitFor(() => table().status.value, 'empty-no-data')
     await nextTick()
     assert.deepEqual(notices(), ['empty'])
-    assert.equal(body().querySelector('[data-notice]').getAttribute('data-notice-status'), 'empty-no-data')
+    const empty = body().querySelector('[data-notice]')
+    assert.equal(empty.getAttribute('data-notice-status'), 'empty-no-data')
+    // Vue leaves the children of static markup without elements while it hydrates, and fails when the content of
+    // another slot is patched into them, so the content of a slot is never updated into the content of another.
+    assert.notEqual(empty, loading, 'each notice stands in an element of its own')
     assert.equal(root().getAttribute('data-state'), 'empty-no-data')
     assert.equal(root().hasAttribute('aria-busy'), false)
 
@@ -66,6 +71,7 @@ test('Body renders loading, empty, error and retry in place of rows, and rows st
     await waitFor(() => table().status.value, 'error-refetch')
     await nextTick()
     assert.deepEqual(notices(), ['error'], 'no rows: the notice stands in for them')
+    assert.notEqual(body().querySelector('[data-notice]'), empty)
     assert.equal(body().querySelector('[data-retryable]').getAttribute('data-retryable'), 'true')
     assert.equal(root().getAttribute('data-state'), 'error-refetch')
 

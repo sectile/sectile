@@ -1,6 +1,7 @@
 import {
   computed,
   defineComponent,
+  Fragment,
   h,
   inject,
   mergeProps,
@@ -398,6 +399,18 @@ function followColumnLayout(style: Record<string, unknown>, owner: () => HTMLEle
     if (!name.startsWith(COLUMN_LAYOUT_PREFIX)) continue
     Object.defineProperty(style, name, { enumerable: true, get: () => owner()?.style.getPropertyValue(name) ?? stated })
   }
+}
+
+/** The keys of the notices of a body. The key of a row is a string, so no row has one of these. */
+const noticeKeys = { loading: Symbol('loading'), empty: Symbol('empty'), error: Symbol('error') } as const
+
+/**
+ * The content of a notice under a key of its kind. The slots of two kinds are two templates, and Vue takes one for
+ * the other where both start with the same element: it then updates the markup of the first with the plan of the
+ * second, and fails on the children that hydration left without an element.
+ */
+function noticeOf(kind: keyof typeof noticeKeys, content: VNodeChild): VNodeChild {
+  return content === undefined ? undefined : h(Fragment, { key: noticeKeys[kind] }, Array.isArray(content) ? content : [content])
 }
 
 const asProp = { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }
@@ -876,10 +889,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A failure shows its notice in place of the rows when nothing is loaded and above the kept rows
         // otherwise; Tabular keeps the last accepted view, so the rows stay operable.
         const failed = state.requestState.kind === 'failed' ? state.requestState : null
-        const notice = failed === null ? undefined : slots['error']?.({ ...scope, error: failed.error, retryable: failed.retryable, retry })
+        const notice = failed === null ? undefined : noticeOf('error', slots['error']?.({ ...scope, error: failed.error, retryable: failed.retryable, retry }))
         if (rows.length === 0) {
           if (failed !== null) return notice
-          return status === 'loading-initial' || status === 'refetching' ? slots['loading']?.(scope) : slots['empty']?.(scope)
+          return status === 'loading-initial' || status === 'refetching' ? noticeOf('loading', slots['loading']?.(scope)) : noticeOf('empty', slots['empty']?.(scope))
         }
         const renderRow = slots['default']
         const rowAttributes = props.rowAttributes

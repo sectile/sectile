@@ -103,10 +103,11 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
     const notice = container.querySelector('[data-opus-tabular-status="error"]')
     assert.ok(notice, 'the failed request shows its notice')
     const live = () => observers.filter(observer => observer.live).length
-    assert.equal(observers.length, 1)
+    assert.equal(live(), 1)
+    const { length: made } = observers
     for (let index = 0; index < 5; index += 1) { tick.value += 1; await settle() }
     assert.equal(container.querySelector('[data-opus-tabular-status="error"]'), notice, 'the notice element stays')
-    assert.equal(observers.length, 1, 'rendering again does not observe the header again')
+    assert.equal(observers.length, made, 'rendering again does not observe the header again')
     for (let index = 0; index < 3; index += 1) {
       container.querySelector('[data-opus-tabular-status="error"] button').click()
       await settle()
@@ -195,7 +196,7 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
     script.refuse(1)
     await settle()
     assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'error', 'the failure keeps the accepted view and shows a notice above it')
-    assert.equal(watched.live(), 1, 'the notice does not add an observer to the one the row had')
+    assert.equal(watched.live(), 1, 'the row that went took its observer with it')
     assert.equal(watched.notice().getAttribute('aria-rowindex'), null, 'the notice above kept rows has no row index')
     watched.controller().requestView()
     await settle()
@@ -205,7 +206,7 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
     await settle()
     assert.equal(watched.notice(), null, 'the rows arrived')
     assert.equal(watched.live(), 0, `every observer is let go with the row (${watched.observers.length} created)`)
-    assert.equal(watched.observers.length, 1, 'one observer was made for the whole life of the row')
+    assert.equal(watched.observers.length, 5, 'one observer was made for each notice: loading, empty, loading, error, loading')
     watched.unmount()
     assert.equal(watched.live(), 0)
   })
