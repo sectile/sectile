@@ -28,6 +28,7 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import { focusedElementOf } from './internal/focus-loss.js'
 import { HeldPointer } from './internal/held-pointer.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { POINTER_FOCUS } from './internal/pointer-focus.js'
 import { settleDraftOnBlur } from './text/draft-settlement.js'
 import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftText } from './text/draft-text.js'
@@ -448,7 +449,7 @@ class DOMColorPicker implements ColorPickerConnection {
     })
     return new HeldPointer(this.#listeners, element, {
       take: (event) => this.#isEditable() && this.#readPlace(element, event) !== null ? true : null,
-      press: () => { this.#focusArea(element, this.#axis) },
+      press: () => { this.#focusArea(element, this.#axis, POINTER_FOCUS) },
       move: (_held, event) => {
         const place = this.#readPlace(element, event)
         if (place !== null) this.#move(...place)
@@ -470,9 +471,9 @@ class DOMColorPicker implements ColorPickerConnection {
   }
 
   /** Moves the focus to the input of one dimension, or to the area itself while it has none. */
-  #focusArea(area: HTMLElement, axis: AreaAxis): void {
+  #focusArea(area: HTMLElement, axis: AreaAxis, options: FocusOptions = { preventScroll: true }): void {
     const axes = this.#axesOf(area), next = axes.find((element) => this.#parts.get(element)?.key === axis) ?? axes[0] ?? area
-    if (this.#active && focusedElementOf(area) !== next) next.focus({ preventScroll: true })
+    if (this.#active && focusedElementOf(area) !== next) next.focus(options)
   }
 
   #axesOf(area: HTMLElement): readonly HTMLElement[] {

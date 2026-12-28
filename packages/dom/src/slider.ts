@@ -16,6 +16,7 @@ import { projectAccessibleLabel, writeAttributes } from './interaction/interacti
 import { horizontalArrow, takesKey, unsupportedKey, usesKey, type KeyboardInput } from './interaction/keyboard.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { POINTER_FOCUS } from './internal/pointer-focus.js'
 import { readTrackPosition, TrackDrag, type TrackLayout } from './internal/track-drag.js'
 
 export type { SliderControlledValues, SliderEvent, SliderState, SliderValueChangeDetails } from '@sectile/core/slider'
@@ -208,7 +209,7 @@ class DOMSlider implements SliderConnection {
           ? { part: null, at: (range.tickOf(controller.getSnapshot().state.value) as number) / Math.max(1, range.count) }
           : { part: null }
       },
-      press: () => { root.focus({ preventScroll: true }) },
+      press: () => { root.focus(POINTER_FOCUS) },
       move: (_, position) => { this.handleEvent({ type: 'set-tick', tick: controller.range.tickAtPosition(position) as number }) },
       accepts: () => this.#isEditable(),
     })

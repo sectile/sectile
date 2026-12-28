@@ -19,6 +19,7 @@ import { horizontalArrow, takesKey, unsupportedKey, usesKey, type KeyboardInput 
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { focusedElementOf, watchFocusTurn } from './internal/focus-loss.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { POINTER_FOCUS } from './internal/pointer-focus.js'
 import { readTrackPosition, TrackDrag, type TrackLayout } from './internal/track-drag.js'
 
 export type {
@@ -177,7 +178,7 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
     this.#drag = new TrackDrag(this.#listeners, track, {
       position: (event) => readTrackPosition(track, event, controller.configuration),
       take: (event, position) => this.#isEditable() ? this.#pressedThumb(event, position) : null,
-      press: ({ id }) => { this.handleEvent({ type: 'focus', id }) },
+      press: ({ id }) => { this.#act(() => this.#controller.handleEvent({ type: 'focus', id }), POINTER_FOCUS) },
       move: (thumb, position) => { this.#moveThumb(thumb, position) },
       accepts: ({ id }) => this.#isEditable() && this.domain.contains(id),
     })
@@ -291,9 +292,9 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   }
 
   /** Follows an event with the focus, which the application may have given to something else meanwhile. */
-  #act(step: () => RevisionResult<MultiThumbSliderState<ID>, MultiThumbSliderCommand<ID>>) {
+  #act(step: () => RevisionResult<MultiThumbSliderState<ID>, MultiThumbSliderCommand<ID>>, focus: FocusOptions = { preventScroll: true }) {
     const mayFocus = watchFocusTurn(this.#root), result = this.#view.run(step)
-    if (result.ok && result.commands.length > 0 && mayFocus()) this.focusCurrent({ preventScroll: true })
+    if (result.ok && result.commands.length > 0 && mayFocus()) this.focusCurrent(focus)
     return result
   }
 

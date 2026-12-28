@@ -38,6 +38,7 @@ import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delega
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DragScroll } from './internal/drag-scroll.js'
 import { focusedElementOf } from './internal/focus-loss.js'
+import { POINTER_FOCUS } from './internal/pointer-focus.js'
 
 export type ReorderOrientation = 'horizontal' | 'vertical'
 
@@ -365,12 +366,12 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
   #active = true
   protected get active(): boolean { return this.#active }
   readonly #bindings: Map<HTMLElement, DOMAttributeBinding> | undefined
-  #focusRecipient: { readonly id: ID; readonly element: HTMLElement } | undefined
+  #focusRecipient: { readonly id: ID; readonly element: HTMLElement; readonly options: FocusOptions | undefined } | undefined
   #focusQueued = false
   #onKeyboardFocus: ReorderKeyboardFocus<ID, State> | undefined
   readonly #flushFocus = (): void => {
     this.#focusQueued = false; const recipient = this.#focusRecipient; this.#focusRecipient = undefined
-    if (this.#active && recipient && this.elements.get(recipient.id) === recipient.element && this.root.contains(recipient.element)) recipient.element.focus()
+    if (this.#active && recipient && this.elements.get(recipient.id) === recipient.element && this.root.contains(recipient.element)) recipient.element.focus(recipient.options)
   }
   protected readonly orientation: ReorderOrientation
   protected readonly direction: ReadingDirection
@@ -510,7 +511,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
         && this.allowedOrigin(event.target, item, false) === item && !insideItemControl(event.target, item)) {
         event.preventDefault()
         this.cancelInteraction(); if (!this.#active) return
-        item.focus({ preventScroll: true })
+        item.focus(POINTER_FOCUS)
         this.#onSelectionToggle?.(id)
         return
       }
@@ -730,7 +731,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
     this.finish(asked ? 'commit' : 'cancel', interaction, asked ? this.order() !== order : undefined)
     if (asked && this.#interaction.sourceID === null) {
       if (interaction.input === 'keyboard') this.focusKeyboard(interaction.sourceID, keyboardOrigin)
-      else this.focus(interaction.sourceID)
+      else this.focus(interaction.sourceID, { focusVisible: false })
     }
   }
 
@@ -761,18 +762,18 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
     else if (this.#active && origin) this.#onKeyboardFocus(id, origin.item, origin.focused, origin.state)
   }
 
-  protected focus(id: ID): void {
+  protected focus(id: ID, options?: FocusOptions): void {
     const element = this.elements.get(id)
     if (this.#bindings) {
       if (!this.#active || !element) return
-      this.#focusRecipient = { id, element }; if (this.#focusQueued) return; this.#focusQueued = true
+      this.#focusRecipient = { id, element, options }; if (this.#focusQueued) return; this.#focusQueued = true
       queueMicrotask(this.#flushFocus)
       return
     }
     queueMicrotask(() => {
       if (!this.#active || element === undefined || this.elements.get(id) !== element) return
       const target = this.presentational ? element.querySelector<HTMLElement>('[data-sectile-reorder-handle]') ?? element : element
-      target.focus()
+      target.focus(options)
     })
   }
 
@@ -886,7 +887,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event, Move extends Ev
   }
 
   #startPointerDrag(id: ID, item: HTMLElement, origin: HTMLElement, pointerID: number, x: number, y: number): void {
-    origin.focus({ preventScroll: true })
+    origin.focus(POINTER_FOCUS)
     if (!this.#active || this.elements.get(id) !== item || (origin !== item && !item.contains(origin)) || this.#drag !== null || this.#clearingDrag) return
     const group = this.#collect(id)
     if (group === null || this.elements.get(id) !== item) return
