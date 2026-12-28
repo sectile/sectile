@@ -1,7 +1,7 @@
 import { createHighlighterCore, splitLines } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
-import githubLight from 'shiki/themes/github-light-high-contrast.mjs'
-import githubDark from 'shiki/themes/github-dark-high-contrast.mjs'
+import githubLight from 'shiki/themes/github-light.mjs'
+import githubDark from 'shiki/themes/github-dark.mjs'
 import type { ShikiTransformer } from 'shiki/types'
 import type { CodeLanguage } from './code-language.ts'
 import { trimTrailingCodeLines } from './code-line-normalization.ts'
@@ -128,8 +128,10 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
   const lines = gutter && language !== 'shellscript' ? splitLines(source).map(([text]) => text) : []
   return engine.codeToHtml(source, {
     lang: language,
-    themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
+    themes: { light: 'github-light', dark: 'github-dark' },
     defaultColor: false,
+    // The orange of names in the light theme and the gray of comments in the dark one are below a contrast of 4.5:1 here.
+    colorReplacements: { 'github-light': { '#e36209': '#bc4c00' }, 'github-dark': { '#6a737d': '#9198a1' } },
     transformers: lines.length > 1 ? [internalLines(lines, language)] : [],
   })
 }
