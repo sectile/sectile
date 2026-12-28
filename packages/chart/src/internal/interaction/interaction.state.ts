@@ -158,14 +158,26 @@ export function reduceChartEvent<ID extends StableID>(
   event: ChartEvent<ID>,
   controlled: ChartControlFlags = {},
 ): ChartResult<ChartTransition<ID>> {
-  return asTransitionRejection(reduceChecked(model, state, event, controlled))
+  return reduceEvent(reduceChartViewEvent, { model, state, event, controlled })
+}
+
+type ChartViewEvent<ID extends StableID> = Extract<ChartEvent<ID>, { readonly type: 'apply-axis-view-actions' | ChartViewAction['type'] }>
+
+/** Reduces an event of a chart whose axes move only where `reduceView` is there to move them. */
+export function reduceEvent<ID extends StableID>(
+  reduceView: typeof reduceChartViewEvent | undefined,
+  source: {
+    readonly model: ChartModelState<ID>
+    readonly state: ChartState<ID>
+    readonly event: ChartEvent<ID>
+    readonly controlled: ChartControlFlags
+  },
+): ChartResult<ChartTransition<ID>> {
+  return asTransitionRejection(reduceChecked(reduceView, source))
 }
 
 function reduceChecked<ID extends StableID>(
-  model: ChartModelState<ID>,
-  state: ChartState<ID>,
-  event: ChartEvent<ID>,
-  controlled: ChartControlFlags,
+  reduceView: typeof reduceChartViewEvent | undefined, { model, state, event, controlled }: Parameters<typeof reduceEvent<ID>>[1],
 ): ChartResult<ChartTransition<ID>> {
   if (state.generation !== model.generation) return invalidInteraction('Chart state generation must match its model generation.')
   if (event === null || typeof event !== 'object' || typeof event.type !== 'string') return invalidInteraction('Chart event is invalid.')
@@ -186,26 +198,34 @@ function reduceChecked<ID extends StableID>(
       && event.direction !== 'first' && event.direction !== 'last') return invalidInteraction('Chart focus direction is invalid.')
     return updateCursor(state, movedCursor(model, state.cursor, event.direction), controlled.cursor === true)
   }
-  const batch = event.type === 'apply-axis-view-actions'
-  if (batch || event.type === 'set-axis-view' || event.type === 'pan-axis-view' || event.type === 'zoom-axis-view' || event.type === 'reset-axis-view') {
-    if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.')
-    const reduced = batch ? reduceChartViewActions(state.view, event.actions) : reduceChartViewAction(state.view, event)
-    if (!reduced.ok) return reduced
-    const view = reduced.value.state
-    const phases = 'phases' in reduced.value ? reduced.value.phases : [Object.freeze({
-      type: 'view-phase' as const, axisID: reduced.value.axis.axisID, phase: reduced.value.phase, changed: reduced.value.changed,
-    })]
-    if (state.view === view) return transition(state, phases, false)
-    if (controlled.view === true) {
-      const changed = phases.filter((phase) => phase.changed)
-      const phase = changed[0]?.phase ?? 'settled'
-      return transition(state, [Object.freeze({ type: 'view-change-requested', view, phase,
-        ...(batch ? { phases: Object.freeze(changed) } : {}),
-      })], false)
-    }
-    return changedState(state, { view }, phases)
+  if (event.type === 'apply-axis-view-actions' || event.type === 'set-axis-view' || event.type === 'pan-axis-view'
+    || event.type === 'zoom-axis-view' || event.type === 'reset-axis-view') {
+    if (reduceView === undefined) return invalidInteraction('Chart axis view action requires chartViewFeature.')
+    return reduceView(state, event, controlled.view === true)
   }
   return invalidInteraction('Chart event type is invalid.')
+}
+
+export function reduceChartViewEvent<ID extends StableID>(
+  state: ChartState<ID>, event: ChartViewEvent<ID>, controlled: boolean,
+): ChartResult<ChartTransition<ID>> {
+  if (state.view === null) return invalidInteraction('Chart axis view action requires enabled axis view state.')
+  const batch = event.type === 'apply-axis-view-actions'
+  const reduced = batch ? reduceChartViewActions(state.view, event.actions) : reduceChartViewAction(state.view, event)
+  if (!reduced.ok) return reduced
+  const view = reduced.value.state
+  const phases = 'phases' in reduced.value ? reduced.value.phases : [Object.freeze({
+    type: 'view-phase' as const, axisID: reduced.value.axis.axisID, phase: reduced.value.phase, changed: reduced.value.changed,
+  })]
+  if (state.view === view) return transition(state, phases, false)
+  if (controlled) {
+    const changed = phases.filter((phase) => phase.changed)
+    const phase = changed[0]?.phase ?? 'settled'
+    return transition(state, [Object.freeze({ type: 'view-change-requested', view, phase,
+      ...(batch ? { phases: Object.freeze(changed) } : {}),
+    })], false)
+  }
+  return changedState(state, { view }, phases)
 }
 
 function updateActive<ID extends StableID>(state: ChartState<ID>, id: ID | null, controlled: boolean): ChartResult<ChartTransition<ID>> {

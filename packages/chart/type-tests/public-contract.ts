@@ -1,6 +1,7 @@
 import type { StableID } from '@sectile/core'
 import type { UnitID, UnitSystemDefinition } from '@sectile/core/units'
-import type { ChartController } from '@sectile/chart/controller'
+import { composeChartController, tryComposeChartController, type ChartController } from '@sectile/chart/controller'
+import { chartLineFeature, chartViewFeature, type ChartFeature } from '@sectile/chart/features'
 import {
   createChartViewState,
   normalizeChartCoordinate,
@@ -11,7 +12,8 @@ import {
   type ChartLineLayerDefinition,
 } from '@sectile/chart/contract'
 import { replaceChartLayer, type ChartModel, type ChartModelState } from '@sectile/chart/model'
-import { createChartMotionPlanner, getChartFrameDatumID, getChartFrameDefinition, type ChartMotionPlanner } from '@sectile/chart/motion'
+import { getChartFrameDatumID, getChartFrameDefinition } from '@sectile/chart/frame'
+import { createChartMotionPlanner, type ChartMotionPlanner } from '@sectile/chart/motion'
 import { createChartDefinition, replaceChartDefinition } from '@sectile/chart/definition'
 import { cloneChartProjection, createChartProjection } from '@sectile/chart/projection'
 import { hitTestChartProjection, inspectChartProjectionHitTest } from '@sectile/chart/query'
@@ -146,6 +148,16 @@ const semanticNext = replaceChartDefinition<RevenueDatum, StableID>(semantic, {
   ] },
   layers: [{ id: 'revenue', kind: 'line', xAxis: 'time', yAxis: 2, data: revenue }],
 })
+const composed = composeChartController<StableID>({
+  features: [chartLineFeature, chartViewFeature],
+  definition: { coordinate: { kind: 'cartesian', axes: semantic.axes }, layers: [] },
+})
+composed.replaceDefinition({ coordinate: { kind: 'cartesian', axes: semantic.axes }, layers: [] }, { features: [chartLineFeature] })
+// @ts-expect-error A composed chart names what it can do.
+tryComposeChartController<StableID>({ definition: { coordinate: { kind: 'cartesian', axes: semantic.axes }, layers: [] } })
+// @ts-expect-error Features come from the package.
+const ownFeature: ChartFeature = {}
+void ownFeature
 const temporalAxis = semantic.axes[0]!
 const semanticView = createChartAxisViewState<StableID>(semantic.axes, [{
   axisID: 'time',

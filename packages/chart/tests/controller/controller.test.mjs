@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createChartController, tryCreateChartController } from '../../.verification-dist/controller.js'
+import {
+  composeChartController, createChartController, tryComposeChartController, tryCreateChartController,
+} from '../../.verification-dist/controller.js'
+import * as features from '../../.verification-dist/features.js'
 import { tryCreateChartState } from '../../.verification-dist/interaction.js'
 import { cloneChartProjection } from '../../.verification-dist/projection.js'
 import { createLinearScale } from '../../.verification-dist/scale.js'
@@ -622,6 +625,91 @@ test('controlled values and nested capabilities remain isolated from caller muta
   const axis = definitionController.getSnapshot().state.view.axes[0]
   assert.equal(axis.initial.maximum, 500)
   assert.equal(axis.visible.maximum, 500)
+})
+
+const composed = {
+  line: ['Line', 'linear', [{ id: 1, x: 0, y: 2 }, { id: 2, x: 3, y: 5 }]],
+  scatter: ['Scatter', 'linear', [{ id: 1, x: 0, y: 2 }, { id: 2, x: 3, y: 5 }]],
+  band: ['Band', 'linear', [{ id: 1, x: 0, lower: 1, upper: 2 }, { id: 2, x: 3, lower: 2, upper: 5 }]],
+  bar: ['Bar', 'categorical', [{ id: 1, x: 'a', y: 2 }, { id: 2, x: 'b', y: 5 }]],
+  interval: ['Interval', 'temporal', [{ id: 1, start: 0, end: 4, lane: 'a' }, { id: 2, start: 3, end: 9, lane: 'b' }]],
+  box: ['Box', 'categorical', [{ id: 1, x: 'a', summary: [0, 1, 2, 3, 4] }]],
+  candlestick: ['Candlestick', 'linear', [{ id: 1, x: 0, open: 2, high: 5, low: 1, close: 3 }, { id: 2, x: 1, open: 3, high: 6, low: 2, close: 4 }]],
+  waterfall: ['Waterfall', 'categorical', [{ id: 1, category: 'a', role: 'change', delta: 3 }, { id: 2, category: 'b', role: 'total' }]],
+  heatmap: ['Heatmap', 'categorical', [{ id: 1, x: 'a', y: 0, value: 2 }, { id: 2, x: 'b', y: 1, value: 5 }]],
+  pie: ['Pie', null, [{ id: 1, value: 2 }, { id: 2, value: 5 }]],
+  donut: ['Pie', null, [{ id: 1, value: 2 }, { id: 2, value: 5 }]],
+}
+
+const composedDefinition = (...kinds) => ({
+  coordinate: composed[kinds[0]][1] === null ? { kind: 'radial' } : { kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: composed[kinds[0]][1] },
+    { id: 'y', orientation: 'y', scale: kinds[0] === 'interval' ? 'categorical' : 'linear' },
+  ] },
+  layers: kinds.map((kind, index) => ({ id: `layer-${kind}`, kind, xAxis: 'x', yAxis: 'y', ...(kind === 'waterfall' ? { openingValue: 1 } : {}),
+    data: composed[kind][2].map(datum => ({ ...datum, id: `${index}:${datum.id}` })) })),
+})
+
+const featureOf = kind => features[`chart${composed[kind][0]}Feature`]
+const composedViewport = { viewport: { width: 320, height: 180 } }
+
+test('a composed controller shows the kinds of its features as a full controller does, and refuses the others', () => {
+  for (const kind of Object.keys(composed)) {
+    const definition = composedDefinition(kind)
+    const controller = composeChartController({ definition, features: [featureOf(kind)] })
+    const everything = createChartController({ definition })
+    const [shown, expected] = [controller, everything].map((owner) => {
+      const { layout, ...projection } = owner.project(composedViewport).value
+      return projection
+    })
+    assert.deepEqual(shown, expected, kind)
+    const others = Object.values(features).filter(feature => feature !== featureOf(kind))
+    const refused = tryComposeChartController({ definition, features: others })
+    assert.equal(refused.ok, false, kind)
+    assert.equal(refused.error.code, 'chart-definition-invalid')
+    assert.match(refused.error.message, new RegExp(`"${kind}"`, 'u'))
+    controller.dispose()
+    everything.dispose()
+  }
+})
+
+test('a composed controller learns a feature together with the definition that needs it', () => {
+  const controller = composeChartController({ definition: composedDefinition('line'), features: [features.chartLineFeature] })
+  const before = controller.getSnapshot()
+  const both = composedDefinition('line', 'scatter')
+  assert.equal(controller.replaceDefinition(both).ok, false)
+  const broken = { ...both, layers: both.layers.map(layer => ({ ...layer, xAxis: 'missing' })) }
+  assert.equal(controller.replaceDefinition(broken, { features: [features.chartScatterFeature] }).ok, false)
+  assert.equal(controller.getSnapshot(), before)
+  assert.equal(controller.replaceDefinition(both).ok, false, 'a refused definition leaves its features behind')
+  assert.equal(controller.replaceDefinition(both, { features: [features.chartScatterFeature] }).ok, true)
+  assert.equal(controller.project(composedViewport).value.batches.length, 2)
+  assert.equal(controller.replaceDefinition(composedDefinition('scatter')).ok, true, 'features stay')
+  assert.equal(controller.replaceDefinition(composedDefinition('line'), { features: [{}, null] }).error.code, 'chart-controller-invalid')
+  controller.dispose()
+})
+
+test('a composed controller moves its axes with the view feature and takes no raw model', () => {
+  const definition = composedDefinition('line')
+  const viewCapabilities = [{ axisID: 'x' }]
+  const still = [features.chartLineFeature]
+  const moving = [...still, features.chartViewFeature]
+  assert.equal(tryComposeChartController({ definition, features: still, viewCapabilities }).error.code, 'chart-controller-invalid')
+  const zoom = { type: 'zoom-axis-view', axisID: 'x', factor: 2 }
+  const fixed = composeChartController({ definition, features: still })
+  assert.equal(fixed.dispatch(zoom).error.code, 'chart-interaction-invalid')
+  assert.equal(fixed.replaceDefinition(definition, { viewCapabilities }).error.code, 'chart-controller-invalid')
+  assert.equal(fixed.replaceDefinition(definition, { viewCapabilities, features: moving }).ok, true)
+  const controller = composeChartController({ definition, features: moving, viewCapabilities })
+  const everything = createChartController({ definition, viewCapabilities })
+  for (const owner of [fixed, controller, everything]) assert.equal(owner.dispatch(zoom).ok, true)
+  assert.deepEqual(controller.getSnapshot(), everything.getSnapshot())
+  assert.deepEqual(fixed.getSnapshot().state.view, everything.getSnapshot().state.view)
+  assert.equal(controller.replaceModel(options().model).error.code, 'chart-controller-invalid')
+  assert.equal(controller.applyPatch({ operations: [] }).error.code, 'chart-patch-invalid')
+  assert.equal(tryComposeChartController({ ...options(), features: moving }).error.code, 'chart-controller-invalid')
+  assert.equal(tryComposeChartController({ definition }).error.code, 'chart-controller-invalid')
+  for (const owner of [fixed, controller, everything]) owner.dispose()
 })
 
 test('declarative replacement repairs only changed layers and reconciles the retained view', () => {

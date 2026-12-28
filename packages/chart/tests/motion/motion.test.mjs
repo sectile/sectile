@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartController } from '../../.verification-dist/controller.js'
-import {
-  chartEaseInOut, chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameLayerID, getChartFrameValueRange,
-} from '../../.verification-dist/motion.js'
+import { chartEaseInOut, chartEaseOut, getChartFrameDatumID, getChartFrameLayerID, getChartFrameValueRange } from '../../.verification-dist/frame.js'
+import { createChartMotionPlanner } from '../../.verification-dist/motion.js'
 import { chartKinds, createRandom, randomProjections, viewport } from './random-charts.mjs'
 
 const seeds = 100

@@ -81,6 +81,11 @@
       "import": "./dist/controller.js",
       "default": "./dist/controller.js"
     },
+    "./features": {
+      "types": "./dist/features.d.ts",
+      "import": "./dist/features.js",
+      "default": "./dist/features.js"
+    },
     "./contract": {
       "types": "./dist/contract.d.ts",
       "import": "./dist/contract.js",
@@ -100,6 +105,11 @@
       "types": "./dist/view.d.ts",
       "import": "./dist/view.js",
       "default": "./dist/view.js"
+    },
+    "./frame": {
+      "types": "./dist/frame.d.ts",
+      "import": "./dist/frame.js",
+      "default": "./dist/frame.js"
     },
     "./motion": {
       "types": "./dist/motion.d.ts",

@@ -3,7 +3,8 @@ import test from 'node:test'
 import { createChartController } from '../../.verification-dist/controller.js'
 import { createChartFlowController } from '../../.verification-dist/flow.js'
 import { createChartRadarController } from '../../.verification-dist/radar.js'
-import { chartEaseOut, createChartMotionPlanner, getChartFrameDatumID, getChartFrameValueRange } from '../../.verification-dist/motion.js'
+import { chartEaseOut, getChartFrameDatumID, getChartFrameValueRange } from '../../.verification-dist/frame.js'
+import { createChartMotionPlanner } from '../../.verification-dist/motion.js'
 
 const viewport = { width: 800, height: 250 }
 const startTime = Date.UTC(2026, 0, 1)

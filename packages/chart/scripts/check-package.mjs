@@ -34,8 +34,10 @@ for (const path of await files('dist')) {
 // projections, which every host shares and only `./motion` loads, bring it to 409,811 bytes.
 // Categories that are moments, with ticks on the calendar and a motion that keeps their slots apart,
 // bring it to 416,566 bytes. Spokes that turn, and slices and tiles that open and close between their
-// neighbors, bring it to 432,252 bytes, again only behind `./motion`.
-assert.ok(javascriptBytes < 434_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// neighbors, bring it to 432,252 bytes, again only behind `./motion`. One file for the rules and one for the
+// projection of each kind of layer, with the features that give them to a controller, bring it to 451,708 bytes,
+// and a page to half of what it loaded before (docs/engineering/package-boundary.md).
+assert.ok(javascriptBytes < 454_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

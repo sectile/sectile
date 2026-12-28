@@ -2,20 +2,19 @@ import { tryCreateChartViewState } from '../../contract.js'
 import type { ChartResult } from '../../result.js'
 import { IDENTITY_CHART_VIEW_TRANSFORM } from '../../scale.js'
 import type { ChartDefinition, ChartDefinitionState } from '../definition/definition.contracts.js'
-import { tryCreateChartDefinition, tryReplaceChartDefinition } from '../definition/resolve.js'
+import { everyLayerRules } from '../definition/every-layer.rules.js'
+import { resolveChartDefinition } from '../definition/resolve.js'
 import type { ChartPlotInsets, ChartPlotRect, ChartViewport } from '../layout/layout.contracts.js'
 import { DEFAULT_CHART_PLOT_INSETS } from '../layout/plot.js'
 import type { ChartLimits, ChartModel, ChartModelState, ChartPatch } from '../model/model.contracts.js'
 import { tryApplyChartPatch, tryCreateChartModel, tryCreateLayoutIdentityModel, tryReplaceChartModel } from '../model/model.state.js'
-import {
-  type ChartProjection,
-  type ChartProjectionInput,
-  DEFAULT_MAXIMUM_CHART_REPRESENTATIVES,
-  MAXIMUM_CHART_REPRESENTATIVES,
-  tryCreateChartProjection,
-} from '../projection/project.js'
-import { captureChartProjectionInput } from '../projection/projection.input.js'
+import { everyLayerProjector } from '../projection/every-layer.projector.js'
+import type { ChartProjection, ChartProjectionInput } from '../projection/project.js'
+import { projectChartDefinition } from '../projection/project-definition.js'
+import { projectChartModel } from '../projection/project-model.js'
+import { captureChartProjectionInput, DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from '../projection/projection.input.js'
 import { chartFail, chartOK } from '../chart.result.js'
+import { type ChartAbilities, type ChartFeature, chartViewRules, withFeatures } from './chart-features.js'
 import {
   type ChartCommand,
   type ChartControlFlags,
@@ -24,17 +23,11 @@ import {
   type ChartState,
   carryChartState,
   reconcileChartState,
-  reduceChartEvent,
+  reduceEvent,
   sameSelection as sameChartSelection,
   tryCreateChartState,
 } from './interaction.state.js'
-import {
-  chartAxisView,
-  type ChartAxisViewCapability,
-  type ChartViewPhase,
-  reconcileChartAxisViewState,
-  tryCreateChartAxisViewState,
-} from './interaction.view.js'
+import { chartAxisView, type ChartAxisViewCapability, type ChartViewPhase } from './interaction.view.js'
 import { sameAxisView, sameChartView, sameTrailingView, sameViewDomain, sameWindow } from './view-contract.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
@@ -64,6 +57,11 @@ export type ChartControllerOptions<ID extends StableID = StableID> =
   | ChartModelControllerOptions<ID>
   | ChartDefinitionControllerOptions<ID>
 
+export interface ComposedChartControllerOptions<ID extends StableID = StableID> extends ChartDefinitionControllerOptions<ID> {
+  /** What the chart can do. A definition whose layers need another feature is refused. */
+  readonly features: readonly ChartFeature[]
+}
+
 export interface ChartUpdate<ID extends StableID = StableID> {
   readonly snapshot: RevisionSnapshot<ChartState<ID>>
   readonly commands: readonly ChartCommand<ID>[]
@@ -81,6 +79,8 @@ export interface ChartReplacementOptions<ID extends StableID = StableID> {
 export interface ChartDefinitionReplacementOptions<ID extends StableID = StableID> extends ChartReplacementOptions<ID> {
   /** The axes with a view. Left out, they stay as they are. */
   readonly viewCapabilities?: readonly ChartAxisViewCapability<ID>[]
+  /** What the chart can do from this definition on, beside what it can do already. */
+  readonly features?: readonly ChartFeature[]
 }
 
 export interface ChartController<ID extends StableID = StableID> {
@@ -122,13 +122,15 @@ export function tryCreatePreparedChartController<ID extends StableID>(
   if (!model.ok) return model
   const state = tryCreateChartState(model.value, { ...givenValues(initialValues), ...givenValues(controlledValues) })
   if (!state.ok) return state
-  const flags = controlFlags(controlledValues)
-  const owner = new ImmutableChartController(model.value, null, [], createRevisionSnapshot(state.value), flags,
-    controlledValuesFromState(state.value, flags), layout, dispose)
+  const owner = new ImmutableChartController({
+    abilities: { rules: {}, projectors: {}, view: null }, layouts: { identify: tryCreateLayoutIdentityModel, project: projectPreparedLayout },
+    model: model.value, state: state.value, controlled: controlFlags(controlledValues), layout, dispose,
+  })
   layout.accept?.()
   return chartOK(Object.freeze({ controller: owner, replace: owner.replacePreparedLayout.bind(owner) }))
 }
 
+/** Creates a controller for a raw model or a definition with layers of any kind. */
 export function createChartController<ID extends StableID>(options: ChartControllerOptions<ID>): ChartController<ID> {
   return unwrap(tryCreateChartController(options))
 }
@@ -140,40 +142,78 @@ export function tryCreateChartController<ID extends StableID>(
   if ((options.model === undefined) === (options.definition === undefined)) {
     return invalidController('Chart controller requires exactly one model or declarative definition.')
   }
-  const definition = options.definition === undefined
-    ? chartOK(null)
-    : tryCreateChartDefinition(options.definition, options.limits)
-  if (!definition.ok) return definition
-  const model = definition.value === null
-    ? tryCreateChartModel(options.model as ChartModel<ID>, options.limits)
-    : chartOK(definition.value.model)
+  const parts: ChartControllerParts = {
+    abilities: { rules: everyLayerRules, projectors: everyLayerProjector, view: chartViewRules },
+    models: { replace: tryReplaceChartModel, patch: tryApplyChartPatch, project: projectChartModel },
+  }
+  if (options.definition !== undefined) return createDefinitionController(parts, options)
+  const model = tryCreateChartModel(options.model, options.limits)
   if (!model.ok) return model
-  const controlledValues = options.controlled ?? {}
-  const capabilities = options.definition === undefined
-    ? Object.freeze([])
-    : freezeCapabilities(options.viewCapabilities ?? [])
-  const defaultView = definition.value === null || capabilities.length === 0
-    ? chartOK(undefined)
-    : tryCreateChartAxisViewState(definition.value.axes, capabilities)
-  if (!defaultView.ok) return defaultView
-  const state = tryCreateChartState(model.value, {
-    ...(defaultView.value === undefined ? {} : { view: defaultView.value }),
-    ...givenValues(options.initialValues),
-    ...givenValues(controlledValues),
-  })
+  const { controlled = {} } = options
+  const state = tryCreateChartState(model.value, { ...givenValues(options.initialValues), ...givenValues(controlled) })
   if (!state.ok) return state
-  const controlled = controlFlags(controlledValues)
-  return chartOK(new ImmutableChartController(
-    model.value,
-    definition.value,
-    capabilities,
-    createRevisionSnapshot(state.value),
-    controlled,
-    controlledValuesFromState(state.value, controlled),
-  ))
+  return chartOK(new ImmutableChartController({ ...parts, model: model.value, state: state.value, controlled: controlFlags(controlled) }))
+}
+
+/**
+ * Creates a controller for a definition that can do what its features say and nothing else, so a page carries the code
+ * of those features alone. It takes no raw model.
+ */
+export function composeChartController<ID extends StableID>(options: ComposedChartControllerOptions<ID>): ChartController<ID> {
+  return unwrap(tryComposeChartController(options))
+}
+
+export function tryComposeChartController<ID extends StableID>(
+  options: ComposedChartControllerOptions<ID>,
+): ChartResult<ChartController<ID>> {
+  if (options === null || typeof options !== 'object') return invalidController('Chart controller options must be an object.')
+  if (options.definition === undefined) return invalidController('A composed Chart controller requires a declarative definition.')
+  const abilities = withFeatures({ rules: {}, projectors: {}, view: null }, options.features)
+  return abilities === null ? invalidFeatures() : createDefinitionController({ abilities }, options)
+}
+
+function createDefinitionController<ID extends StableID>(
+  parts: ChartControllerParts, options: ChartDefinitionControllerOptions<ID>,
+): ChartResult<ChartController<ID>> {
+  const definition = resolveChartDefinition(parts.abilities.rules, options.definition, { limits: options.limits ?? {} })
+  if (!definition.ok) return definition
+  const viewCapabilities = freezeCapabilities(options.viewCapabilities ?? [])
+  let view: ChartState<ID>['view'] = null
+  if (viewCapabilities.length > 0) {
+    if (parts.abilities.view === null) return viewFeatureRequired()
+    const created = parts.abilities.view.create(definition.value.axes, viewCapabilities)
+    if (!created.ok) return created
+    view = created.value
+  }
+  const { controlled = {} } = options
+  const { model } = definition.value
+  const state = tryCreateChartState(model, { view, ...givenValues(options.initialValues), ...givenValues(controlled) })
+  if (!state.ok) return state
+  return chartOK(new ImmutableChartController({
+    ...parts, model, definition: definition.value, viewCapabilities, state: state.value, controlled: controlFlags(controlled),
+  }))
+}
+
+/** The code a controller works with. A controller has no part that its data does not need. */
+interface ChartControllerParts {
+  readonly abilities: ChartAbilities
+  /** Raw models. */
+  readonly models?: {
+    readonly replace: typeof tryReplaceChartModel
+    readonly patch: typeof tryApplyChartPatch
+    readonly project: typeof projectChartModel
+  }
+  /** Layouts that another owner prepares. */
+  readonly layouts?: {
+    readonly identify: typeof tryCreateLayoutIdentityModel
+    readonly project: typeof projectPreparedLayout
+  }
 }
 
 class ImmutableChartController<ID extends StableID> implements ChartController<ID> {
+  readonly #models: ChartControllerParts['models']
+  readonly #layouts: ChartControllerParts['layouts']
+  #abilities: ChartAbilities
   #model: ChartModelState<ID>
   #definition: ChartDefinitionState<ID> | null
   #layout: PreparedChartLayout<ID> | undefined
@@ -192,24 +232,28 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   #pendingViewAcceptance: PendingViewAcceptance<ID> | null = null
   #disposed = false
 
-  public constructor(
-    model: ChartModelState<ID>,
-    definition: ChartDefinitionState<ID> | null,
-    viewCapabilities: readonly ChartAxisViewCapability<ID>[],
-    snapshot: RevisionSnapshot<ChartState<ID>>,
-    controlled: ChartControlFlags,
-    controlledValues: ChartControlledValues<ID>,
-    layout?: PreparedChartLayout<ID>,
-    disposeLayout?: () => void,
-  ) {
+  public constructor({
+    abilities, models, layouts, model, definition, viewCapabilities = [], state, controlled, layout, dispose,
+  }: ChartControllerParts & {
+    readonly model: ChartModelState<ID>
+    readonly definition?: ChartDefinitionState<ID>
+    readonly viewCapabilities?: readonly ChartAxisViewCapability<ID>[]
+    readonly state: ChartState<ID>
+    readonly controlled: ChartControlFlags
+    readonly layout?: PreparedChartLayout<ID>
+    readonly dispose?: (() => void) | undefined
+  }) {
+    this.#abilities = abilities
+    this.#models = models
+    this.#layouts = layouts
     this.#model = model
-    this.#definition = definition
+    this.#definition = definition ?? null
     this.#viewCapabilities = viewCapabilities
-    this.#snapshot = snapshot
+    this.#snapshot = createRevisionSnapshot(state)
     this.#controlled = controlled
-    this.#controlledValues = controlledValues
+    this.#controlledValues = controlledValuesFromState(state, controlled)
     this.#layout = layout
-    this.#disposeLayout = disposeLayout
+    this.#disposeLayout = dispose
   }
 
   public getModel(): ChartModelState<ID> { return this.#model }
@@ -221,13 +265,13 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const ready = this.#ready(expectedRevision)
     if (!ready.ok) return ready
-    if (this.#layout === undefined) return invalidController('Chart controller does not own a prepared layout.')
+    if (this.#layouts === undefined) return invalidController('Chart controller does not own a prepared layout.')
     const prepared = prepare()
     if (!prepared.ok) return prepared
     const current = this.#ready(expectedRevision)
     if (!current.ok) return current
     const layout = prepared.value
-    const model = tryCreateLayoutIdentityModel(layout.identities, this.#model.limits, this.#model)
+    const model = this.#layouts.identify(layout.identities, this.#model.limits, this.#model)
     if (!model.ok) return model
     return this.#commitModel(model.value, null, null, [], { layout })
   }
@@ -238,8 +282,11 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const held = this.#replacement(options)
     if (!held.ok) return held
-    if (this.#layout !== undefined) return preparedLayoutRequired()
-    const nextModel = tryReplaceChartModel(this.#model, input)
+    if (this.#layouts !== undefined) return preparedLayoutRequired()
+    if (this.#models === undefined) {
+      return chartFail('transition-rejection', 'chart-controller-invalid', 'A composed Chart controller takes definitions. Use replaceDefinition(), or createChartController() for raw models.')
+    }
+    const nextModel = this.#models.replace(this.#model, input)
     if (!nextModel.ok) return nextModel
     if (nextModel.value === this.#model && this.#definition === null) return this.#sameData(held.value)
     return this.#commitModel(
@@ -257,31 +304,37 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const held = this.#replacement(options)
     if (!held.ok) return held
-    if (this.#layout !== undefined) return preparedLayoutRequired()
-    const next = this.#definition === null
-      ? tryCreateChartDefinition(input, this.#model.limits)
-      : tryReplaceChartDefinition(this.#definition, input)
+    if (this.#layouts !== undefined) return preparedLayoutRequired()
+    const abilities = withFeatures(this.#abilities, options.features ?? [])
+    if (abilities === null) return invalidFeatures()
+    const next = resolveChartDefinition(abilities.rules, input, {
+      limits: this.#model.limits, ...(this.#definition === null ? {} : { previous: this.#definition }),
+    })
     if (!next.ok) return next
     const capabilities = freezeCapabilities(options.viewCapabilities ?? this.#viewCapabilities)
     let view = this.#heldView(held.value)
     if (capabilities.length === 0) {
       if (this.#controlled.view !== true) view = null
     }
+    else if (abilities.view === null) return viewFeatureRequired()
     else if (view === null) {
       if (this.#controlled.view !== true) {
-        const created = tryCreateChartAxisViewState(next.value.axes, capabilities)
+        const created = abilities.view.create(next.value.axes, capabilities)
         if (!created.ok) return created
         view = created.value
       }
     }
     else {
-      const reconciled = reconcileChartAxisViewState(view, next.value.axes, capabilities)
+      const reconciled = abilities.view.reconcile(view, next.value.axes, capabilities)
       if (!reconciled.ok) return reconciled
       view = reconciled.value
     }
     if (next.value === this.#definition && view === this.#snapshot.state.view
-      && sameCapabilities(capabilities, this.#viewCapabilities)) return this.#sameData(held.value)
-    return this.#commitModel(next.value.model, view, next.value, capabilities, { values: held.value })
+      && sameCapabilities(capabilities, this.#viewCapabilities)) {
+      this.#abilities = abilities
+      return this.#sameData(held.value)
+    }
+    return this.#commitModel(next.value.model, view, next.value, capabilities, { values: held.value, abilities })
   }
 
   public applyPatch(
@@ -290,15 +343,15 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     const held = this.#replacement(options)
     if (!held.ok) return held
-    if (this.#layout !== undefined) return preparedLayoutRequired()
-    if (this.#definition !== null) {
+    if (this.#layouts !== undefined) return preparedLayoutRequired()
+    if (this.#definition !== null || this.#models === undefined) {
       return chartFail(
         'transition-rejection',
         'chart-patch-invalid',
         'Raw Chart model patches require a model-backed controller. Use replaceDefinition() for definition-backed controllers.',
       )
     }
-    const nextModel = tryApplyChartPatch(this.#model, patch)
+    const nextModel = this.#models.patch(this.#model, patch)
     if (!nextModel.ok) return nextModel
     if (nextModel.value === this.#model) return this.#sameData(held.value)
     return this.#commitModel(nextModel.value, this.#heldView(held.value), null, this.#viewCapabilities, { values: held.value })
@@ -383,7 +436,9 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
   ): ChartResult<ChartUpdate<ID>> {
     const ready = this.#ready(expectedRevision)
     if (!ready.ok) return ready
-    const reduced = reduceChartEvent(this.#model, this.#snapshot.state, event, this.#controlled)
+    const reduced = reduceEvent(this.#abilities.view?.reduce, {
+      model: this.#model, state: this.#snapshot.state, event, controlled: this.#controlled,
+    })
     if (!reduced.ok) return reduced
     if (!reduced.value.changed && reduced.value.commands.length === 0) {
       return chartOK(Object.freeze({ snapshot: this.#snapshot, commands: reduced.value.commands }))
@@ -438,12 +493,17 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
       viewTransform: transform,
       ...(view === undefined ? {} : { view }),
     }
-    const projection = this.#layout === undefined ? tryCreateChartProjection(this.#definition ?? this.#model, resolved)
-      : projectPreparedLayout(this.#layout, this.#model, resolved)
+    const projection = this.#project(resolved)
     if (cacheable && projection.ok) {
       this.#projectionCache = projectionCache(this.#model, input, transform, view, insets, projection, captured)
     }
     return projection
+  }
+
+  #project(input: ChartProjectionInput): ChartResult<ChartProjection<ID>> {
+    if (this.#layout !== undefined && this.#layouts !== undefined) return this.#layouts.project(this.#layout, this.#model, input)
+    if (this.#definition !== null) return projectChartDefinition(this.#abilities.projectors, this.#definition, input)
+    return this.#models === undefined ? invalidController('Chart controller has nothing to project.') : this.#models.project(this.#model, input)
   }
 
   public subscribeCommands(listener: (command: ChartCommand<ID>) => void): () => void {
@@ -489,7 +549,11 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     view: ChartState<ID>['view'] = this.#snapshot.state.view,
     definition: ChartDefinitionState<ID> | null = this.#definition,
     capabilities: readonly ChartAxisViewCapability<ID>[] = this.#viewCapabilities,
-    { layout, values = null }: { readonly layout?: PreparedChartLayout<ID>; readonly values?: ChartControlledValues<ID> | null } = {},
+    { layout, values = null, abilities = this.#abilities }: {
+      readonly layout?: PreparedChartLayout<ID>
+      readonly values?: ChartControlledValues<ID> | null
+      readonly abilities?: ChartAbilities
+    } = {},
   ): ChartResult<RevisionSnapshot<ChartState<ID>>> {
     if (this.#snapshot.revision === Number.MAX_SAFE_INTEGER) return revisionExhausted()
     const previousState = this.#snapshot.state
@@ -527,6 +591,7 @@ class ImmutableChartController<ID extends StableID> implements ChartController<I
     const reserved = this.#reservePublication()
     if (!reserved.ok) return reserved
     if (values !== null) this.#controlledValues = Object.freeze({ ...values })
+    this.#abilities = abilities
     this.#model = model
     this.#definition = definition
     this.#viewCapabilities = capabilities
@@ -815,6 +880,14 @@ function sameControlledShape<ID extends StableID>(values: ChartControlledValues<
 
 function invalidController<T>(message: string): ChartResult<T> {
   return chartFail('construction', 'chart-controller-invalid', message)
+}
+
+function invalidFeatures<T>(): ChartResult<T> {
+  return invalidController('Chart features must be an array of the features this package exports.')
+}
+
+function viewFeatureRequired<T>(): ChartResult<T> {
+  return invalidController('Chart view capabilities require chartViewFeature.')
 }
 
 function disposedController<T>(): ChartResult<T> {

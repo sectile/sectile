@@ -1,5 +1,7 @@
-export { createChartController, tryCreateChartController } from './internal/interaction/interaction.controller.js'
+export {
+  composeChartController, createChartController, tryComposeChartController, tryCreateChartController,
+} from './internal/interaction/interaction.controller.js'
 export type {
   ChartController, ChartControllerOptions, ChartDefinitionControllerOptions, ChartDefinitionReplacementOptions, ChartModelControllerOptions,
-  ChartReplacementOptions, ChartUpdate,
+  ChartReplacementOptions, ChartUpdate, ComposedChartControllerOptions,
 } from './internal/interaction/interaction.controller.js'
