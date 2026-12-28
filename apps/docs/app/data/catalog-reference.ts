@@ -41,7 +41,7 @@ export interface ReferenceRow extends ApiNote {
 export function guideApiRows(slug: string, notes?: ApiNotes): ReferenceRow[] {
   const states = stateApiNotes(slug)
   const all = { ...notes }
-  for (const [name, note] of Object.entries(states)) all[name] ??= note
+  for (const [name, note] of Object.entries({ ...states, ...(framedFieldPages.has(slug) ? fieldEdgeNotes : {}) })) all[name] ??= note
   return Object.entries(all).map(([name, note]) => {
     const state = states[name]
     return { name, ...(typeof state === 'object' ? state : {}), ...(typeof note === 'string' ? { description: note } : note) }
@@ -111,6 +111,20 @@ export function stateApiNotes(slug: string): ApiNotes {
     readonly: { group: '입력 상태', description: '값을 유지하고 사용자 조작으로 변경되는 것을 막습니다. 읽기와 탐색은 계속 지원합니다.' },
     disabled: { group: '입력 상태', description: '입력과 선택을 비활성화합니다. 네이티브 입력은 <kbd>Tab</kbd> 순서에서 빠집니다.' },
   }
+}
+
+/** Fields with a frame, which take an icon, a button or a text at each end. */
+const framedFieldPages = new Set([
+  'text-field', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field',
+  'tags-input', 'number-field', 'quantity-field', 'select', 'combobox', 'tree-select', 'cascade-select',
+  'date-field', 'date-range-field', 'time-field', 'time-range-field', 'date-time-field', 'date-time-range-field',
+])
+
+export const fieldEdgeNotes:Readonly<Record<string, string>> = {
+  icon: '값 앞에 아이콘을 표시합니다. 버튼이나 글자는 `#leading`에 넣습니다.',
+  'trailing-icon': '값 뒤에 아이콘을 표시합니다. 버튼이나 글자는 `#trailing`에 넣습니다.',
+  '#leading': '값 앞에 버튼이나 글자를 넣습니다. `icon` 대신 표시하며, IconButton은 입력칸에 맞는 크기가 됩니다.',
+  '#trailing': '값 뒤에 버튼이나 글자를 넣습니다. `trailing-icon` 대신 표시하며, 지우기 버튼 다음에 놓입니다. IconButton은 입력칸에 맞는 크기가 됩니다.',
 }
 
 export function referenceBlocks(entries: readonly ReferenceRow[], kind: 'parts' | 'api', component: string) {

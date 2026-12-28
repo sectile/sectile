@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TextFieldButtonExample from '~/components/examples/TextFieldButtonExample.vue'
+import textFieldButtonSource from '~/components/examples/TextFieldButtonExample.vue?example-code&raw'
 import TextFieldLongValueExample from '~/components/examples/TextFieldLongValueExample.vue'
 import TextFieldLongValueExampleSource from '~/components/examples/TextFieldLongValueExample.vue?example-code&raw'
 import TextFieldExample from '~/components/examples/TextFieldExample.vue'
@@ -40,6 +42,15 @@ definePageMeta({
         preview-inline-size="26rem"
       >
         <TextFieldLeadingExample />
+      </InternalExample>
+      <InternalExample
+        id="text-field-button"
+        title="입력칸 안에 버튼 넣기"
+        description="trailing에 IconButton을 넣어 초대 링크를 복사합니다. 버튼은 아이콘과 같은 자리에 놓입니다."
+        :source="textFieldButtonSource"
+        preview-inline-size="26rem"
+      >
+        <TextFieldButtonExample />
       </InternalExample>
       <InternalExample
         id="text-field-states"
