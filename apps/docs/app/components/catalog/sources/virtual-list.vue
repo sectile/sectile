@@ -44,7 +44,6 @@ const listHandlers = defineComponentHandlers('VirtualList', {
   <div class="example-surface">
     <UIVirtualList
       :items="rows"
-      :get-i-d="id => id"
       :item-size="48"
       :initial-viewport="{ x: 0, y: 0, width: 706, height: 286 }"
       :overscan="84"

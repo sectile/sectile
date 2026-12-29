@@ -295,7 +295,7 @@ test('a pointer finds a bar exactly where it is painted', async t => {
           h(ChartYAxis, { id: 'y', scale: 'linear' }),
           ...series.map(field => h(ChartBar, {
             id: field, data, xAxis: 'x', yAxis: 'y', placement: 'grouped',
-            getID: row => `${field}${row.c}`, getX: row => row.c, getY: row => row[field],
+            getId: row => `${field}${row.c}`, getX: row => row.c, getY: row => row[field],
           })),
         ]),
         h(ChartPlot, null, () => h(ChartRenderer)),

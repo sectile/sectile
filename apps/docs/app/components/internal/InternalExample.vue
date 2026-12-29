@@ -77,7 +77,7 @@ onMounted(() => watch(() => route.query.code, id => {
       :model-value="codeOpen"
       class="internal-example__frame"
       variant="outline"
-      :contentID="`${id}-source`"
+      :content-id="`${id}-source`"
       v-bind="sourceDisclosureHandlers"
     >
       <!-- Preview settings belong here. Controls that users operate in the example stay in its default slot. -->

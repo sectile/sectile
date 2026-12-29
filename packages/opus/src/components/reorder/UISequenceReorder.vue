@@ -20,7 +20,7 @@ defineSlots<{
     v-bind="{
       ...$attrs,
       ...definedProps({
-        as, label, orientation, roleDescription, direction, semantics, activationDistance, getSourceIDs,
+        as, label, orientation, roleDescription, direction, semantics, activationDistance, getSourceIds,
         selectionMode, keyboardMode: keyboardMode ?? (selectionMode === 'multiple' ? 'preview' : undefined),
       }),
     }"

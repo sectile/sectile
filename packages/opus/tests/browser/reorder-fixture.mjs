@@ -44,7 +44,7 @@ function board() {
   }, { default: ({ getChildren, interaction, getPreviewState }) => [
     ...['left', 'right'].map(side => h('div', {
       id: side, key: side, style: block({ width: '200px', height: '200px', overflowY: 'auto' }),
-    }, [h(ReorderGroup, { parentID: side, interaction, getPreviewState }, () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, () => id)))])),
+    }, [h(ReorderGroup, { parentId: side, interaction, getPreviewState }, () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, () => id)))])),
     h(ReorderFeedback, { interaction }),
   ] })
 }
@@ -53,7 +53,7 @@ function board() {
 function numbered({ target }) {
   items = shallowRef([{ id: 'left', parentID: null }, { id: 'right', parentID: null }, ...rows(4).map(id => ({ id, parentID: 'left' }))])
   const card = ({ id, position }) => h('span', { 'data-number': position }, `${position} ${id}`)
-  const cards = (side, { getChildren, interaction, getPreviewState }) => [h(ReorderGroup, { parentID: side, interaction, getPreviewState, style: { display: 'grid', gap: '12px' } }, {
+  const cards = (side, { getChildren, interaction, getPreviewState }) => [h(ReorderGroup, { parentId: side, interaction, getPreviewState, style: { display: 'grid', gap: '12px' } }, {
     default: () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, { default: ({ position }) => card({ id, position }) })),
     preview: card,
   })]
@@ -61,7 +61,7 @@ function numbered({ target }) {
     'nodes': items.value, 'onUpdate:nodes': (next) => { items.value = next }, 'layout': 'columns', 'label': 'Board', 'style': { display: 'flex', gap: '40px', alignItems: 'start' },
   }, { default: scope => [
     ...['left', 'right'].map(side => h(target ? TreeReorderDropTarget : 'div', {
-      ...target && { parentID: side }, id: side, key: side, style: block({ width: '200px', padding: '12px' }),
+      ...target && { parentId: side }, id: side, key: side, style: block({ width: '200px', padding: '12px' }),
     }, () => cards(side, scope))),
     h(ReorderFeedback, { interaction: scope.interaction, getPreviewState: scope.getPreviewState }, { lift: card }),
   ] })

@@ -46,10 +46,10 @@ watch(() => ranking, () => table.reload())
         </DataTable.Header>
         <DataTable.Body manual v-slot="{ rows: ranked }">
           <UITabularRows>
-            <DataTable.Row v-for="(row, index) in ranked" :key="row.id" :row-i-d="row.id">
-              <DataTable.Cell :row-i-d="row.id" column="rank" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ index + 1 }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="loans" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.loans }}회</DataTable.Cell>
+            <DataTable.Row v-for="(row, index) in ranked" :key="row.id" :row-id="row.id">
+              <DataTable.Cell :row-id="row.id" column="rank" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ index + 1 }}</DataTable.Cell>
+              <DataTable.Cell :row-id="row.id" column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
+              <DataTable.Cell :row-id="row.id" column="loans" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.loans }}회</DataTable.Cell>
             </DataTable.Row>
           </UITabularRows>
         </DataTable.Body>

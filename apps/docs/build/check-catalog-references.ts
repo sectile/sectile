@@ -487,9 +487,13 @@ async function checkIndexes() {
 
 /** What an example gives to the element that a component renders, rather than to the component. */
 const nativeNames = /^(?:class|style|id|key|ref|is|role|title|hidden|tabindex|lang|dir|form|type|name|checked|disabled|placeholder|inputmode|maxlength|spellcheck|aria-.+|data-.+|@(?:click|input|submit|compositionend|focus|blur|focusin|focusout|key.+|pointer.+))$/
+const componentTag = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*$/
 let checkedExampleNames = 0
 
-/** Vue passes a name that a component does not know on without a word, so an example that uses an older one still renders. */
+/**
+ * Vue passes a name that a component does not know on without a word, so an example that uses an older one still
+ * renders. It also reads both cases of a tag and of a name; the documentation writes PascalCase and kebab-case.
+ */
 async function checkExampleNames() {
   for (const root of [new URL('../app/', import.meta.url), new URL('../examples/', import.meta.url)]) {
     for (const file of await readdir(root, { recursive: true })) {
@@ -499,10 +503,12 @@ async function checkExampleNames() {
       for (let node = pending.pop(); node; node = pending.pop()) {
         if (node.type !== 1) continue
         pending.push(...node.children)
+        if (node.tagType === 1 && node.tag !== 'component' && !componentTag.test(node.tag)) failures.push(`${file} writes the component "${node.tag}" in another case than PascalCase`)
         const members = node.tag.startsWith('UI') && node.tag !== 'UIPrimitive' ? publicApi.references.get(publicApiSlug(node.tag.slice(2)))?.detail?.members : undefined
-        if (!members) continue
-        const known = new Set(members.map(member => member.name))
-        const slots = node.children.flatMap(child => child.type === 1 && child.tag === 'template' ? child.props.filter(prop => prop.type === 7 && prop.name === 'slot') : [])
+        const known = members && new Set(members.map(member => member.name))
+        // A <slot> gives values under names of their own, and SVG has camel case attributes.
+        const cased = node.tagType !== 2 && node.ns === 0
+        const slots = !known ? [] : node.children.flatMap(child => child.type === 1 && child.tag === 'template' ? child.props.filter(prop => prop.type === 7 && prop.name === 'slot') : [])
         for (const prop of [...node.props, ...slots]) {
           const argument = prop.type === 7 ? prop.arg : undefined
           if (argument && !(argument.type === 4 && argument.isStatic)) continue
@@ -510,12 +516,18 @@ async function checkExampleNames() {
             : prop.name === 'model' ? argument?.content ?? 'model-value'
               : prop.name === 'slot' ? `#${argument?.content ?? 'default'}`
                 : argument && prop.name === 'bind' ? argument.content : argument && prop.name === 'on' ? `@${argument.content}` : undefined
-          if (name === undefined || nativeNames.test(name)) continue
+          if (name === undefined) continue
+          if (cased && !name.startsWith('#') && /[A-Z]/.test(name)) {
+            failures.push(`${file} gives ${node.tag} "${name}" in another case than kebab-case`)
+            continue
+          }
+          // Vue splits capitals in a row one by one, so the prop itself needs a name such as `itemId`.
+          if (cased && /-[a-z]-[a-z]s?$|-[a-z]-[a-z]-/.test(name)) failures.push(`${file} gives ${node.tag} "${name}", which splits a name in capitals`)
+          if (!known || nativeNames.test(name)) continue
           checkedExampleNames++
-          const published = name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
           // A slot for one item, such as #value-status, is listed as the slot for all of them.
-          const shared = published.startsWith('#') ? published.replace(/-.*$/, '') : published
-          if (!known.has(published) && !known.has(shared)) failures.push(`${file} gives ${node.tag} the unknown "${name}"`)
+          const shared = name.startsWith('#') ? name.replace(/-.*$/, '') : name
+          if (!known.has(name) && !known.has(shared)) failures.push(`${file} gives ${node.tag} the unknown "${name}"`)
         }
       }
     }

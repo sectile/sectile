@@ -94,7 +94,7 @@ function candleLabel(id: ChartID) {
     <ChartCartesian>
       <ChartXAxis v-bind="dateAxis" id="date" field="date" />
       <ChartYAxis v-bind="yAxis" id="price" scale="linear" />
-      <ChartCandlestick id="candles" :data="rows" :label="messages.price" :body x-axis="date" y-axis="price" :getID="candleID" />
+      <ChartCandlestick id="candles" :data="rows" :label="messages.price" :body x-axis="date" y-axis="price" :get-id="candleID" />
     </ChartCartesian>
     <template #tooltip="datum">
       <slot v-if="$slots['tooltip']" name="tooltip" v-bind="datum" />

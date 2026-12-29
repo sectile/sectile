@@ -14,8 +14,8 @@ const icons = new Map([['이메일', Mail], ['앱 푸시', Smartphone]])
 <template>
   <UITransfer
     v-model:nodes="nodes"
-    sourceID="available"
-    targetID="chosen"
+    source-id="available"
+    target-id="chosen"
     :icon-for="id => icons.get(id)"
   />
 </template>

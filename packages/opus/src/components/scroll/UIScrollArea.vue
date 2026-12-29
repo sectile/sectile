@@ -24,7 +24,7 @@ const scrollAreaRecipe = defineRecipe({
 
 const props = withDefaults(defineProps<{
   label?: string
-  viewportID?: string
+  viewportId?: string
   axis?: 'vertical' | 'horizontal' | 'both'
   scrollbar?: 'thin' | 'native' | 'hidden'
   fade?: boolean | readonly ScrollEdge[]
@@ -50,7 +50,7 @@ const controller = useScrollArea(viewport, { content: () => content.value?.eleme
 const gutter = useScrollGutter(() => viewport.value)
 const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller
 const slotState = computed(() => ({
-  viewportID: props.viewportID ?? id, state: state.value, isScrolling: isScrolling.value,
+  viewportID: props.viewportId ?? id, state: state.value, isScrolling: isScrolling.value,
   scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh,
 }))
 const fadeEdges = computed(() => {

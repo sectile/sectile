@@ -41,7 +41,6 @@ const showItemHandlers = defineComponentHandlers('Button', {
     <UIVirtualGrid
       ref="grid"
       :items="products"
-      :get-i-d="product => product.id"
       :lanes="narrow ? 2 : 4" :lane-gap="8"
       :item-size="60"
       :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"

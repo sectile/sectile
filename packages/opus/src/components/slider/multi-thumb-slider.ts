@@ -29,6 +29,7 @@ const MultiThumbSliderComposition = defineComponent({
 
     return () => {
       const direction = readDirection()
+      const custom = hasCustomControlContent(attrs, slots)
       return h(MultiThumbSliderRoot, {
         ...attrs,
         ...sliderRecipe({ size: props.size, appearance: props.variant }).root,
@@ -36,9 +37,10 @@ const MultiThumbSliderComposition = defineComponent({
         dir: direction,
         thumbs: props.thumbs,
         ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(props.getThumbLabel ? { getThumbLabel } : {}),
+        // A thumb that the application draws can carry its own name, which a default would replace.
+        ...(props.getThumbLabel || !custom ? { getThumbLabel } : {}),
         ...(props.formatValue ? { formatValue } : {}),
-      }, hasCustomControlContent(attrs, slots) ? slots : {
+      }, custom ? slots : {
         default: () => h(MultiThumbSliderTrack, null, () => [
           h(MultiThumbSliderRange),
           ...props.thumbs.map(value => h(MultiThumbSliderThumb, { key: value, value })),

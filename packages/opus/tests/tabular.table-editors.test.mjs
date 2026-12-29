@@ -53,7 +53,7 @@ async function mountEditor(t, editor, props) {
       assert.equal(table.synchronizeView(response(pending)).ok, true)
       const DataTable = createDataTableComponents(table)
       return () => h(DataTable.Provider, null, () => h(DataTable.Root, { 'aria-label': 'Tasks' }, () => h(DataTable.Body, null, {
-        default: () => h(DataTable.Cell, { column: props.column, rowID: 'a' }, () => h(editor, props)),
+        default: () => h(DataTable.Cell, { column: props.column, rowId: 'a' }, () => h(editor, props)),
       })))
     },
   })

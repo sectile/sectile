@@ -32,7 +32,7 @@ const presence = ['prop:unmountOnExit'] as const
 const prepared = ['prop:controller', 'slot:body', 'slot:feedback', 'expose:requestClose'] as const
 const commands = ['prop:actions', 'prop:onInvoke'] as const
 const buttonAction = ['prop:action', 'prop:onClick', 'prop:type', 'prop:to'] as const
-const virtual = ['prop:items', 'prop:getID', 'slot:item', 'expose:scrollToID'] as const
+const virtual = ['prop:items', 'prop:getId', 'slot:item', 'expose:scrollToID'] as const
 
 const directPorts = {
   Accordion: { collection: ['prop:items', 'prop:modelValue', 'slot:panel'], presence },
@@ -70,7 +70,7 @@ const directPorts = {
   CheckboxGroup: { form: model },
   CheckboxTree: { collection: ['prop:nodes', 'prop:expandedValues', 'prop:highlightedValue'], form: model, presence },
   ColorPicker: { form: [...model, 'prop:draft', 'prop:onUpdate:format'] },
-  Combobox: { collection: ['prop:options', 'prop:onSearch', 'prop:itemID', 'prop:highlightedValue'], overlay: popup, form: model, presence },
+  Combobox: { collection: ['prop:options', 'prop:onSearch', 'prop:itemId','prop:highlightedValue'], overlay: popup, form: model, presence },
   CommandPalette: { data: ['prop:groups', 'prop:onInvoke', 'slot:item'], overlay: [...popup, 'prop:inline', 'slot:trigger'], presence },
   ConfirmProvider: { action: ['slot:dialog'] },
   ContextMenu: { action: commands, overlay: popup, presence },

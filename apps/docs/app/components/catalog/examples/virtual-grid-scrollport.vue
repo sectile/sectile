@@ -17,7 +17,6 @@ const seats = Array.from({ length: 500 }, (_, index) => ({
     <UIVirtualGrid
       v-if="scrollport"
       :items="seats"
-      :get-i-d="seat => seat.id"
       :scrollport="scrollport"
       :lanes="3" :lane-gap="8"
       :item-size="40"

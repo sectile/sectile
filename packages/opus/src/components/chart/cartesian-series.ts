@@ -24,7 +24,8 @@ export interface ChartFieldSeries<Datum> {
 export interface CartesianSeriesChartProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly data: readonly Datum[]
   readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[]
-  readonly getID?: ((row: NoInfer<Datum>) => string | number) | undefined
+  /** What tells one row from another. Defaults to its `id`, and to its position when it has none. */
+  readonly getId?: ((row: NoInfer<Datum>) => string | number) | undefined
   readonly label: string
   readonly styles?: ChartStyles<Kind, ChartValueField<NoInfer<Datum>>> | undefined
   readonly legend?: boolean | undefined
@@ -66,7 +67,7 @@ export function useCartesianSeries<Datum extends object>(
     return props.data.flatMap((row, index) => {
       const axis = field === undefined ? (row as { x?: unknown }).x : row[field]
       if (!chartAxisValue(axis)) return []
-      return [{ row, axis, id: props.getID?.(row) ?? chartRowID(row, index) }]
+      return [{ row, axis, id: props.getId?.(row) ?? chartRowID(row, index) }]
     })
   })
 

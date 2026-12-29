@@ -4,6 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { MultiThumbSlider, Slider, WindowSplitter } from '@sectile/opus'
 import { HostProvider } from '@sectile/vue/host-provider'
+import { MultiThumbSliderThumb } from '@sectile/vue/multi-thumb-slider'
 import { renderedElements } from './rendered.markup.mjs'
 
 function render(component, props, content) {
@@ -16,6 +17,12 @@ test('slider roots supply default handles and allow a custom composition', async
   assert.deepEqual(handles(single).map(({ attrs }) => attrs.get('aria-valuenow')), ['40'])
   const range = await render(MultiThumbSlider, { thumbs: ['low', 'high'], defaultValue: ['20', '80'] })
   assert.deepEqual(handles(range).map(({ attrs }) => attrs.get('aria-valuenow')), ['20', '80'])
+  // A thumb is named after itself until the application names it, and a composition names its own thumbs.
+  const names = html => handles(html).map(({ attrs }) => attrs.get('aria-label'))
+  assert.deepEqual(names(range), ['low', 'high'])
+  assert.deepEqual(names(await render(MultiThumbSlider, { thumbs: ['low', 'high'], getThumbLabel: id => `${id} price` })), ['low price', 'high price'])
+  assert.deepEqual(names(await render(MultiThumbSlider, { thumbs: ['low', 'high'] }, () => ['low', 'high'].map(value =>
+    h(MultiThumbSliderThumb, { value, 'aria-label': `own ${value}` })))), ['own low', 'own high'])
   // A text of the values would make the slider higher than its size, and the thumbs tell them already.
   assert.deepEqual([single, range].map(html => renderedElements(html).filter(({ text }) => text !== '')), [[], []])
   const composed = await render(Slider, {}, () => h('span', 'custom slider'))

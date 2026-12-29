@@ -12,7 +12,7 @@ import { computed } from 'vue'
 
 type Draft = typeof drafts[number]
 
-const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
+const removedIDs = defineModel<readonly string[]>('removedIds', { default: () => [] })
 
 const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft.id)))
 

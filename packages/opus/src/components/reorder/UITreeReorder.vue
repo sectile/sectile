@@ -42,7 +42,7 @@ defineExpose({
     v-bind="{
       ...$attrs, policies,
       ...definedProps({
-        as, direction, label, layout, orientation, roleDescription, getSourceIDs,
+        as, direction, label, layout, orientation, roleDescription, getSourceIds,
         selectionMode, keyboardMode: keyboardMode ?? (selectionMode === 'multiple' ? 'preview' : undefined),
       }),
     }"

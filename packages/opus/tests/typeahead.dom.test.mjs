@@ -38,7 +38,7 @@ const COMPONENTS = {
   NavigationMenu: [NavigationMenu, () => ({ items: nodes.map(({ id, label }) => ({ id, label })) }), root],
   Transfer: [Transfer, () => ({
     nodes: [{ id: 'from', parentID: null }, { id: 'to', parentID: null }, ...nodes.map(({ id }) => ({ id, parentID: 'from' }))],
-    sourceID: 'from', targetID: 'to', textValue: (id) => labels[id],
+    sourceId: 'from', targetId: 'to', textValue: (id) => labels[id],
   }), (host) => host.querySelector('[data-part="source"]')],
 }
 

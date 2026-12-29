@@ -29,10 +29,10 @@ function locate(id: number) {
 </script>
 
 <template>
-  <UIVirtualSpatial ref="map" :items="bins" :get-i-d="bin => bin.id" :get-rect="bin => bin"
+  <UIVirtualSpatial ref="map" :items="bins"
     :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     :item-attributes="bin => ({ 'data-opus-virtual-current': bin.id === current || undefined })"
-    size-ownership="declared" aria-label="창고 선반 좌표">
+    aria-label="창고 선반 좌표">
     <template #item="{ id }">{{ binCode(Number(id)) }}</template>
   </UIVirtualSpatial>
   <div class="map-shortcuts" role="group" aria-label="창고 위치 바로가기">

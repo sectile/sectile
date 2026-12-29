@@ -74,10 +74,10 @@ const policies = computed(() => {
   return definedProps({ eligible, canMove, maxScan, capacity: definedProps({ source: sourceCapacity, target: targetCapacity }) })
 })
 const rootProps = computed(() => {
-  const { sourceLabel, targetLabel, iconFor, nodes, sourceID, targetID, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
+  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
   return {
     ...definedProps(optionalProps), ...controlRecipe({ size }).root,
-    nodes, sourceID, targetID, policies: policies.value, required: required.value && editable.value,
+    nodes, sourceId, targetId, policies: policies.value, required: required.value && editable.value,
   }
 })
 const messages = useMessages('selection', selectionMessages)

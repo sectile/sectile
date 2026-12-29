@@ -18,7 +18,7 @@ const painters: ChartPainters = { marks: { rectangle: paintTiles, arc: paintArcs
 const props = withDefaults(defineProps<DataChartProps<'tile' | 'slice'> & {
   data: ChartHierarchyDefinition['nodes']
   layout?: ChartHierarchyDefinition['layout']
-  rootID?: ChartID
+  rootId?: ChartID
   visibleDepth?: number
 }>(), { layout: 'treemap', tooltip: false })
 defineSlots<ChartTooltipSlots>()
@@ -28,7 +28,7 @@ const chart = useChartDefinition(
     nodes: props.data,
     layout: props.layout,
     treemap: treemapSpacing,
-    ...(props.rootID === undefined ? {} : { rootID: props.rootID }),
+    ...(props.rootId === undefined ? {} : { rootID: props.rootId }),
     ...(props.visibleDepth === undefined ? {} : { visibleDepth: props.visibleDepth }),
   }),
   definition => {

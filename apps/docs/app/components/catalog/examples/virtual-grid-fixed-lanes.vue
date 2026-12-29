@@ -12,7 +12,6 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 <template>
   <UIVirtualGrid
     :items="items"
-    :get-i-d="(item: typeof items[number]) => item.id"
     :lanes="2" :lane-gap="8"
     :item-size="44"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"

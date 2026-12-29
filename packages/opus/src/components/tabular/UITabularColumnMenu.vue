@@ -10,7 +10,7 @@ import { tabularMessages } from './tabular.messages'
 type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next' | { readonly before: string }
 type ColumnPinRegion = 'start' | 'center' | 'end'
 
-const { column, controller, filtered, filterID, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
+const { column, controller, filtered, filterId, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
   /** The column the menu acts on. */
   column: string
   /**
@@ -27,7 +27,7 @@ const { column, controller, filtered, filterID, groupable, grouped, label, sorta
   /** Offers "Clear filter" while the column is filtered. */
   filtered?: boolean
   /** The filter descriptor that "Clear filter" removes. Without it every filter of the column goes. */
-  filterID?: string
+  filterId?: string
   /** Offers "Group by this column"; set it for a column that declares the `group` capability, in a TreeGrid. */
   groupable?: boolean
   /** The column already groups the rows, so the item stops grouping instead. */
@@ -101,7 +101,7 @@ function invoke(id: string) {
     dispatch({ type: 'toggle-column-sort', columnID: column, mode: 'replace', direction: id === 'sort-ascending' ? 'ascending' : 'descending' })
   } else if (id === 'clear-sort') dispatch({ type: 'toggle-column-sort', columnID: column, mode: 'append', direction: null })
   else if (id === 'clear-filter') {
-    dispatch(filterID !== undefined ? { type: 'remove-filter', id: filterID }
+    dispatch(filterId !== undefined ? { type: 'remove-filter', id: filterId }
       : { type: 'set-filters', filters: readQueryFilters(controller.snapshot?.value).filter(filter => filter.columnID !== column) })
   }
   else if (id === 'group') dispatch({ type: 'toggle-column-group', columnID: column })

@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
 
 export interface ExampleRestore {
-  model: 'archived' | 'removedIDs'
+  model: 'archived' | 'removedIds'
   delay?: number
 }
 
@@ -38,6 +38,6 @@ export function useExampleRestore(options?: ExampleRestore) {
       archived: removed.value.length > 0,
       'onUpdate:archived': (archived: boolean) => update(archived ? [0] : []),
     }
-    return { removedIDs: removed.value, 'onUpdate:removedIDs': update }
+    return { removedIds: removed.value, 'onUpdate:removedIds': update }
   })
 }

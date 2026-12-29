@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   /** The column this editor writes; the row is the one the editor is rendered in. */
   column: string
-  rowID?: string
+  rowId?: string
   /** What leaving the editor does: commit it (default), cancel it or leave it open. */
   blur?: 'commit' | 'cancel' | 'keep'
   /** `change` (default) commits each toggle at once; `settle` waits for Enter or a blur. */
@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{
 const { Editor, editorTabIndex } = useTabularEditorParts('UITabularCheckboxEditor')
 const options = computed(() => ({
   column: props.column,
-  ...(props.rowID === undefined ? {} : { rowID: props.rowID }),
+  ...(props.rowId === undefined ? {} : { rowId: props.rowId }),
   commitOn: props.commitOn,
   ...(props.blur === undefined ? {} : { blur: props.blur }),
 }))

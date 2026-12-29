@@ -13,7 +13,7 @@ import { h } from 'vue'
 const label = 'Label'
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
 const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: 'a' }]
-const lists = { sourceID: 'l', targetID: 'r', sourceLabel: 'Left', targetLabel: 'Right', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
+const lists = { sourceId: 'l', targetId: 'r', sourceLabel: 'Left', targetLabel: 'Right', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
 const groups = [{ id: 'g', label, items: [{ id: 'a', label: 'Alpha' }] }]
 const links = [{ id: 'a', label: 'Alpha', href: '#a' }]
 const slides = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }]

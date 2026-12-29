@@ -64,7 +64,7 @@ const controls = {
   treeSelect: ['choice', O.TreeSelect, { nodes }],
   cascadeSelect: ['choice', O.CascadeSelect, { nodes }],
   cascadeList: ['choice', O.CascadeSelect, { nodes, inline: true }],
-  transfer: ['choices', O.Transfer, { nodes: lists, sourceID: 'from', targetID: 'to' }],
+  transfer: ['choices', O.Transfer, { nodes: lists, sourceId: 'from', targetId: 'to' }],
   file: ['file', O.FileInput],
   date: ['date', O.DateField],
   month: ['date', O.DateField, { granularity: 'month' }],

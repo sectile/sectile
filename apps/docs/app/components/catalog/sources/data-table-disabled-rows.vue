@@ -44,12 +44,12 @@ const DataTable = createDataTableComponents(table)
           </DataTable.HeaderRow>
         </DataTable.Header>
         <DataTable.Body manual v-slot="{ rows: current }">
-          <DataTable.Row v-for="row in current" :key="row.id" :row-i-d="row.id" :disabled="!isAvailable(row.id)">
-            <DataTable.Cell :row-i-d="row.id" column="selected">
-              <DataTable.SelectionControl :row-i-d="row.id" name="book" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
+          <DataTable.Row v-for="row in current" :key="row.id" :row-id="row.id" :disabled="!isAvailable(row.id)">
+            <DataTable.Cell :row-id="row.id" column="selected">
+              <DataTable.SelectionControl :row-id="row.id" name="book" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
             </DataTable.Cell>
-            <DataTable.Cell :row-i-d="row.id" column="title">{{ row.cells.title }}</DataTable.Cell>
-            <DataTable.Cell :row-i-d="row.id" column="status">{{ row.cells.status }}</DataTable.Cell>
+            <DataTable.Cell :row-id="row.id" column="title">{{ row.cells.title }}</DataTable.Cell>
+            <DataTable.Cell :row-id="row.id" column="status">{{ row.cells.status }}</DataTable.Cell>
           </DataTable.Row>
         </DataTable.Body>
       </DataTable.Root>

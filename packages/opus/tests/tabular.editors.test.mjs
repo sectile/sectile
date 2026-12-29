@@ -30,7 +30,7 @@ function render(use, create, editor, props, { wrap = (_, content) => content(), 
       assert.equal(grid.synchronizeView(response(pending)).ok, true)
       const Grid = create(grid)
       return () => wrap(h, () => h(Grid.Provider, null, () => h(Grid.Root, { 'aria-label': 'Tasks' }, () => h(Grid.Body, null, {
-        default: () => h(Grid.Cell, { column: props.column, rowID: 'a' }, () => h(editor, props)),
+        default: () => h(Grid.Cell, { column: props.column, rowId: 'a' }, () => h(editor, props)),
       }))))
     },
   }), context)

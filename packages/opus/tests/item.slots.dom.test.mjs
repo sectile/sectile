@@ -81,7 +81,7 @@ for (const controlled of [true, false]) {
     const handle = shallowRef()
     let emitted
     await mount(t, () => h(Transfer, {
-      ref: handle, nodes: people.value, sourceID: 'all', targetID: 'team', defaultSourceValue: ['kim'], disabledItems: ['lee'],
+      ref: handle, nodes: people.value, sourceId: 'all', targetId: 'team', defaultSourceValue: ['kim'], disabledItems: ['lee'],
       'onUpdate:nodes': next => { emitted = next; if (controlled) people.value = next },
     }, { item: slot }))
     assert.deepEqual(seen.kim, { id: 'kim', side: 'source', node: kim, selected: true, disabled: false })

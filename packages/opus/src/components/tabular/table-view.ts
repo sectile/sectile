@@ -207,7 +207,7 @@ export function useTableView<Cells extends WireCells<Cells>, ID extends string>(
             return [
               selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, () => h(rowControl, {
                 // A single selection's radios take the table's own group name from the DOM binding.
-                rowID: row.id, ...selectionMode === 'single' ? {} : { name: 'row' }, value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
+                rowId: row.id, ...selectionMode === 'single' ? {} : { name: 'row' }, value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
               })) : null,
               ...shown.map(column => h(parts.Cell as Component, {
                 key: column.id,

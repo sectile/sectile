@@ -22,5 +22,5 @@ const attributes = computed(() => ({
 </script>
 
 <template>
-  <UIMultiThumbSlider v-model="values" :thumbs="thumbs" :get-thumb-label="thumb => thumb" v-bind="attributes" />
+  <UIMultiThumbSlider v-model="values" :thumbs="thumbs" v-bind="attributes" />
 </template>

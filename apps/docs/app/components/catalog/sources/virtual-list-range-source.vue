@@ -113,7 +113,7 @@ const listHandlers = defineComponentHandlers('VirtualList', {
     <UIButton size="sm" variant="outline" @click="list?.scrollToID(target, 'start')">{{ number.format(target) }}번째 도서로 이동</UIButton>
     <UIButton size="sm" variant="outline" :action="retry">못 받은 범위 다시 요청</UIButton>
   </div>
-  <UIVirtualList ref="list" :items="ids" :get-i-d="id => id" :item-size="46" defer-initial-layout
+  <UIVirtualList ref="list" :items="ids" :item-size="46" defer-initial-layout
     aria-label="범위별로 받아 오는 소장 도서" v-bind="listHandlers">
     <template #item="{ value }">
       <span v-if="cache.has(value)" class="book">

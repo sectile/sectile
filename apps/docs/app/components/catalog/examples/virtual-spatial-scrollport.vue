@@ -21,9 +21,6 @@ const places = Array.from({ length: 240 }, (_, index) => ({
       :scrollport="scrollport"
       :viewport-insets="{ top: 38 }"
       :items="places"
-      :get-i-d="place => place.id"
-      :get-rect="place => place"
-      size-ownership="declared"
     >
       <template #item="{ value }">{{ value.id }}</template>
     </UIVirtualSpatial>

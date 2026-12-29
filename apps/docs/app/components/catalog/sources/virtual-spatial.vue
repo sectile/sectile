@@ -18,10 +18,7 @@ const nodes = Array.from({ length: nodeCount }, (_, index) => ({
   <div class="example-surface">
     <UIVirtualSpatial
       :items="nodes"
-      :get-i-d="(node: typeof nodes[number]) => node.id"
-      :get-rect="node => node"
       :initial-viewport="{ x: 0, y: 0, width: 706, height: 286 }"
-      size-ownership="declared"
       role="region"
       tabindex="0"
       aria-label="창고 선반 배치도"

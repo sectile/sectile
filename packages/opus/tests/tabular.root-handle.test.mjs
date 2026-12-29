@@ -39,7 +39,7 @@ async function mountRoot(t, { use, create, grid }) {
       assert.equal(controller.synchronizeView(response(controller.requestState.value.pendingRequest)).ok, true)
       const parts = create(controller)
       return () => h(parts.Provider, null, () => h(parts.Root, { 'aria-label': 'People', ref: handle }, () => h(parts.Body, null, {
-        default: () => rows.map(row => h(parts.Row, { key: row.id, rowID: row.id }, () => h(parts.Cell, { rowID: row.id, column: 'name' }, () => row.cells.name))),
+        default: () => rows.map(row => h(parts.Row, { key: row.id, rowId: row.id }, () => h(parts.Cell, { rowId: row.id, column: 'name' }, () => row.cells.name))),
       })))
     },
   })

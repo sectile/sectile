@@ -6,13 +6,13 @@ import { UITreeReorderItem } from './reorder-item'
 const props = defineProps<{
   value: ID
   items: readonly ID[]
-  parentID: ID | null
-  pointerSourceID?: ID | null
+  parentId: ID | null
+  pointerSourceId?: ID | null
 }>()
 
 const beforeId = computed(() => {
   const index = props.items.indexOf(props.value)
-  const sourceIndex = props.pointerSourceID == null ? -1 : props.items.indexOf(props.pointerSourceID)
+  const sourceIndex = props.pointerSourceId == null ? -1 : props.items.indexOf(props.pointerSourceId)
   // If the source is already before this cell, removing it shifts the insertion reference by one.
   const relativeIndex = sourceIndex >= 0 && sourceIndex <= index ? index + 1 : index
   return props.items[relativeIndex] ?? null
@@ -24,10 +24,10 @@ const beforeId = computed(() => {
     <slot v-bind="state" />
     <TreeReorderDropTarget
       as="span"
-      :parentID="parentID"
-      :beforeID="beforeId"
+      :parent-id="parentId"
+      :before-id="beforeId"
       class="opus-reorder-grid-target"
-      :data-active="pointerSourceID != null || undefined"
+      :data-active="pointerSourceId != null || undefined"
       aria-hidden="true"
     />
   </UITreeReorderItem>

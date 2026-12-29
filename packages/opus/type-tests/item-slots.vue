@@ -29,7 +29,7 @@ const events = [{ value: 'saved', label: 'Saved', at: 941 }]
   <TreeReorder v-model:nodes="people">
     <template #default="{ nodes }">{{ nodes.map(node => node.email.trim()) }}</template>
   </TreeReorder>
-  <Transfer v-model:nodes="people" sourceID="all" targetID="team">
+  <Transfer v-model:nodes="people" source-id="all" target-id="team">
     <template #item="{ node, selected, disabled }">{{ node.email.trim() }} {{ [selected, disabled] satisfies boolean[] }}</template>
   </Transfer>
   <Select v-model="state" :options="states" label="State">

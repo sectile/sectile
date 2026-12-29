@@ -7,7 +7,7 @@ type Row = Extract<TabularSourceResult['rows'][number], { readonly kind: 'leaf' 
 
 const { rows: books } = defineProps<{ rows: readonly Row[] }>()
 
-const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
+const removedIDs = defineModel<readonly string[]>('removedIds', { default: () => [] })
 const selectedCount = defineModel<number>('selectedCount', { default: 0 })
 
 // The rows the table is given leave out the books already moved to the stacks.

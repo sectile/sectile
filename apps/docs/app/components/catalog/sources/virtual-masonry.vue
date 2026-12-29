@@ -30,7 +30,6 @@ const estimateHeight = (card: typeof cards[number]) => 67 + Math.ceil(card.text.
   <div class="example-surface">
     <UIVirtualMasonry
       :items="cards"
-      :get-i-d="(card: typeof cards[number]) => card.id"
       :initial-viewport="{ x: 0, y: 0, width: 690, height: 270 }"
       :min-lane-size="174" :max-lanes="4" :lane-gap="8"
       :estimate-item-size="estimateHeight"

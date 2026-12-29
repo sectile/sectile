@@ -334,6 +334,13 @@ only the range, count, or loading state the footer shows.
   the paths for composing parts directly through slots and for restyling.
 - State-editing examples use `v-model`, and `true` boolean props are written in
   their short form.
+- Templates write components in PascalCase, and props, events and model arguments
+  in kebab-case, as in `<UIVirtualSpatial :get-z-index @plan-change>`; the
+  `check:references` command checks both. An application may write either case, so
+  this is a rule of the documentation only.
+- Leave out what the component already does: a prop whose default gives the same
+  result, such as `:get-id` for items that have an `id`, and a type annotation on
+  a callback whose parameter the component infers.
 
 ## Write the copy and name the helpers
 

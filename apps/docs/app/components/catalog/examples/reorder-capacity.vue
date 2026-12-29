@@ -19,7 +19,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
     <div role="presentation" class="reorder-board">
-      <UITreeReorderDropTarget v-for="lane in lanes" :key="lane" :parentID="lane" :label="lane" role="listitem" class="reorder-board__lane">
+      <UITreeReorderDropTarget v-for="lane in lanes" :key="lane" :parent-id="lane" :label="lane" role="listitem" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ lane }}</strong>
           <span v-if="lane === '검토 중'" class="reorder-board__count" :data-full="getChildren(lane).length === limit || undefined">
@@ -27,7 +27,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
           </span>
           <span v-else class="reorder-board__count">{{ getChildren(lane).length }}건</span>
         </header>
-        <UIReorderGroup :parentID="lane" :role="getChildren(lane).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parent-id="lane" :role="getChildren(lane).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(lane)" :key="id" :value="id">
             {{ id }}
           </UITreeReorderItem>

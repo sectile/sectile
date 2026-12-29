@@ -18,7 +18,6 @@ const notes = Array.from({ length: 120 }, (_, index) => ({ id: index + 1, ...mem
     <UIVirtualMasonry
       data-opus-virtual-layout-motion
       :items="notes"
-      :get-i-d="note => note.id"
       :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
       :lanes="2" :lane-gap="8"
       :estimate-item-size="note => 39 + note.lines.length * 21"

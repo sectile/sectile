@@ -28,7 +28,6 @@ const grid = useTemplateRef('grid')
   <UIVirtualGrid
     ref="grid"
     :items="items"
-    :get-i-d="id => id"
     :min-lane-size="100" :max-lanes="5" :lane-gap="8"
     :item-size="52"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"

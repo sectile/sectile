@@ -1,8 +1,8 @@
 import type { StableID } from '@sectile/core'
-import { VirtualList, type VirtualListPublicProps } from '@sectile/vue/virtual/list'
+import { VirtualList, type VirtualCollectionIDRequirement, type VirtualListPublicProps } from '@sectile/vue/virtual/list'
 import { VirtualGrid, type VirtualGridPublicProps } from '@sectile/vue/virtual/grid'
 import { VirtualMasonry, type VirtualMasonryPublicProps } from '@sectile/vue/virtual/masonry'
-import type { VirtualLanePolicy, VirtualSizePolicy } from '@sectile/virtual/collection'
+import type { VirtualCollectionItemID, VirtualLanePolicy, VirtualSizePolicy } from '@sectile/virtual/collection'
 import { computed, defineComponent, h, type Component, type PropType } from 'vue'
 import { forwardExposed } from '../shared/exposed-members'
 
@@ -15,16 +15,18 @@ type LaneProps =
   | { lanes?: never; minLaneSize: number; maxLanes: number; laneGap?: number }
 
 type ListProps<Value, ID extends StableID> = Omit<VirtualListPublicProps<Value, ID>, 'sizePolicy'> & SizeProps<Value>
+  & VirtualCollectionIDRequirement<Value, ID>
 type GridProps<Value, ID extends StableID> = Omit<VirtualGridPublicProps<Value, ID>, 'sizePolicy' | 'lanePolicy'> & SizeProps<Value> & LaneProps
+  & VirtualCollectionIDRequirement<Value, ID>
 type MasonryProps<Value, ID extends StableID> = Omit<VirtualMasonryPublicProps<Value, ID>, 'sizePolicy' | 'lanePolicy' | 'placementPolicy'> & SizeProps<Value> & LaneProps & {
   placement?: 'shortest' | 'round-robin'
-}
+} & VirtualCollectionIDRequirement<Value, ID>
 
-type List = new <Value = unknown, ID extends StableID = StableID>(props: ListProps<Value, ID>) =>
+type List = new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(props: ListProps<Value, ID>) =>
   Omit<InstanceType<typeof VirtualList<Value, ID>>, '$props'> & { $props: ListProps<Value, ID> }
-type Grid = new <Value = unknown, ID extends StableID = StableID>(props: GridProps<Value, ID>) =>
+type Grid = new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(props: GridProps<Value, ID>) =>
   Omit<InstanceType<typeof VirtualGrid<Value, ID>>, '$props'> & { $props: GridProps<Value, ID> }
-type Masonry = new <Value = unknown, ID extends StableID = StableID>(props: MasonryProps<Value, ID>) =>
+type Masonry = new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(props: MasonryProps<Value, ID>) =>
   Omit<InstanceType<typeof VirtualMasonry<Value, ID>>, '$props'> & { $props: MasonryProps<Value, ID> }
 
 function withCollectionProps(root: Component, hasLanes: boolean, masonry = false) {

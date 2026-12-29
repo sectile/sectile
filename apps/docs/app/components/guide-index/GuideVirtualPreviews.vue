@@ -41,8 +41,7 @@ const cells = createDenseTrackGridLayout({
 
 <template>
   <div class="guide-virtual-preview">
-    <UIVirtualList v-if="slug === 'virtual-list'" class="guide-virtual-preview__viewport" :items="rows" :get-i-d="id => id"
-      :item-size="48" :initial-viewport="viewport" :overscan="0">
+    <UIVirtualList v-if="slug === 'virtual-list'" class="guide-virtual-preview__viewport" :items="rows"      :item-size="48" :initial-viewport="viewport" :overscan="0">
       <template #item="{ value }">
         <span class="guide-virtual-preview__activity">
           <strong>{{ activityOf(value).title }}</strong>
@@ -51,7 +50,6 @@ const cells = createDenseTrackGridLayout({
       </template>
     </UIVirtualList>
     <UIVirtualSpatial v-else-if="slug === 'virtual-spatial'" class="guide-virtual-preview__viewport" :items="shelves"
-      :get-i-d="(node: typeof shelves[number]) => node.id" :get-rect="node => node" size-ownership="declared"
       :initial-viewport="viewport" :overscan="0">
       <template #item="{ value: node }">
         <strong>{{ node.id }}</strong>

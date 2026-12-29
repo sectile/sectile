@@ -96,8 +96,6 @@ function loadWindow({ minimum, maximum }: TimeWindow) {
   sampleCount.value = data.length
 }
 
-const sampleId = (sample: Sample) => String(sample.id)
-
 const chartHandlers = defineComponentHandlers('Chart', {
   'update:view'(view) {
     const { minimum, maximum } = timeWindow(view)
@@ -146,7 +144,7 @@ const ReportResult = defineComponent(
             <UIChartAxisView v-bind="navigationWindow" />
           </UIChartXAxis>
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
-          <UIChartLine v-bind="line" :data="samples" :getID="sampleId" />
+          <UIChartLine v-bind="line" :data="samples" />
           <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
         </UIChartCartesian><UIChartPlot>
           <UIChartRenderer />

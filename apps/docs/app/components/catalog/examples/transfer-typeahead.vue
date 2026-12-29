@@ -14,7 +14,7 @@ const labels: Record<string, string> = { 'menu-1': '일정', 'menu-2': '문서',
 </script>
 
 <template>
-  <UITransfer :nodes="nodes" sourceID="available" targetID="selected" :text-value="id => names[id] ?? id">
+  <UITransfer :nodes="nodes" source-id="available" target-id="selected" :text-value="id => names[id] ?? id">
     <template #item="{ id }">{{ labels[id] }} ({{ names[id] }})</template>
   </UITransfer>
 </template>

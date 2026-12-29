@@ -16,7 +16,7 @@ defineSlots<{ default?: (feedback: TabularEditorFeedback) => unknown }>()
 const props = defineProps<{
   /** The column this editor writes; the row is the one the editor is rendered in. */
   column: string
-  rowID?: string
+  rowId?: string
   /** What leaving the editor does: commit it (default; an invalid value is reverted), cancel it or leave it open. */
   blur?: 'commit' | 'cancel' | 'keep'
   /** `settle` (default) commits on Enter or a blur; `change` commits as soon as a complete date is typed or picked. */
@@ -30,7 +30,7 @@ const props = defineProps<{
 
 const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularDateEditor')
 const messages = useMessages('tabular', tabularMessages)
-const identity = computed(() => ({ column: props.column, ...(props.rowID === undefined ? {} : { rowID: props.rowID }) }))
+const identity = computed(() => ({ column: props.column, ...(props.rowId === undefined ? {} : { rowId: props.rowId }) }))
 const policy = computed(() => ({
   ...(props.blur === undefined ? {} : { blur: props.blur }),
   ...(props.commitOn === undefined ? {} : { commitOn: props.commitOn }),

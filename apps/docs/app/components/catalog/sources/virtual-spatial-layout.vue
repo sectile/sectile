@@ -29,10 +29,10 @@ function itemAttributes(station: typeof stations[number]) {
 </script>
 
 <template>
-  <UIVirtualSpatial :items="stations" :get-i-d="station => station.id" :get-rect="position"
+  <UIVirtualSpatial :items="stations" :get-rect="position"
     :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     :item-attributes="itemAttributes"
-    size-ownership="declared" data-opus-virtual-layout-motion aria-label="점검 구역 배치도">
+    data-opus-virtual-layout-motion aria-label="점검 구역 배치도">
     <template #item="{ value }">{{ value.name }}</template>
   </UIVirtualSpatial>
 </template>

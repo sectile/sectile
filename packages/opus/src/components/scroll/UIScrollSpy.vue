@@ -9,7 +9,7 @@ const props = defineProps<{
   offset?: number
   trackHash?: boolean
 }>()
-const emit = defineEmits<{ activeIDChange: [change: ScrollSpyActiveIDChange] }>()
+const emit = defineEmits<{ activeIdChange:[change: ScrollSpyActiveIDChange] }>()
 defineSlots<{
   default(state: { activeID: string | null; headings: readonly ScrollSpyHeading[]; refresh(): void; markTarget(id: string): void
     scrollToSection(id: string, options?: ScrollToSectionOptions): boolean }): unknown
@@ -22,7 +22,7 @@ const { activeID, headings, refresh, markTarget, scrollToSection } = useScrollSp
   ...(props.levels === undefined ? {} : { levels: props.levels }),
   ...(props.offset === undefined ? {} : { offset: props.offset }),
   trackHash: () => props.trackHash,
-  onActiveIDChange: change => emit('activeIDChange', change),
+  onActiveIDChange: change => emit('activeIdChange', change),
 })
 </script>
 

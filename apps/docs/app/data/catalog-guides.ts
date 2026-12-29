@@ -1,7 +1,7 @@
 import { guideTopic, type ApiNote, type ApiNotes } from './catalog-reference.ts'
 import type { ExampleRestore } from '../composables/example-restoration'
 import { chartCatalog, chartMembershipExamples, chartTimeSection, chartTimeExample, relocatedChartExample } from './chart-catalog.ts'
-import { virtualOverscanDescription } from './api-member-families.ts'
+import { virtualItemIdDescription, virtualOverscanDescription } from './api-member-families.ts'
 
 function partApiNote(owner: string, label: string, note: string | ApiNote): ApiNote {
   return { ...(typeof note === 'string' ? { description: note } : note), owner, label }
@@ -86,7 +86,7 @@ const cartesianChartApi = {
   data: '축과 모든 계열의 값을 담은 행 배열입니다. 각 계열은 같은 행에서 값을 읽습니다.',
   series: '각 계열의 숫자 필드와 범례에서 사용할 이름을 지정합니다.',
   label: '보조 기술에 전달하는 차트 이름입니다.',
-  'get-i-d': '행의 고유한 키를 반환합니다. 기본값은 행의 id 또는 배열 인덱스입니다. 행을 추가하거나 순서를 바꿀 때는 고유한 키를 사용하세요.',
+  'get-id': '행의 고유한 키를 반환합니다. 기본값은 행의 id 또는 배열 인덱스입니다. 행을 추가하거나 순서를 바꿀 때는 고유한 키를 사용하세요.',
   legend: '계열 이름과 색을 표시합니다. 기본값은 true입니다.',
   grid: '`x`는 세로, `y`는 가로, `both`는 양쪽 보조선을 그립니다. 기본값 `auto`는 주 수치축을 따르며, `none`은 숨깁니다.',
   'format-tick': '축 눈금 텍스트를 바꿉니다. `undefined`를 반환하면 기본 서식을 사용하고 빈 문자열을 반환하면 라벨을 숨깁니다.',
@@ -367,7 +367,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   'confirm-provider': {
     sourceFile: 'confirm-provider',
     framed: true,
-    restore: { model: 'removedIDs' },
+    restore: { model: 'removedIds' },
     title: '여러 요청에 하나의 확인창 공유하기',
     exampleLinks: {
       '#default': 'basic-example', '#dialog': 'basic-example', 'createConfirmAction': 'basic-example',
@@ -724,7 +724,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model:nodes': 'id와 parentID를 가진 노드 배열을 연결합니다. 이동 결과가 배열에 반영됩니다.',
       'selection-mode': '`multiple`이면 선택한 항목을 한 묶음으로 이동합니다. 부모와 자식을 함께 선택하면 부모의 하위 트리로 이동합니다. 이동 규칙과 정원은 묶음 전체에 적용합니다.',
       'v-model:selected': '이동할 항목의 ID를 배열로 관리합니다. 선택한 항목을 들면 묶음이 이동하고, 선택하지 않은 항목을 들면 그 항목만 이동합니다.',
-      getSourceIDs: '이동 시작 시 기준 항목을 포함할 묶음의 ID를 직접 반환합니다.',
+      'get-source-ids': '이동 시작 시 기준 항목을 포함할 묶음의 ID를 직접 반환합니다.',
       'handle-only': '포인터 드래그를 TreeReorderHandle에서만 시작하도록 제한합니다.',
       'edge-scroll': '끌고 있는 항목을 스크롤 영역의 끝에 대면 그 방향으로 스크롤합니다. 열마다 따로 스크롤하는 보드에서도 포인터 아래의 열이 움직입니다. 기본값은 `true`이고, `false`로 끕니다.',
       'can-move': '이동 정보로 새 위치에 놓을 수 있는지 판단합니다.',
@@ -1612,15 +1612,15 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     title: '두 목록 사이에서 항목 이동',
     exampleLinks: {
-      'v-model:nodes': 'transfer-icons', 'source-i-d': 'transfer-icons', 'target-i-d': 'transfer-icons',
+      'v-model:nodes': 'transfer-icons', 'source-id': 'transfer-icons', 'target-id': 'transfer-icons',
       'source-label': 'basic-example', 'target-label': 'basic-example', 'icon-for': 'transfer-icons',
       '#item': 'transfer-typeahead', 'text-value': 'transfer-typeahead',
     },
     description: '가운데 화살표는 선택한 항목을, 겹화살표는 해당 목록에서 이동 가능한 모든 항목을 옮깁니다.',
     api: {
       'v-model:nodes': '두 목록의 부모 노드와 이동할 항목을 포함하는 계층 데이터를 연결합니다.',
-      'source-i-d': '사용 가능한 항목 목록이 참조하는 부모 노드의 ID입니다.',
-      'target-i-d': '선택한 항목 목록이 참조하는 부모 노드의 ID입니다.',
+      'source-id': '사용 가능한 항목 목록이 참조하는 부모 노드의 ID입니다.',
+      'target-id': '선택한 항목 목록이 참조하는 부모 노드의 ID입니다.',
       'source-label': '사용 가능한 항목 목록의 제목과 접근성 이름입니다.',
       'target-label': '선택한 항목 목록의 제목과 접근성 이름입니다.',
       'icon-for': { description: '항목 id에 맞는 아이콘을 반환합니다. 항목을 다른 목록으로 옮겨도 같은 아이콘을 사용합니다.', example: 'transfer-icons' },
@@ -1731,7 +1731,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model': '손잡이별 현재 값을 배열로 연결합니다. 화면에 값을 글자로 보여 줄 때도 이 배열을 사용합니다.',
       variant: { default: 'plain', description: '`plain`은 컨트롤 높이만 한 트랙을 그리고, `outline`은 입력란처럼 테두리를 두르고 가는 트랙을 그립니다.' },
       'min-gap': '두 손잡이 사이에 유지할 최소 간격을 스텝 수로 지정합니다.',
-      'get-thumb-label': '스크린 리더가 각 손잡이를 ‘최소 금액’, ‘최대 금액’처럼 구분해 읽을 이름을 제공합니다.',
+      'get-thumb-label': '스크린 리더가 각 손잡이를 ‘최소 금액’, ‘최대 금액’처럼 구분해 읽을 이름을 제공합니다. 생략하면 `thumbs`에 적은 값을 이름으로 읽습니다. 손잡이를 직접 구성하면 손잡이마다 이름을 지정하세요.',
       'format-value': '스크린 리더가 각 손잡이의 현재 값을 읽을 때 사용할 문구를 지정합니다.',
       '--opus-slider-height': guideTopic('세로 트랙의 전체 높이를 CSS에서 지정합니다.'),
     },
@@ -2400,7 +2400,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'data-table-page-selection', sourceFile: 'data-table-page-selection', framed: true, section: 'selection', title: '현재 페이지와 일치하는 모든 행 선택하기', description: '헤더의 첫 체크박스는 지금 보이는 페이지의 행만, 둘째 체크박스는 다른 페이지까지 일치하는 모든 행을 선택합니다. 페이지를 넘겨도 앞서 고른 행은 유지됩니다.', parts: ['DataTable.BulkSelectionControl'] },
       { id: 'data-table-single-selection', sourceFile: 'data-table-single-selection', framed: true, section: 'selection', title: '한 행만 선택하기', description: '`selectionMode`를 `single`로 지정하면 회원 유형처럼 하나만 고르는 목록에서 다른 행을 고를 때 앞서 고른 행의 선택이 풀립니다. 범위 선택과 일괄 선택은 거절됩니다.', parts: ['DataTable.SelectionControl', 'useDataTableContext'] },
       { id: 'data-table-disabled-rows', sourceFile: 'data-table-disabled-rows', framed: true, section: 'selection', title: '선택할 수 없는 행 두기', description: '`isRowSelectable`이 거짓인 행은 체크박스가 비활성이고, 범위 선택과 보이는 행 전체 선택에서도 빠집니다. 일치하는 모든 행 선택은 소스가 건너뛸 행을 알아야 하므로 이 예제의 전체 선택은 보이는 행만 대상으로 합니다. Row의 `disabled`는 `aria-disabled`를 표시합니다.', parts: ['DataTable.Row', 'DataTable.SelectionControl'] },
-      { id: 'data-table-batch-action', sourceFile: 'data-table-batch-action', framed: true, section: 'presentation', restore: { model: 'removedIDs' }, title: '선택한 행에 일괄 작업 실행하기', description: '현재 선택한 도서의 값을 읽어 한 번에 서고로 이관합니다. 이관한 도서는 소스가 더 이상 행으로 돌려주지 않아 표에서 빠지고, 응답의 `removedRowIDs`는 이 도서들이 사라졌음을 알려 선택과 셀 상태에서 정리하게 합니다. 이관한 뒤에는 선택을 비웁니다.', parts: ['DataTable.BulkSelectionControl', 'DataTable.SelectionControl', 'DataTable.Row'] },
+      { id: 'data-table-batch-action', sourceFile: 'data-table-batch-action', framed: true, section: 'presentation', restore: { model: 'removedIds' }, title: '선택한 행에 일괄 작업 실행하기', description: '현재 선택한 도서의 값을 읽어 한 번에 서고로 이관합니다. 이관한 도서는 소스가 더 이상 행으로 돌려주지 않아 표에서 빠지고, 응답의 `removedRowIDs`는 이 도서들이 사라졌음을 알려 선택과 셀 상태에서 정리하게 합니다. 이관한 뒤에는 선택을 비웁니다.', parts: ['DataTable.BulkSelectionControl', 'DataTable.SelectionControl', 'DataTable.Row'] },
       { id: 'data-table-pages', sourceFile: 'data-table-pages', section: 'source', framed: true, title: '직접 구성한 표에 페이지 이동 연결하기', description: '컨트롤러의 `pagination`은 지금까지 확인한 페이지를 알려 주고, `set-page`는 다른 페이지를 요청합니다. 위의 스위치를 끄면 서버가 전체 권수 대신 앞뒤 커서만 알려 줍니다. 표가 받은 커서를 기억하므로 연결하는 코드는 같고, 확인한 페이지까지 번호가 늘어납니다. 보고 있던 페이지가 사라지면 표는 남은 페이지로 옮깁니다. 전체 건수를 모르는 동안 표의 `aria-rowcount`는 `-1`입니다.', parts: ['DataTable.Body', 'DataTable.Cell'] },
       { id: 'data-table-remote', sourceFile: 'data-table-remote', section: 'source', framed: true, title: '서버가 정렬하고 거른 도서를 페이지로 보기', description: '`createRemoteTableData`에 열 정의와 한 페이지를 읽는 `source`를 넘깁니다. 정렬 버튼과 열 필터, 페이지 이동, 불러오는 중과 실패 안내는 브라우저에 있는 행을 보여 줄 때와 같습니다. 셀과 머리글을 직접 배치하려면 `useDataTable`을 쓰세요.' },
       { id: 'data-table-remote-cursor', sourceFile: 'data-table-remote-cursor', section: 'source', framed: true, title: '커서로 다음 페이지를 여는 API 연결하기', description: 'API의 요청과 응답 형식을 `source.read` 안에서 바꿉니다. 응답에 `nextCursor`만 있으면 전체 권수를 모르는 채로 확인한 페이지까지 번호가 나타납니다. 미리보기 도구로 응답을 실패시키면 앞서 받은 도서 위에 다시 시도 버튼이 나타납니다.' },
@@ -2636,11 +2636,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'ColumnResizeHandle auto-size': partApiNote('DataTreeGrid.ColumnResizeHandle', 'auto-size', '<kbd>Enter</kbd>나 더블 클릭에서 열 제목과 그려진 셀의 내용에 맞춰 너비를 정합니다. 열 정의의 `autoSize`가 켜진 열에만 적용됩니다.'),
       'Root clipboard': partApiNote('DataTreeGrid.Root', 'clipboard', '루트가 연결될 때 셀 범위의 복사와 붙여넣기를 시스템 클립보드에 연결합니다. 지정하지 않으면 클립보드 이벤트를 듣지 않습니다.'),
       'Root announce': partApiNote('DataTreeGrid.Root', 'announce', '요청이 끝날 때마다 안내할 문구를 반환합니다. 지정하면 루트 뒤에 `role="status"` 안내 영역을 두고 문구를 쓰며, `null`을 반환하면 안내하지 않습니다.'),
-      'Body #default': partApiNote('DataTreeGrid.Body', '#default', { description: '`row`를 받아 셀을 구성합니다. 그룹 행은 펼치거나 접는 요청이 진행 중이면 `groupStatus`가 `loading`, 실패했으면 `error`이고, `retry`로 같은 요청을 다시 보냅니다. 행을 직접 렌더링할 때는 `manual`과 Row의 `row-i-d`를 사용합니다.', example: 'data-tree-grid-async' }),
+      'Body #default': partApiNote('DataTreeGrid.Body', '#default', { description: '`row`를 받아 셀을 구성합니다. 그룹 행은 펼치거나 접는 요청이 진행 중이면 `groupStatus`가 `loading`, 실패했으면 `error`이고, `retry`로 같은 요청을 다시 보냅니다. 행을 직접 렌더링할 때는 `manual`과 Row의 `row-id`를 사용합니다.', example: 'data-tree-grid-async' }),
       'Body virtual': partApiNote('DataTreeGrid.Body', 'virtual', { description: '`useTabularVirtual`이 반환한 값을 넘기면 본문이 스크롤 영역 주변의 그룹 행과 하위 행만 렌더링합니다. 그룹을 펼치거나 접어도 보고 있던 행은 제자리에 남고, 포커스한 셀의 행은 화면 밖에서도 유지합니다.', example: 'data-tree-grid-virtual' }),
       '--opus-tabular-cell-height': guideTopic({ description: 'CSS로 한 줄짜리 행의 높이를 지정합니다. 기본값은 밀도에 맞춘 컨트롤 높이입니다. 가상화한 본문은 `useTabularVirtual`의 `rowExtent`와 같은 높이를 지정합니다.', example: 'data-tree-grid-virtual' }),
       'data-opus-tree-column': guideTopic({ description: '계층을 보여 줄 열의 셀에 값 없이 붙입니다. 그 셀을 행의 깊이만큼 들여 쓰고, 펼침 버튼이 없는 행에는 가지 표시를 그립니다. 내용 정렬과 숫자 표시는 DataTable과 같은 `data-opus-tabular-align`, `data-opus-tabular-numeric`을 씁니다.', example: 'data-tree-grid-columns' }),
-      'DataTreeGrid.RowDisclosure': { description: '그룹 행을 펼치고 접습니다. Body의 기본 행 안에서 쓰면 현재 행 ID를 사용합니다. 직접 배치한 Row에서는 row-i-d를 전달할 수 있습니다.', example: 'basic-example' },
+      'DataTreeGrid.RowDisclosure': { description: '그룹 행을 펼치고 접습니다. Body의 기본 행 안에서 쓰면 현재 행 ID를 사용합니다. 직접 배치한 Row에서는 `row-id`를 전달할 수 있습니다.', example: 'basic-example' },
       'BulkSelectionControl target': partApiNote('DataTreeGrid.BulkSelectionControl', 'target', { description: '`all-matching`은 검색 결과 전체, `visible-rows`는 지금 불러온 행, `group-leaves`는 그룹 하위 행을 선택합니다. 일부 선택에서 누르면 그룹 전체를 선택합니다. 선택 모드가 `multiple`이 아니면 비활성입니다.', example: 'data-tree-grid-group-selection' }),
       selectionMode: guideTopic({ default: 'multiple', description: '`multiple`은 여러 행, `single`은 한 행만 선택합니다. `single`에서는 범위 선택과 일괄 선택을 거절하고 새 행을 고르면 앞서 고른 행을 바꿉니다. `none`에서는 선택을 받지 않으며 `aria-selected`도 표시하지 않습니다.' }),
       isRowSelectable: guideTopic({ description: '행 ID를 받아 선택할 수 있는지 반환합니다. 거짓인 행은 선택이 거절되고 범위 선택, 현재 페이지 선택에서 빠집니다. 일치하는 모든 행 선택은 소스가 건너뛸 행을 알아야 하므로 `excludedRowIDs`로 제외하세요.' }),
@@ -2859,7 +2859,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model:items': '표시 순서대로 나열한 항목 id 배열입니다.',
       'selection-mode': '`multiple`이면 선택한 항목을 현재 목록의 상대 순서대로 함께 이동합니다. <kbd>Shift+Space</kbd>를 누르거나 <kbd>Ctrl</kbd> 또는 <kbd>Command</kbd>를 누른 채 클릭해 선택을 바꿉니다.',
       'v-model:selected': '이동할 항목의 ID를 배열로 관리합니다. 항목 슬롯의 selected와 toggleSelected를 체크박스에 연결할 수 있습니다.',
-      getSourceIDs: '이동 시작 시 기준 항목을 포함할 묶음의 ID를 직접 반환합니다.',
+      'get-source-ids': '이동 시작 시 기준 항목을 포함할 묶음의 ID를 직접 반환합니다.',
       'handle-only': '포인터 드래그를 SequenceReorderHandle에서만 시작하도록 제한합니다.',
       'edge-scroll': '끌고 있는 항목을 스크롤 영역의 끝에 대면 그 방향으로 스크롤합니다. 목록 안팎의 스크롤 영역과 페이지에 모두 적용됩니다. 기본값은 `true`이고, `false`로 끕니다.',
       'keyboard-mode': '`preview` 모드에서 이동 후보를 확인하고 확정하거나 취소할 수 있습니다.',
@@ -2928,7 +2928,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
     api: {
       items: '가상화할 전체 항목입니다.',
-      getID: '앞이나 뒤에 기록을 추가해도 유지되는 항목 식별자입니다.',
+      'get-id': virtualItemIdDescription,
       'item-size': '모든 항목의 크기를 같은 값으로 지정합니다.',
       'estimate-item-size': '각 항목의 크기를 추정하는 함수입니다. 두 크기 prop을 생략하면 실제 콘텐츠를 측정합니다.',
       'defer-initial-layout': { default: 'false', description: '항목 ID와 첫 레이아웃을 마운트 후 계산합니다. initial-viewport를 주면 그 영역으로 먼저 배치합니다.', example: 'virtual-list-range-source' },
@@ -2938,6 +2938,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '@plan-change': '새 계획의 `placements`에서 표시 범위와 마운트된 항목을 읽습니다.',
       '#item': '현재 항목의 `value`와 위치를 받아 항목을 렌더링합니다.',
       '#empty': '표시할 항목이 없을 때의 콘텐츠를 구성합니다.',
+      'Grid get-id': partApiNote('VirtualGrid', 'get-id', virtualItemIdDescription),
       'Grid lanes': partApiNote('VirtualGrid', 'lanes', { description: '고정 열 개수입니다.', example: 'virtual-grid-fixed-lanes' }),
       'Grid min-lane-size': partApiNote('VirtualGrid', 'min-lane-size', { description: '반응형 열의 최소 너비입니다.', example: 'virtual-grid-responsive' }),
       'Grid max-lanes': partApiNote('VirtualGrid', 'max-lanes', { description: '반응형 배치에서 허용할 최대 열 수입니다.', example: 'virtual-grid-responsive' }),
@@ -2949,6 +2950,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'data-opus-virtual-layout-motion': guideTopic({ description: '같은 항목이 열이나 위치를 바꿀 때 배치 전환을 적용합니다. 항목이 처음 나타날 때와 스크롤하는 동안에는 바로 제자리에 놓입니다.', example: 'virtual-grid-responsive' }),
       'data-opus-virtual-current': guideTopic({ description: '`item-attributes`에서 이 속성을 반환한 항목을 테두리와 배경으로 강조합니다. 보이는 모양만 바꾸므로 선택 상태는 항목 안의 토글 버튼처럼 컨트롤의 상태로 함께 알립니다.', example: 'virtual-grid-selection' }),
       'Grid #item': partApiNote('VirtualGrid', '#item', { description: '항목 값과 행 및 열 위치를 받습니다.', example: 'virtual-grid-basic' }),
+      'Masonry get-id': partApiNote('VirtualMasonry', 'get-id', virtualItemIdDescription),
       'Masonry initial-viewport': partApiNote('VirtualMasonry', 'initial-viewport', { description: '실제 측정 전에 사용할 영역입니다. 열 간격을 담을 폭이 충분해지면 첫 배치를 계산합니다.', example: 'virtual-masonry-basic' }),
       'Masonry lanes': partApiNote('VirtualMasonry', 'lanes', { description: '고정 열 개수입니다.', example: 'virtual-masonry-fixed-lanes' }),
       'Masonry min-lane-size': partApiNote('VirtualMasonry', 'min-lane-size', { description: '반응형 열의 최소 너비입니다.', example: 'virtual-masonry-relayout' }),
@@ -2976,15 +2978,16 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     title: '좌표로 배치한 항목 스크롤',
     exampleLinks: {
-      'size-ownership': 'virtual-spatial-overlap', '#item': 'virtual-spatial-overlap',
+      'get-rect': 'virtual-spatial-layout', 'get-z-index': 'virtual-spatial-overlap', '#item': 'virtual-spatial-overlap',
       'scrollport': 'virtual-spatial-scrollport', 'viewport-insets': 'virtual-spatial-scrollport',
     },
-    description: 'getRect에서 각 항목의 좌표와 크기를 반환합니다. 가로 또는 세로로 스크롤하면 보이는 영역에 포함된 항목이 갱신됩니다. <kbd>Tab</kbd>으로 스크롤 영역에 들어가면 <kbd>방향키</kbd>로도 스크롤할 수 있습니다.',
+    description: '각 항목의 x, y, width, height가 좌표와 크기를 정합니다. 가로 또는 세로로 스크롤하면 보이는 영역에 포함된 항목이 갱신됩니다. <kbd>Tab</kbd>으로 스크롤 영역에 들어가면 <kbd>방향키</kbd>로도 스크롤할 수 있습니다.',
     api: {
-      getRect: '항목의 x, y, width, height를 반환하는 함수입니다.',
-      getZIndex: '같은 좌표를 덮는 항목의 표시 순서를 정합니다.',
+      'get-id': virtualItemIdDescription,
+      'get-rect': '항목이 놓일 자리를 `x`, `y`, `width`, `height`로 반환합니다. 생략하면 항목에 있는 같은 이름의 값을 사용합니다. 이 값이 없는 항목이면 반드시 지정해야 합니다.',
+      'get-z-index': '같은 좌표를 덮는 항목의 표시 순서를 정합니다.',
       'defer-initial-layout': '항목 ID를 읽고 좌표 레이아웃을 계산하는 시점을 마운트 후로 미룹니다. initial-viewport가 있으면 해당 영역을 먼저 사용합니다.',
-      'size-ownership': '크기를 항목의 사각형으로 선언할지, 마운트된 DOM에서 측정할지 정합니다.',
+      'size-ownership': { default: 'declared', description: '`declared`는 항목의 좌표와 함께 받은 크기를 그대로 쓰고, `mounted`는 화면에 그린 항목의 크기를 측정합니다.' },
       'scrollToID()': '지정한 항목이 보이도록 가로축과 세로축의 스크롤 위치를 조정합니다.',
       '#item': '항목의 값과 배치 정보, 겹침 순서를 받습니다.',
     },

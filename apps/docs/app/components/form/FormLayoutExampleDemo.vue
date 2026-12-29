@@ -115,7 +115,7 @@ const { bindings: textForm } = defineFormHandlers({
       </UIFormField>
       <UIFormField name="priceRange" label="가격 범위">
         <UIMultiThumbSlider :size="fieldSize" :default-value="['120', '340']" min="50" max="500" step="10"
-          :thumbs="['최솟값', '최댓값']" :get-thumb-label="thumb => thumb" />
+          :thumbs="['최솟값', '최댓값']" />
       </UIFormField>
       <UIFormField name="rating" label="만족도">
         <UIRating :size="fieldSize" :options="ratings" />
@@ -163,7 +163,7 @@ const { bindings: textForm } = defineFormHandlers({
         <UITreeSelect :size="fieldSize" :nodes="locations" placeholder="지역 선택" clearable />
       </UIFormField>
       <UIFormField name="selectedChannels" label="선택한 채널 관리">
-        <UITransfer v-model:nodes="transferNodes" :size="fieldSize" sourceID="available" targetID="selected"
+        <UITransfer v-model:nodes="transferNodes" :size="fieldSize" source-id="available" target-id="selected"
           source-label="사용 가능한 채널" target-label="선택한 채널" />
       </UIFormField>
       <UIFormField name="color" label="강조 색상">

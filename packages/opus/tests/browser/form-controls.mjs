@@ -10,7 +10,7 @@ import {
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
 const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: null }]
-const lists = { sourceID: 'l', targetID: 'r', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
+const lists = { sourceId: 'l', targetId: 'r', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
 
 /** Controls that are a field with a frame, which has a line or is filled. */
 export const fields = [

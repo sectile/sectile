@@ -38,8 +38,7 @@ const receiveShipmentHandlers = defineComponentHandlers('Button', {
     <strong>재고가 적은 품목부터</strong>
     <UIButton size="sm" variant="outline" v-bind="receiveShipmentHandlers">첫 품목에 18개 입고</UIButton>
   </div>
-  <UIVirtualGrid :items="ordered" :get-i-d="item => item.id"
-    :min-lane-size="139" :max-lanes="5" :lane-gap="8"
+  <UIVirtualGrid :items="ordered"    :min-lane-size="139" :max-lanes="5" :lane-gap="8"
     :item-size="96" :row-gap="8"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :item-attributes="itemAttributes"

@@ -1,12 +1,13 @@
-import { VirtualSpatial, type VirtualSpatialPublicProps } from '@sectile/vue/virtual/spatial'
+import { VirtualSpatial, type VirtualSpatialItemRequirement, type VirtualSpatialPublicProps } from '@sectile/vue/virtual/spatial'
 import { VirtualizerRoot } from '@sectile/vue/virtual/core'
 import type { StableID } from '@sectile/core'
+import type { VirtualCollectionItemID } from '@sectile/virtual/collection'
 import type { ExtentIndex } from '@sectile/virtual/extent-index'
 import { createDenseTrackGridLayout as createSectileDenseTrackGridLayout, type TrackGridLayoutInput } from '@sectile/virtual/track-grid-layout'
 
 export { UIVirtualList, UIVirtualGrid, UIVirtualMasonry } from './virtual.components'
-type SpatialProps<Value, ID extends StableID> = VirtualSpatialPublicProps<Value, ID>
-type Spatial = new <Value = unknown, ID extends StableID = StableID>(props: SpatialProps<Value, ID>) =>
+type SpatialProps<Value, ID extends StableID> = VirtualSpatialPublicProps<Value, ID> & VirtualSpatialItemRequirement<Value, ID>
+type Spatial = new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(props: SpatialProps<Value, ID>) =>
   Omit<InstanceType<typeof VirtualSpatial<Value, ID>>, '$props'> & { $props: SpatialProps<Value, ID> }
 // The roots project named scrollport regions and forward their events unchanged.
 export const UIVirtualSpatial = VirtualSpatial as unknown as Spatial

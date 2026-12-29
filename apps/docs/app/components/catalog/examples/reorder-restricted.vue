@@ -24,12 +24,12 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
     <div role="presentation" class="reorder-board">
-      <UITreeReorderDropTarget v-for="column in columns" :key="column" :parentID="column" :label="column" role="listitem" class="reorder-board__lane">
+      <UITreeReorderDropTarget v-for="column in columns" :key="column" :parent-id="column" :label="column" role="listitem" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ column }}</strong>
           <span class="reorder-board__count">{{ getChildren(column).length }}건</span>
         </header>
-        <UIReorderGroup :parentID="column" :role="getChildren(column).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parent-id="column" :role="getChildren(column).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(column)" :key="id" :value="id">
             <component :is="types[id] === '문서' ? FileText : ImageIcon" class="reorder-file-icon" aria-hidden="true" />
             {{ id }}

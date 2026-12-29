@@ -15,7 +15,6 @@ const expanded = defineModel<number>('expanded')
 <template>
   <UIVirtualMasonry
     :items="notes"
-    :get-i-d="note => note.id"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :min-lane-size="128" :max-lanes="3" :lane-gap="8"
     :estimate-item-size="note => note.title.length > 16 ? 66 : 54"

@@ -22,7 +22,6 @@ const rows = Array.from({ length: 500 }, (_, index) => {
     <UIVirtualList
       v-if="scrollport"
       :items="rows"
-      :get-i-d="row => row.id"
       :scrollport="scrollport"
       :item-size="40"
     >

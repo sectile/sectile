@@ -23,7 +23,8 @@ export interface DataChartProps<Kind extends keyof ChartMarkStyles = keyof Chart
 
 export interface ChartRowsProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> extends DataChartProps<Kind> {
   readonly data: readonly Datum[]
-  readonly getID?: ((row: NoInfer<Datum>) => ChartID) | undefined
+  /** What tells one row from another. Defaults to its `id`, and to its position when it has none. */
+  readonly getId?: ((row: NoInfer<Datum>) => ChartID) | undefined
 }
 
 /**
@@ -67,7 +68,7 @@ export function useChartRows<Datum extends object, Mark extends object>(
 ) {
   const rows = computed(() => props.data.flatMap((row, index) => {
     const mark = resolve(row)
-    return mark ? [{ ...mark, id: props.getID?.(row) ?? chartRowID(row, index) }] : []
+    return mark ? [{ ...mark, id: props.getId?.(row) ?? chartRowID(row, index) }] : []
   }))
   const labels = computed(() => new Map(rows.value.map(row => [row.id, label(row)])))
   return { rows, datumLabel: (id: ChartID) => labels.value.get(id) ?? String(id) }

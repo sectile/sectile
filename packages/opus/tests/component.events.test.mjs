@@ -324,7 +324,7 @@ test('VirtualMasonry keeps its default lanes during measurement and exposes expl
   const masonry = shallowRef()
   const app = createTestRenderer().createApp({
     render: () => h(VirtualMasonry, {
-      ref: masonry, items, getID: id => id, lanes: 4, estimateItemSize: () => 100,
+      ref: masonry, items, lanes: 4, estimateItemSize: () => 100,
       initialViewport: { x: 0, y: 0, width: 800, height: 400 },
     }),
   })

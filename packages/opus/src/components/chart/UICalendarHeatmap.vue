@@ -7,7 +7,7 @@ import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type Char
 import type { ChartTickFormatter } from './chart-painter'
 import UIHeatmapChart from './UIHeatmapChart.vue'
 
-const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, 'cell'>, 'getID'> & {
+const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, 'cell'>, 'getId'> & {
   date?: FieldOf<NoInfer<Datum>, Date | number | string>
   value?: ChartValueField<NoInfer<Datum>>
   valueLabel?: string

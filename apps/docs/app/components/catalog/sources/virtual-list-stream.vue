@@ -102,7 +102,6 @@ const listHandlers = defineComponentHandlers('VirtualList', {
   <UIVirtualList
     ref="list"
     :items="tracks"
-    :get-i-d="track => track.id"
     :item-size="40"
     :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     :aria-busy="status === 'loading'"

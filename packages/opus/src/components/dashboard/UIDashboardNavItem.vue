@@ -43,7 +43,7 @@ const place = computed(() => {
 })
 const tooltipOpen = ref(false)
 const entry = useTemplateRef<HTMLDivElement>('entry')
-const contentID = useId()
+const contentId = useId()
 const descriptionID = useId()
 
 watch(collapsed, (compact) => {
@@ -85,7 +85,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 <template>
   <component v-if="label"
     :is="$slots['children'] ? UIDisclosure : 'li'"
-    v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentID } : {}"
+    v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
     class="opus-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :data-active="place"

@@ -348,7 +348,7 @@ window.opusLayout = {
   /** Where the first visible item of a virtual collection is before its dialog closes and when it is open again, how far rows are off each other, and the items that slid. */
   async reopened(name) {
     const items = Array.from({ length: 300 }, (_, id) => ({ id, text: 'Some words. '.repeat(id % 7 * 4 + 1) }))
-    const props = { items, label, 'getID': item => item.id, 'estimateItemSize': () => 40, 'data-opus-virtual-layout-motion': '', 'style': 'block-size: 300px' }
+    const props = { items, label, 'estimateItemSize': () => 40, 'data-opus-virtual-layout-motion': '', 'style': 'block-size: 300px' }
     const slot = { item: ({ value }) => h('div', { 'data-item': value.id, 'style': 'padding: 8px' }, value.text) }
     await mount(() => panels.dialog(() => name === 'grid' ? h(VirtualGrid, { ...props, minLaneSize: 120, maxLanes: 3 }, slot) : h(VirtualList, props, slot), closed))
     let slid = 0

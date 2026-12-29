@@ -100,7 +100,7 @@ watch(activeID, () => {
           <div class="internal-outline__clip">
             <div ref="scroller" class="internal-outline__scroller">
               <div ref="entries" class="internal-outline__entries" :data-focused="focus === undefined ? undefined : ''" :style="{ '--outline-focus': focus }">
-                <InternalOutlineLinks :headings="renderedHeadings" :activeID="activeID ?? undefined" :nearness @select="onOutlineClick" />
+                <InternalOutlineLinks :headings="renderedHeadings" :active-id="activeID ?? undefined" :nearness @select="onOutlineClick" />
               </div>
             </div>
           </div>
