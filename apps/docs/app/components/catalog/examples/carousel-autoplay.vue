@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-const slides = ['틀의 구조', '조립 순서', '조립 확인']
-
-const activeSlide = ref<string | null>(slides[0]!)
+const photos = [
+  { id: 'petals', title: '연분홍 꽃잎', src: '/lightbox/pink-flower.jpg' },
+  { id: 'violet', title: '보랏빛 꽃 무리', src: '/lightbox/purple-flowers.jpg' },
+  { id: 'bud', title: '막 피어나는 꽃봉오리', src: '/lightbox/flower-poster.jpg' },
+]
 </script>
 
 <template>
-  <UICarousel
-    v-model="activeSlide"
-    :slides="slides"
-    autoplay
-    indicators
-    label="조립 안내 자동 전환"
-    :get-pause-label="paused => paused ? '자동 재생 시작' : '자동 재생 일시 정지'"
-  >
+  <UICarousel :slides="photos" autoplay indicators label="이번 주 꽃 사진">
     <template #slide="{ slide }">
-      <strong>{{ slide.title }}</strong>
-      <WireframePlaceholder block size="lg" />
+      <UIImage :src="slide.src" :alt="slide.title" ratio="16/10" />
     </template>
   </UICarousel>
 </template>

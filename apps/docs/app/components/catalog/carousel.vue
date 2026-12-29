@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const slides = ['틀의 구조', '조립 순서', '조립 확인']
+const photos = [
+  { id: 'petals', title: '연분홍 꽃잎', src: '/lightbox/pink-flower.jpg' },
+  { id: 'violet', title: '보랏빛 꽃 무리', src: '/lightbox/purple-flowers.jpg' },
+  { id: 'bud', title: '막 피어나는 꽃봉오리', src: '/lightbox/flower-poster.jpg' },
+]
 
-const activeSlide = ref<string | null>(slides[0]!)
+const activePhoto = ref<string | null>('petals')
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" label="조립 안내">
+  <UICarousel v-model="activePhoto" :slides="photos" indicators label="봄꽃 사진">
     <template #slide="{ slide }">
-      <strong>{{ slide.title }}</strong>
-      <WireframePlaceholder block size="lg" />
+      <UIImage :src="slide.src" :alt="slide.title" ratio="16/10" />
     </template>
   </UICarousel>
 </template>

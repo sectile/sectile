@@ -19,7 +19,7 @@ export const interactionStateSelectors = {
     [data-opus-selected="true"], [aria-selected="true"], [aria-checked="true"], [aria-checked="mixed"],
     [aria-pressed="true"], [aria-pressed="mixed"], [aria-current]:not([aria-current="false"]),
     [data-selected], [data-state="selected"], [data-state="checked"], [data-in-range],
-    [data-scope="carousel"][data-part="indicator"][data-state="active"],
+    [data-scope="carousel"][data-part="indicator"][data-in-view],
     :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"])[aria-expanded="true"]
   )`,
   // A styled control or part that is disabled. A loading button is aria-disabled but still shows progress.

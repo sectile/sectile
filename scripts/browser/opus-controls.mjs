@@ -17,7 +17,7 @@ export function verifyOpusControls(browser, aliases) {
       .catch(() => { throw new Error(`Opus controls fixture did not load: ${errors.join('; ')}`) })
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
-    const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
+    const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups), ...await verifySwipes(browser, url)]
     const collections = stepsOn(page), fields = stepsOn(page), codes = stepsOn(page), colors = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page), names = stepsOn(page)
     await verifyCollections(page, collections)
     await verifyNames(page, names)
@@ -332,6 +332,64 @@ async function verifyFields(page, { press, button, change, show, check }) {
   await page.getByRole('textbox', { name: 'Note two' }).focus()
   await page.waitForTimeout(500)
   await check('the focus in a slide', { focus: 'textbox Note two', modelValue: 'two' })
+  await outside.focus()
+  await change({ modelValue: 'one' }, {})
+  await page.waitForTimeout(800)
+  await page.getByText('Photo one').hover()
+  await page.mouse.wheel(await page.locator('#subject [data-part="scroller"]').evaluate(scroller => scroller.clientWidth * 0.8), 0)
+  await page.waitForTimeout(1200)
+  await check('a wheel over the slides', { focus: 'after', modelValue: 'two', changes: [['modelValue', 'two']] })
+  await change({ modelValue: 'one' }, { slideWidth: '40%' })
+  await page.waitForTimeout(800)
+  await button('Next slide').click()
+  await press('Enter')
+  await check('the last two slides together', { focus: 'button Next slide', modelValue: 'two', changes: [['modelValue', 'two']] })
+}
+
+/** A finger passes one slide at a time, however fast it is, and moves the page as well. */
+async function verifySwipes(browser, url) {
+  // Only Chromium takes touches from a protocol.
+  if (browser.browserType().name() !== 'chromium') return []
+  const context = await browser.newContext({ viewport: { width: 390, height: 400 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage(), session = await context.newCDPSession(page), problems = []
+    await page.goto(`${url}/controls`)
+    await page.waitForFunction(() => window.opusControls !== undefined, null, { timeout: 20000 })
+    await page.evaluate(async () => {
+      document.body.style.paddingBlockEnd = '100vh'
+      await window.opusControls.show('carousel', { modelValue: 'one' })
+    })
+    const { x, y } = await page.getByText('Photo one').evaluate((text) => {
+      const { left, width, top, height } = text.closest('[data-part="scroller"]').getBoundingClientRect()
+      return { x: left + width / 2, y: top + height / 2 }
+    })
+    const swipe = async (across, down, steps) => {
+      const touch = (type, part) => session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: part === undefined ? [] : [{ x: x + across * (part - 0.5), y: y + down * (part - 0.5) }],
+      })
+      await touch('touchStart', 0)
+      for (let step = 1; step <= steps; step++) {
+        await touch('touchMove', step / steps)
+        await page.waitForTimeout(16)
+      }
+      await touch('touchEnd')
+      await page.waitForTimeout(1200)
+      return page.evaluate(() => {
+        const scroller = document.querySelector('#subject [data-part="scroller"]'), slide = scroller.querySelector('[data-state="active"]')
+        return [window.opusControls.state().modelValue, Math.round(scroller.scrollLeft - slide.offsetLeft), window.scrollY > 0]
+      })
+    }
+    for (const [what, gesture, expected] of [
+      ['a slow finger', [-220, 0, 14], ['two', 0, false]], ['a fast finger', [-300, 0, 4], ['three', 0, false]],
+      ['a finger that goes back', [220, 0, 14], ['two', 0, false]], ['a finger that goes down', [0, -100, 8], ['two', 0, true]],
+    ]) {
+      const met = await swipe(...gesture)
+      if (JSON.stringify(met) !== JSON.stringify(expected)) problems.push(`${what} over the slides: ${JSON.stringify(met)} instead of ${JSON.stringify(expected)}`)
+    }
+    return problems
+  } finally {
+    await context.close()
+  }
 }
 
 /** A code in several cells works as one text: typed, corrected, pasted, filled by a script and cut by the page. */

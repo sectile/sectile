@@ -54,7 +54,6 @@ test('inactive panel bodies stay mounted by default and opt out with unmount-on-
     [Accordion, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
     [Tabs, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
     [UIStepper, { items, defaultValue: 'active' }, { panel: ({ item }) => `body:${item.value}` }],
-    [Carousel, { slides: items, defaultValue: 'active' }, { slide: ({ slide }) => `body:${slide.id}` }],
   ]
   for (const [component, props, slots] of panels) {
     assert.match(await render(component, props, slots), /body:inactive/)
@@ -81,6 +80,21 @@ test('carousel indicators have their configured accessible names in server marku
   })
   const indicators = renderedElements(html).filter(({ attrs }) => attrs.get('data-part') === 'indicator')
   assert.deepEqual(indicators.map(({ attrs }) => attrs.get('aria-label')), ['Show intro (1 of 2)', 'Show details (2 of 2)'])
+})
+
+test('a carousel lets a person stop its rotation first and scrolls slides of one width', async () => {
+  const slides = ['intro', 'details']
+  const parts = async (props, slots) => renderedElements(await render(Carousel, { slides, ...props }, slots)).filter(({ attrs }) => attrs.get('data-scope') === 'carousel')
+  const names = elements => elements.map(({ attrs }) => attrs.get('data-part'))
+  const scrolled = ['scroller', 'slide', 'slide']
+  assert.deepEqual(names(await parts({ indicators: true, autoplay: true })),
+    ['root', 'pause', ...scrolled, 'previous', 'indicator-group', 'indicator', 'indicator', 'next'])
+  assert.deepEqual(names(await parts()), ['root', ...scrolled, 'previous', 'next'])
+  assert.deepEqual(names(await parts({ autoplay: true }, { controls: () => 'Controls of the application' })), ['root', ...scrolled])
+
+  const styles = async props => (await parts(props)).filter(({ attrs }) => attrs.get('data-part') === 'slide').map(({ attrs }) => attrs.get('style'))
+  assert.deepEqual(await styles({ slideWidth: '16rem' }), Array(2).fill('--opus-carousel-slide-width:16rem;'))
+  assert.deepEqual(await styles(), [undefined, undefined])
 })
 
 test('navigation menu supports a grouped popover with the same link data', async () => {

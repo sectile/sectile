@@ -1,28 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-const slides = [
-  { id: 'frame', title: '틀의 구조' },
-  { id: 'assembly', title: '조립 순서' },
-  { id: 'review', title: '조립 확인' },
+const photos = [
+  { id: 'petals', title: '연분홍 꽃잎', src: '/lightbox/pink-flower.jpg' },
+  { id: 'violet', title: '보랏빛 꽃 무리', src: '/lightbox/purple-flowers.jpg' },
+  { id: 'bees', title: '꽃에 내려앉은 벌', src: '/lightbox/bees.jpg' },
+  { id: 'bud', title: '막 피어나는 꽃봉오리', src: '/lightbox/flower-poster.jpg' },
 ]
-
-const activeSlide = ref<string | null>('frame')
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" label="조립 안내">
+  <UICarousel :slides="photos" label="상품 사진">
     <template #slide="{ slide }">
-      <strong>{{ slide.title }}</strong>
-      <WireframePlaceholder block size="lg" />
+      <UIImage :src="slide.src" :alt="slide.title" ratio="1/1" />
     </template>
     <template #controls>
       <UICarouselPrevious />
-      <UICarouselIndicatorGroup>
-        <UICarouselIndicator v-for="slide in slides" :key="slide.id" :value="slide.id"
-          :aria-label="`${slide.title} 슬라이드`" />
-      </UICarouselIndicatorGroup>
       <UICarouselNext />
+      <UICarouselIndicatorGroup>
+        <UICarouselIndicator v-for="photo in photos" :key="photo.id" :value="photo.id" :aria-label="`${photo.title} 사진`">
+          <UIImage :src="photo.src" alt="" ratio="1/1" />
+        </UICarouselIndicator>
+      </UICarouselIndicatorGroup>
     </template>
   </UICarousel>
 </template>

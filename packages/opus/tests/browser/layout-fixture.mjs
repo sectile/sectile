@@ -109,9 +109,9 @@ const marks = {
     const [top, right = top, , left = right] = getComputedStyle(thumb).clipPath.match(/[\d.]+(?=px)/g).map(Number)
     return Math.abs(left - segment.offsetLeft) + Math.abs(thumb.offsetWidth - left - right - segment.offsetWidth)
   }],
-  'carousel': [value => h(Carousel, { label, slides, modelValue: value, unmountOnExit: true }), () => {
-    const viewport = document.querySelector('[data-opus-carousel-fit]'), slide = viewport?.querySelector('[data-part="slide"][data-state="active"]')
-    return slide?.offsetHeight ? Math.abs(viewport.offsetHeight - slide.offsetHeight) : null
+  'carousel': [value => h(Carousel, { label, slides, modelValue: value }), () => {
+    const slide = document.querySelector('[data-scope="carousel"][data-part="slide"][data-state="active"]')
+    return slide?.offsetWidth ? Math.abs(slide.parentElement.scrollLeft - slide.offsetLeft) : null
   }],
 }
 
@@ -173,9 +173,11 @@ async function mount(render, style = '') {
 }
 /** What an expression gives in every frame for a time, without the frames in which it gives nothing. */
 async function framesOf(duration, read) {
-  const seen = [], end = performance.now() + duration
+  const seen = [], end = performance.now() + duration, { port1, port2 } = new MessageChannel()
   while (performance.now() < end) {
     await new Promise(requestAnimationFrame)
+    // An observer of a size still answers in this frame. A message comes after that.
+    await new Promise((resolve) => { port1.onmessage = resolve; port2.postMessage(null) })
     seen.push(read())
   }
   return seen.filter(value => value !== undefined && value !== null)
@@ -341,7 +343,7 @@ window.opusLayout = {
       measured.opened = await framesOf(400, distance)
     }
     value.value = 'a'
-    return { ...measured, selected: await framesOf(500, distance) }
+    return { ...measured, selected: await framesOf(900, distance) }
   },
   /** Where the first visible item of a virtual collection is before its dialog closes and when it is open again, how far rows are off each other, and the items that slid. */
   async reopened(name) {

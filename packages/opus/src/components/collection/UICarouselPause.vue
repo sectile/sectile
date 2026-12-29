@@ -15,6 +15,6 @@ const messages = useMessages('collection', collectionMessages)
     <slot v-bind="state" />
   </CarouselPause>
   <CarouselPause v-else as-child v-slot="{ paused }">
-    <UIIconButton shape="circle" size="sm" variant="outline" :icon="paused ? PlayIcon : PauseIcon" :label="paused ? messages.startAutoplay : messages.pauseAutoplay" />
+    <UIIconButton variant="outline" :icon="paused ? PlayIcon : PauseIcon" :label="paused ? messages.startAutoplay : messages.pauseAutoplay" />
   </CarouselPause>
 </template>

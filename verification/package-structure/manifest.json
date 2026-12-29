@@ -6038,11 +6038,7 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/collection/UICarouselSlide.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/collection/UICarouselViewport.vue": {
+        "src/components/collection/UICarouselScroller.vue": {
           "role": "components",
           "kind": "owner"
         },

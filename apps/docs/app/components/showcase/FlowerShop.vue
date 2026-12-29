@@ -147,7 +147,7 @@ function order() {
       <UIBreadcrumb :items="location" label="상품 위치" />
 
       <div class="shop-product">
-        <UICarousel v-model="picture" class="shop-pictures" :slides="pictures" label="상품 사진">
+        <UICarousel v-model="picture" class="shop-pictures" :slides="pictures" indicators label="상품 사진">
           <template #slide="{ slide }">
             <UIImage :src="slide.src" :alt="slide.title" ratio="1/1" />
           </template>

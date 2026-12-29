@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "902c5cb1fbeb6877f3f2f1f44038a388718499883495f4d07019115a6ca1f384",
+  "fingerprint": "2be674c2b56032320097131428cbec536862a9d87a92f37053a26e349319fb4b",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/components/collection/UICarouselPause.vue.d.ts",
-      "sha256": "90058073462141c0d5c3ee2be473a45774cd239fc2a92cef8b6fad589ae2ec96"
+      "sha256": "60eea120bbf35bd138d3b97b692a224744f04f95983d3a4a89257f2c827c55a0"
     },
     {
       "path": "dist/components/collection/UIToolbarItem.vue.d.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "dist/components/collection/collection.components.d.ts",
-      "sha256": "c265da5197b1a9a4e1d9cbc0863bd55de5453804860fc01a5ef24702b305a89d"
+      "sha256": "aa2be88efc34fdd6613e62a73d2c999f1c521ea5d9b92727792c6d307605c51d"
     },
     {
       "path": "dist/components/collection/collection.messages.d.ts",
@@ -1575,7 +1575,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "a844d237eecad65403f8f9ffecf14f6dc29ef5d46b59781dfb647f26adef8b36"
+      "sha256": "bdd265c3acd1eeda04fe18f085fcdad8a8bfbc6e8e982201b200339950ec7f21"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

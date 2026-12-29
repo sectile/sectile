@@ -414,11 +414,21 @@ sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does t
 opening of a sheet flush with the top or bottom of the screen, which would otherwise show
 a gap there. Such a sheet leaves without fading and gathers speed, so its move stays in view.
 
-A mark that Opus measures, such as the rule of tabs, the thumb of a segmented control or
-the height of a carousel, slides only to a new selection. When the selected part moves for
+A mark that Opus measures, such as the rule of tabs or the thumb of a segmented control,
+slides only to a new selection. When the selected part moves for
 another reason, as when a dialog shows it, the container gets narrower or a label grows,
 the mark is in its new place in the same frame. The measuring component sets
 `data-animated` for a selection, and the stylesheet has the transition on that attribute.
+The slides of a carousel keep to this too.
+
+The browser scrolls the slides of a carousel, for a finger, a trackpad, a button and the
+rotation alike. The slides fill the width of their place, or are as wide as `slideWidth`
+says, and then the next one shows its edge. Slides that are nothing but a picture stand in
+one frame with the corner of the large sizes, and the marks stand on the picture; else the
+marks stand below. The buttons show for a pointer over the carousel and for the focus. On a
+touch screen the marks or the edge of the next slide tell that there are more, and the
+buttons show only where neither does. A container that fits its content gives a carousel
+`20rem`, and not the width of all its slides.
 
 A calendar grid that shows an earlier or later week, month, year or list of years turns its
 page: the old one slides out and the new one follows it from that side, whichever input moved

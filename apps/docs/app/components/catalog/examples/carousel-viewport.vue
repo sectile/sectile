@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-const slides = [
-  { id: 'frame', title: '틀의 구조', description: '틀의 각 부분과 고정 위치를 확인합니다.' },
-  { id: 'assembly', title: '조립 순서', description: '안쪽 부품부터 순서대로 결합합니다.' },
-  { id: 'review', title: '조립 확인', description: '연결부의 틈과 움직임을 확인합니다.' },
+const steps = [
+  { id: 'cut', title: '줄기 자르기', description: '줄기 끝을 비스듬히 2cm쯤 잘라 냅니다.', src: '/lightbox/purple-flowers.jpg' },
+  { id: 'water', title: '물에 담그기', description: '잎이 물에 잠기지 않게 떼고 찬물에 꽂습니다.', src: '/lightbox/pink-flower.jpg' },
+  { id: 'place', title: '놓을 곳 고르기', description: '직사광선이 닿지 않는 서늘한 곳에 둡니다.', src: '/lightbox/flower-poster.jpg' },
 ]
-
-const activeSlide = ref<string | null>('frame')
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" label="조립 안내 슬라이드">
+  <UICarousel :slides="steps" indicators label="꽃을 오래 두고 보는 방법">
     <template #slide="{ slide }">
-      <figure class="slide-preview">
-        <WireframePlaceholder block size="lg" />
+      <figure class="step">
+        <UIImage :src="slide.src" alt="" ratio="16/10" />
         <figcaption>
           <strong>{{ slide.title }}</strong>
           <span>{{ slide.description }}</span>
@@ -25,6 +21,7 @@ const activeSlide = ref<string | null>('frame')
 </template>
 
 <style scoped>
-.slide-preview { display: grid; gap: var(--opus-space-sm); margin: 0; }
-.slide-preview figcaption { display: grid; gap: var(--opus-space-2xs); }
+.step { display: grid; align-content: start; gap: var(--opus-space-sm); margin: 0; }
+.step figcaption { display: grid; gap: var(--opus-space-2xs); }
+.step span { color: var(--opus-color-text-muted); }
 </style>

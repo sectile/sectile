@@ -47,7 +47,7 @@ const directPorts = {
   IconButton: { action: buttonAction },
   IntervalActionButton: { action: ['prop:action', 'prop:run', 'prop:onClick'] },
   Calendar: { form: model },
-  Carousel: { collection: ['prop:slides', 'prop:modelValue', 'slot:slide'], presence },
+  Carousel: { collection: ['prop:slides', 'prop:modelValue', 'slot:slide'] },
   CascadeSelect: { collection: ['prop:nodes', 'prop:highlightedValue'], form: model, overlay: popup, presence },
   Chart: { collection: ['prop:series', 'prop:onUpdate:view', 'expose:controller'], overlay: ['prop:tooltip', 'slot:tooltip'] },
   BarChart: { collection: ['prop:data', 'prop:series'], overlay: ['prop:tooltip', 'slot:tooltip'] },

@@ -1,4 +1,4 @@
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from '@sectile/vue/carousel'
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselSlide, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from '@sectile/vue/carousel'
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
@@ -8,8 +8,7 @@ import { useMessages } from '../shared/opus.messages'
 import { UICarouselNext, UICarouselPrevious } from './carousel.parts'
 import { collectionMessages } from './collection.messages'
 import UICarouselPause from './UICarouselPause.vue'
-import UICarouselSlide from './UICarouselSlide.vue'
-import UICarouselViewport from './UICarouselViewport.vue'
+import UICarouselScroller from './UICarouselScroller.vue'
 
 type Slide = { id: string; title: string; description?: string }
 type Activity = { id: string; title: string; description?: string; time?: string; dateTime?: string; actor?: string; icon?: Component }
@@ -28,8 +27,12 @@ const CarouselComposition = defineComponent({
   inheritAttrs: false,
   props: {
     slides: { type: Array as PropType<readonly (string | Slide)[]>, required: true },
+    /**
+     * How wide one slide is, as a CSS length. As many slides are shown together as fit, and the buttons pass that many.
+     * Without it one slide fills the width.
+     */
+    slideWidth: String,
     indicators: Boolean,
-    unmountOnExit: Boolean,
     getIndicatorLabel: Function as PropType<CarouselIndicatorLabelResolver>,
   },
   setup(props, { attrs, slots }) {
@@ -53,23 +56,26 @@ const CarouselComposition = defineComponent({
         getIndicatorLabel,
         ...bindings,
         slides: ids,
+        'data-opus-carousel': props.slideWidth ? 'several' : 'single',
       }, { default: (state: CarouselRootSlotProps) => [
-        h(UICarouselViewport, { active: state.value, animateSize: props.unmountOnExit }, () => h(CarouselTrack, null, () => slides.map(slide =>
-          h(UICarouselSlide, { key: slide.id, value: slide.id, unmountOnExit: props.unmountOnExit }, () => slots['slide']?.({ slide }) ?? [
-            h('strong', slide.title), slide.description && h('span', slide.description),
-          ])))),
+        // A person who uses the keyboard can stop the rotation before anything else.
+        !slots['controls'] && Boolean(attrs['autoplay'] || attrs['autoplay'] === '') && h(UICarouselPause),
+        h(UICarouselScroller, null, () => slides.map(slide => h(CarouselSlide, {
+          key: slide.id, value: slide.id, ...props.slideWidth ? { style: { '--opus-carousel-slide-width': props.slideWidth } } : undefined,
+        }, () => slots['slide']?.({ slide }) ?? h('div', { class: 'opus-carousel__text' }, [
+          h('strong', slide.title), slide.description && h('span', slide.description),
+        ])))),
         slots['controls']?.(state) ?? [
           h(UICarouselPrevious),
           props.indicators && h(CarouselIndicatorGroup, null, () => ids.map((id, index) => h(CarouselIndicator, {
             key: id, value: id, 'aria-label': getIndicatorLabel(id, index, ids.length),
           }))),
           h(UICarouselNext),
-          Boolean(attrs['autoplay'] || attrs['autoplay'] === '') && h(UICarouselPause),
         ],
       ] })
     }
   },
-}) as unknown as Collection<typeof CarouselRoot, 'slides', Slide, { indicators?: boolean; unmountOnExit?: boolean }, {
+}) as unknown as Collection<typeof CarouselRoot, 'slides', Slide, { slideWidth?: string; indicators?: boolean }, {
   slide?: (state: { slide: Slide }) => VNodeChild
   controls?: (state: CarouselRootSlotProps) => VNodeChild
 }>
