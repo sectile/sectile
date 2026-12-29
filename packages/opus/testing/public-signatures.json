@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "8002e7a7bc86be1ee4f6faa569cfd3214bce0ce242d96e71190edb8654e571c2",
+  "fingerprint": "4bf0f001ec5796d9f1441336fe73cc4341bf2a24dee6b19e42b093dac6acfb45",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -855,7 +855,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.runtime.d.ts",
-      "sha256": "282e4cae61d76ab3e205cc074e059e443b18fe80b0336b3d38a809b326c6ab5c"
+      "sha256": "8352bd5dc1328a6bd5b98bb8fcedbb6f9a7845ca625e202e7d093a38f6422241"
     },
     {
       "path": "dist/components/overlay/popover-panel.d.ts",
@@ -867,7 +867,11 @@
     },
     {
       "path": "dist/components/overlay/toast.composition.d.ts",
-      "sha256": "3d6e51320083950d75568c24082ed6525f72122785efd702cb91e41600537b2b"
+      "sha256": "1e132423721c1a365561660cd573c29a97df6dd5ec7ede2152fae868d40180b6"
+    },
+    {
+      "path": "dist/components/overlay/toast.messages.d.ts",
+      "sha256": "b0388494e3602707e3ee43e335616c7a164d3b0e2de494fd3b7958133bf41883"
     },
     {
       "path": "dist/components/overlay/tooltip.d.ts",
@@ -1055,7 +1059,7 @@
     },
     {
       "path": "dist/components/shared/opus.messages.d.ts",
-      "sha256": "ef842136bf109555de511befdb05a298d7af6ee0a0d71dee1417854cb8f07e06"
+      "sha256": "e6ce72d6f586b258c298379645398d01513856d18b3c997c1b0ce277072facfa"
     },
     {
       "path": "dist/components/shared/policy-props.d.ts",

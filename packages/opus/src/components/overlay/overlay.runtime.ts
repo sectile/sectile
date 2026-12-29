@@ -34,7 +34,7 @@ function popupButton(component: Component) {
 }
 
 export { default as UIToastViewport, type ToastPosition } from './UIToastViewport.vue'
-export { UIToast } from './toast.composition'
+export { UIToast, UIToastProvider } from './toast.composition'
 
 // Each Sectile popup scope injects its own root context and rejects parts used outside it.
 // Drawer and Sheet share the drawer scope, so their parts are the same components.
@@ -90,7 +90,6 @@ export {
   HostPortal as UITooltipPortal,
 } from '@sectile/vue/host-provider'
 export {
-  ToastProvider as UIToastProvider,
   ToastPortal as UIToastPortal,
   ToastTitle as UIToastTitle,
   ToastDescription as UIToastDescription,

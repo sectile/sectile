@@ -28,7 +28,7 @@ function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
 
 <template>
   <UIToastProvider :hotkey="false" :default-duration-ms="null" :max-visible="1"
-    :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40" close-label="알림 닫기"
+    :swipe-direction="direction.value" :swipe-threshold="longerSwipe ? 80 : 40"
     v-slot="{ toasts, toast }"
   >
     <UIButton @click="showSwipeNotice(toast)">스와이프 알림 표시</UIButton>

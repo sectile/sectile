@@ -17,7 +17,7 @@ function showNotice(toast: ToastProviderSlotProps['toast'], kind: keyof typeof n
 </script>
 
 <template>
-  <UIToastProvider :hotkey="false" :max-visible="2" :default-duration-ms="6500" close-label="알림 닫기" v-slot="{ toasts, toast }">
+  <UIToastProvider :hotkey="false" :max-visible="2" :default-duration-ms="6500" v-slot="{ toasts, toast }">
     <div class="toast-kinds" role="group" aria-label="알림 유형">
       <UIButton :icon="notice.icon" v-for="(notice, kind) in notices" :key="kind" size="sm" variant="outline"
         @click="showNotice(toast, kind)"

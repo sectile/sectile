@@ -40,13 +40,13 @@ export interface AppProviderProps {
 
 <script setup lang="ts">
 import { HostProvider } from '@sectile/vue/host-provider'
-import { ToastPortal, ToastProvider } from '@sectile/vue/toast'
+import { ToastPortal } from '@sectile/vue/toast'
 import { computed, inject, provide } from 'vue'
 import UIThemeProvider from './UIThemeProvider.vue'
 import UIButton from '../button/UIButton.vue'
 import { UIAlertDialog } from '../overlay/overlay-panel.composition'
 import { UITemporalProvider } from '../temporal/temporal-provider'
-import { UIToast } from '../overlay/toast.composition'
+import { UIToast, UIToastProvider } from '../overlay/toast.composition'
 import UIToastViewport from '../overlay/UIToastViewport.vue'
 import { provideScreens } from '../overlay/overlay-sheet'
 import { iconOverrides } from '../shared/icons'
@@ -80,7 +80,7 @@ defineSlots<{
   <HostProvider v-bind="host">
     <UIThemeProvider :data-opus-app="holdsPage || undefined" v-bind="$attrs" :theme="theme">
       <UITemporalProvider v-bind="temporalOptions">
-        <ToastProvider v-bind="toast?.provider" v-slot="{ toasts }">
+        <UIToastProvider v-bind="toast?.provider" v-slot="{ toasts }">
           <UIConfirmProvider>
             <slot />
             <template #dialog="state">
@@ -100,7 +100,7 @@ defineSlots<{
               <UIToast v-for="item in toasts" :key="item.id" :value="item.id" />
             </UIToastViewport>
           </ToastPortal>
-        </ToastProvider>
+        </UIToastProvider>
       </UITemporalProvider>
     </UIThemeProvider>
   </HostProvider>

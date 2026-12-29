@@ -14,6 +14,7 @@ import type { LightboxMessages } from '../lightbox/lightbox.messages'
 import type { MenuMessages } from '../menu/menu.messages'
 import type { NavigationMessages } from '../navigation/navigation.messages'
 import type { OverlayPanelMessages } from '../overlay/overlay.messages'
+import type { ToastMessages } from '../overlay/toast.messages'
 import type { ProgressMessages } from '../progress/progress.messages'
 import type { ConfirmMessages } from '../providers/providers.messages'
 import type { SelectMessages } from '../select/select.messages'
@@ -51,6 +52,7 @@ export interface OpusMessages {
   readonly tagsInput: TagsInputMessages
   readonly temporal: TemporalMessages
   readonly textInput: TextInputMessages
+  readonly toast: ToastMessages
 }
 
 /** Text that replaces the built-in English text, area by area and message by message. */

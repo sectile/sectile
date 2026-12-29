@@ -32,7 +32,7 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <UIToastProvider :default-duration-ms="5000" :hotkey="false" close-label="알림 닫기" pause-on-window-blur v-slot="{ toasts, paused, toast }">
+  <UIToastProvider :default-duration-ms="5000" :hotkey="false" pause-on-window-blur v-slot="{ toasts, paused, toast }">
       <UIButton @click="showTimedNotice(toast)">5초 알림 표시</UIButton>
         <ReportResult :count="toasts.length" :paused="paused" />
       <UIToastViewport label="자동 닫힘 예제 알림">

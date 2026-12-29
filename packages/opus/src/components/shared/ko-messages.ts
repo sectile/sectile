@@ -13,6 +13,7 @@ import { lightboxMessagesKo } from '../lightbox/lightbox.messages'
 import { menuMessagesKo } from '../menu/menu.messages'
 import { navigationMessagesKo } from '../navigation/navigation.messages'
 import { overlayMessagesKo } from '../overlay/overlay.messages'
+import { toastMessagesKo } from '../overlay/toast.messages'
 import { progressMessagesKo } from '../progress/progress.messages'
 import { confirmMessagesKo } from '../providers/providers.messages'
 import { selectMessagesKo } from '../select/select.messages'
@@ -48,4 +49,5 @@ export const koMessages: OpusMessages = {
   tagsInput: tagsInputMessagesKo,
   temporal: temporalMessagesKo,
   textInput: textInputMessagesKo,
+  toast: toastMessagesKo,
 }

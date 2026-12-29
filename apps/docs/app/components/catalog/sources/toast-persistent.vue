@@ -26,7 +26,7 @@ function showSavedNotice(toast: ToastProviderSlotProps['toast']) {
 </script>
 
 <template>
-  <UIToastProvider :hotkey="false" :max-visible="1" close-label="알림 닫기" v-slot="{ toasts, toast }">
+  <UIToastProvider :hotkey="false" :max-visible="1" v-slot="{ toasts, toast }">
     <UIButton @click="showSavedNotice(toast)">저장 알림 표시</UIButton>
     <UIToastViewport label="표시 시간 비교 알림">
       <UIToast v-for="item in toasts" :key="item.id" :value="item.id">

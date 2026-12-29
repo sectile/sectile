@@ -6,7 +6,9 @@ export type ToastPosition = `${'top' | 'bottom'}-${'start' | 'center' | 'end'}`
 import { ToastViewport, type ToastPartProps } from '@sectile/vue/toast'
 import type { ObjectDirective } from 'vue'
 import { createResizeTargets } from '../../utils/element-resize'
+import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { toastMessages } from './toast.messages'
 
 const toastViewportRecipe = defineRecipe({
   slots: { root: {} },
@@ -24,6 +26,7 @@ const { as, asChild, label, position = 'bottom-end', expand } = defineProps<{
   position?: ToastPosition | undefined
   expand?: boolean | undefined
 }>()
+const messages = useMessages('toast', toastMessages)
 
 const cleanups = new WeakMap<HTMLElement, () => void>()
 const cardSelector = '[data-scope="toast"][data-part="root"]'
@@ -71,9 +74,9 @@ const vToastStack: ObjectDirective<HTMLElement> = {
 
 <template>
   <ToastViewport
-    v-toast-stack :as-child="asChild" class="opus-toast-stack"
+    v-toast-stack :as-child="asChild" class="opus-toast-stack" :label="label ?? messages.region"
     v-bind="{
-      ...(as === undefined ? {} : { as }), ...(label === undefined ? {} : { label }),
+      ...(as === undefined ? {} : { as }),
       ...toastViewportRecipe({ position, stack: expand ? 'expanded' : undefined }).root,
     }"
   >

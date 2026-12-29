@@ -10,7 +10,8 @@ after(async () => {
 })
 Object.assign(globalThis, {
   window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
-  HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
+  HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement,
+  Event: window.Event, KeyboardEvent: window.KeyboardEvent,
   MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, PointerEvent: window.PointerEvent,
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
@@ -18,7 +19,7 @@ const { createApp, h, reactive } = await import('vue')
 const {
   AlertDialog, AlertDialogContent, AlertDialogPortal, AlertDialogTitle, Dialog, DialogContent, DialogPortal, DialogTitle,
   Drawer, DrawerContent, DrawerPortal, DrawerTitle, Popover, PopoverContent, PopoverPortal, PopoverTitle,
-  Sheet, SheetContent, SheetHandle, SheetPortal, SheetTitle,
+  Sheet, SheetContent, SheetHandle, SheetPortal, SheetTitle, AppProvider, Toast, ToastProvider, ToastViewport, koMessages, useToast,
 } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
@@ -68,6 +69,28 @@ for (const [name, { Root, Portal, Content, Title, shown, props }] of Object.entr
 test('the attribute form of the option counts as true, and a label replaces the default name', async t => {
   await mount(t, () => h(Sheet, { defaultOpen: true, title: 'Named', 'show-close': '', 'close-label': 'Dismiss' }))
   assert.equal(closeOf('Named').getAttribute('aria-label'), 'Dismiss')
+})
+
+test('a toast takes its names from the messages, and its own names come first', async t => {
+  const state = reactive({ messages: undefined, toast: undefined })
+  const Sender = { setup() { useToast().toast({ id: 'own', title: 'Saved', durationMs: null }) }, render: () => null }
+  const names = () => [...document.querySelectorAll('[data-scope="toast"]:is([data-part="viewport"], [data-part="close"])')]
+    .map(part => part.getAttribute('aria-label'))
+  await mount(t, () => h(AppProvider, { messages: state.messages, toast: state.toast }, () => [
+    h(Sender),
+    h(ToastProvider, { defaultToasts: [{ id: 'composed', title: 'Sent', durationMs: null }] }, {
+      default: ({ toasts }) => h(ToastViewport, null, () => toasts.map(({ id }) => h(Toast, { key: id, value: id }))),
+    }),
+  ]))
+  assert.deepEqual(names(), Array(2).fill(['Notifications', 'Dismiss notification']).flat())
+
+  state.messages = koMessages
+  await settle()
+  assert.deepEqual(names(), Array(2).fill(['알림', '알림 닫기']).flat())
+
+  state.toast = { label: 'Reports', provider: { closeLabel: 'Close the report' } }
+  await settle()
+  assert.deepEqual(names().sort(), ['Close the report', 'Reports', '알림', '알림 닫기'])
 })
 
 test('an open popover follows its own modality', async t => {
