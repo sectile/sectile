@@ -1,5 +1,15 @@
 # @sectile/temporal
 
+## 0.21.0
+
+### Changes
+
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- fix(temporal): refuse an event that is none in every date control (4228de9e2)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- feat(temporal)!: own the controllers of fields, calendars and pickers (61d482569)
+- feat(form): settle typed text before a submission and explain a refusal (67d45d250)
+
 ## 0.20.0
 
 ### Changes

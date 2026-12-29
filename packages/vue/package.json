@@ -1,6 +1,6 @@
 {
   "name": "@sectile/vue",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "description": "Headless Vue components for Sectile DOM interaction semantics.",
   "license": "MIT",
   "type": "module",
@@ -564,15 +564,15 @@
     "verify:reproducible-build": "sectile-check-build"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.21.0",
-    "@sectile/dom": "workspace:^0.32.2"
+    "@sectile/core": "workspace:^0.22.0",
+    "@sectile/dom": "workspace:^0.33.0"
   },
   "peerDependencies": {
-    "@sectile/chart": "workspace:^0.22.0",
-    "@sectile/form": "workspace:^0.16.0",
-    "@sectile/tabular": "workspace:^0.20.0",
-    "@sectile/temporal": "workspace:^0.20.0",
-    "@sectile/virtual": "workspace:^0.16.5",
+    "@sectile/chart": "workspace:^0.23.0",
+    "@sectile/form": "workspace:^0.17.0",
+    "@sectile/tabular": "workspace:^0.21.0",
+    "@sectile/temporal": "workspace:^0.21.0",
+    "@sectile/virtual": "workspace:^0.17.0",
     "vue": "^3.5.42"
   },
   "peerDependenciesMeta": {

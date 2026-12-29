@@ -1,5 +1,21 @@
 # @sectile/tabular
 
+## 0.21.0
+
+### Changes
+
+- build(tooling): mark the values of a module as pure (20648afbf)
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(tabular)!: take one step for the source, the query and the page (152b00659)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- fix(tabular)!: keep values, rows and answers as the source gave them (e905b2531)
+- feat(tabular)!: page a table by the rules of Core (ece4e486c)
+- chore(verification): record the remote table surfaces (70f3d08c1)
+- feat(tabular): convert a query to URL parameters and back (bb63a4c4d)
+- feat(tabular): let a source name its columns before the first answer (2d3c704b8)
+- fix(tabular): keep a rule whose column the source no longer names (a734a3953)
+
 ## 0.20.2
 
 ### Changes

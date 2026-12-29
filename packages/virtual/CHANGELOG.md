@@ -1,5 +1,16 @@
 # @sectile/virtual
 
+## 0.17.0
+
+### Changes
+
+- feat(vue)!: name the props that hold IDs as templates write them (85c17fdcb)
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(virtual)!: keep the state when a mutation changes nothing (a37367977)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- fix(virtual)!: place pinned tracks and items without extent (3fad372a8)
+
 ## 0.16.10
 
 ### Changes

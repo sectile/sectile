@@ -1,5 +1,41 @@
 # @sectile/terminal
 
+## 0.19.0
+
+### Changes
+
+- feat(vue)!: scroll the slides of a carousel, several at a time (336b569f2)
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- feat(vue)!: give one meaning one name and one highlight model (569e64fce)
+- fix(terminal): export the action type of a timer from the root entry (1565652b4)
+- feat(core)!: clear the value of a combobox once a person empties its text (aee71fefb)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(terminal)!: name the codes of the terminal and move as the page does (fe51c096a)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- feat(terminal)!: connect dates to the controllers of Temporal (fcca618f1)
+- chore(verification): record the rules of text (b00bbc529)
+- feat(terminal)!: move the caret of a text with the keys (29dcd2ac7)
+- chore(verification): record the rules of reorder (05be56550)
+- feat(terminal)!: take the steps of a reorder from Core (282002b3e)
+- chore(verification): record the rules of the combobox and text input (b441f3c46)
+- feat(terminal)!: read the combobox from the controller of Core (b20e8d7a8)
+- chore(verification): record the rules of popups and switches (fa0c347e1)
+- feat(terminal)!: read popups and switches from the controllers of Core (f1ac006b8)
+- chore(verification): record the rules of menus (5154cfaf5)
+- feat(terminal)!: read menus from the controller of Core (d59857c34)
+- chore(verification): record the rules of changes, typed names and toasts (809b31f60)
+- feat(terminal)!: read toasts, timers and typed names from Core (da5ac5023)
+- feat(terminal)!: read codes and colors from the controllers of Core (0c2c49d31)
+- fix(terminal)!: read numbers and quantities from the controllers of Core (6a30a328a)
+- fix(terminal)!: read the range controls from the controllers of Core (b1d16c0e8)
+- fix(terminal)!: connect carousels, tags inputs and editables to Core (1150a4ea4)
+- fix(terminal)!: connect trees, grids and feeds to Core (db52a40ef)
+- fix(terminal)!: connect the choice controls to Core (7c12ff740)
+- chore(verification): record the rules for pages, sources and formats (38a451c21)
+- feat(dom): show a number field in its format (c80f3b60e)
+- feat(dom): connect data sources, page sources and loaded content (771e4d97d)
+- fix(core): keep the item a longer typed name still matches (b0789a8f6)
+
 ## 0.18.1
 
 ### Changes

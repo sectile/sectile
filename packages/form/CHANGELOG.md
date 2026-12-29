@@ -1,5 +1,15 @@
 # @sectile/form
 
+## 0.17.0
+
+### Changes
+
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(form)!: count only what the person sent as a submission (3f9ef12aa)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- fix(form)!: keep the checks that a correction still needs (c6f699adb)
+
 ## 0.16.0
 
 ### Changes

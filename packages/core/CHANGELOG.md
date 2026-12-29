@@ -1,5 +1,52 @@
 # @sectile/core
 
+## 0.22.0
+
+### Changes
+
+- feat(vue)!: scroll the slides of a carousel, several at a time (336b569f2)
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- chore(verification): record the theme functions and their sizes (1a9b51f40)
+- feat(core): measure the contrast of two colors (0ae437234)
+- feat(vue)!: give one meaning one name and one highlight model (569e64fce)
+- feat(dom)!: leave a menu in the page, and open popups from any element (73e897fff)
+- feat(core)!: clear the value of a combobox once a person empties its text (aee71fefb)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(core)!: give each refusal one code and check each rule from every state (974fe897e)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- feat(core): share the controller of a value and its owner (22d66d755)
+- chore(verification): record the rules of text (b00bbc529)
+- feat(core)!: keep the text of a field and its owner in one place (b1301cbc0)
+- chore(verification): record the rules of transfer (8a5ea49f4)
+- feat(core)!: decide a move between two lists in one place (5a52614ae)
+- chore(verification): record the rules of reorder (05be56550)
+- feat(core)!: give every move in a list or tree one rule (a1e282b4c)
+- chore(verification): record the rules of the combobox and text input (b441f3c46)
+- feat(core)!: give the combobox one controller that knows its query (abd48d96c)
+- chore(verification): record the rules of popups and switches (fa0c347e1)
+- feat(core)!: give popups and switches one controller each (f6faa420b)
+- chore(verification): record the rules of menus (5154cfaf5)
+- feat(core)!: keep the place of a menu through every close (286f18fda)
+- chore(verification): record the rules of changes, typed names and toasts (809b31f60)
+- feat(core)!: tell every change once and in one order (f7035ad81)
+- feat(core)!: keep codes without gaps and colors as they were chosen (eeb73d2c5)
+- feat(core)!: give numbers, quantities and units one set of rules (27f62e1fe)
+- feat(core)!: keep every range control on its range (f8c6b607f)
+- chore(verification): record the rules of carousels, tags and editables (04b3fceb9)
+- feat(core)!: turn slides, add tags and end an edit in one place (0005a0b01)
+- feat(core)!: give trees, grids and feeds a step for their owner (c6ab0a7df)
+- feat(core)!: decide every choice in one place (2aef34cd0)
+- chore(verification): record the rules for pages, sources and formats (38a451c21)
+- feat(core)!: own the pages of a list and the state of a source (c441186e3)
+- feat(core): read and show the numbers of a field in a locale (37faac3bf)
+- chore(verification): record the menu, spin button and overlay surfaces (2e792ba73)
+- feat(menu): add checkable and radio items (8049f7e1c)
+- fix(core): step a spin button from the typed text (968d71d8d)
+- fix(core): keep the item a longer typed name still matches (b0789a8f6)
+- feat(opus): whole text without motion, listbox content, reversed rulers (cc8fd0069)
+- feat(toast): choose which toast leaves when all of them stay (01aed7b5f)
+- fix(dom): let go of the elements of a finished connection (6d0d91eda)
+
 ## 0.21.0
 
 ### Changes

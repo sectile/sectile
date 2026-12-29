@@ -1,5 +1,22 @@
 # @sectile/chart
 
+## 0.23.0
+
+### Changes
+
+- feat(chart): compose a controller from the kinds a chart draws (88427ffb2)
+- fix(chart): end a motion with the marks a chart has at rest (2ccb0d32d)
+- build(deps): update the pinned versions, TypeScript 7.1 and pnpm 12.31 (b8e861107)
+- feat(chart): give frames the spokes, slices and tiles on their way (399f43844)
+- feat(chart): give moments a slot each on a categorical axis (a2c4457fd)
+- chore(verification): record sizes, contracts and owners of chart motion (152c9cbe1)
+- feat(chart): plan the motion between two projections (a4aa3a55e)
+- fix(chart): draw the wicks of a candle in the color of its body (7bbb60773)
+- chore(verification): record the last findings of the review of Core (c76a43daf)
+- fix(chart): refuse with the error classes of Core (a8ada52ff)
+- chore(verification): record the controllers of dates and the corrections beside them (fe0ecedf8)
+- fix(chart)!: tell the view, the selection and the bars apart (473af0b02)
+
 ## 0.22.0
 
 ### Changes
