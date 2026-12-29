@@ -290,6 +290,7 @@
       "platform": "browser",
       "runtimeExports": [
         "connectCarousel",
+        "connectCarouselScroller",
         "createCarousel",
         "createCarouselController",
         "getCarouselControlAttributes",

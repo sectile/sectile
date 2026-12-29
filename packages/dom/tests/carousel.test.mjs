@@ -15,7 +15,7 @@ test('DOM carousel projects current slide and pause-independent movement', () =>
   carousel.handleEvent('next')
   assert.equal(carousel.getSnapshot().state.paused, true)
   assert.equal(carousel.getSnapshot().state.cursor.current, 'b')
-  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2 })
+  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2, visible: 1 })
   assert.equal(a.hidden, true)
   assert.equal(b.hidden, false)
 })

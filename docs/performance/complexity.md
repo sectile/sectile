@@ -8,15 +8,15 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 501 | 19 | 87 |
+| core | 505 | 19 | 87 |
 | chart | 120 | 0 | 18 |
-| dom | 706 | 187 | 65 |
+| dom | 707 | 187 | 65 |
 | form | 27 | 0 | 12 |
 | tabular | 101 | 0 | 12 |
 | temporal | 177 | 13 | 5 |
 | terminal | 329 | 156 | 9 |
 | virtual | 116 | 0 | 38 |
-| vue | 1038 | 439 | 18 |
+| vue | 1040 | 440 | 18 |
 
 ## Variables
 

@@ -27,6 +27,7 @@
         "CarouselPause",
         "CarouselPrevious",
         "CarouselRoot",
+        "CarouselScroller",
         "CarouselSlide",
         "CarouselTrack",
         "CarouselViewport",
@@ -368,6 +369,7 @@
         "CarouselPause",
         "CarouselPrevious",
         "CarouselRoot",
+        "CarouselScroller",
         "CarouselSlide",
         "CarouselTrack",
         "CarouselViewport"

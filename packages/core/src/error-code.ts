@@ -139,6 +139,7 @@ export type CoreErrorCode =
   | 'invalid-candidate-label'
   | 'invalid-carousel-event'
   | 'invalid-carousel-pause'
+  | 'invalid-carousel-visible'
   | 'invalid-cascade-event'
   | 'invalid-cascade-list-path'
   | 'invalid-cascade-select-open'

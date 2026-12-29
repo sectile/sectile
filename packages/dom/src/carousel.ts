@@ -27,6 +27,7 @@ import { withPageConfiguration, type PageConfiguration, type PageConfigured } fr
 export type {
   CarouselControlledValues, CarouselEvent, CarouselMove, CarouselPolicies, CarouselPosition, CarouselScheduler, CarouselState,
 } from '@sectile/core/carousel'
+export { connectCarouselScroller, type CarouselScrollerConnection, type CarouselScrollerOptions } from './internal/carousel-scroller.js'
 
 /** How a carousel turns by itself on a page. */
 export interface CarouselAutoplayOptions extends CarouselAutoplay {

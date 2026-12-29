@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "bf942a5d5883e9a9ad8b3e8208f850213d678417bbc7aecd99a4371fcffe0eb1",
+  "fingerprint": "6e4d202dc85837c480835c50e542ca5302b23508572d9d79eb0a9352f01ae13b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -439,7 +439,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "bb6b827e24b02801b6b25077104d77783bea4ae13a861edd201411e5f4e935c0"
+      "sha256": "db35c9af6296b987983fee6fa507a52088c493c053fc5111e14e1e2dddb194b3"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -612,6 +612,10 @@
     {
       "path": "dist/internal/anchor-element.d.ts",
       "sha256": "05742933c16722d9274a9c1e5354f818383bddd86cf066ab29012f953c5f4f86"
+    },
+    {
+      "path": "dist/internal/carousel-scroller.d.ts",
+      "sha256": "83ac832ba7bf5420c76500fb0630e0c3ad5253b5b28d42459b2fca8915c34123"
     },
     {
       "path": "dist/internal/chart/chart-features.d.ts",

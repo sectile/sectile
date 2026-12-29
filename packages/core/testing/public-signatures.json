@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f4ec6341f204a135a40cd7ec53092ea704c48239f1c5130b8481f749f9ead273",
+  "fingerprint": "23fa13b6dfb90b0276bdf43ed90f4e58910178cd2b3aa2819a7bce201aae989a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -327,7 +327,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "d9d61c203b2e26fd0b7b95bac7745359bf11569425ea37f63a02692a7201b525"
+      "sha256": "58a01314d37b3c287ab8913b5655a7edae97e23460589c760bc33c16a3c4e768"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -403,7 +403,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "eebf12311503c995e6aed43e8a5a65900b0cf805a58ae99c36c3a75ac4e437a0"
+      "sha256": "bc364215d940494cc8cf8d77d87887cfd685271140171501eb4ad4f5e59688b5"
     },
     {
       "path": "dist/feed.d.ts",

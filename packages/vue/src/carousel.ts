@@ -1,9 +1,11 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, provide,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef,
   type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
+import { getCarouselRange } from '@sectile/core/carousel'
 import {
   connectCarousel,
+  connectCarouselScroller,
   createCarouselController,
   getCarouselControlAttributes,
   getCarouselControlLabel,
@@ -21,16 +23,18 @@ import {
   type CarouselController,
   type CarouselParts,
   type CarouselPolicies,
+  type CarouselScrollerOptions,
   type CarouselState,
 } from '@sectile/dom/carousel'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection, useHostID } from './host-provider.js'
 import { keepIDs } from './internal/collection.js'
 import { keepRules, ownedCursor, ownedValue, useCompositeControl } from './internal/composite-control.js'
-import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
+import { useConnectedElements, useItemElement, type ElementRegistry } from './internal/element-connection.js'
 import { renderNamedPart } from './internal/part-contract.js'
 import {
   conditionalPresenceProps,
+  resolvePresenceElement,
   useConditionalPresence,
   type ConditionalPresenceProps,
 } from './presence/conditional-presence.js'
@@ -59,20 +63,38 @@ export interface CarouselRootSlotProps {
   readonly value: string | null
   readonly index: number | null
   readonly count: number
+  /** How many whole slides a `CarouselScroller` shows together. It is 1 without one, and on the server. */
+  readonly visible: number
   readonly paused: boolean
   readonly disabled: boolean
 }
-export interface CarouselIndicatorSlotProps extends CarouselRootSlotProps { readonly value: string; readonly active: boolean }
+export interface CarouselIndicatorSlotProps extends CarouselRootSlotProps {
+  readonly value: string
+  readonly active: boolean
+  /** Whether this slide is shown, alone or together with others. */
+  readonly inView: boolean
+}
 /** `present` stays true through an exit transition, so content can unmount once it ends. */
 export interface CarouselSlideSlotProps extends CarouselIndicatorSlotProps { readonly present: boolean }
 export interface CarouselPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface CarouselScrollerProps extends CarouselPartProps {
+  /**
+   * How the slides move for a button, an indicator or the owner. Defaults to `smooth`, and to `instant` for a person who
+   * asked for less motion.
+   */
+  readonly getScrollBehavior?: CarouselScrollBehaviorResolver
+}
+export type CarouselScrollBehaviorResolver = NonNullable<CarouselScrollerOptions['getScrollBehavior']>
+/** `forcePresent` keeps a slide that is not current in the page. Every slide in a `CarouselScroller` stays there. */
 export interface CarouselSlideProps extends CarouselPartProps, ConditionalPresenceProps { readonly value: string }
 
 type CarouselPart = keyof CarouselParts
 type AttributeRecord = Readonly<Record<string, string | number | undefined>>
 
-interface Context {
+interface Context extends Pick<CarouselScrollerOptions<string>, 'controller' | 'handleEvent'> {
   readonly state: ComputedRef<CarouselRootSlotProps>
+  orientation(): 'horizontal' | 'vertical'
+  itemState(id: string): CarouselIndicatorSlotProps
   readonly parts: ElementRegistry
   readonly slides: ElementRegistry
   readonly indicators: ElementRegistry
@@ -84,6 +106,8 @@ interface Context {
 }
 const noAttributes: AttributeRecord = Object.freeze({})
 const key = Symbol('SectileCarouselRoot')
+/** The elements of the slides that a scroller shows. */
+const scrollerKey = Symbol('SectileCarouselScroller')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
 export const CarouselRoot = defineComponent({
@@ -146,10 +170,11 @@ export const CarouselRoot = defineComponent({
 
     /** What the controller makes of its state and its slides, both of which it only holds. */
     const view = computed(() => {
-      const { cursor: { current }, paused } = held.value, { disabled = false } = configuration.value
+      const { cursor: { current }, paused } = held.value, { disabled = false } = configuration.value, position = controller.getPosition()
       return {
-        state: Object.freeze({ value: current, ...controller.getPosition(), paused, disabled }) satisfies CarouselRootSlotProps,
+        state: Object.freeze({ value: current, ...position, paused, disabled }) satisfies CarouselRootSlotProps,
         slides: controller.slides,
+        range: getCarouselRange(position),
         rotating: controller.getRotationDelay() !== null,
         previousButton: controller.canMove('previous'),
         nextButton: controller.canMove('next'),
@@ -157,7 +182,14 @@ export const CarouselRoot = defineComponent({
     })
     const state = computed<CarouselRootSlotProps>(() => view.value.state)
     provide<Context>(key, {
-      state,
+      state, controller,
+      orientation: () => props.orientation,
+      // A scroller has its elements before the root has its own.
+      handleEvent: (event) => { (connected.current() ?? controller).handleEvent(event) },
+      itemState(id) {
+        const { slides, range: { start, end }, state: shared } = view.value, index = slides.indexOf(id)
+        return { ...shared, value: id, active: shared.value === id, inView: index !== null && start <= index && index < end }
+      },
       parts: connected.registry((connection, element, part) => { connection.setPart(part as CarouselPart, element) },
         (connection, _element, part) => { connection.setPart(part as CarouselPart, undefined) }),
       slides: connected.registry((connection, element, id) => { connection.setSlideAttributes(element, id) },
@@ -212,6 +244,32 @@ export type CarouselValueChangeHandler = (value: string | null) => void
 export type CarouselPausedChangeHandler = (value: boolean) => void
 
 export const CarouselViewport = registeredPart('SectileCarouselViewport', 'viewport', 'viewport', 'div')
+
+/**
+ * Shows the slides one after the other in an element that a person scrolls, in the place of `CarouselViewport`. The slides
+ * have one size, and as many are shown together as fit. The stylesheet makes the element scroll and snap to the slides.
+ */
+export const CarouselScroller = defineComponent({
+  name: 'SectileCarouselScroller', inheritAttrs: false,
+  props: { ...partProps, getScrollBehavior: { type: Function as PropType<CarouselScrollBehaviorResolver>, default: undefined } },
+  slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
+  setup(props, { attrs, slots }) {
+    const root = useRoot('CarouselScroller'), { controller, handleEvent } = root
+    const element = shallowRef<HTMLElement>(), setViewport = useItemElement(() => 'viewport', root.parts)
+    const connected = useConnectedElements(() => element.value, (scroller) => connectCarouselScroller({
+      controller, scroller, handleEvent,
+      ...(props.getScrollBehavior === undefined ? {} : { getScrollBehavior: (target) => props.getScrollBehavior?.(target) ?? 'smooth' }),
+    }))
+    provide(scrollerKey, connected.registry((connection, slide, id) => { connection.setSlide(slide, id) },
+      (connection, slide, id) => { connection.releaseSlide(slide, id) }))
+    const elementRef = (node: unknown): void => { setViewport(node); element.value = resolvePresenceElement(node) }
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, elementRef, ...root.partAttributes('viewport'),
+      'data-scope': 'carousel', 'data-part': 'scroller', 'data-orientation': root.orientation(),
+    }), { default: () => slots['default']?.(root.state.value) })
+  },
+})
+
 export const CarouselTrack = defineComponent({
   name: 'SectileCarouselTrack', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
@@ -232,15 +290,21 @@ export const CarouselSlide = defineComponent({
   props: { value: { type: String, required: true }, ...partProps, ...conditionalPresenceProps },
   slots: Object as SlotsType<{ default: (props: CarouselSlideSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('CarouselSlide')
+    const root = useRoot('CarouselSlide'), scroller = inject<ElementRegistry | undefined>(scrollerKey, undefined)
     const active = computed(() => root.state.value.value === props.value)
-    const forcePresent = computed(() => props.forcePresent)
+    // A scroller shows more than the current slide, and its connection says which ones nobody can see.
+    const forcePresent = computed(() => props.forcePresent || scroller !== undefined)
     const presence = useConditionalPresence(active, forcePresent)
     const connect = useItemElement(() => props.value, root.slides)
-    const elementRef = (node: unknown): void => { connect(presence.register(node)) }
-    const state = computed<CarouselSlideSlotProps>(() => ({ ...root.state.value, value: props.value, active: active.value, present: presence.present.value }))
+    const scroll = scroller === undefined ? undefined : useItemElement(() => props.value, scroller)
+    const elementRef = (node: unknown): void => {
+      const element = presence.register(node)
+      connect(element)
+      scroll?.(element)
+    }
+    const state = computed<CarouselSlideSlotProps>(() => ({ ...root.itemState(props.value), present: presence.present.value }))
     return (): VNodeChild => {
-      const inactivePresent = !active.value && presence.present.value
+      const inactivePresent = scroller === undefined && !active.value && presence.present.value
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef,
         ...root.slideAttributes(props.value),
@@ -262,12 +326,12 @@ export const CarouselIndicator = defineComponent({
   setup(props, { attrs, slots }) {
     const root = useRoot('CarouselIndicator')
     const elementRef = useItemElement(() => props.value, root.indicators)
-    const state = computed<CarouselIndicatorSlotProps>(() => ({ ...root.state.value, value: props.value, active: root.state.value.value === props.value }))
+    const state = computed<CarouselIndicatorSlotProps>(() => root.itemState(props.value))
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       type: props.as === 'button' ? 'button' : undefined, elementRef,
       ...root.indicatorAttributes(props.value),
       'data-sectile-carousel-indicator': props.value, 'data-scope': 'carousel', 'data-part': 'indicator',
-      'data-state': state.value.active ? 'active' : 'inactive',
+      'data-state': state.value.active ? 'active' : 'inactive', 'data-in-view': state.value.inView ? '' : undefined,
     }), { default: () => slots['default']?.(state.value) ?? [] },
     emptyButton => root.indicatorLabel(props.value, emptyButton || slots['default'] === undefined))
   },

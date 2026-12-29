@@ -3263,6 +3263,7 @@
         "src/internal/page-configuration.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/pointer-focus.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/reorder-shortcuts.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/carousel-scroller.ts": { "role": "controls", "kind": "owner" },
         "src/internal/held-pointer.ts": { "role": "controls", "kind": "owner" },
         "src/internal/track-drag.ts": { "role": "controls", "kind": "owner" },
         "src/async-content.ts": { "role": "controls", "kind": "owner" },

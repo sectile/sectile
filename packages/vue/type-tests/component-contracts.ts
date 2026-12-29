@@ -168,7 +168,7 @@ import type { AlertDialogRootProps } from '@sectile/vue/alert-dialog'
 import type { DrawerRootProps } from '@sectile/vue/drawer'
 import type { TooltipRootProps } from '@sectile/vue/tooltip'
 import { AccordionContent } from '@sectile/vue/accordion'
-import { CarouselRoot, CarouselSlide } from '@sectile/vue/carousel'
+import { CarouselRoot, CarouselScroller, CarouselSlide } from '@sectile/vue/carousel'
 import { TreeGridGroup, TreeGridRoot, TreeGridHeader, TreeGridHeaderCell, type TreeGridGroupProps, type TreeGridHeaderCellProps } from '@sectile/vue/tree-grid'
 import { CheckboxIndicator } from '@sectile/vue/checkbox'
 import { DisclosureContent } from '@sectile/vue/disclosure'
@@ -323,6 +323,9 @@ h(TreeGridHeaderCell, treeGridHeaderCell)
 h(TreeGridHeaderCell, { columnIndex: 'name' })
 h(CarouselSlide, { value: 'slide-1', forcePresent: true })
 h(CarouselRoot, { slides: ['slide-1'], indicatorGroupLabel: '슬라이드 선택', getPauseLabel: paused => paused ? '재생' : '정지' })
+h(CarouselScroller, { as: 'ul', getScrollBehavior: scroller => scroller.clientWidth > 600 ? 'smooth' : 'instant' })
+// @ts-expect-error The browser chooses between two ways to scroll.
+h(CarouselScroller, { getScrollBehavior: () => 'fade' })
 // @ts-expect-error Pause labels consume a boolean, not a slide identifier.
 h(CarouselRoot, { slides: ['slide-1'], getPauseLabel: (paused: string) => paused })
 h(FormMessage, { forcePresent: true })

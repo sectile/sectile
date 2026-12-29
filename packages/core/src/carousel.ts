@@ -27,10 +27,14 @@ export type CarouselPauseReason = PauseReason
 export type { CursorState } from './internal/state/cursor.state.js'
 export interface CarouselState<ID extends StableID = StableID> extends PauseState {
   readonly cursor: CursorState<ID>
+  /** How many whole slides are shown together, which follows from the place that the host has for them. */
+  readonly visible: number
 }
 
 export interface CarouselStateInput<ID extends StableID = StableID> extends Partial<PauseState> {
   readonly current?: ID | null
+  /** Defaults to 1. */
+  readonly visible?: number
 }
 
 export type CarouselMove<ID extends StableID = StableID> =
@@ -47,6 +51,8 @@ export type CarouselEvent<ID extends StableID = StableID> =
   | 'toggle-pause'
   /** A move that a person made, which also stops the rotation where the policy `stopOnInteraction` says so. */
   | { readonly type: 'interact'; readonly move: CarouselMove<ID> }
+  /** The host has another place for the slides, and shows this many of them together. */
+  | { readonly type: 'fit'; readonly visible: number }
 
 export interface CarouselPolicies {
   /** Whether the first slide follows the last one. Defaults to true. */
@@ -58,7 +64,15 @@ export interface CarouselEventPolicies extends CarouselPolicies {
   readonly stopOnInteraction?: boolean
 }
 
-export interface CarouselPosition { readonly index: number | null; readonly count: number }
+export interface CarouselPosition {
+  readonly index: number | null
+  readonly count: number
+  /** How many whole slides are shown together, also where the carousel has fewer. */
+  readonly visible: number
+}
+
+/** The slides that are shown together: the first one, and the one after the last. */
+export interface CarouselRange { readonly start: number; readonly end: number }
 
 /** Every move is told by the new state, so a carousel asks its host for nothing else. */
 export type CarouselUpdate<ID extends StableID = StableID> = MachineUpdate<CarouselState<ID>, never>
@@ -72,34 +86,91 @@ export function createCarouselState<ID extends StableID>(
 
 export function tryCreateCarouselState<ID extends StableID>(
   slides: Sequence<ID>,
-  { current = null, paused = false, pauseReasons = [] }: CarouselStateInput<NoInfer<ID>> = {},
+  { current = null, visible = 1, paused = false, pauseReasons = [] }: CarouselStateInput<NoInfer<ID>> = {},
 ): Result<CarouselState<ID>> {
   if (current !== null && !slides.contains(current)) {
     return fail('construction', 'carousel-cursor-outside-slides', 'Carousel cursor must identify a slide.')
   }
+  if (!isVisibleCount(visible)) {
+    return fail('construction', 'invalid-carousel-visible', 'A carousel shows a whole number of slides together, and at least one.', { visible })
+  }
   const pause = createPauseState(paused, pauseReasons)
   return pause === null
     ? fail('construction', 'invalid-carousel-pause', 'A carousel is paused or not, and waits only for the focus, a pointer or its visibility.')
-    : ok(Object.freeze({ cursor: createCursorState(current), ...pause }))
+    : ok(Object.freeze({ cursor: createCursorState(current), visible, ...pause }))
 }
 
 export function getCarouselPosition<ID extends StableID>(slides: Sequence<ID>, state: CarouselState<NoInfer<ID>>): CarouselPosition {
-  const { current } = state.cursor
-  return Object.freeze({ index: current === null ? null : slides.indexOf(current), count: slides.size })
+  const { cursor: { current }, visible } = state
+  return Object.freeze({ index: current === null ? null : slides.indexOf(current), count: slides.size, visible })
+}
+
+/** The slides that are shown together. The current one is the first of them, unless too few follow it to fill the place. */
+export function getCarouselRange({ index, count, visible }: CarouselPosition): CarouselRange {
+  const start = Math.max(0, Math.min(index ?? 0, count - visible))
+  return Object.freeze({ start, end: Math.min(count, start + visible) })
 }
 
 export function isCarouselRotationPaused(state: CarouselState): boolean {
   return isPaused(state)
 }
 
-/** Whether another slide follows in that direction. */
+/** Whether other slides follow in that direction. */
 export function canMoveCarousel(
-  { index, count }: CarouselPosition,
+  { index, count, visible }: CarouselPosition,
   move: 'next' | 'previous',
   policies?: CarouselPolicies,
 ): boolean {
   if (index === null) return count > 0
-  return count > 1 && (policies?.wrap !== false || index !== (move === 'next' ? count - 1 : 0))
+  const last = count - visible
+  return last > 0 && (policies?.wrap !== false || (move === 'next' ? index < last : index > 0))
+}
+
+/** Where a step leads that passes all the slides that are shown together, and stops where the last ones are whole. */
+function step({ index, count, visible }: CarouselPosition & { readonly index: number }, move: 'next' | 'previous', wrap: boolean): number {
+  const last = count - visible, place = Math.min(index, last)
+  if (last <= 0) return index
+  if (move === 'next') return place < last ? Math.min(place + visible, last) : wrap ? 0 : index
+  return place > 0 ? Math.max(place - visible, 0) : wrap ? last : index
+}
+
+/** How slides of one size lie one after the other where they are scrolled, in pixels. */
+export interface CarouselScrollLayout {
+  /** From the start of a slide to the start of the next one. */
+  readonly stride: number
+  /** How far the slides can be scrolled. */
+  readonly limit: number
+}
+
+/** A browser rounds every length that it tells. */
+const SCROLL_SLACK = 2
+
+/** How many whole slides are shown together. */
+export function getCarouselFit(count: number, layout: CarouselScrollLayout): number {
+  return Math.max(1, count - lastCarouselStart(count, layout))
+}
+
+/** How far the slides are scrolled while the one at `index` is current. */
+export function getCarouselScrollOffset(index: number, { stride, limit }: CarouselScrollLayout): number {
+  return Math.max(0, Math.min(index * stride, limit))
+}
+
+/**
+ * The slide that is current at a scroll offset: the nearest one, and of the last ones that are shown together the first.
+ * The present one stays while no other is nearer.
+ */
+export function resolveCarouselScroll({ index, count }: CarouselPosition, offset: number, layout: CarouselScrollLayout): number | null {
+  if (count === 0 || !(layout.stride > 0)) return index
+  const last = lastCarouselStart(count, layout)
+  const low = Math.max(0, Math.min(Math.floor(offset / layout.stride), last)), high = Math.min(low + 1, last)
+  const distance = (slide: number): number => Math.abs(getCarouselScrollOffset(slide, layout) - offset)
+  const nearest = distance(low) <= distance(high) + SCROLL_SLACK ? low : high
+  return index !== null && distance(index) <= distance(nearest) + SCROLL_SLACK ? index : nearest
+}
+
+/** The first slide that the end of the way shows. */
+function lastCarouselStart(count: number, { stride, limit }: CarouselScrollLayout): number {
+  return stride > 0 ? Math.max(0, Math.min(Math.ceil((limit - SCROLL_SLACK) / stride), count - 1)) : Math.max(0, count - 1)
 }
 
 /** A horizontal swipe measured from its start, in pixels. */
@@ -151,9 +222,9 @@ export function resolveCarouselSwipeEnd(input: CarouselSwipeInput): 'next' | 'pr
   return (event === 'next' ? input.canNext : input.canPrevious) ? event : null
 }
 
-/** Whether an event moves the carousel, or only makes it wait, which a disabled one does as well. */
+/** Whether an event moves the carousel, or tells of its host, which a disabled one hears as well. */
 export function carouselIntent<ID extends StableID>(event: CarouselEvent<ID>): InteractionIntent {
-  return typeof event === 'object' && (event.type === 'pause-for' || event.type === 'resume-for') ? 'configure' : 'navigate'
+  return typeof event === 'object' && (event.type === 'pause-for' || event.type === 'resume-for' || event.type === 'fit') ? 'configure' : 'navigate'
 }
 
 export function applyCarouselEvent<ID extends StableID>(
@@ -162,14 +233,15 @@ export function applyCarouselEvent<ID extends StableID>(
   event: CarouselEvent<NoInfer<ID>>,
   policies: CarouselEventPolicies = {},
 ): Result<CarouselUpdate<ID>> {
-  const { cursor: { current }, paused, pauseReasons } = state
-  const valid = tryCreateCarouselState(slides, { current, paused, pauseReasons })
+  const { cursor: { current }, visible, paused, pauseReasons } = state
+  const valid = tryCreateCarouselState(slides, { current, visible, paused, pauseReasons })
   if (!valid.ok) return asTransitionRejection(valid)
   if (!isCarouselEvent<ID>(event)) {
-    return fail('transition-rejection', 'invalid-carousel-event', 'Carousel event must be a move, a pause or the end of one.', { event })
+    return fail('transition-rejection', 'invalid-carousel-event', 'Carousel event must be a move, a pause, the end of one or a number of slides.', { event })
   }
 
   if (isPauseEvent(event)) return createMachineUpdate(change(state, applyPauseEvent(state, event)))
+  if (typeof event === 'object' && event.type === 'fit') return createMachineUpdate(change(state, { visible: event.visible }))
   if (event === 'toggle-pause') {
     return createMachineUpdate(change(state, applyPauseEvent(
       paused ? applyPauseEvent(state, { type: 'resume-for', reason: 'focus' }) : state, paused ? 'resume' : 'pause',
@@ -191,8 +263,9 @@ export function applyCarouselEvent<ID extends StableID>(
   } else if (event === 'first' || event === 'last' || current === null) {
     id = slides.at(event === 'first' || event === 'next' ? 0 : slides.size - 1)
   } else {
-    const moved = slides.move(current, event === 'next' ? 1 : -1, policies.wrap === false ? 'stop' : 'wrap')
-    id = moved.kind === 'found' ? moved.id : current
+    // The current slide is one of them, as the state has just been found valid.
+    const index = slides.indexOf(current) as number
+    id = slides.at(step({ index, count: slides.size, visible }, event, policies.wrap !== false))
   }
   return createMachineUpdate(id === null ? state : change(state, { current: id }))
 }
@@ -219,18 +292,24 @@ export function synchronizeCarouselState<ID extends StableID>(
   if (current === undefined) shown ??= slides.at(0)
   const next = change(state, { current: shown, paused })
   if (next === state && slides === previousSlides) return ok(state)
-  const valid = tryCreateCarouselState(slides, { current: shown, paused, pauseReasons: state.pauseReasons })
+  const valid = tryCreateCarouselState(slides, { current: shown, visible: state.visible, paused, pauseReasons: state.pauseReasons })
   return valid.ok ? ok(next) : valid
 }
 
 function change<ID extends StableID>(
   state: CarouselState<ID>,
-  { current = state.cursor.current, paused = state.paused, pauseReasons = state.pauseReasons }: CarouselStateInput<ID>,
+  {
+    current = state.cursor.current, visible = state.visible, paused = state.paused, pauseReasons = state.pauseReasons,
+  }: CarouselStateInput<ID>,
 ): CarouselState<ID> {
   const cursor = current === state.cursor.current ? state.cursor : createCursorState(current)
-  return cursor === state.cursor && paused === state.paused && pauseReasons === state.pauseReasons
+  return cursor === state.cursor && visible === state.visible && paused === state.paused && pauseReasons === state.pauseReasons
     ? state
-    : Object.freeze({ cursor, paused, pauseReasons })
+    : Object.freeze({ cursor, visible, paused, pauseReasons })
+}
+
+function isVisibleCount(value: unknown): boolean {
+  return Number.isSafeInteger(value) && (value as number) > 0
 }
 
 function isCarouselMove(value: unknown): boolean {
@@ -241,7 +320,10 @@ function isCarouselMove(value: unknown): boolean {
 
 function isCarouselEvent<ID extends StableID>(value: unknown): value is CarouselEvent<ID> {
   return value === 'toggle-pause' || isPauseEvent(value) || isCarouselMove(value)
-    || (typeof value === 'object' && value !== null && 'type' in value && value.type === 'interact' && 'move' in value && isCarouselMove(value.move))
+    || (typeof value === 'object' && value !== null && 'type' in value && (
+      (value.type === 'interact' && 'move' in value && isCarouselMove(value.move))
+      || (value.type === 'fit' && 'visible' in value && isVisibleCount(value.visible))
+    ))
 }
 
 /** How a carousel turns by itself. */

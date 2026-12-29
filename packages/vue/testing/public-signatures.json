@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "6161ae8588083a39616da35d4ea4e55e67b4758521b58fec971fd679b8cf75e1",
+  "fingerprint": "03a48dd4954ec42f31739472f9ade4aed8a535b296e38a03881ce51e3048dee8",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -435,7 +435,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "34b86b5059bc0f0f50b4aa5a91fe81494f1935f868622cad918e03b09643c25f"
+      "sha256": "e73152fa0d6f6612abcf317866ff8ea1bd1190881d46f8e5b168df9054fded18"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -571,7 +571,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "6c3c98b3feefe6af00e0828eb0db445a6f59a76e0907ca61a6d5a8ee75418b9a"
+      "sha256": "aff3b610d17c82f816ab4b6296bec80e97274bf12fabe4c7617775058af54401"
     },
     {
       "path": "dist/input/validated-text.d.ts",

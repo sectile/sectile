@@ -9,7 +9,7 @@ test('terminal carousel owns movement, position, and pause keys', () => {
   carousel.handleKeyboardInput({ key: 'space' })
   assert.equal(carousel.getSnapshot().state.cursor.current, 'b')
   assert.equal(carousel.getSnapshot().state.paused, true)
-  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2 })
+  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2, visible: 1 })
 })
 
 test('terminal carousel preserves controlled slide and pause values', () => {
@@ -71,7 +71,7 @@ test('terminal carousel takes other slides and rules while it is in use', () => 
   const [running] = scheduler.callbacks.keys()
   unwrap(carousel.configure({ slides: ['z', 'b'], autoplay: { scheduler }, orientation: 'vertical' }))
   assert.deepEqual([...scheduler.callbacks.keys()], [running], 'a slide that stays keeps the time that it has left')
-  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2 })
+  assert.deepEqual(carousel.getPosition(), { index: 1, count: 2, visible: 1 })
   assert.equal(carousel.handleKeyboardInput({ key: 'right' }), false)
   assert.equal(carousel.configure({ slides: ['z', 'z'] }).ok, false)
   assert.equal(carousel.handleKeyboardInput({ key: 'up' }), true, 'refused rules leave the old ones in place')

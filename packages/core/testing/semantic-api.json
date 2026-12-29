@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "f4ec6341f204a135a40cd7ec53092ea704c48239f1c5130b8481f749f9ead273",
+    "publicSignatureFingerprint": "23fa13b6dfb90b0276bdf43ed90f4e58910178cd2b3aa2819a7bce201aae989a",
     "subpaths": [
       ".",
       "./accordion",
@@ -223,6 +223,7 @@
       "invalid-candidate-label",
       "invalid-carousel-event",
       "invalid-carousel-pause",
+      "invalid-carousel-visible",
       "invalid-cascade-event",
       "invalid-cascade-list-path",
       "invalid-cascade-select-open",
@@ -610,7 +611,7 @@
     }
   ],
   "acceptance": {
-    "classification": "minor",
-    "reason": "The color module gains the relative luminance and the contrast ratio of WCAG 2. No existing declaration changes."
+    "classification": "contract-impact-reviewed",
+    "reason": "A host tells a carousel how many slides it shows, and the carousel has the arithmetic of a scroller. A count that is not a whole number of at least one is refused with a new error code, which no earlier input can meet."
   }
 }

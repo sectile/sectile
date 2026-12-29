@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, h } from 'vue'
-import { CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPause, CarouselPrevious, CarouselRoot, CarouselSlide, CarouselTrack } from '../.verification-dist/carousel.js'
+import { CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPause, CarouselPrevious, CarouselRoot, CarouselScroller, CarouselSlide, CarouselTrack } from '../.verification-dist/carousel.js'
 import { FeedItem, FeedLoadEarlier, FeedLoadNewer, FeedRoot } from '../.verification-dist/feed.js'
 import { GridCell, GridRoot, GridRow } from '../.verification-dist/grid.js'
 import { SequenceReorderHandle, SequenceReorderItem, SequenceReorderRoot, TreeReorderHandle, TreeReorderItem, TreeReorderRoot, TreeReorderDropTarget } from '../.verification-dist/reorder.js'
@@ -43,6 +43,17 @@ test('Vue carousel SSR renders the connection roles, relationships, and Tab stop
   assert.match(html, /role="tab" aria-controls="deals-slide-2" aria-selected="false" tabindex="-1"/)
   assert.match(html.match(/<button[^>]+data-part="previous"[^>]*>/)?.[0], /aria-disabled="true"/)
   assert.match(html.match(/<button[^>]+data-part="next"[^>]*>/)?.[0], /aria-disabled="false"/)
+})
+
+test('Vue carousel lets a page without scripts scroll to every slide', async () => {
+  const html = await render(() => h(CarouselRoot, { id: 'deals', slides: ['one', 'two'], defaultValue: 'two', orientation: 'vertical' }, () => [
+    h(CarouselScroller, null, () => ['one', 'two'].map(value => h(CarouselSlide, { value }, () => value))),
+    h(CarouselIndicatorGroup, null, () => ['one', 'two'].map(value => h(CarouselIndicator, { value }))),
+  ]))
+  assert.match(html, /<div aria-live="polite" aria-atomic="false" data-scope="carousel" data-part="scroller" data-orientation="vertical">/)
+  assert.equal(html.match(/data-part="slide"/g).length, 2)
+  assert.doesNotMatch(html, / hidden| inert|aria-hidden/)
+  assert.deepEqual(html.match(/data-part="indicator"[^>]*>/g).map(tag => tag.includes('data-in-view')), [false, true])
 })
 
 test('Vue carousel names custom indicators and respects authored names during SSR', async () => {

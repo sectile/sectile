@@ -525,6 +525,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./carousel:getCarouselFit",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "getCarouselFit",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./carousel:getCarouselPosition",
       "package": "core",
       "subpath": "./carousel",
@@ -534,10 +543,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./carousel:getCarouselRange",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "getCarouselRange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:getCarouselScrollOffset",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "getCarouselScrollOffset",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./carousel:isCarouselRotationPaused",
       "package": "core",
       "subpath": "./carousel",
       "exportName": "isCarouselRotationPaused",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:resolveCarouselScroll",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "resolveCarouselScroll",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6028,6 +6064,15 @@
       "package": "dom",
       "subpath": "./carousel",
       "exportName": "connectCarousel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:connectCarouselScroller",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "connectCarouselScroller",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -19164,6 +19209,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./carousel:CarouselScroller",
+      "package": "vue",
+      "subpath": "./carousel",
+      "exportName": "CarouselScroller",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./carousel:CarouselSlide",
       "package": "vue",
       "subpath": "./carousel",
@@ -25911,6 +25965,15 @@
       "exportName": "CarouselRoot",
       "kind": "object",
       "aliasOf": "vue:./carousel:CarouselRoot",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:CarouselScroller",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "CarouselScroller",
+      "kind": "object",
+      "aliasOf": "vue:./carousel:CarouselScroller",
       "inherits": "public-callable-v1"
     },
     {

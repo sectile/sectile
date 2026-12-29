@@ -13,7 +13,7 @@ Object.assign(globalThis, {
 })
 const { createApp, h, nextTick, shallowRef } = await import('vue')
 const {
-  CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPause, CarouselPrevious, CarouselRoot, CarouselSlide, CarouselViewport,
+  CarouselIndicator, CarouselIndicatorGroup, CarouselNext, CarouselPause, CarouselPrevious, CarouselRoot, CarouselScroller, CarouselSlide, CarouselViewport,
 } = await import('../.verification-dist/carousel.js')
 const {
   EditableCancelTrigger, EditableEditTrigger, EditableInput, EditablePreview, EditableRoot, EditableSubmitTrigger,
@@ -135,6 +135,83 @@ test('a carousel keeps the button that leads nowhere for now in the page of the 
     assert.equal(document.activeElement === next, true)
     assert.equal(view.part('previous').getAttribute('aria-disabled'), 'false')
   } finally { view.dispose() }
+})
+
+/** Gives a scroller slides of 100 pixels, as the layout of a browser would, and scrolls it. */
+function layOut(view, extent) {
+  const observers = new Set(), sent = []
+  let place = 0
+  window.ResizeObserver = class {
+    observed = new Set()
+    constructor(callback) { this.callback = callback; observers.add(this) }
+    observe(element) { this.observed.add(element) }
+    disconnect() { this.observed.clear() }
+  }
+  const slides = (element) => [...element.querySelectorAll('[data-part="slide"]')]
+  const read = (get) => ({ configurable: true, get() { return get(this) } })
+  const properties = {
+    clientWidth: read(() => extent), scrollWidth: read((element) => Math.max(extent, slides(element).length * 100)),
+    offsetWidth: read(() => 100), offsetLeft: read((element) => slides(element.parentNode).indexOf(element) * 100),
+    scrollLeft: read(() => place),
+    scrollTo: { configurable: true, value({ left, behavior }) { sent.push([left, behavior]); if (behavior === 'instant') place = left } },
+  }
+  const { prototype } = window.HTMLElement, before = Object.fromEntries(Object.keys(properties).map((name) => [name, Object.getOwnPropertyDescriptor(prototype, name)]))
+  Object.defineProperties(prototype, properties)
+  return {
+    sent: () => sent.splice(0),
+    async resized(next = extent) { extent = next; for (const { observed, callback } of observers) if (observed.size > 0) callback([]); await settle() },
+    async scroll(left) { place = left; view().part('scroller').dispatchEvent(new window.Event('scroll')); await settle() },
+    observed: () => [...observers].reduce((sum, { observed }) => sum + observed.size, 0),
+    restore() {
+      delete window.ResizeObserver
+      for (const [name, descriptor] of Object.entries(before)) {
+        if (descriptor === undefined) delete prototype[name]
+        else Object.defineProperty(prototype, name, descriptor)
+      }
+    },
+  }
+}
+const scrolledOf = (slides) => [
+  h(CarouselPause), h(CarouselScroller, { getScrollBehavior: () => 'smooth' }, () => slides.map((id) => h(CarouselSlide, { key: id, value: id }, () => h('a', { href: '#' }, id)))),
+  h(CarouselPrevious), h(CarouselNext),
+  h(CarouselIndicatorGroup, null, () => slides.map((id) => h(CarouselIndicator, { key: id, value: id }))),
+]
+
+test('a person who scrolls the slides changes the value of the owner, whose renders do not disturb the slides', async () => {
+  let view
+  const page = layOut(() => view, 100), value = shallowRef('a'), slides = shallowRef(['a', 'b', 'c', 'd']), told = []
+  view = await mount(() => h(CarouselRoot, {
+    slides: [...slides.value], modelValue: value.value, label: `Photos, ${value.value}`, getSlideLabel: (id) => `Photo ${id}`,
+    'onUpdate:modelValue': (id) => { told.push(id); value.value = id },
+  }, () => scrolledOf(slides.value)))
+  const inView = () => view.parts('indicator').map((dot) => dot.hasAttribute('data-in-view') ? '1' : '0').join('')
+  const reachable = () => view.parts('slide').map((slide) => slide.inert === true ? '0' : '1').join('')
+  try {
+    assert.deepEqual([view.parts('slide').map(({ hidden }) => hidden), inView()], [[false, false, false, false], '1000'])
+    await page.resized()
+    assert.deepEqual([reachable(), page.sent()], ['1000', [[0, 'instant']]])
+    await page.scroll(60)
+    await page.scroll(100)
+    assert.deepEqual([told, page.sent(), inView()], [['b'], [], '0100'])
+    await new Promise((resolve) => { setTimeout(resolve, 200) })
+    assert.equal(reachable(), '0100')
+
+    await view.click(view.part('next'))
+    assert.deepEqual([told, page.sent(), reachable()], [['b', 'c'], [[200, 'smooth']], '0010'])
+    await page.scroll(200)
+    value.value = 'a'; await settle()
+    assert.deepEqual([told.length, page.sent()], [2, [[0, 'smooth']]])
+    await page.scroll(0)
+
+    await page.resized(250)
+    assert.deepEqual([inView(), reachable(), view.part('scroller').getAttribute('aria-live')], ['1100', '1110', 'polite'])
+    await view.click(view.part('next'))
+    assert.deepEqual([told.at(-1), inView(), page.sent()], ['c', '0011', [[0, 'instant'], [150, 'smooth']]])
+    slides.value = ['d', 'a']; await settle(); await page.resized()
+    assert.deepEqual([value.value, view.parts('slide').length, inView(), reachable()], ['a', 2, '11', '11'])
+    assert.deepEqual(view.errors, [])
+  } finally { view.dispose(); page.restore() }
+  assert.equal(page.observed(), 0)
 })
 
 const tagsOf = (value) => [

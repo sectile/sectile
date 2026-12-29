@@ -179,8 +179,12 @@ where the application asks for that, and the button that stops it also starts it
 primitive also decides when a slide has to turn: a rotation waits its whole time once, goes on
 where nothing about it changed, and ends at the last slide of a carousel that does not wrap.
 It contains no clock: the DOM and terminal hosts give it a scheduler and stop it when they
-disconnect. Bounded reference comparison covers wrapping, stopped boundaries, direct slide
-focus, position projection, and pause algebra; both hosts witness projection.
+disconnect. A host tells how many slides it shows at once. A step then passes that many and
+ends where the last ones are shown together. How many slides of one size fit a place, how far
+a slide is scrolled and which one a scroll has reached are functions of the primitive; the
+browser does the scrolling and the DOM host reads the lengths. Bounded reference comparison
+covers wrapping, stopped boundaries, direct slide focus, position projection, shown slides,
+scroll offsets, and pause algebra; both hosts witness projection.
 
 ## Verified composite: feed
 
