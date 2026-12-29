@@ -122,7 +122,8 @@
   --opus-control-size-padding-block: 0;
 }
 
-:where([data-scope="editable"][data-part="root"]:not(:focus-within, :has(:active)))
+/* A press on a part makes the root active too. With `:has(:active)` Safari keeps them hidden when a press brings the focus back. */
+:where([data-scope="editable"][data-part="root"]:not(:focus-within, :active))
   :where([data-scope="editable"]:is([data-part="submit-trigger"], [data-part="cancel-trigger"])) {
   visibility: hidden;
 }

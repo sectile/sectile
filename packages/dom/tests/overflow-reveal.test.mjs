@@ -170,6 +170,11 @@ test('Escape hides text that covers its neighbours and goes no further, and a sc
   assert.deepEqual(take(), [], 'it stays hidden until the pointer rests again')
   assert.equal(press('Escape'), false)
   assert.deepEqual(heard, ['Escape'], 'the next one is for what is below')
+  // The pointer is still there: a browser announces it again from the panel that is gone, or from nowhere.
+  for (const relatedTarget of [document.createElement('span'), null]) await rest(boxes[0], { relatedTarget })
+  assert.deepEqual(take(), [])
+  await rest(boxes[0], { relatedTarget: document.body })
+  assert.deepEqual(take(), ['show 0 60 ltr'], 'Safari can keep quiet about a pointer that left the panel')
 })
 
 test('text that slides in its own box leaves Escape alone, and a connection that ends puts it back', async (t) => {

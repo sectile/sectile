@@ -297,7 +297,7 @@ test('DOM Chart projection and overlay use the canvas viewport inside a larger r
   canvasRect = { x: 22, y: 72, left: 22, top: 72, right: 86, bottom: 152,
     width: 64, height: 80, toJSON() {} }
   const reads = [rootReads, canvasReads]
-  resize(); resize()
+  resize([]); resize([])
   assert.deepEqual([rootReads, canvasReads], reads.map(count => count + 2))
   assert.equal(overlay.style.left, '12px')
   assert.equal(overlay.style.top, '52px')
@@ -314,7 +314,7 @@ test('DOM Chart projection and overlay use the canvas viewport inside a larger r
   assert.equal(connection.getLifecycleDiagnostics().frames, 0)
   connection.disconnect()
   const retiredReads = [rootReads, canvasReads], retiredStyle = overlay.getAttribute('style')
-  resize()
+  resize([])
   assert.deepEqual([rootReads, canvasReads], retiredReads)
   assert.equal(overlay.getAttribute('style'), retiredStyle)
   assert.equal(connection.getLifecycleDiagnostics().frames, 0)
@@ -797,6 +797,31 @@ test('a DOM Chart that a transform scales keeps the size of its layout and finds
   connection.disconnect()
 })
 
+test('a DOM Chart tells the last pixel of an animation that scales from a size with a fraction', () => {
+  const value = fixture(), { canvas, window } = value
+  let resize
+  window.ResizeObserver = class {
+    constructor(callback) { resize = callback }
+    observe() {}
+    disconnect() {}
+  }
+  Object.defineProperties(canvas, { offsetWidth: { value: 320 }, offsetHeight: { value: 160 } })
+  const connection = createDOMChart({ root: value.root, canvas, controller: value.controller, renderer: value.renderer })
+  const viewport = (told, shown) => {
+    canvas.getBoundingClientRect = () => new window.DOMRect(0, 0, ...shown)
+    if (told !== null) resize([{ target: canvas, contentRect: new window.DOMRect(0, 0, ...told) }])
+    connection.refresh()
+    const { width, height } = connection.getViewport()
+    return [width, height]
+  }
+  assert.deepEqual(viewport([320, 160], [319.4, 159.7]), [320, 160])
+  assert.deepEqual(viewport(null, [320, 160]), [320, 160])
+  assert.deepEqual(viewport([320.4, 159.75], [320.4, 159.75]), [320.4, 159.75])
+  // What the observer told is from before the canvas had this size.
+  assert.deepEqual(viewport([200, 100], [320.4, 159.75]), [320.4, 159.75])
+  connection.disconnect()
+})
+
 test('initial DOM Chart projection failure stays typed and rolls back acquired host resources', () => {
   const value = fixture()
   let listeners = 0
@@ -935,7 +960,7 @@ test('DOM Chart hit testing synchronizes resized canvas geometry only on viewpor
   assert.equal(projectCalls, 2, 'stable pointer frame keeps the existing single projection refresh')
 
   width = 200
-  resize()
+  resize([])
   const grown = pointAt(value.controller.project({ viewport: { width: 200, height: 100, devicePixelRatio: 1 } }).value, 1)
   value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: grown.x, clientY: grown.y }))
   assert.equal(connection.getLifecycleDiagnostics().frames, 1, 'resize and pointer share one queued frame')

@@ -44,9 +44,16 @@ export function useRulerLabels(
     fit()
     if (typeof ResizeObserver === 'function') {
       const observer = new ResizeObserver(fit)
-      observer.observe(viewport)
-      for (const label of labels) observer.observe(label)
-      onCleanup(() => observer.disconnect())
+      // A canvas that is resized draws other labels while the browser reports its size. Observed at once, they would be
+      // reported in the same frame, which the browser refuses with an error on the window.
+      const frame = requestAnimationFrame(() => {
+        observer.observe(viewport)
+        for (const label of labels) observer.observe(label)
+      })
+      onCleanup(() => {
+        cancelAnimationFrame(frame)
+        observer.disconnect()
+      })
     }
   }, { flush: 'post' })
 

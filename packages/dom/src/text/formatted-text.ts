@@ -40,8 +40,8 @@ export class FormattedText {
     this.#options = options
     this.#editing = options.editable() && element.matches?.(':focus') === true
     listeners.add(element, 'mousedown', (event) => { this.#startPress(event) })
-    listeners.add(element, 'focus', () => { if (this.#press === null) this.#edit(this.#left) })
-    listeners.add(element, 'keydown', () => { this.#edit(null) })
+    listeners.add(element, 'focus', () => { if (this.#press === null) this.#edit(true) })
+    listeners.add(element, 'keydown', () => { this.#edit(false) })
   }
 
   /** The text to show instead of that of the state, or null when that one shows. */
@@ -67,7 +67,8 @@ export class FormattedText {
 
   public disconnect(): void { this.#endPress() }
 
-  #edit(left: LeftSelection | null): void {
+  /** `entered` says that the focus came just now, without a press. */
+  #edit(entered: boolean): void {
     this.#endPress()
     const { element, editable, render } = this.#options
     if (this.#editing || !editable()) return
@@ -75,12 +76,24 @@ export class FormattedText {
     this.#editing = true
     if (shown === null) return
     render()
-    const text = element.value
     if (selection === null) return
-    const untouched = left?.text === text && selection.start === left.idle && selection.end === left.idle
-    const { start, end, direction } = untouched ? left
-      : { start: alignedOffset(shown, text, selection.start), end: alignedOffset(shown, text, selection.end), direction: selection.direction }
+    const { start, end, direction } = (entered ? this.#returned(selection, element.value) : null) ?? {
+      start: alignedOffset(shown, element.value, selection.start), end: alignedOffset(shown, element.value, selection.end), direction: selection.direction,
+    }
     element.setSelectionRange(start, end, direction ?? 'none')
+  }
+
+  /**
+   * The caret of a field that the focus comes back to, or null for one that was placed in the meantime.
+   *
+   * Safari tells the start at the focus event whatever the caret is, and places it after the event. So the start says
+   * nothing: the caret goes where it was, or to the end, where every browser has it in a text that was written.
+   */
+  #returned(selection: Selection, text: string): Selection | null {
+    const left = this.#left?.text === text ? this.#left : null
+    const isAt = (offset: number | null): boolean => selection.start === offset && selection.end === offset
+    if (isAt(0)) return left ?? { start: text.length, end: text.length, direction: selection.direction }
+    return left !== null && isAt(left.idle) ? left : null
   }
 
   #startPress(event: MouseEvent): void {
@@ -94,7 +107,7 @@ export class FormattedText {
   readonly #finishPress = (): void => {
     this.#endPress()
     // An application can keep a press from moving the focus.
-    if (this.#options.element.matches(':focus')) this.#edit(null)
+    if (this.#options.element.matches(':focus')) this.#edit(false)
   }
 
   #endPress(): void {

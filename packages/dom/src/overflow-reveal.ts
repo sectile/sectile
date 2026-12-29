@@ -119,6 +119,12 @@ export function createOverflowReveal({ root, find, delay, prepare, show }: Overf
   }
 
   const over = (event: PointerEvent): void => {
+    const from = event.relatedTarget as Node | null
+    // One that comes from outside is new. Safari does not tell that it left when the panel under it had just gone.
+    if (from?.isConnected === true && !root.contains(from)) {
+      pointed = null
+      settle()
+    }
     pointed = pointerRests(event) && event.buttons === 0 ? boxOf(event.target) : null
     settle()
   }

@@ -80,6 +80,8 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   readonly #canvasAttributes: AttributeSnapshot
   readonly #unsubscribe: () => void
   readonly #resizeObserver: ResizeObserver | null
+  /** The size of the canvas that the observer told last, which no transform changes. */
+  #layoutSize: Readonly<Pick<DOMRectReadOnly, 'width' | 'height'>> | null = null
   #viewport: ChartViewport = { width: 1, height: 1, devicePixelRatio: 1 }
   #projection: ChartProjection<ID> | null = null
   #projectionBasis: ChartProjectionBasis<ID> | null = null
@@ -426,8 +428,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (failure !== undefined) throw failure[0]
   }
 
-  readonly #handleResize = (): void => {
+  readonly #handleResize = (entries: readonly ResizeObserverEntry[]): void => {
     if (!this.#active) return
+    for (const { target, contentRect } of entries) if (target === this.#options.canvas) this.#layoutSize = contentRect
     this.#schedule()
     this.#overlay.synchronizeViewport(this.#readGeometry())
   }
@@ -534,7 +537,8 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     const { root, canvas } = this.#options
     const canvasRect = canvas.getBoundingClientRect()
     const rootRect = root.getBoundingClientRect()
-    const scaleX = clientScale(canvasRect.width, canvas.offsetWidth), scaleY = clientScale(canvasRect.height, canvas.offsetHeight)
+    const scaleX = clientScale(canvasRect.width, canvas.offsetWidth, this.#layoutSize?.width)
+    const scaleY = clientScale(canvasRect.height, canvas.offsetHeight, this.#layoutSize?.height)
     return {
       canvasRect, scaleX, scaleY,
       width: canvasRect.width / scaleX || canvas.offsetWidth || rootRect.width,

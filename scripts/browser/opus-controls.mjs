@@ -421,6 +421,8 @@ async function verifyCodes(page, { press, button, change, show, check }) {
   await check('a press on a cell that is empty', { focus: at(2), code: '3___' })
   await cell(1).click()
   await check('a press on a digit', { focus: at(1), selected: '3' })
+  await cell(1).click()
+  await check('another press on it', { focus: at(1), selected: '3' })
   await type('9')
   await check('another digit in its place', { focus: at(2), code: '9___' })
   await press('Shift+Tab')

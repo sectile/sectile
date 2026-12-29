@@ -97,10 +97,13 @@ function imageAttrs({ class: _class, style: _style, ...attrs }: Record<string, u
 <style scoped>
 @property --opus-image-width { syntax: "*"; inherits: false; }
 @property --opus-image-height { syntax: "*"; inherits: false; }
-@property --opus-image-ratio { syntax: "*"; inherits: false; }
 
 /* The frame is there before the picture, in the size it was given, so nothing moves when the picture comes. */
 .opus-image {
+  /* The ground inherits the shape, and a picture in this one does not. Safari gives every ground the shape of the first
+     picture where a property that is registered without inheritance is inherited by name. */
+  --opus-image-ratio: auto;
+
   display: inline-grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   block-size: var(--opus-image-height, auto);
@@ -112,11 +115,9 @@ function imageAttrs({ class: _class, style: _style, ...attrs }: Record<string, u
 
 /* The ground has the shape. Firefox gives a frame that has it no width in a grid that fits its content. */
 .opus-image::before {
-  --opus-image-ratio: inherit;
-
   inline-size: 100%;
   background: var(--opus-color-surface-muted);
-  aspect-ratio: var(--opus-image-ratio, auto);
+  aspect-ratio: var(--opus-image-ratio);
   content: "";
 }
 
@@ -130,6 +131,12 @@ function imageAttrs({ class: _class, style: _style, ...attrs }: Record<string, u
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+/* The frame can have the size of the picture. Safari lays it out again for one that comes only while a side is automatic. */
+.opus-image:not([data-status="ready"], .opus-image--shaped) > .opus-image__source {
+  align-self: stretch;
+  block-size: auto;
 }
 
 .opus-image--shaped { inline-size: 100%; }

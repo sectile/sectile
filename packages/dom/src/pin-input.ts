@@ -166,6 +166,8 @@ class DOMPinInput implements PinInputConnection {
       this.#read(event)
     })
     this.#listeners.add(root, 'mousedown', this.#press)
+    // Where a press ends on a selected character, a browser puts its caret there instead, and Safari only after the click.
+    this.#listeners.add(root, 'mouseup', (event) => { if (event.button === 0 && this.#cellOf(event.target) !== undefined) event.preventDefault() })
     // The browser put its caret where the press was.
     this.#listeners.add(root, 'click', () => { this.#showPlace() })
     this.#listeners.add(root, 'focusin', ({ target }) => {

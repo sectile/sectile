@@ -83,6 +83,15 @@ test('a selection keeps its digits, a whole one stays whole, and a caret waits f
   assert.deepEqual(selection(input), [2, 4])
   input.blur(); input.setSelectionRange(1, 6); input.focus()
   assert.deepEqual(selection(input), [0, 4])
+  // Safari tells the start at the focus event and places the caret afterwards.
+  input.setSelectionRange(3, 3)
+  input.blur(); input.setSelectionRange(0, 0); input.focus()
+  assert.deepEqual(selection(input), [3, 3])
+  input.setSelectionRange(0, 0)
+  input.blur(); input.focus()
+  assert.deepEqual(selection(input), [0, 0])
+  input.blur(); field.handleEvent({ type: 'step', delta: '1' }); input.setSelectionRange(0, 0); input.focus()
+  assert.deepEqual([input.value, ...selection(input)], ['1234568', 7, 7])
   field.disconnect()
   // A number that looks the same in both texts keeps what the Tab key selected, and the page that comes back too.
   const short = createNumberField({ input, defaultValue: '12', policies: { format: german } })

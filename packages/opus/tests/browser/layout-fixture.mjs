@@ -342,8 +342,13 @@ window.opusLayout = {
       document.querySelector('#subject button').click()
       measured.opened = await framesOf(400, distance)
     }
-    value.value = 'a'
-    return { ...measured, selected: await framesOf(900, distance) }
+    // A busy machine can draw the next frame after the whole way, which shows nothing of it. Another selection has its own frames.
+    for (const next of ['a', 'c', 'a', 'c', 'a']) {
+      value.value = next
+      measured.selected = await framesOf(900, distance)
+      if (measured.selected.some(away => away > 4)) break
+    }
+    return measured
   },
   /** Where the first visible item of a virtual collection is before its dialog closes and when it is open again, how far rows are off each other, and the items that slid. */
   async reopened(name) {

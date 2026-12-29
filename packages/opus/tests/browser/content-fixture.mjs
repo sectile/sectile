@@ -70,9 +70,12 @@ const Pages = {
 }
 
 const views = {
-  /** A cut-off name in a scrolling column that clips it, next to a button it may cover, and a name that fits. */
+  /**
+   * A cut-off name in a scrolling column that clips it, next to a button it may cover, and a name that fits. The column
+   * holds both buttons whole, because Safari scrolls it sideways otherwise when one takes the focus.
+   */
   text: ({ motion, disabled }) => h('div', {
-    id: 'column', style: { width: '200px', height: '240px', overflow: 'auto', padding: '40px 0 0 20px', ...(motion && { '--opus-motion-standard': motion }) },
+    id: 'column', style: { width: '260px', height: '240px', overflow: 'auto', padding: '40px 0 0 20px', ...(motion && { '--opus-motion-standard': motion }) },
   }, [
     h('div', { style: { display: 'flex' } }, [
       h('button', { id: 'long', style: { flex: 'none', width: '160px' } }, h(OverflowText, { trigger: 'parent', text: long, suffix: '.pdf', disabled })),
