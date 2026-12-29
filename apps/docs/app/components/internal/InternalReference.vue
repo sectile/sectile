@@ -72,8 +72,8 @@ function loadDeclarations() {
               :name="entry.label ?? entry.name" :declaration="entry.declaration" :content-id="`${section.id}-${group.id}-type-${index}`">
               <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
-                <span v-if="entry.default" class="internal-reference__meta">
-                  <span>기본값</span><code>{{ entry.default }}</code>
+                <span v-if="entry.declaration?.default ?? entry.default" class="internal-reference__meta">
+                  <span>기본값</span><code>{{ entry.declaration?.default ?? entry.default }}</code>
                 </span>
               </template>
               <p><InternalInlineText :text="entry.description" /></p>

@@ -22,9 +22,9 @@ export interface PublicApiItem {
   factory?: string
 }
 
-export interface DocumentedApiMember extends DeclaredApiMember {
+export interface DocumentedApiMember extends Omit<DeclaredApiMember, 'inheritedDefault'> {
   description: string
-  guideNote?: { guide: string; name: string; example?: string; default?: string }
+  guideNote?: { guide: string; name: string; example?: string }
 }
 
 export interface PublicApiSignature {

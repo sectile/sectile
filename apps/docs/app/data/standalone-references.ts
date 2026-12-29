@@ -212,7 +212,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     'Inspector #header': { ...note('제목 아래에 선택한 대상 이름 같은 보조 정보를 표시합니다.', workspaceProperty), owner: 'WorkspaceInspector', label: '#header' },
     'Inspector #default': { ...note('패널의 속성 본문을 독립적으로 스크롤합니다.', workspaceProperty), owner: 'WorkspaceInspector', label: '#default' },
     'InspectorSection title': { ...note('관련 속성을 제목과 함께 묶습니다. 같은 속성 묶음을 좁은 화면의 Sheet에서도 사용할 수 있습니다.', workspaceProperty), owner: 'WorkspaceInspectorSection', label: 'title' },
-    '--opus-workspace-height': guideTopic(note('Workspace 전체의 높이입니다. 기본값은 화면 높이를 채웁니다. 페이지 안에 넣을 때는 Workspace나 상위 요소에 지정하고, `auto`로 지정하면 내용 높이를 따릅니다.', workspaceProperty, '100dvh')),
+    '--opus-workspace-height': guideTopic(note('Workspace 전체의 높이입니다. 페이지 안에 넣을 때는 Workspace나 상위 요소에 지정하고, `auto`로 지정하면 내용 높이를 따릅니다.', workspaceProperty, '100dvh')),
     '--opus-workspace-mobile-stage-height': guideTopic(note('Workspace 너비가 39rem 이하여서 도구, 작업 영역, 속성 패널을 위아래로 쌓을 때 작업 영역의 높이입니다.', workspaceProperty, '16rem')),
   },
   'status-bar': {
@@ -243,7 +243,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     '#value': note('항목별 값 슬롯이 없는 행에 공통으로 적용합니다. `item`과 입력에 연결할 `id`를 받습니다.', descriptionListItemSlots),
     '--opus-description-item-gap': guideTopic(note('항목이 놓인 행 사이 간격입니다.', descriptionListSpacing, '0px')),
     '--opus-description-label-gap': guideTopic(note('각 항목 안에서 라벨과 값 사이의 간격입니다.', descriptionListSpacing)),
-    '--opus-description-row-padding': guideTopic(note('항목의 위아래 안쪽 여백입니다. 기본값은 `comfortable`에서 `--opus-space-xs`, `compact`에서 `--opus-space-2xs`입니다.', descriptionListSpacing)),
+    '--opus-description-row-padding': guideTopic(note('항목의 위아래 안쪽 여백입니다. 지정하지 않으면 `comfortable`에서 `--opus-space-xs`, `compact`에서 `--opus-space-2xs`입니다.', descriptionListSpacing)),
     '--opus-description-row-height': guideTopic(note('항목의 최소 높이입니다. `inline`에서는 기본 텍스트 높이에도 적용됩니다.', descriptionListSpacing)),
     '--opus-description-label-width': guideTopic(note('인라인 라벨 열의 CSS Grid 트랙 크기입니다. `minmax(4rem, 7rem)` 같은 트랙 표현식을 사용할 수 있습니다. label-width 속성을 지정하면 그 값이 우선합니다.', descriptionListSpacing)),
     '--opus-description-divider-width': guideTopic(note('구분선 두께입니다. 기본 구분선을 표시하거나 `0px`로 숨길 수 있습니다.', descriptionListSpacing)),

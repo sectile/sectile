@@ -378,6 +378,12 @@ only the range, count, or loading state the footer shows.
   `catalog-guides.ts`. When one example clearly shows a behavior, link it with
   `example`. On shared pages, also link the default props, slots, and events
   confirmed in the parts and the real code to examples.
+- The pages read the defaults that the components declare. Write another one in
+  `default`, not in the sentence. A sentence tells what happens without a value
+  only where no value says it. Members without a guide row take their Korean
+  text from `api-component-notes.ts`, `api-member-families.ts` or
+  `api-member-notes.ts`, and exports from `api-descriptions.ts`. The build fails
+  for a member or an export that has none.
 - When a page describes several components, mark each API's owner with `owner`,
   and write the real prop or method name in `label` so duplicate names still read
   correctly under each component. `readonly` and `disabled` are grouped under

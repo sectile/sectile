@@ -1,6 +1,6 @@
-import type { ApiNotes } from './catalog-reference.ts'
+import type { ApiNote, ApiNotes } from './catalog-reference.ts'
 
-const rowId = '행의 고유 키를 반환합니다. 생략하면 행의 id 또는 배열 인덱스를 사용합니다.'
+const rowId: ApiNote = { description: '행의 고유 키를 반환합니다. 행에 `id`가 없으면 배열 인덱스를 사용합니다.', default: 'row => row.id' }
 const legend = '차트의 색과 대응하는 범례를 표시합니다.'
 const axis = '필드, 스케일, 범위, 눈금과 단위 등 축의 표시 방식을 지정합니다.'
 const axisDisplay = '축의 범위, 눈금 수, 라벨과 단위를 설정합니다.'
@@ -29,7 +29,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
     api: { data: '기본 필드인 date와 value로 날짜와 값을 받습니다. 같은 UTC 날짜의 값은 합산합니다.',
       date: '날짜를 읽을 필드입니다. Date, epoch 밀리초, YYYY-MM-DD 형식의 문자열을 받습니다.', value: '날짜별로 합산할 수치 필드입니다.',
       styles: { description: '`scale`로 값의 색상 척도를 정하고 `cell`로 셀 여백과 모서리를 바꿉니다. `byID`의 키로 해당 UTC 날짜 자정의 epoch 밀리초를 사용합니다.', example: 'heatmap-chart#basic-example' },
-      'value-label': '색 범례에서 사용할 값의 이름입니다.', 'week-starts-on': '0은 일요일, 1은 월요일부터 한 주를 시작합니다. 기본값은 1입니다.', legend },
+      'value-label': '색 범례에서 사용할 값의 이름입니다.', 'week-starts-on': '0은 일요일, 1은 월요일부터 한 주를 시작합니다.', legend },
   },
   {
     slug: 'pie-chart', title: 'PieChart', description: '전체에서 차지하는 비중을 원형이나 도넛으로 표시합니다.', primary: 'chart-pie',
@@ -53,7 +53,7 @@ export const chartCatalog: readonly ChartCatalogEntry[] = [
     examples: ['chart-candlestick'],
     api: { data: 'date, open, high, low, close를 가진 배열입니다. 날짜는 Date 또는 epoch 밀리초를 받습니다.',
       styles: '`candle`에서 몸통 폭과 테두리, 꼬리 두께를 지정합니다. 상승과 하락 색은 `rise`, `fall`에 지정합니다. `byID`의 키로 거래 시점의 epoch 밀리초를 사용합니다.',
-      spacing: '`even`은 휴장일을 건너뛰고 모든 봉을 같은 간격으로 놓습니다. `time`은 실제 날짜 간격만큼 띄우므로 주말과 휴장일이 빈자리로 남습니다. 기본값은 `even`입니다.',
+      spacing: '`even`은 휴장일을 건너뛰고 모든 봉을 같은 간격으로 놓습니다. `time`은 실제 날짜 간격만큼 띄우므로 주말과 휴장일이 빈자리로 남습니다.',
       'x-axis': axisDisplay, 'y-axis': axisDisplay, legend },
   },
   {

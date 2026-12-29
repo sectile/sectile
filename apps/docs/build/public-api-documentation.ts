@@ -1,7 +1,9 @@
-import { apiMemberDescription } from '../app/data/api-member-notes.ts'
+import { apiDescriptions, apiSignatureNotes } from '../app/data/api-descriptions.ts'
+import { apiComponentNote } from '../app/data/api-component-notes.ts'
+import { apiSharedNote } from '../app/data/api-member-notes.ts'
 import { catalogBySlug } from '../app/data/catalog.ts'
 import { catalogGuides } from '../app/data/catalog-guides.ts'
-import { guideApiRows, type DeclaredApiMember, type ReferenceRow } from '../app/data/catalog-reference.ts'
+import { guideApiRows, type ApiNote, type DeclaredApiMember, type ReferenceRow } from '../app/data/catalog-reference.ts'
 import { publicApiSlug, resolveGuideMember, type DocumentedApiMember, type PublicApiDetail, type PublicApiItem } from '../app/data/public-api.ts'
 import { standaloneApi } from '../app/data/standalone-references.ts'
 
@@ -13,19 +15,16 @@ interface GuideNote {
 
 type Reference = { item: PublicApiItem; detail: PublicApiDetail }
 
-const apiDescriptions: Readonly<Partial<Record<string, string>>> = {
-  ComponentHandlers: 'Vue 컴포넌트 또는 등록된 컴포넌트 이름에서 이벤트 핸들러 타입을 가져옵니다.',
-  FormSubmitEvent: '검증된 값과 브라우저 제출 이벤트를 전달하고, 제출을 제어할 수 있는 메서드를 제공합니다.',
-  MediaGestureInput: '드래그나 핀치에서 포인터의 이전 위치와 현재 위치를 뷰포트 좌표로 전달합니다.',
-  TreeGridGroup: 'TreeGrid의 펼침 상태에 맞춰 하위 행 그룹을 표시합니다.',
-  TreeGridHeader: '트리 그리드에 열 제목 행을 배치합니다. 전체 행 수와 데이터 행 번호는 TreeGrid에서 관리합니다.',
-  createInitialTabularView: '이미 준비한 행과 열로 테이블 컨트롤러의 첫 요청에 대한 응답을 만듭니다.',
-  createTooltipGroup: '여러 도움말이 열기 지연과 활성 상태를 공유하는 그룹을 만듭니다.',
-  createUniformExtentIndex: '항목의 공통 크기 또는 추정 크기로 위치 인덱스를 만듭니다. 크기가 다른 항목만 따로 기록합니다.',
-  svgToDataURL: 'SVG 마크업을 이미지의 src에 사용할 수 있는 데이터 URL로 변환합니다.',
-  useFullscreen: '지정한 요소의 브라우저 전체 화면 상태를 읽고 진입과 종료를 요청합니다.',
-  useMediaGesture: '드래그와 핀치에서 포인터의 이전 위치와 현재 위치를 받습니다. 콘텐츠의 위치와 배율은 호출부에서 계산합니다.',
-  useShortcuts: '`Mod+K`는 <kbd>Ctrl+K</kbd> 또는 <kbd>⌘+K</kbd>에 반응합니다. `Primary+Code:KeyZ`는 플랫폼 기본 보조키와 물리 키 위치를 사용합니다. 안쪽 `target`이 우선합니다. 모달 뒤의 단축키 묶음은 `enabled: () => !dialog.value?.open`으로 일시 중지할 수 있습니다. Vue 스코프가 끝나거나 반환 함수를 호출하면 등록을 해제합니다.',
+// A default has a place of its own beside the name, so a sentence that states one is a second copy of it.
+const statesDefault = /(?<!테마 )기본값/
+
+// Most comments of the source are English. They tell what is missing and never reach a page.
+function koreanComment(comment?: string) {
+  return comment && /[가-힣]/.test(comment) ? comment : undefined
+}
+
+function asNote(note?: string | ApiNote): ApiNote | undefined {
+  return typeof note === 'string' ? { description: note } : note
 }
 
 export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
@@ -34,11 +33,22 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
   const overviews = new Map<string, string>()
   const guides = new Set([...Object.keys(catalogGuides), ...Object.keys(standaloneApi)])
 
+  function missing(name: string, comment?: string) {
+    issues.push(`${name} has no Korean description${comment ? ` for "${comment.replace(/\s+/g, ' ')}"` : ''}`)
+  }
+
+  function checkSentence(name: string, description: string) {
+    if (statesDefault.test(description)) issues.push(`${name} states a default in its description: "${description}"`)
+  }
+
   // Bind usage notes to the declarations once, while the public symbols are available.
   for (const guide of guides) {
     const guideName = catalogBySlug.get(guide)?.title ?? guide.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')
     for (const row of guideApiRows(guide, { ...catalogGuides[guide]?.api, ...standaloneApi[guide] })) {
-      if (row.topic) continue
+      if (row.topic) {
+        checkSentence(`${guide}: "${row.name}"`, row.description)
+        continue
+      }
       const owner = row.owner ?? guideName
       const reference = references.get(publicApiSlug(owner))
       const member = resolveGuideMember(reference?.detail, row)
@@ -52,6 +62,9 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
         }
         continue
       }
+      if (row.default !== undefined && member.default !== undefined && row.default !== member.default) {
+        issues.push(`${guide}: "${row.name}" gives the default as ${row.default}, and the component declares ${member.default}`)
+      }
       const priority = Number(guide === reference?.item.guide)
       if ((notes.get(member)?.priority ?? -1) < priority) notes.set(member, { guide, row, priority })
     }
@@ -59,27 +72,40 @@ export function documentPublicApi(references: ReadonlyMap<string, Reference>) {
 
   const documented = new Map([...references].map(([key, { item, detail }]) => {
     const names = new Set(detail.members?.map(member => member.name))
-    function documentMember(member: DeclaredApiMember): DocumentedApiMember {
-      const note = notes.get(member)
-      const description = note?.row.description
-        ?? member.description
-        ?? apiMemberDescription(item, member.name, names)
-        ?? ''
-      if (!description.trim()) issues.push(`${item.name}.${member.name} has no description`)
+    function documentMember(declared: DeclaredApiMember): DocumentedApiMember {
+      const { inheritedDefault, ...member } = declared
+      const guideNote = notes.get(declared)
+      const comment = koreanComment(member.description)
+      // What a note says of this component wins over the component behind it, and that one over what a note says of many.
+      const own = guideNote?.row ?? asNote(comment ?? apiComponentNote(item.name, item.guide ?? item.slug, member.name))
+      const note = own ?? asNote(apiSharedNote(item, member.name, names))
+      const name = `${item.name}.${member.name}`
+      const description = note?.description ?? ''
+      if (!note) missing(name, member.description)
+      checkSentence(name, description)
       return {
         ...member,
         description,
-        guideNote: note && {
-          guide: note.guide,
-          name: note.row.name,
-          example: note.row.example,
-          default: note.row.default,
+        default: member.default ?? own?.default ?? inheritedDefault ?? note?.default,
+        guideNote: guideNote && {
+          guide: guideNote.guide,
+          name: guideNote.row.name,
+          example: guideNote.row.example,
         },
       }
     }
+    const description = apiDescriptions[item.name] ?? overviews.get(key) ?? koreanComment(detail.description)
+    if (detail.description && !description) missing(item.name, detail.description)
+    const { signature } = detail
+    const signatureNotes = apiSignatureNotes[item.name] ?? signature?.notes?.flatMap(comment => {
+      const note = koreanComment(comment)
+      if (!note) missing(`A signature of ${item.name}`, comment)
+      return note ?? []
+    })
     const entry: PublicApiDetail<DocumentedApiMember> = {
       ...detail,
-      description: apiDescriptions[item.name] ?? overviews.get(key) ?? detail.description,
+      description,
+      signature: signature && { ...signature, notes: signatureNotes },
       members: detail.members?.map(documentMember),
       methods: detail.methods?.map(documentMember),
     }

@@ -58,7 +58,7 @@ export default defineNuxtConfig({
     fileURLToPath(new URL('./build/', import.meta.url)),
     /^\.\.\/build\/(?!.*\.test\.ts$).*\.ts$/,
     ...['catalog', 'catalog-guides', 'catalog-navigation', 'docs-navigation', 'catalog-reference', 'catalog-example-sections',
-      'api-member-notes', 'api-component-notes', 'api-member-families', 'catalog-parts', 'standalone-references',
+      'api-descriptions', 'api-member-notes', 'api-component-notes', 'api-member-families', 'catalog-parts', 'standalone-references',
       'dashboard-parts', 'disclosure-parts', 'public-api'].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL('./app/utils/syntax-highlighting.ts', import.meta.url)),

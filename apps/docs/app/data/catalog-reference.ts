@@ -22,6 +22,10 @@ export interface DeclaredApiMember {
   /** Build-time highlighted HTML of the type. */
   typeHtml?: string
   required?: boolean
+  /** The value of a prop that is left out, as the component declares it. */
+  default?: string
+  /** The one that the component behind it declares, which holds while the component gives no other. */
+  inheritedDefault?: string
   description?: string
   relatedTypes?: readonly string[]
 }

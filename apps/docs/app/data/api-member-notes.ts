@@ -1,38 +1,38 @@
+import type { ApiNote, ApiNotes } from './catalog-reference.ts'
 import type { PublicApiItem } from './public-api.ts'
-import { apiComponentDescription } from './api-component-notes.ts'
-import { apiFamilyDescription } from './api-member-families.ts'
+import { apiFamilyNote } from './api-member-families.ts'
 import { describeCatalogPart } from './catalog-parts.ts'
 
-const positionNotes: Readonly<Record<string, string>> = {
-  position: '기준 요소에 맞춰 팝업 위치를 계산할지 지정합니다.',
-  side: '기준 요소를 중심으로 팝업이 우선 열릴 방향을 지정합니다.',
-  align: '열리는 방향에 수직인 축에서 팝업의 시작, 가운데, 끝 정렬을 지정합니다.',
-  'side-offset': '기준 요소와 팝업 사이의 거리를 픽셀로 지정합니다.',
-  'collision-padding': '팝업이 경계 안에 머물 때 가장자리에서 확보할 여백을 픽셀로 지정합니다.',
+const positionNotes: ApiNotes = {
+  position: { description: '기준 요소에 맞춰 팝업 위치를 계산할지 지정합니다.', default: 'true' },
+  side: { description: '기준 요소를 중심으로 팝업이 우선 열릴 방향을 지정합니다.', default: 'bottom' },
+  align: { description: '열리는 방향에 수직인 축에서 팝업의 시작, 가운데, 끝 정렬을 지정합니다.', default: 'start' },
+  'side-offset': { description: '기준 요소와 팝업 사이의 거리를 픽셀로 지정합니다.', default: '8' },
+  'collision-padding': { description: '팝업이 경계 안에 머물 때 가장자리에서 확보할 여백을 픽셀로 지정합니다.', default: '8' },
   'collision-boundary': '팝업의 위치를 조정할 때 경계로 삼을 영역을 지정합니다.',
-  'avoid-collisions': '경계를 벗어나는 팝업을 뒤집거나 밀어 넣을지 지정합니다.',
+  'avoid-collisions': { description: '경계를 벗어나는 팝업을 뒤집거나 밀어 넣을지 지정합니다.', default: 'true' },
   flip: '지정한 방향에 공간이 부족하면 반대쪽을 먼저, 그다음 나머지 두 방향을 검토합니다. 이 옵션은 avoid-collisions의 뒤집기 설정을 덮어씁니다.',
   shift: '팝업을 열린 방향에 수직인 축에서 이동해 경계 안에 맞춥니다. 이 옵션은 avoid-collisions의 이동 설정을 덮어씁니다.',
-  'arrow-padding': '팝업 화살표가 팝업 양 끝에 닿지 않도록 여백을 픽셀로 지정합니다. 팝업의 모서리 반경보다 작게 적용하지 않습니다.',
-  'when-anchor-hidden': '기준 요소가 보이지 않게 되었을 때의 동작을 정합니다. `keep`은 그대로 두고, `hide`는 다시 보일 때까지 숨기며, `close`는 닫기를 요청합니다. 지정하지 않으면 Popover는 `hide`, Tooltip은 `close`입니다.',
-  strategy: '팝업을 배치할 CSS 위치 지정 방식을 `absolute` 또는 `fixed`로 선택합니다.',
-  tracking: '스크롤이나 크기 변경에 맞춰 팝업 위치를 다시 계산하는 방식을 지정합니다.',
+  'arrow-padding': { description: '팝업 화살표가 팝업 양 끝에 닿지 않도록 여백을 픽셀로 지정합니다. 팝업의 모서리 반경보다 작게 적용하지 않습니다.', default: '8' },
+  'when-anchor-hidden': { description: '기준 요소가 보이지 않게 되었을 때의 동작을 정합니다. `keep`은 그대로 두고, `hide`는 다시 보일 때까지 숨기며, `close`는 닫기를 요청합니다.', default: 'hide' },
+  strategy: { description: '팝업을 배치할 CSS 위치 지정 방식을 `absolute` 또는 `fixed`로 선택합니다.', default: 'absolute' },
+  tracking: { description: '스크롤이나 크기 변경에 맞춰 팝업 위치를 다시 계산하는 방식을 지정합니다.', default: 'events' },
 }
 
-const sharedNotes: Readonly<Record<string, string>> = {
+const sharedNotes: ApiNotes = {
   as: '기본 요소 대신 렌더링할 HTML 태그나 Vue 컴포넌트를 지정합니다.',
-  'as-child': '첫 자식 요소에 이 컴포넌트의 속성과 동작을 전달합니다.',
+  'as-child': { description: '첫 자식 요소에 이 컴포넌트의 속성과 동작을 전달합니다.', default: 'false' },
   id: '컴포넌트 요소를 외부에서 참조할 때 사용할 id를 지정합니다.',
-  disabled: '사용자가 컨트롤을 조작하지 못하도록 비활성화합니다.',
-  readonly: '현재 값을 읽을 수 있게 두고 사용자 조작에 의한 변경을 막습니다.',
-  required: '값을 입력하거나 선택해야 한다는 제약을 적용합니다.',
+  disabled: { description: '사용자가 컨트롤을 조작하지 못하도록 비활성화합니다.', default: 'false' },
+  readonly: { description: '현재 값을 읽을 수 있게 두고 사용자 조작에 의한 변경을 막습니다.', default: 'false' },
+  required: { description: '값을 입력하거나 선택해야 한다는 제약을 적용합니다.', default: 'false' },
   invalid: '현재 값에 오류가 있음을 표시합니다.',
   loading: '요청을 처리 중인 상태를 표시합니다.',
   label: '컨트롤이나 항목을 식별할 이름을 지정합니다.',
   description: '사용자가 컨트롤이나 팝업의 목적을 이해할 수 있도록 추가 설명을 제공합니다.',
   icon: '텍스트와 함께 표시할 아이콘을 지정합니다.',
   'trailing-icon': '레이블 뒤에 표시할 아이콘을 지정합니다.',
-  size: '높이와 글자, 아이콘의 크기를 `xs`, `sm`, `md`, `lg`, `xl` 중에서 선택합니다. 기본 밀도의 높이는 차례로 24, 32, 36, 40, 48px이고 테마의 `density`에 따라 달라집니다. 지정하지 않으면 `md`입니다.',
+  size: { description: '높이와 글자, 아이콘의 크기를 `xs`, `sm`, `md`, `lg`, `xl` 중에서 선택합니다. 기본 밀도의 높이는 차례로 24, 32, 36, 40, 48px이고 테마의 `density`에 따라 달라집니다.', default: 'md' },
   variant: '컴포넌트의 시각적 강조 방식을 선택합니다.',
   orientation: '항목이나 조작 영역의 가로 또는 세로 방향을 지정합니다.',
   layout: '버튼의 텍스트와 아이콘 배치 방식을 지정합니다.',
@@ -41,10 +41,10 @@ const sharedNotes: Readonly<Record<string, string>> = {
   'model-value': '현재 값을 외부 상태와 연결합니다.',
   'default-value': '값을 외부에서 제어하지 않을 때 사용할 초기값입니다.',
   open: '팝업이나 패널의 열림 상태를 외부에서 연결합니다.',
-  'default-open': '열림 상태를 외부에서 제어하지 않을 때 사용할 초기값입니다.',
-  'unmount-on-exit': '본문이 닫히거나 선택에서 벗어나고 전환이 끝나면 DOM에서 제거합니다. 기본값은 `false`입니다.',
-  sheet: '좁은 화면에서 화면 아래쪽의 모달 시트로 표시합니다. 기준 너비는 AppProvider의 `screens`에서 정하며, 열려 있는 동안 화면이 바뀌면 모양도 바뀝니다. 날짜 필드는 기본값이 `true`이고 나머지는 `false`입니다.',
-  clearable: '현재 값을 지우는 조작을 제공합니다.',
+  'default-open': { description: '열림 상태를 외부에서 제어하지 않을 때 사용할 초기값입니다.', default: 'false' },
+  'unmount-on-exit': { description: '본문이 닫히거나 선택에서 벗어나고 전환이 끝나면 DOM에서 제거합니다.', default: 'false' },
+  sheet: { description: '좁은 화면에서 화면 아래쪽의 모달 시트로 표시합니다. 기준 너비는 AppProvider의 `screens`에서 정하며, 열려 있는 동안 화면이 바뀌면 모양도 바뀝니다.', default: 'false' },
+  clearable: { description: '현재 값을 지우는 조작을 제공합니다.', default: 'false' },
   'clear-label': '지우기 버튼의 접근성 이름을 지정합니다.',
   'highlighted-value': '키보드 탐색이나 포인터로 강조한 항목의 값을 연결합니다.',
   'default-highlighted-value': '강조 항목을 외부에서 제어하지 않을 때 처음 강조할 값을 지정합니다.',
@@ -54,7 +54,7 @@ const sharedNotes: Readonly<Record<string, string>> = {
   items: '선택 그룹에 포함할 항목의 식별자 목록을 지정합니다.',
   'is-item-disabled': '콜백이 `true`를 반환한 항목을 비활성화합니다.',
   'text-value': '텍스트 기반 항목 탐색과 필터링에 사용할 값을 지정합니다.',
-  typeahead: '글자를 입력해 항목을 찾는 규칙을 바꿉니다. `timeoutMs`는 앞 글자에 이어진 입력으로 볼 시간이며 기본값은 `1000`밀리초입니다. `matches`는 이름이 입력한 글자로 시작하는지 판단합니다. 기본 규칙은 대소문자를 구분하지 않고, 악센트 없이 입력해도 악센트가 있는 이름을 찾으며, 한글은 자모와 초성으로도 찾습니다.',
+  typeahead: '글자를 입력해 항목을 찾는 규칙을 바꿉니다. `timeoutMs`는 앞 글자에 이어진 입력으로 볼 시간이며, 지정하지 않으면 1000밀리초입니다. `matches`는 이름이 입력한 글자로 시작하는지 판단합니다. 지정하지 않으면 대소문자를 구분하지 않고, 악센트 없이 입력해도 악센트가 있는 이름을 찾으며, 한글은 자모와 초성으로도 찾습니다.',
   boundary: '키보드로 이동하다 가장자리에 도달했을 때 멈추거나 순환하는 방식을 지정합니다.',
   'max-scan': '탐색 시 적합한 항목을 찾기 위해 검사할 최대 후보 수를 지정합니다.',
   href: '링크가 이동할 URL을 지정합니다.',
@@ -109,29 +109,30 @@ const sharedNotes: Readonly<Record<string, string>> = {
   focus: '노출된 컨트롤에 프로그래밍 방식으로 포커스를 옮깁니다.',
 }
 
-const overlayNotes: Readonly<Record<string, string>> = {
+const overlayNotes: ApiNotes = {
   modal: '팝업이 열려 있는 동안 바깥 영역의 조작을 제한하는 모달 모드를 켭니다.',
+  'described-by': '팝업을 설명하는 요소의 id를 지정합니다. 지정하지 않으면 팝업 안의 설명 부품을 연결합니다.',
   'initial-focus': '팝업이 열릴 때 먼저 포커스를 받을 요소를 지정합니다. 지정하지 않으면 팝업 안에서 `autofocus`가 붙은 요소가 먼저 포커스를 받습니다.',
-  'auto-focus': '팝업이 열릴 때 내부로 포커스를 자동으로 옮길지 지정합니다.',
-  'restore-focus': '팝업이 닫힐 때 이전 포커스로 돌아갈지 지정합니다.',
-  'restore-focus-target': '팝업이 닫힐 때 포커스를 돌려줄 요소를 지정합니다.',
-  'trap-focus': '팝업이 열려 있는 동안 <kbd>Tab</kbd> 이동을 내부에 가둡니다.',
-  'close-on-escape': '<kbd>Escape</kbd>를 누르면 팝업을 닫습니다.',
-  'close-on-interact-outside': '팝업 바깥을 조작하면 팝업을 닫습니다.',
+  'auto-focus': { description: '팝업이 열릴 때 내부로 포커스를 자동으로 옮길지 지정합니다.', default: 'true' },
+  'restore-focus': { description: '팝업이 닫힐 때 이전 포커스로 돌아갈지 지정합니다.', default: 'true' },
+  'restore-focus-target': '팝업이 닫힐 때 포커스를 돌려줄 요소를 지정합니다. 지정하지 않거나 `null`이면 팝업을 연 트리거로 돌려줍니다.',
+  'trap-focus': '팝업이 열려 있는 동안 <kbd>Tab</kbd> 이동을 내부에 가둡니다. 지정하지 않으면 모달일 때만 가둡니다.',
+  'close-on-escape': { description: '<kbd>Escape</kbd>를 누르면 팝업을 닫습니다.', default: 'true' },
+  'close-on-interact-outside': { description: '팝업 바깥을 조작하면 팝업을 닫습니다.', default: 'true' },
   'close-on-focus-leave': '모달이 아닌 팝업에서 포커스가 바깥 요소로 옮겨 가면 팝업을 닫습니다. 포인터로 누른 이동은 바깥 조작으로만 봅니다.',
   'interact-outside-exclusions': '팝업 바깥에 있어도 닫기 조건에서 제외할 요소를 지정합니다.',
-  '@open-change-request': '열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. <code>cancel()</code>을 호출하면 사용자가 일으킨 변경을 거절합니다.',
+  '@open-change-request': '열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. `cancel()`을 호출하면 사용자가 일으킨 변경을 거절합니다.',
   '@after-close': '팝업을 닫는 절차가 완료되면 호출됩니다.',
-  requestClose: '컴포넌트의 닫기 절차를 거쳐 팝업을 닫도록 요청합니다.',
+  requestClose: '컴포넌트의 닫기 절차를 거쳐 팝업을 닫도록 요청합니다. 전달한 이유는 `@open-change-request`에서 받으며, 생략하면 `programmatic`입니다. `programmatic`으로 요청한 닫기는 취소할 수 없습니다.',
 }
 
-const formNotes: Readonly<Record<string, string>> = {
+const formNotes: ApiNotes = {
   name: '폼에서 제출한 값을 읽을 키를 지정합니다.',
   form: '필드가 속할 폼의 id를 지정합니다. 필드와 폼이 DOM에서 떨어져 있을 때 사용할 수 있습니다.',
-  required: '폼을 제출할 때 값을 입력해야 한다는 제약을 지정합니다.',
+  required: { description: '폼을 제출할 때 값을 입력해야 한다는 제약을 지정합니다.', default: 'false' },
 }
 
-const calendarNotes: Readonly<Record<string, string>> = {
+const calendarNotes: ApiNotes = {
   label: '날짜 또는 기간 선택 영역에 접근성 이름을 지정합니다.',
   picker: '입력에 날짜나 시간 선택 팝업을 연결합니다.',
   portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 팝업을 렌더링합니다.',
@@ -141,15 +142,15 @@ const calendarNotes: Readonly<Record<string, string>> = {
   'default-highlighted-value': '탐색 중인 날짜를 외부에서 제어하지 않을 때 초기로 강조할 날짜입니다.',
   'reference-date': '오늘 표시와 초기 탐색의 기준이 되는 날짜를 지정합니다.',
   'default-view': '날짜 달력의 초기 보기를 주, 월 또는 연도 단위로 지정합니다.',
-  'week-starts-on': '한 주의 첫 요일을 지정합니다. 1은 월요일, 7은 일요일입니다.',
+  'week-starts-on': { description: '한 주의 첫 요일을 지정합니다. 1은 월요일, 7은 일요일입니다.', default: '1' },
   'max-scan': '선택 가능한 날짜를 찾을 때 검사할 후보의 최대 개수를 지정합니다.',
-  clearable: '확정된 값을 비울 수 있는 지우기 버튼을 표시합니다.',
+  clearable: { description: '확정된 값을 비울 수 있는 지우기 버튼을 표시합니다.', default: 'false' },
   id: '입력 요소의 id를 지정합니다. 외부 레이블에서 입력과 연결할 때 사용할 수 있습니다.',
   '@update:highlighted-value': '달력에서 탐색 중인 날짜가 바뀌면 그 날짜를 전달합니다.',
   '@update:time': '인라인 시간 선택에서 확정한 시각을 전달합니다.',
   '@update:start-time': '확정한 시작 시각을 전달합니다.',
   '@update:end-time': '확정한 종료 시각을 전달합니다.',
-  '@open-change-request': '선택 팝업을 열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.',
+  '@open-change-request': '선택 팝업을 열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. `cancel()`을 호출하면 거절합니다.',
   '@after-close': '선택 팝업을 닫는 절차가 끝나면 호출됩니다.',
   '#default': '선택값과 현재 탐색 상태를 받아 구성 부품을 직접 배치합니다.',
   'cell-description': '날짜를 받아 칸의 접근성 이름에 덧붙일 설명을 반환합니다. 월과 연 단위에서는 각 기간의 첫날을 받습니다.',
@@ -160,20 +161,20 @@ const calendarNotes: Readonly<Record<string, string>> = {
   '#footer': '달력 아래에 내용을 배치합니다. 현재 탐색 상태와 날짜로 이동하는 `navigate()`를 받습니다.',
 }
 
-const dateNotes: Readonly<Record<string, string>> = {
+const dateNotes = {
   native: '브라우저의 네이티브 날짜 입력을 사용합니다.',
   min: '선택하거나 확정할 수 있는 가장 이른 날짜를 지정합니다.',
   max: '선택하거나 확정할 수 있는 가장 늦은 날짜를 지정합니다.',
   unavailable: '콜백이 `true`를 반환한 날짜를 선택 불가로 표시합니다.',
 }
 
-const dateTimeNotes: Readonly<Record<string, string>> = {
+const dateTimeNotes: ApiNotes = {
   min: '확정할 수 있는 가장 이른 날짜와 시각을 지정합니다.',
   max: '확정할 수 있는 가장 늦은 날짜와 시각을 지정합니다.',
   unavailable: '콜백이 `true`를 반환한 날짜와 시각 조합의 확정을 막습니다.',
-  'min-date': dateNotes.min!,
-  'max-date': dateNotes.max!,
-  'date-unavailable': dateNotes.unavailable!,
+  'min-date': dateNotes.min,
+  'max-date': dateNotes.max,
+  'date-unavailable': dateNotes.unavailable,
   'default-time': '시각을 아직 고르지 않은 상태에서 날짜를 선택할 때 적용할 초기 시각입니다.',
   'min-time': '선택하거나 확정할 수 있는 가장 이른 시각을 지정합니다.',
   'max-time': '선택하거나 확정할 수 있는 가장 늦은 시각을 지정합니다.',
@@ -183,7 +184,7 @@ const dateTimeNotes: Readonly<Record<string, string>> = {
   'max-end-time': '종료 값에 허용할 가장 늦은 시각을 지정합니다.',
 }
 
-const timeNotes: Readonly<Record<string, string>> = {
+const timeNotes: ApiNotes = {
   min: '확정할 수 있는 가장 이른 시각을 지정합니다.',
   max: '확정할 수 있는 가장 늦은 시각을 지정합니다.',
   inline: '시각 선택 목록을 팝업 대신 본문에 표시합니다.',
@@ -194,10 +195,9 @@ const dateTimeGuides = new Set(['date-time-field', 'date-time-range-field'])
 const timeGuides = new Set(['time-field', 'time-range-field'])
 const timeUnits: Readonly<Record<string, string>> = { hour: '시', minute: '분', second: '초', millisecond: '밀리초' }
 
-export function apiMemberDescription(item: PublicApiItem, name: string, members: ReadonlySet<string>) {
+/** Describes a member by what it shares with others: its place in a popup, a form, a family or every component. */
+export function apiSharedNote(item: PublicApiItem, name: string, members: ReadonlySet<string>): string | ApiNote | undefined {
   const guide = item.guide ?? item.slug
-  const componentNote = apiComponentDescription(item.name, guide, name)
-  if (componentNote) return componentNote
   if (item.name.endsWith('Portal')) {
     if (name === 'disabled') return '포털 이동을 끄고 현재 위치에 콘텐츠를 렌더링합니다.'
     if (name === 'to') return '콘텐츠를 렌더링할 포털 대상을 지정합니다.'
@@ -208,11 +208,11 @@ export function apiMemberDescription(item: PublicApiItem, name: string, members:
   if (members.has('side-offset') && members.has('avoid-collisions') && positionNotes[name]) return positionNotes[name]
   if ((members.has('open') || members.has('auto-focus') && members.has('restore-focus')) && overlayNotes[name]) return overlayNotes[name]
   if (members.has('form') && members.has('name') && formNotes[name]) return formNotes[name]
-  const familyNote = apiFamilyDescription(guide, name)
+  const familyNote = apiFamilyNote(guide, name)
   if (familyNote) return familyNote
   if (guide === 'temporal-provider' && name === 'reference-instant') return 'Provider의 시간대로 기준 날짜를 계산할 시점을 Unix 밀리초로 지정합니다.'
   if (guide === 'range-calendar' && name === 'model-value') return '확정된 시작일과 종료일을 가진 날짜 범위를 연결합니다.'
-  const bounds = dateGuides.has(guide) ? dateNotes : dateTimeGuides.has(guide) ? dateTimeNotes : timeGuides.has(guide) ? timeNotes : undefined
+  const bounds: ApiNotes | undefined = dateGuides.has(guide) ? dateNotes : dateTimeGuides.has(guide) ? dateTimeNotes : timeGuides.has(guide) ? timeNotes : undefined
   if (bounds) {
     const step = /^(?:(start|end)-)?(hour|minute|second|millisecond)-step$/.exec(name)
     if (step) return `${step[1] === 'start' ? '시작 시각의 ' : step[1] === 'end' ? '종료 시각의 ' : ''}${timeUnits[step[2]!]} 단위 선택 간격을 지정합니다.`

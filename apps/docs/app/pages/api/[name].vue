@@ -92,7 +92,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
             <span v-if="member.required">필수</span>
           </template>
           <template #default>
-            <div v-if="member.guideNote?.default !== undefined" class="internal-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
+            <div v-if="member.default !== undefined" class="internal-api__default">기본값 <code>{{ member.default }}</code></div>
             <p v-if="member.description"><InternalInlineText :text="member.description" /></p>
             <UIAnchor v-if="example" data-guide-example-link :to="example.to" underline="hover">
               {{ example.label }}

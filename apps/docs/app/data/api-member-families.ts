@@ -1,4 +1,6 @@
-const chart: Readonly<Record<string, string>> = {
+import type { ApiNote, ApiNotes } from './catalog-reference.ts'
+
+const chart: ApiNotes = {
   limits: '차트가 처리할 데이터와 계열의 크기 제한을 지정합니다.',
   'default-value': '선택값을 외부에서 제어하지 않을 때 적용할 초기 선택입니다.',
   'active-datum': '현재 활성 데이터 항목의 식별자를 연결합니다.',
@@ -29,10 +31,10 @@ const chart: Readonly<Record<string, string>> = {
   'get-lower': '데이터 항목에서 범위의 하한을 읽어 오는 함수를 지정합니다.',
   'get-upper': '데이터 항목에서 범위의 상한을 읽어 오는 함수를 지정합니다.',
   'get-summary': '데이터 항목에서 최솟값, 사분위수, 중앙값, 최댓값을 읽어 오는 함수를 지정합니다.',
-  'get-open': '데이터 항목에서 시가를 읽어 오는 함수를 지정합니다. 생략하면 open 필드를 읽습니다.',
-  'get-high': '데이터 항목에서 고가를 읽어 오는 함수를 지정합니다. 생략하면 high 필드를 읽습니다.',
-  'get-low': '데이터 항목에서 저가를 읽어 오는 함수를 지정합니다. 생략하면 low 필드를 읽습니다.',
-  'get-close': '데이터 항목에서 종가를 읽어 오는 함수를 지정합니다. 생략하면 close 필드를 읽습니다.',
+  'get-open': { description: '데이터 항목에서 시가를 읽어 오는 함수를 지정합니다.', default: 'item => item.open' },
+  'get-high': { description: '데이터 항목에서 고가를 읽어 오는 함수를 지정합니다.', default: 'item => item.high' },
+  'get-low': { description: '데이터 항목에서 저가를 읽어 오는 함수를 지정합니다.', default: 'item => item.low' },
+  'get-close': { description: '데이터 항목에서 종가를 읽어 오는 함수를 지정합니다.', default: 'item => item.close' },
   'get-start': '막대가 나타낼 시간 구간의 시작을 읽어 오는 함수를 지정합니다.',
   'get-end': '막대가 나타낼 시간 구간의 끝을 읽어 오는 함수를 지정합니다.',
   'get-lane': '시간 구간을 배치할 세로축의 범주를 읽어 오는 함수를 지정합니다.',
@@ -42,7 +44,7 @@ const chart: Readonly<Record<string, string>> = {
   'get-delta': '증감 항목이 누적값에 더하거나 뺄 값을 읽어 오는 함수를 지정합니다.',
   id: '축이나 계열을 차트에서 구별하는 식별자를 지정합니다.',
   data: '이 계열에서 그릴 데이터 항목을 전달합니다.',
-  'get-id': '계열의 데이터 항목마다 안정적인 식별자를 반환하는 함수를 지정합니다. 생략하면 항목의 `id`를 사용합니다.',
+  'get-id': { description: '계열의 데이터 항목마다 안정적인 식별자를 반환하는 함수를 지정합니다.', default: 'item => item.id' },
   value: '도넛 중앙에 표시할 값을 지정합니다.',
   'inner-radius': '도넛 안쪽의 빈 원에 사용할 반지름을 지정합니다.',
   'outer-radius': '도넛 바깥쪽 원에 사용할 반지름을 지정합니다.',
@@ -66,7 +68,7 @@ const chart: Readonly<Record<string, string>> = {
   maximum: '색상 범례에서 가장 큰 값으로 표시할 수를 지정합니다.',
   labels: '각 차트 탐색 동작의 접근성 이름을 지정합니다.',
   scale: '데이터 값을 축 위치로 변환하는 스케일 종류를 지정합니다.',
-  domain: '축에 표시할 데이터 값의 범위를 지정합니다. 생략하면 선형 축은 데이터 범위를 눈금이 떨어지는 둥근 값까지 넓힙니다.',
+  domain: '축에 표시할 데이터 값의 범위를 지정합니다. `auto`이면 선형 축은 데이터 범위를 눈금이 떨어지는 둥근 값까지 넓힙니다.',
   field: '축 위치를 계산할 때 읽을 데이터 필드의 이름입니다.',
   ticks: '축에 표시할 눈금의 최대 개수를 지정합니다. 선형 축에서 균등 간격이 둥근 값이 아니면 1, 2, 2.5, 5 단위의 눈금으로 줄입니다.',
   unit: '축의 값에 적용할 표시 단위를 지정합니다.',
@@ -77,25 +79,47 @@ const chart: Readonly<Record<string, string>> = {
   animate: '기본 Canvas 테마에서 마크의 등장과 퇴장 기준, 데이터 갱신 애니메이션을 설정합니다.',
   grid: '플롯에 표시할 격자선 설정을 전달합니다.',
   'format-tick': '축 눈금 값의 표시 문자열을 반환하는 함수를 지정합니다.',
-  tooltip: '차트의 기본 데이터 툴팁을 켜거나 여러 계열 값을 함께 표시하도록 지정합니다. 기본값은 꺼짐입니다.',
+  tooltip: { description: '포인터 아래의 데이터를 툴팁에 표시합니다. `shared`를 지정하면 같은 축 값에 있는 모든 데이터를 함께 표시합니다.', default: 'false' },
   'tooltip-group': '툴팁에서 함께 표시할 데이터 계열의 묶음 정보를 전달합니다.',
   '#tooltip': '활성 데이터 항목의 값을 받아 툴팁 콘텐츠를 렌더링합니다.',
 }
 
-const tabular: Readonly<Record<string, string>> = {
+const tabular: ApiNotes = {
   // The presentation props of a styled Root; they change only how the rows look.
-  overflow: '`wrap`을 지정하면 모든 셀과 열 제목이 긴 글을 줄바꿈해 모두 보여 줍니다. 기본값 `ellipsis`는 한 줄로 두고 말줄임표로 줄입니다.',
-  lines: '셀 사이의 구분선을 행 사이(`rows`, 기본값), 열 사이(`columns`), 모든 셀 사이(`grid`), 없음(`none`) 중에서 고릅니다.',
-  framed: '`false`를 지정하면 바깥 테두리를 그리지 않습니다.',
+  overflow: { description: '긴 글을 표시할 방식입니다. `ellipsis`는 한 줄로 두고 말줄임표로 줄이며, `wrap`은 모든 셀과 열 제목을 줄바꿈해 모두 보여 줍니다.', default: 'ellipsis' },
+  lines: { description: '셀 사이의 구분선을 행 사이(`rows`), 열 사이(`columns`), 모든 셀 사이(`grid`), 없음(`none`) 중에서 고릅니다.', default: 'rows' },
+  framed: { description: '바깥 테두리와 둥근 모서리를 그립니다.', default: 'true' },
   density: '표의 밀도입니다. 지정하지 않으면 테마의 밀도를 따르고, `compact`, `comfortable`, `spacious` 중에서 고르면 이 표에만 적용합니다.',
-  striped: '행 배경을 번갈아 다르게 표시합니다.',
+  striped: { description: '행 배경을 번갈아 다르게 표시합니다.', default: 'false' },
   // The props a finished table and a finished grid share, whether their rows are in the browser or on a server.
   'page-size': '한 페이지에 보여 줄 행의 개수입니다. 바꾸면 보고 있던 첫 행이 든 페이지로 옮깁니다. 커서로 이동하는 목록은 첫 페이지로 돌아갑니다.',
   query: '필터와 정렬 규칙을 외부 상태와 연결합니다. 값이 바뀌면 첫 페이지부터 보여 줍니다.',
   'default-query': '필터와 정렬 규칙을 표가 관리할 때 처음 적용할 조건입니다.',
   '@update:query': '사용자가 필터나 정렬을 바꾸면 새 조건을 전달합니다.',
   '@source-error': '행을 읽지 못했거나 표가 응답을 받아들이지 못했을 때 오류를 전달합니다. 표는 안내와 다시 시도 버튼을 함께 보여 줍니다.',
-  reload: '보고 있는 페이지를 다시 읽습니다. 새 행이 도착할 때까지 이전 행을 그대로 둡니다.',
+  '@error': '표가 받아들이지 않은 이벤트의 오류를 전달합니다. 이 이벤트를 받지 않으면 표가 오류를 던집니다.',
+  '@transfer': '내보내기나 복사가 끝나면 파일 이름, 행 수, 범위 또는 실패한 이유를 전달합니다.',
+  'export-menu': '보이는 행, 선택한 행, 조건에 맞는 모든 행을 CSV로 내보내는 메뉴입니다. `TabularExportMenu`를 전달합니다.',
+  'export-file-name': { description: '내려받는 파일의 이름입니다. 확장자는 적지 않습니다.', default: 'export' },
+  'transfer-status': { description: '내보내기나 복사의 결과를 버튼 옆에 글로 표시합니다. `hidden`이면 표시하지 않고 보조 기술에만 알리므로 `@transfer`를 받아 직접 표시합니다.', default: 'visible' },
+  'copy-button': '선택한 셀 범위나 현재 셀을 클립보드에 복사하는 버튼입니다. `TabularCopyButton`을 전달합니다.',
+  'filter-popover': '열 제목에서 필터를 편집하는 컴포넌트입니다. `TabularFilterPopover`를 전달하면 필터할 수 있는 열마다 버튼이 생기고, 적용한 필터를 표 위에 나열합니다. 전달하지 않으면 필터 코드가 번들에 포함되지 않습니다. 직접 만든 컴포넌트는 `controller`, `column`, `label`, `columnLabel`, `kind`, `options`를 받습니다. 마지막 필터를 제거한 뒤 포커스가 돌아오도록 버튼에 `data-opus-tabular-filter="<열 id>"`를 지정합니다.',
+  'column-menu': '열 제목마다 정렬, 필터, 이동, 고정, 숨기기 메뉴를 표시하는 컴포넌트입니다. `TabularColumnMenu`를 전달합니다.',
+  'selection-mode': { description: '선택할 수 있는 행의 수입니다. `none`이면 선택 컨트롤을 표시하지 않습니다.', default: 'none' },
+  'is-row-selectable': '행을 받아 선택할 수 있는지 반환합니다. `false`를 반환한 행은 선택할 수 없습니다.',
+  selected: '선택한 행의 id 목록을 외부 상태와 연결합니다. 연결하지 않으면 표가 선택을 관리합니다.',
+  '@update:selected': '사용자가 선택을 바꾸면 선택한 행의 id 목록을 전달합니다.',
+  'span-semantics': { description: '병합한 셀을 보조 기술에 전달할 방식입니다. `visual`은 병합해 그리면서 모든 셀을 접근성 트리에 두고, `merged`는 병합을 ARIA 속성으로 알립니다.', default: 'visual' },
+  'row-attributes': '자동으로 렌더링하는 행 요소에 적용할 속성을 지정합니다. 행의 식별자와 접근성 속성은 바꾸지 않습니다.',
+  '#loading': '첫 응답을 기다리는 동안 행 대신 표시할 콘텐츠입니다. 이미 읽은 행이 있으면 그 행을 그대로 보여 줍니다.',
+  '#empty': '아직 요청하지 않았거나 조건에 맞는 행이 없을 때 표시할 콘텐츠입니다. 요청을 기다리거나 실패한 동안에는 표시하지 않습니다.',
+  '#error': '요청이 실패했을 때 표시할 콘텐츠입니다. 읽은 행이 없으면 행 대신, 있으면 그 행 위에 표시합니다.',
+  '#detail': '펼친 행의 상세 내용을 렌더링합니다. 해당 행을 `row`로 받습니다. 본문이 상세 행과 셀을 만들어 감싸며, 이 슬롯이 없으면 상세 행을 렌더링하지 않습니다.',
+  '#gap': '아직 읽지 않았거나 메모리에서 비운 행의 구간을 표시합니다. 구간의 첫 위치를 `start`로, 행 수를 `count`로 받습니다. 전체 행 수를 모르면 `count`는 `null`입니다.',
+  parse: '입력한 텍스트를 필터 값으로 바꿉니다. `null`을 반환하면 필터를 제거합니다. 지정하지 않으면 텍스트를 그대로 사용하고, 비어 있으면 필터를 제거합니다.',
+  format: '필터 값을 입력에 표시할 텍스트로 바꿉니다. 지정하지 않으면 문자열 값이나 검색 값의 `text`를 표시하고, 다른 값이면 비워 둡니다.',
+  debounce: '입력이 멈춘 뒤 필터를 적용하기까지 기다리는 시간입니다. 밀리초로 지정하며, 지정하지 않으면 입력은 250, 선택 상자는 0입니다.',
+  reload:'보고 있는 페이지를 다시 읽습니다. 새 행이 도착할 때까지 이전 행을 그대로 둡니다.',
   '#cell': '현재 셀의 행과 열 정보를 받아 셀 내용을 렌더링합니다.',
   '@click': '편집 트리거의 클릭 이벤트를 전달합니다.',
   '@command': '행 선택, 정렬, 편집 등 컨트롤러에서 발생한 명령을 전달합니다.',
@@ -114,20 +138,23 @@ const tabular: Readonly<Record<string, string>> = {
   'parse-value': '편집한 문자열을 셀에 저장할 값으로 변환하고 변환 결과를 반환합니다.',
   'read-value': '편집 입력 요소에서 확정할 값을 직접 읽습니다. 지정하면 `parse-value` 대신 쓰입니다.',
   'owns-focus': '편집 입력이 포털에 연 팝업처럼 입력 밖에 있지만 입력에 속한 노드를 알려 줍니다.',
-  blur: '편집 입력에서 포커스가 나갈 때의 동작을 `commit`, `cancel`, `keep` 중에서 고릅니다. 기본값은 `commit`입니다.',
-  'commit-on': '`settle`은 Enter나 포커스 이동에서, `change`는 입력이 값을 바꿀 때도 셀 값을 확정합니다.',
+  blur: { description: '편집 입력에서 포커스가 나갈 때의 동작입니다. `commit`은 값을 확정하고 잘못된 값이면 편집 전으로 되돌리며, `cancel`은 편집을 취소하고, `keep`은 편집을 열어 둡니다.', default: 'commit' },
+  'commit-on': { description: '`settle`은 <kbd>Enter</kbd>나 포커스 이동에서, `change`는 입력이 값을 바꿀 때도 셀 값을 확정합니다.', default: 'settle' },
   'announce-commit-failure': '사용자가 다른 셀에 있는 동안 저장이 거절됐을 때 안내할 문구를 반환합니다.',
   'announce-edit-reverted': '포커스를 옮기면서 잘못된 값 때문에 편집을 취소했을 때 안내할 문구를 반환합니다.',
 }
 
 export const virtualOverscanDescription = '뷰포트 바깥에서 미리 렌더링할 기본 범위를 지정합니다. 빠르게 스크롤하면 이를 지원하는 배치 전략이 스크롤 방향으로 범위를 일시적으로 넓힐 수 있습니다.'
 
-export const virtualItemIdDescription = '앞이나 뒤에 항목을 추가해도 그대로인 항목 식별자를 반환합니다. 생략하면 항목의 `id`를 사용하고, 항목이 문자열이나 숫자면 그 값을 사용합니다. 둘 다 아니면 반드시 지정해야 합니다.'
+export const virtualItemIdNote: ApiNote = {
+  description: '앞이나 뒤에 항목을 추가해도 그대로인 항목 식별자를 반환합니다. 항목이 문자열이나 숫자면 그 값이 식별자입니다. `id`가 없는 객체는 반드시 지정해야 합니다.',
+  default: 'item => item.id',
+}
 
-const virtual: Readonly<Record<string, string>> = {
+const virtual: ApiNotes = {
   items: '가상화 레이아웃이 배치할 항목 목록을 전달합니다.',
   scrollport: '뷰포트 크기와 스크롤 위치를 읽을 스크롤 컨테이너를 지정합니다.',
-  'get-id': virtualItemIdDescription,
+  'get-id': virtualItemIdNote,
   'row-gap': '가상 그리드에서 인접한 행 사이 간격을 지정합니다.',
   'item-gap': '같은 열 안에서 항목과 항목 사이의 간격을 지정합니다.',
   gap: '목록의 인접한 항목 사이 간격을 지정합니다.',
@@ -146,15 +173,15 @@ const virtual: Readonly<Record<string, string>> = {
   flush: '대기 중인 가상화 계산을 즉시 처리하고 배치 결과를 반환합니다.',
   scrollToID: '식별자로 가상 항목을 찾아 지정한 뷰포트 정렬 위치로 스크롤합니다.',
   '#item': '가상 레이아웃에 배치된 항목의 내용을 렌더링합니다.',
-  'get-rect': '각 항목이 가상 표면에서 차지할 좌표와 크기를 반환합니다. 생략하면 항목의 `x`, `y`, `width`, `height`를 사용하며, 이 값이 없는 항목이면 반드시 지정해야 합니다.',
+  'get-rect': { description: '각 항목이 가상 표면에서 차지할 좌표와 크기를 `x`, `y`, `width`, `height`로 반환합니다. 항목에 이 값이 없으면 반드시 지정해야 합니다.', default: 'item => item' },
   'get-z-index': '항목이 겹쳤을 때 사용될 쌓임 순서를 반환합니다.',
   measure: '가상 항목의 실제 크기를 측정하는 방식을 지정합니다.',
   'measure-batch': '한 번에 관찰된 여러 항목의 크기를 받아 레이아웃에 적용할 측정값을 반환합니다.',
-  'measure-items': '렌더링된 항목의 크기를 관찰할지 지정합니다. 생략하면 측정 함수가 있을 때 관찰합니다.',
+  'measure-items': '렌더링된 항목의 크기를 관찰할지 지정합니다. 지정하지 않으면 측정 함수가 있을 때 관찰합니다.',
   placement: '가상화 계획에서 얻은 항목의 위치와 크기를 요소에 적용합니다.',
 }
 
-const reorder: Readonly<Record<string, string>> = {
+const reorder: ApiNotes = {
   interaction: '현재 이동 조작의 원본, 포인터 위치, 배치 후보가 담긴 상태를 전달합니다.',
   'lift-class': '이동을 시작한 항목의 미리보기 요소에 적용할 CSS 클래스입니다.',
   'lift-properties': '포인터를 따라가는 미리보기에서도 쓸 목록의 CSS 변수 이름입니다. 미리보기는 목록 바깥에 그려지므로 목록에 지정한 변수를 이어받지 않습니다.',
@@ -188,7 +215,7 @@ const reorder: Readonly<Record<string, string>> = {
   move: '트리 항목을 지정한 부모와 형제 위치로 이동하고 적용 여부를 반환합니다.',
 }
 
-const families: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+const families: Readonly<Record<string, ApiNotes>> = {
   chart,
   'data-grid': tabular,
   'data-table': tabular,
@@ -202,6 +229,6 @@ const families: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   virtualizer: virtual,
 }
 
-export function apiFamilyDescription(guide: string, name: string) {
+export function apiFamilyNote(guide: string, name: string) {
   return families[guide]?.[name]
 }
