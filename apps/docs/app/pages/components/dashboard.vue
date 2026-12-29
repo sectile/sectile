@@ -16,7 +16,6 @@ import { layoutExampleById } from '~/data/layout-examples'
 definePageMeta({
   title: 'Dashboard',
   description: '프로젝트나 문서를 찾고 작업을 시작할 수 있도록 탐색, 상단 바, 본문을 배치합니다.',
-  visualStates: false,
   componentParts: Object.keys(dashboardParts),
 })
 

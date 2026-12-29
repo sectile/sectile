@@ -601,7 +601,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'strategy': 'virtualizer-frames',
       overscan: 'virtualizer-overscan',
     },
-    description: '행과 열의 크기와 배치 전략을 루트에 전달합니다. 스크롤에 따라 슬롯의 placements가 바뀌고, 그 위치만 그립니다.',
+    description: '행과 열의 크기와 배치 전략을 루트에 전달합니다. 스크롤에 따라 슬롯의 placements가 바뀌고, 그 위치만 그립니다. <kbd>Tab</kbd>으로 스크롤 영역에 들어가면 <kbd>방향키</kbd>로도 스크롤할 수 있습니다.',
     api: {
       'default-state': '처음 사용할 레이아웃 상태입니다.', strategy: '뷰포트에 어떤 항목을 어떤 위치에 배치할지 결정하는 Sectile 전략입니다.', overscan: virtualOverscanDescription,
       'data-opus-virtual-current': guideTopic({ description: 'VirtualizerItem에 붙이면 그 셀을 테두리와 배경으로 강조합니다. 보이는 모양만 바꾸므로 보조 기술에 알릴 상태는 따로 지정합니다.', example: 'virtualizer-worksheet' }),
@@ -2890,7 +2890,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     sourceFile: 'virtual-list',
     title: '화면에 보이는 범위만 렌더링',
-    description: '전체 항목을 전달하면 스크롤 위치에 필요한 행만 렌더링합니다.',
+    description: '전체 항목을 전달하면 스크롤 위치에 필요한 행만 렌더링합니다. <kbd>Tab</kbd>으로 목록에 들어가면 <kbd>방향키</kbd>로도 스크롤할 수 있습니다.',
     sections: [
       { section: 'virtual-list-examples', heading: { title: '한 방향으로 이어지는 목록' } },
       { section: 'virtual-grid-examples', heading: { title: '행과 열을 맞춘 그리드' } },
@@ -2979,7 +2979,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'size-ownership': 'virtual-spatial-overlap', '#item': 'virtual-spatial-overlap',
       'scrollport': 'virtual-spatial-scrollport', 'viewport-insets': 'virtual-spatial-scrollport',
     },
-    description: 'getRect에서 각 항목의 좌표와 크기를 반환합니다. 가로 또는 세로로 스크롤하면 보이는 영역에 포함된 항목이 갱신됩니다.',
+    description: 'getRect에서 각 항목의 좌표와 크기를 반환합니다. 가로 또는 세로로 스크롤하면 보이는 영역에 포함된 항목이 갱신됩니다. <kbd>Tab</kbd>으로 스크롤 영역에 들어가면 <kbd>방향키</kbd>로도 스크롤할 수 있습니다.',
     api: {
       getRect: '항목의 x, y, width, height를 반환하는 함수입니다.',
       getZIndex: '같은 좌표를 덮는 항목의 표시 순서를 정합니다.',

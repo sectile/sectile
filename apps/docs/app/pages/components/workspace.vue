@@ -7,7 +7,6 @@ import { layoutExampleById } from '~/data/layout-examples'
 definePageMeta({
   title: 'Workspace',
   description: '도구, 작업 영역, 속성 패널을 하나의 레이아웃에 배치합니다.',
-  visualStates: false,
 })
 
 const propertyExample = layoutExampleById.get('workspace-property')!

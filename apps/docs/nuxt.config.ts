@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url'
 import { addComponent } from 'nuxt/kit'
 import { docsPagePaths } from './app/data/docs-navigation'
 import { highlightExamples } from './build/example-source-plugin'
-import { interactionStyleAssets, interactionStyles } from './build/interaction-style-plugin'
 import catalogPreviewModule from './build/catalog-preview-module'
 import publicApiModule from './build/public-api-module'
 
@@ -20,7 +19,6 @@ export default defineNuxtConfig({
     }),
     publicApiModule,
     catalogPreviewModule,
-    interactionStyleAssets(),
   ],
   // Set NUXT_PUBLIC_SITE_URL where the site is deployed; without it, pages have no canonical URL or sitemap.
   runtimeConfig: { public: { siteUrl: '' } },
@@ -109,7 +107,6 @@ export default defineNuxtConfig({
         },
       },
       highlightExamples(),
-      interactionStyles(),
     ],
   },
 })

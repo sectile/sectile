@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineComponentHandlers, useAsyncAction } from '@sectile/opus'
-import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { internalExampleHeadingKey, internalPrimaryExampleKey } from '~/utils/internal-primary-example'
 import { guideThumbnailKey } from '~/utils/guide-thumbnail'
 import type { ExampleSource, ExampleSourceFile } from '~/utils/example-source-file'
@@ -26,14 +26,12 @@ if (!thumbnail && !props.sources?.length && props.source === undefined) {
 const primaryExample = thumbnail ? undefined : inject(internalPrimaryExampleKey, undefined)
 const headingId = inject(internalExampleHeadingKey, undefined)
 const unregisterExample = primaryExample?.register(props.id)
-const isPrimaryExample = computed(() => primaryExample?.id.value === props.id)
-const preview = useTemplateRef<HTMLElement>('preview')
 onBeforeUnmount(() => unregisterExample?.())
 
 const codePreferences = useState<Record<string, boolean>>('internal-code-preferences', () => ({}))
 const route = useRoute()
 const codeKey = `${route.path}#${props.id}`
-const initiallyOpen = isPrimaryExample.value
+const initiallyOpen = primaryExample?.id.value === props.id
 const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen)
 type Preparation = { load: Exclude<ExampleSource, string>; html: string | readonly ExampleSourceFile[] }
 const prepared = shallowRef<Preparation>()
@@ -88,9 +86,7 @@ onMounted(() => watch(() => route.query.code, id => {
       </div>
       <div
         v-if="$slots.default"
-        ref="preview"
         class="internal-example__preview opus-field-layout"
-        :data-visual-state-source="(primaryExample?.visualStates && isPrimaryExample) || undefined"
         :class="{
           'internal-example__preview--wide': wide,
           'internal-example__preview--inline': inline,
@@ -122,7 +118,6 @@ onMounted(() => watch(() => route.query.code, id => {
       </div>
     </UIDisclosure>
   </section>
-  <InternalVisualStates v-if="primaryExample?.visualStates && isPrimaryExample && $slots.default" :source="preview" />
 </template>
 
 <style scoped>

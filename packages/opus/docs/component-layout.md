@@ -327,10 +327,10 @@ problem, move the rule at the reported file and line into a role variant or a
 local slot. Check colors and sizes that depend on real state or on a portal in
 that DOM.
 
-The documentation renders pages and interaction comparisons from the same
-package build. The package provides the default appearance of shared components
-and their hover, press, selected, and focus states. Documentation styles cover
-only the prose, slot content, and example layout the documentation writes.
+The documentation renders its pages from the package build. The package provides
+the default appearance of shared components and their hover, press, selected, and
+focus states. Documentation styles cover only the prose, slot content, and
+example layout the documentation writes.
 Documentation examples change the public theme through `defineTheme` and
 `ThemeProvider`. After changing component sources or CSS, rebuild Opus
 (`pnpm build` in `packages/opus`) so the documentation picks up the change.

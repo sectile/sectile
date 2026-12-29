@@ -20,7 +20,6 @@ import sharedSource from '~/components/examples/IntervalActionSharedDemo.vue?exa
 definePageMeta({
   title: 'IntervalActionButton',
   description: '같은 동작을 정해진 주기마다 실행하거나 버튼을 눌러 바로 실행합니다.',
-  visualStates: false,
 })
 
 const lastRefresh = ref<IntervalActionTrigger>()

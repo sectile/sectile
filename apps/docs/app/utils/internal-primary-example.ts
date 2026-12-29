@@ -4,6 +4,5 @@ export const internalExampleHeadingKey: InjectionKey<string> = Symbol('InternalE
 
 export const internalPrimaryExampleKey: InjectionKey<{
   id: Readonly<Ref<string | undefined>>
-  readonly visualStates: boolean
   register: (id: string) => () => void
 }> = Symbol('InternalPrimaryExample')

@@ -6,7 +6,6 @@ import staticSource from '~/components/examples/CanvasViewportStaticExample.vue?
 definePageMeta({
   title: 'CanvasViewport',
   description: '작업물을 이동하고 확대하며 눈금자와 격자를 작업물 좌표에 맞춥니다.',
-  visualStates: false,
 })
 </script>
 

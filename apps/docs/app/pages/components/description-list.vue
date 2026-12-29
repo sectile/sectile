@@ -12,7 +12,6 @@ import columnsSource from '~/components/examples/DescriptionListColumnsExample.v
 definePageMeta({
   title: 'DescriptionList',
   description: '라벨과 값을 짝지어 표시합니다. 읽기 전용 요약과 편집 가능한 속성 목록에 사용할 수 있습니다.',
-  visualStates: false,
 })
 
 const endAligned = ref(true)

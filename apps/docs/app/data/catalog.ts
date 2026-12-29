@@ -6,43 +6,40 @@ interface CatalogEntry {
   guideTitle?: string
   description: string
   wide?: boolean
-  visualStates?: boolean
   primaryApi?: string
   parts?: readonly string[]
 }
 
 export const catalog: readonly CatalogEntry[] = [
-  { slug: 'app-provider', title: 'AppProvider', description: '앱 전체에 포털, 테마, 언어와 날짜 설정, 기본 알림 및 확인창을 제공합니다.', visualStates: false },
-  { slug: 'copy-to-clipboard', title: 'CopyToClipboard', description: '커스텀 버튼에 텍스트 복사와 결과 상태를 연결합니다.', visualStates: false },
-  { slug: 'in-view', title: 'InView', description: '뷰포트 또는 스크롤 영역에서 요소가 보이는 시점을 감지합니다.', visualStates: false },
-  { slug: 'overflow-text', title: 'OverflowText', description: '한 줄에 말줄임표로 표시한 텍스트를 호버나 키보드 포커스에서 가로로 펼쳐 읽습니다.', visualStates: false },
-  { slug: 'confirm-provider', title: 'ConfirmProvider', description: '여러 요청을 한 확인창에 연결하고 선택 결과를 기다립니다.', visualStates: false },
-  { slug: 'infinite-scroll', title: 'InfiniteScroll', description: '현재 목록 끝에 접근하면 다음 데이터를 요청합니다.', visualStates: false, parts: ['useInfiniteScroll'] },
-  { slug: 'scroll-spy', title: 'ScrollSpy', description: '현재 읽는 섹션을 알리고 지정한 섹션으로 이동합니다.', visualStates: false },
-  { slug: 'async-action', title: 'AsyncAction', description: '사용자가 시작한 비동기 작업의 진행, 취소, 결과를 관리합니다.', visualStates: false },
-  { slug: 'command-palette', title: 'CommandPalette', description: '화면 이동과 작업 실행에 쓰는 명령을 검색합니다. 원격 조회 결과를 같은 목록에 표시할 수 있습니다.', visualStates: false, parts: ['useCommandPalette', 'useDataSource'] },
-  { slug: 'media-gesture', title: 'MediaGesture', description: '미디어에 적용할 드래그와 핀치 입력을 읽습니다.', visualStates: false },
-  { slug: 'fullscreen', title: 'Fullscreen', description: '선택한 요소를 브라우저 전체 화면으로 전환합니다.', visualStates: false },
-  { slug: 'async-content', title: 'AsyncContent', description: '내용을 비동기로 읽어 보여 주고, 기다리는 동안과 빈 결과, 실패를 같은 자리에서 알립니다.', visualStates: false, parts: ['useDataSource'] },
+  { slug: 'app-provider', title: 'AppProvider', description: '앱 전체에 포털, 테마, 언어와 날짜 설정, 기본 알림 및 확인창을 제공합니다.' },
+  { slug: 'copy-to-clipboard', title: 'CopyToClipboard', description: '커스텀 버튼에 텍스트 복사와 결과 상태를 연결합니다.' },
+  { slug: 'in-view', title: 'InView', description: '뷰포트 또는 스크롤 영역에서 요소가 보이는 시점을 감지합니다.' },
+  { slug: 'overflow-text', title: 'OverflowText', description: '한 줄에 말줄임표로 표시한 텍스트를 호버나 키보드 포커스에서 가로로 펼쳐 읽습니다.' },
+  { slug: 'confirm-provider', title: 'ConfirmProvider', description: '여러 요청을 한 확인창에 연결하고 선택 결과를 기다립니다.' },
+  { slug: 'infinite-scroll', title: 'InfiniteScroll', description: '현재 목록 끝에 접근하면 다음 데이터를 요청합니다.', parts: ['useInfiniteScroll'] },
+  { slug: 'scroll-spy', title: 'ScrollSpy', description: '현재 읽는 섹션을 알리고 지정한 섹션으로 이동합니다.' },
+  { slug: 'async-action', title: 'AsyncAction', description: '사용자가 시작한 비동기 작업의 진행, 취소, 결과를 관리합니다.' },
+  { slug: 'command-palette', title: 'CommandPalette', description: '화면 이동과 작업 실행에 쓰는 명령을 검색합니다. 원격 조회 결과를 같은 목록에 표시할 수 있습니다.', parts: ['useCommandPalette', 'useDataSource'] },
+  { slug: 'media-gesture', title: 'MediaGesture', description: '미디어에 적용할 드래그와 핀치 입력을 읽습니다.' },
+  { slug: 'fullscreen', title: 'Fullscreen', description: '선택한 요소를 브라우저 전체 화면으로 전환합니다.' },
+  { slug: 'async-content', title: 'AsyncContent', description: '내용을 비동기로 읽어 보여 주고, 기다리는 동안과 빈 결과, 실패를 같은 자리에서 알립니다.', parts: ['useDataSource'] },
   { slug: 'badge', title: 'Badge', description: '짧은 분류명이나 상태를 색과 함께 표시합니다.' },
-  { slug: 'avatar', title: 'Avatar', description: '사람이나 작업 공간을 사진 또는 이름의 첫 글자로 표시합니다.', visualStates: false },
-  { slug: 'kbd', title: 'Kbd', description: '단축키를 사용자의 키보드에 적힌 이름으로 표시합니다.', visualStates: false },
-  { slug: 'skeleton', title: 'Skeleton', description: '도착할 내용의 모양으로 자리를 잡아 둡니다.', visualStates: false },
-  { slug: 'breadcrumb', title: 'Breadcrumb', description: '현재 화면까지의 경로를 표시하고 상위 화면으로 이동합니다.', visualStates: false },
-  { slug: 'card', title: 'Card', description: '본문과 선택적인 헤더, 푸터를 일정한 여백과 모서리를 가진 표면에 배치합니다.', visualStates: false },
+  { slug: 'avatar', title: 'Avatar', description: '사람이나 작업 공간을 사진 또는 이름의 첫 글자로 표시합니다.' },
+  { slug: 'kbd', title: 'Kbd', description: '단축키를 사용자의 키보드에 적힌 이름으로 표시합니다.' },
+  { slug: 'skeleton', title: 'Skeleton', description: '도착할 내용의 모양으로 자리를 잡아 둡니다.' },
+  { slug: 'breadcrumb', title: 'Breadcrumb', description: '현재 화면까지의 경로를 표시하고 상위 화면으로 이동합니다.' },
+  { slug: 'card', title: 'Card', description: '본문과 선택적인 헤더, 푸터를 일정한 여백과 모서리를 가진 표면에 배치합니다.' },
   {
     slug: 'lightbox',
     title: 'Lightbox',
     description: '사진과 동영상을 크게 보고 여러 자료를 한 창에서 탐색합니다.',
     wide: true,
-    visualStates: false,
   },
   {
     slug: 'scroll-area',
     title: 'ScrollArea',
     description: '스크롤 위치를 읽고 이동 버튼과 가장자리 페이드를 설정합니다.',
     wide: true,
-    visualStates: false,
     parts: ['ScrollFade', 'useScrollArea'],
   },
   {
@@ -78,7 +75,7 @@ export const catalog: readonly CatalogEntry[] = [
     description: '하위 오버레이의 기본 포털 위치와 쓰기 방향을 지정합니다.',
     parts: ['HostPortal'],
   },
-  { slug: 'theme-provider', title: 'ThemeProvider', description: '의미 토큰을 하위 컴포넌트와 포털 출력에 적용합니다.', visualStates: false },
+  { slug: 'theme-provider', title: 'ThemeProvider', description: '의미 토큰을 하위 컴포넌트와 포털 출력에 적용합니다.' },
   {
     slug: 'primitive',
     title: 'Primitive',
@@ -299,7 +296,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'FileList',
     description: '서버에서 조회한 파일을 목록이나 갤러리로 표시하고 미리보기와 다운로드를 제공합니다.',
     wide: true,
-    visualStates: false,
   },
   {
     slug: 'file-upload',
@@ -489,7 +485,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'Grid',
     description: '행과 열로 구성된 항목 사이를 이동합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'GridRow',
       'GridCell',
@@ -501,7 +496,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'DataTable',
     description: '행과 열 데이터로 표를 그리고 페이지를 탐색합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataTable',
@@ -543,7 +537,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'DataGrid',
     description: 'Sectile의 팩토리로 상호작용 가능한 데이터 그리드를 구성합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataGrid',
@@ -584,7 +577,6 @@ export const catalog: readonly CatalogEntry[] = [
     primaryApi: 'createDataTreeGridComponents',
     description: '그룹 행과 하위 데이터를 펼쳐 탐색하고, 선택과 셀 편집을 데이터 소스에 연결합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataTreeGrid',
@@ -621,7 +613,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'TreeGrid',
     description: '계층형 행을 펼치고 셀 사이를 이동합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'TreeGridHeader',
       'TreeGridHeaderCell',
@@ -639,7 +630,6 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'Chart',
     description: '축과 마크를 조합해 차트의 구조와 탐색 방식을 구성합니다.',
     wide: true,
-    visualStates: false,
     parts: [
       'ChartCartesian',
       'ChartRadial',
@@ -690,16 +680,14 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'LineChart',
     description: '시간이나 범주 순서에 따른 값의 변화를 선으로 표시합니다.',
     wide: true,
-    visualStates: false,
   },
   {
     slug: 'bar-chart',
     title: 'BarChart',
     description: '범주별 값을 세로, 가로, 그룹, 누적 막대로 비교합니다.',
     wide: true,
-    visualStates: false,
   },
-  ...chartCatalog.map(({ slug, title, description }) => ({ slug, title, description, wide: true, visualStates: false })),
+  ...chartCatalog.map(({ slug, title, description }) => ({ slug, title, description, wide: true })),
   {
     slug: 'reorder',
     title: 'SequenceReorder',

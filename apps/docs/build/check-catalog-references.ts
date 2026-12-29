@@ -11,7 +11,6 @@ import { layoutExamples } from '../app/data/layout-examples.ts'
 import { bunnyExcerpt, flowering } from '../app/data/lightbox-media.ts'
 import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from '../app/data/public-api.ts'
 import { showcaseApps } from '../app/data/showcase-apps.ts'
-import { navigationStylesMatch } from './docs-interaction-styles.ts'
 
 const buildDirectory = new URL('../.output/', import.meta.url)
 const publicDirectory = new URL('public/', buildDirectory)
@@ -32,13 +31,13 @@ const standalone = routeFiles.filter(file => file.endsWith('.vue') && file !== '
 const routes = new Set([...catalog.map(entry => entry.slug), ...standalone])
 const slugs = catalogNavigation.flatMap(group => [...group.slugs])
 const entries = new Map(catalog.map(entry => [entry.slug, entry]))
-const standalonePages = new Map(await Promise.all(standalone.map(async slug => {
+const standaloneTitles = new Map(await Promise.all(standalone.map(async slug => {
   const source = await readFile(new URL(`../app/pages/components/${slug}.vue`, import.meta.url), 'utf8')
   const title = /definePageMeta\(\s*\{\s*title:\s*(["'])([A-Z]\w+)\1/.exec(source)?.[2]
   if (!title) throw new Error(`Missing component title for ${slug}`)
-  return [slug, { title, visualStates: !/\bvisualStates:\s*false\b/.test(source) }] as const
+  return [slug, title] as const
 })))
-const componentPages = new Set([...catalog.map(entry => entry.title), ...Array.from(standalonePages.values(), page => page.title)])
+const componentPages = new Set([...catalog.map(entry => entry.title), ...standaloneTitles.values()])
 const failures: string[] = []
 if (outputFiles.includes('_worker.js')) failures.push('Static documentation contains a Pages Worker')
 for (const { item, detail } of [...publicApi.references.values(), ...publicApi.types.values()]) {
@@ -88,7 +87,6 @@ for (const { slug } of catalog) {
 let checkedExamples = 0
 let checkedParts = 0
 let checkedInitialExamples = 0
-let checkedInitialVisualStates = 0
 let checkedGuidePreviews = 0
 let checkedDetailedExamples = 0
 let checkedDeclaredMembers = 0
@@ -120,7 +118,7 @@ async function checkExampleLinks(path: string, html: string) {
     const id = decodeURIComponent(target.hash.slice(1))
     let titles = exampleHeadings.get(target.pathname)
     if (!titles) {
-      const page = target.pathname === path ? html : (await readPage(target.pathname)).replace(shadowTemplate, '')
+      const page = target.pathname === path ? html : await readPage(target.pathname)
       titles = new Map([...page.matchAll(/<h[23]\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/h[23]>/g)]
         .map(([, heading, title]) => [heading!, title!.trim()]))
       exampleHeadings.set(target.pathname, titles)
@@ -191,11 +189,6 @@ async function checkExportedFile(file: URL, context: string) {
 }
 
 async function checkStaticAssets() {
-  const interactionStyles = await readFile(exportedFile('/_docs-interactions/styles.css'), 'utf8')
-  if (!navigationStylesMatch(await readPage('/'), interactionStyles)) {
-    failures.push('The document shell and interaction stylesheet use different component builds')
-  }
-
   const previewPaths = [
     ...layoutExamples.map(example => `/layout-preview/${example.id}.html`),
     ...showcaseApps.map(app => `/showcase/${app.id}.html`),
@@ -279,75 +272,14 @@ async function checkInitialStyles(path: string, html: string) {
   await Promise.all(stylesheets.map(url => checkExportedFile(exportedFile(url.pathname), `${path} stylesheet`)))
 }
 
-const shadowTemplate = /<template\b[^>]*\bshadowrootmode="open"[^>]*>[\s\S]*?<\/template>/g
-
-function checkInitialVisualStates(path: string, html: string, samples: string[], enabled: boolean) {
-  const section = /<section\b[^>]*\sdata-visual-states="static"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1]
-  if (html.includes('data-visual-states="pending"')) {
-    failures.push(`${path} has an unresolved interaction comparison`)
-  }
-  if ((!enabled || path === '/components/grid') && section) {
-    failures.push(`${path} unexpectedly has an interaction comparison`)
-  }
-  if (!section) {
-    if (html.includes('id="visual-states"') || html.includes('href="#visual-states"')) {
-      failures.push(`${path} links to an absent interaction comparison`)
-    }
-    if (['/components/number-field', '/components/menu', '/components/virtual-list'].includes(path)) {
-      failures.push(`${path} is missing its interaction comparison or keyboard guidance`)
-    }
-    return false
-  }
-  if (section.includes('키보드 스크롤') && /<kbd\b[^>]*>방향키<\/kbd>/.test(section.replace(/<!--.*?-->/gs, ''))) {
-    return true
-  }
-  if (path === '/components/virtual-list') failures.push(`${path} has no keyboard scrolling guidance`)
-  const states = [...section.matchAll(/\sdata-interaction="([^"]+)"/g)].map(([, state]) => state)
-  if (states[0] !== 'default' || new Set(states).size < 2 || states.length !== samples.length || samples.some(markup =>
-    !/<[a-z][^>]*\sdata-interaction-specimen=""/.test(markup) || !markup.includes('href="/_docs-interactions/styles.css"')
-  )) {
-    failures.push(`${path} has an incomplete initial interaction sample`)
-  } else {
-    checkedInitialVisualStates++
-  }
-  if (path === '/components/number-field' && (states.join(' ') !== 'default hover active focus'
-    || samples.some(markup => !/<input\b[^>]*\svalue="12\.5"/.test(markup))
-    || !samples[1]?.includes('pg-hover') || !samples[2]?.includes('pg-active') || !samples[3]?.includes('pg-focus-visible'))) {
-    failures.push(`${path} omits the styled NumberField states from its initial HTML`)
-  }
-  if (path === '/components/menu' && (states.join(' ') !== 'default hover active focus'
-    || samples.some(markup => !markup.includes('role="menu"') || !markup.includes('role="menuitem"'))
-    || !samples[1]?.includes('pg-hover') || !samples[2]?.includes('pg-active')
-    || !samples[3]?.includes('pg-focus-visible') || !samples[3]?.includes('data-highlighted=""'))) {
-    failures.push(`${path} omits the styled Menu item states from its initial HTML`)
-  }
-  return true
-}
-
-async function checkVisualStatePayload(path: string, hasSection: boolean) {
-  const payload: unknown = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), 'utf8'))
-  const key = `guide-visual-states:${path}`
-  const record = Array.isArray(payload) && payload.find(entry => entry && typeof entry === 'object' && Object.hasOwn(entry, key))
-  const snapshot = record && Array.isArray(payload) ? payload[record[key]] : undefined
-  if (hasSection ? !snapshot || typeof snapshot !== 'object' : snapshot !== null) {
-    failures.push(`${path} has an interaction snapshot that does not match its exported section`)
-  }
-}
-
 async function check(slug: string) {
   const path = `${componentPath}${slug}`
   try {
-    const exported = await readPage(path)
-    if (/<wireframeplaceholder\b/i.test(exported)) {
+    const html = await readPage(path)
+    if (/<wireframeplaceholder\b/i.test(html)) {
       failures.push(`${path} contains an unresolved WireframePlaceholder in the exported preview`)
     }
     const entry = entries.get(slug)
-    const standalonePage = standalonePages.get(slug)
-    const html = exported.replace(shadowTemplate, '')
-    const samples = (exported.match(shadowTemplate) ?? []).filter(markup => markup.includes('data-interaction-specimen'))
-    const visualStates = entry?.visualStates !== false && standalonePage?.visualStates !== false
-    const hasVisualSection = checkInitialVisualStates(path, html, samples, visualStates)
-    if (visualStates) await checkVisualStatePayload(path, hasVisualSection)
     checkDocumentShell(path, html)
     if (slug === 'number-field') await checkInitialStyles(path, html)
     const layouts = layoutExamples.filter(example => example.layout === slug)
@@ -401,7 +333,6 @@ async function check(slug: string) {
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]))
     if (guide) {
       const expected = [{ id: 'usage', level: 2 }, { id: 'basic-example', level: 3 }]
-      if (hasVisualSection) expected.push({ id: 'visual-states', level: 3 })
       for (const section of exampleSections) {
         expected.push({ id: section.id, level: 2 })
         expected.push(...section.examples.map(example => ({ id: example.id, level: 3 })))
@@ -438,7 +369,7 @@ async function check(slug: string) {
 
     const reference = /<div class="internal-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0]
     if (!reference) throw new Error('missing shared reference')
-    const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standalonePage!.title))
+    const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standaloneTitles.get(slug)!))
     expectAnchor('declared-api', 'link to the full API')
     if (!reference.includes(`href="${rootApi}"`)) failures.push(`${path} omits its API link ${rootApi}`)
     const referenceTerms = reference.replaceAll(/<!--[\s\S]*?-->/g, '')
@@ -593,14 +524,13 @@ async function checkExampleNames() {
 
 await checkStaticAssets()
 await checkExampleNames()
-await checkExportedFile(exportedFile('/_docs-interactions/styles.css'), 'initial interaction samples')
 await checkGuideIndexThumbnails()
 await checkIndexes()
 for (let index = 0; index < slugs.length; index += 8) await Promise.all(slugs.slice(index, index + 8).map(check))
 const apiEntries = [...publicApi.references.values()]
 for (let index = 0; index < apiEntries.length; index += 8) await Promise.all(apiEntries.slice(index, index + 8).map(checkApi))
 
-console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedInitialVisualStates} initial interaction comparisons, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedExampleNames} names in examples, ${checkedDeclaredMembers} declaration members`)
+console.log(`${slugs.length} guides, ${checkedGuidePreviews} initial guide previews, ${apiEntries.length} public API pages, ${checkedInitialExamples} initially open Vue examples, ${checkedDetailedExamples} detailed examples, ${checkedParts} reference anchors, ${checkedExamples} example links, ${checkedExampleNames} names in examples, ${checkedDeclaredMembers} declaration members`)
 if (failures.length) {
   console.error(failures.sort().join('\n'))
   process.exitCode = 1

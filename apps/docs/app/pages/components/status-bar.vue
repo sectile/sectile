@@ -14,7 +14,6 @@ definePageMeta({
   title: 'StatusBar',
   description: '작업 화면 아래에 현재 값, 짧은 조작, 진행 상태를 배치합니다.',
   componentParts: ['StatusBarText', 'StatusBarButton', 'StatusBarToggle', 'StatusBarProgress'],
-  visualStates: false,
 })
 </script>
 

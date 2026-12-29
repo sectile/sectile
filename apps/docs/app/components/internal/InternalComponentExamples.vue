@@ -7,7 +7,6 @@ const route = useRoute()
 const isComponentGuide = route.path.startsWith('/components/')
 const catalogPage = route.name === 'components-name' ? catalogBySlug.get(String(route.params.name)) : undefined
 const title = catalogPage?.title ?? route.meta.title
-const visualStates = isComponentGuide && Boolean(title) && catalogPage?.visualStates !== false && route.meta.visualStates !== false
 // The reference and its data load with the page that shows them, not with the app shell.
 const referenceGuide = isComponentGuide && !catalogPage && !route.meta.rendersComponentReference
   ? route.path.split('/').filter(Boolean).at(-1) ?? ''
@@ -17,7 +16,6 @@ const examples = new Set<string>()
 
 provide(internalPrimaryExampleKey, {
   id,
-  visualStates,
   register(exampleId) {
     examples.add(exampleId)
     id.value ??= exampleId

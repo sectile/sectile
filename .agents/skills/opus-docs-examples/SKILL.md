@@ -56,11 +56,11 @@ examples across the whole documentation. Paths below are relative to
 | Composition and extension (`composition`) | Uses that need public components or slots together. | Opening a dialog with a shortcut and focusing its search input. |
 
 Follow the order of existing component pages and use only the phases a page
-needs. Interaction styles use the existing state display. Put how to operate an
-example in its title and description, and the behavior of props and events in
-the main API, which links to the example. For example, title an example "Search
-and choose an item" and say in its description that typing a query and choosing
-an option changes the value.
+needs. Do not draw hover, press, and focus side by side: the reader sees them by
+using the example. Put how to operate an example in its title and description,
+and the behavior of props and events in the main API, which links to the
+example. For example, title an example "Search and choose an item" and say in
+its description that typing a query and choosing an option changes the value.
 
 ## Pick the representative example
 
