@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { connectImage } from '../.verification-dist/image.js'
+import { connectImage, createImageGroup } from '../.verification-dist/image.js'
 
 // Controlled platform delivery, not a real fetch/decoder or rendering assertion.
 class NativeImage extends EventTarget {
@@ -34,7 +34,7 @@ test('Image observes loading, decode readiness, explicit retry and empty source 
   for (let i = 0; i < 100; i++) { connection.refresh(); image.emit('load') }
   assert.equal(image.pending.length, 1); assert.equal(connection.getSnapshot().status, 'loading')
   image.pending[0].resolve(); await flush()
-  assert.deepEqual(connection.getSnapshot(), { connected: true, status: 'ready', currentSrc: image.src, naturalWidth: 16, naturalHeight: 24 })
+  assert.deepEqual(connection.getSnapshot(), { connected: true, status: 'ready', currentSrc: image.src, naturalWidth: 16, naturalHeight: 24, held: false })
   const ready = connection.getSnapshot(), count = snapshots.length
   for (let i = 0; i < 100; i++) connection.refresh()
   assert.equal(connection.getSnapshot(), ready); assert.equal(snapshots.length, count); assert.equal(image.pending.length, 1)
@@ -81,6 +81,108 @@ test('Image source invalidation blocks late fulfillment and rejection, and nativ
     for (const callback of saved) callback(); last[method](Error('retired')); await flush()
     assert.equal(connection.getSnapshot(), retired); assert.equal(image.listeners.size, 0)
   }
+})
+
+const pictureAt = (top, loading = 'eager') => ({
+  loading, ownerDocument: { defaultView: { innerWidth: 1000, innerHeight: 600 } },
+  getClientRects: () => [{}], getBoundingClientRect: () => ({ top, bottom: top + 50, left: 0, right: 50 }),
+})
+
+test('Image group shows its images together like a plain model of the rule, with one timer at most', t => {
+  let state = 7
+  const random = limit => { state = Math.imul(state ^ state >>> 15, state | 1); state ^= state + Math.imul(state ^ state >>> 7, state | 61); return ((state ^ state >>> 14) >>> 0) % limit }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const native = { set: globalThis.setTimeout, clear: globalThis.clearTimeout }, timers = new Set()
+  globalThis.setTimeout = (...input) => { const timer = native.set(() => { timers.delete(timer); input[0]() }, input[1]); timers.add(timer); return timer }
+  globalThis.clearTimeout = timer => { timers.delete(timer); native.clear(timer) }
+  try {
+    for (let round = 0; round < 60; round++) {
+      const group = createImageGroup(), images = [], shown = [], expected = []
+      let clock = 0, deadline
+      const check = late => {
+        const waiting = images.filter(image => image.waits), missing = waiting.some(image => !image.came)
+        if (deadline !== undefined && (late || !missing)) {
+          for (const image of waiting) { image.waits = false; expected.push(image.id) }
+          deadline = undefined
+        }
+      }
+      for (let step = 0; step < 80; step++) {
+        const action = random(8), waiting = images.filter(image => image.waits), image = waiting[random(waiting.length || 1)]
+        if (action < 3) {
+          const next = { id: images.length, came: false, waits: true }
+          images.push(next); next.hold = group.hold(pictureAt(0), () => shown.push(next.id))
+        } else if (action < 6 && image) {
+          image.hold.settle(); image.hold.settle()
+          if (!image.came) { image.came = true; deadline ??= clock + 3000 }
+          check(false)
+        } else if (action === 6 && image) {
+          image.hold.release(); image.hold.release(); image.hold.settle(); image.waits = false; check(false)
+        } else if (action === 7) {
+          const time = [200, 1500, 3000][random(3)]
+          clock += time; t.mock.timers.tick(time)
+          if (deadline !== undefined && clock >= deadline) check(true)
+        }
+        assert.deepEqual(shown, expected, `round ${round}, step ${step}`)
+        assert.equal(timers.size, deadline === undefined ? 0 : 1, `round ${round}, step ${step}: a timer only while an image that came waits`)
+      }
+      for (const image of images) image.hold.release()
+      assert.equal(timers.size, 0, 'no timer outlives the images')
+    }
+  } finally { globalThis.setTimeout = native.set; globalThis.clearTimeout = native.clear }
+})
+
+test('Image group loads the lazy images nearby at once and leaves those far away for later', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const group = createImageGroup(), shown = [], hold = (name, element) => ({ element, ...group.hold(element, () => shown.push(name)) })
+  const first = hold('first', pictureAt(0)), near = hold('near', pictureAt(1100, 'lazy')), far = hold('far', pictureAt(5000, 'lazy')), next = hold('next', pictureAt(5100, 'lazy'))
+  assert.equal(near.element.loading, 'lazy', 'nothing is hurried before an image has come')
+  first.settle()
+  assert.deepEqual([near, far, next].map(image => image.element.loading), ['eager', 'lazy', 'lazy'])
+  near.settle(); assert.deepEqual(shown, ['first', 'near']); assert.equal(near.element.loading, 'lazy', 'the page gets its own attribute back')
+  far.element.getBoundingClientRect = next.element.getBoundingClientRect = () => ({ top: 100, bottom: 150, left: 0, right: 50 })
+  far.settle(); assert.equal(next.element.loading, 'eager'); assert.deepEqual(shown, ['first', 'near'])
+  next.release(); assert.equal(next.element.loading, 'lazy'); assert.deepEqual(shown, ['first', 'near', 'far'])
+  const hidden = hold('hidden', { ...pictureAt(0, 'lazy'), getClientRects: () => [] }), late = hold('late', pictureAt(0))
+  late.settle(); assert.deepEqual(shown.slice(3), ['late'], 'an image without a place on the page is not waited for')
+  hidden.release()
+})
+
+test('Image group reports an error of one image after it has shown the others', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const errors = [], report = globalThis.queueMicrotask
+  globalThis.queueMicrotask = task => { try { task() } catch (error) { errors.push(error.message) } }
+  try {
+    const group = createImageGroup(), shown = []
+    const holds = [group.hold(pictureAt(0), () => { throw Error('subscriber') }), group.hold(pictureAt(0), () => shown.push('b'))]
+    for (const hold of holds) hold.settle()
+    assert.deepEqual(shown, ['b']); assert.deepEqual(errors, ['subscriber'])
+  } finally { globalThis.queueMicrotask = report }
+})
+
+test('Image of a group stays held until the group appears, unless its picture was there at once', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const group = createImageGroup(), states = []
+  const observe = (image, more = {}) => { const result = connectImage({ element: Object.assign(image, pictureAt(0)), group, onChange: value => states.push([image.name, value.status, value.held]), ...more }); assert.equal(result.ok, true); return result.value }
+  const picture = name => Object.assign(new NativeImage(), { name }), come = async (image, method = 'resolve') => { image.complete = true; image.emit('load'); image.pending.at(-1)[method](Error('broken')); await flush() }
+  const a = picture('a'), b = picture('b'), first = observe(a), second = observe(b)
+  assert.equal(first.getSnapshot().held, true)
+  await come(a); assert.deepEqual(states.at(-1), ['a', 'ready', true], 'an image tells that it has come while it waits')
+  await come(b, 'reject'); assert.deepEqual(states.slice(-3), [['b', 'error', true], ['a', 'ready', false], ['b', 'error', false]])
+  const cached = picture('cached'); cached.complete = true
+  const third = observe(cached); assert.equal(third.getSnapshot().held, false); cached.pending[0].resolve(); await flush(); assert.equal(third.getSnapshot().held, false)
+  second.invalidate(); assert.equal(second.getSnapshot().held, false, 'an image that changes its source is not waited for')
+  b.complete = false; second.refresh(); assert.equal(second.getSnapshot().held, true)
+  second.disconnect(); first.disconnect(); third.disconnect()
+  // The markup of a server is hidden, also around a picture that has come, and shows itself after three seconds.
+  const now = performance.now
+  try {
+    performance.now = () => 1000
+    const early = picture('early'); early.complete = true
+    const served = observe(early, { prerendered: true }); assert.equal(served.getSnapshot().held, true); early.pending[0].resolve(); await flush(); assert.equal(served.getSnapshot().held, false)
+    performance.now = () => 3001
+    const late = observe(picture('late'), { prerendered: true }); assert.equal(late.getSnapshot().held, false)
+    served.disconnect(); late.disconnect()
+  } finally { performance.now = now }
 })
 
 test('Image admission, partial listener rollback, publication failure and reentrant updates release owned resources', async () => {

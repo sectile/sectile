@@ -6,9 +6,9 @@ const window = createTestWindow({ url: 'https://sectile.test/' })
 Object.assign(globalThis, { window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, SVGElement: window.SVGElement })
 const { createApp, createSSRApp, effectScope, h, isReactive, isReadonly, isShallow, nextTick, shallowRef, useTemplateRef, watchSyncEffect } = await import('vue')
 const { renderToString } = await import('vue/server-renderer')
-const { useImage } = await import('../.verification-dist/image.js')
+const { ImageGroup, useImage } = await import('../.verification-dist/image.js')
 const records = new WeakMap()
-let totalDecodes = 0
+let totalDecodes = 0, completes = true
 function facts(image) {
   let value = records.get(image)
   if (!value) { value = { pending: [], listeners: new Map(), saved: [], peak: 0, adds: 0 }; records.set(image, value) }
@@ -17,7 +17,7 @@ function facts(image) {
 const prototype = window.HTMLImageElement.prototype, add = prototype.addEventListener, remove = prototype.removeEventListener
 // Native fetch/decode is controlled; Vue ref assignment and attribute patching are real.
 Object.defineProperties(prototype, {
-  complete: { configurable: true, get() { return true } },
+  complete: { configurable: true, get() { return facts(this).complete ?? completes } },
   currentSrc: { configurable: true, get() { return this.src } },
   decode: { configurable: true, value() { const pending = { ...Promise.withResolvers(), src: this.src }; facts(this).pending.push(pending); totalDecodes++; return pending.promise } },
   addEventListener: { configurable: true, value(type, callback, options) {
@@ -106,6 +106,54 @@ test('Vue image reports native admission failure, clears it while inactive, and 
   active.value = false; assert.equal(observation.error.value, undefined)
   delete image.decode; active.value = true; await settle(); assert.equal(observation.error.value, undefined); assert.equal(facts(image).listeners.size, 2)
   app.unmount(); assert.equal(facts(image).listeners.size, 0)
+})
+
+const Picture = { props: { src: String }, setup(props) {
+  const element = useTemplateRef('portrait'), { snapshot, held } = useImage({ element, source: () => ({ src: props.src }) })
+  return () => h('img', { ref: 'portrait', src: props.src, alt: '', 'data-held': held.value || undefined, 'data-state': snapshot.value?.status })
+} }
+const states = host => [...host.querySelectorAll('img')].map(image => `${image.getAttribute('src')} ${image.dataset.state}${image.dataset.held ? ' held' : ''}`)
+async function come(image, method = 'resolve') {
+  facts(image).complete = true; image.dispatchEvent(new window.Event('load')); facts(image).pending.at(-1)[method](Error('broken')); await settle()
+}
+
+test('Vue image group renders no element, shows its images together and takes in one that is added later', async () => {
+  completes = false
+  try {
+    const sources = shallowRef(['/a.svg', '/b.svg']), host = document.createElement('div')
+    const app = createApp({ render: () => [h(ImageGroup, () => sources.value.map(src => h(Picture, { src, key: src }))), h(Picture, { src: '/alone.svg' })] })
+    app.mount(host); await settle()
+    assert.deepEqual([...host.children].map(child => child.localName), ['img', 'img', 'img'])
+    assert.deepEqual(states(host), ['/a.svg loading held', '/b.svg loading held', '/alone.svg loading'])
+    const [a, b, alone] = host.querySelectorAll('img')
+    await come(alone); await come(a)
+    assert.deepEqual(states(host), ['/a.svg ready held', '/b.svg loading held', '/alone.svg ready'])
+    await come(b, 'reject'); assert.deepEqual(states(host), ['/a.svg ready', '/b.svg error', '/alone.svg ready'])
+    sources.value = [...sources.value, '/c.svg', '/d.svg']; await settle()
+    assert.deepEqual(states(host).slice(0, 4), ['/a.svg ready', '/b.svg error', '/c.svg loading held', '/d.svg loading held'])
+    await come(host.querySelectorAll('img')[2]); sources.value = sources.value.slice(0, 3); await settle()
+    assert.deepEqual(states(host).slice(2), ['/c.svg ready', '/alone.svg ready'], 'an image that leaves is not waited for')
+    app.unmount(); assert.equal(facts(a).listeners.size, 0)
+    const cached = document.createElement('div'), again = createApp({ render: () => h(ImageGroup, () => h(Picture, { src: '/a.svg' })) })
+    completes = true; again.mount(cached); await settle()
+    assert.deepEqual(states(cached), ['/a.svg loading'], 'a picture that is there at once is not held'); again.unmount()
+  } finally { completes = true }
+})
+
+test('Vue image group renders its images held on a server and holds those that came before the page was hydrated', async () => {
+  const root = () => createSSRApp({ render: () => h('div', [h(ImageGroup, () => ['/a.svg', '/b.svg'].map(src => h(Picture, { src })))]) })
+  const html = await renderToString(root()), host = document.createElement('div')
+  assert.equal(html.match(/data-held="true"/gu).length, 2)
+  const warnings = [], now = performance.now
+  try {
+    for (const [time, expected] of [[1000, ' held'], [3001, '']]) {
+      performance.now = () => time; host.innerHTML = html
+      facts(host.querySelector('img')).complete = true; facts(host.querySelectorAll('img')[1]).complete = false
+      const app = root(); app.config.warnHandler = message => warnings.push(message); app.mount(host); await settle()
+      assert.deepEqual(states(host), [`/a.svg loading${expected}`, `/b.svg loading${expected}`])
+      app.unmount(); assert.deepEqual(warnings, [])
+    }
+  } finally { performance.now = now }
 })
 
 test('Vue image source getter failures revoke native capability before the Vue error boundary and recover explicitly', async () => {

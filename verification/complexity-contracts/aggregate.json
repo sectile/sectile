@@ -7149,6 +7149,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./image:createImageGroup",
+      "package": "dom",
+      "subpath": "./image",
+      "exportName": "createImageGroup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./interaction:holdsFocus",
       "package": "dom",
       "subpath": "./interaction",
@@ -21095,6 +21104,15 @@
       "subpath": "./host-provider",
       "exportName": "useHostPortalTarget",
       "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./image:ImageGroup",
+      "package": "vue",
+      "subpath": "./image",
+      "exportName": "ImageGroup",
+      "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
