@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Item extends FileListItem = FileListItem">
+import { ImageGroup } from '@sectile/vue/image'
 import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
@@ -121,44 +122,44 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
     <div class="opus-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :title="messages.previews">
         <template #default="{ openAt }">
-          <OrderedTransitionGroup tag="ul" name="opus-file-list-row" pin class="opus-file-list__items"
-            role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined"
-            @before-leave="(element: Element) => element.setAttribute('inert', '')">
-            <li v-for="row in display.rows" :key="row.item.id" class="opus-file-list__item opus-inset-frame">
-              <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
-                :type="row.thumbnailTag === 'button' ? 'button' : undefined"
-                :aria-haspopup="row.thumbnailTag === 'button' ? 'dialog' : undefined"
-                :href="row.thumbnailTag === 'a' ? row.item.previewURL : undefined"
-                :target="row.thumbnailTag === 'a' ? '_blank' : undefined"
-                :rel="row.thumbnailTag === 'a' ? 'noopener noreferrer' : undefined"
-                :aria-hidden="row.thumbnailTag === 'div' || undefined"
-                :aria-label="row.preview?.label" :title="row.preview?.title"
-                @click="row.position !== undefined ? openAt(row.position, $event) : row.textUrl && openTextPreview(row.item.id, $event)">
-                <UIImage v-if="row.item.thumbnailURL" class="opus-file-list__image"
-                  :src="row.item.thumbnailURL" alt="" loading="lazy">
-                  <template #fallback><FileIcon aria-hidden="true" /></template>
-                </UIImage>
-                <FileIcon v-else aria-hidden="true" />
-              </component>
+          <ImageGroup>
+            <OrderedTransitionGroup tag="ul" name="opus-file-list-row" pin class="opus-file-list__items"
+              role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined"
+              @before-leave="(element: Element) => element.setAttribute('inert', '')">
+              <li v-for="row in display.rows" :key="row.item.id" class="opus-file-list__item opus-inset-frame">
+                <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
+                  :type="row.thumbnailTag === 'button' ? 'button' : undefined"
+                  :aria-haspopup="row.thumbnailTag === 'button' ? 'dialog' : undefined"
+                  :href="row.thumbnailTag === 'a' ? row.item.previewURL : undefined"
+                  :target="row.thumbnailTag === 'a' ? '_blank' : undefined"
+                  :rel="row.thumbnailTag === 'a' ? 'noopener noreferrer' : undefined"
+                  :aria-hidden="row.thumbnailTag === 'div' || undefined"
+                  :aria-label="row.preview?.label" :title="row.preview?.title"
+                  @click="row.position !== undefined ? openAt(row.position, $event) : row.textUrl && openTextPreview(row.item.id, $event)">
+                  <UIImage class="opus-image--fill" :src="row.item.thumbnailURL" alt="" loading="lazy">
+                    <template #fallback><FileIcon aria-hidden="true" /></template>
+                  </UIImage>
+                </component>
 
-              <div class="opus-file-list__details">
-                <UIOverflowText class="opus-file-list__name" :text="row.name" :title="row.name" preserve-extension />
-                <div v-if="row.kind || row.size || row.date || $slots['metadata']" class="opus-file-list__metadata">
-                  <span v-if="row.kind">{{ row.kind }}</span>
-                  <span v-if="row.size">{{ row.size }}</span>
-                  <time v-if="row.date" :datetime="row.date.value">{{ row.date.label }}</time>
-                  <slot name="metadata" :item="row.item" />
+                <div class="opus-file-list__details">
+                  <UIOverflowText class="opus-file-list__name" :text="row.name" :title="row.name" preserve-extension />
+                  <div v-if="row.kind || row.size || row.date || $slots['metadata']" class="opus-file-list__metadata">
+                    <span v-if="row.kind">{{ row.kind }}</span>
+                    <span v-if="row.size">{{ row.size }}</span>
+                    <time v-if="row.date" :datetime="row.date.value">{{ row.date.label }}</time>
+                    <slot name="metadata" :item="row.item" />
+                  </div>
                 </div>
-              </div>
 
-              <div v-if="row.item.downloadURL || $slots['actions']" class="opus-file-list__actions">
-                <UIIconButton v-if="row.item.downloadURL" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
-                  :href="row.item.downloadURL" :download="row.name" external
-                  :label="messages.downloadFile(row.name)" :title="messages.download" />
-                <slot name="actions" :item="row.item" />
-              </div>
-            </li>
-          </OrderedTransitionGroup>
+                <div v-if="row.item.downloadURL || $slots['actions']" class="opus-file-list__actions">
+                  <UIIconButton v-if="row.item.downloadURL" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
+                    :href="row.item.downloadURL" :download="row.name" external
+                    :label="messages.downloadFile(row.name)" :title="messages.download" />
+                  <slot name="actions" :item="row.item" />
+                </div>
+              </li>
+            </OrderedTransitionGroup>
+          </ImageGroup>
         </template>
         <template #actions="{ item }">
           <UIIconButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="DownloadIcon"
@@ -233,16 +234,6 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 .opus-file-list__thumbnail:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
-}
-
-.opus-file-list__thumbnail > .opus-file-list__image {
-  inline-size: 100%;
-  block-size: 100%;
-  border-radius: 0;
-}
-
-.opus-file-list__image :deep(.opus-image__fallback) {
-  padding: 0;
 }
 
 .opus-file-list__thumbnail :deep(svg) {

@@ -2,16 +2,16 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 807; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 809; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 72 |
+| bounded-small | 73 |
 | migration-required | 142 |
 | result-proportional | 285 |
-| reuse | 308 |
+| reuse | 309 |
 
 ## Categories
 
@@ -19,8 +19,8 @@ Findings: 807; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | controller-connection-rebuild | 11 |
 | discarded-canonical-index | 103 |
-| measurement-authority | 82 |
-| private-algorithm-bypass | 18 |
+| measurement-authority | 83 |
+| private-algorithm-bypass | 19 |
 | raw-full-domain-scan | 560 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 20 |

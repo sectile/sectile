@@ -38,6 +38,22 @@ createApp(App).use(router).use(sectileOpus, { link: RouterLink }).mount('#app')
 A destination on another site, one with `external`, and one that opens in another window are plain links. Without the
 plugin, every destination is a plain link that loads the page. The plugin adds no component to the bundle.
 
+## Pictures in the size they are shown in
+
+`UIImage` takes the names and values of the HTML element: `src`, `alt`, `width`, `height`, `srcset`, `sizes`,
+`crossorigin`, `referrerpolicy`. A picture with a `width` or `sizes` can be loaded in that size from a service that
+resizes pictures.
+
+A Nuxt application that uses `@nuxt/image` needs no setup: the module connects it, unless `sectile.nuxtImage` is `false`.
+In a Vue application, give the plugin a function that returns the address of a picture in a width:
+
+```ts
+app.use(sectileOpus, { imageURL: ({ src, width }) => `https://images.example.com/w_${width}${src}` })
+```
+
+A picture with a `srcset` of its own keeps it, and an address that the function returns unchanged is used as it is.
+Avatars and the thumbnails of a lightbox use the same service.
+
 ## Global components in a Vue application
 
 An application without the Vite plugin can register every component by name, which adds the whole library to its bundle:

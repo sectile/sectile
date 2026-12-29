@@ -1,26 +1,33 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
+import UIImage from '../image/UIImage.vue'
 import { ImageIcon, PlayIcon } from '../shared/icons'
 import type { LightboxItem } from './lightbox.contracts'
 
-const { item } = defineProps<{ item: LightboxItem }>()
-const source = computed(() => item.thumbnail ?? (item.kind === 'image' ? item.src : item.poster))
-const failed = ref(false)
-watch(source, () => { failed.value = false })
+const { item, width, sizes } = defineProps<{
+  item: LightboxItem
+  /** The largest width in pixels that a picture without a thumbnail of its own is shown in. */
+  width: number
+  sizes?: string
+}>()
+// A thumbnail that the application gives is small already.
+const size = computed(() => item.thumbnail === undefined ? { width, sizes } : undefined)
 </script>
 
 <template>
   <span class="opus-lightbox-thumbnail" aria-hidden="true">
-    <img v-if="source && !failed" :src="source" alt="" loading="lazy" decoding="async" @error="failed = true" />
-    <ImageIcon v-else-if="item.kind === 'image'" />
+    <UIImage class="opus-image--fill" :src="item.thumbnail ?? (item.kind === 'image' ? item.src : item.poster)" alt=""
+      v-bind="size" loading="lazy" decoding="async">
+      <template #fallback><ImageIcon v-if="item.kind === 'image'" /></template>
+    </UIImage>
     <span v-if="item.kind === 'video'" class="opus-lightbox-thumbnail__play"><PlayIcon /></span>
   </span>
 </template>
 
 <style scoped>
 .opus-lightbox-thumbnail {
-  position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   inline-size: 100%;
   block-size: 100%;
@@ -30,13 +37,7 @@ watch(source, () => { failed.value = false })
   color: var(--opus-color-text-muted);
 }
 
-.opus-lightbox-thumbnail img {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
+.opus-lightbox-thumbnail > * { grid-area: 1 / 1; }
 
 .opus-lightbox-thumbnail__play {
   z-index: 1;

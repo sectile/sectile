@@ -1,7 +1,7 @@
-// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, the rows and pages of a server, and content that is waited for.
+// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, the rows and pages of a server, content that is waited for, and pictures.
 import {
-  AsyncContent, BarChart, CanvasViewport, DataGrid, DataTable, Dialog, Drawer, FileUpload, Listbox, Menu, MenuButton, Menubar, OverflowText, Pagination, Popover, Ruler,
-  SpinButton, StatusBarProgress, TabularFilterPopover, TreeSelect, createChartData, createRemoteTableData, createTableData, useControlledOverlay, usePagedSource,
+  AsyncContent, BarChart, CanvasViewport, DataGrid, DataTable, Dialog, Drawer, FileUpload, Image, ImageGroup, Listbox, Menu, MenuButton, Menubar, OverflowText, Pagination,
+  Popover, Ruler, SpinButton, StatusBarProgress, TabularFilterPopover, TreeSelect, createChartData, createRemoteTableData, createTableData, useControlledOverlay, usePagedSource,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, onMounted, shallowRef } from 'vue'
@@ -149,6 +149,12 @@ const views = {
     }),
     h('p', { id: 'after' }, h('button', 'After')),
   ]),
+  /** Pictures that a server answers later, each with a size of its own in a place of its own. */
+  frames: ({ frames }) => frames.map(([props, place], index) => h('div', { class: 'place', style: place }, h(Image, { src: `/picture/${index}`, alt: 'Picture', ...props }))),
+  /** Pictures that appear together. The page adds and removes some of them. */
+  together: () => h('div', h(ImageGroup, () => (state.value.names ?? ['a', 'b', 'c']).map(name => h(Image, { key: name, src: `/picture/${name}`, alt: name, width: 90, height: 60 }, {
+    loading: () => h('i', 'Loading'),
+  })))),
 }
 
 window.opusContent = {

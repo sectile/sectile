@@ -3050,6 +3050,17 @@
       "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
     },
     {
+      "detector": "geometry-measurement",
+      "category": "measurement-authority",
+      "path": "packages/dom/src/image.ts",
+      "line": 184,
+      "evidence": "getBoundingClientRect(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/interact-outside.ts",
@@ -6243,7 +6254,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/nuxt.ts",
-      "line": 23,
+      "line": 27,
       "evidence": ".includes(",
       "rule": "opus-build-bounded",
       "classification": "bounded-small",
@@ -6254,7 +6265,18 @@
       "detector": "serialization-signature",
       "category": "private-algorithm-bypass",
       "path": "packages/opus/src/nuxt.ts",
-      "line": 41,
+      "line": 45,
+      "evidence": "JSON.stringify(",
+      "rule": "opus-build-bounded",
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
+    },
+    {
+      "detector": "serialization-signature",
+      "category": "private-algorithm-bypass",
+      "path": "packages/opus/src/nuxt.ts",
+      "line": 56,
       "evidence": "JSON.stringify(",
       "rule": "opus-build-bounded",
       "classification": "bounded-small",

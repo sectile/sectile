@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from 'vue'
+import UIImage from '../image/UIImage.vue'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { TextFileIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
@@ -54,8 +55,9 @@ watchEffect((onCleanup) => {
     }"
   >
     <span class="opus-file-row__preview" aria-hidden="true">
-      <img v-if="image" :src="image" alt="" @error="image = ''">
-      <slot v-else name="icon"><TextFileIcon /></slot>
+      <UIImage class="opus-image--fill" :src="image" alt="">
+        <template #fallback><slot name="icon"><TextFileIcon /></slot></template>
+      </UIImage>
     </span>
     <div class="opus-file-row__details">
       <strong :id="selection?.id" :role="selection && 'status'" :title="file?.name" :class="{ 'opus-placeholder': !filled }">
@@ -109,12 +111,6 @@ watchEffect((onCleanup) => {
   overflow: hidden;
   border-radius: var(--opus-inset-radius);
   color: var(--opus-color-text-muted);
-}
-
-.opus-file-row__preview img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
 }
 
 .opus-file-row__preview :deep(svg) {

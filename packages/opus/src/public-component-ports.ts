@@ -107,7 +107,7 @@ const directPorts = {
   Fullscreen: { host: ['prop:asChild', 'slot:default'] },
   Grid: { collection: ['prop:rows', 'prop:editMode', 'prop:onEditCommit'] },
   HostProvider: { host: ['prop:portalTarget', 'prop:active', 'slot:default'] },
-  Image: { status: ['prop:src', 'slot:fallback'] },
+  Image: { status: ['prop:src', 'prop:onLoad', 'prop:onError', 'slot:loading', 'slot:fallback'] },
   InfiniteScroll: { data: ['prop:source', 'prop:edge', 'slot:default'] },
   InView: { host: ['prop:root', 'prop:onEnter', 'prop:onLeave'] },
   Lightbox: { collection: ['prop:items', 'prop:index', 'prop:onUpdate:index'], overlay: ['prop:open', 'prop:viewTransition', 'prop:onUpdate:open'], presence },

@@ -204,6 +204,7 @@ export const publicComponents = {
   HostPortal: { kind: 'part', owner: 'HostProvider', style: 'none', features: ['host'] },
   HostProvider: { kind: 'provider', owner: 'HostProvider', style: 'none', features: ['host'] },
   Image: { kind: 'component', owner: 'Image', style: 'local', features: ['status'] },
+  ImageGroup: { kind: 'renderless', owner: 'Image', style: 'none' },
   Kbd: { kind: 'component', owner: 'Kbd', style: 'local' },
   InView: { kind: 'renderless', owner: 'InView', style: 'none', features: ['host'] },
   InfiniteScroll: { kind: 'renderless', owner: 'InfiniteScroll', style: 'none', features: ['data'] },

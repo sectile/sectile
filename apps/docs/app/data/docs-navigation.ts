@@ -14,9 +14,9 @@ export const docsSections = [
 export const docsTopics = {
   overview: { path: '/', title: '라이브러리 개요', description: '공통 스타일과 동작을 연결하고, 컴포넌트를 앱 화면으로 조립합니다.' },
   installation: { path: '/installation', title: '설치하기', description: '호환 버전을 확인하고 Sectile Opus를 설치합니다.' },
-  nuxt: { path: '/integrations/nuxt', title: 'Nuxt', description: 'Nuxt 모듈로 자동 임포트와 스타일을 연결합니다.' },
+  nuxt: { path: '/integrations/nuxt', title: 'Nuxt', description: 'Nuxt 모듈로 자동 임포트와 스타일을 연결하고, Nuxt Image로 알맞은 크기의 이미지를 받습니다.' },
   vite: { path: '/integrations/vite', title: 'Vue + Vite', description: 'Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다.' },
-  vue: { path: '/integrations/vue', title: 'Plain Vue', description: 'Vue 앱에 컴포넌트를 모두 등록하거나 필요한 것만 직접 가져오고, Vue Router의 링크를 연결합니다.' },
+  vue: { path: '/integrations/vue', title: 'Plain Vue', description: 'Vue 앱에 컴포넌트를 모두 등록하거나 필요한 것만 직접 가져오고, Vue Router의 링크와 이미지 서비스를 연결합니다.' },
   webview: { path: '/integrations/webview', title: '브라우저와 WebView', description: '같은 Vue 화면을 브라우저와 Tauri 데스크톱에서 실행합니다.' },
   design: { path: '/design-system', title: '디자인 토큰', description: '공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다.' },
   theming: { path: '/design-system/theming', title: '테마와 아이콘 바꾸기', description: '브랜드색 하나로 테마를 만들고, 밀도와 밝게, 어둡게, 시스템 모드, 아이콘을 앱에 맞춥니다.', relatedApi: ['createTheme', 'defineTheme', 'ThemeProvider', 'useColorScheme', 'AppProvider'] },

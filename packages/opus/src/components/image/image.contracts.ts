@@ -1,8 +1,11 @@
-import type { ImageErrorCode, ImageStatus } from '@sectile/vue/image'
-import type { StateChange } from '../../component.contracts'
+export interface ImageLoadDetails {
+  /** The address that the browser chose, one of `srcset` or `src`. */
+  readonly src: string
+  /** The size of the picture itself, in pixels. */
+  readonly width: number
+  readonly height: number
+}
 
-export interface ImageStatusChange extends StateChange<
-  ImageStatus, 'source-cleared' | 'loading' | 'loaded' | 'failed'
-> {
-  readonly detail: { readonly src?: string; readonly error?: ImageErrorCode }
+export interface ImageErrorDetails {
+  readonly src: string
 }

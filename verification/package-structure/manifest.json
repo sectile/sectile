@@ -6909,6 +6909,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/shared/image-url.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/ko-messages.ts": {
           "role": "components",
           "kind": "owner"

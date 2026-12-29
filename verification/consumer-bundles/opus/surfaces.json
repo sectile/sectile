@@ -221,6 +221,7 @@
         "HostProvider",
         "IconButton",
         "Image",
+        "ImageGroup",
         "ImageIcon",
         "InView",
         "IncreaseIcon",
@@ -1000,7 +1001,8 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "Image"
+        "Image",
+        "ImageGroup"
       ],
       "typeBearing": true,
       "optionalPeer": null,

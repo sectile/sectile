@@ -1,6 +1,7 @@
 // Reads Opus content that depends on a real layout or a real press: cut-off text without motion, listbox options with a slot,
 // reversed rulers, the steps of a button that is held, checkable menu items, panels that
-// follow an open state of the page, the pages that a server answers for a table, a grid and a list, and content that is waited for.
+// follow an open state of the page, the pages that a server answers for a table, a grid and a list, content that is waited for,
+// and the frames of pictures.
 import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
@@ -9,7 +10,7 @@ export function verifyOpusContent(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openContent(browser, url)).close()
     // One page for each group: Firefox does not load many of them at the same time.
-    const groups = [[stillText, slidingText, answersAtOnce, covered, owned], [options, rulers, holding, content], [canvas, menus, pages, retries, query]], problems = []
+    const groups = [[stillText, slidingText, answersAtOnce, covered, owned], [options, rulers, holding, content, frames, together], [canvas, menus, pages, retries, query]], problems = []
     await Promise.all(groups.map(async (group) => {
       const page = await openContent(browser, url)
       page.on('pageerror', error => problems.push(error.message))
@@ -587,6 +588,84 @@ async function content(page) {
   const shapes = await place()
   await set({ status: 'ready', data: items(2) }, 0)
   assert.deepEqual(shapes, await place(), 'the shapes of the content have its place')
+}
+
+/** A server for pictures that answers when the check says so. */
+async function holdPictures(page) {
+  const held = new Map()
+  await page.route('**/picture/*', (route) => { held.set(new URL(route.request().url()).pathname.split('/').at(-1), route) })
+  return async (name, { width = 96, height = 64, broken = false } = {}) => {
+    for (let turn = 0; !held.has(String(name)); turn++) {
+      if (turn > 100) throw new Error(`Picture ${name} was not asked for`)
+      await page.waitForTimeout(20)
+    }
+    // Chromium shows the picture of an answer whose status is an error, so a broken one has none.
+    await held.get(String(name)).fulfill({ status: broken ? 404 : 200, contentType: 'image/svg+xml', headers: { 'cache-control': 'no-store' },
+      body: broken ? '' : `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="teal"/></svg>` })
+  }
+}
+
+/** A picture has the size that it is given before it comes, also in a narrower place, and moves nothing when it comes or fails. */
+async function frames(page) {
+  const answer = await holdPictures(page), long = 'A long text that takes the place of a picture that cannot be shown'
+  const cases = [
+    [{ width: 40, height: 30 }, '', '40x30'], [{ width: 400, height: 300 }, '', '400x300'], [{ width: '400', height: '300' }, 'inline-size: 200px', '200x150'],
+    [{ width: 400, height: 300 }, 'display: grid; inline-size: 200px', '200x150'], [{ width: 400, height: 300 }, 'display: flex; inline-size: 200px', '200x150'],
+    [{ ratio: '16/9' }, 'inline-size: 320px', '320x180'], [{ ratio: 1, width: 90 }, 'display: grid; inline-size: max-content', '90x90'], [{ ratio: 2, height: 40 }, '', '80x40'],
+    [{ width: 400, height: 300, style: 'inline-size: 100%' }, 'inline-size: 480px', '480x360'], [{ width: 90, height: 60, fit: 'contain' }, 'inline-size: fit-content', '90x60'],
+    [{ width: 100, height: 60, alt: long }, 'inline-size: fit-content', '100x60', { broken: true }], [{ width: 100, height: 60, src: undefined, alt: long }, '', '100x60', null],
+  ]
+  await mount(page, 'frames', { frames: cases.map(([props, place]) => [props, place]) })
+  const read = () => page.evaluate(() => [...document.querySelectorAll('.place')].map((place) => {
+    const size = (element) => { const { width, height } = element.getBoundingClientRect(); return `${Math.round(width * 10) / 10}x${Math.round(height * 10) / 10}` }
+    return { frame: size(place.firstElementChild), place: size(place), top: Math.round(place.getBoundingClientRect().top) }
+  }))
+  const before = await read()
+  assert.deepEqual(before.map(({ frame }) => frame), cases.map(([, , size]) => size))
+  // One picture is flatter than its frame and the next one taller.
+  await Promise.all(cases.map(([, , , reply = {}], index) => reply && answer(index, { ...index % 2 ? { width: 100, height: 900 } : { width: 900, height: 100 }, ...reply })))
+  await page.waitForFunction(() => [...document.querySelectorAll('.opus-image')].every(frame => /ready|error/.test(frame.dataset.status)))
+  assert.deepEqual(await read(), before)
+  await mount(page, 'frames', { frames: [[{ src: '/picture/natural' }, 'inline-size: fit-content']] })
+  await answer('natural')
+  await page.waitForSelector('.opus-image[data-status="ready"]')
+  assert.equal((await read())[0].frame, '96x64', 'without a size it has the one of the picture')
+  await page.unroute('**/picture/*')
+}
+
+/** The pictures of a group appear together, also when one fails, and one that is added later appears by itself. */
+async function together(page) {
+  const answer = await holdPictures(page)
+  const read = () => page.evaluate(() => [...document.querySelectorAll('.opus-image')].map((frame) => {
+    const image = frame.querySelector('img'), loading = frame.querySelector('.opus-image__loading')
+    return [image.alt, frame.dataset.status, image.hidden ? 'gone' : getComputedStyle(image).opacity, loading ? getComputedStyle(loading).visibility : 'none'].join(' ')
+  }))
+  const come = name => page.waitForFunction((name) => { const image = document.querySelector(`img[alt="${name}"]`); return image.complete && image.naturalWidth > 0 }, name)
+  await mount(page, 'together')
+  await answer('b')
+  await come('b')
+  await page.waitForTimeout(300)
+  assert.deepEqual(await read(), ['a loading 0 visible', 'b loading 0 visible', 'c loading 0 visible'], 'a picture that has come waits for the others')
+  await answer('a')
+  await answer('c', { broken: true })
+  await page.waitForSelector('.opus-image[data-status="ready"]')
+  await page.waitForTimeout(400)
+  assert.deepEqual(await read(), ['a ready 1 hidden', 'b ready 1 hidden', 'c error gone none'])
+  await page.evaluate(() => window.opusContent.set({ names: ['a', 'b', 'd'] }))
+  await page.waitForSelector('img[alt="d"]')
+  assert.deepEqual((await read()).map(line => line.split(' ').slice(0, 3).join(' ')), ['a ready 1', 'b ready 1', 'd loading 0'])
+
+  // The markup of a server has no status until a script reads it. It shows its pictures by itself after three seconds.
+  const served = await page.evaluate(() => {
+    const frame = document.querySelector('img[alt="d"]').parentElement.cloneNode(true), image = frame.querySelector('img')
+    frame.removeAttribute('data-status')
+    document.querySelector('#app').append(frame)
+    const before = getComputedStyle(image).opacity
+    for (const animation of image.getAnimations()) animation.currentTime = 3001
+    return [before, getComputedStyle(image).opacity]
+  })
+  assert.deepEqual(served, ['0', '1'])
+  await page.unroute('**/picture/*')
 }
 
 /** The marks of a canvas keep to its content while it moves, whichever edge an axis counts from, and the grid follows them. */

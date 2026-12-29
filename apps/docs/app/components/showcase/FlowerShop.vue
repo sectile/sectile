@@ -116,7 +116,7 @@ function order() {
           <div v-if="cart.length" class="cart">
             <ul class="cart__lines" aria-label="담은 상품">
               <li v-for="line in cart" :key="line.id">
-                <UIImage class="cart__picture" :src="line.image" alt="" />
+                <UIImage class="cart__picture" :src="line.image" alt="" ratio="1/1" />
                 <div class="cart__texts">
                   <strong>{{ line.name }}</strong>
                   <small>{{ line.detail }}</small>
@@ -149,7 +149,7 @@ function order() {
       <div class="shop-product">
         <UICarousel v-model="picture" class="shop-pictures" :slides="pictures" label="상품 사진">
           <template #slide="{ slide }">
-            <UIImage class="shop-picture" :src="slide.src" :alt="slide.title" />
+            <UIImage :src="slide.src" :alt="slide.title" ratio="1/1" />
           </template>
         </UICarousel>
 
@@ -187,14 +187,16 @@ function order() {
       <section class="shop-others" aria-labelledby="flower-shop-others">
         <h2 id="flower-shop-others">함께 많이 담는 상품</h2>
         <ul>
-          <UICard v-for="item in others" :key="item.id" as="li" :title="item.name" :description="won(item.price)">
-            <template #media><UIImage class="shop-thumbnail" :src="item.image" :alt="item.alt" /></template>
-            <template v-if="item.fresh" #actions><UIBadge>새 상품</UIBadge></template>
-            <template #footer>
-              <UIButton variant="soft" block :aria-label="`${item.name} 담기`"
-                @click="put({ id: item.id, name: item.name, detail: '기본 구성', image: item.image, price: item.price }, 1)">담기</UIButton>
-            </template>
-          </UICard>
+          <UIImageGroup>
+            <UICard v-for="item in others" :key="item.id" as="li" :title="item.name" :description="won(item.price)">
+              <template #media><UIImage :src="item.image" :alt="item.alt" ratio="4/3" /></template>
+              <template v-if="item.fresh" #actions><UIBadge>새 상품</UIBadge></template>
+              <template #footer>
+                <UIButton variant="soft" block :aria-label="`${item.name} 담기`"
+                  @click="put({ id: item.id, name: item.name, detail: '기본 구성', image: item.image, price: item.price }, 1)">담기</UIButton>
+              </template>
+            </UICard>
+          </UIImageGroup>
         </ul>
       </section>
     </main>
@@ -233,7 +235,6 @@ function order() {
 
 .shop-product { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: var(--opus-space-2xl); }
 .shop-pictures { position: sticky; inset-block-start: 5.5rem; inline-size: 100%; }
-.shop-picture { inline-size: 100%; aspect-ratio: 1; }
 
 .shop-buy { display: grid; gap: var(--opus-space-lg); min-inline-size: 0; }
 .shop-title { display: grid; justify-items: start; gap: var(--opus-space-sm); }
@@ -264,12 +265,11 @@ function order() {
 .shop-others { display: grid; gap: var(--opus-space-lg); }
 .shop-others h2 { margin: 0; font-size: var(--opus-font-size-heading); font-weight: var(--opus-font-weight-semibold); }
 .shop-others ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--opus-space-lg); margin: 0; padding: 0; list-style: none; }
-.shop-thumbnail { aspect-ratio: 4 / 3; }
 
 .cart { display: grid; gap: var(--opus-space-lg); }
 .cart__lines { display: grid; gap: var(--opus-space-md); margin: 0; padding: 0; list-style: none; }
 .cart__lines li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: start; gap: var(--opus-space-xs) var(--opus-space-md); }
-.cart__picture { grid-row: span 2; inline-size: 4.5rem; aspect-ratio: 1; border-radius: var(--opus-radius-md); }
+.cart__picture { grid-row: span 2; }
 .cart__texts { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
 .cart__texts small { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-caption); }
 .cart__count { grid-column: 2; justify-self: start; }

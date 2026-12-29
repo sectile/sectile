@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useImage } from '@sectile/vue/image'
-import { computed, useTemplateRef, type Component } from 'vue'
+import { computed, type Component } from 'vue'
+import UIImage from '../image/UIImage.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 
@@ -17,9 +17,6 @@ const { name, src, alt, icon, size = 'md', shape = 'circle' } = defineProps<{
   shape?: 'circle' | 'square'
 }>()
 
-const image = useTemplateRef<HTMLImageElement>('image')
-const { snapshot, error } = useImage({ element: image, source: () => ({ src }) })
-const failed = computed(() => snapshot.value?.status === 'error' || error.value !== undefined)
 const label = computed(() => alt ?? name)
 const initials = computed(() => {
   const letters = name.trim().split(/\s+/u).flatMap(word => word.match(/[\p{L}\p{N}]/u)?.[0] ?? [])
@@ -28,11 +25,16 @@ const initials = computed(() => {
 </script>
 
 <template>
-  <span class="opus-avatar" v-bind="controlRecipe({ size }).root" :data-shape="shape" :data-status="snapshot?.status"
+  <span class="opus-avatar" v-bind="controlRecipe({ size }).root" :data-shape="shape"
     :role="label ? 'img' : undefined" :aria-label="label || undefined" :aria-hidden="label ? undefined : true">
-    <UIItemIcon v-if="icon" class="opus-avatar__fallback" :icon="icon" />
-    <span v-else class="opus-avatar__fallback" aria-hidden="true">{{ initials }}</span>
-    <img v-if="src" ref="image" class="opus-avatar__image" :src="src" alt="" :hidden="failed" />
+    <!-- Wide enough for an avatar that a style makes twice as large as the largest size. -->
+    <UIImage class="opus-image--fill" :src alt="" :width="96">
+      <!-- The letters hold the place until the picture is there. -->
+      <template v-for="place in (['loading', 'fallback'] as const)" :key="place" #[place]>
+        <UIItemIcon v-if="icon" class="opus-avatar__fallback" :icon="icon" />
+        <span v-else class="opus-avatar__fallback" aria-hidden="true">{{ initials }}</span>
+      </template>
+    </UIImage>
   </span>
 </template>
 
@@ -41,7 +43,6 @@ const initials = computed(() => {
   display: inline-grid;
   flex: none;
   box-sizing: border-box;
-  place-items: center;
   inline-size: var(--opus-control-size-height);
   block-size: var(--opus-control-size-height);
   padding: 0;
@@ -58,16 +59,5 @@ const initials = computed(() => {
 
 .opus-avatar[data-shape="square"] { border-radius: var(--opus-control-size-radius); }
 
-.opus-avatar > * { grid-area: 1 / 1; }
-
-.opus-avatar__fallback { --opus-icon-size: 50%; }
-
-/* The letters hold the place until the picture is there, and a picture that is partly clear covers them. */
-.opus-avatar[data-status="ready"] > .opus-avatar__fallback { visibility: hidden; }
-
-.opus-avatar__image {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
+.opus-avatar__fallback { --opus-icon-size: calc(0.5 * var(--opus-control-size-height)); }
 </style>

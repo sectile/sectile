@@ -52,9 +52,9 @@ test('a table carries only the way to its rows that it is given, and neither the
   assert.ok(remote.raw < local.raw, `rows of a server need no engine of their own: ${remote.raw} against ${local.raw} bytes`)
 })
 
-test('the Vue plugin connects the router without bringing a component into the bundle', async () => {
+test('the Vue plugin connects the router and an image service without bringing a component into the bundle', async () => {
   const { raw, modules } = await bundle('vue', 'default')
-  assert.deepEqual(modules.filter(path => /(^|\/)components\/(?!shared\/link-)/u.test(path)), [])
+  assert.deepEqual(modules.filter(path => /(^|\/)components\/(?!shared\/(?:link-|image-url\.))/u.test(path)), [])
   assert.ok(raw < 4_000, `the plugin is ${raw} bytes`)
 })
 

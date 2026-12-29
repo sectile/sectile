@@ -203,7 +203,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "147111917053136acf4fafb2b11a02430ce7c7731bedf7c8d001d1e8b5319343",
+  "fingerprint": "902c5cb1fbeb6877f3f2f1f44038a388718499883495f4d07019115a6ca1f384",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -303,7 +303,7 @@
     },
     {
       "path": "dist/components/chart/UICandlestickChart.vue.d.ts",
-      "sha256": "92fdd51b838e25b3d631e5c4d351eecac7d6d226c1f937cff9fe34d6991e1f7c"
+      "sha256": "29ceb177852d63fc7ca55acd55e45a21ff7cafcfcfff8dd568d57f7350a99333"
     },
     {
       "path": "dist/components/chart/UIChartCenter.vue.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/components/chart/UIScatterChart.vue.d.ts",
-      "sha256": "cd87590af8ba6bcb6c44fc8f7488ba7b3829c809e0eb225689c9df845e256bee"
+      "sha256": "3b98fb80d6b9a9e7d7652efbc56772583668022d73fd256571aa99e07003532b"
     },
     {
       "path": "dist/components/chart/UIWaterfallChart.vue.d.ts",
@@ -699,11 +699,11 @@
     },
     {
       "path": "dist/components/image/UIImage.vue.d.ts",
-      "sha256": "7341ea64caccebd5bfa67b001c2eed26f4fb357fc52ad15d52b7ea5508365cbc"
+      "sha256": "81c3139068545d54ede7dfdec39eec49b276649a383dc35d467ab99dd56d4bde"
     },
     {
       "path": "dist/components/image/image.contracts.d.ts",
-      "sha256": "9763feb2215d62e7ae4dc512f3a099ef80c93e9ea303df44d782fc897434fe0c"
+      "sha256": "8b1fd6b41e860dea75278ca6d6f6dec67b648667336bedee4df0602971132243"
     },
     {
       "path": "dist/components/kbd/UIKbd.vue.d.ts",
@@ -739,7 +739,7 @@
     },
     {
       "path": "dist/components/menu/menu-item-link.d.ts",
-      "sha256": "a038c8589a16457c21f6752264218e8dead1555b2167c9aeb1e86f524de8aa90"
+      "sha256": "4ee4528e6f6da463c623119bcc8a40ad8a3e1165d9b25c09c9708644fda75734"
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
@@ -943,15 +943,15 @@
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",
-      "sha256": "63b5db06659a122ed785e27d18e9352884ad00c97aca871ec3dc3dd2c28e3020"
+      "sha256": "9981425eeca8626ec8c25c76cbef9273e77a61df441cce8becd5e8e0bc65242b"
     },
     {
       "path": "dist/components/scroll/UIScrollArea.vue.d.ts",
-      "sha256": "c82e3af5ee5d357606627d43ee8387fd9e54eb39821448e9f773193462b2876d"
+      "sha256": "115c83d0d6a3b23f53edca68e53ef349f5eda6562bd347ab391dfdd9abe1792a"
     },
     {
       "path": "dist/components/scroll/UIScrollFade.vue.d.ts",
-      "sha256": "bdd4f78740fec5e039809f86c8177e6839dcbca1c71177e76699963d480b94ac"
+      "sha256": "7ff073361b1e1c01144d87d77f5028012c43088c86ae07f377937616a3e25930"
     },
     {
       "path": "dist/components/scroll/UIScrollSpy.vue.d.ts",
@@ -963,7 +963,7 @@
     },
     {
       "path": "dist/components/scroll/scroll-area.controller.d.ts",
-      "sha256": "7ae50751a7c184b1973d69b8301ea7528e883da41d66c967fb2d9b4151c1a78f"
+      "sha256": "ba143791548d035d7cb7873df835e704b742f9f8a439f45cb72568f5632e4d9a"
     },
     {
       "path": "dist/components/scroll/scroll-spy.d.ts",
@@ -1040,6 +1040,10 @@
     {
       "path": "dist/components/shared/icons.d.ts",
       "sha256": "a9d1bddb83c48e896a481181d63d017e3b16d1ad6873e3936437104765cc51de"
+    },
+    {
+      "path": "dist/components/shared/image-url.d.ts",
+      "sha256": "dd68762bd6aa458dbc6ac0cdc1d0c5c14137b5afa1bac4b549235d9c2014b0e0"
     },
     {
       "path": "dist/components/shared/ko-messages.d.ts",
@@ -1455,7 +1459,7 @@
     },
     {
       "path": "dist/exports/image.d.ts",
-      "sha256": "bb0de3116873f2a264923571d3cb71981b48a66674e4e2c04218c07e68e7123a"
+      "sha256": "f99005763e538db7832151f49a9d703a0e5a86a16baea85d58c2fd17faccd42c"
     },
     {
       "path": "dist/exports/kbd.d.ts",
@@ -1567,11 +1571,11 @@
     },
     {
       "path": "dist/nuxt.d.ts",
-      "sha256": "a0e25f8ef879ca5e185d0cef6479d6a1348167e59f7f40c27122905ff90fd52d"
+      "sha256": "515e7fe750c94647b2e52d77f4ed3c743cdd6762cddbb2c4391cb13923368c1f"
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "bceea41a716e273ec2d9a445b8cb7d9fce0d4962b43c9f4a7d6ce4bb31610418"
+      "sha256": "a844d237eecad65403f8f9ffecf14f6dc29ef5d46b59781dfb647f26adef8b36"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",
@@ -1619,7 +1623,7 @@
     },
     {
       "path": "dist/vue.d.ts",
-      "sha256": "05431d00af8d1c5ed07bf4e9c254adfb82a85005608fee989ccb2118ef63df18"
+      "sha256": "4b87471961a871af7640c311cec1d992d8e21b8bfbfcf4be115a17759c0e058b"
     }
   ]
 }

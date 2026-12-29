@@ -433,7 +433,8 @@ export const catalog: readonly CatalogEntry[] = [
   {
     slug: 'image',
     title: 'Image',
-    description: '이미지의 로드 상태에 따라 대체 콘텐츠를 표시합니다.',
+    description: '이미지가 도착하기 전부터 자리를 잡고, 불러오지 못하면 대체 콘텐츠를 보여 줍니다.',
+    parts: ['ImageGroup'],
   },
   {
     slug: 'meter',

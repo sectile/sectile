@@ -5,12 +5,14 @@ import {
 } from '@sectile/vue/dialog'
 import { applyCarouselEvent, createCarouselState, resolveCarouselSwipe, resolveCarouselSwipeEnd } from '@sectile/core/carousel'
 import { tryCreateSequence } from '@sectile/core/sequence'
+import { ImageGroup } from '@sectile/vue/image'
 import { useMediaGesture } from '@sectile/vue/media-gesture'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
 import UIIconButton from '../button/UIIconButton.vue'
 import { CloseIcon, DownloadIcon, NextIcon, PreviousIcon } from '../shared/icons'
+import { resolvePicture, useImageURL } from '../shared/image-url'
 import { useMessages } from '../shared/opus.messages'
 import { actionElement } from '../headless/action-source'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
@@ -60,6 +62,7 @@ const emit = defineEmits<{
   afterClose: []
 }>()
 const messages = useMessages('lightbox', lightboxMessages)
+const imageURL = useImageURL()
 const viewerTitle = computed(() => title ?? messages.value.title)
 const open = defineModel<boolean>('open', { default: false })
 const index = defineModel<number>('index', { default: 0 })
@@ -195,8 +198,10 @@ watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnai
 function photoThumbnail(element: Element | null | undefined, item: LightboxItem) {
   if (item.kind !== 'image') return
   const image = element?.querySelector('img')
-  if (image?.getAttribute('src') === item.src && image.complete && image.naturalWidth) return image
-  return undefined
+  if (!image?.complete || !image.naturalWidth) return undefined
+  // The thumbnail may show the same picture in another size.
+  const shown = image.getAttribute('src'), { sizes } = image, width = image.getAttribute('width') ?? undefined
+  return shown === item.src || shown === resolvePicture(imageURL, { src: item.src, sizes, width }).src ? image : undefined
 }
 
 function updateMediaAspectRatio() {
@@ -437,11 +442,14 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
     v-bind="opener === undefined ? dialogHandlers : { ...dialogHandlers, restoreFocusTarget: opener }">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="opus-lightbox__gallery">
-        <button v-for="(item, position) in items" :key="item.id" type="button" class="opus-lightbox__trigger"
-          aria-haspopup="dialog" @click="openAt(position, $event)">
-          <LightboxThumbnail :item="item" class="opus-lightbox__cover" />
-          <span class="opus-lightbox__trigger-label">{{ item.label }}</span>
-        </button>
+        <ImageGroup>
+          <button v-for="(item, position) in items" :key="item.id" type="button" class="opus-lightbox__trigger"
+            aria-haspopup="dialog" @click="openAt(position, $event)">
+            <!-- The width of a cover follows the page. A browser that cannot measure a lazy image takes a wide picture. -->
+            <LightboxThumbnail :item="item" :width="640" sizes="auto, 100vw" class="opus-lightbox__cover" />
+            <span class="opus-lightbox__trigger-label">{{ item.label }}</span>
+          </button>
+        </ImageGroup>
       </div>
     </slot>
     <DialogPortal>
@@ -473,11 +481,13 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
               <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="opus-lightbox__strip" :framed="false"
                 scrollbar="hidden" :tabindex="-1" fade>
                 <div class="opus-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? messages.thumbnails">
-                  <button v-for="(item, position) in items" :key="item.id" class="opus-lightbox__choice" type="button"
-                    :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined"
-                    :tabindex="position === selectedIndex ? 0 : -1" @click="goTo(position)">
-                    <LightboxThumbnail :item="item" class="opus-lightbox__choice-preview" />
-                  </button>
+                  <ImageGroup>
+                    <button v-for="(item, position) in items" :key="item.id" class="opus-lightbox__choice" type="button"
+                      :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined"
+                      :tabindex="position === selectedIndex ? 0 : -1" @click="goTo(position)">
+                      <LightboxThumbnail :item="item" :width="72" class="opus-lightbox__choice-preview" />
+                    </button>
+                  </ImageGroup>
                 </div>
               </UIScrollArea>
               <div class="opus-lightbox__stage">
