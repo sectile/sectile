@@ -4,9 +4,11 @@ import { createSequence } from '@sectile/core/sequence'
 import {
   createExactVirtualExtent,
   createVirtualExtent,
+  getVirtualCollectionItemID,
   reconcileVirtualCollectionExtents,
   reconcileVirtualCollectionValueExtents,
   virtualSizePolicyRequiresMeasurement,
+  type VirtualCollectionItemID,
   type VirtualSizePolicy,
 } from '@sectile/virtual/collection'
 import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index'
@@ -25,6 +27,7 @@ import {
   type VirtualCollectionPartAttributes,
   type VirtualCollectionBaseProps,
   type VirtualCollectionExpose,
+  type VirtualCollectionIDRequirement,
   type VirtualCollectionIDResolver,
   type VirtualCollectionItemAttributes,
   type VirtualCollectionItemRenderer,
@@ -61,10 +64,10 @@ export type VirtualListExpose<ID extends StableID = StableID> =
   VirtualCollectionExpose<LinearLayoutState<ID>, ID>
 
 export interface VirtualListComponent {
-  new <Value = unknown, ID extends StableID = StableID>(
-    props: VirtualListPublicProps<Value, ID>,
+  new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(
+    props: VirtualListPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>,
   ): {
-    $props: VirtualListPublicProps<Value, ID>
+    $props: VirtualListPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>
     $slots: {
       header?: () => VNodeChild
       item?: (props: VirtualListSlotProps<Value, ID>) => VNodeChild
@@ -85,9 +88,9 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
       type: Array as unknown as PropType<readonly unknown[]>,
       required: true,
     },
-    getID: {
+    getId: {
       type: Function as PropType<VirtualListIDResolver<unknown>>,
-      required: true,
+      default: getVirtualCollectionItemID,
     },
     sizePolicy: {
       type: Object as PropType<VirtualSizePolicy<unknown>>,
@@ -255,13 +258,13 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
     onMounted(scheduleBootstrap)
 
     watch(
-      () => [props.items, props.getID] as const,
+      () => [props.items, props.getId] as const,
       () => {
         if (pending.value) return
         const next = updatePreparedVirtualCollection(
           prepared.value,
           props.items,
-          props.getID,
+          props.getId,
         )
         if (
           virtualSizePolicyRequiresMeasurement(sizePolicy)

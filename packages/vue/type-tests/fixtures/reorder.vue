@@ -13,7 +13,7 @@ const acceptSequence = (value: readonly ('a' | 'b')[]): number => value.length
       {{ accept(state.getChildren(null)) }}
       {{ state.canMove('a', { parentID: 'right' }) }}
       <TreeReorderItem v-for="id in state.getChildren(null)" :key="id" :value="id">
-        <TreeReorderDropTarget :parent-i-d="id" :label="id">
+        <TreeReorderDropTarget :parent-id="id" :label="id">
           <TreeReorderItem v-for="child in state.getChildren(id)" :key="child" :value="child" />
         </TreeReorderDropTarget>
       </TreeReorderItem>

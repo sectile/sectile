@@ -5,7 +5,7 @@ description: Virtualize lists, responsive grids, masonry cards, and spatial surf
 
 # Vue connection
 
-The declarative Virtual components accept an item collection, a stable `getID` resolver, and an explicit sizing policy. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, and `VirtualSpatial` can use their rendered root, the owning document, or an external element/document as the physical scrollport while keeping layout coordinates local to the Virtual surface.
+The declarative Virtual components accept an item collection whose items have a stable ID, and an explicit sizing policy. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, and `VirtualSpatial` can use their rendered root, the owning document, or an external element/document as the physical scrollport while keeping layout coordinates local to the Virtual surface.
 
 ## Install
 
@@ -30,7 +30,6 @@ const rows = Array.from({ length: 50_000 }, (_, index) => ({
 <template>
   <VirtualList
     :items="rows"
-    :get-i-d="row => row.id"
     :size-policy="{ kind: 'estimated', estimate: 40 }"
     class="list"
   >
@@ -58,7 +57,6 @@ Set `scrollport="document"` when the collection should participate in ordinary p
 <VirtualMasonry
   scrollport="document"
   :items="cards"
-  :get-i-d="card => card.id"
   :size-policy="{ kind: 'measured' }"
   :lane-policy="{ kind: 'responsive', minExtent: 180, maxCount: 4, gap: 12 }"
   :viewport-insets="{ top: 64 }"
@@ -92,7 +90,6 @@ const panel = useTemplateRef<HTMLElement>('panel')
     <VirtualList
       :scrollport="panel"
       :items="rows"
-      :get-i-d="row => row.id"
       :size-policy="{ kind: 'fixed', extent: 40 }"
     >
       <template #item="{ value: row }">{{ row.text }}</template>
@@ -118,9 +115,23 @@ The accepted target forms are `'root'`, `'document'`, `HTMLElement`, `Document`,
 
 Grid and Masonry accept either a fixed lane policy such as `{ kind: 'fixed', count: 4, gap: 12 }` or a responsive policy such as `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`. Their responsive geometry comes from the projected surface-local viewport, so vertical page movement alone does not repack lanes. Spatial rectangles also remain surface-local when the page or external scrollport moves.
 
-`getID` receives the item alone, because an ID names the item and not its place. `getRect` and `getZIndex` also receive the index, and are asked again for every later item when an insertion or a removal moves the indexes.
+### What an item says by itself
 
-All four high-level components use `items`, `getID`, the same `scrollport` target vocabulary, and the named `header`, `item`, `empty`, and `footer` slots. Their exposed contract is shared: `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, and `flush()`. `scrollToID()` delegates physical scrolling to the selected host; applications do not translate page coordinates themselves.
+An item with an `id` that is a string or a number needs no `getId`, and neither does a string or a number that is its own ID. Other items need the function, and TypeScript asks for it:
+
+```vue
+<VirtualList :items="files" :get-id="file => file.path" :size-policy="{ kind: 'fixed', extent: 40 }" />
+```
+
+`getId` receives the item alone, because an ID names the item and not its place. No component takes the position in place of a missing ID, since an insertion would then hand the state of an item to its neighbor.
+
+`VirtualSpatial` reads the `x`, `y`, `width`, and `height` of an item in the same way, and needs `getRect` when the item does not have them. `sizeOwnership` is `'declared'` by default. `getRect` and `getZIndex` also receive the index, and are asked again for every later item when an insertion or a removal moves the indexes.
+
+Keep the functions that you pass the same between renders when the collection is large. A new function reads every item again, while the defaults never change.
+
+### What the components share
+
+All four high-level components use `items`, `getId`, the same `scrollport` target vocabulary, and the named `header`, `item`, `empty`, and `footer` slots. Their exposed contract is shared: `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, and `flush()`. `scrollToID()` delegates physical scrolling to the selected host; applications do not translate page coordinates themselves.
 
 ## Refresh after external page-flow changes
 

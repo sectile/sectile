@@ -6,6 +6,7 @@ import {
   createVirtualCollection,
   createVirtualCollectionPatch,
   createVirtualExtent,
+  getVirtualCollectionItemID,
   reconcileVirtualCollectionExtents,
   reconcileVirtualCollectionValueExtents,
   replaceVirtualCollection,
@@ -22,6 +23,16 @@ const getID = (value) => value.id
 function rejectsWithCode(operation, code) {
   assert.throws(operation, (error) => error?.cause?.code === code)
 }
+
+test('an item says its own ID by its id, or is the ID itself', () => {
+  assert.deepEqual([item('a'), item(0), 'b', 7, ''].map(getVirtualCollectionItemID), ['a', 0, 'b', 7, ''])
+  assert.deepEqual(createVirtualCollection([item('a'), item('b')], getVirtualCollectionItemID).domain.ids, ['a', 'b'])
+  for (const nameless of [{ label: 'a' }, { id: null }, null, undefined]) {
+    rejectsWithCode(() => getVirtualCollectionItemID(nameless), 'virtual-collection-input-invalid')
+  }
+  // What stands there is no ID at all, which the collection refuses as it does from any other function.
+  assert.throws(() => createVirtualCollection([{ id: { nested: 1 } }], getVirtualCollectionItemID))
+})
 
 test('ISSUE-189: collection owns array slots across create, replace, and trusted patch', () => {
   const original = [item('a'), item('b')]

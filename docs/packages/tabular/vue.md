@@ -149,7 +149,7 @@ Missing or stale counts, or a group with no leaves, disable the control. While a
 
 - `as` selects the rendered element; `asChild` adopts exactly one valid child.
 - Body repeats accepted rows by default. Its slot exposes `{ row, rowIndex, isGroup }`; `manual` enables explicit low-level Row composition.
-- Cells and leaf headers use `column="name"`. Explicit `rowID` is needed only outside automatic Body composition.
+- Cells and leaf headers use `column="name"`. Explicit `rowId` is needed only outside automatic Body composition.
 - Only a nested group header uses `header="employment"` to identify its schema node. `HeaderRow` has no depth prop; the schema determines depth, spans, and ARIA metadata.
 - `DataTable.Header` renders a `<colgroup>` of the visible columns before its `<thead>`, because a fixed table reads its widths there when the first header row holds groups. A grid's `Header` carries the visible columns as `grid-template-columns` and each `ColumnHeader` its place in them; the page or theme gives `Header` `display: grid` and `HeaderRow` `display: contents`.
 - Body slot rows preserve the leaf or group cell schema inferred from the source response. Compound `column` props accept its nested object and array paths.

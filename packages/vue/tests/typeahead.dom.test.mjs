@@ -39,7 +39,7 @@ const COMPONENTS = {
     target: (host) => host.querySelector('[role="listbox"]'),
   },
   Transfer: {
-    render: (items, props) => h(TransferRoot, { nodes: [...rows(['from', 'to']), ...rows(items, 'from')], sourceID: 'from', targetID: 'to', ...props }, {
+    render: (items, props) => h(TransferRoot, { nodes: [...rows(['from', 'to']), ...rows(items, 'from')], sourceId: 'from', targetId: 'to', ...props }, {
       default: (state) => ['source', 'target'].map((side) => h(TransferList, { side, label: side }, () => each(TransferItem, state[`${side}Items`]))),
     }),
     target: (host) => host.querySelector('[data-part="source"]'),

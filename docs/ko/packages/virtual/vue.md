@@ -5,7 +5,7 @@ description: Vue 컴포넌트에서 목록, 격자, 벽돌형, 자유 좌표 화
 
 # Vue 연결
 
-선언형 Virtual 컴포넌트는 항목 목록과 안정적인 `getID`, 명시적인 크기 정책을 입력으로 받습니다. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 컴포넌트 root뿐 아니라 현재 문서나 외부 요소나 문서를 실제 scrollport로 사용할 수 있습니다. 어떤 대상을 골라도 배치 좌표는 Virtual surface 안의 좌표로 유지됩니다.
+선언형 Virtual 컴포넌트는 안정적인 ID가 있는 항목 목록과 명시적인 크기 정책을 입력으로 받습니다. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 컴포넌트 root뿐 아니라 현재 문서나 외부 요소나 문서를 실제 scrollport로 사용할 수 있습니다. 어떤 대상을 골라도 배치 좌표는 Virtual surface 안의 좌표로 유지됩니다.
 
 ## 설치
 
@@ -30,7 +30,6 @@ const rows = Array.from({ length: 50_000 }, (_, index) => ({
 <template>
   <VirtualList
     :items="rows"
-    :get-i-d="row => row.id"
     :size-policy="{ kind: 'estimated', estimate: 40 }"
     class="list"
   >
@@ -56,7 +55,6 @@ const rows = Array.from({ length: 50_000 }, (_, index) => ({
 <VirtualMasonry
   scrollport="document"
   :items="cards"
-  :get-i-d="card => card.id"
   :size-policy="{ kind: 'measured' }"
   :lane-policy="{ kind: 'responsive', minExtent: 180, maxCount: 4, gap: 12 }"
   :viewport-insets="{ top: 64 }"
@@ -90,7 +88,6 @@ const panel = useTemplateRef<HTMLElement>('panel')
     <VirtualList
       :scrollport="panel"
       :items="rows"
-      :get-i-d="row => row.id"
       :size-policy="{ kind: 'fixed', extent: 40 }"
     >
       <template #item="{ value: row }">{{ row.text }}</template>
@@ -116,9 +113,23 @@ const panel = useTemplateRef<HTMLElement>('panel')
 
 Grid와 Masonry의 lane은 `{ kind: 'fixed', count: 4, gap: 12 }`처럼 개수를 고정하거나 `{ kind: 'responsive', minExtent: 180, maxCount: 6, gap: 12 }`처럼 surface 너비에 맞춰 정할 수 있습니다. 반응형 배치는 투영된 surface-local viewport를 기준으로 하므로 페이지가 세로로 이동하기만 해서는 lane을 다시 배치하지 않습니다. Spatial의 사각형 좌표도 페이지나 외부 scrollport가 움직여도 surface-local 좌표로 남습니다.
 
-ID는 자리가 아니라 항목의 이름이므로 `getID`에는 항목만 전달합니다. `getRect`와 `getZIndex`에는 index도 전달하며, 항목을 넣거나 빼서 index가 달라지면 그 뒤의 모든 항목에 대해 다시 호출합니다.
+### 항목이 스스로 알려 주는 것
 
-네 상위 컴포넌트는 모두 `items`, `getID`, 같은 `scrollport` 대상 형식과 `header`, `item`, `empty`, `footer` 슬롯을 사용합니다. 노출 계약도 `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, `flush()`로 통일되어 있습니다. `scrollToID()`의 실제 스크롤은 선택한 호스트가 처리하므로 애플리케이션에서 페이지 좌표로 다시 변환하지 않습니다.
+항목의 `id`가 문자열이나 숫자이면 `getId`를 생략합니다. 문자열이나 숫자 자체가 ID인 목록도 마찬가지입니다. 그 밖의 항목에는 함수가 필요하며, 빠뜨리면 TypeScript가 알려 줍니다.
+
+```vue
+<VirtualList :items="files" :get-id="file => file.path" :size-policy="{ kind: 'fixed', extent: 40 }" />
+```
+
+ID는 자리가 아니라 항목의 이름이므로 `getId`에는 항목만 전달합니다. ID가 없을 때 순번을 대신 쓰지도 않습니다. 순번을 쓰면 항목을 끼워 넣을 때 한 항목의 상태가 옆 항목으로 넘어가기 때문입니다.
+
+`VirtualSpatial`은 항목의 `x`, `y`, `width`, `height`도 같은 방식으로 읽고, 항목에 이 값이 없을 때만 `getRect`가 필요합니다. `sizeOwnership`의 기본값은 `'declared'`입니다. `getRect`와 `getZIndex`에는 index도 전달하며, 항목을 넣거나 빼서 index가 달라지면 그 뒤의 모든 항목에 대해 다시 호출합니다.
+
+항목이 많으면 전달하는 함수를 렌더링마다 새로 만들지 않습니다. 함수가 바뀌면 모든 항목을 다시 읽습니다. 기본값은 바뀌지 않으므로 신경 쓸 필요가 없습니다.
+
+### 공통 계약
+
+네 상위 컴포넌트는 모두 `items`, `getId`, 같은 `scrollport` 대상 형식과 `header`, `item`, `empty`, `footer` 슬롯을 사용합니다. 노출 계약도 `scrollport`, `surface`, `state`, `plan`, `phase`, `scrollToID()`, `refresh()`, `flush()`로 통일되어 있습니다. `scrollToID()`의 실제 스크롤은 선택한 호스트가 처리하므로 애플리케이션에서 페이지 좌표로 다시 변환하지 않습니다.
 
 ## 바깥 문서 흐름 때문에 위치가 바뀌었을 때
 

@@ -160,7 +160,7 @@ function createSectileCollectionAdapter(
               : SectileSpatial
           return () => h(componentType, {
             items: layoutAdapterItems(fixture.value),
-            getID: layoutItemKey,
+            getId: layoutItemKey,
             ...(family === 'spatial'
               ? {
                   getRect: layoutItemRect,

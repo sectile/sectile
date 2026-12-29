@@ -104,7 +104,7 @@ const rootProps: DataTableRootProps = { onCommand: () => {} }
 const expose: DataGridRootExpose<UserCells> = { controller: grid, refresh() {}, focusCurrent() {}, requestRevealCell: () => true }
 const treeExpose: DataTreeGridRootExpose<UserCells> = { controller: tree, refresh() {}, focusCurrent() {}, requestRevealCell: () => true, requestRevealRow: () => false }
 const selectionAnnouncer: DataTableRootProps = { announceSelection: ({ change, count }) => `${change} ${count.kind}` }
-const disabledRow: DataGridRowProps = { rowID: 'r1', disabled: true }
+const disabledRow: DataGridRowProps = { rowId: 'r1', disabled: true }
 const disabledTableCell: DataTableCellProps<keyof UserCells> = { column: 'name', disabled: true }
 const visibleRowsControl: DataTableBulkSelectionControlProps = { target: { kind: 'visible-rows' } }
 // @ts-expect-error a bulk target names one of the three kinds
@@ -123,7 +123,7 @@ const groupedColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { heade
 const reorderableColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'name', reorderable: true }
 const columnMoveAnnouncer: DataTableRootProps = { announceColumnMove: ({ label, position, count }) => `${label}, ${position} / ${count}` }
 const resizeHandleProps: InstanceType<typeof Table.ColumnResizeHandle>['$props'] = { column: 'name', step: 12, autoSize: true }
-const explicitGridCell: DataGridCellProps<keyof UserCells> = { rowID: 'r1', column: 'name' }
+const explicitGridCell: DataGridCellProps<keyof UserCells> = { rowId: 'r1', column: 'name' }
 const inheritedTreeCell: DataTreeGridCellProps<keyof UserCells> = { column: 'name' }
 const nestedObjectCell: InstanceType<typeof Table.Cell>['$props'] = { column: 'profile.name' }
 const nestedArrayCell: InstanceType<typeof Table.Cell>['$props'] = { column: 'items[0].price' }
@@ -135,7 +135,7 @@ const inheritedDisclosure: DataTreeGridRowDisclosureProps = {}
 const detailTable = useDataTable({ source: resolver, defaultDetailExpansion: ['u1'], onDetailExpansionChange: (rowIDs: readonly string[]) => void rowIDs })
 const detailControlled = useDataGrid({ source: resolver, detailExpansion: shallowRef<readonly string[]>([]) })
 const detailDisclosure: InstanceType<typeof Table.DetailDisclosure>['$props'] = {}
-const detailCell: InstanceType<typeof Table.DetailCell>['$props'] = { rowID: 'u1' }
+const detailCell: InstanceType<typeof Table.DetailCell>['$props'] = { rowId: 'u1' }
 // @ts-expect-error The detail row is a leaf row's own, so it takes no column.
 const detailColumn: InstanceType<typeof Table.DetailRow>['$props'] = { column: 'name' }
 type IsAny<Value> = 0 extends (1 & Value) ? true : false

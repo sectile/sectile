@@ -33,7 +33,7 @@ Ordinary scroll uses cached frame geometry. Explicit refresh or geometry invalid
 
 The high-level Vue components share one collection host and project native or consumer item elements directly. They do not create one Sectile component instance per placement. Render work is therefore proportional to emitted placements, while retained item registrations are proportional to mounted identities.
 
-The common public contract uses `StableID`, `getID`, named frame/item slots, explicit size and lane policies, and a stable scrollport/surface anatomy across bootstrap, ready, and empty phases.
+The common public contract uses `StableID`, `getId`, named frame/item slots, explicit size and lane policies, and a stable scrollport/surface anatomy across bootstrap, ready, and empty phases.
 
 ## Remaining browser limit
 

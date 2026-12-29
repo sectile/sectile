@@ -307,17 +307,17 @@ export interface DataTableSortTriggerProps<Column extends string = string> exten
 export type DataTableFilterControlProps<Column extends string = string> = DataTablePartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
 export interface DataTableColumnResizeHandleProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; /** Pixels one arrow key changes the column by; Shift changes it by four steps. */ readonly step?: number; /** Whether Enter or a double click fits the column to its content; defaults to the column's `autoSize`. */ readonly autoSize?: boolean }
 /** `disabled` projects `aria-disabled`; leaving a row out of ranges and bulk selection comes only from `isRowSelectable`. */
-export interface DataTableRowProps extends DataTablePartProps { readonly rowID: DataTableRowID | DataTableGroupID; readonly disabled?: boolean }
-export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
+export interface DataTableRowProps extends DataTablePartProps { readonly rowId:DataTableRowID | DataTableGroupID; readonly disabled?: boolean }
+export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowId?:DataTableRowID; readonly disabled?: boolean }
 export interface DataTableBulkSelectionControlProps extends DataTablePartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataTableGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular/data-table').TabularGroupSelectionAggregate | null }
-export interface DataTableDisclosureProps extends DataTablePartProps { readonly rowID?: DataTableGroupID; readonly disabled?: boolean }
-/** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
-export interface DataTableDetailDisclosureProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
-/** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. */
-export interface DataTableDetailRowProps extends DataTablePartProps { readonly rowID?: DataTableRowID }
+export interface DataTableDisclosureProps extends DataTablePartProps { readonly rowId?:DataTableGroupID; readonly disabled?: boolean }
+/** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowId` is the row's. */
+export interface DataTableDetailDisclosureProps extends DataTablePartProps { readonly rowId?:DataTableRowID; readonly disabled?: boolean }
+/** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowId` is the parent's. */
+export interface DataTableDetailRowProps extends DataTablePartProps { readonly rowId?:DataTableRowID }
 /** The one cell of a detail row, as wide as every visible column. */
-export interface DataTableDetailCellProps extends DataTablePartProps { readonly rowID?: DataTableRowID }
-export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowID?: DataTableRowID | DataTableGroupID; readonly column: Column; /** Projects `aria-disabled`. */ readonly disabled?: boolean }
+export interface DataTableDetailCellProps extends DataTablePartProps { readonly rowId?:DataTableRowID }
+export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowId?:DataTableRowID | DataTableGroupID; readonly column: Column; /** Projects `aria-disabled`. */ readonly disabled?: boolean }
 export interface DataTableEditorProps<Column extends string = string> extends DataTableCellProps<Column> {
   readonly parseValue?: (value: string) => TabularResult<TabularWireValue>
   /** Reads the value to commit from the element, in place of `parseValue`; a checkbox reads `checked` by default. */

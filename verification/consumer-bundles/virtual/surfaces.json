@@ -25,6 +25,7 @@
         "createVirtualCollection",
         "createVirtualCollectionPatch",
         "createVirtualExtent",
+        "getVirtualCollectionItemID",
         "reconcileVirtualCollectionExtents",
         "reconcileVirtualCollectionValueExtents",
         "replaceVirtualCollection",

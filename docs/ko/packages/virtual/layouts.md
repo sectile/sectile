@@ -27,7 +27,7 @@ description: 가로와 세로가 큰 격자, 높이가 다른 카드, 넓은 좌
 
 다이어그램과 편집기처럼 앱이 각 항목의 x, y 좌표와 크기를 이미 가지고 있을 때 사용합니다. 행과 열 규칙이나 고정된 노드 크기 없이, 가로와 세로 어느 방향으로 이동해도 viewport와 겹치는 노드만 조회합니다.
 
-`VirtualSpatial`에는 `getRect`로 x, y, 너비, 높이를 전달합니다. 그 크기를 계속 앱이 소유하면 `sizeOwnership: 'declared'`, x와 y는 앱이 소유하되 mount된 DOM 크기로 width와 height를 바꾸려면 `'mounted'`를 사용합니다. surface가 이동하는 것만으로 application rectangle을 다시 쓰지는 않습니다.
+`VirtualSpatial`은 항목의 `x`, `y`, `width`, `height`를 읽습니다. 항목이 이 값을 다른 곳에 두었다면 `getRect`로 전달합니다. `sizeOwnership`의 기본값 `'declared'`에서는 그 크기를 계속 앱이 소유합니다. x와 y는 앱이 소유하되 mount된 DOM 크기로 width와 height를 바꾸려면 `'mounted'`를 사용합니다. surface가 이동하는 것만으로 application rectangle을 다시 쓰지는 않습니다.
 
 ## 선택 기준
 

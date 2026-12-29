@@ -921,7 +921,7 @@ interface GenericSemanticComponent<Props> {
 interface ChartLayerBaseProps<Datum, ID extends StableID> {
   readonly id: ID
   readonly data: readonly Datum[]
-  readonly getID?: ChartAccessor<Datum, ID>
+  readonly getId?: ChartAccessor<Datum, ID>
   readonly label?: string
 }
 
@@ -1071,7 +1071,7 @@ export interface ChartDonutComponent {
 const layerBaseProps = {
   id: { type: [String, Number] as PropType<StableID>, required: true },
   data: { type: Array as PropType<readonly unknown[]>, required: true },
-  getID: { type: Function as PropType<ChartAccessor<unknown, StableID>>, default: undefined },
+  getId: { type: Function as PropType<ChartAccessor<unknown, StableID>>, default: undefined },
   label: { type: String, default: undefined },
 }
 const cartesianLayerProps = {
@@ -1158,7 +1158,7 @@ export const ChartDonut = /* @__PURE__ */ layerComponent('donut', chartPieFeatur
 
 function layerDefinition(props: Record<string, unknown>, kind: ChartLayerDefinition['kind']): object {
   return defined({
-    kind, id: props['id'], data: props['data'], getID: props['getID'], label: props['label'],
+    kind, id: props['id'], data: props['data'], getID: props['getId'], label: props['label'],
     xAxis: props['xAxis'], yAxis: props['yAxis'], getX: props['getX'], getY: props['getY'], missing: props['missing'],
     interpolation: props['interpolation'],
     getLower: props['getLower'], getUpper: props['getUpper'],

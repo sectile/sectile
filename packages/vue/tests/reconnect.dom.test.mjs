@@ -49,7 +49,7 @@ const views = {
   Pagination: () => h(pagination.PaginationRoot, { total: 90, getPageLabel: (page) => `Page ${page}` }, {
     default: ({ items }) => items.map((item, index) => h(pagination.PaginationItem, { key: index, item }, () => item.page)),
   }),
-  Transfer: () => h(transfer.TransferRoot, { nodes: members(), sourceID: 'src', targetID: 'dst', policies: {} }, {
+  Transfer: () => h(transfer.TransferRoot, { nodes: members(), sourceId: 'src', targetId: 'dst', policies: {} }, {
     default: ({ sourceItems, targetItems }) => [['source', sourceItems], ['target', targetItems]].map(([side, items]) =>
       h(transfer.TransferList, { side, label: side }, () => items.map((id) => h(transfer.TransferItem, { key: id, value: id }, () => id)))),
   }),

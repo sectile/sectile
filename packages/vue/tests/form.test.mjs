@@ -248,7 +248,7 @@ test('TreeSelect and Transfer project field submission identity into initial nat
   try {
     browser.document.body.innerHTML = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => [
       h(FormField, { name: 'tree' }, () => [h(FormLabel, {}, () => 'Tree'), h(TreeSelectRoot, { nodes: tree, defaultValue: 'a', position: false }, () => h(TreeSelectInput))]),
-      h(FormField, { name: 'transfer' }, () => [h(FormLabel, {}, () => 'Transfer'), h(TransferRoot, { nodes: transfer, sourceID: 'left', targetID: 'right' }, () => h(TransferList, { side: 'target' }))]),
+      h(FormField, { name: 'transfer' }, () => [h(FormLabel, {}, () => 'Transfer'), h(TransferRoot, { nodes: transfer, sourceId: 'left', targetId: 'right' }, () => h(TransferList, { side: 'target' }))]),
     ]) }))
     assert.deepEqual([...new browser.FormData(browser.document.querySelector('form'))], [['tree', 'a'], ['transfer', 'a']])
     const labels = [...browser.document.querySelectorAll('[data-part="label"]')]
@@ -279,7 +279,7 @@ test('wrappers inherit form component metadata so FormField keeps the wrapped la
   const labelTag = async Wrapper => {
     const html = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => h(FormField, { name: 'transfer' }, () => [
       h(FormLabel, {}, () => 'Transfer'),
-      h(Wrapper, { nodes, sourceID: 'left', targetID: 'right' }, () => h(TransferList, { side: 'target' })),
+      h(Wrapper, { nodes, sourceId: 'left', targetId: 'right' }, () => h(TransferList, { side: 'target' })),
     ])) }))
     return html.match(/<(\w+)[^>]*data-part="label"/)?.[1]
   }

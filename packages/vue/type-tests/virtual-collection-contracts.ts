@@ -2,6 +2,10 @@ import type { StableID } from '@sectile/core'
 import type { ShallowRef } from 'vue'
 import type { VirtualSizePolicy, VirtualLanePolicy } from '@sectile/virtual/collection'
 import type { VirtualLayoutPlan, VirtualScrollport } from '@sectile/dom/virtual'
+import { VirtualList } from '@sectile/vue/virtual/list'
+import { VirtualGrid } from '@sectile/vue/virtual/grid'
+import { VirtualMasonry } from '@sectile/vue/virtual/masonry'
+import { VirtualSpatial } from '@sectile/vue/virtual/spatial'
 import type {
   VirtualCollectionExpose,
   VirtualCollectionItemSlotProps,
@@ -37,32 +41,32 @@ declare const browserWindow: Window
 
 const numberList: VirtualListPublicProps<NumberValue, number> = {
   items: numberItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'fixed', extent: 24 },
   scrollport: 'document',
 }
-numberList.getID(numberItems[0]!) satisfies number
+numberList.getId?.(numberItems[0]!) satisfies number | undefined
 numberList.sizePolicy satisfies VirtualSizePolicy<NumberValue>
 
 const stringList: VirtualListPublicProps<StringValue, string> = {
   items: stringItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'estimated', estimate: 24 },
   deferInitialLayout: true,
 }
-stringList.getID(stringItems[0]!) satisfies string
+stringList.getId?.(stringItems[0]!) satisfies string | undefined
 stringList.sizePolicy satisfies VirtualSizePolicy<StringValue>
 
 const measuredList: VirtualListPublicProps<NumberValue, number> = {
   items: numberItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'measured' },
 }
 void measuredList
 
 const numberGrid: VirtualGridPublicProps<NumberValue, number> = {
   items: numberItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'fixed', extent: 24 },
   lanePolicy: { kind: 'fixed', count: 2 },
   deferInitialLayout: true,
@@ -72,7 +76,7 @@ void numberGrid
 
 const numberMasonry: VirtualMasonryPublicProps<NumberValue, number> = {
   items: numberItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'estimated', estimate: 24 },
   lanePolicy: { kind: 'fixed', count: 2 },
   scrollport: documentScrollport,
@@ -82,13 +86,45 @@ numberMasonry.lanePolicy satisfies VirtualLanePolicy
 
 const numberSpatial: VirtualSpatialPublicProps<NumberValue, number> = {
   items: numberItems,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   getRect: (_value, index) => ({ x: 0, y: index * 20, width: 20, height: 20 }),
   sizeOwnership: 'declared',
   deferInitialLayout: true,
   scrollport: null,
 }
-numberSpatial.sizeOwnership satisfies VirtualSpatialSizeOwnership
+numberSpatial.sizeOwnership satisfies VirtualSpatialSizeOwnership | undefined
+
+const fixed = { kind: 'fixed', extent: 24 } as const
+const lanes = { kind: 'fixed', count: 2 } as const
+declare const texts: readonly ('left' | 'right')[]
+declare const nameless: readonly Readonly<{ label: string }>[]
+declare const nodes: readonly Readonly<{ id: 'a' | 'b'; x: number; y: number; width: number; height: number; label: string }>[]
+
+// Items with an `id`, and items that are IDs, need no function; the IDs keep their type.
+new VirtualList({ items: numberItems, sizePolicy: fixed }).scrollToID(1)
+new VirtualList({ items: texts, sizePolicy: fixed }).scrollToID('left')
+new VirtualGrid({ items: stringItems, sizePolicy: fixed, lanePolicy: lanes }).scrollToID('a')
+new VirtualMasonry({ items: stringItems, sizePolicy: fixed, lanePolicy: lanes }).scrollToID('a')
+new VirtualSpatial({ items: nodes }).scrollToID('b')
+// @ts-expect-error The IDs of the items are texts.
+new VirtualList({ items: texts, sizePolicy: fixed }).scrollToID(1)
+// @ts-expect-error The IDs of the items are the ones that they carry.
+new VirtualSpatial({ items: nodes }).scrollToID('c')
+
+// The function decides over the `id`, and its item is typed without an annotation.
+new VirtualList({ items: numberItems, getId: item => item.label, sizePolicy: fixed })
+new VirtualList({ items: nameless, getId: item => item.label, sizePolicy: fixed })
+// @ts-expect-error Items without an ID need the function.
+new VirtualList({ items: nameless, sizePolicy: fixed })
+// @ts-expect-error Items without an ID need the function.
+new VirtualGrid({ items: nameless, sizePolicy: fixed, lanePolicy: lanes })
+// @ts-expect-error Items without an ID need the function.
+new VirtualMasonry({ items: nameless, sizePolicy: fixed, lanePolicy: lanes })
+// @ts-expect-error Items without a rectangle need the function that gives it.
+new VirtualSpatial({ items: numberItems })
+new VirtualSpatial({ items: numberItems, getRect: (item, index) => ({ x: item.id, y: index * 20, width: 20, height: 20 }) })
+// @ts-expect-error A rectangle is not an ID.
+new VirtualSpatial({ items: [{ x: 0, y: 0, width: 10, height: 10 }] })
 
 'root' satisfies VirtualListPublicProps<NumberValue, number>['scrollport']
 'document' satisfies VirtualGridPublicProps<NumberValue, number>['scrollport']

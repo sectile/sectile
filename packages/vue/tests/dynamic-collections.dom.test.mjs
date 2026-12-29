@@ -45,7 +45,7 @@ const { SequenceReorderRoot, SequenceReorderItem, SequenceReorderHandle, TreeReo
 const boardNodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }, { id: 'b', parentID: 'left' }]
 function boardParts(state) {
   return state.getChildren(null).map(id => h(TreeReorderItem, { key: id, value: id }, { default: () => [id,
-    h(TreeReorderDropTarget, { parentID: id, label: `${id} cards` }, { default: () => state.getChildren(id).map(value =>
+    h(TreeReorderDropTarget, { parentId: id, label: `${id} cards` }, { default: () => state.getChildren(id).map(value =>
       h(TreeReorderItem, { key: value, value }, { default: () => h(TreeReorderHandle, { label: `Move ${value}` }) })) }),
   ] }))
 }
@@ -182,7 +182,7 @@ test('Vue insertion parts route pointer drops to empty columns and unmounted can
   const hitTest = document.elementFromPoint
   const fixture = mount(() => h(TreeReorderRoot, { nodes: input.value, layout: 'columns' }, { default: current => {
     state = current; return [h(TreeReorderItem, { value: 'a' }),
-      h(TreeReorderDropTarget, { parentID: 'right', beforeID: before.value, role: 'presentation' })]
+      h(TreeReorderDropTarget, { parentId: 'right', beforeId: before.value, role: 'presentation' })]
   } }))
   try {
     await settle(); const root = fixture.host.querySelector('[data-part="root"]'), zone = fixture.host.querySelector('[data-part="drop-target"]')

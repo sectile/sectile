@@ -21,6 +21,7 @@ import {
   createVirtualExtent,
   replaceVirtualCollection,
   type VirtualCollectionIDResolver as OwnerVirtualCollectionIDResolver,
+  type VirtualCollectionIdentifiedItem,
   type VirtualCollectionProjection,
   type VirtualLanePolicy,
   type VirtualSizePolicy,
@@ -228,7 +229,11 @@ export interface VirtualCollectionBaseProps<
   ID extends StableID = StableID,
 > {
   readonly items: readonly Value[]
-  readonly getID: VirtualCollectionIDResolver<Value, ID>
+  /**
+   * The ID of an item. Defaults to its `id`, or to the item itself when it is a string or a number, and is required for
+   * other items. It belongs to the item and not to its place, so an index is no ID.
+   */
+  readonly getId?: VirtualCollectionIDResolver<Value, ID>
   readonly overscan?: number | Partial<VirtualInsets>
   readonly viewportInsets?: number | Partial<VirtualInsets>
   readonly scrollport?: VirtualizerScrollportTarget | null
@@ -240,6 +245,10 @@ export interface VirtualCollectionBaseProps<
   readonly itemAttributes?: VirtualCollectionItemAttributes<Value>
   readonly partAttributes?: VirtualCollectionPartAttributes
 }
+
+/** Asks for `getId` when the items do not have an ID by themselves. */
+export type VirtualCollectionIDRequirement<Value, ID extends StableID = StableID> =
+  [Value] extends [VirtualCollectionIdentifiedItem] ? unknown : { readonly getId: VirtualCollectionIDResolver<Value, ID> }
 
 export interface VirtualCollectionSizePolicyProps<Value> {
   readonly sizePolicy?: VirtualSizePolicy<Value>
@@ -307,7 +316,7 @@ export function prepareVirtualCollection<
  * collection and layout together before the caller attaches a scrollport.
  */
 export function useVirtualCollectionInitialization<State>(
-  props: Readonly<Pick<VirtualCollectionBaseProps<unknown, StableID>, 'items' | 'getID' | 'maxItems'>>,
+  props: Readonly<Required<Pick<VirtualCollectionBaseProps<unknown, StableID>, 'items' | 'getId' | 'maxItems'>>>,
   defer: boolean,
   createState: (collection: PreparedVirtualCollection, items: readonly unknown[]) => State,
 ): {
@@ -318,12 +327,12 @@ export function useVirtualCollectionInitialization<State>(
 } {
   const pending = shallowRef(defer)
   const initialItems = defer ? [] : props.items
-  const prepared = shallowRef(prepareVirtualCollection(initialItems, props.getID, props.maxItems))
+  const prepared = shallowRef(prepareVirtualCollection(initialItems, props.getId, props.maxItems))
   const initialState = createState(prepared.value, initialItems)
   const activeState: ShallowRef<State> = shallowRef(initialState)
   if (defer) onMounted(() => {
     const items = props.items
-    const next = prepareVirtualCollection(items, props.getID, props.maxItems)
+    const next = prepareVirtualCollection(items, props.getId, props.maxItems)
     const state = createState(next, items)
     prepared.value = next
     activeState.value = state

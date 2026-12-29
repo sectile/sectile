@@ -40,7 +40,7 @@ async function flatScenario() {
   const host = fixtureHost('flat')
   const list = ref()
   let controller
-  const app = createApp({ setup() { controller = readyGrid(); const DataGrid = createDataGridComponents(controller); return () => h(DataGrid.Provider, null, { default: () => h(DataGrid.Root, { 'aria-label': 'Flat virtual grid' }, { default: () => h(VirtualList, { ref: list, items: controller.getProjection().rows, getID: (entry) => entry.rowID, sizePolicy: { kind: 'fixed', extent: 24 }, overscan: 0, initialViewport: flatViewport, style: { width: '320px', height: '96px', overflow: 'auto' }, itemAttributes: (entry) => ({ role: 'row', 'data-flat-row': entry.rowID }) }, { item: ({ value }) => h('span', { role: 'gridcell' }, value.row.cells.name) }) }) }) } })
+  const app = createApp({ setup() { controller = readyGrid(); const DataGrid = createDataGridComponents(controller); return () => h(DataGrid.Provider, null, { default: () => h(DataGrid.Root, { 'aria-label': 'Flat virtual grid' }, { default: () => h(VirtualList, { ref: list, items: controller.getProjection().rows, getId: (entry) => entry.rowID, sizePolicy: { kind: 'fixed', extent: 24 }, overscan: 0, initialViewport: flatViewport, style: { width: '320px', height: '96px', overflow: 'auto' }, itemAttributes: (entry) => ({ role: 'row', 'data-flat-row': entry.rowID }) }, { item: ({ value }) => h('span', { role: 'gridcell' }, value.row.cells.name) }) }) }) } })
   try {
     app.mount(host); await settle(); list.value.flush(); await settle()
     const rendered = host.querySelectorAll('[data-flat-row]').length
@@ -61,8 +61,8 @@ async function nativeScenario() {
             default: () => h(DataTable.Root, { 'aria-label': 'Native virtual table' }, {
               default: () => h(DataTable.Body, { manual: true }, {
                 default: () => placements.map((placement) => h(VirtualizerItem, { key: placement.id, placement, asChild: true }, {
-                  default: () => h(DataTable.Row, { rowID: placement.id }, {
-                    default: () => h(DataTable.Cell, { rowID: placement.id, column: 'name' }, () => rows[placement.index]?.cells.name),
+                  default: () => h(DataTable.Row, { rowId: placement.id }, {
+                    default: () => h(DataTable.Cell, { rowId: placement.id, column: 'name' }, () => rows[placement.index]?.cells.name),
                   }),
                 })),
               }),
@@ -241,9 +241,9 @@ async function controlledContractScenario() {
         default: () => h(DataGrid.Root, { 'aria-label': 'Controlled contract grid' }, {
           default: () => [
             h(DataGrid.ColumnResizeHandle, { column: 'name' }),
-            h(DataGrid.RowSelectionControl, { as: 'div', rowID: 'r0' }),
+            h(DataGrid.RowSelectionControl, { as: 'div', rowId: 'r0' }),
             // Enter begins an edit only in a cell that holds an editor.
-            h(DataGrid.Cell, { rowID: 'r0', column: 'name' }, () => ['Row 0', h(DataGrid.Editor, { rowID: 'r0', column: 'name', 'aria-label': 'Edit r0' })]),
+            h(DataGrid.Cell, { rowId: 'r0', column: 'name' }, () => ['Row 0', h(DataGrid.Editor, { rowId: 'r0', column: 'name', 'aria-label': 'Edit r0' })]),
           ],
         }),
       })

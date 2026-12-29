@@ -210,7 +210,7 @@ test('Vue grid and tree view expose their semantic compound parts', async () => 
 test('Vue column Reorder SSR owns cards in populated lists and names empty drop zones', async () => {
   const html = await render(() => h(TreeReorderRoot, { layout: 'columns', nodes: [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }] }, {
     default: state => state.getChildren(null).map(id => h(TreeReorderItem, { value: id }, { default: () => [id,
-      h(TreeReorderDropTarget, { parentID: id, label: `${id} cards` }, { default: () => state.getChildren(id).map(value => h(TreeReorderItem, { value })) }),
+      h(TreeReorderDropTarget, { parentId: id, label: `${id} cards` }, { default: () => state.getChildren(id).map(value => h(TreeReorderItem, { value })) }),
     ] })),
   }))
   assert.equal((html.match(/role="list"/g) ?? []).length, 1)

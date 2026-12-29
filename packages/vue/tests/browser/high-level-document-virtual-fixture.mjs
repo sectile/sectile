@@ -19,7 +19,7 @@ export async function mountVirtualScrollbarProbe() {
   document.body.replaceChildren(host)
   const rows = Array.from({ length: 50_000 }, (_, id) => id)
   createApp({ render: () => h(VirtualList, {
-    id: 'native-virtual-scroll', items: rows, getID: id => id,
+    id: 'native-virtual-scroll', items: rows, getId: id => id,
     sizePolicy: { kind: 'fixed', extent: 48 }, overscan: 84,
     style: { width: '760px', height: '286px' },
     itemAttributes: id => ({ 'data-scrollbar-row': id }),
@@ -46,7 +46,7 @@ export async function runVirtualScrollCoverageScenarios() {
     const items = Array.from({ length: estimated ? 5_000 : 50_000 }, (_, id) => id)
     const list = shallowRef()
     const app = createApp({ render: () => h(component, {
-      ref: list, items, getID: id => id, overscan: 84,
+      ref: list, items, getId: id => id, overscan: 84,
       ...(lanes === 1 ? {} : { lanePolicy: { kind: 'fixed', count: lanes } }),
       sizePolicy: estimated ? { kind: 'estimated', estimate: 450 } : { kind: 'fixed', extent: 48 },
       ...(external ? { scrollport: host } : { style: viewportStyle }),
@@ -140,7 +140,7 @@ export async function runVirtualElementScrollSettlementScenarios() {
       ? { sizeOwnership: 'declared', getRect: id => ({ x: 0, y: id * 48, width: 500, height: 48 }) }
       : { sizePolicy: { kind: 'fixed', extent: 48 }, ...(lanes === 1 ? {} : { lanePolicy: { kind: 'fixed', count: lanes } }) }
     const app = createApp({ render: () => h(component, {
-      ...options, ref: layout, items, getID: id => id,
+      ...options, ref: layout, items, getId: id => id,
       style: { width: '520px', height: '286px', scrollBehavior: 'smooth' },
     }, { item: ({ id }) => h('div', { style: { height: '48px' } }, `Item ${id}`) }) })
     try {
@@ -171,9 +171,9 @@ export async function runLiveVirtualSizePolicyScenarios() {
     const sizePolicy = shallowRef({ kind: 'fixed', extent: 60 })
     const layout = shallowRef()
     const errors = []
-    const getID = (id) => id
+    const getId = (id) => id
     const app = createApp({ render: () => h(component, {
-      ref: layout, items, getID, sizePolicy: sizePolicy.value,
+      ref: layout, items, getId, sizePolicy: sizePolicy.value,
       lanePolicy: { kind: 'fixed', count: 2 },
       style: { height: '240px', width: '240px' },
       overscan: 144,
@@ -253,7 +253,7 @@ export async function runHighLevelDocumentVirtualScenarios() {
       ref: masonry,
       scrollport: 'document',
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'measured' },
       lanePolicy: { kind: 'responsive', minExtent: 160, maxCount: 4, gap: 12 },
       placementPolicy: 'round-robin',

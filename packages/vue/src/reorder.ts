@@ -50,7 +50,7 @@ export type ReorderSelectionMode = 'none' | 'multiple'
 export interface SequenceReorderRootProps<ID extends string = string> {
   readonly items: readonly ID[]
   readonly keyboardMode?: 'immediate' | 'preview'
-  readonly getSourceIDs?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
+  readonly getSourceIds?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
   readonly controlled?: boolean
   readonly handleOnly?: boolean
   /** Scrolls the containers of the list, up to the page, while a dragged item is held at their edge; defaults to true. */
@@ -86,7 +86,7 @@ export interface SequenceReorderRootProps<ID extends string = string> {
 export interface TreeReorderRootProps<ID extends string = string, Node extends TreeReorderNode<ID> = TreeReorderNode<ID>> {
   readonly nodes: readonly (Node & TreeReorderNode<ID>)[]
   readonly keyboardMode?: 'immediate' | 'preview'
-  readonly getSourceIDs?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
+  readonly getSourceIds?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
   readonly controlled?: boolean
   readonly handleOnly?: boolean
   /** Scrolls the containers of the tree, up to the page, while a dragged item is held at their edge; defaults to true. */
@@ -169,7 +169,9 @@ export interface TreeReorderExpose<ID extends string = string> {
   canMove(id: NoInfer<ID>, target: TreeReorderTarget<NoInfer<ID>>): boolean
   focus(id?: NoInfer<ID>): void
 }
-export interface TreeReorderDropTargetProps<ID extends string = string> extends NativeDropTarget<ID> {
+/** A `TreeReorderTarget` as attributes of a template. */
+export interface TreeReorderDropTargetProps<ID extends string = string> {
+  readonly parentId: NativeDropTarget<ID>['parentID']; readonly beforeId?: NativeDropTarget<ID>['beforeID']
   readonly label?: string; readonly as?: PrimitiveAs; readonly asChild?: boolean
 }
 
@@ -280,7 +282,7 @@ const fixedItemKey = /* @__PURE__ */ Symbol('SectileReorderFixedItem')
 
 const rootProps = {
   keyboardMode: { type: String as PropType<'immediate' | 'preview'>, default: 'immediate' },
-  getSourceIDs: { type: Function as PropType<(primaryID: string) => readonly string[] | undefined>, default: undefined },
+  getSourceIds: { type: Function as PropType<(primaryID: string) => readonly string[] | undefined>, default: undefined },
   handleOnly: { type: Boolean, default: false },
   edgeScroll: { type: Boolean, default: true },
   label: { type: String, default: undefined },
@@ -324,7 +326,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         root: root.value,
         ids: props.controlled ? props.items : current.value.ids,
         keyboardMode: props.keyboardMode,
-        getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
+        getSourceIDs: id => props.getSourceIds?.(id) ?? selection.sources(id),
         ...(selection.multiple() ? { onSelectionToggle: selection.toggle } : {}),
         controlled: props.controlled,
         handleOnly: props.handleOnly,
@@ -527,7 +529,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
           nodes: props.controlled ? props.nodes : current.value.nodes,
           controlled: props.controlled, handleOnly: props.handleOnly, edgeScroll: props.edgeScroll,
           keyboardMode: props.keyboardMode,
-          getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
+          getSourceIDs: id => props.getSourceIds?.(id) ?? selection.sources(id),
           ...(selection.multiple() ? { onSelectionToggle: (id: string) => { if (isCurrent()) selection.toggle(id) } } : {}),
           ...reorderLabelOptions(props, attrs),
           orientation: props.orientation, disabled: props.disabled,
@@ -826,8 +828,8 @@ function reorderHandles(item: HTMLElement): readonly HTMLElement[] {
 export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
   name: 'SectileTreeReorderDropTarget', inheritAttrs: false,
   props: {
-    parentID: { type: String as PropType<string | null>, default: null },
-    beforeID: { type: String as PropType<string | null>, default: undefined },
+    parentId: { type: String as PropType<string | null>, default: null },
+    beforeId: { type: String as PropType<string | null>, default: undefined },
     label: { type: String, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
@@ -835,9 +837,9 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderDropTarget')
     const defaultRole = computed(() => {
-      if (!root.columns() || props.parentID === null) return 'group'
-      if (props.beforeID !== undefined) return undefined
-      return root.getChildren(props.parentID).length === 0 ? 'group' : 'list'
+      if (!root.columns() || props.parentId === null) return 'group'
+      if (props.beforeId !== undefined) return undefined
+      return root.getChildren(props.parentId).length === 0 ? 'group' : 'list'
     })
     let current: HTMLElement | undefined
     const release = (): void => {
@@ -845,11 +847,11 @@ export const TreeReorderDropTarget = /* @__PURE__ */ defineComponent({
       if (previous) root.unregisterTarget(previous)
     }
     const register = (): void => {
-      if (current) root.registerTarget(current, { parentID: props.parentID,
-        ...(props.beforeID === undefined ? {} : { beforeID: props.beforeID }) })
+      if (current) root.registerTarget(current, { parentID: props.parentId,
+        ...(props.beforeId === undefined ? {} : { beforeID: props.beforeId }) })
     }
     onBeforeUnmount(release)
-    watch([() => props.parentID, () => props.beforeID], register, { flush: 'post' })
+    watch([() => props.parentId, () => props.beforeId], register, { flush: 'post' })
     const elementRef = (element: unknown): void => {
       const next = typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined
       if (next === current) return

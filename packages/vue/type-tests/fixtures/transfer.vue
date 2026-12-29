@@ -8,7 +8,7 @@ const count = (values: readonly ('available' | 'assigned' | 'item')[]): number =
 const moved = ({ ids }: TransferMovedItems<'available' | 'assigned' | 'item'>): number => ids.length
 </script>
 <template>
-  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :text-value="id => id" :typeahead="{ timeoutMs: 500 }" @move="moved">
+  <TransferRoot :nodes="nodes" source-id="available" target-id="assigned" :text-value="id => id" :typeahead="{ timeoutMs: 500 }" @move="moved">
     <template #default="state">
       {{ count(state.targetItems) }}
       <TransferList side="source" label="Available">
@@ -20,9 +20,9 @@ const moved = ({ ids }: TransferMovedItems<'available' | 'assigned' | 'item'>): 
       </TransferList>
     </template>
   </TransferRoot>
-  <TransferRoot v-model:nodes="people" sourceID="available" targetID="assigned" @move="move => move.nodes.map(node => node.email.length)">
+  <TransferRoot v-model:nodes="people" source-id="available" target-id="assigned" @move="move => move.nodes.map(node => node.email.length)">
     <template #default="state">{{ state.nodes.map(node => node.email.length) }}</template>
   </TransferRoot>
   <!-- @vue-expect-error Pane values cannot widen the source node domain. -->
-  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :source-value="['missing']" />
+  <TransferRoot :nodes="nodes" source-id="available" target-id="assigned" :source-value="['missing']" />
 </template>

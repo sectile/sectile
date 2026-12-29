@@ -423,7 +423,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "03a48dd4954ec42f31739472f9ade4aed8a535b296e38a03881ce51e3048dee8",
+  "fingerprint": "a9a852fa20a2c6c59c70264a90f68b4a89a4b75e3601970155c63f79347330fa",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -447,7 +447,7 @@
     },
     {
       "path": "dist/chart.d.ts",
-      "sha256": "0f51bd162ef8eee9b032d247da27df8ed1d81086fe2335100b283a59711e74c1"
+      "sha256": "01c5cc1b42aa769fd2658b1370a41299c65c33dd9d1fae45b227e0b4103754f8"
     },
     {
       "path": "dist/checkbox-group.d.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "e74a7532e3affaf50debbd8b8d52e057a9bfcf60eba0d76ebf3dba2ec76b8103"
+      "sha256": "62a1b129e3bab23f709430a831a93e3cdbf17707dffb17693cb1b37cdcc98e23"
     },
     {
       "path": "dist/component-handle.d.ts",
@@ -483,7 +483,7 @@
     },
     {
       "path": "dist/disclosure.d.ts",
-      "sha256": "752ef797a78208ad645db9bf78ad3ee761374dfa655cb66643f56b23adb7aff6"
+      "sha256": "57d143ded17983cbf5cf93a12ac346f835f3baa3d9360b135d6ec04515c70533"
     },
     {
       "path": "dist/drag-drop.d.ts",
@@ -563,7 +563,7 @@
     },
     {
       "path": "dist/host-provider.d.ts",
-      "sha256": "12894fed6e9882d47939e400e31ecf4344bdc3f0ed1118023f4a79295c33648b"
+      "sha256": "2465f89d6a79a6918f9dc226bb98c9449cc36355d571c88493af93b7deb2897e"
     },
     {
       "path": "dist/image.d.ts",
@@ -751,7 +751,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "cf9d3ecb6f8e2ed525a1a6b808ecabeccf406e9c698061ff20f49eb5041d682a"
+      "sha256": "992d01491b74ea18725f1be520ad6ae6c903f7c3f24564d4367cb6a2baba2243"
     },
     {
       "path": "dist/scroll-spy.d.ts",
@@ -783,15 +783,15 @@
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
-      "sha256": "687caccf678c7a8170bb5af385f67dfaf1189991626b008d394dc6158a139cab"
+      "sha256": "4010bec7ed881c7a89f8734fffa9aa7aa9693564d64230388607b7ab07574009"
     },
     {
       "path": "dist/tabular/data-table.d.ts",
-      "sha256": "2e27db1e9099dfe5ffccb64c55a0b8b66f97891d0366d79c303422ae878bf689"
+      "sha256": "8ddc5adb7cd074224ce92fab98e365a1a980973f38a2b3ab3b977a6bc633dc6f"
     },
     {
       "path": "dist/tabular/data-tree-grid.d.ts",
-      "sha256": "d534400bde009458ead7582a068435eb2db2603eebdf73e940c98a06e8841f33"
+      "sha256": "7617c13e12357c22f8f1227bca2a85793cfd951fd100e21a7fc4bd16df20df16"
     },
     {
       "path": "dist/tabular/schema.d.ts",
@@ -983,7 +983,7 @@
     },
     {
       "path": "dist/transfer.d.ts",
-      "sha256": "f9325ee3775e1b8640ea587766f33940b74a9a5f4d007b61fd2323fe7fc0d855"
+      "sha256": "6ef424ed1983e36cef52d59cdf43e068f8ec503bb30e2d87da11d8330364229a"
     },
     {
       "path": "dist/tree-grid.d.ts",
@@ -1007,11 +1007,11 @@
     },
     {
       "path": "dist/virtual-list.d.ts",
-      "sha256": "c83d47020baf218d363843a5904942472f64f4b813cfdef733ee06267c78380f"
+      "sha256": "ce6430eddca19297ff62cfbc85d2ae484ec9db6026ad97e096c59d7345fad765"
     },
     {
       "path": "dist/virtual/virtual-collection.d.ts",
-      "sha256": "affe4197e6e8957861f6288ca15c256a1ed4c2b35507976b0837db97fc8d455d"
+      "sha256": "a7f3f1582546c4742864e8c054a1e2a0c62441a6b2be7fabd3a382a85053b58e"
     },
     {
       "path": "dist/virtual/virtual-core.runtime.d.ts",
@@ -1019,19 +1019,19 @@
     },
     {
       "path": "dist/virtual/virtual-grid.d.ts",
-      "sha256": "c696b04da33bb634d1cab8ddb25c39decbf9a9faf890c0453f7c74af166660e0"
+      "sha256": "13d58ff710aec2fd25ea1adbacf05ec418ba941fbf5a72020bdd1c1bc97f0bf5"
     },
     {
       "path": "dist/virtual/virtual-list.runtime.d.ts",
-      "sha256": "477607ce9ef5c5e796bc7b4f06351aa76ef872c5503c3f9e9a0f381807d4870d"
+      "sha256": "3ae79c9f716a784de2274656d4241db634f670a9b87a2cfaba081df1af107024"
     },
     {
       "path": "dist/virtual/virtual-masonry.d.ts",
-      "sha256": "b34de7c57d2292350cb0538e889bdba6ceaf7776a56a11569dc001dc8377eba1"
+      "sha256": "71296c39661f9c2b992a12df2935c578bb94c9a82c9a0a7c3ff1126e63ba8f83"
     },
     {
       "path": "dist/virtual/virtual-spatial.d.ts",
-      "sha256": "77c0abb77c6799946f6b65cdd89fd19145b8bf613b6cced5d0ca9720ce7cbfdb"
+      "sha256": "0647af530043bffe0c9bdc87af95c4e93821ba8c737fbfef3d019c919b281b5c"
     },
     {
       "path": "dist/virtual/virtual-tabular.d.ts",

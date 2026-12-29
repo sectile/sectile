@@ -909,7 +909,7 @@ window.sectileProbe = {
         const parts=createDataGridComponents(grid)
         return ()=>h(parts.Provider,{},()=>h(parts.Root,{},()=>id==='tabular-filter'
           ?h(parts.FilterControl,{id,scope:'column',column:'name',predicate:'contains'})
-          :h(parts.Cell,{rowID:'row',column:'name'},{default:()=>h(parts.Editor,{id,rowID:'row',column:'name'})})))
+          :h(parts.Cell,{rowId:'row',column:'name'},{default:()=>h(parts.Editor,{id,rowId:'row',column:'name'})})))
       }})
     }
     if(!app) { if(!render)throw Error(`Unknown native field ${id}`);app=createApp({render}) }
@@ -944,7 +944,7 @@ window.sectileProbe = {
           order.value = nodes
           if (behavior === 'exit') document.querySelector('#outside-board').focus()
         },
-      }, ({ getChildren }) => lanes.map(id => h(TreeReorderDropTarget, { key: id, id: 'lane-' + id, parentID: id, label: id, style: 'min-height:30px' }, () =>
+      }, ({ getChildren }) => lanes.map(id => h(TreeReorderDropTarget, { key: id, id: 'lane-' + id, parentId: id, label: id, style: 'min-height:30px' }, () =>
         h(TransitionGroup, { tag: 'div', name: 'card' }, () => {
           const children = getChildren(id)
           return children.length === 0 ? [h('p', { key: 'hint' }, 'Drop a card here')] : children.map(value =>

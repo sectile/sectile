@@ -34,7 +34,7 @@ export type HostIDGenerator = () => string
 export interface HostProviderProps {
   readonly direction?: HostDirection
   readonly portalTarget?: HostPortalTarget
-  readonly createID?: HostIDGenerator
+  readonly createId?: HostIDGenerator
   /** Undefined inherits the parent; null requires managed admission that is not yet available. */
   readonly layerHost?: MaybeRefOrGetter<LayerHostConnection | null | undefined>
   /**
@@ -186,7 +186,7 @@ function provideHost(props: { readonly [K in keyof HostProviderProps]?: HostProv
     portalTarget: computed(() => props.portalTarget ?? parent?.portalTarget.value),
     layerHost: computed(() => props.layerHost === undefined ? parent?.layerHost.value : toValue(props.layerHost)),
     active: computed(() => (parent?.active.value ?? true) && (props.active === undefined || toValue(props.active))),
-    createID: () => props.createID?.() ?? parent?.createID() ?? useId(),
+    createID: () => props.createId?.() ?? parent?.createID() ?? useId(),
   })
 }
 
@@ -199,7 +199,7 @@ export const HostProvider = defineComponent({
       type: [String, Object] as PropType<HostPortalTarget>,
       default: undefined,
     },
-    createID: { type: Function as PropType<HostIDGenerator>, default: undefined },
+    createId: { type: Function as PropType<HostIDGenerator>, default: undefined },
     layerHost: { type: [Object, Function] as PropType<MaybeRefOrGetter<LayerHostConnection | null | undefined>>, default: undefined },
     active: { type: [Boolean, Object, Function] as PropType<MaybeRefOrGetter<boolean>>, default: true },
   },

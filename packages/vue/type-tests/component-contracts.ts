@@ -189,7 +189,7 @@ const resultProjection: ComboboxResultsSlotProps = { items: [{ id: 'open', label
   highlightedValue: null, open: false, active: false, disabled: false, readonly: false }
 // @ts-expect-error Results borrow readonly records rather than providing a writable source.
 resultProjection.items.push({ id: 'other', label: 'Other' })
-const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], disabledItems: ['open'], autocomplete: 'none', inline: true, itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
+const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], disabledItems: ['open'], autocomplete: 'none', inline: true, itemId:id => 'option-' + id, policies: { eligible: id => id === 'open' } }
 // @ts-expect-error An option that is mounted tells of itself.
 const renderedComboboxItems: ComboboxRootProps = { items: [], renderedItems: ['open'] }; void renderedComboboxItems
 // @ts-expect-error Completion inside of the input is not offered.
@@ -200,7 +200,7 @@ h(ComboboxRoot, { items: [], onSearch: searched })
 // @ts-expect-error An option is disabled by its root, for the keyboard as well.
 const disabledComboboxItem: ComboboxItemProps = { value: 'open', disabled: true }; void disabledComboboxItem
 // @ts-expect-error Option IDs remain DOM strings.
-const invalidComboboxItemId: ComboboxRootProps = { items: [], itemID: () => 1 }; void invalidComboboxItemId
+const invalidComboboxItemId: ComboboxRootProps = { items: [], itemId:() => 1 }; void invalidComboboxItemId
 void inlineComboboxProps
 import { CascadeListItemIndicator } from '@sectile/vue/cascade-list'
 import { CascadeSelectItemIndicator, CascadeSelectRoot } from '@sectile/vue/cascade-select'
@@ -437,24 +437,24 @@ h(TimeField, { policies: timeFieldPolicies })
 h(DateTimeField, { policies: dateTimeFieldPolicies })
 h(VirtualList, {
   items: [{ id: 'row-1', title: 'First row' }],
-  getID: (value: { id: string }) => value.id,
+  getId:(value: { id: string }) => value.id,
   sizePolicy: { kind: 'fixed', extent: 24 },
 })
 h(VirtualGrid, {
   items: [{ id: 'cell-1' }],
-  getID: (value: { id: string }) => value.id,
+  getId:(value: { id: string }) => value.id,
   sizePolicy: { kind: 'fixed', extent: 24 },
   lanePolicy: { kind: 'responsive', minExtent: 180, maxCount: 6 },
 })
 h(VirtualMasonry, {
   items: [{ id: 'card-1' }],
-  getID: (value: { id: string }) => value.id,
+  getId:(value: { id: string }) => value.id,
   sizePolicy: { kind: 'estimated', estimate: 240 },
   lanePolicy: { kind: 'fixed', count: 2 },
 })
 h(VirtualSpatial, {
   items: [{ id: 'node-1', x: 10, y: 20 }],
-  getID: (value: { id: string }) => value.id,
+  getId:(value: { id: string }) => value.id,
   getRect: (value: { x: number; y: number }) => ({
     x: value.x,
     y: value.y,
@@ -541,7 +541,7 @@ type VirtualSpatialValue = VirtualSpatialSlotProps<VirtualRow>['value']
 const virtualRows: readonly VirtualRow[] = [{ id: 'row-1', title: 'First row' }]
 const virtualListProps: VirtualListProps<VirtualRow> = {
   items: virtualRows,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'fixed', extent: 24 },
 }
 const virtualGridProps: VirtualGridProps<VirtualRow> = {
@@ -550,13 +550,13 @@ const virtualGridProps: VirtualGridProps<VirtualRow> = {
 }
 const virtualMasonryProps: VirtualMasonryProps<VirtualRow> = {
   items: virtualRows,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   sizePolicy: { kind: 'estimated', estimate: 24 },
   lanePolicy: { kind: 'fixed', count: 2 },
 }
 const virtualSpatialProps: VirtualSpatialProps<VirtualRow> = {
   items: virtualRows,
-  getID: (value) => value.id,
+  getId:(value) => value.id,
   getRect: (_value) => ({ x: 0, y: 0, width: 1, height: 1 }),
   sizeOwnership: 'mounted',
 }

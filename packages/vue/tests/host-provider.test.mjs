@@ -14,7 +14,7 @@ test('HostProvider supplies deterministic IDs and reading direction', async () =
   const html = await renderToString(createSSRApp({
     render: () => h(HostProvider, {
       direction: 'rtl',
-      createID: () => 'account-dialog',
+      createId: () => 'account-dialog',
     }, {
       default: () => h(DialogRoot, { defaultOpen: true }, {
         default: () => [

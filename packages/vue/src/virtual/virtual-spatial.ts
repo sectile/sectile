@@ -1,10 +1,11 @@
 import { defineComponent, h, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue'
 import type { StableID } from '@sectile/core'
 import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
+import { getVirtualCollectionItemID, type VirtualCollectionItemID } from '@sectile/virtual/collection'
 import { createSpatialLayout, spatialLayoutStrategy, type SpatialItem, type SpatialLayoutState, type SpatialMeasurement, type SpatialMutation, type SpatialPlacement } from '@sectile/virtual/spatial-layout'
 import { readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDRequirement, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export type VirtualSpatialRectResolver<Value> = {
   bivarianceHack(value: Value, index: number): VirtualRect
@@ -16,9 +17,11 @@ export type VirtualSpatialSizeOwnership = 'declared' | 'mounted'
 
 export interface VirtualSpatialProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
-  readonly getRect: VirtualSpatialRectResolver<Value>
+  /** Where an item stands and how large it is. Defaults to its own `x`, `y`, `width` and `height`, and is required for other items. */
+  readonly getRect?: VirtualSpatialRectResolver<Value>
   readonly getZIndex?: VirtualSpatialZIndexResolver<Value>
-  readonly sizeOwnership: VirtualSpatialSizeOwnership
+  /** Who decides the size of an item: `declared` takes that of its rectangle, `mounted` measures the element. Default `declared`. */
+  readonly sizeOwnership?: VirtualSpatialSizeOwnership
   /** Initialize after mount when no initial viewport is supplied. */
   readonly deferInitialLayout?: boolean
 }
@@ -34,6 +37,10 @@ export type VirtualSpatialPublicProps<Value = unknown, ID extends StableID = Sta
     readonly onError?: VirtualizerErrorHandler
   }
 
+/** Asks for `getId` and `getRect` when the items do not have an ID or a rectangle by themselves. */
+export type VirtualSpatialItemRequirement<Value, ID extends StableID = StableID> = VirtualCollectionIDRequirement<Value, ID>
+  & ([Value] extends [VirtualRect] ? unknown : { readonly getRect: VirtualSpatialRectResolver<Value> })
+
 export interface VirtualSpatialSlotProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionItemSlotProps<Value, ID> {
   readonly placement: SpatialPlacement<ID>
@@ -41,8 +48,10 @@ export interface VirtualSpatialSlotProps<Value = unknown, ID extends StableID = 
 }
 
 export interface VirtualSpatialComponent {
-  new <Value = unknown, ID extends StableID = StableID>(props: VirtualSpatialPublicProps<Value, ID>): {
-    $props: VirtualSpatialPublicProps<Value, ID>
+  new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(
+    props: VirtualSpatialPublicProps<Value, ID> & VirtualSpatialItemRequirement<Value, ID>,
+  ): {
+    $props: VirtualSpatialPublicProps<Value, ID> & VirtualSpatialItemRequirement<Value, ID>
     $slots: {
       header?: () => VNodeChild
       item?: (props: VirtualSpatialSlotProps<Value, ID>) => VNodeChild
@@ -57,15 +66,18 @@ const renderVirtualSpatialItem: VirtualCollectionItemRenderer<VirtualSpatialSlot
   return slot?.({ value, id: placement.id, index: placement.index, placement: spatialPlacement, zIndex: spatialPlacement.zIndex })
 }
 
+/** An item that says where it stands is its own rectangle; the layout checks it and takes only the four numbers. */
+const readItemRect: VirtualSpatialRectResolver<unknown> = (item) => item as VirtualRect
+
 const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualSpatial',
   inheritAttrs: false,
   props: {
     items: { type: Array as unknown as PropType<readonly unknown[]>, required: true },
-    getID: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, required: true },
-    getRect: { type: Function as PropType<VirtualSpatialRectResolver<unknown>>, required: true },
+    getId: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, default: getVirtualCollectionItemID },
+    getRect: { type: Function as PropType<VirtualSpatialRectResolver<unknown>>, default: readItemRect },
     getZIndex: { type: [Number, Function] as PropType<VirtualSpatialZIndexResolver<unknown>>, default: 0 },
-    sizeOwnership: { type: String as PropType<VirtualSpatialSizeOwnership>, required: true },
+    sizeOwnership: { type: String as PropType<VirtualSpatialSizeOwnership>, default: 'declared' },
     overscan: { type: [Number, Object] as PropType<number | Partial<VirtualInsets>>, default: 240 },
     viewportInsets: { type: [Number, Object] as PropType<number | Partial<VirtualInsets>>, default: undefined },
     maxItems: { type: Number, default: 1_000_000 },
@@ -122,12 +134,12 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
       : undefined
 
     watch(
-      () => [props.items, props.getID, props.getRect, props.getZIndex] as const,
+      () => [props.items, props.getId, props.getRect, props.getZIndex] as const,
       (current, previous) => {
         if (pending.value) return
         const exposed = root.value
         if (exposed === undefined) return
-        const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID)
+        const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getId)
         const state = exposed.state as SpatialLayoutState<StableID>
         const mutation = current[2] !== previous[2] || current[3] !== previous[3]
           ? Object.freeze({

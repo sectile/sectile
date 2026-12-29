@@ -55,8 +55,8 @@ export type TransferNode<ID extends string = string> =
 /** `Node` is the record of the application; a moved record keeps every field and changes only its `parentID`. */
 export interface TransferRootProps<ID extends string = string, Node extends TransferNode<ID> = TransferNode<ID>> extends TransferPartProps {
   readonly nodes: readonly (Node & TransferNode<ID>)[]
-  readonly sourceID: NoInfer<ID>
-  readonly targetID: NoInfer<ID>
+  readonly sourceId: NoInfer<ID>
+  readonly targetId: NoInfer<ID>
   /** Leaves the nodes with the application, so a move waits until it gives them back. */
   readonly controlled?: boolean
   readonly sourceValue?: readonly NoInfer<ID>[]
@@ -196,8 +196,8 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     nodes: { type: Array as PropType<readonly TreeNodeInput<string>[]>, required: true },
-    sourceID: { type: String, required: true },
-    targetID: { type: String, required: true },
+    sourceId: { type: String, required: true },
+    targetId: { type: String, required: true },
     controlled: { type: Boolean, default: false },
     sourceValue: { type: Array as PropType<readonly string[]>, default: undefined },
     defaultSourceValue: { type: Array as PropType<readonly string[]>, default: () => empty },
@@ -246,7 +246,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     let controller: TransferController<string> | undefined
     /** The nodes that the application gave last. */
     let given = props.nodes
-    let knows = createItemSearch(undefined, given, props)
+    let knows = createItemSearch(undefined, given, { sourceID: props.sourceId, targetID: props.targetId })
     const chosen = (side: TransferSide) => ownedIDs<State, Configuration>({
       name: ['TransferRoot', `${side}Value`], read: () => side === 'source' ? props.sourceValue : props.targetValue,
       initial: side === 'source' ? props.defaultSourceValue : props.defaultTargetValue,
@@ -270,7 +270,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         // Other nodes are taken as other lists are, since every item may change with them.
         void props.nodes
         return {
-          sourceID: props.sourceID, targetID: props.targetID, disabledItems: disabledItems.value, typeahead: typeahead.value,
+          sourceID: props.sourceId, targetID: props.targetId, disabledItems: disabledItems.value, typeahead: typeahead.value,
           disabled: flags.value.disabled, readOnly: flags.value.readonly, direction: direction.value,
           ...(policies.value === undefined ? {} : { policies: policies.value }),
         }

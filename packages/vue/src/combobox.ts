@@ -57,7 +57,7 @@ export interface ComboboxRootProps extends ChoicePopupRootProps, HighlightProps 
   /** True when the list is part of the surrounding content, which then owns Escape and any layer. */
   readonly inline?: boolean
   /** DOM option IDs; logical item values remain unchanged. */
-  readonly itemID?: (id: string) => string
+  readonly itemId?: (id: string) => string
   /** A new function in `policies` is asked for every candidate, so keep the same one while its answers stay the same. */
   readonly policies?: ComboboxPolicies<string>
   readonly as?: PrimitiveAs
@@ -117,7 +117,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     inline: { type: Boolean, default: false },
     anchorTo: { type: String as PropType<ComboboxAnchorTo>, default: 'input' },
     autocomplete: { type: String as PropType<'list' | 'none'>, default: 'list' },
-    itemID: Function as PropType<(id: string) => string>,
+    itemId: Function as PropType<(id: string) => string>,
     policies: { type: Object as PropType<ComboboxPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
@@ -174,7 +174,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
       },
     }, props, emit as unknown as OverlayRootEmit)
     const { active, open } = popup.context
-    const elementID = (id: string): string => props.itemID?.(id) ?? `${popup.context.contentID}-${stableIDElementToken(id)}`
+    const elementID = (id: string): string => props.itemId?.(id) ?? `${popup.context.contentID}-${stableIDElementToken(id)}`
 
     // A copy for each array that arrives, also for one that its owner changes in place.
     const items = computed(() => Object.freeze(props.items.map((item) => { void item.id; void item.label; return item })))
@@ -293,7 +293,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
       },
     })
     watch([() => props.inline, () => props.anchorTo, () => props.autocomplete], popup.rebuild)
-    watch(() => props.itemID, () => { popup.connection()?.render() }, { flush: 'post' })
+    watch(() => props.itemId, () => { popup.connection()?.render() }, { flush: 'post' })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, 'data-scope': 'combobox', 'data-part': 'root',
       'data-state': slot.value.open ? 'open' : 'closed', 'data-disabled': disabled.value ? '' : undefined,

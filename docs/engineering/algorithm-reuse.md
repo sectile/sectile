@@ -70,8 +70,8 @@ Findings: 810; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:26` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:35` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/cartesian-series.ts:56` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-data.ts:72` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/cartesian-series.ts:57` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-data.ts:73` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-emphasis.ts:98` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-mark-details.ts:62` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-paint.style.ts:9` | raw-identity-lookup |
@@ -166,8 +166,8 @@ Findings: 810; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:554` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:656` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:156` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:370` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:651` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:372` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:653` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:71` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:107` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.runtime.ts:330` | controller-rebuild |

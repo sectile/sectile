@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./build": "./build.mjs",
+    "./component-names": "./component-names.mjs",
     "./laws": "./laws.mjs",
     "./portable-process": "./portable-process.mjs",
     "./public-signatures": "./public-signatures.mjs",

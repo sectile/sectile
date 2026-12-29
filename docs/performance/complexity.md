@@ -15,7 +15,7 @@ Every runtime ESM export inherits the public ceiling of its package. That ceilin
 | tabular | 101 | 0 | 12 |
 | temporal | 177 | 13 | 5 |
 | terminal | 329 | 156 | 9 |
-| virtual | 116 | 0 | 38 |
+| virtual | 117 | 0 | 38 |
 | vue | 1040 | 440 | 18 |
 
 ## Variables

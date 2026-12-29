@@ -29,7 +29,7 @@ export interface DisclosureRootProps {
   readonly defaultValue?: boolean
   readonly disabled?: boolean
   readonly?: boolean
-  readonly contentID?: string
+  readonly contentId?: string
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -71,7 +71,7 @@ export const DisclosureRoot = defineComponent({
     defaultValue: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
-    contentID: { type: String, default: undefined },
+    contentId: { type: String, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -83,7 +83,7 @@ export const DisclosureRoot = defineComponent({
   }>,
   setup(props, { attrs, emit, slots }) {
     const generatedId = useHostID()
-    const contentID = props.contentID ?? `sectile-disclosure-${generatedId}`
+    const contentID = props.contentId ?? `sectile-disclosure-${generatedId}`
     const { state, send } = useValueControl<DisclosureState, DisclosureEvent, boolean>({
       name: ['DisclosureRoot', 'modelValue'],
       read: () => props.modelValue,

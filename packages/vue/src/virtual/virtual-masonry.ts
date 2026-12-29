@@ -5,10 +5,12 @@ import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
 import {
   createExactVirtualExtent,
   createVirtualExtent,
+  getVirtualCollectionItemID,
   reconcileVirtualCollectionExtents,
   reconcileVirtualCollectionValueExtents,
   resolveVirtualLaneGeometry,
   virtualSizePolicyRequiresMeasurement,
+  type VirtualCollectionItemID,
   type VirtualLaneGeometry,
   type VirtualLanePolicy,
   type VirtualSizePolicy,
@@ -17,7 +19,7 @@ import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@
 import { createMasonryLayout, masonryLayoutStrategy, type MasonryLayoutState, type MasonryMeasurement, type MasonryMeasurementPolicy, type MasonryMutation, type MasonryPlacement, type MasonryPlacementPolicy } from '@sectile/virtual/masonry-layout'
 import { createAxisMeasurementResolver, readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutMutation, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { virtualizerNotConnected, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerOperationResult, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDRequirement, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export interface VirtualMasonryProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -46,8 +48,10 @@ export interface VirtualMasonrySlotProps<Value = unknown, ID extends StableID = 
 }
 
 export interface VirtualMasonryComponent {
-  new <Value = unknown, ID extends StableID = StableID>(props: VirtualMasonryPublicProps<Value, ID>): {
-    $props: VirtualMasonryPublicProps<Value, ID>
+  new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(
+    props: VirtualMasonryPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>,
+  ): {
+    $props: VirtualMasonryPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>
     $slots: {
       header?: () => VNodeChild
       item?: (props: VirtualMasonrySlotProps<Value, ID>) => VNodeChild
@@ -68,7 +72,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as unknown as PropType<readonly unknown[]>, required: true },
-    getID: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, required: true },
+    getId: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, default: getVirtualCollectionItemID },
     sizePolicy: { type: Object as PropType<VirtualSizePolicy<unknown>>, required: true },
     lanePolicy: { type: Object as PropType<VirtualLanePolicy>, required: true },
     itemGap: { type: Number, default: 0 },
@@ -113,14 +117,14 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
     const waitingForGeometry = shallowRef(initialGeometry.extent === 0)
     const prepared = shallowRef(prepareVirtualCollection(
       waitingForGeometry.value ? [] : props.items,
-      props.getID,
+      props.getId,
       props.maxItems,
     ))
     const initialState = waitingForGeometry.value
       ? createVirtualMasonryState(prepared.value, [], props, measurementPolicy, { count: 1, extent: 1, gap: 0 }, 0)
       : virtualSizePolicyRequiresMeasurement(props.sizePolicy)
       ? createVirtualMasonryState(
-          prepareVirtualCollection([], props.getID, props.maxItems),
+          prepareVirtualCollection([], props.getId, props.maxItems),
           [],
           props,
           measurementPolicy,
@@ -190,7 +194,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
     const measure = createAxisMeasurementResolver<MasonryLayoutState<StableID>, StableID>('vertical')
 
     watch(
-      () => [props.items, props.getID] as const,
+      () => [props.items, props.getId] as const,
       () => {
         if (waitingForGeometry.value) return
         if (
@@ -200,7 +204,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
           prepared.value = updatePreparedVirtualCollection(
             prepared.value,
             props.items,
-            props.getID,
+            props.getId,
           )
           scheduleBootstrap()
           return
@@ -210,7 +214,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         const next = updatePreparedVirtualCollection(
           prepared.value,
           props.items,
-          props.getID,
+          props.getId,
         )
         let state = exposed.state as MasonryLayoutState<StableID>
         const patch = reconcileVirtualCollectionExtents(
@@ -255,7 +259,7 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
         )
         if (geometry.extent === 0) return
         if (waitingForGeometry.value) {
-          const next = prepareVirtualCollection(props.items, props.getID, props.maxItems)
+          const next = prepareVirtualCollection(props.items, props.getId, props.maxItems)
           const sizing = { ...props, sizePolicy: policy.value }
           const nextState = virtualSizePolicyRequiresMeasurement(policy.value)
             ? createVirtualMasonryState(prepared.value, [], sizing, measurementPolicy, geometry, 0)

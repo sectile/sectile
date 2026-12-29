@@ -24,6 +24,13 @@ export type VirtualCollectionIDResolver<
   bivarianceHack(value: Value): ID
 }['bivarianceHack']
 
+/** An item that says by itself who it is: a record with an `id`, or a string or a number. */
+export type VirtualCollectionIdentifiedItem = StableID | { readonly id: StableID }
+
+/** The ID that an item has by itself. For an item without one, any stable ID. */
+export type VirtualCollectionItemID<Value> = Value extends StableID ? Value
+  : Value extends { readonly id: infer ID extends StableID } ? ID : StableID
+
 export type VirtualExtentEstimate<Value> = number | {
   bivarianceHack(value: Value, index: number): number
 }['bivarianceHack']
@@ -170,6 +177,16 @@ interface TrustedUpdateState {
 const projections = new WeakMap<object, object>()
 const ownedItems = new WeakSet<object>()
 const trustedUpdates = new WeakMap<object, TrustedUpdateState>()
+
+/** Reads the ID that an item has by itself. One function for all collections, so that a render brings no other one. */
+export function getVirtualCollectionItemID<Value extends VirtualCollectionIdentifiedItem>(
+  item: Value,
+): VirtualCollectionItemID<Value> {
+  const value: unknown = item
+  const id = isRecord(value) ? value['id'] : value
+  if (id == null) return unwrap(collectionInputFailure<never>('An item without an id needs a function that reads its ID.', item))
+  return id as VirtualCollectionItemID<Value>
+}
 
 export function createVirtualCollection<
   Value,

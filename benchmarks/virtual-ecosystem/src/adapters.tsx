@@ -170,7 +170,7 @@ const sectileAdapter: BenchmarkAdapter = Object.freeze({
       setup() {
         return () => h(SectileList, {
           items,
-          getID: benchmarkItemKey,
+          getId: benchmarkItemKey,
           sizePolicy: { kind: 'fixed', extent: ROW_HEIGHT },
           overscan: OVERSCAN_PX,
           initialViewport: { x: 0, y: 0, width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },

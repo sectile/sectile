@@ -18030,6 +18030,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "virtual:./collection:getVirtualCollectionItemID",
+      "package": "virtual",
+      "subpath": "./collection",
+      "exportName": "getVirtualCollectionItemID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "virtual:./collection:reconcileVirtualCollectionExtents",
       "package": "virtual",
       "subpath": "./collection",

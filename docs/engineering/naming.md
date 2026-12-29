@@ -7,6 +7,14 @@ Canonical initialisms remain visually intact in project-owned identifiers.
 - Inside a lower-camel identifier or in PascalCase, preserve capitals: `parentID`, `publicAPI`, `packageJSON`, `isWellFormedUTF16`, `StableID`.
 - In screaming-snake constants, keep word boundaries: `DEFAULT_MAX_ID_CODE_UNITS`.
 - Preserve names owned by external APIs, protocols, packages, and files exactly as published.
+- In the name of a prop or an event of a Vue component, an initialism is one word: `getId`, `getSourceIds`, `activeIdChange`.
+
+Vue puts a hyphen before every capital of such a name, so `getID` is `get-i-d` in a template, and `get-id` does not
+reach it: Vue takes `get-id` for an attribute without a warning. Only what a template writes follows this rule. The
+values that a slot or an event passes, exposed methods, composables, and the functions and options of the other
+packages keep their capitals: `rowId` on a component, `rowID` in the cell address that it stands for. The component
+translates one into the other where it calls its owner. `findSplitComponentNames` of `@sectile/tooling` checks the
+public components of Vue and Opus in the tests of each package.
 
 The naming gate rejects legacy mixed-case spellings used by earlier revisions of this repository.
 

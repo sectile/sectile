@@ -416,7 +416,7 @@ function noticeOf(kind: keyof typeof noticeKeys, content: VNodeChild): VNodeChil
 const asProp = { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }
 const asChildProp = { type: Boolean, default: false }
 const identityProps = {
-  rowID: { type: String, default: undefined },
+  rowId: { type: String, default: undefined },
   column: { type: String, required: true },
 }
 
@@ -507,10 +507,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
         : { ...values(), ...Object.fromEntries(calls.filter(key => typeof authored(key) === 'function').map(key => [key, latest[key]])) }
       const values = (): Readonly<Record<string, unknown>> => {
         const resolved = runtimeProps as unknown as Readonly<Record<string, unknown>>
-        if (!rowAware || resolved['rowID'] !== undefined) return resolved
+        if (!rowAware || resolved['rowId'] !== undefined) return resolved
         const row = inheritedRow?.value
-        if (row === undefined) throw new TypeError(`${config.prefix}${suffix} requires rowID outside automatic ${config.prefix}Body.`)
-        return Object.freeze({ ...resolved, rowID: row.id })
+        if (row === undefined) throw new TypeError(`${config.prefix}${suffix} requires rowId outside automatic ${config.prefix}Body.`)
+        return Object.freeze({ ...resolved, rowId: row.id })
       }
       const readSlotState = slotState?.(values, context)
       const readHost = hostAttributes?.(values, context)
@@ -558,7 +558,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         const profile = seedAttributes && (suffix === 'BulkSelectionControl' || suffix === 'Editor' || runtimeProps.as === 'input' && !runtimeProps.asChild)
           ? context.controller.getSnapshot() : undefined
         // A row-aware part without row identity reports its misuse when it binds.
-        let projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
+        let projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowId'] === undefined && inheritedRow === null)
           ? undefined : projectedAttributes(attributeSource(context.controller), values(), context.idPrefix)
         // A cell's tab index is the connection's after the first render: it moves the stop for what only registration
         // shows (a disabled entry cell, a cursor on an unmounted cell), so a later render must not patch it back to the projection.
@@ -753,10 +753,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
     const reference: HeaderReference = column === undefined ? { headerNodeID: String(header) } : { columnID: String(column) }
     return projection.header(source, reference, props['asChild'] === true || props['as'] === 'th', idPrefix)
   })
-  const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowID: { type: String, required: true }, disabled: { type: Boolean, default: false } }, (connection, element, props) => {
-    const result = connection.registerRow(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true, expectedProjectionGeneration: connection.getProjection().generation })
+  const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowId: { type: String, required: true }, disabled: { type: Boolean, default: false } }, (connection, element, props) => {
+    const result = connection.registerRow(element, { rowID: String(props['rowId']), disabled: props['disabled'] === true, expectedProjectionGeneration: connection.getProjection().generation })
     return result.ok ? result.value : undefined
-  }, false, undefined, (source, props) => projection.row(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true }))
+  }, false, undefined, (source, props) => projection.row(source, { rowID: String(props['rowId']), disabled: props['disabled'] === true }))
   const AutomaticRow = defineComponent({
     name: `Sectile${config.prefix}AutomaticRow`,
     inheritAttrs: false,
@@ -796,7 +796,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         ref: track.ref,
         as: table ? 'tr' : 'div',
         asChild: false,
-        rowID: props.row.id,
+        rowId: props.row.id,
         'data-row-id': props.row.id,
         'data-row-kind': props.row.kind,
         'data-context-only': props.row.kind === 'group' && props.row.contextOnly === true ? '' : undefined,
@@ -804,17 +804,17 @@ export function createTabularParts<State, Event, Command, Source extends object>
     },
   })
   const DetailDisclosure = boundPart('DetailDisclosure', 'detail-disclosure', 'button', {
-    rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
-  }, (connection, element, props) => connection.bindDetailDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true,
-  undefined, (source, props, idPrefix) => projection.detailDisclosure(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true, idPrefix }))
-  const DetailRow = boundPart('DetailRow', 'detail-row', table ? 'tr' : 'div', { rowID: { type: String, default: undefined } }, (connection, element, props) => {
-    const result = connection.registerDetailRow?.(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation })
+    rowId: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
+  }, (connection, element, props) => connection.bindDetailDisclosure?.(element, { rowID: String(props['rowId']), disabled: props['disabled'] === true }), true,
+  undefined, (source, props, idPrefix) => projection.detailDisclosure(source, { rowID: String(props['rowId']), disabled: props['disabled'] === true, idPrefix }))
+  const DetailRow = boundPart('DetailRow', 'detail-row', table ? 'tr' : 'div', { rowId: { type: String, default: undefined } }, (connection, element, props) => {
+    const result = connection.registerDetailRow?.(element, { rowID: String(props['rowId']), expectedProjectionGeneration: connection.getProjection().generation })
     return result?.ok === true ? result.value : undefined
-  }, true, undefined, (source, props, idPrefix) => projection.detailRow(source, { rowID: String(props['rowID']), idPrefix }))
-  const DetailCell = boundPart('DetailCell', 'detail', table ? 'td' : 'div', { rowID: { type: String, default: undefined } }, (connection, element, props) => {
-    const result = connection.registerDetailCell?.(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation })
+  }, true, undefined, (source, props, idPrefix) => projection.detailRow(source, { rowID: String(props['rowId']), idPrefix }))
+  const DetailCell = boundPart('DetailCell', 'detail', table ? 'td' : 'div', { rowId: { type: String, default: undefined } }, (connection, element, props) => {
+    const result = connection.registerDetailCell?.(element, { rowID: String(props['rowId']), expectedProjectionGeneration: connection.getProjection().generation })
     return result?.ok === true ? result.value : undefined
-  }, true, undefined, (source, props) => projection.detailCell(source, { rowID: String(props['rowID']) }))
+  }, true, undefined, (source, props) => projection.detailCell(source, { rowID: String(props['rowId']) }))
   // The detail of an open leaf row: its row and its one cell around the consumer's content. The parent row
   // is the slot's `row`, so the content reads the same row the leaf row rendered.
   const AutomaticDetail = defineComponent({
@@ -832,8 +832,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const track = trackVirtualRow(inject(virtualBodyKey, null), () => props.virtualKey)
       onBeforeUnmount(track.stop)
       const retry = (): void => { context.controller.requestView() }
-      return (): VNodeChild => h(DetailRow, { rowID: props.row.id, ref: track.ref }, {
-        default: () => h(DetailCell, { rowID: props.row.id }, {
+      return (): VNodeChild => h(DetailRow, { rowId: props.row.id, ref: track.ref }, {
+        default: () => h(DetailCell, { rowId: props.row.id }, {
           default: () => props.renderDetail(extendSlotScope(
             context.slots.row({ row: props.row, rowIndex: props.rowIndex, isGroup: false }),
             Object.defineProperties({}, { groupStatus: { enumerable: true, value: null }, retry: { enumerable: true, value: retry } }),
@@ -972,12 +972,12 @@ export function createTabularParts<State, Event, Command, Source extends object>
     },
   })
   const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', { ...identityProps, disabled: { type: Boolean, default: false } }, (connection, element, props, idPrefix) => {
-    const cell = { rowID: String(props['rowID']), columnID: String(props['column']) }
+    const cell = { rowID: String(props['rowId']), columnID: String(props['column']) }
     const result = connection.registerCell(element, { cell, disabled: props['disabled'] === true, expectedProjectionGeneration: connection.getProjection().generation, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) })
     return result.ok ? result.value : undefined
-  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, disabled: props['disabled'] === true, idPrefix }),
+  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { cell: { rowID: String(props['rowId']), columnID: String(props['column']) }, disabled: props['disabled'] === true, idPrefix }),
   (values, context) => {
-    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+    const address = (): TabularCellAddress => ({ rowID: String(values()['rowId']), columnID: String(values()['column']) })
     // One computed per cell: a snapshot change re-evaluates it, and only a change of this cell's own
     // status re-renders the part. While no status exists each evaluation is a single comparison.
     const entry = computed(() => getTabularCellStatus(snapshotOf(context.controller.snapshot.value), address()))
@@ -1007,7 +1007,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     return () => {
       if (body === null) return undefined
       const cell = values()
-      const address = { rowID: String(cell['rowID']), columnID: String(cell['column']) }
+      const address = { rowID: String(cell['rowId']), columnID: String(cell['column']) }
       // The first cell of a virtualized row after columns that are not rendered leaves their room.
       const lead = body.leadOf(address.columnID)
       // Rows have measured heights, so a merged cell takes the extents of the rows it covers; the rows below keep their own.
@@ -1049,13 +1049,13 @@ export function createTabularParts<State, Event, Command, Source extends object>
     column: { type: String, required: true }, step: { type: Number, default: undefined }, autoSize: { type: Boolean, default: undefined },
   }, (connection, element, props) => connection.bindColumnResizeHandle(element, { columnID: String(props['column']), ...(typeof props['step'] === 'number' ? { step: props['step'] } : {}), ...(typeof props['autoSize'] === 'boolean' ? { autoSize: props['autoSize'] } : {}) }))
   const SelectionControl = boundPart(table ? 'SelectionControl' : 'RowSelectionControl', 'selection-control', 'input', {
-    rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
+    rowId: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
   }, (connection, element, props) => {
-    const options = { rowID: String(props['rowID']), disabled: props['disabled'] === true }
+    const options = { rowID: String(props['rowId']), disabled: props['disabled'] === true }
     return table ? connection.bindSelectionControl?.(element, options) : connection.bindRowSelectionControl?.(element, options)
   }, true, (props, snapshot, _as, rules) => ({
-    type: rules.mode === 'single' ? 'radio' : 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowID'])),
-    disabled: isTabularRowSelectionDisabled(rules, String(props['rowID']), props['disabled'] === true),
+    type: rules.mode === 'single' ? 'radio' : 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowId'])),
+    disabled: isTabularRowSelectionDisabled(rules, String(props['rowId']), props['disabled'] === true),
   }))
   const BulkSelectionControl = boundPart('BulkSelectionControl', 'bulk-selection-control', 'button', {
     target: { type: Object as PropType<BulkTarget>, required: true },
@@ -1083,13 +1083,13 @@ export function createTabularParts<State, Event, Command, Source extends object>
   })
   const treeGrid = config.profile === 'data-tree-grid'
   const Disclosure = boundPart(treeGrid ? 'RowDisclosure' : 'Disclosure', treeGrid ? 'row-disclosure' : 'disclosure', 'button', {
-    rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
-  }, (connection, element, props) => treeGrid ? connection.bindRowDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }) : connection.bindDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true,
+    rowId: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
+  }, (connection, element, props) => treeGrid ? connection.bindRowDisclosure?.(element, { rowID: String(props['rowId']), disabled: props['disabled'] === true }) : connection.bindDisclosure?.(element, { rowID: String(props['rowId']), disabled: props['disabled'] === true }), true,
   undefined, projection.disclosure === undefined ? undefined
-    : (source, props) => projection.disclosure?.(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true }))
+    : (source, props) => projection.disclosure?.(source, { rowID: String(props['rowId']), disabled: props['disabled'] === true }))
   // What an editor and its error part tell a slot: the error and conflict of this cell's edit, and the ways to settle it.
   const editorSlotState = (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>): () => Readonly<Record<string, unknown>> => {
-    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+    const address = (): TabularCellAddress => ({ rowID: String(values()['rowId']), columnID: String(values()['column']) })
     type EditView = { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown; readonly conflict?: { readonly sourceValue: unknown } | null }
     const editing = (): EditView | null => {
       const edit = (context.controller.snapshot.value as { readonly edit?: EditView }).edit
@@ -1119,7 +1119,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     blur: { type: String as PropType<TabularDOMEditorBlur>, default: undefined },
     commitOn: { type: String as PropType<TabularDOMEditorCommitOn>, default: undefined },
   }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, {
-    cell: { rowID: String(props['rowID']), columnID: String(props['column']) },
+    cell: { rowID: String(props['rowId']), columnID: String(props['column']) },
     ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}),
     ...(typeof props['readValue'] === 'function' ? { readValue: props['readValue'] } : {}),
     ...(typeof props['ownsFocus'] === 'function' ? { ownsFocus: props['ownsFocus'] } : {}),
@@ -1127,15 +1127,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
     ...(typeof props['commitOn'] === 'string' ? { commitOn: props['commitOn'] } : {}),
   }) : undefined, true,
   undefined, projection.editor === undefined ? undefined
-    : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }),
+    : (source, props) => projection.editor?.(source, { rowID: String(props['rowId']), columnID: String(props['column']) }),
   editorSlotState)
   // The message that explains why an edit cannot commit, or that the source changed under it. It shows only
   // while the edit has an error or a conflict and the editor points at it, so the page needs no wiring
   // beyond rendering the text; its slot has the same state as the editor's.
   const EditorError = table ? undefined : boundPart('EditorError', 'editor-error', 'div', identityProps,
-    (connection, element, props) => connection.bindEditorError?.(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) } }), true,
+    (connection, element, props) => connection.bindEditorError?.(element, { cell: { rowID: String(props['rowId']), columnID: String(props['column']) } }), true,
     undefined,
-    (source, props, idPrefix) => projection.editorError?.(source, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix }),
+    (source, props, idPrefix) => projection.editorError?.(source, { cell: { rowID: String(props['rowId']), columnID: String(props['column']) }, idPrefix }),
     editorSlotState)
 
   return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, GroupTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor, ...(EditorError === undefined ? {} : { EditorError }) })

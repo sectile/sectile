@@ -18,7 +18,7 @@ const nodes = [
   { id: 'left', parentID: null }, { id: 'right', parentID: null },
   { id: 'a', parentID: 'left' }, { id: 'b', parentID: 'left' }, { id: 'c', parentID: 'right' },
 ]
-const lists = { sourceID: 'left', targetID: 'right' }
+const lists = { sourceId: 'left', targetId: 'right' }
 const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
 const item = (host, id) => [...host.querySelectorAll('[data-part="item"]')].find((element) => element.textContent === id)
 const pane = (host, side) => host.querySelector(`[data-part="${side}"]`)
@@ -78,7 +78,7 @@ test('Transfer SSR needs no DOM globals and renders both lists and one encoding 
     if (typeof document !== 'undefined') throw Error('DOM present')
     const nodes = ${JSON.stringify(nodes)}
     const root = () => h(TransferRoot, {
-      nodes, sourceID: 'left', targetID: 'right', defaultSourceValue: ['a'],
+      nodes, sourceId: 'left', targetId: 'right', defaultSourceValue: ['a'],
     }, { default: (state) => [
       ...['source', 'target'].map((side) => h(TransferList, { side, label: side }, { default: () => state[side + 'Items'].map((id) => h(TransferItem, { value: id }, () => id)) })),
       h(TransferMove, { from: 'source' }), h(TransferMove, { from: 'target' }),

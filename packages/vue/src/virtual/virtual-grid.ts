@@ -5,8 +5,10 @@ import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
 import {
   createExactVirtualExtent,
   createVirtualExtent,
+  getVirtualCollectionItemID,
   resolveVirtualLaneGeometry,
   virtualSizePolicyRequiresMeasurement,
+  type VirtualCollectionItemID,
   type VirtualLaneGeometry,
   type VirtualLanePolicy,
   type VirtualSizePolicy,
@@ -15,7 +17,7 @@ import { createExtentIndex, createUniformExtentIndex, type Extent, type ExtentIn
 import { createDenseTrackGridLayout, trackGridLayoutStrategy, type GridTrackMeasurement, type TrackGridLayoutState, type TrackGridMutation } from '@sectile/virtual/track-grid-layout'
 import { readLayoutSize, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionCellResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDRequirement, type VirtualCollectionIDResolver, type VirtualCollectionCellResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export interface VirtualGridProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -44,8 +46,10 @@ export interface VirtualGridSlotProps<Value = unknown, ID extends StableID = Sta
 }
 
 export interface VirtualGridComponent {
-  new <Value = unknown, ID extends StableID = StableID>(props: VirtualGridPublicProps<Value, ID>): {
-    $props: VirtualGridPublicProps<Value, ID>
+  new <Value = unknown, ID extends StableID = VirtualCollectionItemID<Value>>(
+    props: VirtualGridPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>,
+  ): {
+    $props: VirtualGridPublicProps<Value, ID> & VirtualCollectionIDRequirement<Value, ID>
     $slots: {
       header?: () => VNodeChild
       item?: (props: VirtualGridSlotProps<Value, ID>) => VNodeChild
@@ -65,7 +69,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: Array as unknown as PropType<readonly unknown[]>, required: true },
-    getID: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, required: true },
+    getId: { type: Function as PropType<VirtualCollectionIDResolver<unknown, StableID>>, default: getVirtualCollectionItemID },
     sizePolicy: { type: Object as PropType<VirtualSizePolicy<unknown>>, required: true },
     lanePolicy: { type: Object as PropType<VirtualLanePolicy>, required: true },
     rowGap: { type: Number, default: 0 },
@@ -102,7 +106,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       (collection, items) => {
         const geometry = resolveVirtualLaneGeometry(initialViewport?.width ?? 0, props.lanePolicy)
         return measured
-          ? createVirtualGridState(prepareVirtualCollection([], props.getID, props.maxItems), [], props, geometry, 0)
+          ? createVirtualGridState(prepareVirtualCollection([], props.getId, props.maxItems), [], props, geometry, 0)
           : createVirtualGridState(collection, items, props, geometry)
       },
     )
@@ -198,13 +202,13 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
     const sync = (): void => {
       if (pending.value) return
       if (virtualSizePolicyRequiresMeasurement(policy.value) && automaticEstimate.value === undefined) {
-        prepared.value = updatePreparedVirtualCollection(prepared.value, props.items, props.getID)
+        prepared.value = updatePreparedVirtualCollection(prepared.value, props.items, props.getId)
         scheduleBootstrap()
         return
       }
       const exposed = root.value
       if (exposed === undefined) return
-      const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID)
+      const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getId)
       const geometry = resolveVirtualLaneGeometry(viewportWidth.value, props.lanePolicy)
       const state = exposed.state as TrackGridLayoutState<StableID>
       const previousColumn = state.columns.extentAt(0)
@@ -237,7 +241,7 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
     watch(
       () => [
         props.items,
-        props.getID,
+        props.getId,
         props.lanePolicy,
         props.rowGap,
         viewportWidth.value,

@@ -32,7 +32,7 @@ const roots = {
   TextField: { label },
   TimePickerRoot: { label },
   TimeRangeFieldRoot: { label },
-  TransferRoot: { nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }], sourceID: 'l', targetID: 'r' },
+  TransferRoot: { nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }], sourceId: 'l', targetId: 'r' },
   TreeSelectRoot: { nodes, label, defaultValue: 'a' },
   WindowSplitterRoot: { label },
 }

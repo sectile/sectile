@@ -325,7 +325,7 @@ export type VirtualLanePolicy =
 
 Spatial size ownership is explicit as `declared` or `mounted`; it is not represented by a boolean whose opposite meaning must be inferred.
 
-High-level item identities use `StableID`, not a Vue-local string-only key domain. Project naming uses `getID` and `scrollToID`.
+High-level item identities use `StableID`, not a Vue-local string-only key domain. Project naming uses `getID` and `scrollToID`. The prop of the components is `getId`, because a template reaches a prop by its kebab-case name ([naming](../engineering/naming.md)).
 
 ### Exposed control
 

@@ -110,7 +110,7 @@
 | WI-005 | @sectile/vue | `./accordion` | `AccordionContent.forcePresent`, `AccordionItemProps.disabled` | @sectile/vue/accordion |
 | WI-005 | @sectile/vue | `./carousel` | `CarouselSlide.forcePresent`, `CarouselRoot announce`, `CarouselAnnounceHandler`, `CarouselPrevious disabled`, `CarouselNext disabled`, `CarouselViewport aria-live` | @sectile/vue/carousel |
 | WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility`, `CarouselOptions.onAnnounce`, `CarouselAnnounceHandler`, `CarouselScheduleHandler`, `getCarouselControlAttributes`, `CarouselControlAttributesOptions`, `getCarouselIndicatorLabel`, `getCarouselControlLabel` | @sectile/dom/carousel |
-| WI-005 | @sectile/vue | `./disclosure` | `DisclosureContent.forcePresent` | @sectile/vue/disclosure |
+| WI-005 | @sectile/vue | `./disclosure` | `DisclosureContent.forcePresent`, `DisclosureRootProps.contentID` | @sectile/vue/disclosure |
 | WI-005 | @sectile/vue | `./tabs` | `TabsContent.forcePresent`, `TabsTriggerProps.disabled`, `TabsRootProps.boundary`, `TabsRoot highlight`, `TabsHighlightHandler` | @sectile/vue/tabs |
 | WI-005 | @sectile/vue | `./tree-view` | `TreeViewGroup.forcePresent`, `TreeViewItem.disabled` | @sectile/vue/tree-view |
 | WI-007 | @sectile/vue | `./tree-grid` | `TreeGridEditor.forcePresent`, `TreeGridRow rowIndex, level and expandable`, `TreeGridCell.columnIndex`, `TreeGridRowSlotProps`, `TreeGridRoot aria-rowcount`, `data-row-index`, `data-column-index`, `TreeGridRoot expandedValue` | @sectile/vue/tree-grid |
@@ -229,7 +229,7 @@
 | WI-036 | @sectile/vue | `./alert-dialog` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./alert-dialog` | `Floating UI declaration closure`, `PositionOptions`, `AlertDialogOptions.disabled` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./cascade-select` | `CascadeSelectOptions positioning options`, `automatic trigger-relative positioning`, `CascadeSelectOptions.manageVisibility`, `CascadeSelectOptions.layerHost`, `CascadeSelectConnection.setItemAttributes`, `focus on opening` | @sectile/dom/cascade-select |
-| WI-036 | @sectile/vue | `./combobox` | `ComboboxRoot positioning props`, `automatic input-relative positioning`, `ComboboxEmpty.forcePresent`, `ComboboxRootProps.renderedItems`, `ComboboxRootProps.defaultInputValue`, `ComboboxItemProps.disabled`, `ComboboxRootExpose.clear`, `search`, `ComboboxRoot highlight`, `ComboboxHighlightHandler` | @sectile/vue/combobox |
+| WI-036 | @sectile/vue | `./combobox` | `ComboboxRoot positioning props`, `automatic input-relative positioning`, `ComboboxEmpty.forcePresent`, `ComboboxRootProps.renderedItems`, `ComboboxRootProps.defaultInputValue`, `ComboboxItemProps.disabled`, `ComboboxRootExpose.clear`, `search`, `ComboboxRoot highlight`, `ComboboxHighlightHandler`, `ComboboxRootProps.itemID` | @sectile/vue/combobox |
 | WI-036 | @sectile/vue | `./dialog` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./dialog` | `Floating UI declaration closure`, `PositionOptions`, `DialogOptions.disabled` | @sectile/dom/position |
 | WI-036 | @sectile/vue | `./drawer` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props` | @sectile/dom/position |
@@ -254,7 +254,7 @@
 | WI-040 | @sectile/vue | `./editable` | `EditableInputExpose`, `EditableInput`, `EditableArea`, `Primitive declaration closure`, `EditableRoot update:editing` | @sectile/vue/editable |
 | WI-040 | @sectile/vue | `./feed` | `Primitive declaration closure`, `FeedRoot requestWindow`, `FeedRequestWindowHandler`, `FeedRootProps.requestGeneration`, `FeedRootProps.defaultHighlightedValue`, `FeedRoot highlight`, `FeedHighlightHandler` | @sectile/vue/feed |
 | WI-040 | @sectile/vue | `./grid` | `Primitive declaration closure`, `GridCell.disabled`, `GridRoot editStart`, `GridRoot editCommit`, `GridRoot editCancel` | @sectile/vue/grid |
-| WI-040 | @sectile/vue | `./host-provider` | `HostProviderProps`, `HostLayerParent`, `HostPopupBinding`, `HostPortal`, `useHostLayer`, `useHostActive` | @sectile/vue/host-provider |
+| WI-040 | @sectile/vue | `./host-provider` | `HostProviderProps`, `HostLayerParent`, `HostPopupBinding`, `HostPortal`, `useHostLayer`, `useHostActive`, `HostProviderProps.createID` | @sectile/vue/host-provider |
 | WI-040 | @sectile/vue | `./meter-group` | `Primitive declaration closure` | @sectile/vue/meter-group |
 | WI-040 | @sectile/vue | `./meter` | `Primitive declaration closure` | @sectile/vue/meter |
 | WI-040 | @sectile/vue | `./multi-thumb-slider` | `Primitive declaration closure` | @sectile/vue/multi-thumb-slider |
@@ -263,7 +263,7 @@
 | WI-040 | @sectile/vue | `./primitive` | `Anchor`, `AnchorProps`, `AnchorSlots`, `AnchorExpose`, `renderPrimitive`, `Primitive`, `PrimitiveElementExpose` | @sectile/vue/primitive |
 | WI-040 | @sectile/vue | `./progress` | `Primitive declaration closure` | @sectile/vue/progress |
 | WI-040 | @sectile/vue | `./quantity-field` | `Primitive declaration closure`, `QuantityFieldRootSlotProps.setDisplayUnit`, `submitted number`, `QuantityFieldUnitSelect readonly` | @sectile/vue/quantity-field |
-| WI-040 | @sectile/vue | `./reorder` | `SequenceReorderRoot`, `TreeReorderRoot`, `TreeReorderExpose`, `TreeReorderDropTarget`, `SequenceReorderHandle`, `TreeReorderHandle`, `multiple` | @sectile/vue/reorder |
+| WI-040 | @sectile/vue | `./reorder` | `SequenceReorderRoot`, `TreeReorderRoot`, `TreeReorderExpose`, `TreeReorderDropTarget`, `SequenceReorderHandle`, `TreeReorderHandle`, `multiple`, `SequenceReorderRoot getSourceIDs`, `TreeReorderRoot getSourceIDs`, `TreeReorderDropTarget parentID and beforeID` | @sectile/vue/reorder |
 | WI-040 | @sectile/vue | `./slider` | `Primitive declaration closure` | @sectile/vue/slider |
 | WI-040 | @sectile/vue | `./spin-button` | `SpinButtonTriggerProps`, `Primitive declaration closure` | @sectile/vue/spin-button |
 | WI-040 | @sectile/vue | `./switch` | `Primitive declaration closure` | @sectile/vue/switch |

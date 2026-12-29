@@ -62,7 +62,7 @@ test('high-level projection mounts one shared projector and no per-placement Vir
     render: () => h(VirtualGrid, {
       ref: grid,
       items,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'fixed', extent: 20 },
       lanePolicy: { kind: 'fixed', count: 4 },
       initialViewport: { x: 0, y: 0, width: 200, height: 100 },
@@ -105,7 +105,7 @@ test('VirtualList public expose preserves scrollport and surface refs', async ()
     render: () => h(VirtualList, {
       ref: list,
       items: [{ id: 'row-0', label: 'Row 0' }],
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'fixed', extent: 20 },
       initialViewport: { x: 0, y: 0, width: 120, height: 80 },
     }, {
@@ -142,7 +142,7 @@ test('high-level virtual collections forward physical scrollport targets without
   const items = Object.freeze([{ id: 'item' }])
   const common = {
     items,
-    getID: (value) => value.id,
+    getId: (value) => value.id,
     overscan: 0,
     initialViewport: { x: 0, y: 0, width: 120, height: 80 },
   }
@@ -235,7 +235,7 @@ test('high-level virtual collections share SSR scrollport defaults and caller st
     for (const target of targets) {
       for (const style of styles) {
         const html = await renderToString(h(component, {
-          items: [{ id: 'item' }], getID: (item) => item.id,
+          items: [{ id: 'item' }], getId: (item) => item.id,
           sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 1 },
           initialViewport: { x: 0, y: 0, width: 120, height: 80 },
           getRect: () => ({ x: 0, y: 0, width: 20, height: 20 }),
@@ -256,7 +256,7 @@ test('high-level virtual collections share SSR scrollport defaults and caller st
 })
 
 test('named virtual roots are regions and own scrollports are Tab stops', async () => {
-  const base = { items: [{ id: 'item' }], getID: (item) => item.id, sizePolicy: { kind: 'fixed', extent: 20 },
+  const base = { items: [{ id: 'item' }], getId: (item) => item.id, sizePolicy: { kind: 'fixed', extent: 20 },
     lanePolicy: { kind: 'fixed', count: 1 }, initialViewport: { x: 0, y: 0, width: 120, height: 80 } }
   const root = async (props) => {
     const host = document.createElement('div')
@@ -283,7 +283,7 @@ test('deferred spatial, list, and grid initialization preserves the hydrated she
       const items = Array.from({ length: 1_000 }, (_, id) => ({ id }))
       const exposed = ref()
       const calls = { id: 0, extent: 0, zIndex: 0, item: 0, empty: 0 }
-      const getID = (value) => { calls.id += 1; return value.id }
+      const getId = (value) => { calls.id += 1; return value.id }
       const getRect = (_value, index) => {
         calls.extent += 1
         return { x: 0, y: index * 20, width: 20, height: 20 }
@@ -292,7 +292,7 @@ test('deferred spatial, list, and grid initialization preserves the hydrated she
       const getZIndex = () => { calls.zIndex += 1; return 0 }
       const fixture = (overrides = {}) => ({
         render: () => h(component, {
-          ref: exposed, items, getID, deferInitialLayout: true, overscan: 0,
+          ref: exposed, items, getId, deferInitialLayout: true, overscan: 0,
           ...(component === VirtualSpatial ? { getRect, getZIndex, sizeOwnership: 'declared' }
             : { sizePolicy: { kind: 'estimated', estimate }, lanePolicy: { kind: 'fixed', count: 1 } }),
           ...overrides,
@@ -370,7 +370,7 @@ test('Spatial validates deferred item IDs at mount and eager item IDs during SSR
   const fixture = (deferInitialLayout) => ({
     render: () => h(VirtualSpatial, {
       items: ['duplicate', 'duplicate'],
-      getID: (value) => value,
+      getId: (value) => value,
       getRect: () => ({ x: 0, y: 0, width: 20, height: 20 }),
       sizeOwnership: 'declared',
       deferInitialLayout,
@@ -408,7 +408,7 @@ test('Masonry hydrates without a seeded viewport and preserves its layout throug
   const errors = []
   const contentWidths = []
   const fixture = { render: () => h(VirtualMasonry, {
-    ref: exposed, items, getID: (value) => value.id,
+    ref: exposed, items, getId: (value) => value.id,
     sizePolicy: { kind: 'fixed', extent: 20 },
     lanePolicy: { kind: 'fixed', count: 2, gap: 12 },
     onPlanChange: ({ contentSize }) => contentWidths.push(contentSize.width),
@@ -484,7 +484,7 @@ test('high-level virtual host refs accept elements independently of the ambient 
         const exposed = ref()
         const activeBefore = [...FakeResizeObserver.observers].filter((observer) => observer.elements.size > 0).length
         const app = createApp({ render: () => h(component, {
-          ref: exposed, items: [{ id: 'item' }], getID: (item) => item.id,
+          ref: exposed, items: [{ id: 'item' }], getId: (item) => item.id,
           sizePolicy: policy === 'measured' ? { kind: policy }
             : policy === 'estimated' ? { kind: policy, estimate: 20 } : { kind: 'fixed', extent: 20 },
           lanePolicy: { kind: 'fixed', count: 1 }, sizeOwnership: policy,
@@ -545,7 +545,7 @@ test('document page movement reprojects high-level viewports without repairing l
   const common = {
     scrollport: 'document',
     items,
-    getID: (value) => value.id,
+    getId: (value) => value.id,
     overscan: 0,
     initialViewport: { x: 0, y: 0, width: 120, height: 100 },
   }
@@ -636,7 +636,7 @@ test('VirtualList renders intrinsic rows without per-item Sectile wrappers and r
     render: () => h(VirtualList, {
       ref: list,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'estimated', estimate: 20 },
       overscan: 0,
       itemAttributes: (value) => ({ 'data-id': value.id }),
@@ -756,7 +756,7 @@ test('VirtualList measures only changed or newly rendered identities after keyed
     render: () => h(VirtualList, {
       ref: list,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'estimated', estimate: 20 },
       overscan: 0,
       itemAttributes: (value) => ({
@@ -834,7 +834,7 @@ test('VirtualList projects horizontal cross geometry from the surface viewport',
     render: () => h(VirtualList, {
       ref: list,
       items,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'fixed', extent: 20 },
       axis: 'horizontal',
       overscan: 0,
@@ -869,7 +869,7 @@ test('a vertical VirtualList fills its container until the width is observed, th
   const items = Array.from({ length: 4 }, (_unused, index) => ({ id: index }))
   const props = (extra) => ({
     items,
-    getID: (value) => value.id,
+    getId: (value) => value.id,
     sizePolicy: { kind: 'fixed', extent: 20 },
     overscan: 0,
     initialViewport: { x: 0, y: 0, width: 80, height: 60 },
@@ -898,7 +898,7 @@ test('a vertical VirtualList fills its container until the width is observed, th
 
   const grid = document.createElement('div')
   grid.innerHTML = await renderToString(h(VirtualGrid, {
-    items, getID: (value) => value.id, sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 2 },
+    items, getId: (value) => value.id, sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 2 },
     initialViewport: { x: 0, y: 0, width: 80, height: 60 },
   }, slots))
   assert.notEqual(grid.querySelector('[data-part="surface"]').style.width, '100%')
@@ -936,12 +936,12 @@ test('VirtualList preserves measured bootstrap state when same-identity values a
   })
   const host = document.createElement('div'); document.body.append(host)
   const items = shallowRef([{ id: 'b', label: 'Beta' }]), list = shallowRef(), errors = []
-  const getID = value => value.id, sizePolicy = { kind: 'measured' }
+  const getId = value => value.id, sizePolicy = { kind: 'measured' }
   const app = createApp({ setup() {
     watch(() => list.value?.phase, phase => {
       if (phase === 'ready') items.value = [{ id: 'b', label: 'Updated Beta' }]
     }, { flush: 'sync' })
-    return () => h(VirtualList, { ref: list, items: items.value, getID, sizePolicy }, { item: ({ value }) => value.label })
+    return () => h(VirtualList, { ref: list, items: items.value, getId, sizePolicy }, { item: ({ value }) => value.label })
   } })
   app.config.errorHandler = error => errors.push(error)
   try {
@@ -999,14 +999,14 @@ test('VirtualList separates fixed sizes from automatic DOM measurement', async (
       h(VirtualList, {
         ref: fixed,
         items,
-        getID: (value) => value.id,
+        getId: (value) => value.id,
         sizePolicy: { kind: 'fixed', extent: 20 },
         overscan: 0,
       }, { item: ({ id }) => id }),
       h(VirtualList, {
         ref: automatic,
         items,
-        getID: (value) => value.id,
+        getId: (value) => value.id,
         sizePolicy: { kind: 'measured' },
         overscan: 0,
         itemAttributes: () => ({ 'data-automatic': '' }),
@@ -1096,7 +1096,7 @@ test('VirtualList document bootstrap uses the projected plan viewport instead of
       ref: list,
       scrollport: 'document',
       items,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'measured' },
       overscan: 0,
       initialViewport: { x: 0, y: 0, width: 120, height: 20 },
@@ -1142,7 +1142,7 @@ test('VirtualList keeps frame anatomy stable across empty and ready phases', asy
     render: () => h(VirtualList, {
       ref: list,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'fixed', extent: 20 },
       overscan: 0,
       initialViewport: { x: 0, y: 0, width: 120, height: 80 },
@@ -1219,7 +1219,7 @@ test('VirtualGrid and VirtualMasonry bootstrap unknown sizes from rendered items
       h(VirtualGrid, {
         ref: grid,
         items,
-        getID: (value) => value.id,
+        getId: (value) => value.id,
         sizePolicy: { kind: 'measured' },
         lanePolicy: { kind: 'fixed', count: 2 },
         initialViewport: { x: 0, y: 0, width: 120, height: 100 },
@@ -1229,7 +1229,7 @@ test('VirtualGrid and VirtualMasonry bootstrap unknown sizes from rendered items
       h(VirtualMasonry, {
         ref: masonry,
         items,
-        getID: (value) => value.id,
+        getId: (value) => value.id,
         sizePolicy: { kind: 'measured' },
         lanePolicy: { kind: 'fixed', count: 2 },
         initialViewport: { x: 0, y: 0, width: 120, height: 100 },
@@ -1276,7 +1276,7 @@ for (const [name, component] of [['Grid', VirtualGrid], ['Masonry', VirtualMason
     const sizePolicy = shallowRef({ kind: 'fixed', extent: 20 })
     const items = Array.from({ length: 24 }, (_, id) => ({ id, height: id % 2 === 0 ? 28 : 36 }))
     const errors = []
-    const getID = (value) => value.id
+    const getId = (value) => value.id
     const previousObservers = new Set(FakeResizeObserver.observers)
     const descriptors = Object.getOwnPropertyDescriptors(HTMLElement.prototype)
     const readBounds = HTMLElement.prototype.getBoundingClientRect
@@ -1292,7 +1292,7 @@ for (const [name, component] of [['Grid', VirtualGrid], ['Masonry', VirtualMason
       } },
     })
     const makeApp = () => createSSRApp({ render: () => h(component, {
-      ref: layout, items, getID, sizePolicy: sizePolicy.value,
+      ref: layout, items, getId, sizePolicy: sizePolicy.value,
       lanePolicy: { kind: 'fixed', count: 2 },
       initialViewport: { x: 0, y: 0, width: 120, height: 100 },
       overscan: 0,
@@ -1419,7 +1419,7 @@ test('VirtualGrid derives responsive columns and reconciles declarative items', 
     render: () => h(VirtualGrid, {
       ref: grid,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy,
       lanePolicy: { kind: 'responsive', minExtent: 50, maxCount: 6, gap: 10 },
       initialViewport: { x: 0, y: 0, width: 120, height: 100 },
@@ -1530,7 +1530,7 @@ test('VirtualMasonry measures natural item heights and preserves declarative ord
     render: () => h(VirtualMasonry, {
       ref: masonry,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       sizePolicy: { kind: 'estimated', estimate: 20 },
       lanePolicy: { kind: 'responsive', minExtent: 50, maxCount: 6, gap: 10 },
       initialViewport: { x: 0, y: 0, width: 120, height: 100 },
@@ -1627,7 +1627,7 @@ test('VirtualSpatial mounted size ownership preserves application position and f
     render: () => h(VirtualSpatial, {
       ref: spatial,
       items: items.value,
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       getRect,
       getZIndex,
       sizeOwnership: 'mounted',
@@ -1719,7 +1719,7 @@ test('VirtualSpatial declared size ownership keeps application rectangles author
     render: () => h(VirtualSpatial, {
       ref: spatial,
       items: [{ id: 1 }],
-      getID: (value) => value.id,
+      getId: (value) => value.id,
       getRect: () => ({ x: 5, y: 7, width: 25, height: 15 }),
       sizeOwnership: 'declared',
       initialViewport: { x: 0, y: 0, width: 100, height: 80 },
@@ -1783,20 +1783,20 @@ test('declarative virtual collections resolve only the changed keyed window', as
     render: () => h('div', [
       h(VirtualList, {
         items: items.value,
-        getID: keys.list,
+        getId: keys.list,
         sizePolicy: { kind: 'fixed', extent: 20 },
         initialViewport: { x: 0, y: 0, width: 20, height: 20 },
       }, { item: ({ id }) => id }),
       h(VirtualGrid, {
         items: items.value,
-        getID: keys.grid,
+        getId: keys.grid,
         sizePolicy: { kind: 'fixed', extent: 20 },
         lanePolicy: { kind: 'fixed', count: 2 },
         initialViewport: { x: 0, y: 0, width: 40, height: 20 },
       }, { item: ({ id }) => id }),
       h(VirtualMasonry, {
         items: items.value,
-        getID: keys.masonry,
+        getId: keys.masonry,
         sizePolicy: { kind: 'fixed', extent: 20 },
         lanePolicy: { kind: 'fixed', count: 2 },
         initialViewport: { x: 0, y: 0, width: 40, height: 20 },
@@ -1804,7 +1804,7 @@ test('declarative virtual collections resolve only the changed keyed window', as
       h(VirtualSpatial, {
         ref: spatial,
         items: items.value,
-        getID: keys.spatial,
+        getId: keys.spatial,
         getRect,
         sizeOwnership: 'declared',
         initialViewport: { x: 0, y: 0, width: 20, height: 20 },
@@ -1846,7 +1846,7 @@ test('VirtualSpatial places later items as their new index says after an inserti
   const getRect = (_value, index) => ({ x: 0, y: index * 20, width: 50, height: 20 })
   const app = createApp({
     render: () => h(VirtualSpatial, {
-      ref: spatial, items: items.value, getID: (value) => value, getRect, sizeOwnership: 'declared',
+      ref: spatial, items: items.value, getId: (value) => value, getRect, sizeOwnership: 'declared',
       initialViewport: { x: 0, y: 0, width: 50, height: 200 },
     }, { item: ({ id }) => id }),
   })
@@ -1866,6 +1866,51 @@ test('VirtualSpatial places later items as their new index says after an inserti
   }
 })
 
+test('high-level virtual collections read an item by itself, and only once while the items stay', async () => {
+  const layouts = [
+    [VirtualList, { sizePolicy: { kind: 'fixed', extent: 20 } }],
+    [VirtualGrid, { sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 2 } }],
+    [VirtualMasonry, { sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 2 } }],
+    [VirtualSpatial, {}],
+  ]
+  for (const [component, props] of layouts) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    let reads = 0
+    const row = (id, index) => ({ get id() { reads += 1; return id }, x: 0, y: index * 20, width: 50, height: 20 })
+    const items = shallowRef(['a', 'b', 'c'].map(row))
+    const exposed = ref(), turn = ref(0), errors = []
+    const app = createApp({
+      render: () => h(component, {
+        ...props, ref: exposed, items: items.value, 'data-turn': turn.value, initialViewport: { x: 0, y: 0, width: 50, height: 200 },
+      }, { item: ({ id }) => id }),
+    })
+    app.config.errorHandler = error => errors.push(error)
+    const shown = () => exposed.value.plan.placements.map(({ id }) => id)
+    try {
+      app.mount(host)
+      await settle()
+      assert.deepEqual(shown(), ['a', 'b', 'c'], component.name)
+      if (component === VirtualSpatial) {
+        assert.deepEqual(exposed.value.state.items.toArray().map(({ rect }) => ({ ...rect })), items.value.map(({ x, y, width, height }) => ({ x, y, width, height })))
+      }
+      reads = 0
+      turn.value += 1
+      await settle()
+      assert.equal(host.firstElementChild.dataset.turn, '1')
+      assert.equal(reads, 0, `${component.name} reads its items again although they are the same`)
+      items.value = ['b', 'c', 'd'].map(row)
+      await settle()
+      assert.deepEqual(shown(), ['b', 'c', 'd'], component.name)
+      assert.equal(exposed.value.scrollToID('d').ok, true)
+      assert.deepEqual(errors, [])
+    } finally {
+      app.unmount()
+      host.remove()
+    }
+  }
+})
+
 test('high-level virtual collections follow changes made while no scrollport is connected', async () => {
   const layouts = [
     [VirtualList, { sizePolicy: { kind: 'fixed', extent: 20 } }],
@@ -1882,7 +1927,7 @@ test('high-level virtual collections follow changes made while no scrollport is 
     const errors = []
     const app = createApp({
       render: () => h(component, {
-        ref: exposed, items: items.value, getID: (value) => value.id, scrollport: null,
+        ref: exposed, items: items.value, getId: (value) => value.id, scrollport: null,
         initialViewport: { x: 0, y: 0, width: 100, height: 100 }, onError: (error) => errors.push(error), ...options,
       }, { item: ({ id, value }) => `${id}=${value.id}` }),
     })
@@ -1947,7 +1992,7 @@ test('high-level virtual collections render only entering or changed items on sc
       render: () => {
         // The parent render captures a non-reactive value in a new slot closure.
         const current = suffix.value
-        return h(component, { ref: exposed, items, getID: (value) => value.id, overscan: 0,
+        return h(component, { ref: exposed, items, getId: (value) => value.id, overscan: 0,
           initialViewport: { x: 0, y: 0, width: 100, height: 100 }, ...options }, {
           // The slot itself reads reactive state.
           item: ({ value, placement }) => h(Probe, { value, placement, label: label.value, suffix: current }),
@@ -2017,7 +2062,7 @@ test('a replaced items array renders items again that were edited in place', asy
   const items = shallowRef(Array.from({ length: 100 }, (_, id) => ({ id, text: `item-${id}` })))
   const app = createApp({
     render: () => h(VirtualList, {
-      items: items.value, getID: (value) => value.id, overscan: 0, sizePolicy: { kind: 'fixed', extent: 20 },
+      items: items.value, getId: (value) => value.id, overscan: 0, sizePolicy: { kind: 'fixed', extent: 20 },
       initialViewport: { x: 0, y: 0, width: 100, height: 100 },
     }, { item: ({ value }) => h('span', value.text) }),
   })

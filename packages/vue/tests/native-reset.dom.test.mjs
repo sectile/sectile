@@ -195,7 +195,7 @@ test('Transfer keeps the moves its parent took over and drops the ones it did no
     const nodes = shallowRef(initial), root = shallowRef(null)
     let state
     const { form, close } = await mount(t, () => h('form', null, [h(TransferRoot, {
-      ref: root, nodes: nodes.value, sourceID: 'left', targetID: 'right', name: 'assigned', defaultSourceValue: ['a'], defaultSourceHighlightedValue: 'a',
+      ref: root, nodes: nodes.value, sourceId: 'left', targetId: 'right', name: 'assigned', defaultSourceValue: ['a'], defaultSourceHighlightedValue: 'a',
       'onUpdate:nodes': value => { if (bound) nodes.value = value },
     }, { default: current => {
       state = current

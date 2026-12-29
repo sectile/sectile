@@ -362,7 +362,7 @@ function createSectileMutableAdapter(sizeMode: DynamicSizeMode): MutableBenchmar
       setup() {
         return () => h(SectileList, {
           items: data.value,
-          getID: benchmarkItemKey,
+          getId: benchmarkItemKey,
           sizePolicy: sizeMode === 'estimated'
             ? { kind: 'estimated', estimate: ROW_HEIGHT }
             : { kind: 'measured' },

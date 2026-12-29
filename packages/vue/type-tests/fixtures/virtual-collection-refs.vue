@@ -8,7 +8,7 @@ import type { VirtualLayoutPlan } from '@sectile/dom/virtual'
 
 type Row = { readonly id: 1 | 2; readonly label: string }
 const items: readonly Row[] = [{ id: 1, label: 'One' }, { id: 2, label: 'Two' }]
-const getID = (row: Row): 1 | 2 => row.id
+const getId = (row: Row): 1 | 2 => row.id
 const sizePolicy = { kind: 'fixed', extent: 24 } as const
 const lanePolicy = { kind: 'fixed', count: 2 } as const
 const getRect = () => ({ x: 0, y: 0, width: 24, height: 24 })
@@ -37,8 +37,9 @@ spatial.value?.scrollToID('one')
 </script>
 
 <template>
-  <VirtualList ref="list" :items="items" :get-i-d="getID" :size-policy="sizePolicy" />
-  <VirtualGrid ref="grid" :items="items" :get-i-d="getID" :size-policy="sizePolicy" :lane-policy="lanePolicy" />
-  <VirtualMasonry ref="masonry" :items="items" :get-i-d="getID" :size-policy="sizePolicy" :lane-policy="lanePolicy" />
-  <VirtualSpatial ref="spatial" :items="items" :get-i-d="getID" :get-rect="getRect" size-ownership="declared" />
+  <!-- The ID domain comes from the function, or from the IDs of the items without one. -->
+  <VirtualList ref="list" :items="items" :size-policy="sizePolicy" />
+  <VirtualGrid ref="grid" :items="items" :get-id="getId" :size-policy="sizePolicy" :lane-policy="lanePolicy" />
+  <VirtualMasonry ref="masonry" :items="items" :size-policy="sizePolicy" :lane-policy="lanePolicy" />
+  <VirtualSpatial ref="spatial" :items="items" :get-id="getId" :get-rect="getRect" size-ownership="declared" />
 </template>

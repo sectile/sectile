@@ -18,7 +18,7 @@ const columns = [{ id: 'name' }, { id: 'role' }]
 test('automatic Body renders accepted rows and supplies row identity to nested parts', async () => {
   let source
   const selection = shallowRef({ kind: 'explicit-rows', rowIDs: [] })
-  const rowAttributes = shallowRef({ class: 'shipment-row', rowID: 'forged', 'data-row-id': 'forged', as: 'section', asChild: true })
+  const rowAttributes = shallowRef({ class: 'shipment-row', rowId: 'forged', 'data-row-id': 'forged', as: 'section', asChild: true })
   const app = createApp({
     setup() {
       const controller = useDataTable({ rowSelection: selection, source: async (request) => ({
@@ -413,7 +413,7 @@ test('single mode, unselectable rows, the page control and the exposed cursor me
         const parts = options.grid ? gridAPI.createDataGridComponents(controller) : createDataTableComponents(controller)
         return () => h(parts.Provider, null, { default: () => h(parts.Root, { ref: (value) => { root = value } }, { default: () => [
           h(parts.BulkSelectionControl, { target, 'data-testid': 'bulk' }),
-          h(parts.Body, { manual: true }, { default: ({ rows }) => rows.map((row) => h(parts.Row, { key: row.id, rowID: row.id, disabled: row.id === 'cy' }, () => [h(options.grid ? parts.RowSelectionControl : parts.SelectionControl, { rowID: row.id }), h(parts.Cell, { rowID: row.id, column: 'name' }, () => row.cells.name)])) }),
+          h(parts.Body, { manual: true }, { default: ({ rows }) => rows.map((row) => h(parts.Row, { key: row.id, rowId: row.id, disabled: row.id === 'cy' }, () => [h(options.grid ? parts.RowSelectionControl : parts.SelectionControl, { rowId: row.id }), h(parts.Cell, { rowId: row.id, column: 'name' }, () => row.cells.name)])) }),
         ] }) })
       },
     })

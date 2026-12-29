@@ -29,7 +29,7 @@ Vue Masonry keeps each card in its assigned lane when measurements refine card h
 
 Use spatial layout when a diagram or editor already owns each item's x-y coordinates and size. With no row-column rule or fixed node size, moving in either direction queries only nodes intersecting the viewport.
 
-Pass x, y, width, and height through `getRect`. Use `sizeOwnership: 'declared'` when those dimensions remain authoritative, or `'mounted'` when DOM measurement should replace width and height while preserving the application's x-y position. Surface movement itself does not rewrite application rectangles.
+`VirtualSpatial` reads the `x`, `y`, `width`, and `height` of each item. Pass `getRect` when the items keep them elsewhere. With the default `sizeOwnership`, `'declared'`, those dimensions remain authoritative. Use `'mounted'` when DOM measurement should replace width and height while preserving the application's x-y position. Surface movement itself does not rewrite application rectangles.
 
 ## Choose by data shape
 
